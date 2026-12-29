@@ -367,6 +367,19 @@
   z-index: 6;
   animation: wave 1s ease-out both;
 }
+@media (prefers-reduced-motion: reduce) {
+  .seated .wave {
+    animation: still-wave 1s step-end both !important;
+  }
+}
+@keyframes still-wave {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
 @keyframes wave {
   0% {
     transform: translateY(0);

@@ -478,7 +478,8 @@
   position: absolute;
   width: 220%;
   aspect-ratio: 390/344;
-  top: -98%;
+  /* Anchor the swirl at the lamp spout, 78.45% down the full mist clipping. */
+  top: -204%;
   left: -61%;
   background-size: contain;
 }
