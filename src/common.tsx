@@ -1,0 +1,88 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { X } from 'lucide-react'
+import './scraps.css'
+import { CutType } from './Lettering'
+
+export function Scrap({
+  kind,
+  label,
+}: {
+  kind: 'orange' | 'hand' | 'slice' | 'horse' | 'eye' | 'lamp' | 'coin' | 'planet' | 'saturn' | 'dragon'
+  label?: string
+}) {
+  return (
+    <span
+      className={'scrap scrap-' + kind}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={!label}
+    />
+  )
+}
+
+export function Mascot({ kind = 'oracle' }: { kind?: 'oracle' | 'tiger' | 'palace' }) {
+  return (
+    <div className={'mascot spirit-' + kind} aria-hidden="true">
+      <div className="genie-scene">
+        <div className="genie-mist" />
+        <div className="genie-portrait">{kind !== 'tiger' && <i />}</div>
+        {kind !== 'tiger' && <div className="genie-orbit" />}
+        <div className="genie-lamp" />
+      </div>
+    </div>
+  )
+}
+
+export function Star({ className = '' }: { className?: string }) {
+  return <span aria-hidden="true" className={'cut-star ' + className} />
+}
+export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    ref.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+      aria-label={title}
+    >
+      <div className="sheet">
+        <header>
+          <h2>
+            <CutType>{title}</CutType>
+          </h2>
+          <button className="icon" onClick={close} aria-label="Close">
+            <X />
+          </button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+
+export function Countdown({ now, until }: { now: () => number; until: number }) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => tick((n) => n + 1), 100)
+    return () => clearInterval(timer)
+  }, [])
+  const secs = Math.max(0, Math.ceil((until - now()) / 1000))
+  return <span className={'time' + (secs <= 5 ? ' urgent' : '')}>{secs}s</span>
+}
+
+export const sideName = (winner?: string) => (winner === 'genie' ? 'Genie' : 'Humans')
+
+export function Sticker({ game }: { game: string }) {
+  return (
+    <div aria-hidden="true" className={'sticker sticker-' + game}>
+      <Star />
+      <Star />
+      <span className="prop" />
+    </div>
+  )
+}

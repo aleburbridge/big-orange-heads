@@ -1,0 +1,100 @@
+import type { Round, Player, Side } from '../types'
+import { record } from '../messages'
+import { frame, numeric, scoreboard, penalty, letter } from './shared'
+
+export function timed(
+  r: Round,
+  kind: 'punch' | 'spill',
+  heading: string,
+  setup: (p: Player) => object,
+  display: (scene: HTMLElement) => (score: number, angle: number) => void,
+  decide: (scores: number[], genieIndex: number) => { winner: Side; summary: string },
+) {
+  const cfg = r.options.minigames[kind === 'punch' ? 'punching' : 'dontSpill']
+  const board = scoreboard(r, kind, heading)
+  const lanes = board.columns.map(({ p, number, scene }) => ({
+    p,
+    number,
+    draw: display(scene),
+    score: kind === 'punch' ? 0 : 100,
+    angle: 0,
+    done: false,
+    reported: false,
+    settings: setup(p),
+  }))
+  let paused = false,
+    ended = false
+  const genieIndex = lanes.findIndex((l) => l.p.id === r.genieId)
+  function refresh() {
+    if (kind === 'punch') {
+      const genie = lanes[genieIndex].score
+      const team = (lanes.reduce((sum, l) => sum + l.score, 0) - genie) / (lanes.length - 1)
+      letter(board.objective, 'Genie ' + genie + ' vs Humans ' + Number(team.toFixed(2)))
+    }
+    for (const lane of lanes) {
+      letter(
+        lane.number,
+        kind === 'punch' ? (lane.score === 1 ? '1 hit' : lane.score + ' hits') : lane.score.toFixed(1) + '%',
+      )
+      lane.draw(lane.score, lane.angle)
+    }
+  }
+  function reconnect(id: string) {
+    const lane = lanes.find((l) => l.p.id === id)
+    if (lane) r.send(id, { type: 'begin', ...lane.settings, score: lane.score, final: lane.done })
+  }
+  function finish() {
+    if (ended || paused || !lanes.every((l) => l.done)) return
+    ended = true
+    const result = decide(
+      lanes.map((l) => l.score),
+      genieIndex,
+    )
+    r.result?.(result.summary)
+    r.finish(result.winner, penalty(r, cfg))
+  }
+  function expire() {
+    // Preserve the last accepted cumulative value if a phone stops streaming
+    // without disconnecting. A silent glass has never reported a full score.
+    if (r.now() < cfg.durationSeconds * 1000 + 2000) return false
+    for (const lane of lanes) {
+      if (!lane.reported) lane.score = 0
+      lane.done = true
+    }
+    finish()
+    return true
+  }
+  refresh()
+  lanes.forEach((l) => reconnect(l.p.id))
+  const cancel = frame(() => {
+    if (paused || ended) return
+    board.update(cfg.durationSeconds - r.now() / 1000, cfg.durationSeconds)
+    expire()
+  })
+  return {
+    input(id: string, m: unknown) {
+      if (paused || ended || !record(m) || !numeric(m.score) || m.score < 0 || typeof m.final !== 'boolean')
+        return
+      const lane = lanes.find((l) => l.p.id === id)
+      if (!lane || lane.done || expire()) return
+      if (kind === 'punch' ? !Number.isSafeInteger(m.score) : m.score > 100) return
+      // A final from a resumed phone supersedes any in-flight fast packets.
+      if (!m.final && (kind === 'punch' ? m.score < lane.score : m.score > lane.score)) return
+      if (kind === 'spill' && numeric(m.angle)) lane.angle = m.angle
+      lane.reported = true
+      lane.score = m.score
+      lane.done = m.final
+      refresh()
+      finish()
+    },
+    reconnect,
+    paused(v: boolean) {
+      paused = v
+    },
+    stop() {
+      ended = true
+      cancel()
+      board.remove()
+    },
+  }
+}

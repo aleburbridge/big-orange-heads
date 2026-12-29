@@ -1,0 +1,381 @@
+# Big Orange Heads · Collage sources
+
+The cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV use the same cutouts. The controls and scores stay in fixed positions as the pieces move.
+
+## How to trace a cut
+
+The [clipping register](clippings.json) maps each WebP in `public/art/` to a list of zero-based indices into `clippings`. Each clipping records the scan filename, the bounding rectangle in percentages of that scan (left, top, width, height), and a CSS clipping path or `null` for a rectangular cut. Paths are relative to the crop except on the individually clipped `title-` scans, whose paths use the original scan. Coordinates are rounded to four decimal places. The finished WebP files preserve the assembled layouts, including repeated, mirrored and rotated fragments.
+
+The scan names below identify sources. The game downloads no assets at runtime from these institutions. The public-domain statements describe the source register’s U.S. basis. Some credits link to the original scan as well as the holding institution.
+
+## [Genie Lamps 1, Vicki Nunn](https://commons.wikimedia.org/wiki/File:Genie_Lamps_1.JPG)
+
+Public domain. Vicki Nunn, the copyright holder, released the photograph into the public domain worldwide.
+
+- `genie-lamp.jpg` · [Scan](https://upload.wikimedia.org/wikipedia/commons/4/43/Genie_Lamps_1.JPG)
+
+## [Citrus sinensis, whole orange and wedge, U.S. Department of Health and Human Services](https://commons.wikimedia.org/wiki/File:Citrus_sinensis.jpg)
+
+Public domain, U.S. government photograph and worldwide public domain release by Neutrality.
+
+- `cut-orangeB.jpg`
+
+## [Mediterranean Sweet, USDA Pomological Watercolor Collection, March 12, 1919](https://commons.wikimedia.org/wiki/File:Pomological_Watercolor_POM00006462.jpg)
+
+Public domain in the United States, U.S. Department of Agriculture.
+
+- `cut-orange.jpg`
+
+## [Stars and Constellations, chart of the North and South Poles, 19th century](https://commons.wikimedia.org/wiki/File:STARS_and_CONSTELLATIONS_Chart_North_and_South_Pole_Star_Map.jpg)
+
+Public domain, historical chart from the 19th century.
+
+- `cut-atlas.jpg`
+
+## [Pepsodent advertisement, The American Legion Weekly, September 1919](https://commons.wikimedia.org/wiki/File:Pepsodent_advertisement,_The_American_Legion_Weekly,_September_1919.jpg)
+
+Public domain in the United States, published in 1919.
+
+- `cut-smile.jpg`
+
+## [Smiling beauty, 1911. Library of Congress, LC-DIG-ppmsca-45565](https://www.loc.gov/item/2018696192/)
+
+Public domain in the United States, published in 1911.
+
+- `cut-45565.jpg`
+
+## [The Barnum and Bailey greatest show on earth, Strobridge Lithograph Co., 1899](https://www.loc.gov/item/2018653271/)
+
+Public domain in the United States, published in 1899.
+
+- `cut-54834.jpg`
+
+## [Adam Forepaugh and Sells Brothers enormous shows combined, 1896](https://www.loc.gov/resource/ppmsca.54880/)
+
+Public domain in the United States, published in 1896.
+
+- `cut-54880.jpg`
+
+## [Great horses in a great race, J. Cameron for Currier & Ives, New York, 1891](https://www.loc.gov/pictures/item/2006676683/)
+
+Public domain in the United States, published in 1891. Library of Congress, LC-DIG-pga-03207.
+
+- `horse.jpg`
+
+## [The Barnum and Bailey greatest show on earth. 20 mad-cap merry-makers, Strobridge Lithograph Company, 1897](https://www.loc.gov/resource/ppmsca.55168/)
+
+Public domain in the United States, published in 1897. Library of Congress, LC-DIG-ppmsca-55168.
+
+- `horse-circus.jpg`
+
+## [Carnival figure dressed as a jester with a glass of beer and a marotte, René Ackermann, 1906–1918](https://www.loc.gov/resource/ppmsca.78899/)
+
+Public domain in the United States, published before 1920. Library of Congress, LC-DIG-ppmsca-78899.
+
+- `prop-glass.jpg`
+
+## [Desk Stand for Two-Wire System, figure 400 from Cyclopedia of Telephony and Telegraphy, volume 2, American School of Correspondence, Chicago, 1919](https://www.gutenberg.org/files/33437/33437-h/33437-h.htm#Page_204)
+
+Public domain in the United States. Project Gutenberg, ebook 33437, figure 400.
+
+- `prop-phone.jpg`
+
+## [John L. Sullivan, champion pugilist of the world, E. W. Kemble, published by William M. Clarke, New York, 1883](https://www.loc.gov/pictures/item/2003674652/)
+
+Public domain in the United States, published in 1883. Library of Congress, LC-DIG-pga-05673.
+
+- `prop-boxer.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 924, Chessmen and Checkers, 20 point](https://archive.org/details/americanspecimen00amerrich/page/924/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `checker-type.jpg`
+
+## [Lévy et Neurdein réunis, La Roulette de Monte-Carlo, Règle du Jeu. Postcard, before 1910](https://commons.wikimedia.org/wiki/File:La_Roulette_de_Monte-Carlo_R%C3%A8gle_du_Jeu.jpg)
+
+Public domain, Wikimedia Commons PD-old. Published before 1910. Crop of the printer's black and red inks at (451, 321, 101, 96).
+
+- `checker-ink.jpg`
+
+## [Ringling Bros. World’s Greatest Shows. Three specially famous lady aerialistic stars, Courier Litho. Co., Buffalo, 1900](https://www.loc.gov/pictures/item/2019635343/)
+
+Public domain in the United States, published in 1900. Library of Congress, LC-DIG-ppmsca-55083.
+
+- `title-1-b.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55083u/6032,803,568,901/full/0/default.jpg)
+- `title-5-r.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55083u/2546,627,725,1156/full/0/default.jpg)
+
+## [The Barnum and Bailey Greatest Show on Earth. Imre Kiralfy’s Columbus and the discovery of America, Strobridge Litho. Co., 1891](https://www.loc.gov/pictures/item/98500522/)
+
+Public domain in the United States, published in 1891. Library of Congress, LC-DIG-ppmsca-54798.
+
+- `title-2-i.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:54700:54798u/609,1103,304,913/full/0/default.jpg)
+- `title-4-o.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:54700:54798u/4526,1103,628,951/full/0/default.jpg)
+- `title-red-14-s.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:54700:54798u/7663,1103,837,932/full/0/default.jpg)
+
+## [The Barnum & Bailey Greatest Show on Earth. The world-famous Silbons, Strobridge Litho. Co., Cincinnati and New York, 1896](https://www.loc.gov/pictures/item/2002695273/)
+
+Public domain in the United States, published in 1896. Library of Congress, LC-DIG-ppmsca-54807.
+
+- `title-3-g.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:54800:54807u/1988,1534,398,682/full/0/default.jpg)
+- `title-6-a.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:54800:54807u/2745,587,435,795/full/0/default.jpg)
+- `title-9-e.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:54800:54807u/6589,606,454,757/full/0/default.jpg)
+
+## [The Barnum & Bailey Greatest Show on Earth. Wonderful performing geese, roosters and musical donkey, Strobridge Litho. Co., Cincinnati and New York, 1900](https://www.loc.gov/pictures/item/2002695266/)
+
+Public domain in the United States, published in 1900. Library of Congress, LC-DIG-ppmsca-54860.
+
+- `title-7-n.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:54800:54860u/1718,953,563,809/full/0/default.jpg)
+- `title-red-6-a.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:54800:54860u/3668,664,462,708/full/0/default.jpg)
+
+## [Ringling Brothers World’s Greatest Shows, official program, Courier Litho. Co., Buffalo, 1905](https://www.loc.gov/pictures/item/2019635348/)
+
+Public domain in the United States, published in 1905. Library of Congress, LC-DIG-ppmsca-55089.
+
+- `title-10-h.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55089u/1770,2053,171,200/full/0/default.jpg)
+- `title-14-s.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55089u/2088,2047,247,212/full/0/default.jpg)
+- `title-bill-1-b.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55089u/1100,1858,376,429/full/0/default.jpg)
+- `title-bill-2-i.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55089u/1329,1523,212,418/full/0/default.jpg)
+- `title-bill-3-g.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55089u/1547,1453,288,388/full/0/default.jpg)
+- `title-bill-4-o.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55089u/1482,1776,223,441/full/0/default.jpg)
+- `title-bill-5-r.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55089u/1053,1423,406,647/full/0/default.jpg)
+- `title-bill-7-n.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55089u/1441,1511,282,406/full/0/default.jpg)
+- `title-bill-13-d.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55089u/1970,1806,165,159/full/0/default.jpg)
+
+## [Ringling Bros’ Worlds Greatest Shows, Courier Litho. Co., Buffalo, 1899](https://www.loc.gov/pictures/item/2019634243/)
+
+Public domain in the United States, published in 1899. Library of Congress, LC-DIG-ppmsca-55069.
+
+- `title-13-d.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55069u/1414,1624,265,283/full/0/default.jpg)
+
+## [Ringling Brothers World’s Greatest Shows. Hotly contested races in the Real Roman Hippodrome, Courier Litho. Co., Buffalo, 1899](https://www.loc.gov/resource/ppmsca.55073/)
+
+Public domain in the United States, published in 1899. Library of Congress, LC-DIG-ppmsca-55073.
+
+- `title-red-2-i.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55073u/2636,350,323,767/full/0/default.jpg)
+- `title-red-3-g.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55073u/3457,350,619,767/full/0/default.jpg)
+- `title-red-4-o.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55073u/3322,1049,390,444/full/0/default.jpg)
+- `title-red-5-r.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55073u/2018,282,659,901/full/0/default.jpg)
+- `title-red-7-n.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55073u/4694,350,632,794/full/0/default.jpg)
+- `title-red-9-e.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55073u/4075,1076,457,430/full/0/default.jpg)
+- `title-red-10-h.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55073u/3779,1049,444,444/full/0/default.jpg)
+- `title-red-13-d.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55073u/3255,1399,659,484/full/0/default.jpg)
+
+## [The Great Wallace Shows. Robert Stickney Jr., Courier Litho. Co., Buffalo, 1898](https://www.loc.gov/resource/ppmsca.55021/)
+
+Public domain in the United States, published in 1898. Library of Congress, LC-DIG-ppmsca-55021.
+
+- `title-bill-6-a.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55021u/3140,227,549,832/full/0/default.jpg)
+- `title-bill-9-e.jpg` · [Original clipping](https://tile.loc.gov/image-services/iiif/master:pnp:ppmsca:55000:55021u/3972,208,473,870/full/0/default.jpg)
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 775, Globe Gothic Bold](https://archive.org/details/americanspecimen00amerrich/page/775/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-globe.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 776, Globe Gothic Bold, Ranges advertisement](https://archive.org/details/americanspecimen00amerrich/page/776/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-display.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 774, Globe Gothic Bold, 42 point](https://archive.org/details/americanspecimen00amerrich/page/774/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-wide.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 732, Condensed Title Gothic No. 11](https://archive.org/details/americanspecimen00amerrich/page/732/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-title.jpg`
+- `type-condensed.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 741, Franklin Gothic Condensed](https://archive.org/details/americanspecimen00amerrich/page/741/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-franklin.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 922, Advertising Figures No. 60](https://archive.org/details/americanspecimen00amerrich/page/922/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-figures.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 862, Oliver Printype, printed through silk](https://archive.org/details/americanspecimen00amerrich/page/862/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-marks.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 895, Algebraic Signs No. 150](https://archive.org/details/americanspecimen00amerrich/page/895/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-math.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 391, Bodoni Bold](https://archive.org/details/americanspecimen00amerrich/page/391/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-bodoni.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 390, Bodoni Bold, 72 point](https://archive.org/details/americanspecimen00amerrich/page/390/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-finer.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 58, Century Expanded, 14 point](https://archive.org/details/americanspecimen00amerrich/page/58/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-century.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 734, Lining Gothic Condensed No. 521](https://archive.org/details/americanspecimen00amerrich/page/734/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-lining.jpg`
+
+## [American Type Founders Company, American Specimen Book of Type Styles (1912), p. 736, Condensed Title Gothic No. 3, 60 point](https://archive.org/details/americanspecimen00amerrich/page/736/mode/1up)
+
+Public domain in the United States. Internet Archive records NOT_IN_COPYRIGHT (1912 US publication). University of California Libraries scan.
+
+- `type-story.jpg`
+
+## [I am waiting for Barnum & Bailey, U.S. Lithograph Co., Cincinnati and New York, 1906](https://www.loc.gov/item/2018649382/)
+
+Public domain in the United States, published in 1906. Library of Congress, LC-DIG-ppmsca-54864.
+
+- `tiger-roar.jpg` · [Scan](https://tile.loc.gov/storage-services/service/pnp/ppmsca/54800/54864v.jpg)
+
+## [Forepaugh & Sells Brothers shows combined coming, Strobridge Litho. Co., Cincinnati and New York, 1899](https://www.loc.gov/item/2018649352/)
+
+Public domain in the United States, published in 1899. Library of Congress, LC-DIG-ppmsca-54912.
+
+- `tiger-stripes.jpg` · [Scan](https://tile.loc.gov/storage-services/service/pnp/ppmsca/54900/54912v.jpg)
+
+## [Die Barnum & Bailey groesste Schaustellung der Welt. Wundervolle und lächerlich aufspielende Hunde, Strobridge Litho. Co., Cincinnati and New York, 1900](https://www.loc.gov/resource/ppmsca.54852/)
+
+Public domain in the United States, published in 1900. Library of Congress, LC-DIG-ppmsca-54852.
+
+- `tiger-ball.jpg` · [Scan](https://tile.loc.gov/storage-services/service/pnp/ppmsca/54800/54852v.jpg)
+
+## [Forepaugh & Sells Brothers shows combined. The world famed Hanlon troupe, Strobridge Litho. Co., Cincinnati and New York, 1899](https://www.loc.gov/item/2002720230/)
+
+Public domain in the United States, published in 1899. Library of Congress, LC-DIG-ppmsca-54913.
+
+- `tiger-fliers.jpg` · [Scan](https://tile.loc.gov/storage-services/service/pnp/ppmsca/54900/54913r.jpg)
+
+## [Midway Elks street fair and carnival. Congress of all nation dancing girls, Courier Litho. Co., Buffalo, 1899](https://www.loc.gov/resource/ppmsca.55113/)
+
+Public domain in the United States, published in 1899. Library of Congress, LC-DIG-ppmsca-55113.
+
+- `tiger-fair.jpg` · [Scan](https://tile.loc.gov/storage-services/service/pnp/ppmsca/55100/55113r.jpg)
+
+## [The Great Forepaugh & Sells Brothers shows combined. The 5 famous Millettes, Strobridge Litho. Co., Cincinnati and New York, 1899](https://www.loc.gov/resource/ppmsca.54901/)
+
+Public domain in the United States, published in 1899. Library of Congress, LC-DIG-ppmsca-54901.
+
+- `tiger-flips.jpg` · [Scan](https://tile.loc.gov/storage-services/service/pnp/ppmsca/54900/54901r.jpg)
+
+## [Total eclipse of the sun · Plate 3, The Trouvelot Astronomical Drawings, Étienne Léopold Trouvelot, 1882. NYPL TROUVELOT_003.](https://commons.wikimedia.org/wiki/File:Trouvelot_-_Total_eclipse_of_the_sun_-_1878.jpg)
+
+Public domain. New York, Charles Scribner’s Sons, 1882. Artist died 1895. Scan from The New York Public Library.
+
+- `seance-sun.jpg` · [Scan](https://images.nypl.org/index.php?id=TROUVELOT_003&t=w)
+
+## [Partial eclipse of the moon · Plate 7, The Trouvelot Astronomical Drawings, Étienne Léopold Trouvelot, 1882. NYPL TROUVELOT_007.](https://commons.wikimedia.org/wiki/File:Trouvelot_-_Partial_eclipse_of_the_moon_-_1874.jpg)
+
+Public domain. New York, Charles Scribner’s Sons, 1882. Artist died 1895. Scan from The New York Public Library.
+
+- `seance-moon.jpg` · [Scan](https://images.nypl.org/index.php?id=TROUVELOT_007&t=w)
+
+## [The planet Mars · Plate 8, The Trouvelot Astronomical Drawings, Étienne Léopold Trouvelot, 1882. NYPL TROUVELOT_008.](https://commons.wikimedia.org/wiki/File:Trouvelot_-_The_planet_Mars_-_1877.jpg)
+
+Public domain. New York, Charles Scribner’s Sons, 1882. Artist died 1895. Scan from The New York Public Library.
+
+- `seance-mars.jpg` · [Scan](https://images.nypl.org/index.php?id=TROUVELOT_008&t=w)
+
+## [The planet Jupiter · Plate 9, The Trouvelot Astronomical Drawings, Étienne Léopold Trouvelot, 1882. NYPL TROUVELOT_009.](https://commons.wikimedia.org/wiki/File:Trouvelot_-_Jupiter_-_1880.jpg)
+
+Public domain. New York, Charles Scribner’s Sons, 1882. Artist died 1895. Scan from The New York Public Library.
+
+- `seance-jupiter.jpg` · [Scan](https://images.nypl.org/index.php?id=TROUVELOT_009&t=w)
+
+## [The planet Saturn · Plate 10, The Trouvelot Astronomical Drawings, Étienne Léopold Trouvelot, 1882. NYPL TROUVELOT_010.](https://commons.wikimedia.org/wiki/File:Trouvelot_-_The_planet_Saturn_-_1874.jpg)
+
+Public domain. New York, Charles Scribner’s Sons, 1882. Artist died 1895. Scan from The New York Public Library.
+
+- `seance-saturn.jpg` · [Scan](https://images.nypl.org/index.php?id=TROUVELOT_010&t=w)
+
+## [The November meteors · Plate 12, The Trouvelot Astronomical Drawings, Étienne Léopold Trouvelot, 1882. NYPL TROUVELOT_012.](https://commons.wikimedia.org/wiki/File:Trouvelot-_The_November_meteors._-_1868.jpg)
+
+Public domain. New York, Charles Scribner’s Sons, 1882. Artist died 1895. Scan from The New York Public Library.
+
+- `seance-meteors.jpg` · [Scan](https://images.nypl.org/index.php?id=TROUVELOT_012&t=w)
+
+## [Thurston Kellar's successor. · Strobridge & Co. Lith., c1908.](https://www.loc.gov/pictures/item/2014635622/)
+
+Public domain in the United States, published before 1931. Library of Congress Prints & Photographs Division. No known restrictions on publication.
+
+- `seance-midnight.jpg` · [Scan](https://cdn.loc.gov/master/pnp/cph/3g10000/3g13000/3g13400/3g13437u.tif)
+- `seance-glance.jpg` · [Scan](https://cdn.loc.gov/master/pnp/cph/3g10000/3g13000/3g13400/3g13437u.tif)
+
+## [Modern Magic. A practical treatise on the art of conjuring, p. 149. Professor Hoffmann, G. Routledge and Sons, 1885.](https://archive.org/details/modernmagicpract00hoff_0/page/149/mode/1up)
+
+Public domain. Engraving published in London and New York in 1885. Cropped to the figure.
+
+- `seance-palm.jpg` · [Scan](https://archive.org/download/modernmagicpract00hoff_0/modernmagicpract00hoff_0/page/149.jpg)
+
+## [Fan, American or European, 1890s, 1980.126.15a](https://www.metmuseum.org/art/collection/search/107440)
+
+Public domain, The Metropolitan Museum of Art Open Access (CC0), object 107440.
+
+- `bloom-plumes.jpg` · [Scan](https://images.metmuseum.org/CRDImages/ci/web-large/1980.126.15a.jpg)
+
+## [Pendant of Pelican-in-her-piety, 19th century, 17.190.909](https://www.metmuseum.org/art/collection/search/193694)
+
+Public domain, The Metropolitan Museum of Art Open Access (CC0), object 193694.
+
+- `bloom-pelican.jpg` · [Scan](https://images.metmuseum.org/CRDImages/es/web-large/DP-35227-001.jpg)
+
+## [Reinhold Vasters, Pendant, 16th century, with 19th century additions, 41.100.30](https://www.metmuseum.org/art/collection/search/198737)
+
+Public domain, The Metropolitan Museum of Art Open Access (CC0), object 198737.
+
+- `bloom-necklace.jpg` · [Scan](https://images.metmuseum.org/CRDImages/es/web-large/DP-35233-001.jpg)
+
+## [Butterflies, plate IV — William S. Furneaux, Butterflies and Moths (British) 1894](https://www.gutenberg.org/ebooks/34131)
+
+Public domain in the United States, original publication in 1894. Project Gutenberg, ebook 34131.
+
+- `bloom-redwing.jpg` · [Scan](https://www.gutenberg.org/files/34131/34131-h/images/i_372.jpg)
+
+## [Drink Coca-Cola 5 cents, 1890s](https://www.loc.gov/pictures/item/2004671509/)
+
+Public domain in the United States, published in the 1890s. Library of Congress, LC-DIG-pga-04657.
+
+- `bloom-plum.jpg` · [Scan](https://tile.loc.gov/storage-services/service/pnp/pga/04600/04657v.jpg)
+
+## [Owen Jones, The Grammar of Ornament, № XLVIII (48). Persian №5.](https://commons.wikimedia.org/wiki/File:The_grammar_of_ornament_1910_(139551317).jpg)
+
+Public domain. Owen Jones (1809–1874), first published in 1856. This reproduction is from a printed edition published by 1910.
+
+- `stock-j53.jpg` · [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/The_grammar_of_ornament_1910_%28139551317%29.jpg/960px-The_grammar_of_ornament_1910_%28139551317%29.jpg)
+
+## [Vincent van Gogh, The Starry Night, 1889](https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg)
+
+Public domain, faithful reproduction of a painting. Wikimedia Commons public domain record.
+
+- `stock-a1.jpg` · [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/1280px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg)
+
+## [Vincent van Gogh, Wheat Field with Cypresses, 1889](https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_Wheat_Field_with_Cypresses_-_Google_Art_Project.jpg)
+
+Public domain, faithful reproduction of a painting. Wikimedia Commons public domain record.
+
+- `stock-a10.jpg` · [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Vincent_van_Gogh_-_Wheat_Field_with_Cypresses_-_Google_Art_Project.jpg/1280px-Vincent_van_Gogh_-_Wheat_Field_with_Cypresses_-_Google_Art_Project.jpg)

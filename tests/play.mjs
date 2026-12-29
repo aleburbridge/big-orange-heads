@@ -1,0 +1,311 @@
+// Integrated browser checks against the real Rust server, HTTPS and WebRTC.
+// The only test overrides are the host's RNG and its fetched playtest settings.
+import { chromium } from 'playwright'
+import { once } from 'node:events'
+import { spawn } from 'node:child_process'
+import { strict as assert } from 'node:assert'
+import { fileURLToPath } from 'node:url'
+import { readFile, mkdir } from 'node:fs/promises'
+
+const port = process.env.GAME_TEST_PORT || '19545'
+const localOnly = process.env.BOH_LOCAL_ONLY === '1'
+const url = (localOnly ? 'http' : 'https') + '://127.0.0.1:' + port
+const binary = fileURLToPath(
+  new URL(
+    '../server/target/debug/orange-host' + (process.platform === 'win32' ? '.exe' : ''),
+    import.meta.url,
+  ),
+)
+const server = spawn(binary, [...(localOnly ? ['--http'] : []), '--port', port, '--ip', '127.0.0.1'], {
+  stdio: ['ignore', 'pipe', 'inherit'],
+})
+let browser
+const errors = []
+try {
+  await once(server.stdout, 'data')
+  await mkdir('test-results', { recursive: true })
+  browser = await chromium.launch()
+  const ctx = await browser.newContext({ ignoreHTTPSErrors: true })
+  if (localOnly)
+    await ctx.addInitScript(() => {
+      Object.defineProperty(window, 'RTCPeerConnection', { value: undefined })
+    })
+  ctx.setDefaultTimeout(14000)
+  const defaults = JSON.parse(
+    await readFile(new URL('../spec/big-orange-heads-options.json', import.meta.url), 'utf8'),
+  )
+  let iq = 1
+  let popup
+  async function tab(width, height) {
+    const page = await ctx.newPage()
+    page.on('pageerror', (e) => {
+      errors.push(String(e))
+      console.error(e)
+    })
+    await page.setViewportSize({ width, height })
+    return page
+  }
+  async function shot(p, name) {
+    await p.evaluate(() => document.fonts.ready.then(() => true))
+    const overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    assert.ok(overflow <= 1, name + ' is wider than the viewport by ' + overflow)
+    await p.screenshot({ path: 'test-results/' + name + '.png', animations: 'disabled' })
+  }
+  const host = await tab(1280, 720)
+  await host.addInitScript(() => {
+    window.roll = 0.57
+    Math.random = () => window.roll
+  })
+  await host.route('**/big-orange-heads-options.json', async (route) => {
+    const config = structuredClone(defaults)
+    config.startingStats.iq = iq
+    config.startingStats.gold = 500
+    config.wheel.spinSeconds = 0.18
+    config.popups.chancePerPlayerPercent = 0
+    config.minigames.asyncChess.durationSeconds = 2
+    config.minigames.punching.durationSeconds = 1.5
+    config.minigames.dontSpill.durationSeconds = 1.8
+    config.minigames.pachinko.ballsPerPlayer = 1
+    config.minigames.horseRace.trackUnits = 6
+    if (popup === 'dragon') config.startingStats.gold = config.balance.dragonPriceGold
+    else if (popup) {
+      config.popups.checkIntervalSeconds = 0.2
+      config.popups.chancePerPlayerPercent = 100
+      for (const item of Object.values(config.popups)) {
+        if (typeof item === 'object') item.weight = 0
+      }
+      config.popups[popup].weight = 1
+      config.popups.confusingColorTap.responseSeconds = 8
+    }
+    await route.fulfill({ json: config })
+  })
+  await host.goto(url)
+  await host.waitForSelector('.qr img')
+  await shot(host, 'lobby')
+  // Readers should announce each cutout headline once as complete words.
+  await host.getByRole('heading', { name: 'Big Orange Heads', exact: true }).waitFor()
+  await host.getByRole('heading', { name: 'Scan to join', exact: true }).waitFor()
+  assert.equal(await host.locator('.masthead .cut-letter').count(), 14)
+  assert.equal(await host.locator('img[src^="/art/"]').count(), 0)
+  await host.getByLabel('Connections').click()
+  const link = await host.locator('.join-link').innerText()
+  await host.getByRole('button', { name: 'Close', exact: true }).click()
+  const phones = []
+  async function join(name) {
+    const p = await tab(390, 844)
+    phones.push(p)
+    await p.goto(link)
+    if (name === 'Peaches') await shot(p, 'mobile-join')
+    await p.locator('#name').fill(name)
+    await p.locator('form button:not(.secondary)').click()
+    await p.waitForSelector('.buzz')
+    await p.locator('.buzz').click()
+    return p
+  }
+  const human = await join('Peaches')
+  const genie = await join('Grant')
+  assert(await host.locator('.start').isEnabled())
+  await host.locator('.start').click()
+  const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
+  const play = async () => {
+    await waitReady()
+    await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))
+    await host.waitForSelector('.game-screen:not([hidden])')
+  }
+  const choose = async (p, index = 0) => {
+    await p.locator('.pick').nth(index).click()
+    await p.locator('.choices .action').click()
+  }
+  await play()
+  await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
+  assert.equal(await host.locator('.ar-steed.scrap-horse').count(), 2)
+  await shot(human, 'mobile-horse')
+  await human.setViewportSize({ width: 568, height: 320 })
+  await shot(human, 'short-horse')
+  await human.setViewportSize({ width: 390, height: 844 })
+  await human.locator('.ar-hoof').first().click()
+  await human.waitForSelector('.ar-tag:text("1 / 6")')
+  await human.reload()
+  await human.waitForSelector('.ar-tag:text("1 / 6")')
+  assert.equal(
+    await human
+      .locator('.ar-hoof.ar-next')
+      .innerText()
+      .then((s) => s.toLowerCase()),
+    'right',
+  )
+  for (let i = 1; i < 6; i++)
+    await human
+      .locator('.ar-hoof')
+      .nth(i % 2)
+      .click()
+  await human.locator('.pick.head').nth(1).click()
+  await human.waitForTimeout(120)
+  await human.reload()
+  await human.waitForSelector('.pick.head[aria-pressed=true]')
+  assert.equal(await human.locator('.pick.head').nth(1).getAttribute('aria-pressed'), 'true')
+  assert.match(await human.locator('.iq-shift').innerText(), /-1/)
+  await shot(human, 'zero-iq')
+  await human.setViewportSize({ width: 320, height: 568 })
+  await shot(human, 'short-head')
+  await human.setViewportSize({ width: 390, height: 844 })
+  await human.locator('.choices .action').click()
+  await host.waitForSelector('.victory')
+  assert.match(await host.locator('.victory h1').innerText(), /grant\s+wins/i)
+  await shot(host, 'winner')
+  console.log('Passed · restored a horse stride and draft, resolved immediate Genie victory')
+  iq = 100
+  await host.locator('.replay button').first().click()
+  await waitReady()
+  assert.match(await genie.locator('.phone-bar').innerText(), /100 IQ/)
+  const vote = async () => {
+    await host.waitForSelector('.stage-vote')
+    for (const p of phones) {
+      await p.waitForSelector('.choices, .idle')
+      if (await p.locator('.choices').count()) await choose(p)
+    }
+  }
+  for (let n = 1; n <= 3; n++) {
+    await play()
+    for (let j = 0; j < 6; j++)
+      await human
+        .locator('.ar-hoof')
+        .nth(j % 2)
+        .click()
+    await human.waitForSelector('.pick')
+    if (n === 1) await shot(human, 'wishes')
+    await choose(human)
+    await host.waitForSelector('.stage-reveal')
+    await vote()
+  }
+  await human.waitForSelector('.pick')
+  await shot(human, 'relics')
+  await choose(human)
+  await host.waitForSelector('.stage-handoff')
+  await host.waitForSelector('.stage-ready')
+  assert.match(await host.locator('.room-mark').innerText(), /Set 2/i)
+  await human.getByLabel('My wishes and relics').click()
+  assert.match(await human.locator('dialog').innerText(), /Rock the Baby|Battle Cry/i)
+  await human.locator('.copy-wish').first().click()
+  await human.getByRole('button', { name: /Confirm · 500 gold/ }).click()
+  await human.waitForSelector('.copy-wish', { state: 'detached' })
+  assert.match(await human.locator('dialog').innerText(), /0 gold/)
+  await human.getByLabel('Close', { exact: true }).click()
+  console.log('Passed · rematch, 3–0 set, votes, relics, handoff')
+  async function toLobby() {
+    await host.getByRole('button', { name: 'Lobby', exact: true }).click()
+    await host.locator('dialog .action').click()
+    await host.waitForSelector('.start')
+  }
+  await toLobby()
+  for (const [name, roll] of [
+    ['chess', 0.11],
+    ['pachinko', 0.22],
+    ['throw', 0.42],
+    ['liquid', 0.74],
+    ['punch', 0.94],
+  ]) {
+    await host.evaluate((n) => {
+      window.roll = n
+    }, roll)
+    await host.locator('.start').click()
+    if (name === 'throw') {
+      await human.setViewportSize({ width: 320, height: 568 })
+      await waitReady()
+      const ready = await human.locator('.ready-cta').boundingBox()
+      const motion = await human.locator('.mo-mode').boundingBox()
+      assert(motion.y + motion.height < ready.y)
+      await shot(human, 'small-ready')
+      await human.setViewportSize({ width: 390, height: 844 })
+    }
+    await play()
+    if (name === 'chess') {
+      await genie.locator('.ar-square').nth(8).click()
+      await genie.locator('.ar-square').nth(16).click()
+    } else if (name === 'pachinko') {
+      await Promise.all(phones.map((p) => p.locator('.ar-touch').click()))
+    } else if (name === 'throw') {
+      for (const p of phones) {
+        const pad = p.locator('.mo-launch')
+        await pad.click()
+        const b = await pad.boundingBox()
+        await p.mouse.move(b.x + 40, b.y + b.height - 15)
+        await p.mouse.down()
+        await p.mouse.move(b.x + 50, b.y + 15, { steps: 3 })
+        await p.mouse.up()
+      }
+    } else if (name === 'liquid') {
+      await human.locator('.mo-balance').click()
+    } else {
+      await human.locator('.mo-punchpad').click()
+    }
+    await shot(host, 'game-' + name)
+    await shot(human, 'mobile-' + name)
+    await host.waitForSelector('.stage-wish', { timeout: 16000 })
+    if (name === 'chess') {
+      await human.setViewportSize({ width: 375, height: 667 })
+      await human.waitForSelector('.choices')
+      await shot(human, 'five')
+      await human.locator('.pick').last().click()
+      await shot(human, 'five-selected')
+      await human.setViewportSize({ width: 390, height: 844 })
+    }
+    console.log('Passed · ' + name + ' and wish transition')
+    await toLobby()
+  }
+  // Exercise the optional economy on real phone views while both players
+  // are waiting at Ready. The fixed random draw gives the colour game to Peaches.
+  await host.evaluate(() => {
+    window.roll = 0.22
+  })
+  for (popup of ['dragon', 'confusingColorTap', 'betNow']) {
+    await host.locator('.start').click()
+    await waitReady()
+    await human.locator('.extra-invite').click()
+    await human.waitForSelector('.extra-card')
+    await shot(human, 'bonus-' + popup)
+    if (popup === 'confusingColorTap') {
+      const swatches = human.locator('.extra-swatches button')
+      const colors = await swatches.evaluateAll((nodes) =>
+        nodes.map((el) => getComputedStyle(el).backgroundImage),
+      )
+      assert.equal(new Set(colors).size, 4)
+      const word = await human.locator('.extra-word').textContent()
+      await human.locator('.extra-swatches').getByRole('button', { name: word }).click()
+    } else {
+      await human.locator('.extra-action').click()
+    }
+    const outcome = popup === 'dragon' ? 'Dragon hired' : popup === 'betNow' ? 'Bet placed' : 'You won'
+    await human.locator('.extra-notice').filter({ hasText: outcome }).waitFor()
+    await toLobby()
+  }
+  popup = undefined
+  console.log('Passed · dragon purchase, four distinct color swatches, challenge payout and bet')
+  for (let i = 3; i <= 8; i++) await join('Player ' + i)
+  await host.evaluate(() => {
+    window.roll = 0.57
+  })
+  await host.locator('.start').click()
+  await play()
+  await shot(host, 'eight')
+  await phones.at(-1).close()
+  await host.waitForSelector('.paused')
+  // A closed tab has no sessionStorage. A rescan in the same browser can
+  // explicitly recover the most recent local seat, even with a locked roster.
+  const rescan = await tab(375, 667)
+  await rescan.goto(link)
+  await rescan.getByRole('button', { name: 'Rejoin as Player 8' }).click()
+  await rescan.waitForSelector('.ar-hoof:enabled')
+  await host.waitForSelector('.paused', { state: 'hidden' })
+  await rescan.close()
+  await host.waitForSelector('.paused')
+  await toLobby()
+  await host.getByLabel('Remove Player 8').click()
+  await host.getByRole('button', { name: 'Remove seat', exact: true }).click()
+  await host.waitForSelector('.start:enabled')
+  assert.deepEqual(errors, [])
+  console.log('Passed · 8 phones, pause, lobby recovery, no browser errors')
+} finally {
+  await browser?.close()
+  server.kill()
+}

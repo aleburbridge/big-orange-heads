@@ -1,0 +1,59 @@
+# Big Orange Heads
+
+A party game for one shared screen and **2–8 phones on the same Wi-Fi**. One player is the Genie. Everyone else works together until it’s time to decide who gets the crown.
+
+**Only the current Genie can win.** When every human has an orange head, the Genie wins immediately. Humans at zero IQ get a head the next time they make a wish. Sometimes the Genie’s best move is to lose on purpose.
+
+## Play
+
+1. Download your platform’s ZIP from a successful [Build Big Orange Heads run](https://github.com/aleburbridge/big-orange-heads/actions/workflows/server.yml). Extract the full game folder. The packaged Rust server and all assets run locally.
+2. Open **Play Big Orange Heads.command** on macOS, **Play Big Orange Heads.cmd** on Windows or **./play.sh** on Linux. Keep the launcher and shared browser tab open.
+3. Have each player scan the QR code, enter a name and tap **Tap to wave**. Check that the right seat responds. Start when everyone is connected.
+4. Read the objective, choose controls and tap **I’m ready** on each phone. Keep hold of your phone even during Phone Throw. Only the on-screen phone flies.
+
+Touch works in every game. The default launcher uses unencrypted HTTP on a trusted private network. For motion and microphone input use [trusted HTTPS](docs/network.md). Avoid guest networks that isolate devices. The phones can switch to touch when permissions or readings fail.
+
+If a phone drops, play pauses. Reopen its tab or rescan in the same browser to reclaim the seat. Refreshing the shared screen ends the room. A rematch keeps the players and resets all progress.
+
+## One round
+
+- **Play.** Race horses, share a pawn army, drop Pachinko balls, throw a virtual phone, balance a drink or count punches. The Genie gets different advantages as the team grows.
+- **Wish.** Winners choose in private. Humans pick from three cards each. The Genie picks from five and adds a copy to the deck. Lower IQ makes text harder to read. A head locks IQ at zero and grants two picks on future offers.
+- **Spin and modify.** The wheel selects the next game. The losing Genie chooses a perk. Losing humans vote and one ballot is drawn at random. The perk follows that side, even after the crown changes hands.
+- **First to three wins the set.** Each winner takes an unowned relic if one is available. The highest Genieousness takes the crown. IQ, strength, piousness and finally a random draw break ties. Becoming Genie removes your head and unlocks IQ.
+
+Use the backpack to inspect stacked wishes and recurring relics. Before Ready, spend 500 gold to copy one owned wish. Bets, challenges and a dragon offer can appear between games. Keep an eye on the timer. Required choices fill missing picks at expiry. Optional purchases need confirmation.
+
+## Build a native server package
+
+Install Node.js 26 with npm and stable Rust with Cargo. See [platform prerequisites and package contents](docs/packaging.md). Run this from the repository root.
+
+```sh
+node scripts/package.mjs
+```
+
+The command installs missing web dependencies, builds the browser app and Rust binary, smoke-tests the bundle and writes a ZIP under `release/`. On a Mac, append `--universal` to include Apple silicon and Intel. GitHub Actions builds all three platforms on pushes, pull requests and manual runs. Mac builds use an ad hoc signature and are unnotarized. Windows builds are unsigned.
+
+## Develop and test
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Open the host address printed by the server. Rebuild after editing the web client. For the full suite, install the Playwright browser once, then run the checks.
+
+```sh
+npx playwright install chromium
+npm run check
+```
+
+The Rust process uses Axum and Tokio to serve static files, isolate rooms and negotiate a private WebRTC connection for each seat. If negotiation fails, it relays messages over local WebSockets. The shared browser runs the TypeScript match. Phones supply inputs and local sensor results. The microphone stays on the device. There is no database or remote game service.
+
+- [Gameplay](spec/big-orange-heads-game.md) covers the six games, twelve active wishes, modifiers, relics and scoring. My Nakama is a proposed partnership wish.
+- [Playtest settings](spec/big-orange-heads-options.json) apply to the next game. Rejoining keeps the running game’s original values.
+- [Technical specification](spec/big-orange-heads-technical.md) explains game modules, event ordering, restore behavior and the physical playtest checklist.
+- [Collage sources](docs/art.md) and the [clipping register](docs/clippings.json) document the printed letters, characters and scenery.
+
+Browser tests use simulated players. Start real-device testing with four people. Record the first laugh, the first deliberate loss and the first lull. Test permission denial, room noise and a mid-game disconnect. Measure touch-to-screen delay separately from network round trips.

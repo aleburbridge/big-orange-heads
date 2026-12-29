@@ -1,0 +1,454 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  Check,
+  CircleHelp,
+  Copy,
+  Maximize,
+  Minimize,
+  RotateCcw,
+  House,
+  Wifi,
+  X,
+} from 'lucide-react'
+import QRCode from 'qrcode'
+import { createHost, type Seat, type HostLink } from './net'
+import { readOptions } from './catalog'
+import { record } from './messages'
+import { Session } from './session'
+import { games } from './catalog'
+import { Mascot, Modal, Star } from './common'
+import { Arena } from './Arena'
+import { Masthead, CutType } from './Lettering'
+import './host.css'
+
+type Panel = Seat | 'rules' | 'network' | 'restart' | 'lobby'
+type Signal = { hits: number; time: number; tilt?: number; seq?: number }
+function QR({ link }: { link: string }) {
+  const [src, setSrc] = useState('')
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (link)
+      void QRCode.toDataURL(link, {
+        width: 680,
+        margin: 4,
+        errorCorrectionLevel: 'M',
+        color: { dark: '#151318' },
+      }).then(setSrc)
+  }, [link])
+  return (
+    <div className="invitation">
+      <h2>
+        <CutType stock="book">Scan to join</CutType>
+      </h2>
+      <div className="qr">
+        {src ? <img src={src} alt="Scan this QR code with your phone" /> : <b>Opening room…</b>}
+      </div>
+      <p>
+        <Wifi /> Join on the same Wi-Fi
+      </p>
+      <small className="join-address">{link}</small>
+      <button
+        className="copy"
+        disabled={!link}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(link)
+            setCopied(true)
+            setTimeout(() => setCopied(false), 1800)
+          } catch {
+            window.prompt('Copy this link', link)
+          }
+        }}
+      >
+        {copied ? (
+          <>
+            <Check /> Copied
+          </>
+        ) : (
+          <>
+            <Copy /> Copy join link
+          </>
+        )}
+      </button>
+    </div>
+  )
+}
+
+export function Host() {
+  const [, render] = useState(0)
+  const update = () => render((n) => n + 1)
+  const [room, setRoom] = useState('')
+  const [link, setLink] = useState('')
+  const [error, setError] = useState('')
+  const [panel, setPanel] = useState<Panel>()
+  const generation = useRef(0)
+  const [starting, setStarting] = useState(false)
+  const [full, setFull] = useState(false)
+  const peers = useRef<Seat[]>([])
+  const signals = useRef(new Map<string, Signal>())
+  const net = useRef<HostLink | undefined>(undefined)
+  const session = useRef<Session | undefined>(undefined)
+  const screen = useRef<HTMLDivElement>(null)
+  const active = session.current
+  const seats = peers.current
+  const canStart = seats.length >= 2 && seats.length <= 8 && seats.every((p) => p.connected) && !starting
+
+  function lobbyUpdate() {
+    const current = peers.current
+    current.forEach(({ id, connected }, index) => {
+      if (connected) net.current?.send(id, { type: 'lobby', index, count: current.length })
+    })
+  }
+  useEffect(() => {
+    const host = createHost({
+      lobby(room, origin) {
+        setRoom(room)
+        setLink(origin + '/join/' + room)
+      },
+      error: setError,
+      seats(next) {
+        const was = peers.current
+        const changed =
+          was.length !== next.length ||
+          next.some((seat, i) => seat.id !== was[i]?.id || seat.connected !== was[i]?.connected)
+        peers.current = next
+        if (changed) {
+          next.forEach((p) => {
+            if (!p.connected) signals.current.delete(p.id)
+          })
+          if (session.current)
+            session.current.connections(new Set(next.filter((p) => p.connected).map((p) => p.id)))
+          else lobbyUpdate()
+        }
+        update()
+      },
+      input(id, msg, delivery) {
+        if (session.current) {
+          session.current.input(id, msg)
+          return
+        }
+        if (!record(msg)) return
+        const signal = signals.current.get(id) ?? { hits: 0, time: 0 }
+        if (msg.type === 'buzz' && delivery === 'reliable') {
+          signal.hits++
+          signal.time = performance.now()
+          update()
+        } else if (
+          msg.type === 'sample' &&
+          typeof msg.tilt === 'number' &&
+          typeof msg.seq === 'number' &&
+          msg.seq > (signal.seq ?? 0)
+        ) {
+          signal.seq = msg.seq
+          signal.tilt = msg.tilt
+        }
+        signals.current.set(id, signal)
+      },
+    })
+    net.current = host
+    const timer = setInterval(() => session.current?.tick(), 50)
+    const resized = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', resized)
+    const close = () => host.close()
+    window.addEventListener('pagehide', close)
+    return () => {
+      close()
+      session.current?.dispose()
+      clearInterval(timer)
+      document.removeEventListener('fullscreenchange', resized)
+      window.removeEventListener('pagehide', close)
+    }
+  }, [])
+  async function start() {
+    if (!canStart && (!active || starting)) return
+    const attempt = ++generation.current
+    setStarting(true)
+    setPanel(undefined)
+    setError('')
+    try {
+      const options = await readOptions()
+      if (attempt !== generation.current) return
+      const roster = peers.current
+      if (roster.length < 2 || (!active && roster.some((p) => !p.connected)))
+        throw Error('Waiting for all phones to connect.')
+      const game = new Session(roster, options, {
+        screen: screen.current!,
+        games,
+        send: (...args) => net.current?.send(...args),
+        changed: update,
+      })
+      session.current?.dispose()
+      session.current = game
+      net.current?.lock(true)
+      game.start()
+      game.connections(new Set(roster.filter((p) => p.connected).map((p) => p.id)))
+    } catch (e) {
+      if (attempt === generation.current)
+        setError(e instanceof Error ? e.message : 'Unable to start the game.')
+    } finally {
+      if (attempt === generation.current) setStarting(false)
+    }
+  }
+  function lobby() {
+    ++generation.current
+    setStarting(false)
+    session.current?.dispose()
+    session.current = undefined
+    net.current?.lock(false)
+    setPanel(undefined)
+    setError('')
+    lobbyUpdate()
+    update()
+  }
+  const actions = { restart: () => setPanel('restart'), lobby: () => setPanel('lobby') }
+  return (
+    <main className={'host ' + (active ? 'live' : 'lobby-show')}>
+      <header className="topline">
+        <div className="room-mark">
+          <Star className="live-dot" />
+          {active ? (
+            <>
+              <strong>Set {active.set}</strong>
+              <i />
+              Round {active.number}
+            </>
+          ) : (
+            <>
+              {room ? 'Room ' + room : 'Opening room…'}
+              {link && (
+                <small>{link.startsWith('https:') ? 'HTTPS · Motion + touch' : 'HTTP · Touch mode'}</small>
+              )}
+            </>
+          )}
+        </div>
+        {active?.phase === 'playing' && (
+          <h1 className="playing-title">
+            <CutType stock="sky">{games[active.game].title}</CutType>
+          </h1>
+        )}
+        <nav>
+          {active?.phase === 'victory' ? null : !active ? (
+            <button onClick={() => setPanel('rules')}>
+              <CircleHelp /> How to play
+            </button>
+          ) : (
+            <>
+              <button onClick={actions.restart}>
+                <RotateCcw /> Restart
+              </button>
+              <button onClick={actions.lobby}>
+                <House /> Lobby
+              </button>
+            </>
+          )}
+          <button
+            className="icon"
+            aria-label="Connections"
+            title="Connections"
+            onClick={() => setPanel('network')}
+          >
+            <Wifi />
+          </button>
+          {document.fullscreenEnabled && (
+            <button
+              title="Fullscreen"
+              aria-label={full ? 'Exit fullscreen' : 'Fullscreen'}
+              className="icon"
+              onClick={() =>
+                void (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(
+                  () => setError('Fullscreen is unavailable in this browser.'),
+                )
+              }
+            >
+              {full ? <Minimize /> : <Maximize />}
+            </button>
+          )}
+        </nav>
+      </header>
+      {error && (
+        <div role="alert" className="error">
+          {error}
+          <button aria-label="Dismiss" onClick={() => setError('')}>
+            <X />
+          </button>
+        </div>
+      )}
+      {!active && (
+        <>
+          <Masthead />
+          <div className="hero">
+            <QR link={link} />
+            <div className="composition">
+              <Mascot kind="palace" />
+              <div className="present left">
+                <i />
+              </div>
+              <div className="present right">
+                <i />
+              </div>
+              <Star className="s1" />
+              <Star className="s2" />
+              <Star className="s3" />
+              <Star className="s4" />
+            </div>
+            <aside className="seats">
+              <h2>
+                <CutType stock="book">Players</CutType> <span className="seat-count">{seats.length}/8</span>
+              </h2>
+              <div className="lineup">
+                {Array.from({ length: 8 }, (_, i) => {
+                  const seat = seats[i]
+                  const hit = seat && signals.current.get(seat.id)
+                  return seat ? (
+                    <div
+                      className={'seated' + (seat.connected ? '' : ' away')}
+                      key={seat.id}
+                      title={seat.name}
+                    >
+                      {hit && hit.hits > 0 && (
+                        <span key={hit.hits} className="wave">
+                          Hey!
+                        </span>
+                      )}
+                      <span className="seat-no">{i + 1}</span>
+                      <b>{seat.name}</b>
+                      {!seat.connected && <small>Away</small>}
+                      <button
+                        aria-label={'Remove ' + seat.name}
+                        title="Remove player"
+                        onClick={() => setPanel(seat)}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="empty" key={i}>
+                      <span className="seat-no">{i + 1}</span> Open
+                    </div>
+                  )
+                })}
+              </div>
+            </aside>
+          </div>
+          <footer className="players">
+            <button className="action start" disabled={!canStart} onClick={start}>
+              <CutType>{starting ? 'Starting' : 'Start game'}</CutType> <ArrowRight />
+            </button>
+            <span role="status">
+              {seats.length === 0
+                ? '2–8 players · One phone each'
+                : seats.length === 1
+                  ? 'One more player needed'
+                  : seats.some((s) => !s.connected)
+                    ? 'Waiting for disconnected phones'
+                    : 'Everyone is connected'}
+            </span>
+          </footer>
+        </>
+      )}
+      <div hidden={!active} className="match">
+        {active && <Arena game={active} start={start} lobby={lobby} canStart={canStart} />}
+        <div className="game-screen" ref={screen} hidden={active?.phase !== 'playing'} />
+      </div>
+      {panel && (
+        <Modal
+          title={
+            typeof panel === 'object'
+              ? 'Remove player?'
+              : panel === 'rules'
+                ? 'How to play'
+                : panel === 'network'
+                  ? 'Connections'
+                  : panel === 'restart'
+                    ? 'Start over?'
+                    : 'Return to lobby?'
+          }
+          close={() => setPanel(undefined)}
+        >
+          {typeof panel === 'object' ? (
+            <>
+              <p>
+                Remove <b>{panel.name}</b> from the lobby? They can scan the code to join again.
+              </p>
+              <button
+                className="action"
+                onClick={() => {
+                  net.current?.remove(panel.id)
+                  setPanel(undefined)
+                }}
+              >
+                Remove seat
+              </button>
+            </>
+          ) : panel === 'rules' ? (
+            <div className="rules">
+              <h3>One Genie. Everyone else is human.</h3>
+              <p>Join on 2–8 phones. The wheel picks a game. Play on your phones and watch the big screen.</p>
+              <p>
+                <b>Win a round</b> to choose a wish. Lose and you get a perk for the next round. The first
+                side to win three rounds takes the set. Each winner picks an unowned relic if any remain.
+              </p>
+              <p>
+                <b>Protect your IQ.</b> The less you have, the harder wishes are to read. At zero, a human’s
+                next wish becomes a big orange head.
+              </p>
+              <p>
+                <b>Only the Genie can win.</b> Turn every human into an orange head. Humans can steal the role
+                by leading in Genieousness after a set.
+              </p>
+              <p>Keep hold of your phone. Every throw is virtual.</p>
+              <button className="action" onClick={() => setPanel(undefined)}>
+                Got it <Check />
+              </button>
+            </div>
+          ) : panel === 'network' ? (
+            <>
+              <p>
+                Room <b>{room}</b>
+              </p>
+              <p className="join-link">{link}</p>
+              {active && <QR link={link} />}
+              <p>Keep this tab open. Refreshing it ends the session.</p>
+              <p>
+                {link.startsWith('https:')
+                  ? 'Motion and microphone input require a certificate trusted by each phone. Touch is always available.'
+                  : 'Touch mode works for every game. Start a new HTTPS server with a trusted certificate for motion and microphone controls.'}
+              </p>
+              {seats.map((p) => (
+                <p key={p.id} className="network-row">
+                  <b>
+                    {p.name} · {p.rtt === null ? '—' : p.rtt + ' ms RTT'}
+                  </b>
+                  <br />
+                  {p.route} · {signals.current.get(p.id)?.hits ?? 0} waves{' '}
+                  {signals.current.get(p.id)?.tilt != null
+                    ? ' · ' + Math.round(signals.current.get(p.id)!.tilt!) + '°'
+                    : ''}
+                </p>
+              ))}
+              {!seats.length && <p>No phones connected yet.</p>}
+            </>
+          ) : (
+            <>
+              <p>
+                This ends the current game and clears all wishes, relics and scores.{' '}
+                {panel === 'restart'
+                  ? 'Everyone keeps their seat.'
+                  : 'You can add or remove players in the lobby.'}
+              </p>
+              {panel === 'restart' && !canStart && <p>The new game will wait for disconnected phones.</p>}
+              <button
+                className="action"
+                onClick={panel === 'restart' ? start : lobby}
+                disabled={panel === 'restart' && starting}
+              >
+                {panel === 'restart' ? 'Restart game' : 'Return to lobby'}
+              </button>
+            </>
+          )}
+        </Modal>
+      )}
+    </main>
+  )
+}

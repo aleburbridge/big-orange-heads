@@ -1,0 +1,38 @@
+{
+  "name": "big-orange-heads",
+  "type": "module",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "start": "node scripts/start.mjs",
+    "test": "vitest run",
+    "e2e": "node tests/play.mjs",
+    "test:server": "node scripts/test-server.mjs",
+    "check": "npm run build && npm test && npm run test:server && npm run e2e",
+    "package:server": "node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource/alfa-slab-one": "^6.0.0",
+    "@fontsource/anton": "^6.0.0",
+    "@fontsource/noto-sans-symbols-2": "^6.0.0",
+    "@fontsource/special-elite": "^6.0.0",
+    "lucide-react": "^1.96.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

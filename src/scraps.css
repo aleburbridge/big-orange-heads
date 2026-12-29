@@ -1,0 +1,50 @@
+.scrap {
+  display: block;
+  aspect-ratio: 1;
+  pointer-events: none;
+  user-select: none;
+  background: center/contain no-repeat;
+}
+.scrap-hand {
+  background-image: url('/art/hand.webp');
+}
+.scrap-orange {
+  background-image: url('/art/orange.webp');
+}
+.scrap-slice {
+  background-image: url('/art/slice.webp');
+}
+.scrap-horse {
+  background-image: url('/art/horse.webp');
+}
+.scrap-eye {
+  background-image: url('/art/eye.webp');
+}
+.scrap-phone {
+  background-image: url('/art/phone.webp');
+}
+.scrap-glass {
+  background-image: url('/art/glass.webp');
+}
+.scrap-boxer {
+  background-image: url('/art/boxer.webp');
+}
+.scrap-grin {
+  background-image: url('/art/grin.webp');
+}
+.scrap-coin {
+  background-image: url('/art/coin.webp');
+}
+.scrap-saturn {
+  background-image: url('/art/saturn.webp');
+}
+.scrap-lamp {
+  background-image: url('/art/lamp.webp');
+}
+.scrap-planet {
+  background-image: url('/art/planet.webp');
+}
+.scrap-dragon {
+  background-image: url('/art/dragon.webp');
+  aspect-ratio: 1.5;
+}

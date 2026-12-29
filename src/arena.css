@@ -1,0 +1,554 @@
+.live .topline {
+  padding: clamp(9px, 1.4vh, 20px) 2vw;
+  border-bottom: 2px solid var(--sun);
+}
+.live .room-mark i {
+  height: 1em;
+  width: 2px;
+  background: currentColor;
+  rotate: 12deg;
+}
+.playing-title {
+  font-size: min(2vw, 3.5vh);
+  text-align: center;
+}
+.match {
+  position: relative;
+  flex: 1;
+  display: grid;
+  min-height: 0;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 31%;
+  gap: 1.5vw;
+  padding: 1.35vw 2vw;
+}
+.stage,
+.game-screen {
+  grid-area: 1/1;
+  min-height: 0;
+  min-width: 0;
+}
+.game-screen {
+  color: var(--ivory);
+  background: var(--midnight) var(--night) center/cover;
+}
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+  container-type: size;
+  gap: 2.8vh;
+  padding: 1vw;
+}
+.stage h1,
+.victory h1 {
+  font-size: min(8.6cqw, 11cqh);
+  line-height: 1.07;
+  max-width: 100%;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.stage p,
+.victory p {
+  max-width: 32em;
+  font-size: clamp(16px, min(3.15cqw, 4.2cqh), 48px);
+  font-weight: 700;
+  line-height: 1.33;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.stage strong,
+.stage .perk,
+.stage .advantage {
+  font-size: clamp(15px, min(2.65cqw, 3.8cqh), 38px);
+  display: inline-flex;
+  gap: 0.5em;
+  align-items: center;
+  justify-content: center;
+  font-weight: 840;
+}
+.stage strong {
+  color: var(--ink);
+  background: var(--brass) center/cover;
+  padding: 0.42em 0.85em;
+  rotate: -1.5deg;
+}
+.stage .perk {
+  background: var(--velvet) center/cover;
+  color: var(--ivory);
+  border-radius: 0;
+  border: 1px solid var(--ivory);
+  padding: 0.24em 0.64em;
+}
+.stage .advantage {
+  color: var(--ochre);
+  text-wrap: balance;
+}
+.stage .perk svg,
+.stage .advantage svg {
+  width: 1em;
+  height: 1em;
+}
+.stage .tag,
+.victory .tag {
+  background: var(--parchment) center/cover;
+  color: var(--ink);
+  font-size: clamp(14px, min(2.4cqw, 2.8cqh), 32px);
+  padding: 0.42em 0.9em;
+  letter-spacing: 0.08em;
+  rotate: 1deg;
+}
+.stage-spin {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 3%;
+}
+.announcement {
+  width: 36%;
+  display: grid;
+  justify-items: start;
+  text-align: left;
+  gap: 4cqh;
+}
+.announcement h1 {
+  rotate: -4deg;
+}
+.wheel-rig {
+  width: min(60cqw, 82cqh);
+  aspect-ratio: 1;
+  position: relative;
+  flex-shrink: 0;
+  container-type: inline-size;
+}
+.wheel {
+  position: absolute;
+  inset: 0;
+  border: 1.5cqw solid var(--ochre);
+  box-shadow: 0 0 0 0.55cqw var(--ink);
+  border-radius: 50%;
+  overflow: hidden;
+}
+.wedge {
+  position: absolute;
+  width: 100%;
+  height: 50%;
+  top: 0;
+  left: 0;
+  transform-origin: center bottom;
+  background: var(--velvet) center/cover;
+}
+.wedge:nth-child(even) {
+  background-image: url('/art/teal.webp');
+}
+.wedge:nth-child(3n) {
+  background-image: url('/art/ruby.webp');
+}
+.wedge b {
+  position: absolute;
+  top: 13%;
+  left: 50%;
+  translate: -50% 0;
+  width: 40%;
+  font-size: 4.5cqw;
+  font-weight: normal;
+}
+.wedge .sticker {
+  width: 17%;
+  position: absolute;
+  left: 41.5%;
+  top: 32%;
+}
+.wheel-eye {
+  position: absolute;
+  inset: 36%;
+  border-radius: 50%;
+  border: 0.85cqw solid var(--ochre);
+  background:
+    url('/art/eye.webp') center/94% auto no-repeat,
+    var(--dark) center/cover;
+}
+.pointer {
+  position: absolute;
+  z-index: 1;
+  width: 16%;
+  height: 8%;
+  top: -5%;
+  left: 42%;
+  rotate: 72deg;
+  background: url('/art/hand.webp') center/contain no-repeat;
+  transform: rotate(180deg);
+}
+.stage .mascot {
+  width: min(40cqh, 43cqw);
+  margin-bottom: -2.8cqh;
+}
+.stage-handoff .mascot {
+  width: min(50cqh, 60cqw);
+}
+.timed-head {
+  display: flex;
+  align-items: center;
+  gap: 2em;
+  font-size: clamp(16px, 2.5cqw, 32px);
+}
+.timed-head .time {
+  font-size: 1.2em;
+  font-variant-numeric: tabular-nums;
+}
+.stage-ready {
+  gap: 1.8vh;
+}
+.stage-ready .sticker {
+  width: min(24cqh, 21cqw);
+}
+.stage-ready h1 {
+  font-size: min(6.6cqw, 9.5cqh);
+}
+.stage-ready p {
+  font-size: clamp(15px, min(2.8cqw, 3.8cqh), 37px);
+}
+.stage-ready .objective {
+  font-size: clamp(14px, min(2.4cqw, 3cqh), 32px);
+}
+.stage-ready:has(.perk) .sticker {
+  width: min(18cqh, 18cqw);
+}
+.stage-vote .mascot {
+  width: min(34cqh, 40cqw);
+}
+.reveal {
+  display: grid;
+  gap: 1.1cqh;
+  width: 100%;
+  max-height: 85%;
+  overflow: auto;
+}
+.reveal div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 1.1cqh 2.5cqw;
+  color: var(--ink);
+  background: var(--parchment) center/cover;
+  text-align: right;
+  font-size: clamp(14px, min(2.55cqw, 3.25cqh), 33px);
+  overflow-wrap: anywhere;
+}
+.reveal b {
+  max-width: 31%;
+  text-align: left;
+}
+.scores {
+  grid-area: 1/2;
+  display: flex;
+  flex-direction: column;
+  gap: 1.3vh;
+  min-height: 0;
+  container-type: size;
+}
+.scores header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  padding: 1.3vh 1.2vw;
+  background: var(--velvet) center/cover;
+  border: 2px solid var(--ochre);
+}
+.scores header span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48em;
+  font: 400 min(5cqw, 4.3cqh)/1 var(--display);
+  text-transform: uppercase;
+}
+.scores header b {
+  color: var(--ochre);
+  font-weight: 400;
+  font-size: 1.4em;
+}
+.scores header i {
+  font-size: min(3.4cqw, 2.7cqh);
+  font-style: normal;
+  font-weight: 650;
+}
+.roster {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  gap: min(0.85cqh, 10px);
+  overflow: auto;
+}
+.statblock {
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.45cqh;
+  padding: 0 3cqw;
+  color: var(--ink);
+  background: var(--parchment) center/cover;
+}
+.statblock.genie {
+  background-image: var(--brass);
+}
+.who {
+  display: flex;
+  gap: 2cqw;
+  align-items: center;
+  font-size: clamp(14px, min(5.2cqw, 3cqh), 35px);
+}
+.who b {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 900;
+}
+.who svg,
+.who .scrap {
+  width: 1em;
+  height: 1em;
+}
+.royal {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: 0.74em;
+  font-weight: 900;
+}
+.check {
+  color: var(--ocean);
+}
+.player-num {
+  min-width: 1.55em;
+  line-height: 1.42;
+  background: var(--dark) center/cover;
+  color: var(--ivory);
+  font: 400 0.85em var(--display);
+  rotate: -4deg;
+  text-align: center;
+}
+.statblock:nth-child(even) .player-num {
+  rotate: 4deg;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  column-gap: 0.4em;
+  font-size: clamp(10px, min(3.5cqw, 1.95cqh), 27px);
+  line-height: 1.18;
+}
+.stats b {
+  font-weight: 900;
+}
+.roster:not(:has(> :nth-child(5))) {
+  grid-auto-rows: 21.5cqh;
+}
+.roster:not(:has(> :nth-child(5))) .statblock {
+  gap: 1.5cqh;
+}
+.roster:not(:has(> :nth-child(5))) .who {
+  font-size: clamp(17px, 6cqw, 42px);
+}
+.roster:not(:has(> :nth-child(5))) .stats {
+  font-size: clamp(12px, 3.8cqw, 28px);
+  row-gap: 0.45em;
+}
+.victory {
+  grid-area: 1/1/2/-1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+  padding: 3%;
+  container-type: size;
+}
+.victory > .mascot {
+  width: min(45%, 82cqh);
+}
+.victory > div:last-child {
+  max-width: 54%;
+  display: grid;
+  gap: 1.4em;
+  justify-items: start;
+}
+.replay {
+  display: flex;
+  gap: 1em;
+  color: var(--ink);
+  font-size: clamp(18px, 2cqw, 35px);
+}
+.match .paused {
+  color: var(--ink);
+}
+@media (max-aspect-ratio: 6/5) {
+  .match {
+    grid-template: minmax(0, 1fr) auto/minmax(0, 1fr);
+  }
+  .scores {
+    grid-area: 2/1;
+    height: 36vh;
+  }
+  .scores header span {
+    font-size: 2.8vh;
+  }
+  .scores header i {
+    font-size: 1.55vh;
+  }
+  .roster,
+  .roster:not(:has(> :nth-child(5))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(62px, 1fr);
+    gap: 0.6vh;
+  }
+  .statblock {
+    padding: 5px 10px;
+  }
+  .roster .statblock .who {
+    font-size: 1rem;
+  }
+  .roster .statblock .stats {
+    font-size: 0.7rem;
+  }
+  .stage {
+    gap: 1.2vh;
+  }
+  .stage-ready .sticker {
+    width: 14cqh;
+  }
+  .stage .mascot {
+    width: 31cqh;
+  }
+  .live .room-mark {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .playing-title {
+    font-size: 2vw;
+  }
+}
+@media (max-width: 600px) {
+  .live .room-mark,
+  .playing-title {
+    display: none;
+  }
+  .live .topline {
+    justify-content: center;
+  }
+  .roster,
+  .roster:not(:has(> :nth-child(5))) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stage-ready .sticker {
+    display: none;
+  }
+  .stage .tag,
+  .stage .advantage {
+    font-size: 12px;
+  }
+  .victory {
+    flex-direction: column;
+  }
+  .victory > div:last-child {
+    max-width: 96%;
+  }
+}
+/* One reward per row. Keep all seven humans visible even with two picks. */
+.stage-reveal h1 {
+  font-size: min(7.8cqw, 11cqh);
+}
+.wishing-lamp {
+  position: relative;
+  width: min(36cqw, 40cqh);
+  aspect-ratio: 1.6;
+}
+.wishing-lamp .genie-lamp {
+  position: absolute;
+  inset: 12% 4% 0;
+  background: url('/art/lamp.webp') center/contain no-repeat;
+  rotate: -4deg;
+}
+.wishing-lamp .genie-mist {
+  position: absolute;
+  width: 220%;
+  aspect-ratio: 390/344;
+  top: -98%;
+  left: -61%;
+  background-size: contain;
+}
+.stage-reveal:not(:has(.reveal div:nth-child(4))) .reveal div {
+  font-size: clamp(18px, min(3cqw, 4.5cqh), 42px);
+  padding-block: 2cqh;
+}
+.stage-reveal:has(.reveal div:nth-child(6)) .reveal div {
+  font-size: clamp(13px, min(2.4cqw, 3.1cqh), 28px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reveal div {
+    animation: grant 0.32s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+  }
+}
+@keyframes grant {
+  from {
+    translate: 0 12%;
+    scale: 0.92;
+    opacity: 0.35;
+  }
+  to {
+    translate: 0;
+    scale: 1;
+    opacity: 1;
+  }
+}
+.round-note {
+  font-size: clamp(14px, min(4cqw, 2.8cqh), 30px);
+  display: grid;
+  gap: 0.5em;
+}
+.round-note svg {
+  width: 1.15em;
+  height: 1.15em;
+  color: var(--sun);
+}
+@media (min-aspect-ratio: 6/5) {
+  .roster:not(:has(> :nth-child(4))) {
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  .roster:not(:has(> :nth-child(4))) .statblock {
+    gap: 1.2cqh;
+  }
+  .roster:not(:has(> :nth-child(4))) .stats {
+    grid-template-columns: 1fr 1fr;
+    font-size: min(4cqw, 2.8cqh);
+    gap: 0.2em 1.15em;
+  }
+  .roster:not(:has(> :nth-child(4))) .stats span {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.4em;
+  }
+  .roster:not(:has(> :nth-child(3))) .stats {
+    font-size: min(4.2cqw, 3.1cqh);
+    row-gap: 0.55em;
+  }
+  .roster:not(:has(> :nth-child(3))) .who {
+    font-size: clamp(20px, 7cqw, 56px);
+  }
+  .scores:has(.round-note) .roster:has(> :nth-child(4)) {
+    grid-auto-rows: minmax(0, 1fr);
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  .round-note {
+    display: none;
+  }
+  .wishing-lamp {
+    width: min(34cqw, 28cqh);
+  }
+}

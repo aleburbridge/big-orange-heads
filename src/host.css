@@ -1,0 +1,500 @@
+.host {
+  --parchment: url('/art/cream.webp');
+  --brass: url('/art/gold.webp');
+  --velvet: url('/art/plum.webp');
+  --ivory: #faefd9;
+  --ochre: #f1b93d;
+  --seal: #a1372e;
+  --midnight: #00315b;
+  display: flex;
+  flex-direction: column;
+  min-height: 540px;
+  height: 100dvh;
+  overflow: hidden;
+  position: relative;
+  color: var(--ivory);
+  background: var(--midnight) url('/art/midnight.webp') center / 60% auto repeat;
+}
+.host .topline {
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(9px, 1.8vh, 24px) 2.6vw;
+  gap: 1.5vw;
+}
+.topline nav,
+.topline button,
+.host .room-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+}
+.topline nav {
+  flex-shrink: 0;
+}
+.host .room-mark {
+  font-weight: 850;
+  font-size: clamp(14px, 1.2vw, 26px);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.host .room-mark small {
+  font-size: 0.82em;
+  font-weight: 570;
+  text-transform: none;
+  letter-spacing: 0;
+  padding-left: 0.9em;
+  margin-left: 0.2em;
+  border-left: 1px solid;
+}
+.live-dot.cut-star {
+  position: relative;
+  width: 1.65em;
+  rotate: -12deg;
+}
+.topline button {
+  justify-content: center;
+  font-size: clamp(13px, 1vw, 24px);
+  font-weight: 780;
+  height: 2.8em;
+  padding: 0 1em;
+  color: var(--ivory);
+  background: transparent;
+  border: 1px solid var(--ivory);
+}
+.topline button.icon {
+  width: 2.8em;
+  padding: 0;
+}
+.topline button svg {
+  width: 1.35em;
+  height: 1.35em;
+  stroke-width: 2;
+}
+.topline button:hover,
+.topline button:focus-visible {
+  color: var(--ink);
+  background: var(--parchment) center/cover;
+}
+.host > .error {
+  position: absolute;
+  top: 11%;
+  left: 50%;
+  translate: -50%;
+  z-index: 20;
+  min-width: min(90%, 30em);
+}
+.host .rules {
+  display: grid;
+  gap: 16px;
+}
+.network-row {
+  border-top: 1px solid;
+  padding-top: 10px;
+}
+.host .masthead {
+  flex-wrap: nowrap;
+  gap: 5%;
+  width: min(72vw, 111vh);
+  aspect-ratio: 7.85;
+  margin: 0.4vh auto 0.5vh;
+  flex: none;
+}
+.host .masthead .cut-word {
+  height: 92%;
+}
+.host .masthead .cut-word:first-child {
+  width: 17%;
+  height: 79%;
+  translate: 0 7%;
+}
+.host .masthead .cut-word:nth-child(2) {
+  width: 40%;
+  rotate: -1deg;
+  translate: 0 -4%;
+}
+.host .masthead .cut-word:nth-child(3) {
+  width: 33%;
+  rotate: 3deg;
+  translate: 0 5%;
+}
+.host .hero {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: min(23vw, 38vh) 1fr min(23vw, 38vh);
+  margin: auto;
+  align-items: center;
+  width: min(90vw, 156vh);
+  isolation: isolate;
+}
+.hero .composition {
+  position: relative;
+  container-type: size;
+  height: 100%;
+}
+.hero .composition .mascot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(99cqw, 108cqh);
+  translate: -50% -50%;
+}
+.present {
+  width: 19%;
+  position: absolute;
+  top: 60%;
+  aspect-ratio: 2.1;
+  background: url('/art/hand.webp') center/contain no-repeat;
+  rotate: -17deg;
+}
+.present.left {
+  left: 3%;
+}
+.present.right {
+  right: 3%;
+  scale: -1 1;
+  rotate: 17deg;
+}
+.present i {
+  position: absolute;
+  width: 54%;
+  left: 14%;
+  bottom: 110%;
+  aspect-ratio: 1;
+  background: url('/art/planet.webp') center/contain no-repeat;
+  rotate: -6deg;
+}
+.present.right i {
+  background-image: url('/art/moon.webp');
+}
+.composition .cut-star {
+  width: 5.3%;
+}
+.composition .s1 {
+  top: 13%;
+  left: 4%;
+  rotate: 12deg;
+}
+.composition .s2 {
+  bottom: 14%;
+  left: 23%;
+  width: 3%;
+}
+.composition .s3 {
+  bottom: 16%;
+  right: 22%;
+  width: 3.5%;
+}
+.composition .s4 {
+  right: 5%;
+  top: 19%;
+  rotate: 12deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .present i {
+    animation: present-orb 4.6s infinite ease-in-out alternate;
+  }
+  .present.right i {
+    animation-delay: -2.5s;
+  }
+}
+@keyframes present-orb {
+  from {
+    translate: 1% 3%;
+    rotate: -6deg;
+  }
+  to {
+    translate: -2% -16%;
+    rotate: 15deg;
+  }
+}
+.host .seats,
+.host .invitation {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  color: var(--ink);
+  background: var(--parchment) center/cover;
+  font-size: clamp(13px, min(1.2vw, 2vh), 27px);
+  position: relative;
+  gap: 0.6em;
+  width: 100%;
+  padding: 1.8em 1em 1.65em;
+  box-shadow: 0.28em 0.35em 0 var(--ink);
+}
+.host .hero .seats,
+.host .hero .invitation {
+  height: min(36vw, 53vh);
+  justify-content: space-between;
+}
+.host .seats {
+  rotate: 1.8deg;
+}
+.hero .invitation {
+  rotate: -1.8deg;
+}
+.seats::before,
+.seats::after,
+.invitation::before,
+.invitation::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1em;
+  background: url('/art/binding.webp') center/cover;
+}
+.seats::after,
+.invitation::after {
+  top: auto;
+  bottom: 0;
+}
+.host .seats h2,
+.host .invitation h2 {
+  font-size: 1.7em;
+  line-height: 1.15;
+}
+.host .seat-count {
+  display: inline-block;
+  vertical-align: 0.06em;
+  font-size: 0.9em;
+  margin-left: 0.18em;
+}
+.host .qr {
+  display: grid;
+  place-items: center;
+  width: 90%;
+  max-width: min(18vw, 32vh);
+  aspect-ratio: 1;
+}
+.host .qr img {
+  display: block;
+  width: 100%;
+}
+.host .invitation p,
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-weight: 810;
+  line-height: 1;
+  font-size: 1em;
+}
+.invitation p svg,
+.copy svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.copy {
+  font-size: 0.94em;
+  border-bottom: 1px solid;
+  padding: 0.08em 0 0.18em;
+}
+.copy:hover {
+  color: var(--seal);
+}
+.join-address {
+  font-size: 0.88em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.host .lineup {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+}
+.lineup > div {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  font-weight: 640;
+  border-bottom: 1px solid;
+  border-color: rgb(21 19 24/0.22);
+  min-width: 0;
+}
+.lineup .empty {
+  color: rgb(21 19 24/0.63);
+}
+.lineup .seated {
+  position: relative;
+}
+.seat-no {
+  font: 400 0.95em var(--display);
+  padding: 0 0.4em;
+  width: 1.6em;
+  rotate: -5deg;
+}
+.lineup .seated .seat-no {
+  background: var(--brass) center/cover;
+}
+.seated b {
+  text-align: left;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 870;
+}
+.seated button {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  width: 2em;
+  flex: none;
+}
+.seated button:hover {
+  background: var(--ink);
+  color: var(--ivory);
+}
+.seated.away {
+  color: var(--seal);
+}
+.seated .wave {
+  position: absolute;
+  pointer-events: none;
+  right: 1em;
+  bottom: 0;
+  background: var(--ink);
+  color: var(--ochre);
+  font: 400 1.45em var(--display);
+  text-transform: uppercase;
+  padding: 0.2em 0.55em;
+  z-index: 6;
+  animation: wave 1s ease-out both;
+}
+@keyframes wave {
+  0% {
+    transform: translateY(0);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-85%) rotate(-10deg);
+  }
+}
+.host .players {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6vh;
+  padding: 0 0 3vh;
+  font-size: clamp(15px, min(1.52vw, 2.3vh), 35px);
+  font-weight: 780;
+}
+.host .start {
+  gap: 0.58em;
+  padding: 0.5em 0.95em;
+  width: auto;
+  min-height: unset;
+  white-space: nowrap;
+  font-size: 1.92em;
+  background: var(--brass) center/cover;
+  color: var(--ink);
+  border: 0.085em solid var(--ivory);
+  box-shadow: 0.12em 0.14em var(--ink);
+  rotate: -1deg;
+}
+.host .start:disabled {
+  color: var(--ivory);
+  background: var(--velvet) center/cover;
+}
+.start svg {
+  width: 1em;
+  height: 1em;
+}
+.host dialog .invitation {
+  align-self: center;
+  max-width: 21em;
+  box-shadow: none;
+}
+.host dialog .qr {
+  width: min(200px, 37vh);
+  max-width: 100%;
+}
+@media (max-aspect-ratio: 13/10) {
+  .host.lobby-show {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .host .hero {
+    grid-template-columns: 1fr 1fr;
+    gap: 3vw;
+    max-width: 74vh;
+  }
+  .hero .composition {
+    grid-area: 1/1/2/-1;
+    margin: auto;
+    width: min(65vw, 52vh);
+    height: min(40vw, 30vh);
+  }
+  .host .hero .seats,
+  .host .hero .invitation {
+    font-size: min(2vw, 1.7vh);
+    height: min(62vw, 47vh);
+    rotate: 0deg;
+  }
+  .host .hero .qr {
+    max-width: min(29vw, 28vh);
+  }
+  .host .players {
+    padding-top: 3vh;
+  }
+  .host .masthead {
+    margin-top: 2vh;
+    width: min(92vw, 82vh);
+  }
+}
+@media (max-width: 850px) {
+  .topline button:not(.icon) svg,
+  .host .room-mark small {
+    display: none;
+  }
+  .topline button:not(.icon) {
+    padding: 0 0.55em;
+  }
+  .host .topline {
+    gap: 6px;
+  }
+  .host .room-mark,
+  .topline button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .topline nav {
+    gap: 5px;
+  }
+  .host .hero .seats,
+  .host .hero .invitation {
+    font-size: min(2vw, 1.7vh);
+  }
+}
+@media (max-width: 580px) {
+  .host .hero {
+    grid-template-columns: 1fr;
+    max-width: 300px;
+    gap: 20px;
+  }
+  .hero .composition {
+    height: 190px;
+    width: 100%;
+  }
+  .host .hero .seats,
+  .host .hero .invitation {
+    height: 360px;
+    font-size: 14px;
+  }
+  .host .hero .qr {
+    max-width: 196px;
+  }
+  .host .players {
+    font-size: 14px;
+  }
+}

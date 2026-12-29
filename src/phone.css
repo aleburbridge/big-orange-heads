@@ -1,0 +1,659 @@
+.phone {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  padding: max(16px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+  gap: 14px;
+  overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
+}
+.phone > * {
+  width: min(100%, 590px);
+}
+.phone .paused {
+  width: 100%;
+  position: fixed;
+}
+.phone-join,
+.idle {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 18px;
+  text-align: center;
+  margin: auto 0;
+  max-width: 400px;
+}
+.phone-join h1,
+.idle h2 {
+  font-size: clamp(27px, 7.7vw, 44px);
+  text-wrap: balance;
+}
+.phone-join h1 {
+  margin-bottom: 10px;
+}
+.phone-join .mascot,
+.idle .mascot {
+  width: min(56vw, 34dvh);
+  filter: drop-shadow(3px 5px var(--ink));
+}
+.phone-join .stamp {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  text-align: left;
+  font-size: 18px;
+  font-weight: 850;
+  position: relative;
+  margin-top: 14px;
+  padding: 26px 22px 21px;
+  border: 0;
+  box-shadow: 3px 5px 1px #34210e73;
+}
+.phone-join input {
+  min-width: 0;
+  border: 2px solid;
+  border-radius: 10px;
+  padding: 13px;
+  background: white;
+  font-size: 20px;
+}
+.phone .connected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@keyframes pulse-in {
+  from {
+    transform: scale(0.93);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.phone-bar {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  border-bottom: 2px solid;
+  padding-bottom: 10px;
+  border-bottom-style: dashed;
+}
+.phone-bar strong {
+  font-size: 19px;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.phone-bar span {
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.phone-bar .icon {
+  width: 39px;
+  height: 39px;
+}
+.phone-bonus {
+  flex-shrink: 0;
+}
+.phone-bonus:empty {
+  display: none;
+}
+.phone-title h2,
+.choices h2 {
+  margin: 6px 0 10px;
+  font-size: clamp(24px, 7.6vw, 36px);
+  text-wrap: balance;
+}
+.phone-title p {
+  font-size: 16px;
+}
+.phone-title .perk {
+  margin-top: 10px;
+}
+.phone-root {
+  margin: 0 auto;
+}
+.ready-cta,
+.choices .action {
+  position: sticky;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 4;
+  margin-top: auto;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.choices header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cards {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 15px;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 2.5px solid;
+  border-radius: 14px;
+  background: white;
+  text-align: left;
+  padding: 13px 15px;
+  box-shadow: 2px 3px;
+}
+.pick[aria-pressed='true'] {
+  background: var(--lime);
+}
+.pick > .slot {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid;
+  font-weight: 900;
+}
+.pick[aria-pressed='true'] > .slot {
+  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.pick > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.pick small {
+  font-weight: 900;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+.pick b {
+  font-size: 17px;
+  line-height: 1.17;
+  font-weight: 900;
+}
+.pick.symbols > span:nth-child(2) {
+  font-family: 'Noto Sans Symbols 2', sans-serif;
+  line-height: 1.34;
+  overflow-wrap: anywhere;
+}
+.pick.symbols small {
+  font-family: 'DM Sans Variable', sans-serif;
+}
+.pick.head {
+  background: var(--orange);
+}
+.pick.head[aria-pressed='true'] {
+  background: var(--lime);
+}
+.phone .sheet h2 {
+  font-size: 28px;
+}
+@media (max-height: 570px) {
+  .phone.in-session {
+    padding-top: 7px;
+    gap: 8px;
+  }
+  .phone-title h2 {
+    font-size: 26px;
+    display: inline-block;
+    margin: 0 0 0 10px;
+  }
+  .phone-title p {
+    font-size: 14px;
+  }
+  .phone-bar {
+    padding-bottom: 5px;
+  }
+}
+.phone:has(.ready-cta) .mo-controls :is(.mo-header, .mo-pad, .mo-help) {
+  display: none;
+}
+.phone .ready-cta,
+.phone .choices .action {
+  position: static;
+  flex-shrink: 0;
+}
+.phone:has(.choices) {
+  height: 100dvh;
+}
+.choices {
+  min-height: 210px;
+}
+.cards {
+  min-height: 0;
+  grid-auto-rows: max-content;
+  overflow-y: auto;
+  padding: 2px 6px 9px 1px;
+  overscroll-behavior: contain;
+}
+.cipher {
+  font-family: 'Noto Sans Symbols 2', sans-serif;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .phone .ar-chess-pad {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+  }
+  .phone .ar-chess-pad .ar-board {
+    grid-column: 1;
+    grid-row: 1/-1;
+    width: min(100%, calc(100dvh - 120px));
+  }
+  .phone:has(.ar-chess-pad:not([hidden])) .phone-title {
+    display: none;
+  }
+  .phone:has(.choices) .choices {
+    gap: 3px;
+  }
+  .phone:has(.choices) .choices h2 {
+    display: none;
+  }
+  .phone .choices .action {
+    min-height: 42px;
+    padding: 5px;
+    font-size: 20px;
+  }
+}
+@media (max-height: 680px) {
+  .phone:has(.choices) {
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .phone .choices h2 {
+    font-size: 28px;
+    margin: 0;
+  }
+  .phone .pick {
+    padding: 10px;
+    gap: 9px;
+  }
+}
+.phone-title .sticker {
+  width: min(46vw, 23dvh);
+  margin: 3.5dvh auto 5dvh;
+  text-align: center;
+}
+.phone:has(.extra-feed) .phone-title .sticker {
+  width: min(25vw, 12dvh);
+  margin: 1.4dvh auto;
+}
+@media (max-height: 680px) {
+  .phone-title .sticker {
+    width: 17dvh;
+    margin: 1.5dvh auto 2.8dvh;
+  }
+}
+@media (max-height: 500px) {
+  .phone-title .sticker,
+  .phone:has(.extra-feed) .phone-title .sticker {
+    display: none;
+  }
+}
+.phone {
+  background: var(--ocean) var(--night) center/cover;
+  color: var(--paper);
+  isolation: isolate;
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+}
+.phone:before,
+.phone:after {
+  position: absolute;
+  content: '';
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: var(--trim) center/auto 100%;
+  z-index: -1;
+}
+.phone:after {
+  top: auto;
+  bottom: 0;
+  transform: rotate(180deg);
+}
+.phone .paper,
+.phone .perk,
+.pick,
+.paused .stamp {
+  color: var(--ink);
+}
+.phone-join .cover {
+  width: min(100%, 46dvh);
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+.phone-join .cover .mascot {
+  width: 73%;
+  filter: none;
+}
+.phone-join .masthead {
+  position: relative;
+  width: 87%;
+  margin-top: -3%;
+  rotate: -3deg;
+}
+.phone-join .stamp {
+  padding: 23px;
+  gap: 12px;
+  box-shadow: 2px 6px var(--ink);
+  margin: 0;
+  border-block: 5px solid var(--sun);
+}
+.phone-join label {
+  font-size: 1.08rem;
+}
+.phone-join input {
+  border-radius: 0;
+  background: transparent;
+  padding: 10px 12px;
+  color: var(--ink);
+}
+.phone-join input::placeholder {
+  color: var(--plum, #764d5d);
+}
+.phone-join .eyebrow {
+  color: var(--paper);
+  text-shadow: 0 2px var(--ink);
+}
+.phone-join p,
+.idle p,
+.ar-note,
+.phone-title p {
+  text-shadow: 0 1px 2px var(--ink);
+  font-weight: 680;
+}
+.buzz {
+  width: min(100%, 46dvh);
+  user-select: none;
+  -webkit-user-select: none;
+  display: grid;
+  justify-items: center;
+  animation: pulse-in 0.22s ease-out;
+}
+.buzz .mascot {
+  width: 88%;
+  filter: none;
+}
+.buzz .wave-label {
+  padding: 16px 24px;
+  rotate: -3deg;
+  font-size: clamp(19px, 6vw, 25px);
+  background: var(--gilt) center/cover;
+  box-shadow: 3px 5px var(--ink);
+}
+.phone-bar {
+  border-bottom: 2px solid var(--sun);
+  gap: 8px;
+  min-width: 0;
+}
+.seat-mark {
+  flex: none;
+  width: 30px;
+  aspect-ratio: 1;
+  background: url('/art/slice.webp') center/contain no-repeat;
+}
+.phone-bar strong {
+  font-size: 17px;
+}
+.phone-bar .icon {
+  width: 44px;
+  height: 44px;
+  background: var(--gilt) center/cover;
+  rotate: 3deg;
+}
+.phone-title {
+  text-align: center;
+}
+.phone-title .eyebrow,
+.choices header .eyebrow {
+  color: var(--sun);
+  font-size: 13px;
+}
+.phone-title h2 {
+  margin: 6px 0 9px;
+  rotate: -1deg;
+}
+.phone-title p {
+  font-size: clamp(14px, 2dvh, 18px);
+}
+.phone .action:enabled {
+  border: 2px solid var(--ink);
+}
+.phone .action:disabled {
+  background: var(--grain) center/cover;
+  color: var(--ink);
+  opacity: 0.68;
+  box-shadow: none;
+}
+.phone .action .cut-type {
+  font-size: clamp(19px, 5.7vw, 26px);
+}
+.phone .sheet h2 {
+  font-size: clamp(17px, 4.7vw, 24px);
+}
+.phone-title .perk {
+  font-size: 14px;
+  padding: 8px;
+  border-radius: 1px;
+}
+.shop-link {
+  font-weight: 800;
+  min-height: 42px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.copy-wish {
+  font-size: 17px;
+  min-height: 44px;
+  margin: 10px 0;
+}
+.shop-note {
+  padding: 10px;
+  border-left: 4px solid var(--orange);
+  font-size: 15px;
+}
+.phone .pick {
+  border-radius: 0;
+  box-shadow: 2px 4px var(--ink);
+  background: var(--grain) center/cover;
+  gap: 11px;
+  padding: 12px;
+}
+.pick .slot {
+  border-radius: 0;
+  rotate: -3deg;
+}
+.pick small {
+  color: var(--ocean);
+}
+.phone .pick.head {
+  background: var(--red) center/cover;
+  color: var(--paper);
+}
+.phone .pick[aria-pressed='true'] {
+  background: var(--gilt) center/cover;
+  color: var(--ink);
+}
+.pick[aria-pressed='true'] .slot {
+  background: var(--dark) center/cover;
+  color: var(--paper);
+}
+.choices h2 {
+  text-align: center;
+  font-size: clamp(21px, 6.3vw, 32px);
+  margin: 6px 0 12px;
+}
+
+.phone:has(.choices) .choices {
+  flex: 1 1 auto;
+  min-height: 260px;
+}
+.phone:has(.choices) .cards {
+  max-height: calc(100dvh - 315px);
+  min-height: 115px;
+}
+.phone:not(:has(.ready-cta)) .phone-title .eyebrow {
+  display: none;
+}
+.phone:has(.phone-root:not([hidden])):not(:has(.ready-cta)) .phone-root {
+  margin-block: auto;
+}
+.phone:has(.extra-feed) .phone-title .sticker {
+  height: 11dvh;
+}
+@media (max-height: 690px) {
+  .phone {
+    padding-block: 10px 14px;
+    gap: 9px;
+  }
+  .phone-join {
+    gap: 10px;
+  }
+  .phone-join .stamp {
+    padding: 13px 16px;
+    gap: 8px;
+  }
+  .phone-join .cover {
+    width: min(90%, 40dvh);
+  }
+  .phone-title h2 {
+    font-size: 23px;
+    margin: 4px auto;
+  }
+  .phone-title p {
+    font-size: 14px;
+  }
+  .phone-title .sticker {
+    margin: 0 auto 5px;
+  }
+  .phone .action {
+    min-height: 48px;
+  }
+  .phone .pick {
+    padding: 9px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .phone-join:has(.cover),
+  .phone-join:has(.buzz) {
+    display: grid;
+    grid-template-columns: 36% 1fr;
+    max-width: 630px;
+    align-content: center;
+  }
+  .phone-join .cover,
+  .phone-join .buzz {
+    width: 100%;
+    grid-row: 1/5;
+    grid-column: 1;
+  }
+  .phone-join .buzz .wave-label {
+    font-size: 14px;
+    padding: 10px;
+  }
+  .phone:has(.ready-cta) {
+    gap: 6px;
+  }
+  .phone-title h2 {
+    font-size: 20px;
+  }
+  .phone-title .eyebrow {
+    display: none;
+  }
+  .phone:has(.choices) .choices {
+    min-height: 160px;
+  }
+  .phone:not(:has(.ready-cta)) .phone-title {
+    display: none;
+  }
+}
+
+.iq-shift {
+  color: var(--sun);
+}
+.head-explainer {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+  gap: 10px;
+  margin: 0 auto 8px;
+  max-width: 430px;
+}
+.head-explainer .mascot {
+  flex: none;
+  width: 36%;
+}
+.selection-note {
+  font-size: 13px;
+  text-align: center;
+}
+.phone:has(.choices) {
+  height: 100dvh;
+}
+.phone:has(.choices) .choices {
+  min-height: 228px;
+}
+.phone:has(.choices) .cards {
+  max-height: none;
+  flex: 0 1 auto;
+  min-height: 106px;
+}
+.phone .choices .action {
+  margin-top: clamp(2px, 1vh, 12px);
+}
+.choices {
+  justify-content: center;
+}
+.phone:has(.extra-feed) .choices {
+  justify-content: flex-start;
+}
+@media (max-height: 620px) {
+  .head-explainer {
+    font-size: 12px;
+    margin: 0;
+  }
+  .head-explainer .mascot {
+    width: 21%;
+  }
+  .choices {
+    gap: 5px;
+  }
+  .phone .choices h2 {
+    font-size: 22px;
+  }
+  .phone-bar span {
+    font-size: 12px;
+  }
+}
+@media (max-height: 440px) {
+  .phone:has(.choices) .choices {
+    min-height: 196px;
+  }
+  .head-explainer .mascot {
+    display: none;
+  }
+  .selection-note {
+    display: none;
+  }
+}

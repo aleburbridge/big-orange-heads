@@ -1,0 +1,712 @@
+/* Minigame controls live inside a dedicated phone root, beside the relic tray. */
+.ar {
+  width: 100%;
+  color: var(--paper);
+  font-family: 'DM Sans Variable', 'DM Sans', sans-serif;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.ar,
+.ar * {
+  box-sizing: border-box;
+}
+.ar .scrap {
+  pointer-events: none;
+  user-select: none;
+}
+.ar button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  box-shadow: none;
+  font: inherit;
+  min-width: 0;
+  min-height: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ar button:focus-visible {
+  outline: 3px solid #206fff;
+  outline-offset: -4px;
+  z-index: 2;
+}
+.ar button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.ar-host {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  container: arcade / size;
+  gap: 2%;
+  overflow: hidden;
+}
+.ar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ar-heading > b {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ar-heading > b,
+.ar-tag,
+.ar-countdown,
+.ar-points,
+.ar-distance {
+  font-family: var(--display);
+  text-transform: uppercase;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+.ar-heading > b {
+  font-size: clamp(17px, 2.85cqw, 33px);
+  letter-spacing: 0;
+  line-height: 1.22;
+}
+.ar-tag {
+  display: inline-flex;
+  font-size: clamp(16px, 2.6cqw, 26px);
+  flex-shrink: 0;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 3px;
+  padding: 0.35em 0.55em;
+  white-space: nowrap;
+}
+.ar-note {
+  margin: 0;
+  font-weight: 650;
+  font-size: 15px;
+  text-wrap: pretty;
+  line-height: 1.35;
+}
+.ar-pad[hidden] {
+  display: none;
+}
+.ar-pad {
+  display: grid;
+  gap: 14px;
+  container-type: inline-size;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.ar-pad .ar-tag {
+  font-size: clamp(16px, 5.5cqw, 24px);
+}
+
+/* Horse Race */
+.ar-race {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.ar-field {
+  display: flex;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+}
+.ar-track {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  position: relative;
+  background: url('/art/meteor.webp') center/cover;
+  color: var(--ink);
+  isolation: isolate;
+}
+.ar-lane {
+  display: grid;
+  grid-template-columns: 20% 1fr 9%;
+  align-items: center;
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+}
+.ar-lane + .ar-lane {
+  border-top: 2px solid var(--ink);
+}
+
+.ar-lane-id {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  font-size: clamp(12px, min(1.8cqw, 3.3cqh), 25px);
+  background: var(--grain), var(--paper);
+  clip-path: var(--rag);
+  padding: 0.45em 0.5em;
+  margin-left: 0.5em;
+  transform: rotate(-2deg);
+  font-weight: 900;
+}
+.ar-number {
+  display: grid;
+  place-items: center;
+  width: 1.7em;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  background: var(--lime);
+  border: 0;
+  border-radius: 0;
+  font-family: 'Alfa Slab One', var(--display);
+}
+.ar-genie .ar-number {
+  background: var(--orange);
+}
+.ar-lane-id strong,
+.ar-owner strong {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ar-path {
+  align-self: stretch;
+  position: relative;
+  padding-left: min(23%, 17cqw);
+}
+.ar-line {
+  height: 100%;
+  position: relative;
+  transition: width 90ms linear;
+}
+.ar-horse {
+  position: absolute;
+  height: min(82%, 13.33cqw);
+  aspect-ratio: 1.75;
+  max-width: 16cqw;
+  translate: 0 50%;
+  right: 0;
+  transform-origin: 90% 100%;
+  transition: transform 75ms linear;
+  z-index: 2;
+  bottom: 50%;
+}
+.ar-horse.ar-rise {
+  transform: translateY(-6%) rotate(4deg);
+}
+.ar-steed {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(1px 2px 0 var(--paper)) drop-shadow(-2px -1px 0 var(--paper));
+}
+.ar-distance {
+  font-size: clamp(16px, min(4cqw, 7cqh), 48px);
+  text-align: center;
+  position: relative;
+  z-index: 2;
+  background: var(--dark) center/cover;
+  color: var(--paper);
+  padding: 0.16em;
+  margin: 0 12%;
+  clip-path: var(--rag);
+  rotate: 2deg;
+  font-variant-numeric: tabular-nums;
+}
+.ar-finish {
+  position: absolute;
+  z-index: 1;
+  inset: 0 9% 0 auto;
+  width: 6px;
+  background: var(--grain) center/cover;
+}
+.ar-goal {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50%;
+  background: var(--gilt) center/cover;
+  text-transform: uppercase;
+  font: 400 clamp(12px, 1.2cqw, 25px) var(--display);
+  padding: 0 5px;
+  rotate: 3deg;
+}
+.ar-lane:nth-child(4n + 2):not(.ar-genie) .ar-steed {
+  background-image: url('/art/moonHorse.webp');
+}
+.ar-lane:nth-child(4n + 3):not(.ar-genie) .ar-steed {
+  background-image: url('/art/planetHorse.webp');
+}
+.ar-lane:nth-child(4n):not(.ar-genie) .ar-steed {
+  background-image: url('/art/marsHorse.webp');
+}
+.ar-lane.ar-genie .ar-lane-id {
+  background: var(--gilt) center/cover;
+}
+.ar-crown {
+  width: 1.8em;
+  flex-shrink: 0;
+}
+.ar-meter {
+  width: 100%;
+  height: 7px;
+  border: 0;
+  background: var(--grain);
+  accent-color: var(--sun);
+}
+.ar-meter::-webkit-progress-bar {
+  background: var(--grain);
+}
+.ar-meter::-webkit-progress-value {
+  background: var(--gilt);
+}
+.ar-mount {
+  margin: auto;
+  aspect-ratio: 1;
+  width: min(49cqw, 24dvh);
+  position: relative;
+  border: 4px solid var(--sun);
+  border-radius: 50%;
+  background: url('/art/meteor.webp') center/cover;
+  transition: transform 80ms ease;
+}
+.ar-mount .ar-steed {
+  position: absolute;
+  inset: 0 -23%;
+  width: 146%;
+  height: 100%;
+}
+.ar-mount.ar-rise {
+  transform: translateY(-4%) rotate(-6deg);
+}
+.ar-hooves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4%;
+  justify-items: center;
+}
+.ar .ar-hoof {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: min(100%, 26svh);
+  border-radius: 50%;
+  border: 4px solid var(--sun);
+  box-shadow:
+    0 0 0 3px var(--ink),
+    inset 0 0 0 3px var(--ink);
+  background: var(--red) center/cover;
+  touch-action: none;
+}
+.ar-hoof strong {
+  font-size: min(8cqw, 4.5svh);
+  rotate: -4deg;
+}
+.ar-shoe {
+  position: absolute;
+  width: 23%;
+  aspect-ratio: 1;
+  top: 9%;
+  background: url('/art/star.webp') center/contain no-repeat;
+  visibility: hidden;
+}
+.ar-hoof.ar-next .ar-shoe {
+  visibility: visible;
+}
+.ar .ar-hoof:active {
+  transform: translateY(3px) scale(0.98);
+}
+.ar-pad .ar-note {
+  text-align: center;
+}
+@media (max-height: 560px) {
+  .ar-mount {
+    display: none;
+  }
+  .ar .ar-hoof {
+    height: clamp(72px, 26svh, 146px);
+    width: 100%;
+    border-radius: 10px;
+  }
+  .ar-hoof strong {
+    font-size: 24px;
+  }
+  .ar-shoe {
+    width: 24px;
+    top: 1%;
+  }
+}
+@media (max-height: 410px) {
+  .ar-pad {
+    gap: 6px;
+  }
+}
+/* Async Chess */
+.ar-chess,
+.ar-pachinko {
+  grid-template-columns: minmax(0, 1fr) 32%;
+  grid-template-rows: minmax(0, 1fr);
+}
+.ar-rack,
+.ar-cabinet {
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.ar-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  aspect-ratio: 1;
+  width: min(100cqh, 100cqw);
+  container-type: inline-size;
+  border: 3px solid var(--ink);
+  overflow: hidden;
+  border-radius: 0;
+}
+.ar .ar-square {
+  font:
+    400 10.6cqw/1 'Noto Sans Symbols 2',
+    'Apple Symbols',
+    'Segoe UI Symbol',
+    'DejaVu Sans',
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper) center/90% 90% no-repeat;
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 0;
+  -webkit-text-stroke: 0.25cqw var(--ink);
+}
+.ar .ar-dark {
+  background-color: var(--plum, #764d5d);
+}
+.ar .ar-white {
+  color: #fff;
+  -webkit-text-stroke: 0.5cqw var(--ink);
+}
+.ar .ar-last {
+  background-color: var(--sun);
+}
+.ar .ar-source {
+  background-color: var(--orange);
+}
+.ar-legal::after,
+.ar-rest::after {
+  content: '';
+  position: absolute;
+  width: 32%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--lime);
+  border: 0.48cqw solid var(--ink);
+}
+.ar-legal.ar-occupied::after {
+  width: 82%;
+  background: transparent;
+  box-shadow: 0 0 0 0.8cqw var(--lime);
+}
+.ar-rest::after {
+  width: 18%;
+  background: var(--orange);
+  bottom: 6%;
+  right: 6%;
+}
+.ar-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2.5cqh;
+  justify-content: center;
+}
+.ar-cutout {
+  position: relative;
+  width: 100%;
+  height: 27cqh;
+  max-height: 21cqw;
+}
+.ar-hand {
+  position: absolute;
+  height: 100%;
+  bottom: 0;
+  left: 0;
+  transform: rotate(-20deg);
+}
+.ar-fruit {
+  position: absolute;
+  height: 80%;
+  bottom: 16%;
+  left: 22%;
+  transform: rotate(8deg);
+}
+.ar-countdown {
+  font-size: min(10cqw, 18cqh);
+}
+.ar-rule {
+  font-size: clamp(14px, min(2.6cqw, 4.4cqh), 28px);
+  max-width: 17ch;
+  text-wrap: pretty;
+}
+.ar-strip .ar-note {
+  font-size: clamp(12px, min(2.2cqw, 3.5cqh), 20px);
+  overflow-wrap: anywhere;
+}
+.ar-chess-pad {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ar-chess-pad .ar-board {
+  width: min(100%, 64svh);
+  justify-self: center;
+}
+
+/* Pachinko */
+.ar-machine {
+  width: min(100cqw, 114.812cqh);
+  position: relative;
+  border: 3px solid var(--ink);
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--night) center/cover;
+}
+.ar-peg,
+.ar-falling,
+.ar-cursor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.ar-peg {
+  background: var(--ink);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0.18cqw 0.45cqw 0 #b32f09;
+}
+.ar-ball {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.65em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  font: 400 1em/1 var(--display);
+}
+.ar-falling,
+.ar-cursor {
+  font-size: 3.1cqw;
+  box-shadow:
+    0 0 0 0.3cqw var(--paper),
+    0.3cqw 0.6cqw 0 var(--ink);
+}
+.ar-cursor[hidden] {
+  display: none;
+}
+.ar-cursor {
+  opacity: 0.7;
+}
+.ar-pockets {
+  display: flex;
+  width: 100%;
+  background: var(--grain) center/cover;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
+.ar-pockets b {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  font: 400 clamp(13px, 4cqw, 24px)/1 var(--display);
+  padding: 0.45em 0;
+}
+.ar-pockets b + b {
+  border-left: 2px solid var(--ink);
+}
+.ar-pockets b:is(:first-child, :last-child) {
+  background: var(--lime);
+}
+.ar-machine .ar-pockets {
+  position: absolute;
+  bottom: 0;
+  border-width: 3px 0 0;
+}
+.ar-machine .ar-pockets b {
+  font-size: 4cqw;
+  padding: 0;
+}
+.ar-ladder {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.ar-ladder .ar-heading {
+  margin-bottom: 2cqh;
+}
+.ar-ladder .ar-heading > b {
+  font: 400 min(2.85cqw, 5.1cqh)/1.1 var(--display);
+}
+.ar-ladder .ar-tag {
+  font-size: min(2.2cqw, 4cqh);
+}
+.ar-score {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: min(0.55em, 1cqh) 0;
+  border-top: 2px solid var(--ink);
+  font-size: min(2.3cqw, 4.3cqh);
+}
+.ar-owner {
+  min-width: 0;
+  flex: 1;
+}
+.ar-owner small {
+  font-size: 0.7em;
+  display: block;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.ar-points {
+  font-size: 1.4em;
+}
+.ar .ar-touch {
+  background: var(--lime);
+  display: grid;
+  position: relative;
+  align-items: end;
+  justify-content: center;
+  height: clamp(160px, 31svh, 300px);
+  border: 3px solid var(--ink);
+  overflow: hidden;
+  touch-action: none;
+  background: var(--news) center/cover;
+}
+.ar-touch:disabled {
+  background: var(--paper);
+}
+.ar-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  left: 50%;
+  border-left: 3px dashed var(--ink);
+}
+.ar-aim {
+  position: absolute;
+  left: 0;
+  top: 37%;
+  width: min(29cqw, 15svh);
+  transform: translate(-50%, -50%);
+  max-width: none;
+}
+.ar-hint {
+  font: 400 clamp(20px, 6cqw, 32px)/1 var(--display);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  padding: 0.35em 0.7em;
+  z-index: 1;
+  background: var(--ink);
+  color: var(--paper);
+}
+@container arcade (max-height: 300px) {
+  .ar-cutout {
+    display: none;
+  }
+  .ar-score {
+    border-top-width: 1px;
+  }
+}
+@container arcade (max-aspect-ratio: 1/1) {
+  .ar-strip {
+    gap: 1.5cqh;
+  }
+  .ar-cutout {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ar-line,
+  .ar-horse {
+    transition: none;
+  }
+  .ar-horse.ar-rise {
+    transform: none;
+  }
+}
+
+.ar-peg {
+  background: url('/art/slice.webp') center/contain;
+  box-shadow: 0 2px var(--ink);
+}
+.ar-ball,
+.ar-pockets,
+.ar-lane-id,
+.ar-goal {
+  color: var(--ink);
+}
+.ar-host {
+  color: var(--ivory, var(--paper));
+}
+.ar-strip .ar-note,
+.ar-rule,
+.ar-score,
+.ar-countdown,
+.ar-heading > b {
+  color: inherit;
+  text-shadow: 0 1px 3px var(--ink);
+}
+.ar .ar-square {
+  background-position: center;
+  background-size: 90% 90%;
+  background-repeat: no-repeat;
+}
+.ar .ar-square.ar-source {
+  box-shadow: inset 0 0 0 4px var(--ink);
+}
+.ar-host .ar-lane-id {
+  padding: 0.22em 0.32em;
+}
+.ar-pad .ar-board {
+  border-color: var(--sun);
+}
+.ar-machine,
+.ar-field {
+  border-color: var(--sun);
+}
+.ar-chess .ar-cutout {
+  height: 19cqh;
+}
+.ar-legal::after {
+  background: var(--sun);
+}
+.ar-legal.ar-occupied::after {
+  background: transparent;
+}
+.ar-pad .ar-heading > b {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  font-size: clamp(18px, 6cqw, 28px);
+}
+.ar-pad .ar-tag {
+  background: var(--grain) center/cover;
+  color: var(--ink);
+  rotate: 2deg;
+}
+.ar-pad .ar-touch {
+  border-color: var(--sun);
+}
+.ar-note {
+  color: var(--paper);
+}
+@media (max-height: 500px) {
+  .ar .ar-touch {
+    height: 32svh;
+  }
+  .ar-pad .ar-note {
+    font-size: 13px;
+  }
+}
