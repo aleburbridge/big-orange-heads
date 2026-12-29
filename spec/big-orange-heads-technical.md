@@ -1,0 +1,547 @@
+# Big Orange Heads technical specification
+
+Big Orange Heads is a local party game for 2–8 players. One Genie faces a team of 1–7 humans. Everyone watches the same screen and plays from a phone.
+
+**Only the current Genie can win. Victory is immediate when every current human has a big orange head.** Winning three minigames wins a best-of-five set and earns each winner a personal relic if they have any left to collect. The overall game can span multiple sets.
+
+**Devices.** The shared screen and 2–8 phones run websites. The host browser coordinates play and renders the shared screen. Each phone runs its own controller and can compute its player’s results locally. Bundle all assets for local play. Prefer a direct connection on the same Wi-Fi. The Rust server serves the game and pairs browsers. The host browser owns the match.
+
+## Technology stack
+
+| Area | Choice | Responsibility |
+| --- | --- | --- |
+| Browser applications | TypeScript and Vite | Build the host and phone views. Share types for the small framework interfaces and keep each game’s message types with that game. |
+| Interface | React | Render the lobby, scoreboard, choices and controller screens. Mount each game in its own area and clean up on exit. |
+| Minigame rendering | HTML or Canvas 2D | Each game chooses. For continuous motion, draw with `requestAnimationFrame` and handle input directly without requiring a React render per sample or frame. |
+| Gameplay connections | Native WebRTC data channels | Connect each phone to the host with one peer connection. No phone-to-phone connections are needed. |
+| Server | Rust with Axum and Tokio | Serve the built app and options, isolate rooms, broker WebRTC over WebSockets and provide a local fallback route. |
+| Session state | Plain TypeScript objects and a small free-text event bus | Keep shared game state in host memory. Phones keep their own local state. No database or separate state management library. |
+| Tests | Vitest and `cargo test` | Use Vitest for browser game rules, wishes, message handling and lifecycle behavior. Use `cargo test` for lobby isolation, signaling message routing and reconnection. Use real phones for permissions, hardware and latency tests. |
+
+Support touch from the lobby through victory on a trusted LAN. Offer trusted HTTPS for optional motion and microphone input. Request access on a tap and verify live readings. A denial, timeout or missing sensor must leave the match playable by touch. Test Chrome on desktop and Android, then Safari on iPhone. Preserve progress if a player changes input modes.
+
+**Scope.** The six games and twelve active wishes form the multiplayer baseline. The gameplay spec gives the round order and outcomes. The values below are playtest defaults. The mixed-type Genie studies guide presentation only. Their staged opponents, scores and accelerated timelines must never enter live play.
+
+## Framework scope
+
+**Keep the framework small.** A minigame owns its rules, shared screen and phone controller. A wish owns its trigger, conditions, counters and reward. Keep similar code in two games if sharing it would force either game to adopt the other’s mechanics.
+
+For example, Async Chess sends a move from a phone and checks the player’s three-second timer. Horse Race sends a hoof tap and checks which foot moved last. Both need a player identity, a way to exchange messages and a way to finish a round. Only Chess needs a board or a cooldown. Only Horse Race needs to remember a hoof.
+
+| Owner | Responsibility |
+| --- | --- |
+| Shared framework | Identify connections, route private messages, coordinate readiness and pause, start and stop controllers, deliver free-text events and accept one result per round. |
+| Big Orange Heads rules | Run the lobby, roster, stats, roles, win checks, sets, wheel, offers and votes. Keep these rules in the game application. |
+| Each minigame | Decide which work runs on the phone or host. Own the controls, visuals, simulation, scoring, IQ change, Genie balance, stat effects and modifier choices. |
+| Each wish | Listen for events, decide whether they count, maintain any private progress and apply its own reward. |
+| Each relic, popup or modifier | Own its behavior, timing and any UI it needs. A relic can show a task alongside the current controller. A popup can appear only outside minigames. |
+
+Do not build a universal controller layout, input vocabulary, physics engine, cooldown service, stat formula system or configurable trigger language. An ordinary function is enough for a new mechanic. Add a shared helper only when an existing need is genuinely common. A new game or wish should usually change only its own code, settings and catalog entry.
+
+### What the phone can decide
+
+**Trust the phone for player-local results when that improves responsiveness or keeps the code simpler.** A controller can handle input, update its display immediately and report a completed action or score. The host can accept that result directly. Keep a single implementation of each calculation. Cheating prevention is outside the initial scope.
+
+* **Punching.** Each phone detects and counts punches locally. Show the count immediately and send cumulative progress for the shared screen. Send the final total reliably. The host’s punching code compares the side averages once, without replaying motion samples.
+* **Async Chess.** Give immediate local feedback when a square is tapped. The host owns the shared board and resolves conflicting moves because several phones can change the same position.
+* **Relics and popups.** A phone can report completion once per attempt. The host records the reward once and emits the corresponding event.
+
+The host owns the shared outcome, including round completion, set score, wish ownership and victory. Keep checks for the correct player, active round or prompt, usable message shape and duplicate submissions. Each feature decides which local state it needs to restore on reconnect. No general score verification or state replication system is needed.
+
+## Playtest options
+
+**Edit `big-orange-heads-options.json` in temp-id to tune the game.** Keep the file alongside the two specifications. The JSON file is the source of numeric defaults. Numbers in the examples describe the initial playtest. Gameplay rules such as victory, who gets to vote and how punching scores are compared stay in the feature that owns them.
+
+### How to use the file
+
+1. The host reads the file when a new game starts. Use that snapshot for all players, sets and reconnects until the game ends. Apply edits to the next game.
+2. Pass only the relevant values to each feature. A wish can capture its own options when the catalog is built. A minigame can send its phone controls their timing or sensor settings through `round.send`. Keep the existing game and wish function signatures.
+3. Derive displayed reward amounts, countdowns and thresholds from the same values used for scoring. Keep private offers and random outcomes on the host until needed.
+4. Each feature checks its own settings before play and reports errors by exact key. For example, punching checks that its reset threshold is below its peak threshold. The wheel checks that at least one minigame is available. The host parses the file and reports errors without maintaining a schema for individual mechanics.
+
+Each feature chooses its own option names and structure. Two games may use the same keys today and change independently later. Use explicit units for time and percentages. A value of 5 in a percentage field means 5%.
+
+| Change | Edit these keys |
+| --- | --- |
+| Starting stats for all players | `startingStats` |
+| Wish readability | `iq.wingdingsPercentByIQ` |
+| IQ changes and spin time | `minigames.<id>` for each game’s IQ settings and `wheel.spinSeconds` |
+| Choice timeout and maximum relic offer size | `choices.timeoutSeconds`, `choices.relicOfferSize` |
+| Purchases | `balance.wishCopyPriceGold`, `balance.wishCopiesPerRound`, `balance.dragonPriceGold`, `balance.dragonStrengthBonus` |
+| Draws and card rewards | `deck`, `wishes.<id>` |
+| Minigame tuning | `minigames.<id>` for the settings that specific game uses, such as punch detection thresholds or Pachinko pocket values |
+| Relic tasks | `relics.<id>` |
+| Popup frequency and luck | `popups` |
+| Challenge rewards and wagers | `popups.<id>` for each challenge, including `popups.betNow` |
+| Latency targets for playtests | `testing` |
+
+**Versioning.** Read the packaged JSON at game start, including after rematch. Validate finite amounts, positive durations, integer counts, consistent detector thresholds, nonempty draw pools and a legal payment range before seating players in a match. Show a recoverable host error for bad settings. A reconnect always receives the in-progress snapshot.
+
+### Wingdings probability
+
+**At 100 IQ each offered wish has a 5% chance of appearing in Wingdings.** Use the same curve for the Genie and humans. Roll once for each card, independently, using the recipient’s IQ when the offer is created. Save the display choice for that slot. A redraw, reconnect or second pick from the same offer must not reroll it. Use the saved flag for Fluent in Wingdings.
+
+| IQ | 0 | 1 | 25 | 50 | 75 | 100 or higher |
+| --- | --- | --- | --- | --- | --- | --- |
+| Chance per card | 100% | 95% | 65% | 35% | 15% | 5% |
+
+Read the keys in `iq.wingdingsPercentByIQ` as numbers, sort them by IQ and interpolate linearly between neighboring points. Outside the configured range, use the nearest endpoint. Mark the card as Wingdings when a uniform roll in `[0, 1)` is below the percentage divided by 100. The rates at 0 and 100 IQ are specified. The other points and the 5% floor above 100 are playtest defaults. Luck does not change this curve.
+
+**At 0 IQ, every ordinary wish appears in Wingdings.** The Genie and humans who already have a head keep the original card effects. The Genie can still gain IQ. For humans without a head, the “BIG ORANGE HEAD!!!” replacement takes precedence over the readability rule and replaces both the text and effect.
+
+## Implementation interfaces
+
+These TypeScript interfaces connect the host and phone applications. React supplies the containers. A minigame can mount React controls or use the supplied DOM elements directly.
+
+### Shared values
+
+```ts
+type PlayerId = string
+type Side = "genie" | "humans"
+type Stat = "genieousness" | "iq" | "strength" | "piousness"
+          | "love" | "respect" | "luck" | "gold"
+
+type Player = {
+  readonly id: PlayerId
+  stats: Record<Stat, number>
+  hasOrangeHead: boolean
+  readonly wishIds: readonly string[]
+}
+
+type Emit = (name: string, data?: unknown) => void
+type On = <T = unknown>(name: string, listener: (data: T) => void) => () => void
+```
+
+A player retains the same identity across rounds and roles. The host keeps the live player records. Each entry in `wishIds` represents one accepted copy. The Big Orange Heads player record keeps IQ and gold at or above zero and locks IQ at zero for humans with heads. IQ may exceed 100. Each mechanic decides its own limits for other stats and checks the cost before a purchase.
+
+### Minigame and phone controller
+
+A minigame needs only **two functions**, `start` on the host and `controller` on each phone. The optional `modifierOptions` function lists choices for that game. Only the game decides what belongs in its messages. The transport carries JSON-compatible data. The optional delivery argument defaults to `reliable`.
+
+```ts
+type Delivery = "reliable" | "fast"
+
+type Round = {
+  screen: HTMLElement
+  roundNumber: number
+  players: readonly Player[]
+  genieId: PlayerId
+  modifier?: { id: string, side: Side }
+  send: (to: PlayerId, message: unknown, delivery?: Delivery) => void
+  emit: Emit
+  finish: (winner: Side, onAccepted?: () => void) => void
+}
+
+type Phone = {
+  root: HTMLElement
+  playerId: PlayerId
+  send: (message: unknown, delivery?: Delivery) => void
+}
+
+type Game = {
+  modifierOptions?: (side: Side) => readonly { id: string, label: string }[]
+  start(round: Round): {
+    input?: (from: PlayerId, message: unknown) => void
+    reconnect?: (playerId: PlayerId) => void
+    paused?: (value: boolean) => void
+    stop?: () => void
+  }
+  controller(phone: Phone): {
+    ready?: Promise<void>
+    receive?: (message: unknown) => void
+    paused?: (value: boolean) => void
+    stop?: () => void
+  }
+}
+```
+
+**Ready and start.** Mount `game.controller(phone)` once on each phone. A controller is ready when it returns, or when its optional `ready` promise resolves after setup such as a permission prompt. The phone application reports readiness for that round. The host waits for every player, then calls `game.start(round)` once and enables play. Never wait for a message from `start` to resolve `ready`. Each controller handles its own setup failures. The host can restart or return to the lobby.
+
+**Genie balance.** Each minigame uses `round.players` and `round.genieId` to decide how its cheats work against one to seven humans. It also decides how strength helps a player. The framework supplies the roster and raw stats. It never calculates an advantage or adjusts the result. If a game needs a tuning value, give it a name specific to that mechanic under `minigames.<id>` in the options file. Other games need no matching field.
+
+**Routing.** Bind each connection to a player and each controller instance to a round. Use a fresh round ID even for back-to-back rounds of the same game. Keep that routing information outside the game’s payload. Deliver initial updates once the controller has mounted. Use the existing connection for choices, popups and relic tasks. Route replies to the originating prompt or task so a late answer cannot become a move.
+
+**Input.** Route `phone.send(message)` to `input(from, message)` for that round. Use the player ID bound to the connection. The game may accept an action, a state update or a final result from the phone. Only the host-side implementation calls `finish` and publishes shared events, so a result is settled once.
+
+**Output.** The host game draws into `round.screen`. Calling `round.send(id, message)` delivers a private update to that phone’s `receive`. The controller owns everything inside `phone.root`, including buttons, board layout, touch gestures and sensor handling. A game can send role-specific setup, a single value or its own view of the board.
+
+**Phone layout.** The phone application gives the minigame, relic tasks, popups and between-round choices separate containers. Only the minigame gets `phone.root`. Each feature draws its own controls and cleans up its own listeners. Ending a round clears its controller and leaves recurring tasks intact. The phone can also show its owner’s wishes and relics. Show everyone’s stats on the shared screen.
+
+**Finish once.** For the first valid finish of the active round, mark the round closed and capture the winning and losing players. Run `onAccepted` synchronously once if provided, then emit `round.ended` once. Ignore duplicate or stale finishes, including their callbacks. Stop the round’s host and phone instances, release their resources and clear their display areas. Resolve results and triggered wishes before dealing offers. The callback belongs to the minigame. The framework never interprets the changes it makes.
+
+| Example | Phone sends | Host implementation | Phone receives |
+| --- | --- | --- | --- |
+| Async Chess | `{from: "a7", to: "a6"}` | Validate the move against the current board, side and that player’s timer. Update the shared board. | The new board and that player’s remaining wait. |
+| Punching | `{count: 17, final: true}` over the reliable channel | Record one final total for this player. Compare side averages when all totals are in. | The phone already displays its own count. |
+| Horse Race | `{foot: "left", seq: 1}` | Remember the sequence number and last accepted hoof per player. Advance only that horse. | Optional feedback. The shared track can show progress on its own. |
+
+The chess coordinates and hoof messages are examples local to those two games. Neither format is part of the framework. A new controller can use a completely different format without a transport change.
+
+### Wish
+
+A wish supplies **one function**. Attach it once for each distinct wish a player owns. All copies share that listener’s progress. Build the card’s text and rarity from its options when creating the catalog. In the examples, `options` is the host’s settings snapshot for the current game.
+
+```ts
+type Rarity = "common" | "uncommon" | "rare" | "legendary"
+type Wish = (owner: Player, on: On, emit: Emit, copies: () => number) => void
+type Card = { id: string, text: string, rarity: Rarity, activate: Wish }
+```
+
+Call `card.activate(player, on, emit, copies)` on the first acquisition. The local `copies()` function counts how often that card ID appears in the owner’s `wishIds`. On a later acquisition, add the copy without registering another listener or resetting its variables. Each wish reads `copies()` and decides how its effect stacks. The two examples below multiply their rewards themselves. The framework never multiplies a payout or advances a wish’s counter.
+
+Wishes and minigames write directly to the player’s stats. The player record enforces the IQ lock. Emit a gain event only for the amount actually gained. Keep any temporary effect and its expiry in the code that grants it.
+
+```ts
+const leftmostWish: Wish = (owner, on, emit, copies) => {
+  on<{ playerId: PlayerId, slot: number }>("wish.chosen", pick => {
+    if (pick.playerId !== owner.id || pick.slot !== 0) return
+    const before = owner.stats.iq
+    owner.stats.iq += options.wishes.leftmostWish.iq * copies()
+    const gain = owner.stats.iq - before
+    if (gain > 0) emit("iq.gained", { playerId: owner.id, gain })
+  })
+}
+
+const employeeOfTheMonth: Wish = (owner, on, emit, copies) => {
+  let tasks = 0
+  on<{ playerId: PlayerId }>("relic.completed", task => {
+    if (task.playerId !== owner.id) return
+    tasks += 1
+    if (tasks < options.wishes.employeeOfTheMonth.tasksRequired) return
+    tasks = 0
+    const gain = options.wishes.employeeOfTheMonth.genieousness * copies()
+    owner.stats.genieousness += gain
+    emit("genieousness.gained", { playerId: owner.id, gain })
+  })
+}
+```
+
+After two tasks, a second copy keeps the count at two. The next task awards 2 Genieousness once. A wish can subscribe to a fact emitted by another wish. The IQ lock suppresses a gain and therefore suppresses the gain event. Never reinstall wishes merely because a round ended or a phone reconnected.
+
+### Free-text events
+
+Keep one in-memory event bus per game session. Its entire public interface is `on(name, listener)` and `emit(name, data)`. The name is an ordinary case-sensitive string. Use exact matches. Adding a name requires no registration, central enum, schema file or switch statement.
+
+* The code that knows an action succeeded emits the event once. For example, a scoring routine can call `emit("round.ended", { winners, losers })` after accepting the result. Games can also use `round.emit` to report new facts. Each wish still needs a trigger that works across several minigames.
+* Use a consistent order. The host delivers events in first-in, first-out order and calls listeners in registration order. Finish the current event before handling events raised by its listeners. A name with no listeners is harmless. The producer and its listeners agree on the payload. The generic type in the examples documents that agreement locally.
+* Treat selected cards as an unordered set of distinct offer slots. Never ask the player to rank them or use tap order as a rule. Use any consistent internal order for simultaneous choices. Resolve each accepted card and its chain of effects once. During development, stop a runaway event chain and report the recent event names and listeners. Keep this diagnostic out of gameplay rules.
+* Calling `on` returns an unsubscribe function. The session supplies each wish with an `on` function that retains its unsubscribe callbacks. At game end, release all subscriptions and discard the bus. Round cleanup leaves persistent wishes intact.
+* Keep controller traffic separate from events. For example, `phone.send("round.ended")` is input for the active game. It cannot end the round or pay out a wish.
+
+### How the 12 playtest wishes connect
+
+These names and payloads are working examples for the current cards. Keep each emission beside the action it describes. The table is a reference for authors. The bus accepts any string, including names absent from this table.
+
+| Producer and event | Useful data | Wishes that listen |
+| --- | --- | --- |
+| Wish selection emits `wish.chosen` | `playerId`, resolved `wishId`, zero-based displayed `slot`, `optionCount`, `wingdings` | Leftmost Wish, Middle Management, I’ll Have What They’re Having, Fluent in Wingdings |
+| Head change emits `head.gained` | `playerId` | Freshly Squeezed |
+| Role change emits `genie.changed` | `previousId`, `nextId` | Severance Pay |
+| Round result emits `round.ended` | `winners` and `losers` as player IDs recorded at finish | The Comeback Kid, Thoughts and Prayers |
+| Modifier draw emits `modifier.drawn` | `selectedId` and `votesByPlayer` | I Voted for the Other One |
+| Set scoring emits `set.scored` | Updated `genieWins` and `humanWins` | Sudden Wealth |
+| Set completion emits `set.ended` | Final scores and losing player IDs | Swept Under the Rug |
+| Relic task emits `relic.completed` | `playerId`, `relicId` | Employee of the Month |
+
+Unless immediate victory has ended play, use the accepted result’s player IDs when rewarding a win or loss. A later change of Genie must not rewrite who won that round. Emit `set.scored` once per scored round after wishes, the next spin and any modifier choice. Emit `set.ended` when a side reaches three wins.
+
+### One round from controller to wish
+
+1. A Horse Race controller calls `phone.send({foot: "left", seq: 1})`. The host delivers `input("chris", {foot: "left", seq: 1})` to that round’s Horse Race instance.
+2. Horse Race checks the previous hoof, advances Chris’s horse if appropriate and redraws the track. A second left tap is a Horse Race decision. The transport simply delivers it.
+3. Suppose Horse Race resolves a human-side win. It calls `round.finish("humans", applyHorseRaceIQ)` with its own function for updating IQ. The first horse to cross wins for its side.
+4. The host accepts the result, runs that function once and emits `round.ended`. If Chris won after losing the preceding Chess round, two active copies of The Comeback Kid grant a total of 4 strength.
+5. The round’s controls and timers end. Chris’s wishes remain subscribed through wish selection, the wheel spin, the modifier vote and the next round.
+
+### Adding content
+
+1. **New minigame.** Add a game entry with its own host and phone functions. Keep its art, state, rules, controls, score conversion and cleanup together. Add its key to the selection list.
+2. **New wish.** Add the card text, rarity and one function. Subscribe to an existing fact or emit a new fact at its source. Test it across several games. The shared transport and round code should rarely change.
+3. **New relic, popup or modifier.** Write the specific task, prompt or rule where it runs. Reuse phone delivery and event subscriptions only as needed. Do not require every content type to implement the minigame interface.
+
+## Game flow
+
+### Setup and the wheel
+
+Initialize everyone from `startingStats`, then pick the first Genie at random. Everyone starts with 100 IQ, 100 gold, 1 strength and 1 luck. Genieousness, piousness, love and respect start at 0.
+
+Spin once at game start. After each round’s wishes, spin once for the upcoming minigame, before offering modifiers. Retain that selection until play starts, including across set boundaries. Use one equal slice per available minigame ID. Choose uniformly and animate the result for `wheel.spinSeconds` (initially three seconds). All games remain eligible next time. Defer changes to the wheel from wishes.
+
+### IQ and round results
+
+Use a one-based `roundNumber` across the whole game, including later sets. Each non-chess game chooses its own IQ penalty. The penalty increases with game progress and scales with how dumb the minigame is. Async Chess grants exactly 1 IQ regardless of round number. A human with a head stays at 0 IQ.
+
+Each minigame supplies its IQ calculation as the optional callback to `round.finish`. Apply it to each participant only after the host accepts the result. The host creates wish offers using the resulting IQ. Only humans at 0 without a head get replacement choices when they win. The Genie may deliberately lose to make that happen.
+
+For this playtest, the five games that cost IQ each use their own `baseIqLoss` and `iqLossGrowthPercentPerRound`. Start at 3 for liquid, 4 for Pachinko, 5 for Horse Race, 6 for punching and 7 for the throw. Each starts with 10% growth. For example, punching rounds `6 × (1 + (round.roundNumber − 1) × 0.10)` to the nearest integer, with halves rounded up. That costs 6, 9 and 12 IQ in rounds 1, 6 and 11. Stop at 0. Each game can change its calculation independently. Chess reads only its own `iqGain` for this step. The framework supplies the round number and never calculates IQ changes.
+
+### Minigames and rewards
+
+Each minigame automatically adapts its own Genie cheats to the size of the human team. Record the winning side once and use that result to determine who chooses wishes and who chooses a modifier.
+
+| Minigame winner | Wish choices | Losing side’s choice |
+| --- | --- | --- |
+| Humans | Each human chooses from three wishes drawn from the deck. | The Genie picks a modifier that helps the Genie. |
+| Genie | The Genie chooses from five wishes drawn from the full catalog. Each choice enters the deck and its effect becomes active immediately. | The humans vote on a modifier that helps the team. |
+
+Set the number of picks once when creating the offer. A player who already has a head gets two picks. Everyone else gets one. Acquiring a head affects only future offers. Resolve the winners’ choices before selecting the next game.
+
+After the spin, ask the selected game for `modifierOptions(losingSide)`. It supplies its own IDs and labels. The losing Genie picks one directly. For losing humans, draw one option with probability proportional to its votes. Three votes for one option and one for another give them a 75% and 25% chance. Skip the vote and omit the modifier if the game supplies no options. Pass the selected ID and side as `round.modifier` for that game alone. Only that game implements the effect.
+
+Then score the finished round. On a set win, resolve relics and succession. The upcoming game and modifier stay selected. The benefit follows the side, even if a different player becomes Genie. Start the selected game after all controllers are ready. Stop immediately at overall victory, even if a choice or spin is pending.
+
+### Required choices and timeouts
+
+Allow stalling. Keep normal popup opportunities, relic tasks and rewards active while players decide. For the first playtest, give each player `choices.timeoutSeconds` (30 seconds) per required wish offer, modifier vote or relic offer. Use one deadline for the whole offer. Let players revise their picks until confirmation. Track the latest valid draft privately. Confirmation locks the selection. At timeout, keep valid draft picks and fill each missing pick uniformly from the remaining legal options without replacement. Accept each result once, including when a tap races the timeout. Never make an optional purchase or wager on a player’s behalf.
+
+Keep wish choices private until every winner has confirmed or timed out. Reveal the chosen wishes together on the shared screen, then resolve them in a consistent internal order. Trigger effects only on accepted selections. Check victory immediately when a head is acquired and cancel any remaining resolutions on victory.
+
+### Sets and Genieousness
+
+At three wins, build a separate pool of unowned relics for each winner. Offer `min(choices.relicOfferSize, unownedCount)` distinct relics. The default limit is three. If only one or two remain, show all of them. If the pool is empty, skip that player’s selection immediately, without a prompt, timer or reward. Continue with any other winners. Each player who receives an offer keeps one relic. Recheck ownership before granting it. Different players can choose the same relic. Each new set starts at 0–0.
+
+Keep the same Genie through every round of a set. After the deciding round’s wishes, modifier, scoring, personal relics and immediate effects have resolved, compare the players’ current stats once before starting the already selected minigame.
+
+1. Compare Genieousness first, then IQ, strength and piousness in that order. At each step, keep only the remaining players with the highest value. Stop as soon as there is a single leader. If multiple players remain after piousness, the host draws once, uniformly at random, from those players only.
+2. Keep each player’s current IQ whether the Genie changes or stays in the role. If a new Genie has a big orange head, remove it immediately and release the IQ lock. Their IQ stays at 0 until they gain IQ through play.
+3. Apply the role change and head removal together. Check victory on the resulting roster before proceeding. Emit `genie.changed` once for a completed handoff if play continues.
+
+**Immediate victory takes priority.** Whenever a human gains a head, check whether every current human has one. End play immediately if so, even with outstanding picks, votes or rewards. A past wish never substitutes for a current head.
+
+**End and rematch.** Show the winning Genie on the shared screen. Cancel outstanding game timers and prompts, release listeners, and ignore messages from that game. A rematch reuses the lobby and connections with fresh game state, a new event bus and a fresh random Genie. Returning to the lobby allows roster changes.
+
+## Art direction and assets
+
+**Build a whimsical Genie world in cut paper.** Follow the last mixed-letter Tiger Club studies from the Velvet Fever exploration. Give the action room to breathe. Use one expressive focal character, a clear game objective and restrained secondary motion. Keep the circus influence in the timing of a reveal. The setting belongs to the Genie.
+
+* **Source every piece.** Use only real public-domain photographs, paintings, diagrams, engravings, maps, printed letters and paper fragments. Record the original, creator, source URL, public-domain basis and crop or mask for each asset. Keep original colors. No generated graphics, full-image backdrops, tinting or synthetic fills for artwork, including mockups. Compose from fragments and use ordinary readable text if a cut is unavailable.
+* **Mix the lettering.** Share the printed alphabets across the whole game. Combine serif, condensed, bold and ornamental cuts within a heading and vary short instructions by word. Choose deterministically so a score update never reshuffles letters. Use stable digits and readable body text. Provide one accessible text label for the assembled phrase. A deliberately scrambled wish must stay scrambled in the accessible label.
+* **Animate the cutouts.** Move layered pieces around physical pivots. Keep smoke attached to the lamp spout as it bobs. Let the eye blink, planets orbit and the selected card spring up and settle. Keep hit areas fixed. Respect reduced motion and never wait on a decorative animation to record input.
+* **Stage the two screens separately.** On TV, let winged riders race across a clipped meteor chart. Keep the finish line, names, standings, set score and outcome legible from the sofa. On a phone, prioritize one thumb action, immediate feedback and a visible deadline. Keep tasks, the collection and optional spending clear of play. Test at 320 px wide, 390 × 844, short landscape and 720p TV with eight players.
+* **Use the studies as references.** Wish Book pairs a winged tiger with a lamp. Moon Oracle balances planets around a blinking eye crowned with Saturn. Cloud Palace frames a jeweled Genie above the controls. No single study is the selected layout. Verify motion and stills for the lobby, wheel, all six games, wishes and finale on both screens.
+
+## Player state and rewards
+
+Keep each player’s stats, wish copies, relics and current head status across rounds. Retain the current role until the completed set’s handoff.
+
+### Wish deck
+
+* **Catalog.** Every card definition has a rarity. Use the general spec’s provisional assignments of eight distinct Commons, two Uncommons, one Rare and one Legendary. The catalog can grow beyond these 12 cards.
+* **Starting deck.** Use 12 Common copies covering eight Common designs, plus four cards drawn at random from the larger pool. Add extra Common copies when needed. Use `max(startingCommonCopies + randomAdditions, humanOfferSize × humanCount)` total copies. For 2–6, 7 and 8 players this produces 16, 18 and 21 cards respectively.
+* **Rarity draws.** Start with one of each Common. Fill extra Common slots from shuffled passes through those eight cards. For each random addition, choose a non-Common tier by relative weight, then a card uniformly within it. Allow separate copies. For the Genie’s five options, use the full catalog, choose distinct designs for the offer and renormalize weights after a tier runs out. Weights start at 60, 27, 10 and 3 in increasing rarity order. These are catalog draws. Human hands still come from the physical deck.
+* **Human offers.** Give each deck copy a unique identity separate from the card definition. Deal three per human without replacement. Keep dealt copies reserved until the offers resolve. A single copy can occupy only one slot. Separate copies of the same wish can appear simultaneously.
+* **Discard.** Move every drawn card, selected or unselected, to the discard pile after the choices. If the draw pile empties mid-deal, shuffle only discarded copies into a fresh draw pile and continue. Never include reserved cards. Acquired effects remain with players after discard.
+* **Genie offers.** Sample five options from the full catalog independently of the human draw pile. Activate the selected wish for the Genie and insert a new physical copy uniformly among the remaining draw pile’s positions, including the top and bottom. Leave held and discarded cards alone. Unselected catalog options do not enter the deck.
+
+### Offers and stats
+
+Keep the identity of an offered wish separate from the text shown on the phone. Associate each selection with the player and offer that produced it, even when multiple options display identical text. Apply a resolved choice only once if a phone repeats its submission.
+
+Track eight stats per player. Random challenge rewards draw uniformly from currently unlocked stats. While a human has a head, remove IQ from that pool before drawing.
+
+**Private projection.** Keep undealt cards, other players’ drafts and original scrambled text on the host. Send only the recipient’s visible slots and draft. Convert Wingdings to bundled Unicode symbols before transmission, including on reconnect. Use the same slot order in rows and stacks. The top slot is index 0. Only odd offer sizes have a middle. Reveal confirmed picks together.
+
+**Paid copies.** While preparing for the next round, before that player confirms Ready, offer a copy of an owned wish for `balance.wishCopyPriceGold` (500). Limit each player to `balance.wishCopiesPerRound` (1). Bind the purchase to the active player and offer. Recheck funds, ownership, phase and quota, then debit and increment once. Do not deal, discard, emit `wish.chosen`, reinstall a listener or reset shared progress. A duplicate request, including after reconnect, must have no effect.
+
+| Stat | Defined behavior |
+| --- | --- |
+| Genieousness | Compare after set rewards. Break ties by highest IQ, then strength, then piousness. Draw uniformly among any remaining leaders. |
+| IQ | Affects wish readability and breaks Genieousness ties. Only humans at 0 without a head get head replacements. A head locks IQ at 0 until becoming Genie. |
+| Strength | Gives the player an advantage in every minigame. Each minigame needs a way to apply that benefit. |
+| Piousness | Breaks a remaining tie after strength. |
+| Love | Track the value. Its effect is deferred. |
+| Respect | Track the value. Its effect is deferred. |
+| Luck | Increases eligible chances, including how frequently that player receives popups outside minigames. Leave the IQ curve, modifier vote shares and dragon eligibility unchanged. |
+| Gold | Spend on wishes, bets or one dragon per player per game. |
+
+### Resolving wishes
+
+* Apply **BIG ORANGE HEAD!!!** in place of the original card. The original card never activates. Existing wishes remain active.
+* Record the resolved card, original displayed slot and Wingdings flag. A two-pick offer requires two distinct slots. Reject a repeated slot, including on retries. Two physical copies of the same wish in different slots are valid. Keep the original positions for Leftmost Wish and Middle Management.
+* Resolve `wish.chosen` and its triggered events using the owner’s existing copies before adding the new one. The new copy never triggers from acquiring itself. For example, picking Leftmost Wish on the left with no prior copy gives 0 IQ. Picking a second copy there grants 2 IQ from the first. The next leftmost pick grants 4 IQ, subject to the lock.
+* Keep effects and shared counters across rounds, sets and role changes. Wishes can trigger other wishes. The same gain must never be counted twice because a message was retried.
+* Remove all copies and their listeners when the game ends. A new game starts with a fresh event bus.
+
+### Proposed partnership wish
+
+Keep **My Nakama** outside the twelve-card pool until its rarity and partnership rules are settled. Choose another player, mirror their strength gains and lose 1 IQ for every 2 strength gained from all sources. Test split gains across events, the IQ floor and lock, recurring boosts, multiple copies, reciprocal partners and role changes. A single source gain must never circulate indefinitely through partners. Decide how temporary strength and partner assignments behave before enabling the card.
+
+### Recurring relic tasks
+
+Relic tasks can overlap by design. Keep ownership across sets. Each relic schedules its own prompts, detects completion, awards its bonus once per attempt and cleans up its own timers and temporary effects. Emit `relic.completed` once on success so wishes can count it. Relic prompts can run during a minigame while ordinary popups remain blocked.
+
+| Example relic | Phone input | Completion and reward |
+| --- | --- | --- |
+| **Rock the Baby** | Use motion readings to detect a gentle rocking rhythm while the owner continues to play. | When the virtual baby falls asleep, award an IQ bonus. Respect the existing IQ lock. |
+| **Battle Cry** | Prompt the owner to yell into the phone. Compare microphone level with the room’s background level during the prompt. | On detection, apply a temporary strength boost. When it expires, remove only that boost. |
+
+**Simultaneous tasks.** Keep task controls independent of the main input surface. Offer an alternating drag for rocking and a hold for cheering, including after permission failure. A missed task reschedules without penalty. Pause freezes task windows and active boosts. Remove only the expiring boost, preserving other gains. Sample effective strength at round start and again for succession.
+
+**Microphone handling.** Request [microphone permission](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) in a secure context. Measure [audio levels](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode/getFloatTimeDomainData) on the phone, send only the task result and stop capture on pause, dismissal, completion or disconnect. Sample ambient sound for 500 ms before checking the threshold. Test for false triggers from nearby players.
+
+**Task settings.** Rock the Baby and Battle Cry each sample their own wait uniformly from `intervalSeconds` after acquisition and after each attempt. Other relics can use different triggers. Rock the Baby starts with an eight-second opportunity to complete three gentle cycles reaching 10° to either side over at least three seconds for +3 IQ. Battle Cry starts with a six-second opportunity for a 350 ms sound burst 12 dB above room level. Its +8 strength lasts 15 seconds. These detection thresholds need device testing.
+
+## Minigames
+
+Use the following playtest rules when the earlier implementations differ. Freeze starting advantages for the active round. Let H be the number of humans and S the player’s strength above starting strength, floored at zero. The Genie receives both personal and team-size bonuses. Show what changed before play and the deciding result afterward. Each game supplies its own modifier choices and calls `round.finish` once.
+
+**Ties.** Compare the best human to the Genie for Throw, Liquid and Pachinko. Compare unrounded side averages in Punching. An exact tie in these four games draws one of the two sides uniformly, regardless of how many humans tied. Chess and Race use host acceptance order.
+
+### Async Chess
+
+White has a full army. All humans can move any of the eight black pawns. Validate each move on the current board in arrival order. Reject stale, illegal and conflicting moves without charging a cooldown. A legal move starts a three-second personal wait. A moved black pawn rests for the same period. Other ready players may move other pawns. Use normal movement including double opening pawn steps and diagonal captures. Omit check, castling and en passant. Promote white pawns to queens.
+
+Black wins immediately on reaching the far edge or capturing the white king. White wins if all black pawns are captured or permanently blocked, or the clock expires. Ignore cooldowns when checking for permanent blocks. Start with 60 seconds, subtract 2 per human beyond the first and add 0.5 times the difference between mean human strength and Genie strength in seconds. The clock modifier adds a quarter of the base duration for humans or subtracts it for White. Clamp the adjusted clock to 50–200% of base. The other modifier shortens the beneficiary’s move waits by 25%.
+
+### Virtual throw
+
+Keep hold of the device. Allow ten seconds to tap Start, then five seconds for an upward swipe or gentle lift. Score one attempt, with zero for a missed window. Discard pre-arm motion and duplicate attempts. Use the upward acceleration peak once it reaches 3 m/s² and begins to fall. Divide by 12 m/s² and clamp power to [0, 1].
+
+For a swipe, let v be upward speed in CSS pixels per second and d be upward distance as a fraction of pad height. Power is `v / hypot(1700, v) × sqrt(clamp(d / 0.75, 0, 1))`. Square power and multiply by the adjusted 30 m maximum. Add 0.75% per S and 2% per H for the Genie. Tailwind adds 12 percentage points. Do-over grants a second attempt and keeps the better height. Test fast swipes at the same travel distance. They should still separate instead of repeatedly hitting the ceiling.
+
+### Don’t Spill the Liquid
+
+Start full. Over 20 seconds lose 0.5 percentage points of the original volume per second for every degree beyond 8°. Clamp at zero. Add 0.1° per S and 0.3° per H for the Genie. Taller Rim adds 3°. Thick Juice reduces the loss rate by 35%. Touch players counter a drifting target. Keep the same score and elapsed time on mode changes.
+
+### Pachinko
+
+Drag horizontally and release five balls. Send aim as replaceable progress and each numbered release reliably. Simulate peg collisions on the host. Settle each ball once, draining a stuck ball into the pocket beneath it after eight seconds. Award `pocketPointsLeftToRight` plus a one-time starting credit of 1 point per S and 5 per H for the Genie. Finish after all balls settle. Double the first ball released, irrespective of landing order, or guarantee at least a quarter of the maximum pocket value per ball.
+
+### Horse Race
+
+Start with either hoof. Reject repeats, gaps and replayed numbers. Each valid alternating tap moves one unit. The first horse to reach 80 wins. Start ahead by 0.5% of the track per S and 1% per H for the Genie. Flying Start adds 12.5 percentage points. Cap the total lead at 40% and round to whole units. Gallop doubles every sixth accepted step. Resume the same lane, distance, tap sequence and last hoof.
+
+### Punching score
+
+The punching minigame divides the humans’ total punch count by the number of human players, including players who scored zero. The Genie is a side of one. Compare the averages without rounding. Call `round.finish("humans", applyPunchingIQ)` if the human average is higher or `round.finish("genie", applyPunchingIQ)` if the Genie’s count is higher. Resolve equal averages with one fair side draw.
+
+Keep this calculation inside the punching minigame. Verify that human scores of 14 and 6 lose to a Genie score of 12, while 13 and 12 beat 12 by half a punch. A single human’s average equals their own count.
+
+Detect one outward jab per cycle over 15 seconds. Base peak is 6 m/s², reset is 2 m/s² and minimum gap is 180 ms. Reduce gap and thresholds by 0.5% per S and 2% per H for the Genie. Quick Hands adds 15 percentage points to gap reduction. Featherweight adds 15 points to threshold reduction and half that benefit to gap reduction. Cap assistance at 40% before averaging for Featherweight. Touch uses the same recovery interval.
+
+### Motion controls
+
+* **Access.** Use a [secure context](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts) on each phone. Request [motion permission](https://developer.mozilla.org/en-US/docs/Web/API/DeviceMotionEvent/requestPermission_static) from a user tap where required. Check that readings arrive before starting. Distinguish unavailable input from a score of zero.
+* **Throw.** Display “Keep hold of your phone” before arming. Report simulated height only. No physical toss or release.
+* **Punches.** Try [LinearAccelerationSensor](https://developer.mozilla.org/en-US/docs/Web/API/LinearAccelerationSensor) where supported, or [device motion acceleration](https://developer.mozilla.org/en-US/docs/Web/API/DeviceMotionEvent/acceleration) when available. Count one outward motion per cycle. Calibrate against recorded examples of punches, returns and ordinary hand movement. Keep detection and counting together on the phone. Use the host’s round start and pause signals to coordinate the attempt.
+* **Liquid.** Read front-to-back and side-to-side tilt from [device orientation](https://developer.mozilla.org/en-US/docs/Web/API/Window/deviceorientation_event). Account for screen rotation. Use virtual liquid.
+
+## Popups
+
+Show one popup at a time outside minigames. When play starts, dismiss unfinished prompts without reward or penalty and ignore late responses. An accepted bet remains active independently of its prompt and can settle during play.
+
+### Dragon purchase
+
+When a player has at least `balance.dragonPriceGold` (3,000) and has never bought the dragon this game, queue a purchase popup for the next available opening outside a minigame. Bypass luck, random draws and random popup cooldowns. Avoid duplicate prompts for a pending offer. On acceptance, recheck funds and ownership, charge once, record ownership for the rest of the game and grant `balance.dragonStrengthBonus` (+25) once. A repeated message or reconnect cannot buy a second dragon. After a decline or expiry, wait until the next minigame ends before rechecking eligibility.
+
+### Random popup selection
+
+**Luck affects the random recipient draw.** Compute the bonus percentage as `min(luckMaxBonusPercent, luckBonusPercentPerPoint × max(0, luck − startingStats.luck))` using the two luck settings in `popups`. Multiply `chancePerPlayerPercent` by `1 + bonus / 100` and cap the chance at 100%. The defaults give 5% at 1 luck and 10% at 51 luck. Each other feature decides how luck affects its own chances. Preserve the IQ curve and vote shares.
+
+Check every five eligible seconds when no popup is active. Roll per player at a base 5% chance adjusted for luck. Choose one qualifying player uniformly, then draw a popup by its relative weight. All five start equally likely. Wait at least ten seconds after a random popup closes before offering another random one.
+
+### Quick challenges
+
+Each challenge checks success and pays its own reward once, even if a phone repeats a completion message. Simon Says, Bop It, Confusing Color Tap and Pop All the Bubbles each read their own `randomStatBonus`, initially +10 to one random stat. BET NOW BET NOW settles its own wagers in gold. The popup selector only decides when to show a prompt, who receives it and which prompt appears.
+
+| Popup | One round | Success check |
+| --- | --- | --- |
+| **BET NOW BET NOW** | Show a brief ad with one prediction about an upcoming event, such as “Grant will lose the next minigame” or “Chris will be the next Genie”. Let the player decline or set a gold wager with a slider. | For an accepted bet, track the player, prediction, target event, wager and multiplier. If the prediction comes true, return **2× or 3× the wager** in gold. The multiplier starts at 75% double and 25% triple. Debit once at acceptance. Winning totals include the stake. Pay nothing on a loss. Refund unsettled bets at game end. |
+| **Simon Says Color Game** | Show a rapid sequence of seven colors. | All seven taps match the order exactly. |
+| **Bop It** | Shuffle a tap and four directional swipes. Require 28 CSS pixels per swipe. | The player completes all five actions in order. |
+| **Confusing Color Tap** | Show a color name in a conflicting color for three seconds. | The player taps the square matching the word within three seconds. “RED” in green means red. |
+| **Pop All the Bubbles** | Spawn bubbles individually in rapid succession. Each expires two seconds after appearing. | The player taps every bubble before its own deadline. |
+
+For the memory challenge, show each color for 450 ms with a 150 ms gap and allow ten seconds to answer. Allow two seconds per action for Bop It. Start ten bubbles at 450 ms intervals and give each two seconds. Keep the ad and color cues within [WCAG flash limits](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html). Use a pulsing border or a moving highlight to avoid large, rapid flashes.
+
+## Networking
+
+### Lobby and session lifetime
+
+Display a QR code for the reachable LAN address and room. Provide a tap test that identifies the correct seat. Show the connected count and confirm removal of a player. A phone scans it, enters a display name and receives a stable player ID and a private way to rejoin its seat. Names are labels only. The host starts the game with 2–8 players and locks the roster. Reject new seats during play. Keep the game in host memory. Reloading the host ends the session. Host controls allow restart with the same lobby or a return to the open lobby.
+
+### Disconnect and resume
+
+Pause play if any participant disconnects. Stop accepting gameplay inputs and finishes while paused. Preserve the remaining time for active choices and tasks. Notify running instances through `paused(true)` where needed. Each game suspends its own simulation and timers. Keep the host controls available.
+
+Rebind the returning phone to its existing seat and invalidate its old connection. Restore the current prompt, draft and remaining deadline or remount its controller for the active round. After the controller is ready, call the active game’s optional `reconnect(playerId)` so it can resend private state via `round.send`. For example, Chess can send the board and the player’s remaining wait. Resume with `paused(false)` once everyone is connected and ready. Never restart the running game, reroll an offer or reinstall a wish on reconnect. For a phone-owned score, the game can resume from the last cumulative count it received or restore a retained local count. Replace the previous count instead of adding it again.
+
+**Freeze the whole session clock.** Save remaining round time, choice and popup deadlines, cooldowns, relic windows, boost expiries and in-flight balls or armed attempts. Preserve race distance and last hoof, Chess position, locked picks, slot flags, hands and private drafts. Reject stale input by session, round or prompt ID and current connection. A superseded socket closing must never evict its replacement. Invalidate pending start or restart callbacks when returning to the lobby.
+
+### Host delivery
+
+Run the same Rust server on macOS, Linux and Windows. Package the executable with built browser assets, local type and credits, editable settings and launch instructions. Supply a one-line native packager. Smoke-test opening from a clean directory without a development server. Show the advertised LAN origin. Allow touch-only HTTP on trusted private Wi-Fi. For sensors, provide HTTPS with a certificate the phones trust and a name matching the QR URL. A self-signed development certificate can trigger warnings.
+
+### Connection setup
+
+1. The host creates a lobby on the Rust signaling server. A phone uses the lobby link in the QR code to reach that service.
+2. The Rust server uses Axum’s WebSocket support to forward [WebRTC offers, answers and ICE candidates](https://webrtc.org/getting-started/peer-connections) between the host and each joining phone. Keep only short-lived connection and lobby information there.
+3. The host opens two [data channels](https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/createDataChannel) on the same peer connection for each phone. On a direct connection gameplay bypasses the signaling service. A reconnect can use the service again.
+4. Prefer a direct local path. When direct pairing fails, offer a local WebSocket connection through the same Rust host. Label the route and measure it separately. Keep the same message validation, privacy and seat binding. Show an actionable retry if both routes fail.
+
+### Choosing a channel
+
+| Channel | Configuration | Use |
+| --- | --- | --- |
+| `reliable` (default) | Ordered with retransmission | Chess moves, individual hoof taps, Pachinko releases, confirmed choices, final scores and lifecycle messages. |
+| `fast` (opt in) | `ordered: false`, `maxRetransmits: 0` | Replaceable values such as current tilt, aim or a cumulative count shown during play. |
+
+For example, punching can call `phone.send({ count }, "fast")` for display updates and `phone.send({ count, final: true })` to finish. A later total supersedes a missed update. The game ignores older progress and all progress after accepting a final result, even if a fast message arrives late. Other games choose their own payloads and rules for recognizing stale values. Never rely on ordering between the two channels.
+
+### Connection recovery
+
+Keep one active route per seat. Invalidate callbacks from failed or replaced attempts. Verify isolation between rooms, two tabs attempting one seat and a rejected late join. A local WebSocket fallback must preserve reliable actions and may drop obsolete progress under load.
+
+## Real-device networking checks
+
+1. Display the lobby QR code on the host. Start with two phones and repeat with up to eight. Give each phone a large button that immediately changes a matching area of the shared screen when tapped.
+2. Show each phone’s connection status, selected route and application round-trip times on the host. Use WebRTC `getStats()` to inspect the selected candidate pair. Flag relay use and verify that traffic stays on the local network during the direct-path test.
+3. Send rapid taps while streaming replaceable motion updates. Check that taps arrive once, stale samples are ignored and a reliable final total wins over late progress. Test disconnection and rejoining.
+4. Measure application round trips by echoing small messages back to the sender. Aim for under 10 ms on a healthy local network. Measure actual touch-to-screen time separately by filming the phone and host display together at high frame rate. Report median and 95th percentile for each player count. Use the existing `testing` targets of 50 ms median and 80 ms at the 95th percentile.
+
+These are playtest targets. Record measured results before deciding whether to investigate native hosting.
+
+## Framework regression suite
+
+Use two test games with fixed outcomes to isolate framework behavior from the six real games.
+
+1. **Reuse the prototype connections.** Identify both players, start from the host and reject a late join. Send one private reply. Check that an input resembling an event cannot trigger a wish.
+2. **Keep state on the host.** Initialize players and stats. Add a session event bus with exact names, multiple listeners, unsubscribe and harmless events with no listeners.
+3. **Switch games.** Use two test controllers with unrelated inputs, such as a square picker and two tap buttons. Delay one controller’s readiness. Verify no early start, no stale input after switching, and no effect on an active relic’s controls. Let one controller compute its own result and let the other send actions to a shared simulation.
+4. **Finish once.** Submit two finishes with callbacks. Expect one IQ update, one accepted result, one `round.ended` and one score update. Verify the same behavior for a late finish from the previous round.
+5. **Keep wishes across rounds.** Give a player two copies of The Comeback Kid. Lose one test game and win the other for 4 strength. Verify shared progress with a counter wish. Add another wish without changing the event bus.
+6. **Complete a set.** Deal wishes, reveal selections, spin once, ask the chosen game for modifiers and vote. Verify that the next game receives its own selected modifier, including across a set boundary. Exercise the set score, relic offer, handoff and immediate head victory.
+7. **Resume and replay.** Disconnect during play and during a choice. Restore the same player, game state, draft and remaining time. Finish, announce the winner and rematch without carrying old effects into the new game.
+8. **Check extension cost.** Add a third test game with unfamiliar controls. It should need only its own implementation, settings and catalog entry.
+
+## Full game verification
+
+**Check the options.** Verify the 100 IQ boundary with fixed rolls of 0.049 and 0.050. Only the first shows Wingdings. At 25 IQ, confirm identical Wingdings rolls for the Genie and a human. At 0 IQ, verify that every ordinary wish appears in Wingdings with its effect intact for both the Genie and humans with heads, even at a roll of 0.99999. Humans without a head still receive only head replacements. At 1 IQ, verify that rolls of 0.949 and 0.950 produce Wingdings and readable text respectively. Reopen an offer and check that the flags stay fixed. Change one setting, start a new game and verify that the host and controller agree. Verify that the owning feature rejects an invalid negative timer by name. Change only punching’s IQ growth and confirm the other five games keep their IQ results. Change only the Simon Says reward and check that the other three stat rewards and bet payouts stay unchanged.
+
+1. **Connect the controllers.** Repeat the real-device measurements under load with 2–8 phones. Check that simultaneous inputs remain tied to the correct player. Keep local and relayed results separate. Compare local WebSockets on the same devices and network.
+2. **Test scoring and rewards.** Simulate 3–0, 3–1 and 3–2 sets for either side. Check wish counts, deck additions and modifier vote weights. With 4, 3, 2, 1 and 0 unowned relics, expect 3, 3, 2, 1 and 0 distinct options respectively. Verify that a winner with no options skips the prompt and timer while other winners can still choose, including choosing the same relic as each other. Verify that only the selected game supplies modifier options, skipping the vote if none exist.
+3. **Check player state.** Verify that getting a head adds no pick until the next offer. Reject a duplicate slot and accept two different copies of a wish. Verify each wish across several different minigames, including sequences that switch games between triggers. Choose the same wish twice, switch roles after a set and verify that both copies still apply in the next set. Replay one choice message and verify the copy count stays at two. Confirm that a new game clears the copies. Give a player with a head the highest Genieousness and verify the head disappears immediately on appointment. Their next offer has one pick at 0 IQ. Confirm Chess can then raise their IQ to 1.
+4. **Test the six minigames.** Run the checks above with two through eight players. Test missing sensor data and denied permissions on the phones. Verify that each minigame uses its own balancing rules for each team size and that the framework accepts its winning side unchanged. Check strength and modifiers within each game. Run packaged builds from outside the source tree.
+5. **Test popup timing and rewards.** Check that new popups never appear during a minigame or for two players simultaneously. Compare offer rates with different luck values. Test failed and successful challenges, expired bubbles, declined bets and both winning multipliers. Start a round with a pending prompt and verify it closes without a payout or penalty. Confirm that a previously accepted bet can still settle.
+6. **Test recurring relic tasks.** Play Pachinko while rocking the baby. Verify that aiming still works, a completed task rewards only its owner and the same relic can trigger again in a later set. Test microphone denial, nearby voices, duplicate completions and boost expiry after another strength change.
+7. **Test succession and victory.** Check that the first Genie starts at the same IQ as the humans. Simulate a lead change at 1–1 and finish the set with the same Genie. Test each tiebreaker. For a tie after piousness, verify that each remaining leader has an equal chance and eliminated players cannot win. Verify that changing or retaining the Genie preserves everyone’s IQ. With one and seven humans, give the last human a head during selection and verify immediate victory.
+8. **Test dealing.** With eight players, deal 21 distinct copy IDs. Repeat with a partially depleted deck. Verify reshuffling excludes all open offers, both selected and unselected cards return through discard, and the Genie can add a card absent from the starting deck. Check possible insertion positions with a controlled random draw, including an empty draw pile.
+9. **Test wish chains and IQ.** Verify the first and second Leftmost Wish picks, the two-task progress example and a chain from one wish to another. Check stable outcomes for simultaneous effects. Compare early and late IQ penalties, confirm Chess still grants just 1 and verify the IQ lock. Verify one slice per available game on every spin.
+10. **Test timeouts and stalling.** Let a player complete a relic while choosing. Time out a two-pick offer with one valid pick and preserve that pick. Repeat with no picks, an unanswered vote and a relic offer. Send a late reply and check the reward is applied only once. Revise a draft before confirmation and verify no wish is revealed or activated early.
+11. **Test the dragon.** Cross the gold threshold at different luck values, including during a minigame. Show the offer only when a popup can appear. Check that accepting twice, reconnecting or earning another 3,000 gold never grants another dragon.
+12. **Test spending.** Buy a copy with exactly 500 gold, retry the same request and reconnect before Ready. Expect one new copy, zero gold, unchanged deck and counters, and no pick event. Reject insufficient funds, unowned cards and purchases after Ready. Verify a lost bet, a refund, a locked IQ draw and a dragon offer returning after one completed round.
+13. **Test stale state.** Race a restart against a return to the lobby. Resubmit a late input from a replaced controller. Inspect outgoing private packets for unmasked text. Rejoin during a partially completed choice and an active relic. Verify no timer advances while paused, no effect fires twice and no expired callback opens a different room.
+
+## What the prototypes established
+
+Browser runs exercised all six games, eight simulated seats, direct WebRTC, mid-race and mid-offer recovery, victory and rematch. One load test matched 700 of 700 taps across rooms of two to eight simulated players. Another run finished 700 simulated games with valid Genie victories. These checks cover software behavior. Physical sensor accuracy, room Wi-Fi latency, balance and real game duration still need measurement.
+
+### Next playtest
+
+Start with four people. Record first laugh, first intentional loss, first lull, game duration, side wins, crown changes, wish combinations, individual IQ trajectories and simultaneous heads. Check whether players recognize the Genie’s advantage and can still act during overlapping relics. Then compare small and large rooms. Adjust IQ penalties, bonuses and wish interactions before adding games. Test microphone noise, denial and interrupted capture, orientation, backgrounding, lock-screen recovery and simultaneous touch and sensor traffic.
+
+## Deferred decisions
+
+* **Wishes and stats.** Decide how wishes change the wheel, whether love and respect affect play and how My Nakama handles partners, loops and temporary gains.
+* **Balance.** Compare the chosen clock, ties, bonuses, shop limits and side-specific modifiers at real tables. Keep larger Genie powers as experiments until play shows a need.
+* **Delivery.** Measure hardware and routes on real devices before extending the supported device list or adding internet relay infrastructure.
