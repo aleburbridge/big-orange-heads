@@ -57,19 +57,11 @@ export function LobbyFace() {
             <image href={palace} width="780" height="688" />
           </Cut>
         </g>
-        <Cut path="M317 379 L334 390 347 397 358 398 365 402 374 401 383 404 394 402 401 403 411 399 418 397 440 375 453 367 Q421 423 390 423 Q349 423 317 379Z">
-          <image
-            href={art + 'black.webp'}
-            x="316"
-            y="366"
-            width="140"
-            height="64"
-            preserveAspectRatio="none"
-          />
-          <Cut path="M352 424 Q371 403 388 412 Q408 397 424 418 L397 434Z">
-            <image href={art + 'ruby.webp'} x="352" y="397" width="76" height="42" />
-          </Cut>
-        </Cut>
+        {/* Dark brown sampled from the grin in palace.webp at (326, 379). */}
+        <path
+          fill="#2d1307"
+          d="M317 379 L334 390 347 397 358 398 365 402 374 401 383 404 394 402 401 403 411 399 418 397 440 375 453 367 Q421 423 390 423 Q349 423 317 379Z"
+        />
       </g>
     </svg>
   )
