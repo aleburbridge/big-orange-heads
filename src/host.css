@@ -144,6 +144,37 @@
   width: min(99cqw, 108cqh);
   translate: -50% -50%;
 }
+.palace-eyes {
+  width: 100%;
+  height: 100%;
+}
+.palace-eyes .eyelid {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .palace-eyes .eyelid {
+    animation: blink-palace 5s step-end infinite;
+  }
+  .palace-eyes .color-lid {
+    animation-delay: 45ms;
+  }
+}
+@keyframes blink-palace {
+  0%,
+  64%,
+  100% {
+    opacity: 0;
+  }
+  60%,
+  63% {
+    opacity: 1;
+    transform: translateY(-15px);
+  }
+  61% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 .present {
   width: 19%;
   position: absolute;
