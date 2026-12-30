@@ -18,7 +18,9 @@ npm start -- --http
 - Plain `npm start` uses LAN HTTP for multiplayer. See [network modes and troubleshooting](network.md) for touch, trusted HTTPS, sensors and pairing. Avoid restarting a server with live players.
 - For hot reload, run `npm start -- --http --port 18544` and in a second shell run `npm run dev`. Open the Vite URL. [The Vite proxy](../vite.config.ts) needs that backend for settings and signaling. Stop this development backend or change `TEST_PORT` before running transport tests.
 
-## Static portfolio build
+## GitHub Pages deployment
+
+The [Pages workflow](../.github/workflows/pages.yml) builds and deploys the web game on every push to `main`. You can also [run it manually](https://github.com/aleburbridge/big-orange-heads/actions/workflows/pages.yml) on `main`. The portfolio links to the game at its existing URL. All game changes belong in this repository.
 
 Run `npm run build:pages` to create `release/pages/` for [stuffbyalex.net/big-orange-heads/](https://stuffbyalex.net/big-orange-heads/). This build opens the multiplayer lobby. QR codes use `#join=<room>`, which keeps phone navigation on the same static page. The `?demo` route runs without Firebase. The local server build in `dist/` remains independent.
 
@@ -26,7 +28,7 @@ Run `npm run build:pages` to create `release/pages/` for [stuffbyalex.net/big-or
 
 The Firebase project is `big-orange-heads-alex` on Spark. [Web configuration](../src/firebase.json) contains the public client settings. To update database rules, run `firebase deploy --only database --project big-orange-heads-alex` from this repository. Never include admin credentials in the browser build.
 
-After installing Playwright Chromium, run `node tests/pages.mjs` for the solo game and `node tests/online.mjs` for an isolated live Firebase room with two simulated phones. Publish `release/pages/` to the portfolio's `big-orange-heads/` directory. To check the deployed version, run `node tests/online.mjs https://stuffbyalex.net/big-orange-heads/`.
+After installing Playwright Chromium, run `node tests/pages.mjs` for the solo game and `node tests/online.mjs` for an isolated live Firebase room with two simulated phones. To check the deployed version, run `node tests/online.mjs https://stuffbyalex.net/big-orange-heads/`.
 
 ## Verify the demo
 
