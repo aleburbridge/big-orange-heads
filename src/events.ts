@@ -1,4 +1,4 @@
-import type { Emit, On } from '../types'
+import type { Emit, On } from './types'
 
 export type Bus = { on: On; emit: Emit }
 

@@ -1,3 +1,4 @@
+import { createPlayer } from '../players'
 import { it, expect, vi, afterEach } from 'vitest'
 import settings from '../../spec/big-orange-heads-options.json'
 import { dontSpill, phoneThrow, punching } from './index'
@@ -5,6 +6,7 @@ import { averages, detector } from './punch'
 import { liquid, tilt } from './spill'
 import { upward, swipePower } from './throw'
 import type { Round, Side } from '../types'
+import { applyResult } from '../roundEffects'
 
 vi.mock('../Lettering', () => ({
   ink: (node: HTMLElement, text: string) => {
@@ -22,14 +24,9 @@ function rig(n = 3) {
     return 1
   })
   vi.stubGlobal('cancelAnimationFrame', () => {})
-  const players = Array.from({ length: n }, (_, i) => ({
-    name: String(i),
-    id: String(i),
-    stats: { ...settings.startingStats },
-    wishIds: [],
-    relicIds: [],
-    hasOrangeHead: false,
-  }))
+  const players = Array.from({ length: n }, (_, i) =>
+    createPlayer(String(i), String(i), settings.startingStats),
+  )
   const messages: Record<string, Record<string, unknown>> = {}
   const wins: Side[] = []
   const round: Round = {
@@ -44,11 +41,12 @@ function rig(n = 3) {
     send: (id, m) => (messages[id] = m as Record<string, unknown>),
     finish: (side, fn) => {
       wins.push(side)
-      fn?.()
+      applyResult(players, round.emit, fn)
     },
   }
   return {
     round,
+    players,
     wins,
     messages,
     advance(ms: number) {
@@ -204,8 +202,8 @@ it('measures both axes and drains by excess degrees with clamping', () => {
   expect(liquid(50, 20, 8, 0.5, 20000)).toBe(0)
 })
 it('scales Genie advantage to the roster and applies the winning modifier', () => {
-  const { round, messages, wins } = rig(8)
-  round.players[1].stats.strength += 2
+  const { round, messages, wins, players } = rig(8)
+  players[1].stats.strength += 2
   round.modifier = { id: 'lip', side: 'humans' }
   const game = dontSpill.start(round)
   expect(messages[0].tolerance).toBeCloseTo(10.1)

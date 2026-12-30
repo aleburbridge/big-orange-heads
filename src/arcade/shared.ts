@@ -1,4 +1,4 @@
-import type { Round, Player, Side } from '../types'
+import type { Round, RoundPlayer, Side } from '../types'
 
 export function element<K extends keyof HTMLElementTagNameMap>(
   parent: HTMLElement,
@@ -17,11 +17,11 @@ export function photo(parent: HTMLElement, name: string, className: string) {
   return element(parent, 'span', className + ' scrap scrap-' + name)
 }
 
-export function side(r: Round, p: Player): Side {
+export function side(r: Round, p: RoundPlayer): Side {
   return p.id === r.genieId ? 'genie' : 'humans'
 }
 
-export function bonus(r: Round, p: Player) {
+export function bonus(r: Round, p: RoundPlayer) {
   return r.modifier?.side === side(r, p) ? r.modifier.id : undefined
 }
 
@@ -38,13 +38,4 @@ export function validateLoss(
   requireValue(id + '.iqLossGrowthPercentPerRound', Number.isFinite(growth) && growth >= 0)
 }
 
-export function loseIQ(r: Round, config: { baseIqLoss: number; iqLossGrowthPercentPerRound: number }) {
-  const loss = Math.round(
-    (config.baseIqLoss * (100 + (r.roundNumber - 1) * config.iqLossGrowthPercentPerRound)) / 100,
-  )
-  for (const p of r.players) p.stats.iq = Math.max(0, p.stats.iq - loss)
-}
-
-export function record(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value)
-}
+export { record } from '../messages'

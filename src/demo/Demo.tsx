@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Gamepad2, House, RotateCcw } from 'lucide-react'
+import { Arena } from '../Arena'
+import { Controller } from '../Controller'
+import { games, readOptions } from '../catalog'
+import { Modal } from '../common'
+import { DemoTable } from './table'
+import { players, scenario, nakamaScenario } from './scenario'
+import { midgame } from './midgame'
+import type { GameState } from '../gameState'
+import type { Options } from '../types'
+import './demo.css'
+
+const lobby = () => location.assign('/')
+
+export default function Demo() {
+  const screen = useRef<HTMLDivElement>(null)
+  const [body, setBody] = useState<HTMLElement>()
+  const [options, setOptions] = useState<Options>()
+  const [table, setTable] = useState<DemoTable>()
+  const [error, setError] = useState('')
+  const [picker, setPicker] = useState(false)
+  const [, render] = useState(0)
+  const game = table?.game
+
+  function start(state: GameState) {
+    if (!screen.current) return
+    setPicker(false)
+    setTable(new DemoTable(screen.current, state, () => render((n) => n + 1)))
+  }
+
+  useEffect(() => {
+    document.title = 'Demo · Big Orange Heads'
+    void readOptions()
+      .then((settings) => {
+        setOptions(settings)
+        const preset = new URLSearchParams(location.search).get('demo')
+        start(
+          preset === 'nakama'
+            ? nakamaScenario(settings)
+            : preset === 'midgame'
+              ? midgame(settings)
+              : scenario(settings, 'horseRace'),
+        )
+      })
+      .catch((e) => setError(String(e)))
+  }, [])
+
+  return (
+    <main className="host live demo">
+      <header className="topline">
+        <div className="room-mark">
+          <Gamepad2 /> Demo
+          {game && (
+            <small>
+              Set {game.set} · Round {game.number}
+            </small>
+          )}
+        </div>
+        <nav>
+          <button disabled={!game} onClick={() => setPicker(true)}>
+            <RotateCcw /> New demo
+          </button>
+          <button onClick={lobby}>
+            <House /> Lobby
+          </button>
+        </nav>
+      </header>
+      {error && (
+        <div role="alert" className="error">
+          {error}
+        </div>
+      )}
+      <div className="demo-layout">
+        <div className="match">
+          {game && table && (
+            <Arena
+              game={game}
+              readySeats={table.botSeats}
+              canStart
+              start={() => options && start(scenario(options, game.game))}
+              lobby={lobby}
+            />
+          )}
+          <div hidden={game?.phase !== 'playing'} ref={screen} className="game-screen" />
+        </div>
+        <aside className="demo-phone">
+          <label>
+            Play as
+            <select
+              value={table?.selected ?? players[0].id}
+              disabled={game?.phase !== 'ready'}
+              onChange={(e) => table?.select(e.target.value)}
+            >
+              {(game?.players ?? players).map((p) => (
+                <option key={p.id} value={p.id} disabled={game?.phase === 'ready' && game.ready.has(p.id)}>
+                  {p.name}
+                  {game?.genie === p.id ? ' · Genie' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p>Three bots play the other seats.</p>
+          <iframe
+            title="Demo controller"
+            srcDoc="<!doctype html><html lang='en'><head></head><body></body></html>"
+            onLoad={(e) => {
+              // Keep the real controller's phone viewport, breakpoints and scrolling.
+              const doc = e.currentTarget.contentDocument!
+              doc.body.className = 'demo-controller'
+              for (const style of document.querySelectorAll('style, link[rel="stylesheet"]'))
+                doc.head.append(style.cloneNode(true))
+              setBody(doc.body)
+            }}
+          />
+          {table && game && body && createPortal(<Controller key={game.id} connect={table.connect} />, body)}
+        </aside>
+      </div>
+      {picker && options && (
+        <Modal title="New demo" close={() => setPicker(false)}>
+          <p>
+            Pick the first game. This resets all four players and their scores. The wheel picks later rounds.
+          </p>
+          <div className="demo-games">
+            {Object.entries(games).map(([id, game]) => (
+              <button className="action" key={id} onClick={() => start(scenario(options, id))}>
+                {game.title}
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
+    </main>
+  )
+}

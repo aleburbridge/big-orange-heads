@@ -88,6 +88,11 @@
       "lossesRequired": 3,
       "piousness": 100
     },
+    "myNakama": {
+      "rarity": "legendary",
+      "strength": 1,
+      "strengthPerIqLoss": 2
+    },
     "employeeOfTheMonth": {
       "rarity": "rare",
       "tasksRequired": 3,

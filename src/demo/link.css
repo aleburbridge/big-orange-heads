@@ -1,0 +1,5 @@
+.host .try-demo {
+  background: var(--brass) center/cover;
+  border-color: var(--ochre);
+  color: var(--ink);
+}

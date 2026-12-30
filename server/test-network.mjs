@@ -148,6 +148,8 @@ try {
     name: 'Tester 0',
   })
   await phones[0].waitForFunction(() => window.failure)
+  assert.equal(await phones[0].evaluate((room) => net.savedName(room), room), undefined)
+  assert.equal(await visitor.evaluate((room) => net.savedName(room, true), room), 'Tester 0')
   await host.waitForFunction(
     () => transitions.some((t) => t.includes(false)) && roster.every((s) => s.connected),
   )
@@ -167,6 +169,7 @@ try {
   }, ids[0])
   await visitor.waitForFunction(() => window.failure)
   await host.waitForFunction(() => roster.length === 7)
+  assert.equal(await visitor.evaluate((room) => net.savedName(room, true), room), undefined)
   // WebRTC APIs may be unavailable on an HTTP phone. The fallback must
   // preserve seat identity, private messages and reliability for that seat.
   const touch = await page()

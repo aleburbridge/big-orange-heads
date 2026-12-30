@@ -1,11 +1,12 @@
-import type { On, Options, Player, Random, Side } from '../types'
-import { createCatalog, type PickEvent, type Rarity } from './catalog'
-import { createDeck } from './deck'
-import type { Bus } from './events'
+import type { On, Options, Player, PlayerState, Random, Side } from '../types'
+import { createCatalog, type PickEvent, type Rarity, type WishProgress } from './catalog'
+import { createDeck, validateDeck, type Copy, type DeckState } from './deck'
+import { check, checkIds } from '../checkpoint'
+import type { Bus } from '../events'
 import { validateWishes, wingdingsChance } from './options'
 
-export { createBus, type Bus } from './events'
-export { createPlayer, chooseGenie } from './players'
+export { createBus, type Bus } from '../events'
+export { createPlayer, chooseGenie } from '../players'
 export { validateWishes, wingdingsChance } from './options'
 export { createCatalog, type Card, type Wish, type Rarity } from './catalog'
 
@@ -48,11 +49,99 @@ const head: WishView = {
   wingdings: false,
 }
 
-export function createWishes(options: Options, players: readonly Player[], bus: Bus, rng: Random) {
+type Activation = { playerId: string; wishId: string; progress: WishProgress; partnerId?: string }
+export type WishState = {
+  deck: DeckState
+  activations: Activation[]
+  pending: { offer: WishOffer; hand?: Copy[] }[]
+}
+
+export function validateWishState(
+  saved: WishState,
+  options: Options,
+  players: PlayerState[],
+  recipients: string[],
+  genie: string,
+  partnerSeats: string[] = [],
+  ended = false,
+) {
+  const cards = new Map(createCatalog(options.wishes).map((c) => [c.id, c]))
+  const known = new Set(cards.keys())
+  const unpaired: string[] = []
+  const claimed = saved.deck.claimed.map((c) => c.wishId)
+  const owned = players.flatMap((p) => p.wishIds).filter((id) => cards.get(id)?.rarity === 'legendary')
+  checkIds('legendary owners', owned, claimed, !ended)
+  const owners = new Map(players.map((p) => [p.id, new Set(p.wishIds)]))
+  for (const { playerId, wishId, progress, partnerId } of saved.activations) {
+    check(
+      known.has(wishId) && owners.get(playerId)?.delete(wishId),
+      'unexpected wish activation for ' + playerId,
+    )
+    const card = cards.get(wishId)!
+    check(
+      progress && typeof progress === 'object' && !Array.isArray(progress) && card.valid(progress),
+      'wish progress',
+    )
+    if (card.requiresPartner && partnerId === undefined) unpaired.push(playerId)
+    else
+      check(
+        card.requiresPartner
+          ? partnerId !== undefined && partnerId !== playerId && owners.has(partnerId)
+          : partnerId === undefined,
+        'wish partner',
+      )
+  }
+  checkIds('pending partners', unpaired, partnerSeats, true)
+  for (const [id, missing] of owners) check(!missing.size, 'missing wish activation for ' + id)
+  checkIds(
+    'pending wish recipients',
+    saved.pending.map((p) => p.offer.playerId),
+    recipients,
+    true,
+  )
+  const held: Copy[] = []
+  for (const { offer, hand } of saved.pending) {
+    const human = offer.playerId !== genie
+    const size = human ? options.deck.humanOfferSize : options.deck.genieOfferSize
+    check(offer.cards.length === size && (human ? hand?.length === size : !hand), 'wish hand size')
+    check(
+      offer.picks === (players.find((p) => p.id === offer.playerId)!.hasOrangeHead ? 2 : 1),
+      'wish pick count',
+    )
+    check(
+      offer.cards.every((card, i) =>
+        card.id === head.id ? human : known.has(card.id) && (!hand || hand[i].wishId === card.id),
+      ),
+      'wish offer cards',
+    )
+    if (hand) held.push(...hand)
+    else
+      checkIds(
+        'Genie wish options',
+        offer.cards.map((c) => c.id),
+        [...known].filter((id) => !claimed.includes(id)),
+      )
+  }
+  validateDeck(saved.deck, held, cards, options.deck.humanOfferSize * (players.length - 1))
+}
+
+export function initialWishes(options: Options, count: number, rng: Random): WishState {
+  validateWishes(options)
+  const deck = createDeck(options.deck, createCatalog(options.wishes), count - 1, rng)
+  return { deck: deck.checkpoint(), activations: [], pending: [] }
+}
+
+export function createWishes(
+  options: Options,
+  players: readonly Player[],
+  bus: Bus,
+  rng: Random,
+  saved?: WishState,
+) {
   validateWishes(options)
   const catalog = createCatalog(options.wishes)
   const byId = new Map(catalog.map((card) => [card.id, card]))
-  const deck = createDeck(options.deck, catalog, players.length - 1, rng)
+  const deck = createDeck(options.deck, catalog, players.length - 1, rng, saved?.deck)
   const active = new Map<string, { player: Player; offer: WishOffer; hand?: ReturnType<typeof deck.deal> }>()
   const unsubscribe: (() => void)[] = []
   let ended = false
@@ -62,23 +151,74 @@ export function createWishes(options: Options, players: readonly Player[], bus: 
     return remove
   }
 
-  function describe(id: string): WishView {
+  function describe(id: string, playerId?: string): WishView {
     if (id === head.id) return { ...head }
     const card = byId.get(id)
     if (!card) throw new Error('Unknown wish ' + id)
-    return { id, name: card.name, text: card.text, rarity: card.rarity, wingdings: false }
+    const partnerId =
+      playerId && card.requiresPartner
+        ? activations.find((a) => a.playerId === playerId && a.wishId === id)?.partnerId
+        : undefined
+    const text = partnerId ? 'Partner: ' + owner(partnerId).name + '. ' + card.text : card.text
+    return { id, name: card.name, text, rarity: card.rarity, wingdings: false }
+  }
+
+  // Registration order affects chained events. Rebind listeners without granting a copy.
+  const activations: Activation[] = structuredClone(saved?.activations ?? [])
+  function attach(player: Player, activation: Activation) {
+    const { wishId, progress } = activation
+    const card = byId.get(wishId)
+    if (!card) throw new Error('Unknown wish ' + wishId)
+    const copies = () => player.wishIds.filter((id) => id === wishId).length
+    card.activate(player, on, bus.emit, copies, progress, () => activation.partnerId)
+  }
+  function owner(id: string) {
+    const player = players.find((p) => p.id === id)
+    if (!player) throw Error('Unknown wish owner ' + id)
+    return player
+  }
+  for (const activation of activations) attach(owner(activation.playerId), activation)
+  for (const { offer, hand } of structuredClone(saved?.pending ?? [])) {
+    if (hand) deck.restoreHand(hand)
+    active.set(offer.playerId, { player: owner(offer.playerId), offer, hand })
+  }
+  function checkpoint(): WishState {
+    return {
+      deck: deck.checkpoint(),
+      activations: structuredClone(activations),
+      pending: structuredClone(Array.from(active.values(), ({ offer, hand }) => ({ offer, hand }))),
+    }
   }
 
   function grant(player: Player, id: string) {
     if (ended) return
     const card = byId.get(id)
     if (!card) throw new Error('Unknown wish ' + id)
+    deck.claim(id)
     const first = !player.wishIds.includes(id)
     player.wishIds.push(id)
     if (first) {
-      const copies = () => player.wishIds.filter((wishId) => wishId === id).length
-      card.activate(player, on, bus.emit, copies)
+      const activation = { playerId: player.id, wishId: id, progress: card.initial() }
+      activations.push(activation)
+      attach(player, activation)
     }
+  }
+
+  function needsPartner(a: Activation) {
+    return a.partnerId === undefined && byId.get(a.wishId)?.requiresPartner
+  }
+  function partnerChoices() {
+    return activations.filter(needsPartner).map((a) => ({
+      playerId: a.playerId,
+      wish: byId.get(a.wishId)!.name,
+      candidates: players.filter((p) => p.id !== a.playerId).map((p) => ({ id: p.id, name: p.name })),
+    }))
+  }
+  function choosePartner(playerId: string, partnerId: string) {
+    const activation = activations.find((a) => a.playerId === playerId && needsPartner(a))
+    if (!activation || playerId === partnerId || !players.some((p) => p.id === partnerId))
+      throw Error('Invalid wish partner')
+    activation.partnerId = partnerId
   }
 
   function offer(player: Player, side: Side): WishOffer {
@@ -143,7 +283,20 @@ export function createWishes(options: Options, players: readonly Player[], bus: 
     for (const player of players) player.wishIds.length = 0
     for (const { hand } of active.values()) if (hand) deck.release(hand)
     active.clear()
+    activations.length = 0
   }
 
-  return { offer, resolve, grant, describe, dispose }
+  return {
+    offer,
+    pending: (id: string) => active.get(id)?.offer,
+    offers: () => Array.from(active.values(), (entry) => entry.offer),
+    resolve,
+    partnerChoices,
+    choosePartner,
+    grant,
+    canCopy: (id: string) => byId.has(id) && byId.get(id)?.rarity !== 'legendary',
+    describe,
+    checkpoint,
+    dispose,
+  }
 }

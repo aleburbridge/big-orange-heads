@@ -151,13 +151,13 @@ describe('physical deck and independent catalog draws', () => {
     value = 0.99999
     const designs = deck.genieOptions()
     expect(new Set(designs)).toHaveLength(5)
-    expect(designs.slice(0, 2)).toEqual(['fluentInWingdings', 'employeeOfTheMonth'])
+    expect(designs.slice(0, 3)).toEqual(['myNakama', 'fluentInWingdings', 'employeeOfTheMonth'])
     expect(deck.draw).toEqual(before)
-    deck.insert(designs[0])
-    expect(deck.draw.at(-1)?.wishId).toBe(designs[0])
+    deck.insert(designs[2])
+    expect(deck.draw.at(-1)?.wishId).toBe(designs[2])
     value = 0
-    deck.insert(designs[1])
-    expect(deck.draw[0].wishId).toBe(designs[1])
+    deck.insert(designs[3])
+    expect(deck.draw[0].wishId).toBe(designs[3])
     expect(deck.draw.slice(1, -1)).toEqual(before)
 
     const empty = build(7)
@@ -473,7 +473,7 @@ describe('settings errors identify the failing field', () => {
     ['iq.wingdingsPercentByIQ.0', 99],
     ['iq.wingdingsPercentByIQ.1', 110],
     ['deck.humanOfferSize', 1],
-    ['deck.genieOfferSize', 13],
+    ['deck.genieOfferSize', 14],
     ['deck.rarityWeights.legendary', -1],
     ['deck.randomAdditions', 1.5],
     ['deck.startingCommonCopies', 7],
@@ -481,6 +481,8 @@ describe('settings errors identify the failing field', () => {
     ['wishes.freshlySqueezed.rarity', 'extra'],
     ['wishes.thoughtsAndPrayers.lossesRequired', 0],
     ['wishes.employeeOfTheMonth.tasksRequired', -2],
+    ['wishes.myNakama.strength', 0],
+    ['wishes.myNakama.strengthPerIqLoss', 1.5],
   ] as const)('%s', (key, value) => {
     const options = structuredClone(defaults)
     const path = key.split('.')

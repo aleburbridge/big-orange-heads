@@ -40,7 +40,7 @@ type Wire =
   | { op: 'removed'; id: string }
   | { op: 'seat'; id: string; name: string; token: string }
   | { op: 'signal'; id: string; session: string; data: Signal }
-  | { op: 'error'; message: string }
+  | { op: 'error'; message: string; code?: 'seat_replaced' }
 
 function socket() {
   return new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws')
@@ -473,7 +473,7 @@ export function createPhone(room: string, name: string, events: PhoneEvents, res
             /* storage unavailable */
           }
         }
-        if (saved && saved.token === identity(room, true)?.token && !msg.message.includes('another tab')) {
+        if (saved && saved.token === identity(room, true)?.token && msg.code !== 'seat_replaced') {
           try {
             localStorage.removeItem(resumeKey)
           } catch {

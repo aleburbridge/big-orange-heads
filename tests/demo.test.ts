@@ -1,0 +1,117 @@
+import { expect, it } from 'vitest'
+import defaults from '../spec/big-orange-heads-options.json'
+import { games } from '../src/catalog'
+import { createGame } from '../src/gameState'
+import { Session } from '../src/session'
+import { DemoTable } from '../src/demo/table'
+import { scenario, readyScenario } from '../src/demo/scenario'
+import { midgame } from '../src/demo/midgame'
+import type { Snapshot } from '../src/messages'
+
+it('keeps scenario tuning local to a fresh match', () => {
+  const original = structuredClone(defaults)
+  const state = scenario(defaults, 'asyncChess')
+  expect(state.game).toBe('asyncChess')
+  expect(state.players).toHaveLength(4)
+  expect(state.options.wheel.spinSeconds).toBe(1.5)
+  expect(defaults).toEqual(original)
+})
+
+it('starts round seven with active wishes, scheduled relics and a working copy shop', () => {
+  const state = midgame(defaults)
+  const screen = { replaceChildren() {} } as unknown as HTMLElement
+  const table = new DemoTable(screen, JSON.parse(JSON.stringify(state)), () => {})
+  const views: Snapshot[] = []
+  const link = table.connect((packet) => {
+    if (packet.type === 'state') views.push(packet)
+  })
+  try {
+    const view = views.at(-1)!
+    expect(view).toMatchObject({
+      phase: 'ready',
+      number: 7,
+      game: 'horseRace',
+      genieName: 'Pip',
+      player: { name: 'Grant' },
+    })
+    expect(view.wishes).toHaveLength(6)
+    expect(view.relics.map((r) => r.id)).toEqual(expect.arrayContaining(['battleCry', 'rockTheBaby']))
+    expect(view.player.stats.gold).toBeGreaterThanOrEqual(view.copyOffer!.price)
+    expect(state.bonuses.tasks.filter((t) => t.owner === table.selected)).toHaveLength(2)
+    expect(table.game.players[0]).not.toHaveProperty('wishIds')
+    expect(table.game).not.toHaveProperty('bus')
+  } finally {
+    link.close()
+  }
+})
+
+it('can play an ordinary Ready checkpoint with different seats and a disconnected player', () => {
+  const screen = { replaceChildren() {} } as unknown as HTMLElement
+  const roster = ['red', 'blue', 'green'].map((id) => ({ id, name: id }))
+  let clock = 0
+  const runtime = { games, screen, clock: () => clock, changed() {}, send() {} }
+  const state = createGame(roster, defaults, runtime)
+  const original = new Session(state, runtime)
+  original.start()
+  clock = original.view().until
+  original.tick()
+  original.input('red', { type: 'ready', roundId: original.view().roundId })
+  original.connections(new Set(['red', 'green']))
+  const saved = original.checkpoint()
+  original.dispose()
+
+  const table = new DemoTable(screen, saved, () => {})
+  const views: Snapshot[] = []
+  const link = table.connect((packet) => {
+    if (packet.type === 'state') views.push(packet)
+  })
+  try {
+    expect(table.selected).toBe('blue')
+    expect(views.at(-1)).toMatchObject({ phase: 'ready', paused: false, player: { id: 'blue' } })
+    expect(table.game.spinSeconds).toBe(defaults.wheel.spinSeconds)
+    expect(table.game.ready).toEqual(new Set(['red']))
+    table.select('red')
+    expect(table.selected).toBe('blue')
+    table.select('green')
+    expect(views.at(-1)?.player.id).toBe('green')
+    expect(table.botSeats).toEqual(new Set(['red', 'blue']))
+    expect(saved.disconnected).toEqual(['blue'])
+  } finally {
+    link.close()
+  }
+})
+
+it('builds a named Ready scenario without relying on roster order or modifier index', () => {
+  const state = readyScenario(defaults, {
+    game: 'horseRace',
+    round: 5,
+    set: 2,
+    genie: 'Blue',
+    score: { humans: 1, genie: 0 },
+    modifier: { id: 'gallop', side: 'humans' },
+    players: {
+      Red: { hasOrangeHead: true, wishes: ['leftmostWish', 'leftmostWish'] },
+      Blue: { relics: ['battleCry'] },
+      Green: {},
+    },
+  })
+  expect(state.genie).toBe(state.players[1].id)
+  expect(state.players[0].stats.iq).toBe(0)
+  expect(state.wishes.activations).toHaveLength(1)
+  expect(state.bonuses.tasks[0].owner).toBe(state.genie)
+  expect(state.modifier?.id).toBe('gallop')
+})
+
+it('rejects a Ready scenario for an already won set', () => {
+  expect(() =>
+    readyScenario(defaults, {
+      game: 'horseRace',
+      round: 4,
+      set: 1,
+      genie: 'Pip',
+      previousWinner: 'genie',
+      score: { genie: 3, humans: 0 },
+      players: { Grant: {}, Pip: {} },
+    }),
+  ).toThrow(/completed set score/)
+})

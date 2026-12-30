@@ -4,7 +4,7 @@ export type Random = () => number
 export type PlayerId = string
 export type Side = 'genie' | 'humans'
 export type Stat = keyof Options['startingStats']
-export type Player = {
+type PlayerData = {
   readonly id: PlayerId
   name: string
   stats: Record<Stat, number>
@@ -12,18 +12,26 @@ export type Player = {
   wishIds: string[]
   relicIds: string[]
 }
+// Live records enforce stat invariants. Wire data and checkpoints are plain values.
+export type PlayerState = PlayerData & { readonly checkpoint?: never }
+export type Player = PlayerData & { checkpoint(): PlayerState }
 export type Emit = (name: string, data?: unknown) => void
 export type On = <T = unknown>(name: string, listener: (data: T) => void) => () => void
 export type Delivery = 'reliable' | 'fast'
+export type RoundPlayer = Readonly<Pick<PlayerState, 'id' | 'name' | 'hasOrangeHead'>> & {
+  readonly stats: Readonly<PlayerState['stats']>
+}
+export type RoundEffect = (adjust: (id: PlayerId, stat: Stat, delta: number) => void) => void
 export type Round = {
   screen: HTMLElement
   roundNumber: number
-  players: readonly Player[]
+  players: readonly RoundPlayer[]
   genieId: PlayerId
   modifier?: { id: string; side: Side }
   send: (to: PlayerId, message: unknown, delivery?: Delivery) => void
+  // Local facts reach match listeners under minigame.<name>.
   emit: Emit
-  finish: (winner: Side, onAccepted?: () => void) => void
+  finish: (winner: Side, onAccepted?: RoundEffect) => void
   options: Options
   random: Random
   result?: (summary: string) => void

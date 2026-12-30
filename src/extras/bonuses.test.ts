@@ -1,3 +1,4 @@
+import { createPlayer } from '../players'
 import { describe, expect, it, vi } from 'vitest'
 import defaults from '../../spec/big-orange-heads-options.json'
 import type { Player } from '../types'
@@ -11,14 +12,7 @@ function fixture(kind: (typeof randomKinds)[number] = 'betNow', rng = () => 0) {
   const options = structuredClone(defaults)
   options.popups.chancePerPlayerPercent = 100
   for (const key of randomKinds) options.popups[key].weight = Number(kind === key)
-  const players: Player[] = ['one', 'two'].map((id) => ({
-    id,
-    name: id,
-    stats: { ...options.startingStats },
-    hasOrangeHead: false,
-    relicIds: [],
-    wishIds: [],
-  }))
+  const players: Player[] = ['one', 'two'].map((id) => createPlayer(id, id, options.startingStats))
   const [a, b] = players
   const emit = vi.fn()
   const game = createBonuses({ players, now: () => now, options, random: rng, emit })
@@ -65,7 +59,7 @@ describe('One private offer at a time', () => {
     expect(a.stats.gold).toBe(100)
   })
   it('rechecks owner and funds and never duplicates dragons, even with no luck', () => {
-    const { options, game, a, b, tick, view, respond } = fixture()
+    const { options, game, a, b, tick, view, respond, emit } = fixture()
     options.popups.chancePerPlayerPercent = 0
     a.stats.gold = b.stats.gold = 6000
     tick(10000, true)
@@ -81,6 +75,7 @@ describe('One private offer at a time', () => {
     respond('buy')
     respond('buy', undefined, id)
     expect(a.stats.strength).toBe(26)
+    expect(emit.mock.calls).toEqual([['strength.gained', { playerId: a.id, gain: 25 }]])
     expect(a.stats.gold).toBe(3000)
     tick(10002)
     expect(view()?.offer).toBeUndefined()
@@ -249,9 +244,11 @@ describe('Relics and sensors', () => {
     a.stats.iq = 0
     tick(43100, true)
     for (const { id } of tasks) for (const player of [b, a, a]) game.input(player, { op: 'complete', id })
-    expect(emit.mock.calls).toEqual(
-      tasks.map((t) => ['relic.completed', { playerId: a.id, relicId: t.kind }]),
-    )
+    expect(emit.mock.calls).toEqual([
+      ['relic.completed', { playerId: a.id, relicId: 'rockTheBaby' }],
+      ['strength.gained', { playerId: a.id, gain: 8 }],
+      ['relic.completed', { playerId: a.id, relicId: 'battleCry' }],
+    ])
     expect(a.stats.iq).toBe(0)
     expect(a.stats.strength).toBe(9)
     a.stats.strength += 5
@@ -265,6 +262,7 @@ describe('Relics and sensors', () => {
     tick(81100, true)
     game.input(a, { op: 'complete', id })
     expect(a.stats.iq).toBe(3)
+    expect(emit).toHaveBeenCalledWith('iq.gained', { playerId: a.id, gain: 3 })
   })
   it('requires alternating motion across the configured duration', () => {
     const sample = rocking(defaults.relics.rockTheBaby)
@@ -315,4 +313,30 @@ describe('Relics and sensors', () => {
     options.relics.battleCry.holdMs = 5800
     expect(() => validateBonuses(options)).toThrow('relics.battleCry.holdMs')
   })
+})
+
+it('preserves the attempt sequence and dragon order across simultaneous tasks and an interruption', () => {
+  const { game, a, b, tick, options } = fixture()
+  options.relics.battleCry.intervalSeconds = [0, 0]
+  game.acquire(a, 'battleCry')
+  a.stats.gold = b.stats.gold = options.balance.dragonPriceGold
+  tick(0)
+  const saved = game.checkpoint()
+  expect(saved.tasks[0].active?.id).toBe(1)
+  expect(saved.popup).toMatchObject({ owner: a.id, offer: { id: 2, kind: 'dragon' } })
+  expect(saved.waitingForDragon).toEqual([b.id])
+  game.dispose()
+  const restored = createBonuses(
+    { players: [a, b], options, emit: vi.fn(), random: () => 0, now: () => 100 },
+    saved,
+  )
+  restored.tick(true)
+  restored.roundEnded([])
+  restored.tick(false)
+  expect(restored.checkpoint().popup).toMatchObject({ owner: b.id, offer: { id: 3, kind: 'dragon' } })
+  restored.input(b, { op: 'buy', id: 3 })
+  restored.tick(false)
+  expect(restored.checkpoint().popup).toMatchObject({ owner: a.id, offer: { id: 4, kind: 'dragon' } })
+  expect(saved.waitingForDragon).toEqual([b.id])
+  restored.dispose()
 })

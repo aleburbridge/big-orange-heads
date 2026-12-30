@@ -1,12 +1,13 @@
-import type { Round, Player, Side } from '../types'
+import type { Round, RoundPlayer, Side } from '../types'
 import { record } from '../messages'
-import { frame, numeric, scoreboard, penalty, letter } from './shared'
+import { frame, numeric, scoreboard, letter } from './shared'
+import { penalty } from '../roundEffects'
 
 export function timed(
   r: Round,
   kind: 'punch' | 'spill',
   heading: string,
-  setup: (p: Player) => object,
+  setup: (p: RoundPlayer) => object,
   display: (scene: HTMLElement) => (score: number, angle: number) => void,
   decide: (scores: number[], genieIndex: number) => { winner: Side; summary: string },
 ) {

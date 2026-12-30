@@ -6,7 +6,7 @@ Big Orange Heads is a party game for 2–8 people. The first Genie is chosen at 
 
 **Play → Wish → Spin → Modify → Repeat.** Win together as humans, then compete for the crown. The Genie can throw a round to force a human at 0 IQ to take a head. Humans can spot the trap and try to lose first. Keep that choice possible, even when losing a round would cost the set.
 
-**Playtest baseline.** Six minigames, twelve active wishes, two recurring relics and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games. My Nakama is the next wish to test.
+**Playtest baseline.** Six minigames, thirteen active wishes, two recurring relics and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
 
 ## Art direction
 
@@ -31,7 +31,7 @@ A disconnected phone pauses play for everyone. Reopen the room in the same brows
 Spin the wheel once to choose the opening minigame. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
 
 1. **Play the selected minigame.** Each minigame gives the Genie cheats and adjusts them to the number of players. Apply the minigame’s IQ change before offering wishes.
-2. **The winners choose wishes.** Each winning human draws three cards from the deck. A winning Genie gets five options from the full catalog and adds the chosen wish to the deck. Choose one card, or two different cards if you already had a big orange head when the offer appeared. There’s no need to rank your picks. Two separate copies of the same wish are valid picks. Once all winners confirm or time out, reveal their choices together on the shared screen and activate the wishes.
+2. **The winners choose wishes.** Each winning human draws three cards from the deck. A winning Genie gets five eligible options from the catalog. Repeatable picks also enter the deck. Choose one card, or two different cards if you already had a big orange head when the offer appeared. There’s no need to rank your picks. Two separate copies of the same wish are valid picks. Once all winners confirm or time out, resolve their picks. If a wish needs a partner, its owner chooses privately before the shared reveal.
 3. **Spin for the next minigame.** The result tells the losing side which game they’ll be modifying. Keep this spin even if the round just decided the set.
 4. **The losing side chooses a modifier.** The upcoming minigame supplies the options. If it has none, skip this step. The Genie picks directly when the Genie loses. When the humans lose, each votes and one modifier is drawn in proportion to the votes. Three votes for one option and one for another give them a 75% and 25% chance. The modifier helps that side for the next minigame, even if the Genie changes between sets.
 5. **Check the score.** The first side to win three minigames wins the set. If neither side has three wins, return to step 1 with the game just selected.
@@ -133,15 +133,17 @@ Start each game with **12 common cards and four random cards from the larger wis
 | 7 | 6 | 14 | 4 | 18 |
 | 8 | 7 | 17 | 4 | 21 |
 
-Deal each card copy to only one person at a time. Two players can see the same wish if the deck contains two copies. After the choices are made, discard all cards drawn from the deck, including the unchosen ones. When the deck runs out, shuffle the discard pile to refill it. Keep any cards still in players’ hands out of the shuffle.
+Deal each card copy to only one person at a time. Two players can see the same wish if the deck contains two copies. After the choices are made, discard all drawn cards except claimed Legendaries. Unchosen Legendaries remain available. When the deck runs out, shuffle the discard pile to refill it. Keep any cards still in players’ hands out of the shuffle.
 
 For the four extra starting cards, draw from Uncommon, Rare and Legendary wishes with relative weights of 27, 10 and 3. Extra Common copies rotate through a shuffled list of the eight Commons.
 
-The Genie draws five options from the full catalog separately. The starting weights are 60 for Common, 27 for Uncommon, 10 for Rare and 3 for Legendary. The Genie gains the chosen wish immediately. Insert a new copy at a random position in the remaining draw pile. Discarding a card never removes a wish a player already owns.
+The Genie draws five eligible options from the catalog separately. The starting weights are 60 for Common, 27 for Uncommon, 10 for Rare and 3 for Legendary. The Genie gains the chosen wish immediately. For a repeatable wish, insert a new copy at a random position in the remaining draw pile. Discarding a card never removes a wish a player already owns.
 
 ### Persistent wishes
 
-**Wishes last for the rest of the game and stack.** You keep them across minigames, sets and changes of Genie. Each copy gives you its full effect. If you own three copies of a wish that grants 2 IQ for picking the leftmost card, your next leftmost pick grants 6 IQ.
+**Each Legendary can be chosen once per match across all players.** The deck can hold at most one of each Legendary. When a human or the Genie chooses it, remove it from the deck and future Genie offers. Legendary wishes cannot be bought in the copy shop.
+
+**Wishes last for the rest of the game. Common, Uncommon and Rare wishes stack.** You keep them across minigames, sets and changes of Genie. Each copy gives you its full effect. If you own three copies of a wish that grants 2 IQ for picking the leftmost card, your next leftmost pick grants 6 IQ.
 
 Picking up a wish never triggers the new copy. Copies share progress. If you’ve completed two relic tasks with **Employee of the Month** and pick it again, the third task pays out both copies for 2 Genieousness. Wishes can also trigger other wishes. The game handles simultaneous effects internally. You never have to rank your picks.
 
@@ -149,11 +151,11 @@ Every wish must work across several minigames. For example, a comeback can start
 
 ### Buying another copy
 
-Before tapping Ready for the next round, you can spend **500 gold** on one extra copy of a wish you own. Buy at most one copy per round. The copy shares your progress. A purchase leaves the physical deck alone and triggers no wish-pick reward.
+Before tapping Ready for the next round, you can spend **500 gold** on one extra copy of a non-Legendary wish you own. Buy at most one copy per round. The copy shares your progress. A purchase leaves the physical deck alone and triggers no wish-pick reward.
 
 ### Wishes to playtest
 
-The first twelve rows form the active catalog. Each row describes one copy. On a stacked phone layout the first card counts as leftmost. The middle card is second of three or third of five.
+Each row describes one copy. On a stacked phone layout the first card counts as leftmost. The middle card is second of three or third of five.
 
 #### Wishes, heads and the Genie
 
@@ -176,11 +178,9 @@ The first twelve rows form the active catalog. Each row describes one copy. On a
 | 10 | **Sudden Wealth** | Common | Whenever a set reaches 2–2, collect 75 gold before the deciding minigame. |
 | 11 | **Thoughts and Prayers** | Common | Every third minigame you lose, gain 100 piousness. It might just break a tie for Genie. |
 | 12 | **Employee of the Month** | Rare | Every third relic task you complete earns 1 Genieousness. |
-### Next wish to test
+| 13 | **My Nakama** | Legendary | Choose another player. Whenever they gain strength, gain 1 permanent strength. Lose 1 IQ for every 2 strength earned this way. |
 
-**My Nakama** · Rarity TBD. Choose another player as your nakama. Whenever they gain strength, gain the same amount. For every 2 strength you gain in total from any source, lose 1 IQ.
-
-This links a teammate’s success to your own risk of getting a head. Before dealing it, decide how repeated copies choose partners, how temporary boosts count and how to stop two partners from copying the same gain forever.
+Your partner stays with you across sets and Genie changes. Each gain counts once regardless of its size. For example, your partner's Battle Cry grants them 8 temporary strength and you 1 permanent strength. A second completion earns you another point and costs you 1 IQ. Other sources of your own strength never count toward that cost.
 
 ### Relic tasks
 
@@ -246,7 +246,7 @@ Play a four-person game before adding more minigames. Record the first laugh, th
 
 * **Pacing.** Track minutes, rounds, sets, IQ by player, first and last heads, and how often heads arrive together. If everyone hits zero together, test ways for individual choices to change IQ. If nobody builds a combination, slow the penalties. If the ending drags, check how often Chess and relics restore IQ.
 * **Rivalry.** Note who traded a team win for personal Genieousness, when the crown changed and whether the new Genie understood why. Compare Genie win rates by game and team size before changing individual advantages.
-* **Replay.** Prioritize wishes that interact across games and force a choice between helping a teammate and protecting yourself. Keep the round loop short. Test My Nakama before expanding the catalog.
+* **Replay.** Prioritize wishes that interact across games and force a choice between helping a teammate and protecting yourself. Keep the round loop short.
 
 ### Still open
 

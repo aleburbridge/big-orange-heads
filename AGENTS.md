@@ -1,0 +1,77 @@
+# Big Orange Heads agent guide
+
+Work from the repository root containing `package.json` and `server/Cargo.toml`. Check `git status --short --branch` first and preserve unrelated edits. Use [README.md](README.md) for player instructions and [development workflows](docs/development.md) for setup, checks and troubleshooting.
+
+## Core design principle
+
+**Hide complex behavior behind simple, stable interfaces.** A reader should be able to explain how the application works by describing what each module owns, what it promises and how the modules interact, without reading their implementations.
+
+- Keep decisions inside the module that owns them. If callers need to know its internal state or repeat its logic, reconsider the interface. See [module responsibilities](spec/big-orange-heads-technical.md#framework-scope).
+- Before expanding a module’s scope, explain why the new responsibility belongs there and whether the existing modules can already do the job. Prefer a local change when it keeps the rest of the application simpler.
+- Treat behavior that callers rely on as part of the interface, even when the types stay the same. Before changing it, identify affected callers, weigh the benefit against the cost of adapting them, and test the promises they depend on.
+- Give additions and changes to game state the same scrutiny as interface changes. Identify the rule that needs the information, which module owns it and how long it matters. Prefer deriving a value from existing state when that preserves the same outcome. Consider how the change affects live play, validation and restoration.
+
+## When to clarify game design
+
+**Ask the user before filling a substantial design gap.** Check the user's instructions, [game rules](spec/big-orange-heads-game.md) and [technical spec](spec/big-orange-heads-technical.md) first. If they leave a decision open or conflict, ask when the answer would introduce a mechanic or materially change player choices, strategy, balance or how someone wins. For example, “spend gold on wishes” leaves open what players can buy and whether they can duplicate a wish they own.
+
+- Explain the missing decision and how the options would affect play. Offer a recommendation when useful. Wait for the user's answer before implementing the affected rule or writing it into the spec. Continue independent work in the meantime.
+- For minor implementation details, choose the simplest fair behavior without asking. For example, nearly simultaneous effects can resolve in the order the game already processes them, provided joining earlier gives no advantage. Players may notice or learn that order. That alone doesn't justify a new rule, extra state or special handling.
+
+## Match state and demo isolation
+
+**A match can start from any settled state between minigames.** Fresh games, resumed games and demo scenarios all pass a [GameState](src/gameState.ts) to the same [Session](src/session.ts). A running minigame owns its simulation until it finishes. Leave mid-game simulation checkpoints out of scope.
+
+- Treat a supplied checkpoint as reusable. Copy mutable data inside the module that restores it. Gameplay, disposal and a second restore must leave the input unchanged. Test the module directly as in [ownership tests](tests/ownership.test.ts).
+- Construction prepares a session with frozen time. Call `start()` before delivering connections, ticks or input. Repeated starts do nothing. Only the running session advances play.
+- When a mechanic changes what will happen later, its module must be able to restore that progress from plain data. Keep timers on the match clock and refer to players by ID. Rebuild listeners and runtime resources on startup without replaying decisions or rewards. See [checkpoint examples](docs/development.md#starting-and-resuming-a-match).
+- Use `session.view()` for the shared display and send only the addressed controller’s snapshot over the wire. Keep `session.checkpoint()` private to the host. It contains hidden cards and other players’ choices. Keep live players, listeners and mutable match internals behind the Session interface.
+- Keep validation with the module that owns the state. Use the same [progression rules](src/progressionRules.ts) to advance live play and validate saved phases, scores and victory. Reject inconsistent IDs, ownership, pending choices or deadlines before startup. When adding a phase, update [phase construction and saving](src/phases.ts) and [progression](src/progression.ts) together. Fresh and restored phases use the same entry path.
+- Each Legendary design has one owner per match. Keep draw, discard, Genie offers and saved claims consistent in [the deck](src/wishes/deck.ts). Check purchases on the host. [My Nakama](src/wishes/myNakama.ts) requires Legendary rarity and a different partner, so reciprocal chains cannot form. Keep the event bus independent of wish rules.
+- Minigames report their own facts with `round.emit(name, data)`. Listeners receive `minigame.<name>`. Only the owning match module emits a scoring, wish or relic event. Apply round stat changes through the accepted finish callback.
+- Put demo scenarios, tuning, seat switching, bot behavior and presentation in [src/demo/](src/demo/). Only [the application entry point](src/main.tsx) wires in the route and lobby link. The regular game must work with those entry points removed. Use ordinary controller packets and the public startup API. Keep demo flags and bot hooks out of match rules, minigames and shared components.
+- Test changes to persistent behavior by saving mid-choice or mid-progress, round-tripping through JSON, disposing of the old session and continuing the new one. Compare outcomes with uninterrupted play using the same inputs, elapsed time and random draws. See [equivalence tests](tests/equivalence.test.ts).
+
+## Run a solo demo
+
+Treat requests such as “Launch demo mode”, “Let me play with test accounts” or “Start Pachinko with bots” as requests to open the playable demo. The game uses temporary seats. No account creation, passwords, phones or database setup are needed.
+
+1. Reuse a running Big Orange Heads server for this checkout when possible. Otherwise follow [local startup](docs/development.md#local-startup) and run `npm start -- --http` for loopback only.
+2. Open `/?demo` on the actual server origin in a separate tab, for example `http://127.0.0.1:8543/?demo`. **Play demo** in the lobby does the same. Keep any original host tab open. Reloading or navigating it away ends its room.
+3. The opener is Horse Race. For another game, choose **New demo** and select the game. This resets the demo. At Ready, **Play as** switches between Grant, Peaches, Olive and Pip. The Genie is marked. Three bots handle the remaining seats.
+4. For a playable handoff, leave **I’m ready** unpressed unless asked to play. Verify the four names, three ready bots and enabled controller button when browser access permits. Return the direct URL, selected player and first action. Distinguish a server response from a verified playable screen.
+
+For a demo with wishes and relics already acquired, open `/?demo=midgame`. This [scenario](src/demo/midgame.ts) starts at Set 3, Round 7 with Grant ready for Horse Race against Pip. Grant has six wishes, both relics and enough gold for a copy. Reload the link to reset this scenario.
+
+For a My Nakama demo, open `/?demo=nakama`. Grant chooses one other seat. After the reveal and vote, switch to that seat at Ready and use Battle Cry. Each completion gives Grant one permanent strength. Two completions cost Grant one IQ.
+
+For a group using real phones, use [multiplayer setup](docs/network.md). The normal host is `/`. The QR code opens `/join/<room>`. Keep unencrypted LAN play on a trusted private network.
+
+## Where to make changes
+
+| Task | Start here |
+| --- | --- |
+| Host, controller and shared screen | [Routing](src/main.tsx), [Host](src/Host.tsx), [Controller](src/Controller.tsx), [Arena](src/Arena.tsx) |
+| Demo and bot input | [Demo](src/demo/Demo.tsx), [scenario builder](src/demo/scenario.ts), [local seats](src/demo/table.ts), [bots](src/demo/bots.ts), [scenario tests](tests/demo.test.ts), [browser checks](tests/demo.mjs) |
+| Starting and restoring matches | [GameState](src/gameState.ts), [Session](src/session.ts), [clock](src/matchClock.ts), [checkpoint tests](tests/checkpoint.test.ts), [boundary tests](tests/boundaries.test.ts) |
+| Match rules and choices | [Progression](src/progression.ts), [phases](src/phases.ts), [prompts](src/prompts.ts), [wishes](src/wishes/), [copy shop](src/wishes/copyShop.ts), [bonus coordinator](src/extras/host.ts), [relics](src/extras/relics.ts), [popups](src/extras/popups.ts), [dragons](src/extras/dragons.ts), [wagers](src/extras/wagers.ts) |
+| Shared and private views | [View builders](src/views.ts), [messages](src/messages.ts) |
+| Player stats and round results | [Players](src/players.ts), [events](src/events.ts), [round effects](src/roundEffects.ts) |
+| Minigames and tuning | [Contracts](src/types.ts), [catalog](src/catalog.ts), [arcade](src/arcade/), [motion](src/motion/), [settings](spec/big-orange-heads-options.json) |
+| Pairing, reconnect and serving | [Browser transport](src/net.ts), [Rust lobby](server/src/lobby.rs), [HTTP server](server/src/main.rs) |
+| Rules, visual assets and distribution | [Gameplay](spec/big-orange-heads-game.md), [technical spec](spec/big-orange-heads-technical.md), [art credits](docs/art.md), [packaging](docs/packaging.md) |
+
+## Working agreements
+
+- Follow the existing strict TypeScript, React and Rust patterns. Keep per-frame work inside the game modules. Use [Prettier settings](.prettierrc) on touched web files and Rust formatting for Rust changes.
+- Keep changes in source. Rebuild generated files as needed. Exclude `dist/`, `node_modules/`, Cargo targets, test output, release bundles, certificates and keys from changesets.
+- Update affected instructions, settings validation and regression tests when behavior changes. Check the implementation against the relevant spec and flag unresolved discrepancies.
+- Run checks proportional to the change using the [verification table](docs/development.md#verification). Review the diff and new files before handoff. In the final response or pull request, summarize the player-visible change, checks run, limitations and any steps needed to reproduce the result.
+
+## Code Review Rules
+
+- For a change in scope or behavior, ask what callers now need to know. Flag unexplained new responsibilities or changes to guarantees such as event order, timing, error handling and cleanup.
+- Flag demo dependencies in regular game code and changes that affect real room membership, saved phone identities, multiplayer timing or scoring.
+- Flag progress kept only in closures, lost deadlines, repeated random draws and duplicate payouts after restoration.
+- Flag private choices sent to another seat, stale inputs accepted after a reconnect, or duplicate awards after a round ends. Preserve the host’s pausable clock and cleanup of timers, listeners and animation frames.
+- Keep every game playable by touch when motion or microphone permission is unavailable. Keep microphone processing on the controller.

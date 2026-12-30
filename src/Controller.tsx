@@ -11,8 +11,12 @@ import './phone.css'
 
 type Lobby = { type: 'lobby'; count: number; index: number }
 type Active = { id: string; handle: ReturnType<Game['controller']>; paused: boolean }
-export function Controller({ room }: { room: string }) {
-  const [name, setName] = useState(savedName(room) ?? '')
+type ControllerProps =
+  | { room: string; connect?: never }
+  | { room?: never; connect: (receive: (packet: HostPacket) => void) => PhoneLink }
+
+export function Controller({ room, connect }: ControllerProps) {
+  const [name, setName] = useState(() => (room && savedName(room)) || '')
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [lobby, setLobby] = useState<Lobby>()
@@ -25,6 +29,7 @@ export function Controller({ room }: { room: string }) {
   const root = useRef<HTMLDivElement>(null)
   const active = useRef<Active | undefined>(undefined)
   const snapshot = useRef<Snapshot | undefined>(undefined)
+  const session = useRef<string | undefined>(undefined)
   const synchronized = useRef(0)
   const now = useCallback(() => {
     const state = snapshot.current
@@ -49,17 +54,18 @@ export function Controller({ room }: { room: string }) {
       setLobby(packet)
     } else if (packet.type === 'init') {
       clear()
+      session.current = packet.session
       options.current = packet.options
     } else if (packet.type === 'control') {
       if (active.current?.id === packet.roundId) active.current.handle.receive?.(packet.data)
-    } else if (packet.type === 'state' && options.current) {
+    } else if (packet.type === 'state' && packet.session === session.current && options.current) {
       const { roundId, phase, paused } = packet
       const old = snapshot.current
       snapshot.current = packet
       synchronized.current = performance.now()
       if (phase !== old?.phase) {
         setBag(false)
-        window.scrollTo(0, 0)
+        root.current?.ownerDocument.defaultView?.scrollTo(0, 0)
       }
       setView(packet)
       if (phase !== 'playing' && phase !== 'ready') {
@@ -98,9 +104,9 @@ export function Controller({ room }: { room: string }) {
       }
     }
   }
-  const resumeName = !lobby && !view && !status ? savedName(room, true) : undefined
+  const resumeName = room && !lobby && !view && !status ? savedName(room, true) : undefined
   function join(label: string, resume = false) {
-    if (!label.trim()) return
+    if (!room || !label.trim()) return
     link.current?.close()
     setError('')
     link.current = createPhone(
@@ -123,10 +129,17 @@ export function Controller({ room }: { room: string }) {
     )
   }
   useEffect(() => {
-    const user = savedName(room)
-    if (user) join(user)
-    return () => link.current?.close()
-  }, [room])
+    if (connect) link.current = connect(handle)
+    else {
+      const user = savedName(room)
+      if (user) join(user)
+    }
+    return () => {
+      link.current?.close()
+      active.current?.handle.stop?.()
+      active.current = undefined
+    }
+  }, [room, connect])
   useEffect(() => {
     if (!lobby) return
     let n = 0
@@ -169,7 +182,7 @@ export function Controller({ room }: { room: string }) {
   )
   return (
     <main className={'phone ' + (view ? 'in-session' : 'paper poster-bg')}>
-      {!view && !lobby && (
+      {room && !view && !lobby && (
         <div className="phone-join">
           <div className="cover">
             <Mascot />
@@ -369,7 +382,8 @@ export function Controller({ room }: { room: string }) {
                   </b>
                   <br />
                   {w.text}
-                  {offer && (
+                  {w.rarity === 'legendary' && <small> · Legendary · One per match</small>}
+                  {offer && w.rarity !== 'legendary' && (
                     <button
                       className="action copy-wish"
                       disabled={view.paused || view.player.stats.gold < offer.price}
@@ -422,6 +436,7 @@ function Idle({ view: v }: { view: Snapshot }) {
   const title = {
     spin: 'Spinning the wheel',
     wish: sideName(v.winner) + (v.winner === 'humans' ? ' are choosing wishes' : ' is choosing a wish'),
+    partner: 'Choosing partners',
     reveal: 'Wishes revealed',
     vote: 'Choosing a modifier',
     relic: 'Choosing relics',
@@ -434,7 +449,7 @@ function Idle({ view: v }: { view: Snapshot }) {
     <div className="idle">
       <Mascot kind={v.phase === 'victory' ? 'palace' : v.phase === 'wish' ? 'tiger' : 'oracle'} />
       <h2>{v.phase === 'handoff' || v.phase === 'victory' ? title : <CutType>{title}</CutType>}</h2>
-      <p>{v.phase === 'victory' ? 'Everyone else has an orange head.' : 'Look up at the shared screen.'}</p>
+      <p>{v.phase === 'victory' ? 'Everyone else has an orange head.' : 'Watch the game board.'}</p>
     </div>
   )
 }
@@ -471,11 +486,12 @@ function Choose({
     <div className="choices">
       <header>
         <span className="eyebrow">
-          {v.phase === 'vote'
-            ? games[v.game].title
-            : v.phase === 'relic'
-              ? 'Set won'
-              : 'Pick ' + p.picks + ' of ' + p.items.length}
+          {p.title ??
+            (v.phase === 'vote'
+              ? games[v.game].title
+              : v.phase === 'relic'
+                ? 'Set won'
+                : 'Pick ' + p.picks + ' of ' + p.items.length)}
         </span>
         <Countdown now={now} until={v.until} />
       </header>
@@ -489,9 +505,12 @@ function Choose({
               ? v.genie === v.player.id
                 ? 'Pick your perk'
                 : 'Vote for a perk'
-              : 'Take a relic'}
+              : v.phase === 'partner'
+                ? 'Choose a partner'
+                : 'Take a relic'}
         </CutType>
       </h2>
+      {v.phase === 'partner' && <p>Choose one other player for the rest of the match.</p>}
       {p.items[0]?.rarity === 'head' && (
         <div className="head-explainer">
           <Mascot />
@@ -521,13 +540,21 @@ function Choose({
       {p.items.length > 3 && (
         <div className="selection-note" aria-live="polite">
           {slots.length
-            ? 'Selected card ' + (slots[0] + 1) + ' of ' + p.items.length
-            : 'Scroll to see all ' + p.items.length + ' cards'}
+            ? 'Selected ' + (slots[0] + 1) + ' of ' + p.items.length
+            : 'Scroll to see all ' + p.items.length + (v.phase === 'partner' ? ' players' : ' cards')}
         </div>
       )}
       <button className="action" disabled={slots.length !== p.picks} onClick={() => send(slots, true)}>
         <WandSparkles /> Confirm{' '}
-        {v.phase === 'vote' ? 'perk' : v.phase === 'relic' ? 'relic' : p.picks === 2 ? 'wishes' : 'wish'}
+        {v.phase === 'partner'
+          ? 'partner'
+          : v.phase === 'vote'
+            ? 'perk'
+            : v.phase === 'relic'
+              ? 'relic'
+              : p.picks === 2
+                ? 'wishes'
+                : 'wish'}
       </button>
     </div>
   )

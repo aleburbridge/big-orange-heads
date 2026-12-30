@@ -1,9 +1,11 @@
+import { createPlayer } from '../players'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Game, Options, Player, Round, Side } from '../types'
 import defaults from '../../spec/big-orange-heads-options.json'
 import { asyncChess, horseRace, pachinko } from './index'
 import { legal, setup } from './chess'
 import { layout, launch, step } from './pinball'
+import { applyResult } from '../roundEffects'
 
 // Drive the actual host instances without a browser, using a manually stepped clock.
 function fixture(count = 3) {
@@ -22,14 +24,9 @@ function fixture(count = 3) {
   vi.stubGlobal('cancelAnimationFrame', () => {
     frame = () => {}
   })
-  const players: Player[] = Array.from({ length: count }, (_, i) => ({
-    id: String(i),
-    name: 'Player ' + i,
-    stats: { ...defaults.startingStats },
-    wishIds: [],
-    relicIds: [],
-    hasOrangeHead: false,
-  }))
+  const players: Player[] = Array.from({ length: count }, (_, i) =>
+    createPlayer(String(i), 'Player ' + i, defaults.startingStats),
+  )
   const states: Record<string, Record<string, unknown>> = {}
   const winners: Side[] = []
   let now = 0
@@ -47,7 +44,7 @@ function fixture(count = 3) {
     },
     finish: (winner, accepted) => {
       winners.push(winner)
-      accepted?.()
+      applyResult(players, r.emit, accepted)
     },
   }
   return {

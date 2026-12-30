@@ -3,8 +3,8 @@ import defaults from '../spec/big-orange-heads-options.json'
 import { games, validateOptions } from '../src/catalog'
 import { createPlayer } from '../src/wishes'
 import { createBonuses } from '../src/extras'
-import { penalty } from '../src/motion/shared'
-import type { Options, Round } from '../src/types'
+import { applyResult, penalty } from '../src/roundEffects'
+import type { Options } from '../src/types'
 
 it('accepts all six game defaults and reports active feature keys', () => {
   expect(Object.keys(games)).toHaveLength(6)
@@ -32,7 +32,8 @@ it('tunes a single motion game without moving its neighbors', () => {
   const entries = ['phoneThrow', 'punching', 'dontSpill'] as const
   const remaining = entries.map((key) => {
     const player = createPlayer('p', 'Chris', options.startingStats)
-    penalty({ players: [player], roundNumber: 11 } as unknown as Round, options.minigames[key])()
+    const effect = penalty({ players: [player], roundNumber: 11 }, options.minigames[key])
+    applyResult([player], () => {}, effect)
     return player.stats.iq
   })
   expect(remaining).toEqual([86, 82, 94])

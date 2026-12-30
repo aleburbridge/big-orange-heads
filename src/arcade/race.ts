@@ -1,10 +1,11 @@
 import { ink } from '../Lettering'
 import { colors } from '../colors'
 import type { Game, Round, Phone, Options } from '../types'
-import { element, photo, side, bonus, requireValue, validateLoss, loseIQ, record } from './shared'
+import { element, photo, side, bonus, requireValue, validateLoss, record } from './shared'
+import { penalty } from '../roundEffects'
 
 type Foot = 'left' | 'right'
-type Stride = { foot?: Foot; distance: number; taps: number }
+export type Stride = { foot?: Foot; distance: number; taps: number }
 
 function validate(o: Options) {
   const c = o.minigames.horseRace
@@ -93,7 +94,7 @@ function start(r: Round) {
       if (state.distance < c.trackUnits) return
       closed = true
       r.result?.(player.name + ' crossed first in ' + (r.now() / 1000).toFixed(1) + 's')
-      r.finish(side(r, player), () => loseIQ(r, c))
+      r.finish(side(r, player), penalty(r, c))
     },
     stop() {
       closed = true

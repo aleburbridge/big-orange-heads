@@ -6,6 +6,12 @@ Big Orange Heads is a local party game for 2–8 players. One Genie faces a team
 
 **Devices.** The shared screen and 2–8 phones run websites. The host browser coordinates play and renders the shared screen. Each phone runs its own controller and can compute its player’s results locally. Bundle all assets for local play. Prefer a direct connection on the same Wi-Fi. The Rust server serves the game and pairs browsers. The host browser owns the match.
 
+## Solo demo
+
+The [solo demo](../README.md#solo-demo) at `/?demo` runs one host session and an embedded controller in the same tab. The four seats are temporary. The player can change seats at Ready while three bots submit ordinary game inputs and required choices. The demo creates no network room and stores no phone identity. Joining a real room through `/join/<room>` still opens a phone controller.
+
+The demo starts with Horse Race unless the player chooses another opener through **New demo**. It caps the wheel spin at 1.5 seconds, Horse Race at 24 units, Pachinko at three balls per player, Async Chess at a base of 25 seconds, and Punching and Don’t Spill at 10 seconds each. These caps apply only to the demo’s in-memory settings. Scoring, wishes and subsequent spins use the shared match logic.
+
 ## Technology stack
 
 | Area | Choice | Responsibility |
@@ -20,9 +26,17 @@ Big Orange Heads is a local party game for 2–8 players. One Genie faces a team
 
 Support touch from the lobby through victory on a trusted LAN. Offer trusted HTTPS for optional motion and microphone input. Request access on a tap and verify live readings. A denial, timeout or missing sensor must leave the match playable by touch. Test Chrome on desktop and Android, then Safari on iPhone. Preserve progress if a player changes input modes.
 
-**Scope.** The six games and twelve active wishes form the multiplayer baseline. The gameplay spec gives the round order and outcomes. The values below are playtest defaults. The mixed-type Genie studies guide presentation only. Their staged opponents, scores and accelerated timelines must never enter live play.
+**Scope.** The six games and thirteen active wishes form the multiplayer baseline. The gameplay spec gives the round order and outcomes. The values below are playtest defaults. The mixed-type Genie studies guide presentation only. Their staged opponents, scores and accelerated timelines must never enter live play.
 
 ## Framework scope
+
+**Design for understanding at two levels.** At the application level, a reader should be able to trace a round through the responsibilities and promises of each module. Inside a module, its author should be free to change how it fulfills those promises without requiring callers to change.
+
+For example, a minigame reports a winner through `finish`. The session accepts at most one result per round. A game can change how it computes the winner locally. Changing when the session accepts a result or runs the associated scoring effects changes the contract for every game, even if the function signature stays the same.
+
+**Review state changes as carefully as interface changes.** Before adding a field or changing what it means, identify which future decision depends on it. Keep one source of truth in the module that owns the decision. For example, My Nakama needs to remember the chosen partner’s ID across rounds. The partner’s current name can be read from the roster. Check that live and restored play still agree.
+
+**Keep incidental behavior simple and fair.** When the rules leave the order of nearly simultaneous effects open, use the simplest consistent order that preserves the intended outcomes. Players may learn how that order works. Add special handling only when the order breaks a gameplay guarantee or creates an unfair advantage, such as routinely awarding a contested reward to whoever joined first.
 
 **Keep the framework small.** A minigame owns its rules, shared screen and phone controller. A wish owns its trigger, conditions, counters and reward. Keep similar code in two games if sharing it would force either game to adopt the other’s mechanics.
 
@@ -37,6 +51,26 @@ For example, Async Chess sends a move from a phone and checks the player’s thr
 | Each relic, popup or modifier | Own its behavior, timing and any UI it needs. A relic can show a task alongside the current controller. A popup can appear only outside minigames. |
 
 Do not build a universal controller layout, input vocabulary, physics engine, cooldown service, stat formula system or configurable trigger language. An ordinary function is enough for a new mechanic. Add a shared helper only when an existing need is genuinely common. A new game or wish should usually change only its own code, settings and catalog entry.
+
+### Match checkpoints
+
+Every settled phase between minigames can be a starting point. The host constructs a [GameState](../src/gameState.ts) with `createGame` or takes one with `session.checkpoint()`. In both cases `new Session(state, runtime)` rebuilds the match and the first `start()` initializes controllers and activates the pausable match clock. Further starts have no effect. Deliver inputs, connections and ticks only after start and before disposal. See [starting and resuming a match](../docs/development.md#starting-and-resuming-a-match).
+
+| State owner | What must survive restoration |
+| --- | --- |
+| Session and match clock | Elapsed time and disconnected seats |
+| Match progression | Roster, settings, roles, set and round numbers, scores and previous outcome |
+| Wheel, Ready and choices | Selected game, modifier, shop limits, readiness, offered options, drafts, locks, deadlines, reveal and handoff |
+| Wishes | Draw and discard order, held hands, private offers and masks, activation order and per-wish progress |
+| Bonuses | Relic schedules, active attempts, boosts, popup progress, cooldowns, dragon queue, notices and unsettled wagers |
+
+Keep each module’s data serializable and restore its runtime behavior inside the same module. Each module copies mutable data on restoration. The original checkpoint must survive subsequent play and disposal unchanged. Resolve player IDs against the restored roster. Use deadlines on the pausable match clock. Reuse decisions already made and draw future random values from the supplied runtime. Restoring a match must never repeat an acquisition, payment or event.
+
+The checkpoint belongs to the host. The shared display reads `session.view()` and a phone receives a filtered snapshot for one seat. Both views contain detached data. Each new session generates a fresh routing ID, even after a page reload, so delayed inputs from the previous session cannot apply. A live minigame owns its simulation and releases it after submitting its result. Checkpointing during play or a partially settled transition is unsupported.
+
+Validate relationships such as inventory and activation counts, hand ownership and unique card IDs before startup. Use the same [phase construction](../src/phases.ts) for live play and restoration. The [progression module](../src/progression.ts) controls scoring and transitions. Live play and checkpoint validation share [rules](../src/progressionRules.ts) for scores, sides, eligibility and victory. A third win ends the set. The final score survives relic selection and handoff, then resets before Ready. Victory requires an orange head on every human. The session exposes `start`, `tick`, `input`, `connections`, `view`, `checkpoint` and `dispose`.
+
+The [demo](../src/demo/) is a client of these interfaces. It constructs ordinary initial states, supplies a local transport and sends controller messages. The application entry point owns the route and lobby link. The match and minigames have no demo-specific inputs, branches or bot strategies.
 
 ### What the phone can decide
 
@@ -101,13 +135,16 @@ type Side = "genie" | "humans"
 type Stat = "genieousness" | "iq" | "strength" | "piousness"
           | "love" | "respect" | "luck" | "gold"
 
-type Player = {
+type PlayerState = {
   readonly id: PlayerId
+  name: string
   stats: Record<Stat, number>
   hasOrangeHead: boolean
-  readonly wishIds: readonly string[]
+  wishIds: string[]
+  relicIds: string[]
 }
 
+type Player = PlayerState & { checkpoint(): PlayerState }
 type Emit = (name: string, data?: unknown) => void
 type On = <T = unknown>(name: string, listener: (data: T) => void) => () => void
 ```
@@ -120,25 +157,38 @@ A minigame needs only **two functions**, `start` on the host and `controller` on
 
 ```ts
 type Delivery = "reliable" | "fast"
+type RoundPlayer = Readonly<Pick<Player, "id" | "name" | "hasOrangeHead">> & {
+  readonly stats: Readonly<Player["stats"]>
+}
+type RoundEffect = (adjust: (id: PlayerId, stat: Stat, delta: number) => void) => void
 
 type Round = {
   screen: HTMLElement
   roundNumber: number
-  players: readonly Player[]
+  players: readonly RoundPlayer[]
   genieId: PlayerId
   modifier?: { id: string, side: Side }
   send: (to: PlayerId, message: unknown, delivery?: Delivery) => void
   emit: Emit
-  finish: (winner: Side, onAccepted?: () => void) => void
+  finish: (winner: Side, onAccepted?: RoundEffect) => void
+  options: Options
+  random: () => number
+  result?: (summary: string) => void
+  now: () => number
 }
 
 type Phone = {
   root: HTMLElement
   playerId: PlayerId
   send: (message: unknown, delivery?: Delivery) => void
+  options: Options
+  now: () => number
 }
 
 type Game = {
+  title: string
+  instructions: string
+  validate: (options: Options) => void
   modifierOptions?: (side: Side) => readonly { id: string, label: string }[]
   start(round: Round): {
     input?: (from: PlayerId, message: unknown) => void
@@ -167,51 +217,48 @@ type Game = {
 
 **Phone layout.** The phone application gives the minigame, relic tasks, popups and between-round choices separate containers. Only the minigame gets `phone.root`. Each feature draws its own controls and cleans up its own listeners. Ending a round clears its controller and leaves recurring tasks intact. The phone can also show its owner’s wishes and relics. Show everyone’s stats on the shared screen.
 
-**Finish once.** For the first valid finish of the active round, mark the round closed and capture the winning and losing players. Run `onAccepted` synchronously once if provided, then emit `round.ended` once. Ignore duplicate or stale finishes, including their callbacks. Stop the round’s host and phone instances, release their resources and clear their display areas. Resolve results and triggered wishes before dealing offers. The callback belongs to the minigame. The framework never interprets the changes it makes.
+**Starting conditions.** Each game receives its own roster snapshot, settings and modifier. Bonuses can change a player’s live stats while play continues. The game chooses any rewards or penalties and passes them to `finish` as deltas so those live changes survive.
+
+**Finish once.** For the first valid finish of the active round, mark the round closed and capture the winning and losing players. Run `onAccepted(adjust)` synchronously once if provided. Only calls to `adjust(playerId, stat, delta)` during that callback affect the live roster. Ignore duplicate or stale finishes, including their callbacks. Immediate victory ends the match here. Otherwise emit `round.ended` once and resolve triggered wishes before dealing offers. In either case stop the round’s host and phone instances, release their resources and clear their display areas.
 
 | Example | Phone sends | Host implementation | Phone receives |
 | --- | --- | --- | --- |
-| Async Chess | `{from: "a7", to: "a6"}` | Validate the move against the current board, side and that player’s timer. Update the shared board. | The new board and that player’s remaining wait. |
-| Punching | `{count: 17, final: true}` over the reliable channel | Record one final total for this player. Compare side averages when all totals are in. | The phone already displays its own count. |
-| Horse Race | `{foot: "left", seq: 1}` | Remember the sequence number and last accepted hoof per player. Advance only that horse. | Optional feedback. The shared track can show progress on its own. |
+| Async Chess | `{from: 8, to: 16}` | Validate the move against the current board, side and that player’s timer. Update the shared board. | The new board and that player’s remaining wait. |
+| Punching | `{score: 17, final: true}` over the reliable channel | Record one final total for this player. Compare side averages when all totals are in. | The phone already displays its own count. |
+| Horse Race | `{foot: "left", tap: 1}` | Remember the sequence number and last accepted hoof per player. Advance only that horse. | Optional feedback. The shared track can show progress on its own. |
 
 The chess coordinates and hoof messages are examples local to those two games. Neither format is part of the framework. A new controller can use a completely different format without a transport change.
 
 ### Wish
 
-A wish supplies **one function**. Attach it once for each distinct wish a player owns. All copies share that listener’s progress. Build the card’s text and rarity from its options when creating the catalog. In the examples, `options` is the host’s settings snapshot for the current game.
+A wish supplies an activation function. Stateful wishes also define their [initial progress and validation](../src/wishes/behavior.ts). Attach it once for each distinct wish a player owns. All copies share that listener’s progress. Build the card’s text and rarity from its options when creating the catalog. In the examples, `options` is the host’s settings snapshot for the current game.
 
 ```ts
 type Rarity = "common" | "uncommon" | "rare" | "legendary"
-type Wish = (owner: Player, on: On, emit: Emit, copies: () => number) => void
-type Card = { id: string, text: string, rarity: Rarity, activate: Wish }
+type WishProgress = Record<string, unknown>
+type Wish<S extends WishProgress = WishProgress> = (owner: Player, on: On, emit: Emit, copies: () => number, progress: S, partner: () => string | undefined) => void
 ```
 
-Call `card.activate(player, on, emit, copies)` on the first acquisition. The local `copies()` function counts how often that card ID appears in the owner’s `wishIds`. On a later acquisition, add the copy without registering another listener or resetting its variables. Each wish reads `copies()` and decides how its effect stacks. The two examples below multiply their rewards themselves. The framework never multiplies a payout or advances a wish’s counter.
+Call `card.activate(player, on, emit, copies, progress, getPartnerId)` on first acquisition. The local `copies()` function counts how often that card ID appears in the owner’s `wishIds`. Additional copies share the existing listener and progress object. On restoration, attach each distinct wish once in its original registration order with its saved progress. Each wish decides how its effect stacks and advances its own counters.
 
-Wishes and minigames write directly to the player’s stats. The player record enforces the IQ lock. Emit a gain event only for the amount actually gained. Keep any temporary effect and its expiry in the code that grants it.
+Wishes, bonuses and accepted round effects use [adjustStat](../src/players.ts) for rewards. The player record enforces the IQ lock. The helper emits a gain event only for the amount actually gained. Keep any temporary effect and its expiry in the code that grants it.
 
 ```ts
 const leftmostWish: Wish = (owner, on, emit, copies) => {
   on<{ playerId: PlayerId, slot: number }>("wish.chosen", pick => {
     if (pick.playerId !== owner.id || pick.slot !== 0) return
-    const before = owner.stats.iq
-    owner.stats.iq += options.wishes.leftmostWish.iq * copies()
-    const gain = owner.stats.iq - before
-    if (gain > 0) emit("iq.gained", { playerId: owner.id, gain })
+    adjustStat(owner, emit, "iq", options.wishes.leftmostWish.iq * copies())
   })
 }
 
-const employeeOfTheMonth: Wish = (owner, on, emit, copies) => {
-  let tasks = 0
+const employeeOfTheMonth: Wish<{ tasks: number }> = (owner, on, emit, copies, progress) => {
   on<{ playerId: PlayerId }>("relic.completed", task => {
     if (task.playerId !== owner.id) return
-    tasks += 1
-    if (tasks < options.wishes.employeeOfTheMonth.tasksRequired) return
-    tasks = 0
+    progress.tasks++
+    if (progress.tasks < options.wishes.employeeOfTheMonth.tasksRequired) return
+    progress.tasks = 0
     const gain = options.wishes.employeeOfTheMonth.genieousness * copies()
-    owner.stats.genieousness += gain
-    emit("genieousness.gained", { playerId: owner.id, gain })
+    adjustStat(owner, emit, "genieousness", gain)
   })
 }
 ```
@@ -222,13 +269,13 @@ After two tasks, a second copy keeps the count at two. The next task awards 2 Ge
 
 Keep one in-memory event bus per game session. Its entire public interface is `on(name, listener)` and `emit(name, data)`. The name is an ordinary case-sensitive string. Use exact matches. Adding a name requires no registration, central enum, schema file or switch statement.
 
-* The code that knows an action succeeded emits the event once. For example, a scoring routine can call `emit("round.ended", { winners, losers })` after accepting the result. Games can also use `round.emit` to report new facts. Each wish still needs a trigger that works across several minigames.
+* The code that knows an action succeeded emits the event once. For example, a scoring routine can call `emit("round.ended", { winners, losers })` after accepting the result. A game reports its own facts with `round.emit(name, data)`. The session prefixes the name with `minigame.` so games can share a trigger without emitting framework events such as `round.ended` or `relic.completed`. Each wish still needs a trigger that works across several minigames.
 * Use a consistent order. The host delivers events in first-in, first-out order and calls listeners in registration order. Finish the current event before handling events raised by its listeners. A name with no listeners is harmless. The producer and its listeners agree on the payload. The generic type in the examples documents that agreement locally.
-* Treat selected cards as an unordered set of distinct offer slots. Never ask the player to rank them or use tap order as a rule. Use any consistent internal order for simultaneous choices. Resolve each accepted card and its chain of effects once. During development, stop a runaway event chain and report the recent event names and listeners. Keep this diagnostic out of gameplay rules.
+* Treat selected cards as an unordered set of distinct offer slots. Never ask the player to rank them or use tap order as a rule. Resolve simultaneous choices in a consistent order that gives no priority based on when players joined. Resolve each accepted card and its chain of effects once. During development, stop a runaway event chain and report the recent event names and listeners. Keep this diagnostic out of gameplay rules.
 * Calling `on` returns an unsubscribe function. The session supplies each wish with an `on` function that retains its unsubscribe callbacks. At game end, release all subscriptions and discard the bus. Round cleanup leaves persistent wishes intact.
 * Keep controller traffic separate from events. For example, `phone.send("round.ended")` is input for the active game. It cannot end the round or pay out a wish.
 
-### How the 12 playtest wishes connect
+### How the 13 playtest wishes connect
 
 These names and payloads are working examples for the current cards. Keep each emission beside the action it describes. The table is a reference for authors. The bus accepts any string, including names absent from this table.
 
@@ -241,6 +288,7 @@ These names and payloads are working examples for the current cards. Keep each e
 | Modifier draw emits `modifier.drawn` | `selectedId` and `votesByPlayer` | I Voted for the Other One |
 | Set scoring emits `set.scored` | Updated `genieWins` and `humanWins` | Sudden Wealth |
 | Set completion emits `set.ended` | Final scores and losing player IDs | Swept Under the Rug |
+| Positive strength gain emits `strength.gained` | `playerId`, actual `gain` | My Nakama |
 | Relic task emits `relic.completed` | `playerId`, `relicId` | Employee of the Month |
 
 Unless immediate victory has ended play, use the accepted result’s player IDs when rewarding a win or loss. A later change of Genie must not rewrite who won that round. Emit `set.scored` once per scored round after wishes, the next spin and any modifier choice. Emit `set.ended` when a side reaches three wins.
@@ -282,7 +330,7 @@ Each minigame automatically adapts its own Genie cheats to the size of the human
 | Minigame winner | Wish choices | Losing side’s choice |
 | --- | --- | --- |
 | Humans | Each human chooses from three wishes drawn from the deck. | The Genie picks a modifier that helps the Genie. |
-| Genie | The Genie chooses from five wishes drawn from the full catalog. Each choice enters the deck and its effect becomes active immediately. | The humans vote on a modifier that helps the team. |
+| Genie | The Genie chooses from five wishes drawn from the eligible catalog. Only repeatable picks enter the deck. | The humans vote on a modifier that helps the team. |
 
 Set the number of picks once when creating the offer. A player who already has a head gets two picks. Everyone else gets one. Acquiring a head affects only future offers. Resolve the winners’ choices before selecting the next game.
 
@@ -326,12 +374,13 @@ Keep each player’s stats, wish copies, relics and current head status across r
 
 ### Wish deck
 
-* **Catalog.** Every card definition has a rarity. Use the general spec’s provisional assignments of eight distinct Commons, two Uncommons, one Rare and one Legendary. The catalog can grow beyond these 12 cards.
+* **Catalog.** Every card definition has a rarity. Use the general spec’s provisional assignments of eight distinct Commons, two Uncommons, one Rare and two Legendaries.
 * **Starting deck.** Use 12 Common copies covering eight Common designs, plus four cards drawn at random from the larger pool. Add extra Common copies when needed. Use `max(startingCommonCopies + randomAdditions, humanOfferSize × humanCount)` total copies. For 2–6, 7 and 8 players this produces 16, 18 and 21 cards respectively.
-* **Rarity draws.** Start with one of each Common. Fill extra Common slots from shuffled passes through those eight cards. For each random addition, choose a non-Common tier by relative weight, then a card uniformly within it. Allow separate copies. For the Genie’s five options, use the full catalog, choose distinct designs for the offer and renormalize weights after a tier runs out. Weights start at 60, 27, 10 and 3 in increasing rarity order. These are catalog draws. Human hands still come from the physical deck.
+* **Rarity draws.** Start with one of each Common. Fill extra Common slots from shuffled passes through those eight cards. For each random addition, choose a non-Common tier by relative weight, then a card uniformly within it. Sample Legendaries without replacement and allow separate copies of other rarities. For the Genie’s five options, use the remaining eligible catalog, choose distinct designs for the offer and renormalize weights after a tier runs out. Weights start at 60, 27, 10 and 3 in increasing rarity order. These are catalog draws. Human hands still come from the physical deck.
 * **Human offers.** Give each deck copy a unique identity separate from the card definition. Deal three per human without replacement. Keep dealt copies reserved until the offers resolve. A single copy can occupy only one slot. Separate copies of the same wish can appear simultaneously.
-* **Discard.** Move every drawn card, selected or unselected, to the discard pile after the choices. If the draw pile empties mid-deal, shuffle only discarded copies into a fresh draw pile and continue. Never include reserved cards. Acquired effects remain with players after discard.
-* **Genie offers.** Sample five options from the full catalog independently of the human draw pile. Activate the selected wish for the Genie and insert a new physical copy uniformly among the remaining draw pile’s positions, including the top and bottom. Leave held and discarded cards alone. Unselected catalog options do not enter the deck.
+* **Discard.** Discard every drawn card except claimed Legendaries. If the draw pile empties mid-deal, shuffle only discarded copies into a fresh draw pile and continue. Never include reserved cards. Acquired effects remain with players after discard.
+* **Legendary claims.** The [deck](../src/wishes/deck.ts) records each claimed design and its physical copy ID if present. Retire the physical card from draw or discard and exclude the design from Genie offers, even if there was no physical card. When removal leaves too few cards to deal all human hands, add one random Common to discard. Require enough weighted repeatable designs to offer a full Genie hand after all Legendaries are gone.
+* **Genie offers.** Sample five eligible options independently of the human draw pile. For repeatable designs, insert a new physical copy uniformly among the remaining draw pile’s positions, including the top and bottom. Leave held and discarded cards alone. Unselected catalog options do not enter the deck.
 
 ### Offers and stats
 
@@ -341,7 +390,7 @@ Track eight stats per player. Random challenge rewards draw uniformly from curre
 
 **Private projection.** Keep undealt cards, other players’ drafts and original scrambled text on the host. Send only the recipient’s visible slots and draft. Convert Wingdings to bundled Unicode symbols before transmission, including on reconnect. Use the same slot order in rows and stacks. The top slot is index 0. Only odd offer sizes have a middle. Reveal confirmed picks together.
 
-**Paid copies.** While preparing for the next round, before that player confirms Ready, offer a copy of an owned wish for `balance.wishCopyPriceGold` (500). Limit each player to `balance.wishCopiesPerRound` (1). Bind the purchase to the active player and offer. Recheck funds, ownership, phase and quota, then debit and increment once. Do not deal, discard, emit `wish.chosen`, reinstall a listener or reset shared progress. A duplicate request, including after reconnect, must have no effect.
+**Paid copies.** While preparing for the next round, before that player confirms Ready, offer a copy of an owned non-Legendary wish for `balance.wishCopyPriceGold` (500). Limit each player to `balance.wishCopiesPerRound` (1). Bind the purchase to the active player and offer. Recheck funds, ownership, phase and quota, then debit and increment once. Do not deal, discard, emit `wish.chosen`, reinstall a listener or reset shared progress. A duplicate request, including after reconnect, must have no effect.
 
 | Stat | Defined behavior |
 | --- | --- |
@@ -362,9 +411,11 @@ Track eight stats per player. Random challenge rewards draw uniformly from curre
 * Keep effects and shared counters across rounds, sets and role changes. Wishes can trigger other wishes. The same gain must never be counted twice because a message was retried.
 * Remove all copies and their listeners when the game ends. A new game starts with a fresh event bus.
 
-### Proposed partnership wish
+### Partnership wish
 
-Keep **My Nakama** outside the twelve-card pool until its rarity and partnership rules are settled. Choose another player, mirror their strength gains and lose 1 IQ for every 2 strength gained from all sources. Test split gains across events, the IQ floor and lock, recurring boosts, multiple copies, reciprocal partners and role changes. A single source gain must never circulate indefinitely through partners. Decide how temporary strength and partner assignments behave before enabling the card.
+[My Nakama](../src/wishes/myNakama.ts) is always Legendary. After wish resolution, use the private `partner` phase to choose another seat before revealing the cards. Restore drafts, remaining time and the selected partner by player ID. Use the normal timeout rule. Preserve the assignment through role changes.
+
+Each positive strength event from that partner grants one permanent strength regardless of amount or expiry. Track the remainder earned through this wish alone and subtract one IQ per two points. Respect the normal IQ floor and head lock. A single owner and a distinct partner rule out cycles. The event bus keeps its ordinary FIFO behavior.
 
 ### Recurring relic tasks
 
@@ -542,6 +593,6 @@ Start with four people. Record first laugh, first intentional loss, first lull, 
 
 ## Deferred decisions
 
-* **Wishes and stats.** Decide how wishes change the wheel, whether love and respect affect play and how My Nakama handles partners, loops and temporary gains.
+* **Wishes and stats.** Decide how wishes change the wheel, and whether love and respect affect play.
 * **Balance.** Compare the chosen clock, ties, bonuses, shop limits and side-specific modifiers at real tables. Keep larger Genie powers as experiments until play shows a need.
 * **Delivery.** Measure hardware and routes on real devices before extending the supported device list or adding internet relay infrastructure.

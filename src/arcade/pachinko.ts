@@ -1,9 +1,10 @@
 import type { Game, Phone, Round, Options } from '../types'
-import { element, photo, bonus, requireValue, validateLoss, loseIQ, record } from './shared'
+import { element, photo, bonus, requireValue, validateLoss, record } from './shared'
+import { penalty } from '../roundEffects'
 import { WIDTH, HEIGHT, GOAL, STEP, layout, launch, step } from './pinball'
 
 import { colors } from '../colors'
-type Score = {
+export type Score = {
   number: number
   sent: number
   landed: number
@@ -123,7 +124,7 @@ function start(r: Round) {
           best +
           ' points'
     r.result?.(result)
-    r.finish(winner, () => loseIQ(r, c))
+    r.finish(winner, penalty(r, c))
   }
   function tick() {
     if (closed) return

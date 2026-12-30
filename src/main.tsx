@@ -7,6 +7,20 @@ import './base.css'
 import { createRoot } from 'react-dom/client'
 import { Host } from './Host'
 import { Controller } from './Controller'
+import { lazy, Suspense } from 'react'
+import { DemoLink } from './demo/Link'
 
 const room = location.pathname.match(/^\/join\/([a-zA-Z0-9]+)\/?$/)?.[1]
-createRoot(document.getElementById('root')!).render(room ? <Controller room={room} /> : <Host />)
+const demo = new URLSearchParams(location.search).has('demo')
+const Demo = lazy(() => import('./demo/Demo'))
+createRoot(document.getElementById('root')!).render(
+  room ? (
+    <Controller room={room} />
+  ) : demo ? (
+    <Suspense fallback={null}>
+      <Demo />
+    </Suspense>
+  ) : (
+    <Host lobbyActions={<DemoLink />} />
+  ),
+)

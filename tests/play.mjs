@@ -1,6 +1,7 @@
 // Integrated browser checks against the real Rust server, HTTPS and WebRTC.
 // The only test overrides are the host's RNG and its fetched playtest settings.
 import { chromium } from 'playwright'
+import { checkDemo } from './demo.mjs'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 import { strict as assert } from 'node:assert'
@@ -82,6 +83,7 @@ try {
   await host.goto(url)
   await host.waitForSelector('.qr img')
   await shot(host, 'lobby')
+  await checkDemo(host, shot)
   // Readers should announce each cutout headline once as complete words.
   await host.getByRole('heading', { name: 'Big Orange Heads', exact: true }).waitFor()
   await host.getByRole('heading', { name: 'Scan to join', exact: true }).waitFor()

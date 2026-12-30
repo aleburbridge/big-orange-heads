@@ -4,6 +4,20 @@ A party game for one shared screen and **2–8 phones on the same Wi-Fi**. One p
 
 **Only the current Genie can win.** When every human has an orange head, the Genie wins immediately. Humans at zero IQ get a head the next time they make a wish. Sometimes the Genie’s best move is to lose on purpose.
 
+## Solo demo
+
+You can ask a coding agent working in this checkout to “Launch the solo demo and leave it ready for me” or “Start a Pachinko demo as Peaches with three bots.”
+
+With the server running, click **Play demo** in the lobby or open `/?demo` on the host. The demo opens separately and leaves the original room running. It uses four temporary players and never stores credentials or joins a multiplayer room.
+
+1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
+2. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right. No phone is needed.
+3. Use **New demo** to reset the players and start with any of the six games. The default opener is a 24-step Horse Race. The demo shortens spins, races, Pachinko and timed games. Later rounds use the regular wheel, scoring and wishes.
+
+Try **My Nakama** at `/?demo=nakama`. As Grant, choose a partner. At Ready, switch to that partner and hold **Battle Cry** twice when it appears. Watch Grant gain two permanent strength and lose one IQ. Each of the other players has Battle Cry on a short timer.
+
+Close the demo tab to return to your original room. **Lobby** opens a fresh multiplayer room in this tab.
+
 ## Play
 
 1. Download your platform’s ZIP from a successful [Build Big Orange Heads run](https://github.com/aleburbridge/big-orange-heads/actions/workflows/server.yml). Extract the full game folder. The packaged Rust server and all assets run locally.
@@ -22,7 +36,7 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 - **Spin and modify.** The wheel selects the next game. The losing Genie chooses a perk. Losing humans vote and one ballot is drawn at random. The perk follows that side, even after the crown changes hands.
 - **First to three wins the set.** Each winner takes an unowned relic if one is available. The highest Genieousness takes the crown. IQ, strength, piousness and finally a random draw break ties. Becoming Genie removes your head and unlocks IQ.
 
-Use the backpack to inspect stacked wishes and recurring relics. Before Ready, spend 500 gold to copy one owned wish. Bets, challenges and a dragon offer can appear between games. Keep an eye on the timer. Required choices fill missing picks at expiry. Optional purchases need confirmation.
+Use the backpack to inspect stacked wishes and recurring relics. Before Ready, spend 500 gold to copy one owned Common, Uncommon or Rare wish. Each Legendary wish can be claimed once across the entire match. Bets, challenges and a dragon offer can appear between games. Keep an eye on the timer. Required choices fill missing picks at expiry. Optional purchases need confirmation.
 
 ## Build a native server package
 
@@ -35,6 +49,8 @@ node scripts/package.mjs
 The command installs missing web dependencies, builds the browser app and Rust binary, smoke-tests the bundle and writes a ZIP under `release/`. On a Mac, append `--universal` to include Apple silicon and Intel. GitHub Actions builds all three platforms on pushes, pull requests and manual runs. Mac builds use an ad hoc signature and are unnotarized. Windows builds are unsigned.
 
 ## Develop and test
+
+See [development workflows](docs/development.md) for a local-only demo, hot reload, targeted checks and troubleshooting. Agents working from source should start with the repository’s `AGENTS.md`.
 
 ```sh
 npm ci
@@ -51,7 +67,7 @@ npm run check
 
 The Rust process uses Axum and Tokio to serve static files, isolate rooms and negotiate a private WebRTC connection for each seat. If negotiation fails, it relays messages over local WebSockets. The shared browser runs the TypeScript match. Phones supply inputs and local sensor results. The microphone stays on the device. There is no database or remote game service.
 
-- [Gameplay](spec/big-orange-heads-game.md) covers the six games, twelve active wishes, modifiers, relics and scoring. My Nakama is a proposed partnership wish.
+- [Gameplay](spec/big-orange-heads-game.md) covers the six games, thirteen active wishes, modifiers, relics and scoring.
 - [Playtest settings](spec/big-orange-heads-options.json) apply to the next game. Rejoining keeps the running game’s original values.
 - [Technical specification](spec/big-orange-heads-technical.md) explains game modules, event ordering, restore behavior and the physical playtest checklist.
 - [Collage sources](docs/art.md) and the [clipping register](docs/clippings.json) document the printed letters, characters and scenery.

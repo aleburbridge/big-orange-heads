@@ -1,5 +1,34 @@
-import type { Options } from '../types'
+import type { Options, PlayerState } from '../types'
+import { check, checkIds, count, time } from '../checkpoint'
+import type { BonusState } from './host'
 import { bubbleCells, games, gestures, randomKinds } from './challenges'
+import { validateRelics } from './relics'
+import { validatePopups } from './popups'
+
+export function validateBonusState(
+  saved: BonusState,
+  players: PlayerState[],
+  options: Options,
+  ended: boolean,
+) {
+  const ids = players.map((p) => p.id)
+
+  check(count(saved.serial), 'bonus serial')
+  const attempts = new Set<number>()
+  function attempt(id: number, until: number) {
+    check(count(id) && id > 0 && id <= saved.serial && !attempts.has(id) && time(until), 'bonus attempt')
+    attempts.add(id)
+  }
+  checkIds(
+    'notice owners',
+    saved.notices.map(([id]) => id),
+    ids,
+  )
+  for (const [, notice] of saved.notices) check(time(notice.until), 'notice deadline')
+
+  validateRelics(saved, players, options, ended, attempt)
+  validatePopups(saved, ids, options, ended, attempt)
+}
 
 export function validateBonuses(o: Options) {
   const check = (key: string, ok: boolean) => {

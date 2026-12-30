@@ -130,7 +130,11 @@ impl Lobbies {
                 };
                 let seat = lobby.seats.get_mut(&id).unwrap();
                 if let Some(old) = seat.phone.replace(out.clone()) {
-                    reject(&old, "This seat reconnected in another tab.");
+                    // The new tab still owns the shared resume credential.
+                    let _ = old.send(json!({
+                        "op": "error", "code": "seat_replaced",
+                        "message": "This seat reconnected in another tab."
+                    }));
                 }
                 seat.session = format!("{:016x}", random::<u64>());
                 let _ = out.send(json!({"op":"seat","id":id,"name":seat.name,"token":seat.token}));
@@ -279,7 +283,9 @@ mod tests {
                 tx,
             )
             .unwrap();
-        assert_eq!(replies.try_recv().unwrap()["op"], "error");
+        let replacement = replies.try_recv().unwrap();
+        assert_eq!(replacement["op"], "error");
+        assert_eq!(replacement["code"], "seat_replaced");
         assert_eq!(inbox.try_recv().unwrap()["id"], id);
         let second = events.try_recv().unwrap();
         assert_ne!(first["session"], second["session"]);

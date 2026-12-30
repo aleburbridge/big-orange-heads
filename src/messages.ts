@@ -1,10 +1,10 @@
-import type { Options, Player, Side } from './types'
+import type { Options, PlayerState, Side } from './types'
 import type { WishView } from './wishes'
 import type { Relic } from './bonus'
 import type { Prompt } from './prompts'
 
 export type Phase =
-  'spin' | 'ready' | 'playing' | 'wish' | 'reveal' | 'vote' | 'relic' | 'handoff' | 'victory'
+  'spin' | 'ready' | 'playing' | 'wish' | 'partner' | 'reveal' | 'vote' | 'relic' | 'handoff' | 'victory'
 export type Snapshot = {
   type: 'state'
   session: string
@@ -17,7 +17,7 @@ export type Snapshot = {
   genieName: string
   winner?: Side
   iqChange?: number
-  player: Player
+  player: PlayerState
   wishes: WishView[]
   copyOffer?: { id: string; price: number; remaining: number }
   relics: Relic[]

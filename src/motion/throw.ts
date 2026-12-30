@@ -1,5 +1,6 @@
 import type { Game } from '../types'
 import { record } from '../messages'
+import { penalty } from '../roundEffects'
 import {
   check,
   clamp,
@@ -9,7 +10,6 @@ import {
   el,
   frame,
   numeric,
-  penalty,
   letter,
   reducedMotion,
   scoreboard,
@@ -31,6 +31,15 @@ export function swipePower(speed: number, travel: number, scale: number) {
 }
 function handset(root: HTMLElement) {
   return el(root, 'span', 'handset')
+}
+
+export type ThrowState = {
+  max: number
+  attempts: number
+  used: number
+  armed: boolean
+  deadline: number
+  height: number
 }
 
 export const phoneThrow: Game = {
@@ -93,7 +102,9 @@ export const phoneThrow: Game = {
       const l = lanes.find((l) => l.p.id === id)
       if (!l) return
       const { max, attempts, used, armed, deadline, height } = l
-      r.send(id, { type: 'begin', max, attempts, used, armed, deadline, height })
+      r.send(id, { type: 'begin', max, attempts, used, armed, deadline, height } satisfies ThrowState & {
+        type: 'begin'
+      })
     }
     lanes.forEach((l) => reconnect(l.p.id))
     function recordAttempt(l: (typeof lanes)[number], height: number) {

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Check, Clock3, Crown, Flame, RotateCcw, House, Medal } from 'lucide-react'
 import { CutType } from './Lettering'
 import { Scrap, Sticker, Mascot, Countdown, sideName } from './common'
-import type { Session } from './session'
+import type { MatchView } from './views'
 import { games } from './catalog'
 import './arena.css'
 
@@ -14,14 +14,14 @@ const cues: Record<string, { label: string; genie: string }> = {
   dontSpill: { label: 'Liquid', genie: 'The Genie can tilt further before spilling.' },
   punching: { label: 'Punch', genie: 'The Genie recovers faster and can jab more lightly.' },
 }
-function Wheel({ game: g }: { game: Session }) {
+function Wheel({ game: g }: { game: MatchView }) {
   const ref = useRef<HTMLDivElement>(null)
   const ids = Object.keys(games)
   const step = 360 / ids.length
   const offset = 50 * Math.tan(((step / 2) * Math.PI) / 180)
   useEffect(() => {
     let frame: number
-    const ms = g.options.wheel.spinSeconds * 1000
+    const ms = g.spinSeconds * 1000
     const end = 360 * 5 - step * (ids.indexOf(g.game) + 0.5)
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       if (ref.current) ref.current.style.transform = 'rotate(' + end + 'deg)'
@@ -59,12 +59,12 @@ function Wheel({ game: g }: { game: Session }) {
     </div>
   )
 }
-function Stage({ game: g }: { game: Session }) {
+function Stage({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlySet<string> }) {
   const title = games[g.game].title
   const won = sideName(g.winner)
-  const person = g.leader.name
-  const choice = g.phase === 'vote' || g.phase === 'relic' || g.phase === 'wish'
-  const confirmed = Array.from(g.prompts.values()).filter((p) => p.locked).length
+  const person = g.genieName
+  const choice = g.locks.size > 0
+  const confirmed = Array.from(g.locks.values()).filter(Boolean).length
   return (
     <div className={'stage stage-' + g.phase}>
       {g.phase === 'spin' && (
@@ -90,7 +90,7 @@ function Stage({ game: g }: { game: Session }) {
         <>
           <Sticker game={g.game} />
           <span className="tag">
-            {g.ready.size}/{g.players.length} phones ready
+            {readySeats.size}/{g.players.length} players ready
           </span>
           <h1>
             <CutType stock="sky">{title}</CutType>
@@ -106,7 +106,7 @@ function Stage({ game: g }: { game: Session }) {
               <Flame /> {sideName(g.modifier.side)} · {g.modifier.label}
             </b>
           )}
-          <strong>Tap “I’m ready” on your phone</strong>
+          <strong>Press “I’m ready” on your controller</strong>
           {g.number === 1 && (
             <p className="objective">{person} wins as Genie when every human has an orange head.</p>
           )}
@@ -133,18 +133,22 @@ function Stage({ game: g }: { game: Session }) {
                   : 'Humans, vote!'
                 : g.phase === 'relic'
                   ? 'Claim a relic'
-                  : 'Make a wish'}
+                  : g.phase === 'partner'
+                    ? 'Choose a partner'
+                    : 'Make a wish'}
             </CutType>
           </h1>
           <p>
             {g.phase === 'vote'
               ? games[g.game].instructions
               : g.phase === 'relic'
-                ? 'Pick a personal relic on your phone before the next Genie is chosen.'
-                : g.summary || 'Winners, check your phones.'}
+                ? 'Pick a personal relic before the next Genie is chosen.'
+                : g.phase === 'partner'
+                  ? 'Pick a partner on your controller. Your choice lasts the whole match.'
+                  : g.summary || 'Winners, choose your wishes.'}
           </p>
           <strong>
-            {confirmed} of {g.prompts.size} locked in
+            {confirmed} of {g.locks.size} locked in
           </strong>
         </>
       )}
@@ -185,7 +189,7 @@ function Stage({ game: g }: { game: Session }) {
   )
 }
 
-function Scores({ game: g }: { game: Session }) {
+function Scores({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlySet<string> }) {
   return (
     <aside className="scores">
       <header>
@@ -199,7 +203,7 @@ function Scores({ game: g }: { game: Session }) {
       </header>
       <div className="roster">
         {g.players.map((p, i) => {
-          const ready = g.phase === 'ready' ? g.ready.has(p.id) : g.prompts.get(p.id)?.locked
+          const ready = g.phase === 'ready' ? readySeats.has(p.id) : g.locks.get(p.id)
           return (
             <div className={'statblock' + (p.id === g.genie ? ' genie' : '')} key={p.id}>
               <div className="who">
@@ -256,11 +260,13 @@ function Scores({ game: g }: { game: Session }) {
 
 export function Arena({
   game: g,
+  readySeats,
   start,
   lobby,
   canStart,
 }: {
-  game: Session
+  game: MatchView
+  readySeats: ReadonlySet<string>
   start: () => void
   lobby: () => void
   canStart: boolean
@@ -274,7 +280,7 @@ export function Arena({
             <Medal /> Winning Genie
           </span>
           <h1>
-            {g.leader.name} <CutType stock="sky">wins!</CutType>
+            {g.genieName} <CutType stock="sky">wins!</CutType>
           </h1>
           <p>Every human has a big orange head.</p>
           <div className="replay">
@@ -290,8 +296,8 @@ export function Arena({
     )
   return (
     <>
-      {g.phase !== 'playing' && <Stage game={g} />}
-      <Scores game={g} />
+      {g.phase !== 'playing' && <Stage game={g} readySeats={readySeats} />}
+      <Scores game={g} readySeats={readySeats} />
       {g.paused && (
         <div className="paused">
           <div className="paper stamp">

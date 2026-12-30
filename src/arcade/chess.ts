@@ -3,7 +3,7 @@ import { element, photo, side, requireValue, record } from './shared'
 
 type Square = { piece: string; ready: number }
 type Board = (Square | null)[]
-type ChessState = {
+export type ChessState = {
   board: Board
   side: Side
   until: number
@@ -170,14 +170,8 @@ function start(r: Round) {
     if (ended) return
     ended = true
     r.result?.(summary)
-    r.finish(winner, () => {
-      for (const p of r.players) {
-        if (p.hasOrangeHead) continue
-        const before = p.stats.iq
-        p.stats.iq += c.iqGain
-        const gain = p.stats.iq - before
-        if (gain > 0) r.emit('iq.gained', { playerId: p.id, gain })
-      }
+    r.finish(winner, (adjust) => {
+      for (const p of r.players) adjust(p.id, 'iq', c.iqGain)
     })
   }
   function timeout(now: number) {

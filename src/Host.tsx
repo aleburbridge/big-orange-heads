@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
   Check,
@@ -16,6 +16,7 @@ import { createHost, type Seat, type HostLink } from './net'
 import { readOptions } from './catalog'
 import { record } from './messages'
 import { Session } from './session'
+import { createGame } from './gameState'
 import { games } from './catalog'
 import { Mascot, Modal, Star } from './common'
 import { Arena } from './Arena'
@@ -75,7 +76,7 @@ function QR({ link }: { link: string }) {
   )
 }
 
-export function Host() {
+export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const [, render] = useState(0)
   const update = () => render((n) => n + 1)
   const [room, setRoom] = useState('')
@@ -90,7 +91,7 @@ export function Host() {
   const net = useRef<HostLink | undefined>(undefined)
   const session = useRef<Session | undefined>(undefined)
   const screen = useRef<HTMLDivElement>(null)
-  const active = session.current
+  const active = session.current?.view()
   const seats = peers.current
   const canStart = seats.length >= 2 && seats.length <= 8 && seats.every((p) => p.connected) && !starting
 
@@ -172,7 +173,7 @@ export function Host() {
       const roster = peers.current
       if (roster.length < 2 || (!active && roster.some((p) => !p.connected)))
         throw Error('Waiting for all phones to connect.')
-      const game = new Session(roster, options, {
+      const game = new Session(createGame(roster, options, { games }), {
         screen: screen.current!,
         games,
         send: (...args) => net.current?.send(...args),
@@ -228,6 +229,7 @@ export function Host() {
           </h1>
         )}
         <nav>
+          {!active && lobbyActions}
           {active?.phase === 'victory' ? null : !active ? (
             <button onClick={() => setPanel('rules')}>
               <CircleHelp /> How to play
@@ -348,7 +350,9 @@ export function Host() {
         </>
       )}
       <div hidden={!active} className="match">
-        {active && <Arena game={active} start={start} lobby={lobby} canStart={canStart} />}
+        {active && (
+          <Arena game={active} readySeats={active.ready} start={start} lobby={lobby} canStart={canStart} />
+        )}
         <div className="game-screen" ref={screen} hidden={active?.phase !== 'playing'} />
       </div>
       {panel && (

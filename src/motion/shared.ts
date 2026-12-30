@@ -1,5 +1,5 @@
 import { ink } from '../Lettering'
-import type { Phone, Round, Player } from '../types'
+import type { Phone, Round, RoundPlayer } from '../types'
 
 export function el<K extends keyof HTMLElementTagNameMap>(root: HTMLElement, tag: K, cls: string, text = '') {
   const node = document.createElement(tag)
@@ -40,7 +40,7 @@ export function frame(update: () => void) {
     cancelAnimationFrame(id)
   }
 }
-export function effect(r: Round, p: Player) {
+export function effect(r: Round, p: RoundPlayer) {
   return r.modifier?.side === (r.genieId === p.id ? 'genie' : 'humans') ? r.modifier.id : ''
 }
 export function check(game: string, settings: Record<string, number>, positive: string[], zeroOK: string[]) {
@@ -52,12 +52,6 @@ export function check(game: string, settings: Record<string, number>, positive: 
     valid(key, numeric(settings?.[key]) && settings[key] >= 0)
   valid('baseIqLoss', Number.isSafeInteger(settings.baseIqLoss))
   return valid
-}
-export function penalty(r: Round, c: { baseIqLoss: number; iqLossGrowthPercentPerRound: number }) {
-  const loss = Math.round((c.baseIqLoss * (100 + (r.roundNumber - 1) * c.iqLossGrowthPercentPerRound)) / 100)
-  return () => {
-    for (const p of r.players) p.stats.iq = Math.max(0, p.stats.iq - loss)
-  }
 }
 export function clock(seconds: number) {
   return Math.max(0, seconds).toFixed(1) + 's'

@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { validateOptions } from '../src/catalog'
-import { Session } from '../src/session'
+import { TestSession as Session } from './testSession'
+import { createGame } from '../src/gameState'
 import { drawVote, relicOffer } from '../src/prompts'
-import type { Game, Options, Round, Side } from '../src/types'
+import type { Game, Options, Round, RoundEffect, Side } from '../src/types'
 import type { HostPacket, Snapshot } from '../src/messages'
 import type { BonusView } from '../src/extras/host'
 import { symbols } from '../src/wishes'
@@ -41,7 +42,7 @@ function setup(count = 3, games: Record<string, Game> = { test: game() }, tune?:
     // Copy wire data before any further draft edits or stat writes.
     if (packet.type === 'state') states.set(id, structuredClone(packet))
   })
-  const session = new Session(roster, options, {
+  const session = new Session(createGame(roster, options, { games, random }), {
     screen: { replaceChildren: clear } as unknown as HTMLElement,
     games: Object.fromEntries(
       Object.entries(games).map(([key, g]) => [
@@ -66,15 +67,15 @@ function setup(count = 3, games: Record<string, Game> = { test: game() }, tune?:
     if (tick) session.tick()
   }
   function expire() {
-    expect(session.until).toBeGreaterThan(session.now())
-    advance(session.until - session.now())
+    expect(session.view().until).toBeGreaterThan(session.view().now())
+    advance(session.view().until - session.view().now())
   }
-  function ready(id: string, roundId = session.roundId) {
+  function ready(id: string, roundId = session.view().roundId) {
     session.input(id, { type: 'ready', roundId })
   }
   function begin() {
-    if (session.phase === 'spin') expire()
-    expect(session.phase).toBe('ready')
+    if (session.view().phase === 'spin') expire()
+    expect(session.view().phase).toBe('ready')
     roster.forEach((p) => ready(p.id))
     return rounds.at(-1)!
   }
@@ -94,9 +95,9 @@ function setup(count = 3, games: Record<string, Game> = { test: game() }, tune?:
   function finish(side: Side) {
     begin().finish(side)
     lockAll()
-    expect(session.phase).toBe('reveal')
+    expect(session.view().phase).toBe('reveal')
     expire()
-    expect(session.phase).toBe('spin')
+    expect(session.view().phase).toBe('spin')
     expire()
   }
   return {
@@ -119,11 +120,11 @@ function setup(count = 3, games: Record<string, Game> = { test: game() }, tune?:
 
 describe('Session lifecycle', () => {
   it('shows the actual personal IQ change after clamping and keeps it across a private rejoin', () => {
-    const { begin, state, connected } = setup(2)
+    const { begin, state, connected, s } = setup(2)
+    s.players[1].stats.iq = 2
     const round = begin()
-    round.players[1].stats.iq = 2
-    round.finish('humans', () => {
-      for (const p of round.players) p.stats.iq -= 5
+    round.finish('humans', (adjust) => {
+      for (const p of round.players) adjust(p.id, 'iq', -5)
     })
     expect(state('p0').iqChange).toBe(-5)
     expect(state('p1').iqChange).toBe(-2)
@@ -155,11 +156,11 @@ describe('Session lifecycle', () => {
       o.wheel.spinSeconds = 2
     })
     const seat = { id: 'same', name: 'Chris' }
-    expect(() => new Session([seat, seat], s.options, s.io)).toThrow()
-    expect(s.until - s.now()).toBe(2000)
+    expect(() => createGame([seat, seat], s.options, { games: { test: game() } })).toThrow()
+    expect(s.view().until - s.view().now()).toBe(2000)
     for (const p of s.players) {
       expect(p.stats).toEqual(s.options.startingStats)
-      expect(send).toHaveBeenCalledWith(p.id, { type: 'init', session: s.id, options: s.options })
+      expect(send).toHaveBeenCalledWith(p.id, { type: 'init', session: s.view().id, options: s.options })
       expect(state(p.id)).toMatchObject({ phase: 'spin', game: '', player: { id: p.id } })
     }
   })
@@ -181,7 +182,7 @@ describe('Session lifecycle', () => {
       rejected = vi.fn()
     s.bus.on('round.ended', ended)
     s.bus.on('set.scored', scored)
-    const id = s.roundId
+    const id = s.view().roundId
     const move = { type: 'control', roundId: id, data: 'round.ended' }
     ready('p1')
     h.expire()
@@ -204,10 +205,10 @@ describe('Session lifecycle', () => {
     expect(input).toHaveBeenCalledExactlyOnceWith('p1', 'round.ended')
     expect(ended).not.toHaveBeenCalled()
     const fact = vi.fn()
-    s.bus.on('custom.penalty', fact)
-    const accepted = vi.fn(() => {
+    s.bus.on('minigame.custom.penalty', fact)
+    const accepted = vi.fn((adjust: Parameters<RoundEffect>[0]) => {
       expect(ended).not.toHaveBeenCalled()
-      first.players[1].stats.iq -= 100
+      adjust(first.players[1].id, 'iq', -100)
       first.emit('custom.penalty', 100)
       first.finish('genie', rejected)
     })
@@ -231,12 +232,12 @@ describe('Session lifecycle', () => {
   it('rejects old inputs, callbacks, private output and events in back-to-back rounds of one game', () => {
     const input = vi.fn()
     const { s, send, rounds, finish, begin } = setup(2, { test: game({ start: () => ({ input }) }) })
-    const old = s.roundId
+    const old = s.view().roundId
     const event = vi.fn()
-    s.bus.on('odd.event', event)
+    s.bus.on('minigame.odd.event', event)
     finish('genie')
-    expect(s.genieWins).toBe(1)
-    expect(s.roundId).not.toBe(old)
+    expect(s.view().genieWins).toBe(1)
+    expect(s.view().roundId).not.toBe(old)
     const current = begin()
     send.mockClear()
     s.input('p0', { type: 'control', roundId: old, data: 'stale' })
@@ -248,7 +249,49 @@ describe('Session lifecycle', () => {
     expect(input).not.toHaveBeenCalled()
     current.emit('odd.event', 4)
     expect(event).toHaveBeenCalledExactlyOnceWith(4)
-    expect(s.phase).toBe('playing')
+    expect(s.view().phase).toBe('playing')
+  })
+
+  it('keeps minigame facts separate from relic and scoring events, including during finish', () => {
+    const { s, begin } = setup(2)
+    const player = s.players[0]
+    s.wishes.grant(player, 'employeeOfTheMonth')
+    const before = player.stats.genieousness
+    const ended = vi.fn(),
+      fact = vi.fn()
+    s.bus.on('round.ended', ended)
+    s.bus.on('minigame.relic.completed', fact)
+    const round = begin()
+    const report = () => round.emit('relic.completed', { playerId: player.id, relicId: 'battleCry' })
+    const required = defaults.wishes.employeeOfTheMonth.tasksRequired
+    for (let i = 1; i < required; i++) report()
+    round.emit('round.ended', { winners: [], losers: [] })
+    round.finish('humans', report)
+    expect(fact).toHaveBeenCalledTimes(required)
+    expect(ended).toHaveBeenCalledExactlyOnceWith({ winners: ['p1'], losers: ['p0'] })
+    expect(player.stats.genieousness).toBe(before)
+    s.dispose()
+  })
+
+  it('isolates starting conditions and expires the accepted result callback', () => {
+    const { s, begin, lockAll, expire } = setup(2)
+    const first = begin()
+    const player = s.players[1]
+    const start = first.players[1].stats.iq
+    player.stats.iq += 3
+    expect(first.players[1].stats.iq).toBe(start)
+    let late!: Parameters<RoundEffect>[0]
+    first.finish('humans', (adjust) => {
+      late = adjust
+      adjust(player.id, 'iq', -5)
+    })
+    expect(player.stats.iq).toBe(start - 2)
+    lockAll()
+    expire()
+    begin()
+    const before = player.stats.iq
+    late(player.id, 'iq', -50)
+    expect(player.stats.iq).toBe(before)
   })
 
   it('cleans up a game that finishes synchronously in start', () => {
@@ -262,7 +305,7 @@ describe('Session lifecycle', () => {
       }),
     })
     begin()
-    expect(s.phase).toBe('wish')
+    expect(s.view().phase).toBe('wish')
     s.dispose()
     s.dispose()
     expect(stop).toHaveBeenCalledOnce()
@@ -286,12 +329,12 @@ describe('Session lifecycle', () => {
       }),
     })
     const r = begin()
-    s.bus.on('signal', event)
+    s.bus.on('minigame.signal', event)
     advance(1500)
     connected('p1', 'p2')
     advance(80000)
     expect(r.now()).toBe(1500)
-    s.input('p0', { type: 'control', roundId: s.roundId, data: 'move' })
+    s.input('p0', { type: 'control', roundId: s.view().roundId, data: 'move' })
     ready('p2')
     r.finish('genie', event)
     r.emit('signal')
@@ -301,23 +344,23 @@ describe('Session lifecycle', () => {
     ready('p1')
     ready('p1')
     connected()
-    expect(s.paused).toBe(true)
-    expect(s.waiting.map((p) => p.id)).toEqual(['p2'])
+    expect(s.view().paused).toBe(true)
+    expect(s.view().waiting.map((p) => p.id)).toEqual(['p2'])
     ready('p2')
     expect(reconnect.mock.calls).toEqual([['p1'], ['p2']])
     expect(send).toHaveBeenCalledWith(
       'p2',
-      { type: 'control', roundId: s.roundId, data: { remaining: 3 } },
+      { type: 'control', roundId: s.view().roundId, data: { remaining: 3 } },
       undefined,
     )
     expect(paused.mock.calls).toEqual([[true], [false]])
     expect(rounds).toHaveLength(1)
     advance(125)
     expect(r.now()).toBe(1625)
-    s.input('p0', { type: 'control', roundId: s.roundId, data: 'move' })
+    s.input('p0', { type: 'control', roundId: s.view().roundId, data: 'move' })
     expect(input).toHaveBeenCalledExactlyOnceWith('p0', 'move')
     r.finish('genie')
-    expect(s.phase).toBe('wish')
+    expect(s.view().phase).toBe('wish')
   })
 })
 
@@ -431,8 +474,8 @@ describe('Private choices, clocks and persistent effects', () => {
     const one = state(a.id).prompt!,
       two = state(b.id).prompt!
     expect(one.id).not.toBe(two.id)
-    expect(state(s.genie).prompt).toBeUndefined()
-    expect(s.until - s.now()).toBe(30000)
+    expect(state(s.view().genie).prompt).toBeUndefined()
+    expect(s.view().until - s.view().now()).toBe(30000)
     pick(a.id, [0], false)
     pick(a.id, [2], false)
     pick(b.id, [0], true, one.id)
@@ -451,7 +494,7 @@ describe('Private choices, clocks and persistent effects', () => {
     expect(back.prompt).toEqual({ ...one, draft: [2] })
     pick(a.id, [2])
     pick(a.id, [1])
-    expect(s.reveal).toEqual([])
+    expect(s.view().reveal).toEqual([])
     expect(a.wishIds).toEqual([])
     pick(b.id, [1])
     pick(b.id, [1], true, two.id)
@@ -464,7 +507,7 @@ describe('Private choices, clocks and persistent effects', () => {
       expect(item).toMatchObject({ wingdings: true, name: symbols(card.name), text: symbols(card.text) })
       expect(JSON.stringify(item)).not.toContain(card.name)
     }
-    expect(s.reveal).toEqual([
+    expect(s.view().reveal).toEqual([
       { name: a.name, cards: [revealed[0].name] },
       { name: b.name, cards: [revealed[1].name] },
     ])
@@ -505,7 +548,7 @@ describe('Private choices, clocks and persistent effects', () => {
       expect(item.text).toBe(symbols(card.text))
       expect(item.name).toBe(symbols(card.name))
     }
-    expect(s.phase).toBe('reveal')
+    expect(s.view().phase).toBe('reveal')
   })
 
   it('keeps a real relic task live across a game, a wish offer and a pause without double paying', () => {
@@ -520,7 +563,7 @@ describe('Private choices, clocks and persistent effects', () => {
     advance(2000)
     connected('p2')
     advance(90000)
-    const complete = { type: 'bonus', session: s.id, data: { op: 'complete', id: task.id } }
+    const complete = { type: 'bonus', session: s.view().id, data: { op: 'complete', id: task.id } }
     s.input(a.id, complete)
     connected()
     expect((state(a.id).bonus as BonusView).tasks[0]).toEqual(task)
@@ -531,8 +574,8 @@ describe('Private choices, clocks and persistent effects', () => {
     s.input(a.id, complete)
     s.input(a.id, complete)
     expect(a.stats.iq).toBe(103)
-    expect(s.phase).toBe('wish')
-    expect(s.until - s.now()).toBe(27000)
+    expect(s.view().phase).toBe('wish')
+    expect(s.view().until - s.view().now()).toBe(27000)
   })
 })
 
@@ -571,19 +614,20 @@ describe('Wheel and extensions', () => {
     const a = s.players[1]
     s.wishes.grant(a, 'theComebackKid')
     s.wishes.grant(a, 'theComebackKid')
-    const play = (id: string, data: unknown) => s.input(id, { type: 'control', roundId: s.roundId, data })
+    const play = (id: string, data: unknown) =>
+      s.input(id, { type: 'control', roundId: s.view().roundId, data })
     begin()
-    play(s.genie, 'a6')
+    play(s.view().genie, 'a6')
     lockAll()
     random.mockReturnValue(0.5)
     expire()
-    expect(s.game).toBe('taps')
+    expect(s.view().game).toBe('taps')
     expect(second).not.toHaveBeenCalled()
     expire()
     expect(second).toHaveBeenCalledExactlyOnceWith('humans')
-    expect(s.genieWins).toBe(0)
+    expect(s.view().genieWins).toBe(0)
     pick(a.id, [1])
-    expect(s.genieWins).toBe(1)
+    expect(s.view().genieWins).toBe(1)
     expect(begin().modifier).toMatchObject({ id: 'fast', side: 'humans' })
     play(a.id, 17)
     expect(a.stats.strength).toBe(5)
@@ -591,16 +635,16 @@ describe('Wheel and extensions', () => {
     random.mockReturnValue(0.99999)
     expire()
     expire()
-    expect(s.game).toBe('rhythm')
+    expect(s.view().game).toBe('rhythm')
     expect(first).not.toHaveBeenCalled()
     expect(third).toHaveBeenCalledExactlyOnceWith('genie')
-    expect(s.phase).toBe('ready')
+    expect(s.view().phase).toBe('ready')
     expect(begin().modifier).toBeUndefined()
     const beat = [0, 90, { rest: true }]
     play(a.id, beat)
     expect(send).toHaveBeenCalledWith(
       a.id,
-      { type: 'control', roundId: s.roundId, data: { echo: beat } },
+      { type: 'control', roundId: s.view().roundId, data: { echo: beat } },
       undefined,
     )
   })
@@ -629,7 +673,7 @@ describe('Wheel and extensions', () => {
     pick(voter.id, [0], false)
     pick(voter.id, [1], false)
     pick('p1', [0])
-    expect(s.until - s.now()).toBe(30000)
+    expect(s.view().until - s.view().now()).toBe(30000)
     expire()
     pick(voter.id, [0], true, old)
     expect(drawn).toHaveBeenCalledExactlyOnceWith({
@@ -677,17 +721,17 @@ describe('Best-of-five sets and succession', () => {
           expect(prompt.items).toHaveLength(result === 'G' ? 5 : 3)
         }
         lockAll()
-        expect(s.phase).toBe('reveal')
+        expect(s.view().phase).toBe('reveal')
         // Only the deciding spin selects the other game. A fresh spin at
         // handoff would return to the opener.
         if (i === sequence.length - 1) random.mockReturnValue(0.75)
         expire()
-        expect(s.phase).toBe('spin')
+        expect(s.view().phase).toBe('spin')
         random.mockReturnValue(0)
         expire()
         expect(modifiers).toHaveBeenLastCalledWith(other)
         expect([...s.prompts.keys()]).toEqual(losers)
-        expect([s.genieWins, s.humanWins]).toEqual([genieWins, humanWins])
+        expect([s.view().genieWins, s.view().humanWins]).toEqual([genieWins, humanWins])
         expect(ended).not.toHaveBeenCalled()
         lockAll()
         if (result === 'G') genieWins++
@@ -696,7 +740,7 @@ describe('Best-of-five sets and succession', () => {
         expect(scored).toHaveBeenLastCalledWith({ genieWins, humanWins })
         if (i === 1) challenger.stats.genieousness = 10
       }
-      expect(s.phase).toBe('relic')
+      expect(s.view().phase).toBe('relic')
       const genieWon = genieWins === 3
       expect(ended).toHaveBeenCalledExactlyOnceWith({
         genieWins,
@@ -705,10 +749,10 @@ describe('Best-of-five sets and succession', () => {
       })
       expect(modifiers).toHaveBeenCalledTimes(sequence.length)
       expect([...s.prompts.keys()]).toEqual(genieWon ? genie : humans)
-      expect(s.genie).toBe(original.id)
+      expect(s.view().genie).toBe(original.id)
       const iq = s.players.map((p) => p.stats.iq)
       lockAll()
-      expect(s.phase).toBe('handoff')
+      expect(s.view().phase).toBe('handoff')
       expect(changed).toHaveBeenCalledExactlyOnceWith({ previousId: original.id, nextId: challenger.id })
       expect(s.players.map((p) => p.stats.iq)).toEqual(iq)
       for (const p of s.players) {
@@ -716,8 +760,8 @@ describe('Best-of-five sets and succession', () => {
         expect(p.relicIds).toHaveLength((p === original) === genieWon ? 1 : 0)
       }
       expire()
-      expect([s.set, s.genieWins, s.humanWins]).toEqual([2, 0, 0])
-      expect(s.game).toBe('following')
+      expect([s.view().set, s.view().genieWins, s.view().humanWins]).toEqual([2, 0, 0])
+      expect(s.view().game).toBe('following')
       expect(nextGame).not.toHaveBeenCalled()
       const next = begin()
       expect(nextGame).toHaveBeenCalledExactlyOnceWith(next)
@@ -746,9 +790,9 @@ describe('Best-of-five sets and succession', () => {
     pick(next.id, [1])
     expect(next.stats.genieousness).toBe(1)
     const gold = original.stats.gold
-    expect(s.genie).toBe(original.id)
+    expect(s.view().genie).toBe(original.id)
     expire()
-    expect(s.genie).toBe(next.id)
+    expect(s.view().genie).toBe(next.id)
     expect(original.stats.gold).toBe(gold + 100)
     expect(next.hasOrangeHead).toBe(false)
     expect(next.stats.iq).toBe(0)
@@ -789,7 +833,7 @@ describe('Best-of-five sets and succession', () => {
     pick(b.id, [0])
     s.bonus.acquire(c, first.id)
     expire()
-    expect(s.phase).toBe('handoff')
+    expect(s.view().phase).toBe('handoff')
     for (const player of [a, b, c]) expect(player.relicIds.filter((id) => id === first.id)).toHaveLength(1)
   })
 
@@ -801,9 +845,9 @@ describe('Best-of-five sets and succession', () => {
     original.stats.genieousness = 10
     for (const relic of s.bonus.relics) s.bonus.acquire(original, relic.id)
     for (let i = 0; i < 3; i++) finish('genie')
-    expect(s.phase).toBe('handoff')
+    expect(s.view().phase).toBe('handoff')
     expect(s.prompts.size).toBe(0)
-    expect(s.genie).toBe(original.id)
+    expect(s.view().genie).toBe(original.id)
     expect(changed).not.toHaveBeenCalled()
   })
 })
@@ -815,7 +859,7 @@ describe('Immediate victory and rematch', () => {
     r.finish('humans', () => {
       s.players[1].hasOrangeHead = true
     })
-    expect(s.phase).toBe('victory')
+    expect(s.view().phase).toBe('victory')
     expect(s.prompts.size).toBe(0)
   })
 
@@ -836,12 +880,12 @@ describe('Immediate victory and rematch', () => {
         lockAll()
       }
     }
-    expect(s.phase).toBe(phase)
-    const before = s.genieWins
+    expect(s.view().phase).toBe(phase)
+    const before = s.view().genieWins
     s.players[1].hasOrangeHead = true
     s.tick()
     expect(state('p0').phase).toBe('victory')
-    expect(s.genieWins).toBe(before)
+    expect(s.view().genieWins).toBe(before)
     expect(s.prompts.size).toBe(0)
     expect(s.leader.relicIds).toHaveLength(0)
     if (phase === 'playing') expect(stop).toHaveBeenCalledOnce()
@@ -865,13 +909,13 @@ describe('Immediate victory and rematch', () => {
       const prompt = state(last.id).prompt!
       expect(prompt.picks).toBe(1)
       expect(prompt.items.every((c) => c.rarity === 'head')).toBe(true)
-      expect(s.phase).toBe('wish')
+      expect(s.view().phase).toBe('wish')
       lockAll()
-      expect(s.phase).toBe('victory')
+      expect(s.view().phase).toBe('victory')
       expect(s.leader).toBe(genie)
       expect(s.players.slice(1).every((p) => p.hasOrangeHead)).toBe(true)
       expect(s.prompts.size).toBe(0)
-      expect(s.until).toBe(0)
+      expect(s.view().until).toBe(0)
       expect(genie.stats.gold).toBe(100)
       expect(picked).not.toHaveBeenCalled()
       for (const p of s.players) expect(state(p.id)).toMatchObject({ phase: 'victory', genie: genie.id })
@@ -883,7 +927,7 @@ describe('Immediate victory and rematch', () => {
       expect(result).not.toHaveBeenCalled()
       s.dispose()
       const replay = setup(humans + 1).s
-      expect(replay.roundId).not.toBe(s.roundId)
+      expect(replay.view().roundId).not.toBe(s.view().roundId)
       expect(replay.bus).not.toBe(s.bus)
       for (const p of replay.players)
         expect(p).toMatchObject({
@@ -894,4 +938,18 @@ describe('Immediate victory and rematch', () => {
         })
     },
   )
+})
+
+it('does not remount controllers or restart an active round on repeated start', () => {
+  const { s, begin, rounds, advance, send } = setup(2)
+  const round = begin()
+  send.mockClear()
+  advance(100, false)
+  s.start()
+  expect(rounds).toHaveLength(1)
+  expect(round.now()).toBe(100)
+  expect(send).not.toHaveBeenCalled()
+  round.finish('humans')
+  expect(s.view().phase).toBe('wish')
+  s.dispose()
 })

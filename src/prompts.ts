@@ -10,6 +10,7 @@ export type Choice = {
 }
 export type Prompt = {
   id: string
+  title?: string
   items: Choice[]
   picks: number
   draft: number[]

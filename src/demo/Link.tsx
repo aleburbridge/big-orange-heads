@@ -1,0 +1,14 @@
+import { Gamepad2 } from 'lucide-react'
+import './link.css'
+
+export function DemoLink() {
+  return (
+    <button
+      className="try-demo"
+      title="Play with three bots in a new tab"
+      onClick={() => window.open('/?demo', '_blank', 'noopener')}
+    >
+      <Gamepad2 /> Play demo
+    </button>
+  )
+}

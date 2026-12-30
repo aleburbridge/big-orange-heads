@@ -1,0 +1,170 @@
+import { expect, it, vi } from 'vitest'
+import defaults from '../spec/big-orange-heads-options.json'
+import { TestSession } from './testSession'
+import { games } from '../src/catalog'
+import { midgame } from '../src/demo/midgame'
+import { DemoTable } from '../src/demo/table'
+import type { Snapshot } from '../src/messages'
+import { Session, type Runtime } from '../src/session'
+import type { GameState } from '../src/gameState'
+import type { BonusView } from '../src/extras/host'
+
+const screen = { replaceChildren() {} } as unknown as HTMLElement
+
+const invalid: [string, (state: GameState) => void][] = [
+  ['completed set score', (s) => (s.genieWins = 3)],
+  ['round and set score', (s) => (s.humanWins = s.genieWins = 3)],
+  ['victory condition', (s) => (s.phase = 'victory')],
+  [
+    'victory condition',
+    (s) => {
+      for (const p of s.players)
+        if (p.id !== s.genie) {
+          p.hasOrangeHead = true
+          p.stats.iq = 0
+        }
+    },
+  ],
+  [
+    'unfinished set score',
+    (s) => {
+      s.phase = 'handoff'
+      s.until = 3000
+    },
+  ],
+  ['disconnected seats', (s) => s.disconnected.push('gone')],
+  ['ready seats', (s) => s.ready.push('gone')],
+  ['phase deadline', (s) => (s.until = -1)],
+  ['IQ or gold', (s) => (s.players[0].hasOrangeHead = true)],
+  ['shop still open', (s) => s.ready.push(s.players[0].id)],
+  ['wish activation', (s) => s.wishes.activations.pop()],
+  ['wish deck copies', (s) => (s.wishes.deck.draw[0] = s.wishes.deck.draw[1])],
+  ['relic schedule', (s) => s.bonuses.tasks.pop()],
+  [
+    'wager',
+    (s) =>
+      s.bonuses.wagers.push({ owner: 'gone', amount: 10, event: 'loss', target: s.genie, multiplier: 2 }),
+  ],
+]
+it.each(invalid)('rejects inconsistent %s before startup (case %#)', (problem, corrupt) => {
+  const saved = midgame(defaults)
+  corrupt(saved)
+  const send = vi.fn()
+  expect(() => new Session(saved, { screen, games, send, changed() {} })).toThrow(problem)
+  expect(send).not.toHaveBeenCalled()
+})
+
+it('rejects a stale purchase across host reloads and keeps previously delivered packets independent', async () => {
+  const state = midgame(defaults)
+  const [grant] = state.players
+  const packets: Snapshot[] = []
+  const runtime: Runtime = {
+    games,
+    screen,
+    changed() {},
+    send(id, p) {
+      if (id === grant.id && p.type === 'state') packets.push(p)
+    },
+  }
+  async function reload() {
+    vi.resetModules()
+    const { Session } = await import('../src/session')
+    const session = new Session(state, runtime)
+    session.start()
+    return session
+  }
+  const first = await reload()
+  const original = packets[0]
+  const purchase = { type: 'copy', id: original.copyOffer!.id, wishId: grant.wishIds[0] }
+  first.input(grant.id, purchase)
+  expect(packets.at(-1)!.player.stats.gold).toBe(grant.stats.gold - original.copyOffer!.price)
+  expect(original.player).toEqual(grant)
+  first.dispose()
+  expect(original.player).toEqual(grant)
+  const second = await reload()
+  second.input(grant.id, purchase)
+  expect(second.checkpoint().players[0]).toEqual(grant)
+  second.dispose()
+})
+
+it('uses the current clock when switching to a seat with an active relic', () => {
+  const state = midgame(defaults)
+  state.options.popups.chancePerPlayerPercent = 0
+  const target = state.players[1].id
+  for (const task of state.bonuses.tasks) task.due = task.owner === target ? 1000 : 99999
+  vi.useFakeTimers()
+  try {
+    const table = new DemoTable(screen, state, () => {})
+    const snapshots: Snapshot[] = []
+    const link = table.connect((p) => {
+      if (p.type === 'state') snapshots.push(p)
+    })
+    try {
+      vi.advanceTimersByTime(5500)
+      table.select(target)
+      const view = snapshots.at(-1)!
+      const task = (view.bonus as BonusView).tasks[0]
+      expect(task.until - view.now).toBe(1500)
+    } finally {
+      link.close()
+    }
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('detaches module checkpoints and shared views from later mutations and disposal', () => {
+  const state = midgame(defaults)
+  let wall = 0
+  state.bonuses.tasks[0].due = 1000
+  const session = new TestSession(state, { games, screen, clock: () => wall, changed() {}, send() {} })
+  session.start()
+  wall = 1000
+  session.tick()
+  const oldView = session.view()
+  const wishes = session.wishes.checkpoint()
+  const first = structuredClone(wishes)
+  const task = session.bonus.checkpoint().tasks[0]
+  const grant = session.players[0]
+  expect(oldView).not.toHaveProperty('prompts')
+  expect(oldView.players[0]).not.toHaveProperty('wishIds')
+  expect(task.active).toBeDefined()
+  const snapshot = session.bonus.checkpoint()
+  task.active!.until = 0
+  expect(session.bonus.checkpoint()).toEqual(snapshot)
+  session.bus.emit('relic.completed', { playerId: grant.id })
+  grant.stats.gold = 0
+  session.dispose()
+  expect(wishes).toEqual(first)
+  expect(oldView.players[0].stats.gold).toEqual(state.players[0].stats.gold)
+})
+
+it('waits for start, initializes once and ignores work outside the running lifecycle', () => {
+  let wall = 0
+  const send = vi.fn(),
+    changed = vi.fn()
+  const state = midgame(defaults)
+  const s = new Session(state, { games, screen, send, changed, clock: () => wall })
+  const ready = { type: 'ready', roundId: s.view().roundId }
+  wall += 60000
+  s.connections(new Set())
+  s.tick()
+  s.input(state.players[0].id, ready)
+  expect(s.view().now()).toBe(state.elapsed)
+  expect(s.view().ready.size).toBe(0)
+  expect(s.view().waiting).toEqual([])
+  expect(send).not.toHaveBeenCalled()
+  s.start()
+  wall += 350
+  s.start()
+  expect(s.view().now()).toBe(state.elapsed + 350)
+  expect(changed).toHaveBeenCalledOnce()
+  expect(send).toHaveBeenCalledTimes(2 * state.players.length)
+  s.dispose()
+  s.start()
+  s.tick()
+  s.connections(new Set())
+  s.input(state.players[0].id, ready)
+  expect(changed).toHaveBeenCalledOnce()
+  expect(() => s.checkpoint()).toThrow(/disposed/)
+})

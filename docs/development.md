@@ -1,0 +1,111 @@
+# Development workflows
+
+These commands run from the source checkout. For an extracted release, use its [platform launcher](packaging.md) and skip the build steps.
+
+## Local startup
+
+Use Node.js 26 with npm, stable Rust with Cargo, and the [native build prerequisites](packaging.md). Check `node --version`, `npm --version`, `cargo --version` and `rustc --version`. From a clean checkout run the following.
+
+```sh
+npm ci
+npm run build
+npm start -- --http
+```
+
+- `npm ci` replaces `node_modules/`. Use it on initial setup or after dependency changes. Keep the npm and Cargo lockfiles consistent with intentional dependency edits.
+- `npm run build` type-checks the app and TypeScript tests, then bundles the browser app into `dist/`. [The launcher](../scripts/start.mjs) only auto-builds when `dist/index.html` is missing. Rebuild after web edits, even when the server is already running. Open a fresh demo tab to load the new bundle.
+- `npm start -- --http` runs the Rust server on loopback. Use the printed origin and append `/?demo`. For a busy port, use `npm start -- --http --port 0` and read the assigned port. Leave the server running for a play request. Stop a temporary test server you started when its checks finish.
+- Plain `npm start` uses LAN HTTP for multiplayer. See [network modes and troubleshooting](network.md) for touch, trusted HTTPS, sensors and pairing. Avoid restarting a server with live players.
+- For hot reload, run `npm start -- --http --port 18544` and in a second shell run `npm run dev`. Open the Vite URL. [The Vite proxy](../vite.config.ts) needs that backend for settings and signaling. Stop this development backend or change `TEST_PORT` before running transport tests.
+
+## Verify the demo
+
+Use [the solo controls](../README.md#solo-demo) for a quick check. The default route is `/?demo`. The actual Genie can change each match. For a requested role, read the label in **Play as** after the spin.
+
+1. Check that the opener reaches Horse Race with all four seats. Switch players at Ready and verify the name on the embedded controller follows the selection.
+2. In a disposable demo, press **I’m ready** and alternate the left and right hooves. Confirm that bots advance. Complete any offered choices and check that the wheel leads to the next round.
+3. Try **New demo** and choose another opener. Check that the old board disappears, scores reset and the new controls respond. Close the demo and confirm the original multiplayer room and its seats are unchanged.
+4. If browser access is unavailable, check the host page, referenced JavaScript and `/big-orange-heads-options.json` over HTTP. This only establishes that the assets are served. The browser selects the demo using the query string.
+
+[The demo browser check](../tests/demo.mjs) runs inside [the full game test](../tests/play.mjs). It exercises all six games. Running `node tests/demo.mjs` alone only loads its exported helper.
+
+## Verification
+
+Choose checks for the affected paths. [Package scripts](../package.json) and [CI](../.github/workflows/server.yml) define the current commands.
+
+| Change | Checks |
+| --- | --- |
+| Documentation | Resolve local links and anchors, compare commands with scripts and verify the described behavior. Run `git diff --check` and inspect new files separately. |
+| Formatting | There is no npm lint script. Use `npx prettier --check src/demo src/gameState.ts` with the paths you changed. For Rust, use `cargo fmt --manifest-path server/Cargo.toml -- --check` with rustfmt installed. |
+| Web app, rules or options | `npm run build` and `npm test`. Narrow a test run with `npm test -- tests/session.test.ts` or `npm test -- src/arcade`. |
+| Rust lobby or server | `cargo test --locked --manifest-path server/Cargo.toml` for unit tests. `npm run test:server` also builds the debug binary and exercises eight browser controllers. |
+| Host, phone, demo or game interaction | Build the web app and run `cargo build --locked --manifest-path server/Cargo.toml` before `npm run e2e`. Review screenshots under `test-results/`. |
+| Cross-cutting changes | `npm run check` builds the web app, runs Vitest, tests and builds the server, then runs the full browser flow. |
+| Native packaging | `npm run package:server` builds and smoke-tests a native bundle. Check the ZIP in `release/` against [packaging instructions](packaging.md). |
+
+For browser checks, install Chromium once with `npx playwright install chromium`. Run the tests against disposable rooms. The network suite defaults to port 18544 (`TEST_PORT`) and game checks to 19545 (`GAME_TEST_PORT`). For fallback coverage, set `BOH_LOCAL_ONLY=1` for `node server/test-network.mjs` after the debug build. This uses loopback HTTP with WebRTC disabled.
+
+Browser tests simulate players. Use the [physical device checklist](../spec/big-orange-heads-technical.md#real-device-networking-checks) for motion, microphone, real Wi-Fi latency and device recovery. Report device checks separately.
+
+## Starting and resuming a match
+
+Use [createGame](../src/gameState.ts) to generate a starting position from a roster and validated settings. The [runtime](../src/session.ts) supplies the game catalog, host display, private packet delivery and screen updates. Tests can also supply a clock and a random source.
+
+```ts
+import { createGame } from '../src/gameState'
+import { Session } from '../src/session'
+
+const initial = createGame(roster, options, runtime)
+const match = new Session(initial, runtime)
+match.start()
+
+// At a stable point between minigames, after the current input or tick returns.
+const saved = match.checkpoint()
+match.dispose()
+
+const resumed = new Session(saved, runtime)
+resumed.start()
+resumed.connections(connectedPlayerIds)
+```
+
+Construction validates and restores the supplied checkpoint without advancing time. The first `start()` initializes controllers and starts the clock unless the match is paused. Further starts do nothing. Connections, inputs and ticks only take effect during the running lifecycle. Disposal is final. Each subsystem owns the mutable state it restores, so a checkpoint can start multiple independent sessions.
+
+Bind incoming controller messages and ticks to the new session. Supply the current set of connected player IDs when reconnecting a live roster. A checkpoint keeps the original settings, choices and elapsed game time. The restored session issues fresh routing IDs and sends each controller its private view. Use the new IDs on subsequent requests.
+
+Checkpoints are trusted host data for the same game version. They can round-trip through JSON. The app keeps matches in memory and provides no automatic disk save or recovery after a host refresh. A phone reconnect during play uses the existing live session. Calling `checkpoint()` during play, during result settlement or after disposal throws.
+
+The [equivalence test](../tests/equivalence.test.ts) runs two sets with the same decisions, time increments and random stream. One run stays live. The other restores from JSON at every intermission and several partially completed decisions. It compares checkpoints and draw counts after each step. Seeded runs also vary choices, timeouts, disconnects, winners and purchases. The [dependency check](../tests/architecture.test.ts) scans regular app modules for imports of demo code. For focused coverage run `npm test -- tests/checkpoint.test.ts tests/equivalence.test.ts tests/boundaries.test.ts tests/ownership.test.ts tests/legendary.test.ts tests/architecture.test.ts tests/demo.test.ts`.
+
+## Building a Ready scenario
+
+Use [readyScenario](../src/demo/scenario.ts) for a named starting position. It resolves seats and modifiers by name or ID, grants inventory through the ordinary award paths, schedules relics and validates the resulting checkpoint. The [Round 7 preset](../src/demo/midgame.ts) is available at `/?demo=midgame`.
+
+```ts
+const position = readyScenario(options, {
+  game: 'horseRace',
+  round: 5,
+  set: 2,
+  genie: 'Pip',
+  score: { humans: 1, genie: 0 },
+  players: {
+    Grant: { wishes: ['leftmostWish'], relics: ['battleCry'], stats: { gold: 600 } },
+    Olive: { hasOrangeHead: true },
+    Pip: {},
+  },
+})
+```
+
+Pass the position to `new DemoTable(screen, position, changed)`. A scenario specifies a starting position directly. Use a genuine checkpoint to reproduce the complete history of a particular deck, vote or timed attempt.
+
+## Implementation notes
+
+- The Rust process serves assets and brokers connections. The host browser owns match state. [Session](../src/session.ts) routes actions and coordinates the active minigame, [progression](../src/progression.ts) advances the match, and the [clock](../src/matchClock.ts) handles pause and restoration.
+- Render the [shared view](../src/views.ts) returned by `session.view()`. It contains public scores and lock status. Only its `now()` function reads live time. Player snapshots carry their own seat’s choices and inventory. Treat these values as read-only. Live players own stat setters and create independent `PlayerState` records for serialization.
+- [DemoTable](../src/demo/table.ts) accepts a normal match state and connects the session to a local controller. It keeps each seat’s latest private snapshot. Switching seats at Ready changes the displayed snapshot. All available seats commit together when the player presses **I’m ready**, so browsing another seat leaves purchases available.
+- [Demo bots](../src/demo/bots.ts) handle timing, voting and each game's controller messages. Add bot strategies here. The game and its minigames have no dependency on the demo. The [entry point](../src/main.tsx) supplies the lobby link and loads the demo screen on demand.
+- The [bonus coordinator](../src/extras/host.ts) shares one attempt sequence and a notice per seat. [Relics](../src/extras/relics.ts) schedule tasks and expire boosts. [Popups](../src/extras/popups.ts) arbitrate the single offer and delegate purchases to [dragons](../src/extras/dragons.ts), bets to [wagers](../src/extras/wagers.ts) and timed play to [challenges](../src/extras/challenges.ts). Each subsystem validates its saved progress.
+- Minigames read a snapshot of the roster. A call to `round.emit('hit', data)` reaches listeners as `minigame.hit`. Apply stat changes through the callback passed to `round.finish`. [Round effects](../src/roundEffects.ts) apply accepted changes to live stats. Wishes and bonuses use [adjustStat](../src/players.ts) for rewards so listeners receive the amount actually gained.
+- [Wish behaviors](../src/wishes/behavior.ts) initialize and validate their own progress. Partner choices use the normal private decision path. A [Legendary claim](../src/wishes/deck.ts) removes the physical copy if present and excludes the design from all future draws in that match. See [Legendary tests](../tests/legendary.test.ts).
+- The [copy shop](../src/wishes/copyShop.ts) owns prices, per-seat limits and offer validation. A new Ready phase opens a fresh shop. A reconnect after Ready keeps that seat’s shop closed.
+- When adding a game, implement the [game interface](../src/types.ts), register it in [the catalog](../src/catalog.ts), and check wheel labels, controller instructions, settings validation and bot support. Test cleanup on restart and reconnect.
+- Keep runtime assets local. When changing collages, update [credits](art.md) and the [clipping register](clippings.json).

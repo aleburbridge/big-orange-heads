@@ -18,6 +18,7 @@ const fields: WishFields = {
   suddenWealth: ['gold'],
   thoughtsAndPrayers: ['lossesRequired', 'piousness'],
   employeeOfTheMonth: ['tasksRequired', 'genieousness'],
+  myNakama: ['strength', 'strengthPerIqLoss'],
 }
 
 function check(condition: boolean, key: string, expected: string) {
@@ -64,13 +65,14 @@ export function validateWishes(options: Options) {
   let commons = 0
   let available = 0
   let extras = 0
+  let uniqueExtras = 0
   for (const id of Object.keys(fields) as (keyof WishFields)[]) {
     const wish = options.wishes?.[id]
     const prefix = 'wishes.' + id + '.'
     check(tiers.includes(wish?.rarity as Rarity), prefix + 'rarity', 'a known rarity')
     for (const key of fields[id]) {
       const value = (wish as Record<string, number | string>)[key]
-      if (key === 'tasksRequired' || key === 'lossesRequired') {
+      if (key === 'tasksRequired' || key === 'lossesRequired' || id === 'myNakama') {
         check(
           typeof value === 'number' && Number.isSafeInteger(value) && value > 0,
           prefix + key,
@@ -84,8 +86,13 @@ export function validateWishes(options: Options) {
         )
       }
     }
+    if (id === 'myNakama') check(wish.rarity === 'legendary', prefix + 'rarity', 'legendary')
     if (wish.rarity === 'common') commons++
     if (deck.rarityWeights[wish.rarity as Rarity] > 0) {
+      if (wish.rarity === 'legendary') {
+        uniqueExtras++
+        continue
+      }
       available++
       if (wish.rarity !== 'common') extras++
     }
@@ -93,11 +100,15 @@ export function validateWishes(options: Options) {
   check(commons > 0, 'wishes', 'configured with at least one common')
   check(deck.startingCommonCopies >= commons, 'deck.startingCommonCopies', 'at least ' + commons)
   check(
-    !deck.randomAdditions || extras > 0,
+    deck.randomAdditions <= uniqueExtras || extras > 0,
     'deck.rarityWeights',
-    'positive for a non-common tier with cards',
+    'positive for enough non-common cards',
   )
-  check(deck.genieOfferSize <= available, 'deck.genieOfferSize', 'at most ' + available + ' eligible designs')
+  check(
+    deck.genieOfferSize <= available,
+    'deck.genieOfferSize',
+    'at most ' + available + ' repeatable eligible designs',
+  )
 }
 
 export function wingdingsChance(curve: Record<string, number>, iq: number): number {

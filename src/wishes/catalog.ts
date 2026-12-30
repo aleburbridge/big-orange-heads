@@ -1,8 +1,12 @@
-import type { Emit, On, Options, Player, Stat } from '../types'
+import type { Options } from '../types'
+import { count } from '../checkpoint'
+import { stateful, type Behavior, type Wish } from './behavior'
+import { myNakama } from './myNakama'
+export type { Wish, WishProgress } from './behavior'
+import { adjustStat as gain } from '../players'
 
 export type Rarity = keyof Options['deck']['rarityWeights']
-export type Wish = (owner: Player, on: On, emit: Emit, copies: () => number) => void
-export type Card = { id: string; name: string; text: string; rarity: Rarity; activate: Wish }
+export type Card = { id: string; name: string; text: string; rarity: Rarity } & Behavior
 export type PickEvent = {
   playerId: string
   wishId: string
@@ -14,18 +18,14 @@ type Result = { winners: string[]; losers: string[] }
 type Score = { genieWins: number; humanWins: number }
 type Vote = { selectedId: string; votesByPlayer: Record<string, string> }
 
-// A locked stat can reject a write. Only the change that actually happened is a gain.
-function gain(player: Player, emit: Emit, stat: Stat, amount: number) {
-  const before = player.stats[stat]
-  player.stats[stat] += amount
-  const actual = player.stats[stat] - before
-  if (actual > 0) emit(stat + '.gained', { playerId: player.id, gain: actual })
-}
-
 export function createCatalog(w: Options['wishes']): Card[] {
   const cards: Card[] = []
-  function add(id: keyof typeof w, name: string, text: string, activate: Wish) {
-    cards.push({ id, name, text, rarity: w[id].rarity as Rarity, activate })
+  function add(id: keyof typeof w, name: string, text: string, effect: Wish | Behavior) {
+    const behavior: Behavior =
+      typeof effect === 'function'
+        ? { initial: () => ({}), valid: (s) => !Object.keys(s).length, activate: effect }
+        : effect
+    cards.push({ id, name, text, rarity: w[id].rarity as Rarity, ...behavior })
   }
 
   const left = w.leftmostWish
@@ -113,14 +113,17 @@ export function createCatalog(w: Options['wishes']): Card[] {
     'theComebackKid',
     'The Comeback Kid',
     `Win a minigame immediately after losing one to gain ${comeback.strength} strength.`,
-    (owner, on, emit, copies) => {
-      let lostLast = false
-      on<Result>('round.ended', (event) => {
-        if (lostLast && event.winners.includes(owner.id))
-          gain(owner, emit, 'strength', comeback.strength * copies())
-        lostLast = event.losers.includes(owner.id)
-      })
-    },
+    stateful(
+      () => ({ lostLast: false }),
+      (s) => typeof s.lostLast === 'boolean',
+      (owner, on, emit, copies, progress) => {
+        on<Result>('round.ended', (event) => {
+          if (progress.lostLast && event.winners.includes(owner.id))
+            gain(owner, emit, 'strength', comeback.strength * copies())
+          progress.lostLast = event.losers.includes(owner.id)
+        })
+      },
+    ),
   )
 
   const voted = w.iVotedForTheOtherOne
@@ -172,15 +175,19 @@ export function createCatalog(w: Options['wishes']): Card[] {
     'thoughtsAndPrayers',
     'Thoughts and Prayers',
     `Every ${prayers.lossesRequired} minigame losses, gain ${prayers.piousness} piousness. It might just break a tie for Genie.`,
-    (owner, on, emit, copies) => {
-      let losses = 0
-      on<Result>('round.ended', (event) => {
-        if (!event.losers.includes(owner.id)) return
-        if (++losses < prayers.lossesRequired) return
-        losses = 0
-        gain(owner, emit, 'piousness', prayers.piousness * copies())
-      })
-    },
+    stateful(
+      () => ({ losses: 0 }),
+      (s) => count(s.losses) && s.losses < prayers.lossesRequired,
+      (owner, on, emit, copies, progress) => {
+        on<Result>('round.ended', (event) => {
+          if (!event.losers.includes(owner.id)) return
+          progress.losses++
+          if (progress.losses < prayers.lossesRequired) return
+          progress.losses = 0
+          gain(owner, emit, 'piousness', prayers.piousness * copies())
+        })
+      },
+    ),
   )
 
   const employee = w.employeeOfTheMonth
@@ -188,15 +195,27 @@ export function createCatalog(w: Options['wishes']): Card[] {
     'employeeOfTheMonth',
     'Employee of the Month',
     `Complete ${employee.tasksRequired} relic tasks to earn ${employee.genieousness} Genieousness. Repeat for more!`,
-    (owner, on, emit, copies) => {
-      let tasks = 0
-      on<{ playerId: string }>('relic.completed', (event) => {
-        if (event.playerId !== owner.id) return
-        if (++tasks < employee.tasksRequired) return
-        tasks = 0
-        gain(owner, emit, 'genieousness', employee.genieousness * copies())
-      })
-    },
+    stateful(
+      () => ({ tasks: 0 }),
+      (s) => count(s.tasks) && s.tasks < employee.tasksRequired,
+      (owner, on, emit, copies, progress) => {
+        on<{ playerId: string }>('relic.completed', (event) => {
+          if (event.playerId !== owner.id) return
+          progress.tasks++
+          if (progress.tasks < employee.tasksRequired) return
+          progress.tasks = 0
+          gain(owner, emit, 'genieousness', employee.genieousness * copies())
+        })
+      },
+    ),
+  )
+
+  const nakama = w.myNakama
+  add(
+    'myNakama',
+    'My Nakama',
+    `Choose a partner. Each time they gain strength, gain ${nakama.strength} permanent strength. Lose 1 IQ per ${nakama.strengthPerIqLoss} strength gained this way.`,
+    myNakama(nakama),
   )
 
   return cards

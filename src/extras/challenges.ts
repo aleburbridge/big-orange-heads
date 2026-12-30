@@ -1,3 +1,4 @@
+import { check, count, time } from '../checkpoint'
 import type { Options, Random } from '../types'
 
 type Settings = Options['popups']
@@ -98,5 +99,47 @@ export function answer(game: Challenge, opts: Settings, now: number, step: unkno
       game.popped[value] = true
       if (!game.popped.includes(false)) return 'won'
     }
+  }
+}
+
+export function validateChallenge(c: Challenge, kind: GameKind, options: Settings) {
+  check(c.kind === kind && time(c.start) && time(c.until) && c.start < c.until, 'challenge')
+  switch (c.kind) {
+    case 'bopIt':
+      check(
+        count(c.step) &&
+          c.step < c.actions.length &&
+          c.actions.length === options.bopIt.actionCount &&
+          c.actions.every((a) => gestures.includes(a)),
+        'gesture step',
+      )
+      break
+    case 'simonSays':
+      check(
+        count(c.step) &&
+          c.step < c.order.length &&
+          time(c.respondAt) &&
+          c.respondAt >= c.start &&
+          c.respondAt < c.until &&
+          c.order.length === options.simonSays.sequenceLength &&
+          c.order.every((n) => count(n) && n < colors.length),
+        'Simon step',
+      )
+      break
+    case 'confusingColorTap':
+      check(
+        [c.word, c.ink].every((n) => count(n) && n < colors.length) && c.word !== c.ink,
+        'conflicting colors',
+      )
+      break
+    case 'popAllTheBubbles':
+      check(
+        c.cells.length === bubbleCells &&
+          new Set(c.cells).size === bubbleCells &&
+          c.cells.every((n) => count(n) && n < bubbleCells) &&
+          c.popped.length === options.popAllTheBubbles.count &&
+          c.popped.every((p) => typeof p === 'boolean'),
+        'bubbles',
+      )
   }
 }
