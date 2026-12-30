@@ -18,6 +18,12 @@ npm start -- --http
 - Plain `npm start` uses LAN HTTP for multiplayer. See [network modes and troubleshooting](network.md) for touch, trusted HTTPS, sensors and pairing. Avoid restarting a server with live players.
 - For hot reload, run `npm start -- --http --port 18544` and in a second shell run `npm run dev`. Open the Vite URL. [The Vite proxy](../vite.config.ts) needs that backend for settings and signaling. Stop this development backend or change `TEST_PORT` before running transport tests.
 
+## Static portfolio build
+
+Run `npm run build:pages` to create `release/pages/` for [stuffbyalex.net/big-orange-heads/](https://stuffbyalex.net/big-orange-heads/). This build starts the solo demo directly, serves a copy of the playtest settings and sends **Home** to the portfolio. Multiplayer still requires the local Rust server. The normal build in `dist/` is independent.
+
+Run `node tests/pages.mjs` after installing Playwright Chromium to verify the build under its public path. Publish the contents of `release/pages/` to the portfolio's `big-orange-heads/` directory.
+
 ## Verify the demo
 
 Use [the solo controls](../README.md#solo-demo) for a quick check. The default route is `/?demo`. The actual Genie can change each match. For a requested role, read the label in **Play as** after the spin.

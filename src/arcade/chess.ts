@@ -96,7 +96,7 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
     for (const [i, cell] of cells.entries()) {
       const square = state.board[i]
       const code = square?.piece ?? ''
-      const image = code ? "url('/art/" + artwork[code] + ".webp')" : ''
+      const image = code ? `url('${import.meta.env.BASE_URL}art/${artwork[code]}.webp')` : ''
       if (cell.ariaLabel !== coord(i) + ' ' + (pieces[code] ?? 'empty')) cell.style.backgroundImage = image
       cell.classList.toggle('ar-occupied', !!code)
       cell.ariaLabel = [coord(i), pieces[code] ?? 'empty'].join(' ')

@@ -263,12 +263,14 @@ export function Arena({
   readySeats,
   start,
   lobby,
+  lobbyLabel = 'Lobby',
   canStart,
 }: {
   game: MatchView
   readySeats: ReadonlySet<string>
   start: () => void
   lobby: () => void
+  lobbyLabel?: string
   canStart: boolean
 }) {
   if (g.phase === 'victory')
@@ -288,7 +290,7 @@ export function Arena({
               <RotateCcw /> Rematch
             </button>
             <button className="action secondary" onClick={lobby}>
-              <House /> Lobby
+              <House /> {lobbyLabel}
             </button>
           </div>
         </div>

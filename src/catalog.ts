@@ -19,7 +19,9 @@ export function validateOptions(options: Options, catalog: Record<string, Game> 
 }
 
 export async function readOptions() {
-  const response = await fetch('/big-orange-heads-options.json', { cache: 'no-store' })
+  const response = await fetch(import.meta.env.BASE_URL + 'big-orange-heads-options.json', {
+    cache: 'no-store',
+  })
   if (!response.ok) throw Error('Could not load big-orange-heads-options.json')
   const options: Options = await response.json()
   validateOptions(options)

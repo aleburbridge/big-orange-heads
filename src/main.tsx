@@ -11,7 +11,7 @@ import { lazy, Suspense } from 'react'
 import { DemoLink } from './demo/Link'
 
 const room = location.pathname.match(/^\/join\/([a-zA-Z0-9]+)\/?$/)?.[1]
-const demo = new URLSearchParams(location.search).has('demo')
+const demo = import.meta.env.MODE === 'pages' || new URLSearchParams(location.search).has('demo')
 const Demo = lazy(() => import('./demo/Demo'))
 createRoot(document.getElementById('root')!).render(
   room ? (
