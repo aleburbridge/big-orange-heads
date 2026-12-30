@@ -20,9 +20,13 @@ npm start -- --http
 
 ## Static portfolio build
 
-Run `npm run build:pages` to create `release/pages/` for [stuffbyalex.net/big-orange-heads/](https://stuffbyalex.net/big-orange-heads/). This build starts the solo demo directly, serves a copy of the playtest settings and sends **Home** to the portfolio. Multiplayer still requires the local Rust server. The normal build in `dist/` is independent.
+Run `npm run build:pages` to create `release/pages/` for [stuffbyalex.net/big-orange-heads/](https://stuffbyalex.net/big-orange-heads/). This build opens the multiplayer lobby. QR codes use `#join=<room>`, which keeps phone navigation on the same static page. The `?demo` route runs without Firebase. The local server build in `dist/` remains independent.
 
-Run `node tests/pages.mjs` after installing Playwright Chromium to verify the build under its public path. Publish the contents of `release/pages/` to the portfolio's `big-orange-heads/` directory.
+[Online pairing](../src/online.ts) signs each tab in anonymously and uses the shared screen's Firebase UID as the room key. The host keeps the roster and rejoin tokens in memory. [Database rules](../database.rules.json) let each phone submit its own join request and exchange messages with its host. Receivers delete delivered messages. Server-side disconnect handlers remove the room when the host exits. Keep the join link private to your group. Anyone with the link can request a seat until the host starts the game.
+
+The Firebase project is `big-orange-heads-alex` on Spark. [Web configuration](../src/firebase.json) contains the public client settings. To update database rules, run `firebase deploy --only database --project big-orange-heads-alex` from this repository. Never include admin credentials in the browser build.
+
+After installing Playwright Chromium, run `node tests/pages.mjs` for the solo game and `node tests/online.mjs` for an isolated live Firebase room with two simulated phones. Publish `release/pages/` to the portfolio's `big-orange-heads/` directory. To check the deployed version, run `node tests/online.mjs https://stuffbyalex.net/big-orange-heads/`.
 
 ## Verify the demo
 

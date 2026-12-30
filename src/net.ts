@@ -1,4 +1,4 @@
-// Prefer one direct WebRTC peer per seat. Negotiate a local socket route only if needed.
+// Prefer one direct WebRTC peer per seat. Relay packets over the lobby connection only if needed.
 export type Delivery = 'reliable' | 'fast'
 export type Seat = {
   id: string
@@ -32,8 +32,9 @@ type PhoneEvents = {
 }
 
 type DirectSignal = { description: RTCSessionDescriptionInit } | { candidate: RTCIceCandidateInit }
-type Signal = DirectSignal | { reconnect: true } | { local: 'ready' } | { local: 'packet'; packet: unknown }
-type Wire =
+export type Signal =
+  DirectSignal | { reconnect: true } | { local: 'ready' } | { local: 'packet'; packet: unknown }
+export type Wire =
   | { op: 'lobby'; room: string }
   | { op: 'peer'; id: string; name: string; session: string }
   | { op: 'left'; id: string; session: string }
@@ -42,11 +43,65 @@ type Wire =
   | { op: 'signal'; id: string; session: string; data: Signal }
   | { op: 'error'; message: string; code?: 'seat_replaced' }
 
-function socket() {
-  return new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws')
-}
-function write(ws: WebSocket, value: unknown) {
-  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value))
+export type Hello = { op: 'host' } | { op: 'join'; room: string; name: string; token?: string }
+export type Command =
+  | { op: 'signal'; id?: string; session?: string; data: Signal }
+  | { op: 'lock'; roster: string[] | null }
+  | { op: 'remove'; id: string }
+export type LobbyConnection = { send(message: Command): void; close(): void }
+
+// The standalone transport test imports this module without a Vite environment.
+const online = import.meta.env?.MODE === 'pages'
+function connectLobby(hello: Hello, receive: (msg: Wire) => void, lost: () => void): LobbyConnection {
+  if (online) {
+    // Ignore delayed packets and failed writes from a previous phone session.
+    const cancel = new AbortController()
+    let connection: LobbyConnection | undefined
+    void import('./online')
+      .then(({ openLobby }) =>
+        openLobby(
+          hello,
+          (message) => {
+            if (!cancel.signal.aborted) receive(message)
+          },
+          () => {
+            if (!cancel.signal.aborted) lost()
+          },
+          cancel.signal,
+        ),
+      )
+      .then((link) => {
+        if (cancel.signal.aborted) link.close()
+        else connection = link
+      })
+      .catch((e) => {
+        if (!cancel.signal.aborted) {
+          console.error('Lobby connection failed', e)
+          lost()
+        }
+      })
+    return {
+      send: (message) => connection?.send(message),
+      close() {
+        cancel.abort()
+        connection?.close()
+      },
+    }
+  }
+  const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws')
+  ws.onopen = () => ws.send(JSON.stringify(hello))
+  ws.onmessage = (e) => receive(JSON.parse(e.data))
+  ws.onclose = lost
+  return {
+    send(message) {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message))
+    },
+    close() {
+      ws.onmessage = null
+      ws.onclose = null
+      ws.close()
+    },
+  }
 }
 
 // Selected pair type is observable even when browsers redact local IP addresses.
@@ -82,7 +137,7 @@ function createPeer(
     metrics?(rtt: number, route: string): void
   },
 ) {
-  // The Rust server already pairs this socket's identity and session with its
+  // The lobby pairs this connection and session with its
   // opposite endpoint. The fallback reuses that private route, never the room.
   let pc: RTCPeerConnection | undefined
   let local = false
@@ -113,7 +168,7 @@ function createPeer(
     deadline = window.setTimeout(fail, 6000)
     pc?.close()
     pc = undefined
-    route = 'Local server · WebSocket'
+    route = online ? 'Firebase · relay' : 'Local server · WebSocket'
     events.signal({ local: 'ready' })
   }
   function rtcFailed() {
@@ -273,7 +328,7 @@ function createPeer(
 
 type Peer = ReturnType<typeof createPeer>
 export function createHost(events: HostEvents): HostLink {
-  const ws = socket()
+  const ws = connectLobby({ op: 'host' }, receive, disconnected)
   const seats = new Map<string, Seat>()
   const peers = new Map<string, { session: string; peer: Peer }>()
   let closed = false,
@@ -294,14 +349,14 @@ export function createHost(events: HostEvents): HostLink {
       publish()
     }
   }
-  const origin = fetch('/config.json', { cache: 'no-store' })
-    .then((r) => r.json())
-    .then((v) => v.origin as string)
-    .catch(() => location.origin)
-  ws.onopen = () => write(ws, { op: 'host' })
-  ws.onmessage = (e) => {
+  const origin = online
+    ? Promise.resolve(location.origin)
+    : fetch('/config.json', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((v) => v.origin as string)
+        .catch(() => location.origin)
+  function receive(msg: Wire) {
     if (closed) return
-    const msg: Wire = JSON.parse(e.data)
     switch (msg.op) {
       case 'lobby':
         void origin.then((url) => {
@@ -321,7 +376,7 @@ export function createHost(events: HostEvents): HostLink {
         }
         seats.set(id, seat)
         const peer = createPeer(true, {
-          signal: (data) => write(ws, { op: 'signal', id, session, data }),
+          signal: (data) => ws.send({ op: 'signal', id, session, data }),
           open() {
             seat.connected = true
             seat.route = 'Checking route'
@@ -361,7 +416,7 @@ export function createHost(events: HostEvents): HostLink {
     for (const { peer } of peers.values()) peer.close()
     peers.clear()
   }
-  ws.onclose = () => {
+  function disconnected() {
     if (closed) return
     close()
     for (const seat of seats.values())
@@ -380,7 +435,7 @@ export function createHost(events: HostEvents): HostLink {
     },
     lock(value) {
       locked = value
-      write(ws, {
+      ws.send({
         op: 'lock',
         roster: locked ? Array.from(seats.keys()) : null,
       })
@@ -389,7 +444,7 @@ export function createHost(events: HostEvents): HostLink {
       if (locked || !seats.delete(id)) return
       // Start and remove may be clicked back to back. The roster snapshot sent
       // with lock must already exclude this seat, even before the WSS reply.
-      write(ws, { op: 'remove', id })
+      ws.send({ op: 'remove', id })
       offline(id)
       publish()
     },
@@ -426,7 +481,7 @@ export function savedName(room: string, resume = false) {
 
 export function createPhone(room: string, name: string, events: PhoneEvents, resume = false): PhoneLink {
   let saved = identity(room, resume)
-  let peer: Peer | undefined, ws: WebSocket
+  let peer: Peer | undefined, ws: LobbyConnection
   let closed = false,
     connected = false,
     retry: number | undefined
@@ -449,8 +504,6 @@ export function createPhone(room: string, name: string, events: PhoneEvents, res
     drop()
     events.status('Retrying · Check Wi-Fi or rescan in this browser')
     retry = window.setTimeout(() => {
-      ws.onclose = null
-      ws.onmessage = null
       ws.close()
       retry = undefined
       connect()
@@ -458,49 +511,46 @@ export function createPhone(room: string, name: string, events: PhoneEvents, res
   }
   function connect() {
     events.status(saved ? 'Rejoining seat' : 'Joining lobby')
-    ws = socket()
-    ws.onopen = () => write(ws, { op: 'join', room, name, token: saved?.token })
-    ws.onclose = again
-    ws.onmessage = (e) => {
-      if (closed) return
-      const msg: Wire = JSON.parse(e.data)
-      if (msg.op === 'error') {
-        close()
-        if (saved?.token === identity(room)?.token) {
-          try {
-            sessionStorage.removeItem(key(room))
-          } catch {
-            /* storage unavailable */
-          }
-        }
-        if (saved && saved.token === identity(room, true)?.token && msg.code !== 'seat_replaced') {
-          try {
-            localStorage.removeItem(resumeKey)
-          } catch {
-            /* storage unavailable */
-          }
-        }
-        events.error(msg.message)
-      } else if (msg.op === 'seat') {
-        saved = { name: msg.name, token: msg.token }
+    ws = connectLobby({ op: 'join', room, name, token: saved?.token }, receive, again)
+  }
+  function receive(msg: Wire) {
+    if (closed || retry !== undefined) return
+    if (msg.op === 'error') {
+      close()
+      if (saved?.token === identity(room)?.token) {
         try {
-          sessionStorage.setItem(key(room), JSON.stringify(saved))
-          localStorage.setItem(resumeKey, JSON.stringify({ ...saved, room, until: Date.now() + 86400000 }))
+          sessionStorage.removeItem(key(room))
         } catch {
-          /* in-memory reconnect still works */
+          /* storage unavailable */
         }
-        events.status('Connecting directly')
-        peer = createPeer(false, {
-          signal: (data) => write(ws, { op: 'signal', data }),
-          open() {
-            connected = true
-            events.connected(msg.id, msg.name)
-          },
-          lost: again,
-          receive: events.receive,
-        })
-      } else if (msg.op === 'signal') peer?.signal(msg.data)
-    }
+      }
+      if (saved && saved.token === identity(room, true)?.token && msg.code !== 'seat_replaced') {
+        try {
+          localStorage.removeItem(resumeKey)
+        } catch {
+          /* storage unavailable */
+        }
+      }
+      events.error(msg.message)
+    } else if (msg.op === 'seat') {
+      saved = { name: msg.name, token: msg.token }
+      try {
+        sessionStorage.setItem(key(room), JSON.stringify(saved))
+        localStorage.setItem(resumeKey, JSON.stringify({ ...saved, room, until: Date.now() + 86400000 }))
+      } catch {
+        /* in-memory reconnect still works */
+      }
+      events.status('Connecting directly')
+      peer = createPeer(false, {
+        signal: (data) => ws.send({ op: 'signal', data }),
+        open() {
+          connected = true
+          events.connected(msg.id, msg.name)
+        },
+        lost: again,
+        receive: events.receive,
+      })
+    } else if (msg.op === 'signal') peer?.signal(msg.data)
   }
   connect()
   return {

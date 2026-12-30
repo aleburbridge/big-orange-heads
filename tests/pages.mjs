@@ -19,11 +19,11 @@ try {
     if (response.status() >= 400 || !new URL(response.url()).pathname.startsWith(base))
       errors.push(response.url())
   })
-  await page.goto(server.resolvedUrls.local[0])
+  await page.goto(server.resolvedUrls.local[0] + '?demo')
   const ready = page.frameLocator('iframe').locator('.ready-cta:enabled')
   await ready.waitFor()
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
-  await page.getByRole('button', { name: 'Home' }).waitFor()
+  await page.getByRole('button', { name: 'Lobby' }).waitFor()
   for (const title of ['Horse Race', 'Pachinko', 'Phone Throw', 'Don’t Spill', 'Punching', 'Async Chess']) {
     if (title !== 'Horse Race') {
       await page.getByRole('button', { name: 'New demo' }).click()

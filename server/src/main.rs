@@ -58,7 +58,14 @@ async fn connection(rooms: Rooms, mut socket: WebSocket) {
     let Ok(hello) = serde_json::from_str(&text) else {
         return;
     };
-    let (out, mut queue) = broadcast::channel(512);
+    // The host may receive all eight controllers' bursts before its next
+    // socket flush. Allow 60 paired sample/action packets per phone.
+    let capacity = if matches!(hello, lobby::Request::Host) {
+        1024
+    } else {
+        512
+    };
+    let (out, mut queue) = broadcast::channel(capacity);
     let admission = rooms.lock().unwrap().enter(hello, out);
     let member = match admission {
         Ok(member) => member,

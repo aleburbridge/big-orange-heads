@@ -543,6 +543,10 @@ For example, punching can call `phone.send({ count }, "fast")` for display updat
 
 Keep one active route per seat. Invalidate callbacks from failed or replaced attempts. Verify isolation between rooms, two tabs attempting one seat and a rejected late join. A local WebSocket fallback must preserve reliable actions and may drop obsolete progress under load.
 
+### Portfolio multiplayer
+
+The portfolio build uses Firebase anonymous authentication and Realtime Database in place of the LAN server. The shared browser owns the roster, game session and private seat credentials. The QR link identifies the room using a URL fragment. Each connection gets a new signaling session. The host checks the seat token before replacing a connection, including when the roster is locked. Direct WebRTC remains the preferred route. When it fails, the same packet protocol runs through per-phone Firebase paths. The host shows this route separately from direct connections. Internet access is required for hosted multiplayer.
+
 ## Real-device networking checks
 
 1. Display the lobby QR code on the host. Start with two phones and repeat with up to eight. Give each phone a large button that immediately changes a matching area of the shared screen when tapped.

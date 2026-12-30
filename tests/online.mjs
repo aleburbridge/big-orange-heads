@@ -1,0 +1,89 @@
+// Exercise the published UI with independent browsers, including a phone without WebRTC.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { preview } from 'vite'
+
+const base = '/big-orange-heads/'
+const server = process.argv[2]
+  ? undefined
+  : await preview({
+      base,
+      build: { outDir: 'release/pages' },
+      preview: { host: '127.0.0.1', port: 0 },
+    })
+const url = process.argv[2] ?? server.resolvedUrls.local[0]
+const browser = await chromium.launch()
+const errors = []
+async function tab(width, height) {
+  const page = await browser.newPage({ viewport: { width, height } })
+  page.setDefaultTimeout(20000)
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') console.error(m.text())
+  })
+  return page
+}
+try {
+  const host = await tab(1280, 720)
+  await host.goto(url)
+  await host.locator('.qr img').waitFor()
+  await host.getByLabel('Connections').click()
+  const link = await host.locator('.join-link').innerText()
+  await host.getByRole('button', { name: 'Close', exact: true }).click()
+  assert.ok(link.startsWith(url + '#join='))
+  const join = async (name, direct = true) => {
+    const phone = await tab(390, 844)
+    if (!direct)
+      await phone.addInitScript(() => {
+        window.RTCPeerConnection = undefined
+      })
+    await phone.goto(link)
+    await phone.locator('#name').fill(name)
+    await phone.locator('form button.action').click()
+    return phone
+  }
+  const phones = [await join('Peaches'), await join('Grant', false)]
+  for (const p of phones) await p.locator('.buzz').click()
+  await host.locator('.start:enabled').waitFor()
+  await host.getByLabel('Connections').click()
+  await host.locator('.network-row').filter({ hasText: 'Direct' }).waitFor()
+  await host.locator('.network-row').filter({ hasText: 'Firebase' }).waitFor()
+  await host.locator('.network-row').filter({ hasText: '1 waves' }).nth(1).waitFor()
+  console.log(await host.locator('.network-row').allTextContents())
+  await host.getByRole('button', { name: 'Close', exact: true }).click()
+  // Choose Horse Race deterministically after the real room and seats are created.
+  await host.evaluate(() => {
+    Math.random = () => 0.57
+  })
+  await host.locator('.start').click()
+  for (const p of phones) await p.locator('.ready-cta:enabled').click()
+  await host.locator('.ar-steed').first().waitFor()
+  const late = await join('Late')
+  await late
+    .getByRole('alert')
+    .filter({ hasText: /progress/ })
+    .waitFor()
+  console.log('Locked room rejected a late join')
+  for (const p of phones) {
+    // The Genie can start ahead. Compare the acknowledged stride before and after reconnect.
+    const tag = p.locator('.ar-tag')
+    const before = await tag.innerText()
+    await p.locator('.ar-hoof').first().click()
+    await tag.filter({ hasNotText: before }).waitFor()
+    const after = await tag.innerText()
+    assert.equal(parseInt(after), parseInt(before) + 1)
+    await p.reload()
+    await tag.filter({ hasText: after }).waitFor()
+  }
+  await host.close()
+  for (const p of phones)
+    await p
+      .getByRole('alert')
+      .filter({ hasText: /closed/i })
+      .waitFor()
+  assert.deepEqual(errors, [])
+  console.log('Passed · QR link, private phone controls, lock, mid-race rejoin and host shutdown')
+} finally {
+  await browser.close()
+  await server?.close()
+}

@@ -1,0 +1,35 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && auth.uid === $room",
+        ".write": "auth != null && auth.uid === $room && !newData.exists()",
+        "open": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.uid === $room",
+          ".validate": "newData.val() === true"
+        },
+        "joins": {
+          "$phone": {
+            ".write": "auth != null && auth.uid === $phone && (!newData.exists() || root.child('rooms').child($room).child('open').val() === true)",
+            ".validate": "newData.isString() && newData.val().length <= 512"
+          }
+        },
+        "mail": {
+          "$phone": {
+            ".read": "auth != null && auth.uid === $phone",
+            ".write": "auth != null && auth.uid === $phone && !newData.exists()",
+            "$session": {
+              "$direction": {
+                "$sequence": {
+                  ".write": "auth != null && (auth.uid === $room || auth.uid === $phone) && (!newData.exists() || (root.child('rooms').child($room).child('open').val() === true && !data.exists() && (($direction === 'up' && auth.uid === $phone) || ($direction === 'down' && auth.uid === $room))))",
+                  ".validate": "newData.isString() && newData.val().length <= 65536"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

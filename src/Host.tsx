@@ -25,6 +25,7 @@ import './host.css'
 
 type Panel = Seat | 'rules' | 'network' | 'restart' | 'lobby'
 type Signal = { hits: number; time: number; tilt?: number; seq?: number }
+const hosted = import.meta.env.MODE === 'pages'
 function QR({ link }: { link: string }) {
   const [src, setSrc] = useState('')
   const [copied, setCopied] = useState(false)
@@ -46,9 +47,9 @@ function QR({ link }: { link: string }) {
         {src ? <img src={src} alt="Scan this QR code with your phone" /> : <b>Opening room…</b>}
       </div>
       <p>
-        <Wifi /> Join on the same Wi-Fi
+        <Wifi /> {hosted ? 'Same Wi-Fi works best' : 'Join on the same Wi-Fi'}
       </p>
-      <small className="join-address">{link}</small>
+      {!hosted && <small className="join-address">{link}</small>}
       <button
         className="copy"
         disabled={!link}
@@ -104,8 +105,10 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   useEffect(() => {
     const host = createHost({
       lobby(room, origin) {
-        setRoom(room)
-        setLink(origin + '/join/' + room)
+        setRoom(room.slice(0, 8))
+        setLink(
+          hosted ? location.origin + import.meta.env.BASE_URL + '#join=' + room : origin + '/join/' + room,
+        )
       },
       error: setError,
       seats(next) {
@@ -415,9 +418,11 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               {active && <QR link={link} />}
               <p>Keep this tab open. Refreshing it ends the session.</p>
               <p>
-                {link.startsWith('https:')
-                  ? 'Motion and microphone input require a certificate trusted by each phone. Touch is always available.'
-                  : 'Touch mode works for every game. Start a new HTTPS server with a trusted certificate for motion and microphone controls.'}
+                {hosted
+                  ? 'Phones connect directly when possible. Firebase pairs devices and relays game messages if needed.'
+                  : link.startsWith('https:')
+                    ? 'Motion and microphone input require a certificate trusted by each phone. Touch is always available.'
+                    : 'Touch mode works for every game. Start a new HTTPS server with a trusted certificate for motion and microphone controls.'}
               </p>
               {seats.map((p) => (
                 <p key={p.id} className="network-row">

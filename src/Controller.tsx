@@ -217,7 +217,7 @@ export function Controller({ room, connect }: ControllerProps) {
               </button>
             </form>
           )}
-          <span className="eyebrow">Room {room}</span>
+          <span className="eyebrow">Room {room.slice(0, 8)}</span>
         </div>
       )}
       {error && (

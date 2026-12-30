@@ -160,7 +160,4 @@
     height: max(555px, 100dvh - 205px);
     border: none;
   }
-  .lobby-show .topline {
-    flex-wrap: wrap;
-  }
 }

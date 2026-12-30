@@ -12,8 +12,7 @@ import type { GameState } from '../gameState'
 import type { Options } from '../types'
 import './demo.css'
 
-const lobby = () => location.assign('/')
-const lobbyLabel = import.meta.env.MODE === 'pages' ? 'Home' : 'Lobby'
+const lobby = () => location.assign(import.meta.env.BASE_URL)
 
 export default function Demo() {
   const screen = useRef<HTMLDivElement>(null)
@@ -64,7 +63,7 @@ export default function Demo() {
             <RotateCcw /> New demo
           </button>
           <button onClick={lobby}>
-            <House /> {lobbyLabel}
+            <House /> Lobby
           </button>
         </nav>
       </header>
@@ -82,7 +81,6 @@ export default function Demo() {
               canStart
               start={() => options && start(scenario(options, game.game))}
               lobby={lobby}
-              lobbyLabel={lobbyLabel}
             />
           )}
           <div hidden={game?.phase !== 'playing'} ref={screen} className="game-screen" />

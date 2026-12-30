@@ -15,6 +15,9 @@
     "package:server": "node scripts/package.mjs"
   },
   "dependencies": {
+    "@firebase/app": "^0.16.8",
+    "@firebase/auth": "^1.13.13",
+    "@firebase/database": "^1.1.8",
     "@fontsource-variable/dm-sans": "^6.0.0",
     "@fontsource/alfa-slab-one": "^6.0.0",
     "@fontsource/anton": "^6.0.0",

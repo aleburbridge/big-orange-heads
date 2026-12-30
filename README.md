@@ -4,6 +4,12 @@ A party game for one shared screen and **2–8 phones on the same Wi-Fi**. One p
 
 **Only the current Genie can win.** When every human has an orange head, the Genie wins immediately. Humans at zero IQ get a head the next time they make a wish. Sometimes the Genie’s best move is to lose on purpose.
 
+## Play online
+
+Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 2–8 players scan the QR code or open the copied join link on their phones. Enter a name and tap **Tap to wave** to check each seat, then press **Start game** on the shared screen. Keep that tab open. Refreshing it ends the room.
+
+Use the same Wi-Fi for the fastest controls. The website uses Firebase for pairing and as a fallback if direct WebRTC fails. Everyone needs internet access. For single-player, choose **Play demo** or open [the solo demo](https://stuffbyalex.net/big-orange-heads/?demo).
+
 ## Solo demo
 
 You can ask a coding agent working in this checkout to “Launch the solo demo and leave it ready for me” or “Start a Pachinko demo as Peaches with three bots.”
@@ -18,7 +24,7 @@ Try **My Nakama** at `/?demo=nakama`. As Grant, choose a partner. At Ready, swit
 
 Close the demo tab to return to your original room. **Lobby** opens a fresh multiplayer room in this tab.
 
-## Play
+## Play on a local network
 
 1. Download your platform’s ZIP from a successful [Build Big Orange Heads run](https://github.com/aleburbridge/big-orange-heads/actions/workflows/server.yml). Extract the full game folder. The packaged Rust server and all assets run locally.
 2. Open **Play Big Orange Heads.command** on macOS, **Play Big Orange Heads.cmd** on Windows or **./play.sh** on Linux. Keep the launcher and shared browser tab open.
@@ -65,7 +71,7 @@ npx playwright install chromium
 npm run check
 ```
 
-The Rust process uses Axum and Tokio to serve static files, isolate rooms and negotiate a private WebRTC connection for each seat. If negotiation fails, it relays messages over local WebSockets. The shared browser runs the TypeScript match. Phones supply inputs and local sensor results. The microphone stays on the device. There is no database or remote game service.
+The Rust process uses Axum and Tokio to serve static files, isolate rooms and negotiate a private WebRTC connection for each seat. If negotiation fails, it relays messages over local WebSockets. The shared browser runs the TypeScript match. Phones supply inputs and local sensor results. The microphone stays on the device. This local build runs independently of Firebase.
 
 - [Gameplay](spec/big-orange-heads-game.md) covers the six games, thirteen active wishes, modifiers, relics and scoring.
 - [Playtest settings](spec/big-orange-heads-options.json) apply to the next game. Rejoining keeps the running game’s original values.
