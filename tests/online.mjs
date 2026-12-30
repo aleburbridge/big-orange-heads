@@ -27,16 +27,25 @@ try {
   const host = await tab(1280, 720)
   await host.goto(url)
   await host.locator('.qr img').waitFor()
-  const eyes = host.locator('.hero .palace-eyes')
-  const blinks = () =>
-    eyes.evaluate((svg) => svg.getAnimations({ subtree: true }).map(({ effect }) => effect.getTiming()))
-  const timing = await blinks()
+  const face = host.locator('.hero .lobby-face')
+  const timing = await face
+    .locator('.eyelid')
+    .evaluateAll((lids) => lids.map((lid) => lid.getAnimations()[0].effect.getTiming()))
   assert.equal(timing.length, 2)
   const offset = Math.abs(timing[0].delay - timing[1].delay)
   assert.ok(offset > 0 && offset < 100, 'The two eyelids should blink slightly apart')
   assert.equal(timing[0].duration, timing[1].duration)
+  const frames = await face.locator('.open-mouth').evaluate((mouth) => {
+    const [cycle] = mouth.getAnimations()
+    cycle.pause()
+    return [0, 499, 500, 999, 1000].map((time) => {
+      cycle.currentTime = time
+      return getComputedStyle(mouth).opacity
+    })
+  })
+  assert.deepEqual(frames, ['0', '0', '1', '1', '0'])
   await host.emulateMedia({ reducedMotion: 'reduce' })
-  assert.deepEqual(await blinks(), [])
+  assert.equal(await face.evaluate((svg) => svg.getAnimations({ subtree: true }).length), 0)
   await host.emulateMedia({ reducedMotion: 'no-preference' })
   await host.getByLabel('Connections').click()
   const link = await host.locator('.join-link').innerText()

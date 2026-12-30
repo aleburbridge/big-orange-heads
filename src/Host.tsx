@@ -19,7 +19,7 @@ import { Session } from './session'
 import { createGame } from './gameState'
 import { games } from './catalog'
 import { Mascot, Modal, Star } from './common'
-import { LobbyEyes } from './LobbyEyes'
+import { LobbyFace } from './LobbyFace'
 import { Arena } from './Arena'
 import { Masthead, CutType } from './Lettering'
 import './host.css'
@@ -286,7 +286,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           <div className="hero">
             <QR link={link} />
             <div className="composition">
-              <Mascot kind="palace" eyes={<LobbyEyes />} />
+              <Mascot kind="palace" face={<LobbyFace />} />
               <div className="present left">
                 <i />
               </div>

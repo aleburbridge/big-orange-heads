@@ -22,16 +22,16 @@ export function Scrap({
 
 export function Mascot({
   kind = 'oracle',
-  eyes,
+  face,
 }: {
   kind?: 'oracle' | 'tiger' | 'palace'
-  eyes?: ReactNode
+  face?: ReactNode
 }) {
   return (
     <div className={'mascot spirit-' + kind} aria-hidden="true">
       <div className="genie-scene">
         <div className="genie-mist" />
-        <div className="genie-portrait">{eyes ?? (kind !== 'tiger' && <i />)}</div>
+        <div className="genie-portrait">{face ?? (kind !== 'tiger' && <i />)}</div>
         {kind !== 'tiger' && <div className="genie-orbit" />}
         <div className="genie-lamp" />
       </div>
