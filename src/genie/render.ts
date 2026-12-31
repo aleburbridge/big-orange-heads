@@ -1,4 +1,6 @@
-import { defaultMask, type Mask } from './selection'
+import { drama } from './drama'
+import { spring, sway, settle } from './spring'
+import { defaultMask, type Mask, type Mood } from './selection'
 import { props } from './props'
 import { mask, type Facet, type Point } from './mask'
 
@@ -7,7 +9,7 @@ export type Finish = 'opal' | 'amber'
 // Imported masks store positions once and a packed RGB value per triangle.
 // Convert from Y-up to the same face coordinates used by the animated mask.
 export async function loadMask(id: Mask) {
-  if (id === defaultMask) return
+  if (id === defaultMask || id === 'drama') return
   const { default: data }: { default: { vertices: Point[]; faces: number[][] } } = await import(
     `./models/${id}.json`
   )
@@ -45,6 +47,16 @@ function lacquer({ points, surface }: Facet, amber: boolean, phase: number) {
   const gleam = 0.5 + 0.5 * Math.cos(9 * y + 4 * x + phase)
   const value = 38 + 36 * light + 15 * gleam + 30 * shine + 28 * rim
   switch (surface) {
+    case 'hollow':
+      return '#090914'
+    case 'porcelain': {
+      const level = 57 + 40 * light + 9 * shine
+      return `hsl(${x < -0.16 ? 40 : 216} 22% ${level}%)`
+    }
+    case 'crystal':
+      return amber
+        ? `hsl(${171 + 28 * y} 82% ${42 + light * 42 + 19 * gleam}%)`
+        : `hsl(${241 + 31 * x} 84% ${52 + light * 34 + 16 * gleam}%)`
     case 'brass': {
       const reflection = 0.5 + 0.5 * Math.sin(6 * y + 1.5 * x + phase)
       return `hsl(${31 + 12 * light + 5 * reflection} 86% ${Math.max(13, 28 + 32 * light + 32 * shine + 17 * reflection + 12 * rim)}%)`
@@ -84,12 +96,15 @@ export function paint(
   withLamp = true,
   model?: Facet[],
   id: Mask = defaultMask,
+  mood: Mood = 'preview',
+  still = false,
 ) {
   const amber = finish === 'amber'
-  const phase = (seconds * Math.PI) / 4
+  const turn = sway(seconds, 8)
+  const phase = Math.PI * turn
   // Show the beak in three-quarter view even in the resting pose.
-  const yaw = id === 'plague' ? 0.52 + 0.34 * Math.sin(phase) : (amber ? -0.51 : 0.44) * Math.sin(phase)
-  const pitch = (amber ? 0.15 : 0.085) * Math.sin(phase * 2)
+  const yaw = id === 'plague' ? 0.52 + 0.34 * turn : (amber ? -0.51 : 0.44) * turn
+  const pitch = (amber ? 0.15 : 0.085) * sway(seconds, 4)
   const sin = Math.sin(yaw),
     cos = Math.cos(yaw),
     up = Math.sin(pitch),
@@ -100,8 +115,9 @@ export function paint(
   }
 
   const beat = seconds % 4
-  const blink = Math.max(0, 1 - Math.abs(beat - 2.75) * 8, amber ? 1 - Math.abs(beat - 3.12) * 9 : 0)
-  const smile = amber ? Math.sin(phase * 2) ** 4 : 0.35 * Math.sin(phase) ** 2
+  const blinkAt = (start: number) => spring((beat - start) / 0.14) - spring((beat - start - 0.14) / 0.2)
+  const blink = Math.min(0.999, Math.max(0, blinkAt(2.6), amber ? blinkAt(3) : 0))
+  const smile = (amber ? 1 : 0.35) * Math.abs(sway(seconds, amber ? 4 : 8))
   const { width, height } = ctx.canvas
   ctx.setTransform(width / 900, 0, 0, height / 1060, width / 2, height / 2)
   ctx.clearRect(-450, -530, 900, 1060)
@@ -115,8 +131,19 @@ export function paint(
   if (withLamp) {
     glow(0, 0, 440, amber ? '#ff9b3199' : '#bf94ffbb')
   }
+  if (id === 'drama') {
+    const t = seconds % 8
+    const target = mood === 'tragedy' ? 1 : 0
+    const sorrow = still
+      ? target
+      : mood === 'preview'
+        ? spring((t - 2) / settle) - spring((t - 6) / settle)
+        : 0.5 + (target - 0.5) * spring(seconds / settle)
+    drawMesh(ctx, drama(sorrow), project, amber, phase, 2)
+    return
+  }
   if (model) {
-    drawMesh(ctx, model, project, amber, phase, 1.45)
+    drawMesh(ctx, model, project, amber, phase, 2)
     return
   }
   drawMesh(ctx, mask(blink, smile), project, amber, phase, 3)
@@ -132,7 +159,7 @@ export function paint(
   glow(x, y, 95, amber ? '#4dfdff88' : '#ffefccaa')
   glow(x, y, 48, '#ffffff')
   // A moving highlight on the cut stone.
-  const glint = 0.5 + 0.5 * Math.cos(phase * 3)
+  const glint = 0.5 + 0.5 * sway(seconds + 2 / 3, 8 / 3)
   ctx.beginPath()
   for (let i = 0; i < 8; i++) {
     const radius = i % 2 ? 6 : 28 + 51 * glint ** 4
@@ -169,22 +196,25 @@ function drawMesh(
     ctx.fill()
     ctx.lineWidth = outline
     ctx.strokeStyle =
-      typeof facet.surface === 'number' || facet.surface === 'brass'
-        ? color
-        : facet.surface === 'gold'
-          ? '#ffe29f91'
-          : amber
-            ? '#ffd98370'
-            : '#fff3ff70'
+      typeof facet.surface === 'number'
+        ? '#f1e7ff42'
+        : facet.surface === 'brass' || facet.surface === 'hollow'
+          ? color
+          : facet.surface === 'gold'
+            ? '#ffe29f91'
+            : amber
+              ? '#ffd98370'
+              : '#fff3ff70'
     ctx.stroke()
   }
 }
 export type Prop = keyof typeof props
 export function paintProp(ctx: CanvasRenderingContext2D, finish: Finish, seconds: number, prop: Prop) {
   const { mesh, width, height } = props[prop]
-  const phase = (seconds * Math.PI) / 4
-  const yaw = (prop === 'lamp' ? 0.17 : 0.1) * Math.sin(phase)
-  const pitch = (prop === 'lamp' ? 0.18 : 0.06) + 0.07 * Math.sin(phase * 2)
+  const turn = sway(seconds, 8)
+  const phase = Math.PI * turn
+  const yaw = (prop === 'lamp' ? 0.17 : 0.1) * turn
+  const pitch = (prop === 'lamp' ? 0.18 : 0.06) + 0.07 * sway(seconds, 4)
   const sin = Math.sin(yaw),
     cos = Math.cos(yaw),
     up = Math.sin(pitch),
@@ -197,5 +227,16 @@ export function paintProp(ctx: CanvasRenderingContext2D, finish: Finish, seconds
   }
   ctx.setTransform(ctx.canvas.width / width, 0, 0, ctx.canvas.height / height, 0, 0)
   ctx.clearRect(0, 0, width, height)
+  if (prop === 'prisms') {
+    // Pivot around the spout so the bottom point stays fixed.
+    const dx = 0.06 * sway(seconds, 4),
+      dy = 0.05 * sway(seconds, 8 / 3)
+    const drift = ([x, y, z]: Point): Point => {
+      const offset = y - 280
+      return [x + offset * dx + z * sin, y + offset * dy, z * cos - (x - cx) * sin]
+    }
+    drawMesh(ctx, mesh, drift, finish === 'amber', phase, 0.8)
+    return
+  }
   drawMesh(ctx, mesh, project, finish === 'amber', phase, prop === 'lamp' ? 1.1 : 1.6)
 }

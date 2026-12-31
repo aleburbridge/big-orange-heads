@@ -1,3 +1,4 @@
+import { maskStyle, moodOf } from '../genie/selection'
 import { showdownTitle } from '../showdown'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -52,7 +53,7 @@ export default function Demo() {
   }, [])
 
   return (
-    <main className="host live demo">
+    <main className="host live demo" style={maskStyle(game?.genieMask, moodOf(game))}>
       <header className="topline">
         <div className="room-mark">
           <Gamepad2 /> Demo

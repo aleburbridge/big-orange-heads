@@ -18,7 +18,7 @@ Thing-Thing Arena Classic uses the supplied game artwork for its arena, characte
 
 ## Collage and animation principles
 
-Aim for a vintage paper collage that feels playful and a little uncanny. The animated Genie pairs a low-poly mask, hands and lamp with cut-paper butterflies and smoke.
+Aim for a vintage paper collage that feels playful and a little uncanny. The animated Genie pairs a low-poly mask, hands, lamp and crystals with cut-paper butterflies.
 
 ### Artwork and construction
 
@@ -54,27 +54,27 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](.
 
 The lobby, shared screen and phone use the [mask selected by the current Genie](../src/genie/selection.ts). The default is [Bejeweled](../src/genie/mask.ts), an open-backed 3D mask. The supplied image guided the silhouette, facial planes, glowing eyes and forehead jewel. The mesh is original and uses no pixels from the reference. The [renderer](../src/genie/render.ts) projects the facets onto a transparent canvas, with a moving reflection and light from the lamp.
 
-The [hand poses](../src/genie/props.ts) use polygon rings around the fingers, wrists and cuffs. The [lamp](../src/genie/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. Keep the cuffs aligned with the smoke trails when changing the hand poses.
+The [hand poses](../src/genie/props.ts) use polygon rings around the fingers, wrists and cuffs. The [lamp](../src/genie/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. Each cuff and the spout carry a spray of ten faceted crystals. The base of the lowest crystal stays fixed as the others sway.
 
-Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. Both versions turn over eight seconds. Reduced motion holds each mask in its resting pose.
+Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. Both versions turn over eight seconds. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
 
 ### Genie masks
 
-The other seven designs use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) models from Mint. The game loads the selected [local mesh](../src/genie/models/) on demand. Each file stores Y-up vertex positions, triangle indices and one packed RGB color per face. Simplify the source, bake the colors and check the eyes and silhouette both at rest and on a turn.
+Use Bejeweled’s 294 triangles as the target for each mask, hand and lamp. The [model tests](../src/genie/genie.test.ts) allow a 5% difference. Five masks use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) models from Mint. Drama and Majora’s Mask use supplied references as detailed below. The game loads the selected [local mesh](../src/genie/models/) on demand. Each file stores Y-up vertex positions, triangle indices and one packed RGB color per face. Simplify the source, bake the colors and check the eyes and silhouette both at rest and on a turn.
 
 - **Tiki** uses the face of [Quaternius’s tribal mask monster](https://mint.gg/free-3d-models/low-poly-tiki-monster) with a shorter crest and a green and gold finish.
-- **Drama** keeps the plume of the [Venetian carnival mask](https://mint.gg/free-3d-models/venetian-carnival-mask) and shortens the ribbons.
+- **Drama** adapts Bejeweled’s open shell construction to the supplied theater mask image. Its [porcelain face](../src/genie/drama.ts) shares one mesh across comedy and tragedy. The brow, cheeks and mouth move with the round result.
 - **Japanese Oni** trims the cords of the [Japanese oni mask](https://mint.gg/free-3d-models/japanese-oni-mask) around the red face and gold horns.
 - **Plague Doctor** gives the [plague doctor mask](https://mint.gg/free-3d-models/plague-doctor-mask) teal lenses, brass rims and a three-quarter resting pose to show the beak.
 - **Cat** broadens the cheeks and shortens the ears and muzzle of the [kitsune mask](https://mint.gg/free-3d-models/kitsune-fox-mask).
-- **Luna Moth** combines mirrored sections of the Venetian mask with the wings of a [luna moth](https://mint.gg/free-3d-models/luna-moth).
+- **Majora’s Mask** adapts the supplied `model.glb`. The 90-triangle file included a flat back. Removing it left 82 triangles for the shell and horns. The eyes and painted markings became flat-colored facets for a total of 294 triangles. The supplied model is separate from the CC0 collection.
 - **Night Bat** keeps the head and wings of a [Halloween bat figurine](https://mint.gg/free-3d-models/halloween-bat-figurine) with a violet finish and orange eyes.
 
 ### Golden Genie Lamp
 
 [Golden Genie Lamp by Mint](https://mint.gg/free-3d-models/golden-genie-lamp) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [source GLB](https://cdn.mint.gg/owned-artifacts/b77674068fc2aa22917738d3b0d9870624e7aa9830046ac29796fe20b532215b). No attribution required.
 
-The model faces left to meet the smoke. The conversion discards the textures, welds the seams and raises the tip of the spout. Meshoptimizer reduced 18,600 triangles to 640. The game stores 320 vertices and triangle indices locally and shades the brass facets as the lamp turns.
+The model faces left. The conversion discards the textures, welds the seams and raises the tip of the spout. Meshoptimizer reduced 18,600 triangles to 294. The game stores 147 vertices and triangle indices locally and shades the brass facets as the lamp turns.
 
 ## Cloud Palace
 
@@ -103,7 +103,7 @@ The scan names below identify sources. The game downloads no assets at runtime f
 
 ## Lobby background and hands
 
-The original star chart crop remains in `hercules.webp`. The earlier hand engravings guided the poses of the 3D hands. The smoke trails use the painted sky from `clouds.webp`.
+The original star chart crop remains in `hercules.webp`. The earlier hand engravings guided the poses of the 3D hands. The lamp and cuffs use 3D crystals. The offline studies use their render in `prisms.webp`.
 
 - `stars.jpg` · [Star Cluster in Hercules, plate XIV, Étienne Léopold Trouvelot, 1882](https://commons.wikimedia.org/wiki/File:Trouvelot_-_Star_Cluster_in_Hercules.jpg). Public domain. [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Trouvelot_-_Star_Cluster_in_Hercules.jpg/1280px-Trouvelot_-_Star_Cluster_in_Hercules.jpg)
 - `index.svg` · [Index 435, John Polhemus Printing Co., 1895](https://commons.wikimedia.org/wiki/File:Polhemus_Index_435.svg). Public domain. [Printer’s pointing hand](https://upload.wikimedia.org/wikipedia/commons/4/42/Polhemus_Index_435.svg)

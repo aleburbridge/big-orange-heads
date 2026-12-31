@@ -501,7 +501,7 @@
       <h3>Depth in the book study</h3>
       <p>
         <strong>Use depth sparingly.</strong> In the book study one unit is a hundredth of the wide book's
-        width. The page block is 2.8 units thick. Smoke sits 4 units above the page, the Oracle 6 and its
+        width. The page block is 2.8 units thick. Crystals sit 4 units above the page, the Oracle 6 and its
         orbiting scraps 9. Tilt the assembly with one perspective camera. Keep the shadow tight where the
         paper touches the page and softer under the lifted edge. Light everything from the same upper corner.
         Use the way the player first holds the phone as level. Limit the tilt to 2.5° per axis, hold the book
@@ -525,8 +525,9 @@
       </p>
       <p>
         Model the hands, cuffs, gloves and every wish lamp in the same style. Match the hands to the face. Use
-        jeweled gold cuffs and a brass lamp with a long spout and curled handle. Keep the smoke attached to
-        the cuffs and spout as the hands move. Leave the QR code, names and controls clear.
+        jeweled gold cuffs and a brass lamp with a long spout and curled handle. Keep short sprays of polygon
+        crystals attached to the cuffs and spout. Leave out painted smoke and connecting trails. Leave the QR
+        code, names and controls clear.
       </p>
       <p>
         Let players choose a mask in the phone lobby. Show their choice on the shared screen when they wave.
@@ -535,6 +536,12 @@
         <a href="art.md#small-portraits-and-minigames">renders of the same meshes</a>. Check the silhouette at
         score size. With reduced motion on, hold each mask in its resting pose and keep the hands, lamp and
         reflections still.
+      </p>
+      <p>
+        Aim for the 294 triangles of Bejeweled, within 5% per mask, hand or lamp. Preserve broad planes, clean
+        silhouettes and readable eyes. On Drama, move the brows, cheeks and mouth on one porcelain shell.
+        Preview both expressions in the lobby. Show tragedy after a human win and during a showdown. Smile for
+        a Genie win, a fresh round or a handoff. Keep the shared screen and phone in sync.
       </p>
       <h3>Choose the subject and the cuts</h3>
       <p>
@@ -659,7 +666,7 @@
       <h3>Choose a curve by the landing</h3>
       <p>
         Pick a curve by asking what stops the piece. A hoof hits the ground. Paper flexes past its resting
-        place. Smoke runs out of pressure. Use the following timings as playtest starting points. The grant
+        place. The Genie settles on a spring. Use the following timings as playtest starting points. The grant
         and wheel keep the game's existing curves.
       </p>
       <p>Choose a <a href="motion.html">movement</a>. Drag the time slider to see where it gathers speed.</p>
@@ -673,13 +680,13 @@
         Compress only the eye clipping. Leave Saturn, the orange and the hands still. Play it once when the
         wish lands.
       </p>
-      <h3>Smoke leaves the lamp</h3>
+      <h3>Use a spring for every Genie movement</h3>
       <p>
-        Anchor the plume at the spout, <strong>32.95% across and 78.45% down</strong> the existing mist cut.
-        Extend for <strong>1,560 ms</strong> with <code>cubic-bezier(.18,.05,.32,1)</code>. Let it drain back
-        over <strong>2,640 ms</strong> with <code>cubic-bezier(.56,0,.85,.7)</code>. Skew from +6° to −8° as
-        the plume rises. Move the lamp and its attachment point together. In this study the plume gets the
-        idle movement. Let the other pieces rest.
+        Use the same <a href="../src/genie/spring.ts">spring response</a> for the entrance, turn, nod,
+        expression, blink, reflections, hands, lamp and crystals. Start at rest, ease just past the target and
+        settle. Allow <strong>590 ms</strong> for a reaction. Stretch the same curve for idle poses and
+        shorten it for a blink. Keep the crystal spray anchored at the spout, 32% across and 79.5% down the
+        portrait. Reduced motion goes straight to the final pose.
       </p>
       <h3>A hoof strikes</h3>
       <p>
@@ -928,7 +935,7 @@
           pointer. Play a round and check that the entire field is clear.
         </li>
         <li>
-          Replay at quarter speed. Look for sliding hinges, detached smoke, shadows on the wrong side and
+          Replay at quarter speed. Look for sliding hinges, detached crystals, shadows on the wrong side and
           controls that travel under the finger. Repeat with motion reduced and the sound off. Every decision
           must still be possible.
         </li>

@@ -6,7 +6,7 @@ A party game for one shared screen and **4–8 phones on the same Wi-Fi**. One p
 
 ## Play online
 
-Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 4–8 players scan the QR code or open the copied join link on their phones. Enter a name, join the lobby and choose a Genie mask. Tap **Tap to wave** to preview it on the shared screen. Players can share a design and change it until the host presses **Start game**. Your mask appears whenever you become the Genie. Keep that tab open. Refreshing it ends the room.
+Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 4–8 players scan the QR code or open the copied join link on their phones. Enter a name, join the lobby and choose a Genie mask. Tap **Tap to wave** to preview it on the shared screen. Players can share a design and change it until the host presses **Start game**. Your mask appears whenever you become the Genie. Drama previews both expressions in the lobby and reacts to round results during play. Keep that tab open. Refreshing it ends the room.
 
 Use the same Wi-Fi for the fastest controls. The website uses Firebase for pairing and as a fallback if direct WebRTC fails. Everyone needs internet access. For single-player, choose **Play demo** or open [the solo demo](https://stuffbyalex.net/big-orange-heads/?demo).
 

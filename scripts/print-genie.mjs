@@ -29,16 +29,24 @@ try {
     offer.setTransform(-1, 0, 0, 1, hand.width, 0)
     offer.drawImage(palm, 0, 0)
 
-    const art = { hand, palm, point: render('point'), lamp: render('lamp') }
+    const prisms = canvas(780, 688)
+    prisms.getContext('2d').drawImage(render('prisms'), 128, 321, 242, 242)
+    const art = { hand, palm, prisms, point: render('point'), lamp: render('lamp') }
     const horse = new Image()
     horse.src = '/art/horse.webp'
     await horse.decode()
     for (const id of Object.keys(masks)) {
       const model = await loadMask(id)
       paint(face.getContext('2d'), 'opal', 0, false, model, id)
-      const w = model ? 900 : 640
+      const w = id === defaultMask ? 640 : 900
       const genie = canvas(w / 2, 450)
       genie.getContext('2d').drawImage(face, (900 - w) / 2, 80, w, 900, 0, 0, w / 2, 450)
+      if (id === 'drama') {
+        const sad = canvas(450, 450)
+        paint(face.getContext('2d'), 'opal', 4, false, model, id, 'tragedy')
+        sad.getContext('2d').drawImage(face, 0, 80, 900, 900, 0, 0, 450, 450)
+        art['masks/drama/tragedy'] = sad
+      }
       const boxer = canvas(420, 435)
       const guard = boxer.getContext('2d')
       guard.drawImage(genie, 210 - w * 0.186, 2, w * 0.372, 335)

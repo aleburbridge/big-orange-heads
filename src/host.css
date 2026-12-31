@@ -181,15 +181,6 @@
   top: 9%;
   rotate: 12deg;
 }
-.lobby-smoke {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  z-index: -1;
-  pointer-events: none;
-}
 .hero .invitation h2 {
   position: relative;
 }
@@ -200,13 +191,17 @@
   z-index: 3;
   filter: drop-shadow(1px 2px 1px rgb(21 19 24 / 48%));
 }
-.lobby-hand canvas {
+.lobby-hand canvas:not(.genie-prisms) {
   display: block;
   width: 100%;
   height: 100%;
 }
-.lobby-hand i {
+.lobby-hand .genie-prisms {
   position: absolute;
+  width: 66%;
+  z-index: -1;
+  transform-origin: 50% 93.333%;
+  translate: -50% -93.333%;
 }
 .pointer-hand {
   left: calc(100% + 0.24em);
@@ -217,10 +212,11 @@
   transform-origin: 0 37%;
   rotate: -6deg;
 }
-.pointer-hand canvas {
+.pointer-hand .genie-point {
   transform-origin: 94% 55%;
 }
-.pointer-hand i {
+.pointer-hand .genie-prisms {
+  rotate: 144deg;
   left: 94%;
   top: 55%;
 }
@@ -231,21 +227,24 @@
   margin-top: 0.22em;
   transform-origin: 100% 28%;
   rotate: 2deg;
-  transition: top 0.56s cubic-bezier(0.25, 0.8, 0.35, 1);
 }
-.palm-hand canvas {
+.palm-hand .genie-palm {
   transform-origin: 10% 73%;
 }
-.palm-hand i {
+.palm-hand .genie-prisms {
+  rotate: -118deg;
   left: 10%;
   top: 73%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .pointer-hand canvas {
-    animation: point-at-heading 2.4s ease-in-out infinite alternate;
+  .palm-hand {
+    transition: top 0.59s var(--genie-spring);
   }
-  .palm-hand canvas {
-    animation: offer-palm 2.1s -0.7s ease-in-out infinite alternate;
+  .pointer-hand .genie-point {
+    animation: point-at-heading 2.4s var(--genie-spring) infinite alternate;
+  }
+  .palm-hand .genie-palm {
+    animation: offer-palm 2.1s -0.7s var(--genie-spring) infinite alternate;
   }
 }
 @keyframes point-at-heading {

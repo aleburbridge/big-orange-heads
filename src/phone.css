@@ -142,7 +142,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .buzz .mascot {
-    animation: wave 0.58s cubic-bezier(0.2, 0.88, 0.23, 1.24);
+    animation: wave 0.59s var(--genie-spring);
   }
   @keyframes wave {
     from {
@@ -299,6 +299,9 @@
 }
 .phone .genie-orbit {
   translate: 0 0 7cqw;
+}
+.phone .genie-prisms {
+  translate: -50% -93.333% 6cqw;
 }
 .phone .genie-lamp {
   translate: 0 0 6cqw;

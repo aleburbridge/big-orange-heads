@@ -134,10 +134,10 @@ try {
   await join('Olive')
   const genie = await join('Grant')
   assert.equal(await genie.locator('.mask-picker button').count(), 8)
-  await genie.getByRole('button', { name: 'Cat', exact: true }).click()
-  await host.locator('.hero .genie-face[data-mask="cat"]').waitFor()
+  await genie.getByRole('button', { name: 'Drama', exact: true }).click()
+  await host.locator('.hero .genie-face[data-mask="drama"]').waitFor()
   await genie.reload()
-  await genie.getByRole('button', { name: 'Cat', exact: true, pressed: true }).waitFor()
+  await genie.getByRole('button', { name: 'Drama', exact: true, pressed: true }).waitFor()
   await shot(genie, 'mask-picker')
   assert(await host.locator('.start').isDisabled())
   await join('Pip')
@@ -164,8 +164,8 @@ try {
   await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
   assert.equal(await host.locator('.ar-steed.scrap-horse').count(), 4)
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
-  assert.match(await background(host.locator('.ar-genie .ar-steed')), /masks\/cat\/genieHorse\.webp/)
-  assert.match(await background(genie.locator('.ar-steed')), /masks\/cat\/genieHorse\.webp/)
+  assert.match(await background(host.locator('.ar-genie .ar-steed')), /masks\/drama\/genieHorse\.webp/)
+  assert.match(await background(genie.locator('.ar-steed')), /masks\/drama\/genieHorse\.webp/)
   assert.match(await background(human.locator('.ar-steed')), /horse\.webp/)
   await shot(human, 'mobile-horse')
   await human.setViewportSize({ width: 568, height: 320 })
@@ -188,6 +188,8 @@ try {
       .nth(i % 2)
       .click()
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
+  await host.locator('.stage-wish [data-mood="tragedy"]').waitFor()
+  await genie.locator('.idle [data-mood="tragedy"]').waitFor()
   await checkScoreboard()
   assert.equal(
     await host.locator('.score-message .dot-type').last().textContent(),
@@ -211,7 +213,7 @@ try {
   await host.waitForSelector('.victory')
   assert.match(await host.locator('.victory h1').innerText(), /grant\s+wins/i)
   for (const page of [host, human, genie]) {
-    await checkMask(page.locator('.genie-face[data-mask="cat"]'))
+    await checkMask(page.locator('.genie-face[data-mask="drama"][data-mood="comedy"]'))
   }
   await shot(genie, 'winner-phone')
   await palace.waitFor()

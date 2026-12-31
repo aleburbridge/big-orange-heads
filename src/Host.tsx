@@ -1,4 +1,4 @@
-import { isMask, maskStyle, defaultMask, masks, portrait, type Mask } from './genie/selection'
+import { isMask, maskStyle, moodOf, defaultMask, masks, portrait, type Mask } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { showdownTitle } from './showdown'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -23,7 +23,6 @@ import { isLive, isShowdown } from './messages'
 import { validSize, createGame } from './gameState'
 import { games } from './catalog'
 import { Mascot, Modal, Star } from './common'
-import { LobbySmoke } from './LobbySmoke'
 import { Arena } from './Arena'
 import { CloudPalace } from './sky/CloudPalace'
 import { Masthead, CutType } from './Lettering'
@@ -51,7 +50,7 @@ function QR({ link, point }: { link: string; point?: boolean }) {
         {point && (
           <span aria-hidden="true" className="lobby-hand pointer-hand">
             <GenieArt part="point" />
-            <i />
+            <GenieArt part="prisms" />
           </span>
         )}
       </h2>
@@ -246,7 +245,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const actions = { restart: () => setPanel('restart'), lobby: () => setPanel('lobby') }
   return (
     <main
-      style={maskStyle(active?.genieMask)}
+      style={maskStyle(active?.genieMask, moodOf(active))}
       className={
         'host ' + (!active ? 'lobby-show' : isLive(active.phase) || active.cue ? 'live on-air' : 'live')
       }
@@ -318,7 +317,6 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         <CloudPalace movable>
           <Masthead />
           <div className="hero">
-            <LobbySmoke players={seats.length} />
             <QR link={link} point />
             <div className="composition">
               <Mascot kind="palace" mask={preview ? choices.current.get(preview) : undefined} />
@@ -338,7 +336,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   style={{ top: `calc(var(--seat-height) * ${seats.length})` }}
                 >
                   <GenieArt part="palm" />
-                  <i />
+                  <GenieArt part="prisms" />
                 </span>
                 {Array.from({ length: 8 }, (_, i) => {
                   const seat = seats[i]

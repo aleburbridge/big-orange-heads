@@ -1,11 +1,19 @@
 import { useEffect, useRef } from 'react'
 import { props } from './genie/props'
-import { defaultMask, type Mask } from './genie/selection'
+import { defaultMask, type Mask, type Mood } from './genie/selection'
 import type { Facet } from './genie/mask'
 import { loadMask, paint, paintProp, type Prop } from './genie/render'
 import './genieFace.css'
 
-export function GenieArt({ part, mask = defaultMask }: { part: Prop | 'face'; mask?: Mask }) {
+export function GenieArt({
+  part,
+  mask = defaultMask,
+  mood = 'preview',
+}: {
+  part: Prop | 'face'
+  mask?: Mask
+  mood?: Mood
+}) {
   const { width, height } = part === 'face' ? { width: 900, height: 1060 } : props[part]
   const canvas = useRef<HTMLCanvasElement>(null)
   const finish = new URLSearchParams(location.search).get('genie') === 'amber' ? 'amber' : 'opal'
@@ -15,17 +23,20 @@ export function GenieArt({ part, mask = defaultMask }: { part: Prop | 'face'; ma
     // Keep the small props cheap on phones and leave a little headroom for tilt.
     const interval = 1000 / (part === 'face' ? 20 : 12)
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    let disposed = false
     let frame = 0
     let last = -Infinity
     let model: Facet[] | undefined
     const start = performance.now()
     function render(time: number) {
-      if (part === 'face') paint(ctx, finish, time, true, model, mask)
+      if (part === 'face') paint(ctx, finish, time, true, model, mask, mood, reduced.matches)
       else paintProp(ctx, finish, time, part)
     }
     function draw(now: number) {
+      if (disposed || document.hidden) return
+      if (reduced.matches) return render(0)
       if (now - last >= interval - 1) {
-        render((now - start) / 1000)
+        render(Math.max(0, now - start) / 1000)
         last = now
       }
       frame = requestAnimationFrame(draw)
@@ -42,14 +53,13 @@ export function GenieArt({ part, mask = defaultMask }: { part: Prop | 'face'; ma
       element.height = Math.round(height * scale)
       render(reduced.matches ? 0 : (performance.now() - start) / 1000)
     })
-    let disposed = false
     function startDrawing() {
       reduced.addEventListener('change', sync)
       document.addEventListener('visibilitychange', sync)
       observer.observe(element)
       sync()
     }
-    if (part === 'face' && mask !== defaultMask) {
+    if (part === 'face' && mask !== defaultMask && mask !== 'drama') {
       ctx.clearRect(0, 0, element.width, element.height)
       void loadMask(mask)
         .then((mesh) => {
@@ -69,11 +79,12 @@ export function GenieArt({ part, mask = defaultMask }: { part: Prop | 'face'; ma
       reduced.removeEventListener('change', sync)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [finish, part, width, height, mask])
+  }, [finish, part, width, height, mask, mood])
   return (
     <canvas
       ref={canvas}
       className={'genie-' + part}
+      data-mood={part === 'face' && mask === 'drama' ? mood : undefined}
       data-mask={part === 'face' ? mask : undefined}
       width={width}
       height={height}

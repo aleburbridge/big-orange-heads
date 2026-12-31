@@ -2,7 +2,20 @@
 // Z points towards the viewer. The last column stops at the temple and jaw.
 export type Point = [number, number, number]
 type Surface =
-  number | 'shell' | 'socket' | 'eye' | 'shadow' | 'lip' | 'rim' | 'stone' | 'brass' | 'gold' | 'band'
+  | number
+  | 'crystal'
+  | 'porcelain'
+  | 'hollow'
+  | 'shell'
+  | 'socket'
+  | 'eye'
+  | 'shadow'
+  | 'lip'
+  | 'rim'
+  | 'stone'
+  | 'brass'
+  | 'gold'
+  | 'band'
 export type Facet = { points: Point[]; surface: Surface }
 
 export function mask(blink: number, smile: number) {

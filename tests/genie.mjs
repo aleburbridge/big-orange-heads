@@ -15,7 +15,7 @@ export async function checkMaskMotion(page) {
   const face = page.locator('.hero .genie-face')
   await checkMask(face)
   const parts = page.locator('.hero canvas')
-  assert.equal(await parts.count(), 4)
+  assert.equal(await parts.count(), 7)
   const poses = () =>
     parts.evaluateAll((canvases) =>
       canvases.map((canvas) => {
@@ -31,7 +31,7 @@ export async function checkMaskMotion(page) {
   const moving = await poses()
   assert.ok(
     moving.every((frame, i) => frame !== initial[i]),
-    'The mask, hands and lamp should all move',
+    'The mask, hands, lamp and crystals should all move',
   )
   await page.emulateMedia({ reducedMotion: 'reduce' })
   // Let the media-query change and the resulting resize reach every canvas before sampling.

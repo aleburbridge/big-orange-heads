@@ -1,3 +1,4 @@
+import { moodOf } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { prepareShowdown, showdownTitle } from './showdown'
 import { useEffect, useRef, type CSSProperties } from 'react'
@@ -77,7 +78,7 @@ function Stage({ game: g }: { game: MatchView }) {
       {g.phase === 'spin' && (
         <div className="draw">
           <div className="barker">
-            <Mascot mask={g.genieMask} kind="palace" />
+            <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
             <p>
               <Crown /> {person} is Genie
             </p>
@@ -131,7 +132,16 @@ function Stage({ game: g }: { game: MatchView }) {
         <>
           <Mascot
             mask={g.genieMask}
-            kind={g.phase === 'vote' ? 'tiger' : g.phase === 'wish' ? 'oracle' : 'palace'}
+            mood={moodOf(g)}
+            kind={
+              g.genieMask === 'drama'
+                ? 'palace'
+                : g.phase === 'vote'
+                  ? 'tiger'
+                  : g.phase === 'wish'
+                    ? 'oracle'
+                    : 'palace'
+            }
           />
           <div className="announcement">
             <div className="timed-head">
@@ -165,7 +175,7 @@ function Stage({ game: g }: { game: MatchView }) {
       {g.phase === 'reveal' && (
         <>
           <div className="wishing-lamp" aria-hidden="true">
-            <div className="genie-mist" />
+            <GenieArt part="prisms" />
             <GenieArt part="lamp" />
           </div>
           <div className="announcement">
@@ -185,7 +195,7 @@ function Stage({ game: g }: { game: MatchView }) {
       )}
       {g.phase === 'handoff' && (
         <>
-          <Mascot mask={g.genieMask} kind="palace" />
+          <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
           <div className="announcement">
             <span className="tag">
               <Crown /> New Genie
@@ -215,7 +225,7 @@ export function Arena({
     return (
       <CloudPalace movable={false}>
         <div className="victory">
-          <Mascot mask={g.genieMask} kind="palace" />
+          <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
           <div>
             <h1>
               {g.genieName} <CutType stock="sky">wins!</CutType>

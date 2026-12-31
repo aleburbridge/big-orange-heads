@@ -1,4 +1,4 @@
-import { maskStyle, defaultMask, masks, portrait, type Mask } from './genie/selection'
+import { maskStyle, moodOf, defaultMask, masks, portrait, type Mask } from './genie/selection'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Backpack, Check, Crown } from 'lucide-react'
 import { createPhone, savedName, type PhoneLink } from './net'
@@ -194,7 +194,7 @@ export function Controller({ room, connect }: ControllerProps) {
   return (
     <main
       className="phone"
-      style={maskStyle(view?.genieMask)}
+      style={maskStyle(view?.genieMask, moodOf(view))}
       data-genie={isGenie || undefined}
       data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}
     >
@@ -332,7 +332,7 @@ export function Controller({ room, connect }: ControllerProps) {
             <div className="phone-title">
               <DepthScene movable={!view.paused}>
                 {isShowdown(view.phase) ? (
-                  <Mascot mask={view.genieMask} kind={isGenie ? 'palace' : 'tiger'} />
+                  <Mascot mask={view.genieMask} mood={moodOf(view)} kind={isGenie ? 'palace' : 'tiger'} />
                 ) : (
                   <Sticker game={view.game} />
                 )}
@@ -469,8 +469,9 @@ function Idle({ view: v }: { view: Snapshot }) {
       <DepthScene movable={!v.paused && v.phase === 'spin'}>
         <Mascot
           mask={v.genieMask}
+          mood={moodOf(v)}
           kind={
-            v.phase === 'victory' || v.phase === 'handoff'
+            v.genieMask === 'drama' || v.phase === 'victory' || v.phase === 'handoff'
               ? 'palace'
               : v.phase === 'vote'
                 ? 'tiger'
@@ -537,7 +538,11 @@ function Choose({
   if (p.locked)
     return (
       <div className="idle">
-        <Mascot kind={wish ? 'oracle' : 'tiger'} />
+        <Mascot
+          mask={v.genieMask}
+          mood={moodOf(v)}
+          kind={v.genieMask === 'drama' ? 'palace' : wish ? 'oracle' : 'tiger'}
+        />
         <h2>
           <CutType stock="sky">Locked in!</CutType>
         </h2>
