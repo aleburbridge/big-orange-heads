@@ -189,7 +189,7 @@ export const phoneThrow: Game = {
     }
     let suppressClick = false
     let peak = 0,
-      swipe: { id: number; y: number; at: number } | undefined
+      swipe: { id: number; y: number; at: number; padHeight: number } | undefined
     const open = () => started && !paused && used < attempts
     const ui = controls(phone, {
       type: 'motion',
@@ -262,7 +262,8 @@ export const phoneThrow: Game = {
     ui.pad.onpointerdown = (e) => {
       suppressClick = false
       if (!open() || !armed || swipe) return
-      swipe = { id: e.pointerId, y: e.clientY, at: phone.now() }
+      // A host clock correction or a new task must not change a swipe in progress.
+      swipe = { id: e.pointerId, y: e.clientY, at: e.timeStamp, padHeight: ui.pad.clientHeight }
       ui.pad.setPointerCapture(e.pointerId)
     }
     ui.pad.onlostpointercapture = (e) => {
@@ -271,10 +272,11 @@ export const phoneThrow: Game = {
     ui.pad.onpointerup = (e) => {
       if (!open() || !armed || swipe?.id !== e.pointerId || phone.now() >= deadline) return
       const distance = swipe.y - e.clientY
-      const speed = (distance * 1000) / Math.max(1, phone.now() - swipe.at)
+      const speed = (distance * 1000) / Math.max(1, e.timeStamp - swipe.at)
+      const travel = distance / swipe.padHeight
       swipe = undefined
       suppressClick = distance > 0
-      if (distance > 0) launch(swipePower(speed, distance / ui.pad.clientHeight, c.swipeScalePixelsPerSecond))
+      if (distance > 0) launch(swipePower(speed, travel, c.swipeScalePixelsPerSecond))
     }
     const cancel = frame(() => {
       if (!open()) return

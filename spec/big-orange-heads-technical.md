@@ -455,7 +455,7 @@ Black wins immediately on reaching the far edge or capturing the white king. Whi
 
 Keep hold of the device. Allow ten seconds to tap Start, then five seconds for an upward swipe or gentle lift. Score one attempt, with zero for a missed window. Discard pre-arm motion and duplicate attempts. Use the upward acceleration peak once it reaches 3 m/s² and begins to fall. Divide by 12 m/s² and clamp power to [0, 1].
 
-For a swipe, let v be upward speed in CSS pixels per second and d be upward distance as a fraction of pad height. Power is `v / hypot(1700, v) × sqrt(clamp(d / 0.75, 0, 1))`. Square power and multiply by the adjusted 30 m maximum. Add 0.75% per S and 2% per H for the Genie. Tailwind adds 12 percentage points. Do-over grants a second attempt and keeps the better height. Test fast swipes at the same travel distance. They should still separate instead of repeatedly hitting the ceiling.
+For a swipe, let v be upward speed in CSS pixels per second and d be upward distance as a fraction of pad height at press. Measure duration from the two pointer event timestamps. Use match time for the deadline and cancel an unfinished swipe on pause. Power is `v / hypot(1700, v) × sqrt(clamp(d / 0.75, 0, 1))`. Square power and multiply by the adjusted 30 m maximum. Add 0.75% per S and 2% per H for the Genie. Tailwind adds 12 percentage points. Do-over grants a second attempt and keeps the better height. Test fast swipes at the same travel distance. They should still separate instead of repeatedly hitting the ceiling.
 
 ### Don’t Spill the Liquid
 
