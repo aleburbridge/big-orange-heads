@@ -74,6 +74,19 @@ export async function checkDemo(host, shot) {
       await demo.mouse.click(x + width / 2, y + height / 2)
     }
     await demo.getByText(/Pip crossed first/).waitFor()
+    // Countdown and bot lock updates must leave the Oracle's motion running.
+    await demo.setViewportSize({ width: 947, height: 867 })
+    const portrait = demo.locator('.stage-wish .genie-portrait')
+    await portrait.waitFor()
+    await demo.waitForFunction(
+      () => {
+        const float = document.querySelector('.stage-wish .genie-portrait')?.getAnimations()[0]
+        return float?.currentTime > 1500
+      },
+      null,
+      { timeout: 5000 },
+    )
+    await demo.setViewportSize({ width: 1280, height: 720 })
     await pad.locator('.pick:not(.legendary)').first().click()
     await pad.locator('.choices .action').click()
     await demo.locator('.stage-reveal').waitFor()

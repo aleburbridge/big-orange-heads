@@ -528,9 +528,15 @@
     display: none;
   }
 }
-@container stage (width < 620px) or (height < 235px) {
+/* Keep the animation timeline alive while the stage rechecks its layout. */
+@container stage (height < 235px) or ((width < 620px) and (height <= 300px)) {
   .stage > .mascot,
-  .playbill,
+  .playbill {
+    visibility: hidden;
+    position: absolute;
+  }
+}
+@container stage (width < 620px) or (height < 235px) {
   .wishing-lamp {
     display: none;
   }
@@ -560,7 +566,6 @@
 @container stage (width < 620px) and (height > 300px) {
   .playbill,
   .stage > .mascot {
-    display: block;
     position: absolute;
     width: min(45cqw, 40cqh);
     top: 5cqh;
