@@ -19,6 +19,7 @@ import { Session } from './session'
 import { createGame } from './gameState'
 import { games } from './catalog'
 import { Mascot, Modal, Star } from './common'
+import { LobbySmoke } from './LobbySmoke'
 import { LobbyFace } from './LobbyFace'
 import { Arena } from './Arena'
 import { Masthead, CutType } from './Lettering'
@@ -27,7 +28,7 @@ import './host.css'
 type Panel = Seat | 'rules' | 'network' | 'restart' | 'lobby'
 type Signal = { hits: number; time: number; tilt?: number; seq?: number }
 const hosted = import.meta.env.MODE === 'pages'
-function QR({ link }: { link: string }) {
+function QR({ link, point }: { link: string; point?: boolean }) {
   const [src, setSrc] = useState('')
   const [copied, setCopied] = useState(false)
   useEffect(() => {
@@ -43,6 +44,11 @@ function QR({ link }: { link: string }) {
     <div className="invitation">
       <h2>
         <CutType stock="book">Scan to join</CutType>
+        {point && (
+          <span aria-hidden="true" className="lobby-hand pointer-hand">
+            <i />
+          </span>
+        )}
       </h2>
       <div className="qr">
         {src ? <img src={src} alt="Scan this QR code with your phone" /> : <b>Opening room…</b>}
@@ -218,13 +224,10 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               <i />
               Round {active.number}
             </>
+          ) : room ? (
+            'Room ' + room
           ) : (
-            <>
-              {room ? 'Room ' + room : 'Opening room…'}
-              {link && (
-                <small>{link.startsWith('https:') ? 'HTTPS · Motion + touch' : 'HTTP · Touch mode'}</small>
-              )}
-            </>
+            'Opening room…'
           )}
         </div>
         {active?.phase === 'playing' && (
@@ -256,7 +259,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           >
             <Wifi />
           </button>
-          {document.fullscreenEnabled && (
+          {active && document.fullscreenEnabled && (
             <button
               title="Fullscreen"
               aria-label={full ? 'Exit fullscreen' : 'Fullscreen'}
@@ -284,15 +287,10 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         <>
           <Masthead />
           <div className="hero">
-            <QR link={link} />
+            <LobbySmoke players={seats.length} />
+            <QR link={link} point />
             <div className="composition">
               <Mascot kind="palace" face={<LobbyFace />} />
-              <div className="present left">
-                <i />
-              </div>
-              <div className="present right">
-                <i />
-              </div>
               <Star className="s1" />
               <Star className="s2" />
               <Star className="s3" />
@@ -303,6 +301,13 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                 <CutType stock="book">Players</CutType> <span className="seat-count">{seats.length}/8</span>
               </h2>
               <div className="lineup">
+                <span
+                  aria-hidden="true"
+                  className="lobby-hand palm-hand"
+                  style={{ top: `calc(var(--seat-height) * ${seats.length})` }}
+                >
+                  <i />
+                </span>
                 {Array.from({ length: 8 }, (_, i) => {
                   const seat = seats[i]
                   const hit = seat && signals.current.get(seat.id)
