@@ -1,3 +1,4 @@
+import { hud } from './hud'
 import map from './boiler.json'
 import { exit, solid, viewHeight, viewWidth, type Point } from './world'
 import { endingTicks, guns, outcome, type Arena } from './match'
@@ -20,50 +21,9 @@ export function renderer(canvas: HTMLCanvasElement) {
     if (objects.naturalWidth)
       ctx.drawImage(objects, (i % 5) * 180, Math.floor(i / 5) * 160, 180, 160, x, y, w, h)
   }
-  function text(
-    s: string,
-    x: number,
-    y: number,
-    size: number,
-    fill = '#fff9ea',
-    align: CanvasTextAlign = 'center',
-  ) {
-    ctx.textAlign = align
-    ctx.font = 'bold ' + size + 'px "DM Sans Variable", sans-serif'
-    ctx.fillStyle = fill
-    ctx.fillText(s, x, y)
-  }
-  function plaque(x: number, y: number, w: number, h: number, fill = '#101417ef') {
-    ctx.fillStyle = fill
-    ctx.beginPath()
-    ctx.moveTo(x + 6, y)
-    ctx.lineTo(x + w, y)
-    ctx.lineTo(x + w - 3, y + h - 6)
-    ctx.lineTo(x + w - 10, y + h)
-    ctx.lineTo(x, y + h)
-    ctx.closePath()
-    ctx.fill()
-  }
-  function ring(x: number, y: number, r: number, color: string) {
-    ctx.strokeStyle = color
-    ctx.lineWidth = 3
-    ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.stroke()
-  }
+  const { part, text, panel, cursor, bar, brackets } = hud(ctx, image, reduced)
   const amber = '#ffce53',
     green = '#8bf5ae'
-  function drawMap(s: Arena['state'], w: number, h: number) {
-    const obj = s.hasKey ? exit : s.key
-    const x = w - 190,
-      y = h - 188
-    plaque(x - 12, y - 12, 185, 184)
-    ctx.fillStyle = '#707878'
-    for (const [l, t, a, b] of map.rects) ctx.fillRect(x + l * 2, y + t * 2, a * 2, b * 2)
-    ring(x + obj.x * 2, y + obj.y * 2 - 2, 6, s.hasKey ? green : amber)
-    ctx.fillStyle = green
-    ctx.fillRect(x + s.hero.x * 2 - 4, y + s.hero.y * 2 - 6, 8, 8)
-  }
   function stage(x0: number, y0: number, w: number, h: number) {
     if (!tiles.naturalWidth) return
     for (let y = Math.max(0, Math.floor(y0 / 50)); y < Math.min(79, (y0 + h) / 50); y++)
@@ -145,10 +105,21 @@ export function renderer(canvas: HTMLCanvasElement) {
     ctx.fillRect(0, 0, w, h)
     ctx.globalAlpha = reduced ? 1 : Math.max(0, Math.min(1, (s.ending - 19) / 18))
     ctx.translate(w / 2, h / 2 + 100 + (1 - ctx.globalAlpha) * 22)
-    plaque(-262, 0, 524, 130, accent)
-    plaque(-256, 0, 518, 124)
-    text(escape ? 'GENIE WINS' : 'HUMANS WIN', 0, 59, 48, accent)
-    text(outcome(s), 0, 99, 27)
+    panel(-344, 0, 688, 144)
+    ctx.fillStyle = escape ? '#65c1ff' : '#c41010'
+    ctx.fillRect(-344, 0, 688, 4)
+    if (escape) part(0, 158, 465, 39, -279, 24, 558, 47)
+    else if (s.hero.hp) part(480, 158, 272, 39, -163, 24, 326, 47)
+    else text('GENIE DOWN', 0, 70, 61)
+    text(
+      (escape ? 'GENIE WINS' : 'HUMANS WIN') + (escape || !s.hero.hp ? ' - ' + outcome(s) : ''),
+      0,
+      115,
+      26,
+      accent,
+      'center',
+      650,
+    )
     ctx.restore()
     if (!reduced && s.ending > endingTicks - 21) {
       ctx.fillStyle = 'rgba(10,12,16,' + (1 - (endingTicks - s.ending) / 21) + ')'
@@ -164,15 +135,17 @@ export function renderer(canvas: HTMLCanvasElement) {
       canvas.width = cw
       canvas.height = ch
     }
-    const scale = Math.min(cw / (viewWidth * 50), ch / (viewHeight * 50))
+    // Reserve space for the original bottom strip without hiding the playfield.
+    const barHeight = Math.round(Math.min((cw * 80) / 884, ch * 0.185))
+    const scale = Math.min(cw / (viewWidth * 50), (ch - barHeight) / (viewHeight * 50))
     const w = cw / scale,
-      h = ch / scale,
+      h = (ch - barHeight) / scale,
       hero = s.hero,
       t = s.tick
     const left = Math.round(hero.x * 50 - w / 2),
       top = Math.round(hero.y * 50 - h / 2 - 43)
     ctx.setTransform(scale, 0, 0, scale, 0, 0)
-    ctx.fillStyle = '#101319'
+    ctx.fillStyle = '#141414'
     ctx.fillRect(0, 0, w, h)
     ctx.save()
     ctx.translate(-left, -top)
@@ -187,17 +160,17 @@ export function renderer(canvas: HTMLCanvasElement) {
       } else {
         ctx.save()
         ctx.translate(px, py)
-        plaque(-58, -25, 116, 50, '#171b20c9')
-        ctx.fillStyle = amber
-        ctx.fillRect(-53, 21, 106, 3)
-        art(guns[gun].cell, -67, -59, 150, 133)
+        // The weapon cells share a hand pivot. Center the pickup on the gun itself.
+        const center = [54, 72, 58, 79, 85, 83][gun]
+        brackets(0, 0, 132, 54, '#0a0a0a99')
+        art(guns[gun].cell, -center * 0.83, -63, 150, 133)
         ctx.restore()
       }
     }
     if (!s.hasKey) {
       const x = s.key.x * 50,
         y = s.key.y * 50 - 38 + bob
-      ring(x, y, 38, amber)
+      brackets(x, y, 68, 64, '#ffb82088')
       art(21, x - 87, y - 80, 180, 160)
     }
     ctx.strokeStyle = s.hasKey ? green : '#e79f5c'
@@ -236,21 +209,23 @@ export function renderer(canvas: HTMLCanvasElement) {
         const weapon = guns[s.gun]
         const recoil = !reduced && s.fireAt - t - s.ending > weapon.cooldown - 4 ? 4 : 0
         art(weapon.cell, -23 - recoil, -63, 165, 147)
-        if (aiming && !s.winner) ring(148, 0, 8, amber)
+        if (aiming && !s.winner) cursor(t + weapon.cooldown - s.fireAt)
       }
       ctx.restore()
       if (s.winner) continue
       const badge = p.genie ? green : colors[p.index]
       const title = p.genie ? 'GENIE' : p.index + 1 + '  ' + p.name.slice(0, 11)
-      ctx.font = 'bold 19px "DM Sans Variable", sans-serif'
-      const bw = ctx.measureText(title).width + 25
+      ctx.font = '21px "Arena HUD", "DM Sans Variable", sans-serif'
+      const bw = ctx.measureText(title.toUpperCase()).width + 26
       const lx = Math.max(left + bw / 2 + 4, Math.min(left + w - bw / 2 - 4, x))
-      let ly = Math.max(top + 107, y - 126)
+      let ly = Math.max(top + 5, y - 126)
       while (labels.some((l) => Math.abs(l.x - lx) < (bw + l.w) / 2 && Math.abs(l.y - ly) < 30))
-        ly = ly - 31 < top + 105 ? Math.max(y + 6, ...labels.map((l) => l.y + 31)) : ly - 31
+        ly = ly - 31 < top + 5 ? Math.max(y + 6, ...labels.map((l) => l.y + 31)) : ly - 31
       labels.push({ x: lx, y: ly, w: bw })
-      plaque(lx - bw / 2, ly, bw, 28, badge)
-      text(title, lx, ly + 21, 19, '#13171a')
+      panel(lx - bw / 2, ly, bw, 28)
+      ctx.fillStyle = badge
+      ctx.fillRect(lx - bw / 2, ly, 5, 28)
+      text(title, lx + 2, ly + 21, 21, badge)
       if (!p.genie && p.nextHit > t) {
         ctx.fillStyle = '#e25245'
         ctx.fillRect(x - 15, y - 96, 30, 3)
@@ -268,13 +243,14 @@ export function renderer(canvas: HTMLCanvasElement) {
       }
     particles(s, false)
     ctx.restore()
-    if (s.winner) return result(s, w, h)
-    // Keep the objective bearing visible even when the door is several screens away.
     const shaft = s.hasKey && hero.y < 56
+    bar(s, shaft, cw, ch, barHeight)
+    if (s.winner) return result(s, w, ch / scale)
+    // Keep the objective bearing visible even when the door is several screens away.
     const target: Point = shaft ? { x: 75, y: 58 } : s.hasKey ? exit : s.key,
       dx = (target.x - hero.x) * 50,
       dy = (target.y - hero.y) * 50
-    const k = Math.min(1, (w / 2 - 62) / Math.abs(dx), (h / 2 - 130) / Math.abs(dy))
+    const k = Math.min(1, (w / 2 - 62) / Math.abs(dx), (h / 2 - 55) / Math.abs(dy))
     if (k < 1) {
       ctx.save()
       ctx.translate(w / 2 + dx * k, h / 2 + dy * k)
@@ -292,31 +268,5 @@ export function renderer(canvas: HTMLCanvasElement) {
       ctx.fill()
       ctx.restore()
     }
-    plaque(20, 18, 370, 86)
-    text('HP  ' + Math.ceil(hero.hp) + ' / ' + s.health, 40, 54, 27, green, 'left')
-    ctx.fillStyle = '#364244'
-    ctx.fillRect(40, 69, 320, 13)
-    ctx.fillStyle = hero.hp < s.health * 0.3 ? '#ff655c' : green
-    ctx.fillRect(40, 69, (320 * hero.hp) / s.health, 13)
-    plaque(w - 390, 18, 370, 86)
-    text(guns[s.gun].name, w - 360, 69, 28, '#fff9ea', 'left')
-    text(s.gun ? String(s.ammo) : '∞', w - 54, 72, 36, amber, 'right')
-    const time = Math.ceil((s.deadline - t) / 60)
-    plaque(w / 2 - 202, 18, 404, 65)
-    text(
-      Math.floor(time / 60) + ':' + String(time % 60).padStart(2, '0'),
-      w / 2 - 139,
-      63,
-      34,
-      time <= 10 ? '#ff655c' : 'white',
-    )
-    text(
-      shaft ? 'DROP DOWN RIGHT' : s.hasKey ? 'REACH THE EXIT' : 'FIND THE KEYCARD',
-      w / 2 + 50,
-      61,
-      26,
-      s.hasKey ? green : amber,
-    )
-    drawMap(s, w, h)
   }
 }

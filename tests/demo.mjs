@@ -97,6 +97,8 @@ export async function checkDemo(host, shot) {
       console.log('Passed · demo ' + title)
     }
     await fresh('Thing-Thing Arena Classic')
+    const logo = await demo.locator('.stage-ready .announcement h1').boundingBox()
+    assert(logo.width > 150 && logo.height > 30)
     await play()
     await pad.locator('.tt-base').nth(1).waitFor()
     await shot(demo, 'demo-arena')

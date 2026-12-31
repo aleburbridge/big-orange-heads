@@ -278,7 +278,10 @@ try {
       await host.locator('.thing-canvas').waitFor()
       const shooter = phones[1]
       await shooter.locator('.tt-base').nth(1).waitFor()
+      await shooter.locator('.tt-health').filter({ hasText: 'Health: 100/100' }).waitFor()
+      assert(await host.evaluate(async () => (await document.fonts.load('18px "Arena HUD"')).length > 0))
       await human.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()
+      assert.equal(await human.locator('.tt-health').isVisible(), false)
       await shot(shooter, 'mobile-arena-genie')
       await human.reload()
       await human.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()

@@ -6,7 +6,9 @@ import type { Frame } from './match'
 export function controller(phone: Phone) {
   const panel = element(phone.root, 'div', 'tt-pad')
   panel.hidden = true
-  const status = element(panel, 'strong', 'tt-status')
+  const meters = element(panel, 'div', 'tt-meters')
+  const hp = element(meters, 'strong', 'tt-health')
+  const status = element(meters, 'strong', 'tt-status')
   const sticks = element(panel, 'div', 'tt-sticks')
   let last: Frame | undefined,
     paused = false,
@@ -114,11 +116,13 @@ export function controller(phone: Phone) {
       if (f.winner) {
         status.textContent = f.winner === 'genie' ? 'Genie wins' : 'Humans win'
         hint.textContent = f.outcome ?? ''
-        sticks.style.display = 'none'
-        hint.style.display = 'block'
-        hint.style.marginTop = '16px'
+        panel.classList.add('tt-result')
         return
       }
+      panel.classList.toggle('tt-genie', f.genie)
+      hp.textContent = 'Health: ' + f.hp + '/' + f.maxHp
+      meters.style.setProperty('--health', (100 * Math.max(0, f.hp)) / f.maxHp + '%')
+      if (f.genie) meters.style.setProperty('--ammo', (f.capacity ? (100 * f.ammo) / f.capacity : 100) + '%')
       aim.wrap.hidden = !f.genie
       sticks.style.opacity = f.wait ? '.42' : '1'
       status.textContent = f.wait

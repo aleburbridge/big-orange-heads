@@ -104,18 +104,22 @@ it('kills with gunfire, waits for respawn and never hits through a wall', () => 
   expect(z.hp).toBe(45)
 })
 it('automatically swaps guns, spends the last round and falls back to the pistol', () => {
-  const { state, hero, input, step } = game()
+  const { state, hero, input, step, frame } = game()
+  expect(frame(hero)).toMatchObject({ maxHp: 100, capacity: 0 })
+  expect(frame(state.zombies[0])).toMatchObject({ maxHp: 45 })
   for (const gun of [2, 1]) {
     const cache = state.pickups.find((p) => p.gun === gun)!
     Object.assign(hero, { x: cache.x, y: cache.y })
     step()
     expect(state.gun).toBe(gun)
+    expect(frame(hero).capacity).toBe(guns[gun].ammo)
   }
   state.ammo = 1
   input(hero.id, { ...right, move: 0, ay: -1 })
   step()
   expect(state.gun).toBe(0)
   expect(state.bullets.length).toBe(7)
+  expect(frame(hero).capacity).toBe(0)
   expect(state.effects.sprites.filter((p) => p.row === 2)).toHaveLength(1)
   expect(state.effects.sounds).toContain(136)
 })
