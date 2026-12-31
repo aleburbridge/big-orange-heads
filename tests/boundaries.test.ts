@@ -3,6 +3,7 @@ import defaults from '../spec/big-orange-heads-options.json'
 import { TestSession } from './testSession'
 import { games } from '../src/catalog'
 import { midgame } from '../src/demo/midgame'
+import { showdownScenario } from '../src/demo/scenario'
 import { DemoTable } from '../src/demo/table'
 import type { Snapshot } from '../src/messages'
 import { Session, type Runtime } from '../src/session'
@@ -141,6 +142,25 @@ it.each(['genie', 'humans'] as const)('allows %s as the last winner of a tied se
   const session = new Session(saved, { games, screen, send() {}, changed() {} })
   expect(session.checkpoint().modifier).toEqual(saved.modifier)
   session.dispose()
+})
+
+it('rejects a pending showdown offer before startup but preserves accepted bets', () => {
+  const saved = showdownScenario(defaults)
+  const io = { games, screen, send: vi.fn(), changed() {} }
+  saved.bonuses.wagers.push({
+    owner: saved.genie,
+    target: saved.players[1].id,
+    event: 'genie',
+    amount: 10,
+    multiplier: 2,
+  })
+  const game = new Session(saved, io)
+  expect(game.checkpoint().bonuses.wagers).toEqual(saved.bonuses.wagers)
+  game.dispose()
+  saved.bonuses.serial = 1
+  saved.bonuses.popup = { owner: saved.genie, offer: { id: 1, kind: 'dragon', until: 5000 } }
+  expect(() => new Session(saved, io)).toThrow('outstanding popup during showdown')
+  expect(io.send).not.toHaveBeenCalled()
 })
 
 it('shows only the Ready cue from the current match settings on the shared display', () => {

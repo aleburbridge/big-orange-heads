@@ -1,4 +1,5 @@
 import type { Options, PlayerState } from '../types'
+import type { Phase } from '../messages'
 import { check, checkIds, count, time } from '../checkpoint'
 import type { BonusState } from './host'
 import { bubbleCells, games, gestures, randomKinds } from './challenges'
@@ -9,9 +10,11 @@ export function validateBonusState(
   saved: BonusState,
   players: PlayerState[],
   options: Options,
-  ended: boolean,
+  phase: Phase,
   genie: string,
 ) {
+  const ended = phase === 'victory'
+  if (phase === 'showdownReady') check(!saved.popup, 'outstanding popup during showdown')
   const ids = players.map((p) => p.id)
 
   check(count(saved.serial), 'bonus serial')
