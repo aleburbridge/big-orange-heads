@@ -228,6 +228,8 @@ Everyone starts with the same stats, including the first Genie. Wishes, relic ta
 
 Only one player sees a popup at a time, outside minigames. When a minigame begins, unfinished popups close without reward or penalty. A bet you already placed still stands.
 
+When your player card jumps and shows a red exclamation mark, check your phone. The mark stays until the popup closes. Only you can see the offer.
+
 ### Buy the dragon
 
 As soon as you have at least 3,000 gold, a popup offers you the dragon at the next available opportunity. Luck has no effect on this offer. Buying it costs 3,000 gold and gives you 25 strength. You can buy only one dragon per game. If you decline or let the offer expire, it can return after the next minigame if you still qualify.

@@ -144,6 +144,39 @@ it.each(['genie', 'humans'] as const)('allows %s as the last winner of a tied se
   session.dispose()
 })
 
+it('flags only the popup recipient on the scoreboard until the challenge expires', () => {
+  const saved = midgame(defaults)
+  const owner = saved.players[1].id
+  saved.bonuses.serial = 1
+  saved.bonuses.popup = { owner, offer: { id: 1, kind: 'confusingColorTap', until: 5000 } }
+  let now = 0
+  const phones = new Map<string, Snapshot>()
+  const game = new Session(saved, {
+    games,
+    screen,
+    changed() {},
+    clock: () => now,
+    send(id, packet) {
+      if (packet.type === 'state') phones.set(id, packet)
+    },
+  })
+  game.start()
+  const board = game.view()
+  expect(board.popupOwner).toBe(owner)
+  expect(JSON.stringify(board)).not.toContain('confusingColorTap')
+  for (const [id, phone] of phones) {
+    expect(phone).not.toHaveProperty('popupOwner')
+    expect(!!(phone.bonus as BonusView | undefined)?.offer).toBe(id === owner)
+  }
+  game.input(owner, { type: 'bonus', session: board.id, data: { op: 'start', id: 1 } })
+  expect(game.view().popupOwner).toBe(owner)
+  now = defaults.popups.confusingColorTap.responseSeconds * 1000
+  game.tick()
+  expect(game.view().popupOwner).toBeUndefined()
+  expect((phones.get(owner)!.bonus as BonusView).notice).toBeDefined()
+  game.dispose()
+})
+
 it('broadcasts accepted bonus progress once and ignores rejected packets', () => {
   const saved = midgame(defaults)
   const [owner, other] = saved.players

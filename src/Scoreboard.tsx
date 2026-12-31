@@ -36,6 +36,11 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
               <div className="who">
                 <span className="player-num">{i + 1}</span>
                 <b>{p.name}</b>
+                {p.id === g.popupOwner && (
+                  <span className="popup-flag" role="img" aria-label={p.name + ', check your phone'}>
+                    !
+                  </span>
+                )}
                 {p.id === g.genie ? (
                   <span className="royal">
                     <Crown /> Genie

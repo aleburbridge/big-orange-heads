@@ -499,6 +499,8 @@ Detect one outward jab per cycle over 15 seconds. Base peak is 6 m/s², reset is
 
 Show one popup at a time outside minigames. When play starts, dismiss unfinished prompts without reward or penalty and ignore late responses. An accepted bet remains active independently of its prompt and can settle during play.
 
+While a popup is open, mark its recipient’s scoreboard card with an exclamation mark to prompt a phone check. Give the card one small hop when the mark appears, unless reduced motion is enabled. Keep the mark through an active challenge and remove it when the popup closes. Only the recipient’s phone sees the offer details.
+
 ### Dragon purchase
 
 When a player has at least `balance.dragonPriceGold` (3,000) and has never bought the dragon this game, queue a purchase popup for the next available opening outside a minigame. Bypass luck, random draws and random popup cooldowns. Avoid duplicate prompts for a pending offer. On acceptance, recheck funds and ownership, charge once, record ownership for the rest of the game and grant `balance.dragonStrengthBonus` (+25) once. A repeated message or reconnect cannot buy a second dragon. After a decline or expiry, wait until the next minigame ends before rechecking eligibility.

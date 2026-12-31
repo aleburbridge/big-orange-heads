@@ -45,7 +45,7 @@ export function controllerView(
   })
 }
 
-// The shared display sees who locked in, never the draft, offer or hidden cards.
+// The shared display sees who locked in or has a popup, never the draft, offer or hidden cards.
 export type MatchView = Readonly<{
   cue?: Snapshot['cue']
   id: string
@@ -69,6 +69,7 @@ export type MatchView = Readonly<{
   summary: string
   reveal: readonly { readonly name: string; readonly cards: readonly string[] }[]
   players: readonly RoundPlayer[]
+  popupOwner?: string
   ready: ReadonlySet<string>
   locks: ReadonlyMap<string, boolean>
   waiting: readonly { readonly id: string; readonly name: string }[]
@@ -111,6 +112,7 @@ export function matchView(
     summary: m.summary,
     reveal: structuredClone(m.reveal),
     players: roundRoster(m.players),
+    popupOwner: m.bonus.popupOwner(),
     ready: new Set(m.ready),
     locks: new Map(Array.from(m.prompts, ([id, prompt]) => [id, prompt.locked])),
     waiting: waiting.map(({ id, name }) => ({ id, name })),

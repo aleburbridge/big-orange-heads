@@ -377,10 +377,26 @@ try {
     Math.random = () => window.roll
   })
   for (popup of ['dragon', 'confusingColorTap', 'betNow']) {
+    const reduced = popup === 'betNow'
+    await host.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' })
     await host.locator('.start').click()
     await waitReady()
+    const ticket = host.locator('.statblock').filter({ hasText: 'Peaches' })
+    const flag = ticket.getByRole('img', { name: 'Peaches, check your phone' })
+    await flag.waitFor()
+    assert.equal(await host.locator('.popup-flag').count(), 1)
+    assert.equal(await flag.textContent(), '!')
+    assert.equal(
+      await ticket.evaluate((el) => getComputedStyle(el).animationName),
+      reduced ? 'none' : 'popup-hop',
+    )
+    assert.equal(
+      await flag.evaluate((el) => getComputedStyle(el).animationName),
+      reduced ? 'none' : 'flag-pop',
+    )
     await human.locator('.extra-invite').click()
     await human.waitForSelector('.extra-card')
+    assert.ok(await flag.isVisible())
     await shot(human, 'bonus-' + popup)
     if (popup === 'confusingColorTap') {
       const swatches = human.locator('.extra-swatches button')
@@ -395,8 +411,10 @@ try {
     }
     const outcome = popup === 'dragon' ? 'Dragon hired' : popup === 'betNow' ? 'Bet placed' : 'You won'
     await human.locator('.extra-notice').filter({ hasText: outcome }).waitFor()
+    await flag.waitFor({ state: 'hidden' })
     await toLobby()
   }
+  await host.emulateMedia({ reducedMotion: 'no-preference' })
   popup = undefined
   console.log('Passed · dragon purchase, four distinct color swatches, challenge payout and bet')
   for (let i = 5; i <= 8; i++) await join('Player ' + i)

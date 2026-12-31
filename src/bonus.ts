@@ -18,6 +18,7 @@ export interface Bonuses {
   leaveShowdown(): void
   tick(inPlay: boolean): boolean
   input(player: Player, message: unknown): boolean
+  popupOwner(): string | undefined
   view(player: Player): unknown
   roundEnded(losers: string[]): void
   nextGenie(id: string): void
