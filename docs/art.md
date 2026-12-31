@@ -6,6 +6,14 @@ The cast, lettering and scenery use fragments of public-domain scans and photogr
 
 The [black stat icons](../public/art/stats/) use rounded outlines. [Lucide](https://lucide.dev/icons/) supplies the brain, flexed biceps, heart, handshake and clover from `lucide-react` 1.96.0 with a 2.25-unit stroke. [Phosphor](https://github.com/phosphor-icons/core) supplies the stacked coins and praying hands from its bold set in `@phosphor-icons/core` 2.1.1. The [license notices](../public/art/stats/LICENSE.txt) ship with the artwork.
 
+## Horse Race
+
+The [track and phone artwork](../public/race/) comes from the earlier Horse Race prototype and the user-supplied Japanese *Winning Post 2* cartridge image. The rail and turf repeat across the live field. Each row of `runners.png` has four 48 × 32 poses in the same silk order as `numbers.png`. The phone uses the wood menu, wallpaper, notebook and paddock. [DotGothic16](../public/race/OFL.txt) supplies the race lettering.
+
+The [Genie gallop](../public/race/genie.webp) uses the supplied `model.glb`. Three.js rendered the 24 step poses of `gHorseIngoGallopingAnim` from a fixed orthographic camera, with the model’s textures, flat shading and nearest-neighbor sampling. Each cell is 192 × 144 pixels. The TV and phone play the same strip at 60 ms per pose. Reduced motion holds a still pose. The race needs neither a live 3D renderer nor the full model download.
+
+These game assets are for the local adaptation. Check distribution rights before publishing. Neither the original cartridge nor the GLB ships with the build.
+
 ## Bumper Balls 64
 
 The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 cartridge image (Nintendo and Hudson Soft). This is an exception to the collage sources below. The assets are for this local adaptation. They are not public-domain art. Review rights before distributing a build with these assets. The game does not load or distribute the cartridge image.

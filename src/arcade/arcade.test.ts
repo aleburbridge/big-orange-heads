@@ -143,6 +143,15 @@ describe('Horse Race', () => {
     expect(winners).toEqual(['humans'])
     expect(players.map((p) => p.stats.iq)).toEqual([90, 90, 90])
   })
+  it('keeps the same race number and distance when a rider reconnects', () => {
+    const { r, states } = fixture(8)
+    const race = horseRace.start(r)
+    expect(r.players.map(({ id }) => states[id].number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    race.input!('7', { foot: 'left', tap: 1 })
+    race.reconnect!('7')
+    expect(states[7]).toMatchObject({ number: 8, distance: 1, resync: true })
+    race.stop!()
+  })
   it('double stride follows the current side', () => {
     const { r, states } = fixture(2)
     r.modifier = { side: 'humans', id: 'gallop' }
