@@ -198,21 +198,29 @@ describe('One private offer at a time', () => {
 
 describe('Challenges', () => {
   const opts = defaults.popups
-  it('rewards unlocked stats only, once, even after a retry', () => {
-    const { a, view, tick, respond } = fixture('confusingColorTap', () => 0.15)
-    a.hasOrangeHead = true
-    a.stats.iq = 0
-    tick(5000)
-    respond('start')
-    const o = view()!.offer!
-    if (o.kind !== 'confusingColorTap' || o.challenge?.kind !== 'confusingColorTap') throw Error()
-    expect(o.challenge.word).not.toBe(o.challenge.ink)
-    respond('answer', o.challenge.word, o.id)
-    respond('answer', o.challenge.word, o.id)
-    expect(a.stats.iq).toBe(0)
-    expect(a.stats.strength).toBe(11)
-    expect(view()?.offer).toBeUndefined()
-  })
+  it.each([0.15, 0.99])(
+    'rewards only unlocked personal stats once, even with a stray settings key and a retry (roll %s)',
+    (roll) => {
+      const rng = vi.fn(() => 0.15)
+      const { a, view, tick, respond, options } = fixture('confusingColorTap', rng)
+      Object.assign(options.startingStats, { strenght: 1 })
+      a.hasOrangeHead = true
+      a.stats.iq = 0
+      tick(5000)
+      respond('start')
+      const o = view()!.offer!
+      if (o.kind !== 'confusingColorTap' || o.challenge?.kind !== 'confusingColorTap') throw Error()
+      expect(o.challenge.word).not.toBe(o.challenge.ink)
+      rng.mockReturnValueOnce(roll)
+      respond('answer', o.challenge.word, o.id)
+      respond('answer', o.challenge.word, o.id)
+      expect(a.stats.iq).toBe(0)
+      const stat = roll === 0.15 ? 'strength' : 'gold'
+      expect(a.stats[stat]).toBe(defaults.startingStats[stat] + 10)
+      expect(a.stats).not.toHaveProperty('strenght')
+      expect(view()?.offer).toBeUndefined()
+    },
+  )
   it('rejects a conflicting ink tap and replies at the deadline', () => {
     const c = startChallenge('confusingColorTap', opts, 0, Math.random)
     if (c.kind !== 'confusingColorTap') throw Error()

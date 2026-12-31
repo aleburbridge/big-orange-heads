@@ -1,14 +1,27 @@
 import type { Emit, Options, Player, PlayerState, Stat } from './types'
 import { check } from './checkpoint'
 
-export function validatePlayer(player: PlayerState, stats: Options['startingStats']) {
+const personalStats: readonly Stat[] = ['iq', 'strength', 'piousness', 'love', 'respect', 'luck', 'gold']
+
+export function validateStartingStats(stats: Options['startingStats']) {
+  for (const key of Object.keys(stats ?? {})) {
+    if (!personalStats.some((stat) => stat === key)) throw Error('Unknown option startingStats.' + key)
+  }
+  for (const stat of personalStats) {
+    const value = stats?.[stat]
+    if (!Number.isSafeInteger(value) || ((stat === 'iq' || stat === 'gold') && value < 0))
+      throw Error('Invalid option startingStats.' + stat)
+  }
+}
+
+export function validatePlayer(player: PlayerState) {
   check(
     typeof player.id === 'string' && player.id.length && typeof player.name === 'string',
     'player identity',
   )
   check(
-    Object.keys(stats).length === Object.keys(player.stats).length &&
-      Object.keys(stats).every((key) => Number.isFinite(player.stats[key as Stat])),
+    personalStats.length === Object.keys(player.stats).length &&
+      personalStats.every((stat) => Number.isFinite(player.stats[stat])),
     'stats for ' + player.id,
   )
   check(
@@ -20,9 +33,16 @@ export function validatePlayer(player: PlayerState, stats: Options['startingStat
   )
 }
 
+function unlocked(player: Player, stat: Stat) {
+  return stat !== 'iq' || !player.hasOrangeHead
+}
+export function rewardStats(player: Player) {
+  return personalStats.filter((stat) => unlocked(player, stat))
+}
+
 // Reward sources share the same contract even when a stat is locked or clamped.
 export function adjustStat(player: Player, emit: Emit, stat: Stat, amount: number) {
-  if (stat === 'iq' && player.hasOrangeHead) return 0
+  if (!unlocked(player, stat)) return 0
   const before = player.stats[stat]
   player.stats[stat] += amount
   const actual = player.stats[stat] - before

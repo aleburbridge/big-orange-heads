@@ -437,7 +437,6 @@ describe('persistent copies and counters', () => {
 
 describe('settings errors identify the failing field', () => {
   it.each([
-    ['startingStats.gold', -1],
     ['iq.wingdingsPercentByIQ.0', 99],
     ['iq.wingdingsPercentByIQ.1', 110],
     ['deck.humanOfferSize', 1],

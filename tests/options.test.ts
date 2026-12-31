@@ -18,6 +18,11 @@ it('accepts all five wheel game defaults and reports active feature keys', () =>
     expect(() => validateOptions(o)).toThrow(key)
   }
   rejects('balance.dragonPriceGold', (o) => (o.balance.dragonPriceGold = 0))
+  rejects('startingStats.gold', (o) => (o.startingStats.gold = -1))
+  rejects('startingStats.iq', (o) => (o.startingStats.iq = -1))
+  rejects('startingStats.strength', (o) => (o.startingStats.strength = 0.5))
+  for (const key of ['strenght', 'genieousness', 'humanity'])
+    rejects('startingStats.' + key, (o) => Object.assign(o.startingStats, { [key]: 1 }))
   rejects('choices.timeoutSeconds', (o) => (o.choices.timeoutSeconds = -1))
   rejects('minigames.punching.resetAccelerationMps2', (o) => (o.minigames.punching.resetAccelerationMps2 = 6))
   rejects('minigames.horseRace.trackUnits', (o) => (o.minigames.horseRace.trackUnits = 1.5))

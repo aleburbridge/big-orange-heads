@@ -1,7 +1,7 @@
-import type { Options, Player, Stat } from '../types'
+import type { Options, Player } from '../types'
 import type { Services, CheckAttempt, Saved } from './services'
 import { check, time } from '../checkpoint'
-import { adjustStat } from '../players'
+import { adjustStat, rewardStats } from '../players'
 import { createDragons, initialDragons, validateDragons, type DragonState } from './dragons'
 import { createWagers, initialWagers, validateWagers, type Prediction, type WagerState } from './wagers'
 import {
@@ -183,8 +183,7 @@ export function createPopups(services: Services, saved: PopupState) {
       if (!result) return
       close()
       if (result === 'won') {
-        const stats = Object.keys(options.startingStats) as Stat[]
-        const stat = pick(stats.filter((s) => s !== 'iq' || !owner.hasOrangeHead))
+        const stat = pick(rewardStats(owner))
         const amount = popups[offer.kind].randomStatBonus
         adjustStat(owner, emit, stat, amount)
         notify(owner, `You won · +${amount} ${stat === 'iq' ? 'IQ' : stat}`)

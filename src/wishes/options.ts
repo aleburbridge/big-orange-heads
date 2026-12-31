@@ -1,8 +1,7 @@
-import type { Options, Stat } from '../types'
+import type { Options } from '../types'
 import type { Rarity } from './catalog'
 
 export const tiers: Rarity[] = ['common', 'uncommon', 'rare', 'legendary']
-const stats: Stat[] = ['iq', 'strength', 'piousness', 'love', 'respect', 'luck', 'gold']
 
 type WishFields = { [K in keyof Options['wishes']]: (keyof Options['wishes'][K])[] }
 const fields: WishFields = {
@@ -24,13 +23,6 @@ function check(condition: boolean, key: string, expected: string) {
 }
 
 export function validateWishes(options: Options) {
-  for (const stat of stats) {
-    const value = options.startingStats?.[stat]
-    const key = 'startingStats.' + stat
-    check(Number.isFinite(value), key, 'a number')
-    if (stat === 'iq' || stat === 'gold') check(value >= 0, key, 'nonnegative')
-  }
-
   const curve = options.iq?.wingdingsPercentByIQ
   check(curve?.['0'] === 100, 'iq.wingdingsPercentByIQ.0', '100')
   const seen = new Set<number>()

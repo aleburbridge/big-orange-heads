@@ -92,7 +92,7 @@ export function validateGameState(state: GameState, games: Record<string, Game>)
   const { players, genie, options, phase, ready, disconnected } = state
   checkRoster(players)
   validateSettings(options, games)
-  for (const p of players) validatePlayer(p, options.startingStats)
+  for (const p of players) validatePlayer(p)
   const ids = players.map((p) => p.id)
   checkIds('disconnected seats', disconnected, ids)
   checkIds(

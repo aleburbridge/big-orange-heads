@@ -1,6 +1,7 @@
 import type { Game, Options } from './types'
 import { validateWishes } from './wishes/options'
 import { validateBonuses } from './extras/validate'
+import { validateStartingStats } from './players'
 
 export function validateSettings(options: Options, catalog: Record<string, Game>) {
   if (!options || typeof options !== 'object') throw Error('Expected a settings object')
@@ -15,13 +16,7 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
   positive('testing.applicationRttTargetMs', options.testing?.applicationRttTargetMs)
   positive('testing.tapToScreenMedianMs', options.testing?.tapToScreenMedianMs)
   positive('testing.tapToScreenP95Ms', options.testing?.tapToScreenP95Ms)
-  for (const key of ['iq', 'strength', 'piousness', 'love', 'respect', 'luck', 'gold'] as const) {
-    const n = options.startingStats?.[key]
-    if (!Number.isSafeInteger(n) || ((key === 'iq' || key === 'gold') && n < 0))
-      throw Error('Invalid option startingStats.' + key)
-  }
-  if ('genieousness' in options.startingStats || 'humanity' in options.startingStats)
-    throw Error('Progress meters cannot be starting stats')
+  validateStartingStats(options.startingStats)
   if (!options.minigames) throw Error('Missing minigames')
   for (const game of Object.values(catalog)) {
     if (![1, 3, 5].includes(game.bestOf ?? 3)) throw Error('Invalid bestOf')
