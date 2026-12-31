@@ -124,6 +124,99 @@ async function checkOrrery(page) {
   )
 }
 
+async function checkOrientation(page, { send }) {
+  const turn = page.getByText('Rotate your phone and hold it sideways.')
+  const ready = page.locator('.ready-cta:enabled')
+  for (const [game, phase, genie, controller] of [
+    ['thingThing', 'ready', 'pip', true],
+    ['thingThing', 'ready', 'grant', true],
+    ['horseRace', 'ready', 'pip', true],
+    ['horseRace', 'showdownReady', 'grant', true],
+    ['horseRace', 'showdownReady', 'pip', false],
+    ['asyncChess', 'ready', 'pip', false],
+    ['phoneThrow', 'ready', 'pip', false],
+  ]) {
+    const roundId = phase + game + genie
+    send({ ...state, phase, genie, game, roundId, ready: false })
+    const role = genie === 'pip' ? '[data-genie]' : ':not([data-genie])'
+    const art = phase === 'ready' ? '.sticker-' + game : '.mascot'
+    await page
+      .locator('.phone[data-phase="' + phase + '"]' + role + ' .phone-title ' + art)
+      .waitFor({ state: 'attached' })
+    await ready.waitFor()
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height })
+      const box = await ready.boundingBox()
+      assert.ok(box.y + box.height <= height && box.height >= 44, roundId)
+      assert.equal(await turn.isVisible(), controller && height > width, roundId)
+      if (await turn.isVisible()) {
+        const cue = await turn.boundingBox()
+        assert.ok(cue.y > 0 && cue.y + cue.height <= box.y)
+      }
+    }
+  }
+  // In landscape the thumbs flank the meters, including when relics arrive.
+  const match = { ...state, game: 'thingThing', roundId: 'sticks' }
+  send(match)
+  send({
+    type: 'control',
+    roundId: match.roundId,
+    data: { genie: true, epoch: 1, tick: 1, hp: 100, maxHp: 100, weapon: 'Pistol', ammo: 8, capacity: 12 },
+  })
+  const sticks = page.locator('.tt-base')
+  await sticks.last().waitFor()
+  const left = await sticks.first().boundingBox()
+  const right = await sticks.last().boundingBox()
+  const meter = await page.locator('.tt-meters').boundingBox()
+  assert.ok(left.x + left.width <= meter.x && right.x >= meter.x + meter.width)
+  send({ ...match, bonus })
+  await page.locator('.extra-tasks').waitFor()
+  assert.deepEqual(await sticks.first().boundingBox(), left)
+  assert.deepEqual(await sticks.last().boundingBox(), right)
+  const controls = await page.locator('.tt-pad').boundingBox()
+  assert.ok(controls.y + controls.height <= page.viewportSize().height)
+  await page.screenshot({ path: 'test-results/arena-landscape.png' })
+}
+
+async function checkOffers(page, { send }) {
+  const ready = { ...state, phase: 'ready', game: 'thingThing', ready: false, roundId: 'offers' }
+  const offers = [
+    { kind: 'betNow', prediction: { multiplier: 2 }, label: 'You will lose the next minigame.' },
+    { kind: 'dragon' },
+    { kind: 'confusingColorTap', challenge: { word: 1, ink: 2 } },
+    { kind: 'bopIt', challenge: { step: 0, actions: ['up', 'left'] } },
+    { kind: 'simonSays', challenge: { step: 0, respondAt: 0, order: [2, 1, 0] } },
+  ]
+  for (const [id, deal] of offers.entries()) {
+    const offer = { ...deal, id, until: 12000 }
+    if (deal.challenge) offer.challenge = { ...deal.challenge, kind: deal.kind, start: 0, until: 12000 }
+    send({ ...ready, bonus: { ...bonus, gold: 3000, offer } })
+    if (!deal.challenge) await page.locator('.extra-' + deal.kind + ' .extra-invite').click()
+    const card = page.locator('.extra-open.extra-' + deal.kind)
+    await card.waitFor()
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height })
+      const blocked = await card.locator('button, input').evaluateAll((nodes) =>
+        nodes
+          .filter((node) => {
+            const { x, y, width: w, height: h } = node.getBoundingClientRect()
+            return (
+              w < 44 ||
+              h < 44 ||
+              x < 0 ||
+              y < 0 ||
+              x + w > innerWidth ||
+              y + h > innerHeight ||
+              !node.contains(document.elementFromPoint(x + w / 2, y + h / 2))
+            )
+          })
+          .map((node) => node.className),
+      )
+      assert.deepEqual(blocked, [], deal.kind + ' at ' + width)
+    }
+  }
+}
+
 async function checkPlaying(page, phone) {
   const ready = { ...state, phase: 'ready', ready: false, roundId: 'ready-throw' }
   phone.send(ready)
@@ -623,6 +716,8 @@ try {
   const errors = []
   page.on('pageerror', (error) => errors.push(error))
   const phone = await connect(page, server.resolvedUrls.local[0])
+  await checkOrientation(page, phone)
+  await checkOffers(page, phone)
   await checkPlaying(page, phone)
   await checkPachinko(page, phone)
   await checkWishSlips(page, phone)
@@ -630,7 +725,7 @@ try {
   await checkTimedBonuses(page, phone)
   assert.deepEqual(errors, [])
   console.log(
-    'Passed · stable controls in five games, Pachinko aiming, wish selections, Genie confetti and fixed bubble targets',
+    'Passed · phone rotation, six games, timed offers, Pachinko aiming, wishes, Genie confetti and fixed bubble targets',
   )
 } finally {
   await browser?.close()

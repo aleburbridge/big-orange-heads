@@ -15,7 +15,25 @@
   width: 100%;
   z-index: 40;
   pointer-events: auto;
-  background: #070f20b3;
+  background: #140e19be;
+  backdrop-filter: blur(3px);
+}
+.phone .round-banner {
+  background:
+    var(--trim) bottom/auto 8px repeat-x,
+    var(--grain) center/cover;
+  padding: 0.6em 1em 0.8em;
+  clip-path: var(--deckle);
+}
+.phone .round-banner:has(svg) {
+  background:
+    var(--trim) bottom/auto 8px repeat-x,
+    var(--plum) center/cover;
+  color: var(--ivory);
+}
+.phone .round-banner svg {
+  stroke: var(--sun);
+  filter: drop-shadow(1px 3px 2px #0a071675);
 }
 .round-count {
   font-size: min(20cqw, 30cqh);

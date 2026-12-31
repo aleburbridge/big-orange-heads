@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Backpack, Check, Crown } from 'lucide-react'
+import { ArrowRight, Backpack, Check, Crown, RotateCcw, Smartphone } from 'lucide-react'
 import { createPhone, savedName, type PhoneLink } from './net'
 import { games } from './catalog'
 import { BonusPanel } from './extras'
@@ -187,6 +187,8 @@ export function Controller({ room, connect }: ControllerProps) {
     }
   }, [view?.session, view?.phase === 'victory'])
   const isGenie = view && view.genie === view.player.id
+  const landscape =
+    view && (isShowdown(view.phase) ? !isGenie : view.game === 'thingThing' || view.game === 'horseRace')
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
   const phone = useDepthTilt<HTMLElement>(
     !bag && !view?.paused && (!view || isReady(view.phase) || view.phase === 'spin'),
@@ -212,7 +214,9 @@ export function Controller({ room, connect }: ControllerProps) {
             <Masthead />
           </div>
           {status ? (
-            <div className="paper stamp">{status}…</div>
+            <div className="paper stamp" role="status">
+              {status}…
+            </div>
           ) : (
             <form
               className="paper stamp"
@@ -226,12 +230,14 @@ export function Controller({ room, connect }: ControllerProps) {
                   Rejoin as {resumeName}
                 </button>
               )}
-              <label htmlFor="name">Your name</label>
+              <div className="name-line">
+                <label htmlFor="name">Your name</label>
+                <span className="eyebrow">Room {room.slice(0, 8)}</span>
+              </div>
               <input
                 id="name"
                 autoComplete="nickname"
                 maxLength={24}
-
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
@@ -240,7 +246,6 @@ export function Controller({ room, connect }: ControllerProps) {
               </button>
             </form>
           )}
-          <span className="eyebrow">Room {room.slice(0, 8)}</span>
         </div>
       )}
       {error && (
@@ -251,19 +256,17 @@ export function Controller({ room, connect }: ControllerProps) {
       {lobby && !view && (
         <div className="phone-join">
           <h1>
-            {name}, <CutType stock="sky">you’re in!</CutType>
+            <span>{name},</span> <CutType stock="sky">you’re in!</CutType>
           </h1>
           <button
-            key={test}
             className="buzz"
             aria-label="Tap to wave"
-
             onClick={() => {
               link.current?.send({ type: 'buzz' })
               setTest((t) => t + 1)
             }}
           >
-            <Mascot kind="tiger" />
+            <Mascot key={test} kind="tiger" />
             <span className="wave-label">
               <CutType>Tap to wave</CutType>
             </span>
@@ -335,8 +338,21 @@ export function Controller({ room, connect }: ControllerProps) {
               </h2>
               {isShowdown(view.phase) ? (
                 <p>{instructions(!!isGenie, view.humanity)}</p>
+              ) : view.game === 'thingThing' ? (
+                <p>{isGenie ? 'Find the keycard and escape.' : 'Touch the Genie to attack.'}</p>
+              ) : view.game === 'phoneThrow' ? (
+                <p>Hold on to your phone. Tap Start, then swipe up or lift gently.</p>
               ) : (
                 games[view.game].instructions && <p>{games[view.game].instructions}</p>
+              )}
+              {landscape && !view.ready && (
+                <div className="rotate-phone">
+                  <span aria-hidden>
+                    <RotateCcw />
+                    <Smartphone />
+                  </span>
+                  Rotate your phone and hold it sideways.
+                </div>
               )}
               {view.modifier && (
                 <div className="perk">
@@ -405,7 +421,10 @@ export function Controller({ room, connect }: ControllerProps) {
                   <dd>{view.genieousness}/100</dd>
                 </div>
               </dl>
-              <h3>Wishes</h3>
+              <h3>
+                <Scrap kind="lamp" />
+                Wishes
+              </h3>
               {!view.wishes.length && <p>Win a round to pick a wish.</p>}
               {view.wishes.map((w) => (
                 <div className={view.player.hasOrangeHead ? 'entry cipher' : 'entry'} key={w.id}>
@@ -417,7 +436,10 @@ export function Controller({ room, connect }: ControllerProps) {
                   {w.rarity === 'legendary' && <small> · Legendary · One per match</small>}
                 </div>
               ))}
-              <h3>Relics</h3>
+              <h3>
+                <Scrap kind="coin" />
+                Relics
+              </h3>
               {!view.relics.length && <p>Win a set to collect a relic.</p>}
               {view.relics.map((r) => (
                 <p className="entry" key={r.id}>
@@ -430,7 +452,8 @@ export function Controller({ room, connect }: ControllerProps) {
           )}
           {view.paused && (
             <div className="paused">
-              <div className="paper stamp">
+              <div className="paper stamp" role="status">
+                <Scrap kind="saturn" />
                 <h2>
                   <CutType>Game paused</CutType>
                 </h2>
@@ -460,7 +483,7 @@ function Idle({ view: v }: { view: Snapshot }) {
     ready: '',
   }[v.phase]
   return (
-    <div className="idle">
+    <div className="idle" role="status">
       <DepthScene>
         <Mascot
           kind={
@@ -530,7 +553,8 @@ function Choose({
   const numbered = wish && !head
   if (p.locked)
     return (
-      <div className="idle">
+      <div className="idle locked">
+        <Check aria-hidden />
         <Mascot kind={wish ? 'oracle' : 'tiger'} />
         <h2>
           <CutType stock="sky">Locked in!</CutType>
@@ -595,17 +619,19 @@ function Choose({
         ))}
       </div>
       <button className="action" disabled={slots.length !== p.picks} onClick={() => send(slots, true)}>
-        {wish
-          ? p.picks === 2
-            ? 'Take both wishes'
-            : 'Take this wish'
-          : relic
-            ? 'Take this relic'
-            : partner
-              ? 'Confirm partner'
-              : v.genie === v.player.id
-                ? 'Take this perk'
-                : 'Cast vote'}
+        <CutType>
+          {wish
+            ? p.picks === 2
+              ? 'Take both wishes'
+              : 'Take this wish'
+            : relic
+              ? 'Take this relic'
+              : partner
+                ? 'Confirm partner'
+                : v.genie === v.player.id
+                  ? 'Take this perk'
+                  : 'Cast vote'}
+        </CutType>
       </button>
     </section>
   )

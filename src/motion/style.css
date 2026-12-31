@@ -277,6 +277,13 @@
   white-space: nowrap;
   font-size: min(8.6vw, 4.8dvh, 42px);
 }
+.mo-header .mo-value,
+.mo-header .mo-time {
+  padding-inline: 0.25em;
+  background: var(--dark) center/cover;
+  clip-path: var(--rag);
+  width: 100%;
+}
 .mo-header .mo-time {
   font-size: 0.85em;
 }
@@ -314,6 +321,9 @@
   height: min(76cqh, 81cqw);
   background: url('/art/eclipse.webp') center / cover;
   z-index: -1;
+}
+.mo-pad :is(.mo-target, .mo-handset, .mo-call, .mo-cup, .mo-dot) {
+  filter: var(--lift);
 }
 .mo-pad .mo-target {
   inset: -6% 0 13%;
@@ -392,6 +402,8 @@
   border-color: var(--sun);
 }
 .mo-controls .mo-mode {
+  --stock: var(--gilt);
+  --edge: var(--deckle);
   font:
     800 14px/1.1 'DM Sans Variable',
     sans-serif;
@@ -414,6 +426,9 @@
   text-wrap: balance;
 }
 .mo-help {
+  background: var(--dark) center/cover;
+  clip-path: var(--rag);
+  padding-inline: 10px;
   font-size: clamp(14px, 1.8dvh, 18px);
   min-height: 2.65em;
 }
