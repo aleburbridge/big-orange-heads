@@ -115,21 +115,37 @@ it.each(['minimum', 'default', 'maximum'])('can clear every obstacle at %s speed
 it('applies the Genie speed bonus and Strength pickup range independently', () => {
   for (const count of [4, 8]) {
     const round = setup(count)
-    round.players[2].stats.strength += 7
+    round.players[2].stats.strength += 3
     const race = createRace(round)
     const [genie, ordinary, strong] = race.seats
     const c = round.options.minigames.templeRun
     expect(genie.runner.speed).toBeCloseTo(c.blocksPerSecond + (count - 1) * c.extraSpeedPerHuman)
     expect(ordinary.runner.speed).toBe(strong.runner.speed)
     expect(genie.reach).toBe(ordinary.reach)
-    expect(strong.reach - ordinary.reach).toBeCloseTo(7 * c.pickupRangePerStrength)
-    advance(race, introTicks + 32)
-    for (const seat of [ordinary, strong]) race.input(seat.id, { seq: 1, epoch: 0, swipe: 'down' })
-    advance(race, 20)
-    expect(strong.runner.xp).toBe(5)
-    expect(ordinary.runner.xp).toBe(4)
-    expect(strong.runner.speed).toBe(ordinary.runner.speed)
+    expect(strong.reach - ordinary.reach).toBeCloseTo(3 * c.pickupRangePerStrength)
+    // Six ticks into a nine-tick swipe, the cat is a third of a lane
+    // from the second orb. Strength can still help a late lane change.
+    advance(race, introTicks)
+    for (const seat of [ordinary, strong]) race.input(seat.id, { seq: 1, epoch: 0, swipe: 'right' })
+    advance(race, 14)
+    for (const seat of [ordinary, strong]) race.input(seat.id, { seq: 2, epoch: 0, swipe: 'left' })
+    advance(race, 6)
+    expect(strong.runner.xp).toBe(1)
+    expect(ordinary.runner.xp).toBe(0)
   }
+})
+
+it('never collects from a neighboring lane, even at maximum pickup reach', () => {
+  const round = setup()
+  round.players[1].stats.strength += 100
+  const race = createRace(round)
+  const seat = race.seats[1]
+  advance(race, introTicks)
+  race.input(seat.id, { seq: 1, epoch: 0, swipe: 'right' })
+  advance(race, 21)
+  expect(seat.runner.x).toBeCloseTo(1)
+  expect(seat.nextOrb).toBe(2)
+  expect(seat.runner.xp).toBe(0)
 })
 
 it('fills the meter one orb at a time and changes speed only at a new level', () => {

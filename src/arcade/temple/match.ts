@@ -84,7 +84,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
       genie,
       base,
       runner,
-      reach: Math.min(1, 0.5 + strength * c.pickupRangePerStrength),
+      reach: Math.min(0.45, 0.3 + strength * c.pickupRangePerStrength),
       nextOrb: 0,
       nextVolley: 0,
       fallen: false,
