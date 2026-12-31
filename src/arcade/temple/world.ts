@@ -1,4 +1,5 @@
 import { texture } from './art'
+import { blocks, drawBlock } from './blocks'
 import { finish, type Course } from './course'
 import { materials, surface, texels } from './worldTextures'
 import { drawStream } from './stream'
@@ -47,7 +48,8 @@ function camera(scene: Scene) {
     const scale = focal / Math.max(1, near + ahead)
     return { x: centre + (x - eye) * scale, y: horizon + (altitude - y * vertical) * scale, scale }
   }
-  const project = (lane: number, ahead: number, y = 0) => point(lane * laneWidth, ahead, y)
+  const project = (lane: number, ahead: number, y = 0, offsetX = 0) =>
+    point(lane * laneWidth + offsetX, ahead, y)
   return { horizon, centre, eye, focal, near, altitude, vertical, point, project }
 }
 
@@ -109,7 +111,7 @@ function painter(c: CanvasRenderingContext2D, scene: Scene, lens: ReturnType<typ
   }
 
   // A narrow cube has three visible planes. The cap is projected between
-  // its near and far edges, so posts and curbs remain planted on the path.
+  // its near and far edges, to keep the stonework planted on the path.
   function cube(x: number, z: number, y: number, w: number, d: number, h: number, dark = false) {
     const a = point(x - w / 2, z - d / 2, y)
     const b = point(x - w / 2, z + d / 2, y)
@@ -265,8 +267,8 @@ function bridge(view: View) {
   const { c, scene, lens, step, time, tex, flame, cube } = view
   const { distance, collapse } = scene
   const { point, centre, horizon, altitude, vertical, eye } = lens
-  function post(x: number, z: number, fire: boolean, lantern: boolean) {
-    const p = point(x, z, 1.76)
+  function post(x: number, z: number, fire: boolean, lantern: boolean, neighbor: number) {
+    const p = point(x, z, 1.65)
     if (p.x < -60 || p.x > width + 60 || p.y > height) return
     const s = p.scale
     const shadow = point(x, z)
@@ -282,9 +284,12 @@ function bridge(view: View) {
       1.22 * s,
       1.15 * s,
     )
-    cube(x, z, 0.18, 0.69, 0.68, 0.2, true)
-    cube(x, z, 0.8, 0.45, 0.46, 0.65)
-    cube(x, z, 1.12, 0.62, 0.62, 0.36, true)
+    drawBlock(
+      c,
+      neighbor ? blocks.connected : blocks.post,
+      (dx, dy, dz) => point(x + dx, z - dz, dy),
+      neighbor < 0 ? Math.PI : 0,
+    )
     if (!fire) return
     const h = s * vertical * 0.65
     if (lantern)
@@ -306,7 +311,8 @@ function bridge(view: View) {
       if (!scene.course.streamAt(row - 1)) drawStream(view, row, laneWidth * 1.5, lava)
       continue
     }
-    if (farEdge.y > height) continue
+    // A torch can still be visible after its paving stone passes the camera.
+    if (farEdge.y > height && point(0, z + 0.5, 1.8).y > height) continue
     const landing = row >= finish - 4
     const trap = collapse > 0 && Math.abs(finish - row) <= 2
     const wide = landing || row < 2
@@ -315,6 +321,7 @@ function bridge(view: View) {
     const y0 = Math.max(0, Math.round(farEdge.y / step) * step)
     const y1 = Math.min(height, Math.round(nearEdge.y / step) * step)
     function road(left: number, right: number) {
+      if (y0 >= height) return
       const w = right - left
       const x = nearEdge.x + left * nearEdge.scale
       const sw = w * nearEdge.scale
@@ -356,9 +363,20 @@ function bridge(view: View) {
       for (const k of [-1, 0, 1]) if (occupied(k)) road((k - 0.5) * laneWidth, (k + 0.5) * laneWidth)
     }
     if (scene.course.streamAt(row + 1) || scene.course.streamAt(row - 1)) continue
-    if (landing ? Math.abs(row - finish) === 3 : row % 3 === 0 && !wide) {
-      for (const sign of [-1, 1])
-        if (occupied(sign)) post(sign * (half + 0.03), z, landing || row % 6 === 0, landing)
+    // Short fence sections follow the outermost intact blocks. End them
+    // before the inlet, a broken lane or a change in deck width.
+    if (landing ? Math.abs(row - finish) !== 3 : wide || row % 3 === 2) continue
+    for (const sign of [-1, 1]) {
+      if (!occupied(sign)) continue
+      const adjacent = row % 3 === 0 ? 1 : -1
+      const next = row + adjacent
+      const connected =
+        !landing &&
+        next < finish - 4 &&
+        scene.course.floorAt(next, sign) &&
+        !scene.course.streamAt(next + adjacent)
+      if (!landing && adjacent < 0 && !connected) continue
+      post(sign * (half - 0.125), z, landing || row % 6 === 0, landing, connected ? adjacent : 0)
     }
   }
 }

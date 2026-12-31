@@ -1,22 +1,68 @@
 import { expect, it, vi } from 'vitest'
 import { drawAnvils } from './anvil'
+import { blocks, drawBlock } from './blocks'
 import { createCourse } from './course'
 import { shatterTicks, type Frame } from './match'
 
 vi.mock('./art', () => ({ texture: (key: string) => key, anvilShadow: () => 'shadow' }))
 
+// Give each texture a separate channel so the real rasterizer can be
+// checked with an in-memory canvas, including hidden and overlapping faces.
+vi.mock('./worldTextures', () => ({
+  surface: () => {
+    const canvas = { pixels: new Uint8ClampedArray() }
+    let channel = -1
+    return {
+      canvas,
+      drawImage(name: string) {
+        channel = ['anvil', 'anvil_top', 'oak_planks'].indexOf(name)
+      },
+      getImageData() {
+        const data = new Uint8ClampedArray(16 * 16 * 4)
+        for (let i = 0; i < 256; i++) data[i * 4 + channel] = 100 + (i % 16)
+        return { data }
+      },
+      createImageData(w: number, h: number) {
+        return { data: new Uint8ClampedArray(w * h * 4) }
+      },
+      putImageData(
+        image: ImageData,
+        _x: number,
+        _y: number,
+        _left: number,
+        _top: number,
+        w: number,
+        h: number,
+      ) {
+        const stride = Math.sqrt(image.data.length / 4)
+        canvas.pixels = new Uint8ClampedArray(w * h * 4)
+        for (let row = 0; row < h; row++)
+          canvas.pixels.set(image.data.subarray(row * stride * 4, (row * stride + w) * 4), row * w * 4)
+      },
+    }
+  },
+}))
+
+function channelCount(pixels: Uint8ClampedArray, channel: number) {
+  let count = 0
+  for (let i = channel; i < pixels.length; i += 4) if (pixels[i]) count++
+  return count
+}
+
 it('grows the warning, textures all four anvil parts and replaces the model with debris on impact', () => {
   const course = createCourse(3915)
   const drop = course.anvils[0]
-  const project = () => ({ x: 240, y: 625, scale: 96 })
+  const project = (_lane: number, ahead: number, y = 0, x = 0) => {
+    const scale = 566 / (5.9 + ahead)
+    return { x: 240 + x * scale, y: 104 + (5.5 - y) * scale, scale }
+  }
   function sample(ahead: number, shatter = 0) {
     const operations = {
+      canvas: { width: 480, height: 854 },
       globalAlpha: 1,
       save() {},
       restore() {},
       translate() {},
-      rotate() {},
-      transform() {},
       fillRect() {},
       drawImage: vi.fn(),
       scale: vi.fn(),
@@ -25,7 +71,8 @@ it('grows the warning, textures all four anvil parts and replaces the model with
     for (const front of [false, true]) {
       drawAnvils(operations as unknown as CanvasRenderingContext2D, project, course, f, false, front)
     }
-    return operations
+    const block = operations.drawImage.mock.calls.find(([img]) => img.pixels)
+    return { ...operations, pixels: block?.[0].pixels }
   }
   const warning = sample(10)
   const close = sample(1)
@@ -34,12 +81,44 @@ it('grows the warning, textures all four anvil parts and replaces the model with
   expect(close.scale.mock.calls[0][0]).toBeGreaterThan(warning.scale.mock.calls[0][0])
   expect(close.globalAlpha).toBeGreaterThan(warning.globalAlpha)
   expect(close.globalAlpha).toBeLessThan(0.65)
-  const materials = close.drawImage.mock.calls.map(([name]) => name)
-  // West and south faces on each part, plus two exposed steps and the top.
-  expect(materials.filter((name) => name === 'anvil')).toHaveLength(10)
-  expect(materials.filter((name) => name === 'anvil_top')).toHaveLength(1)
+  const overhead = sample(5)
+  expect(blocks.anvil.vertices).toHaveLength(4 * 8)
+  expect(channelCount(overhead.pixels, 0)).toBeGreaterThan(0)
+  expect(channelCount(overhead.pixels, 1)).toBe(0)
+  expect(channelCount(close.pixels, 0)).toBeGreaterThan(0)
+  expect(channelCount(close.pixels, 1)).toBeGreaterThan(0)
   const impact = sample(0, shatterTicks)
   expect(impact.drawImage).toHaveBeenCalled()
   for (const [name, , , w, h] of impact.drawImage.mock.calls) expect([name, w, h]).toEqual(['anvil', 4, 4])
   expect(sample(0).drawImage).not.toHaveBeenCalled()
+})
+
+it('draws both oak rails and hides occluded surfaces regardless of face order', () => {
+  const render = (block: typeof blocks.post, yaw = 0) => {
+    let pixels = new Uint8ClampedArray()
+    const c = {
+      canvas: { width: 480, height: 854 },
+      drawImage(canvas: { pixels: Uint8ClampedArray }) {
+        pixels = canvas.pixels.slice()
+      },
+    }
+    drawBlock(
+      c as unknown as CanvasRenderingContext2D,
+      block,
+      (x, y, z) => {
+        const scale = 400 / (5 - z)
+        return { x: 240 + x * scale, y: 210 + (2 - y) * scale, scale }
+      },
+      yaw,
+    )
+    return pixels
+  }
+  const post = render(blocks.post, 1.1)
+  const joined = render(blocks.connected, 1.1)
+  expect(blocks.connected.vertices).toHaveLength(3 * 8)
+  expect(channelCount(post, 2)).toBeGreaterThan(0)
+  expect(channelCount(joined, 2)).toBeGreaterThan(channelCount(post, 2))
+  const reversed = { ...blocks.connected, faces: blocks.connected.faces.slice().reverse() }
+  expect(render(reversed, 1.1)).toEqual(joined)
+  expect(render(blocks.anvil, 0.2)).not.toEqual(render(blocks.anvil, 0.9))
 })
