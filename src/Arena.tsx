@@ -2,6 +2,7 @@ import { prepareIsland } from './showdown/view'
 import { showdownTitle } from './showdown'
 import { useEffect, useRef } from 'react'
 import { CloudPalace } from './sky/CloudPalace'
+import { GenieName } from './GenieName'
 import { Scoreboard } from './Scoreboard'
 import { Crown, Flame, RotateCcw, House } from 'lucide-react'
 import { CutType } from './Lettering'
@@ -184,7 +185,9 @@ function Stage({ game: g }: { game: MatchView }) {
             <span className="tag">
               <Crown /> New Genie
             </span>
-            <h1>{person}</h1>
+            <h1>
+              <GenieName>{person}</GenieName>
+            </h1>
           </div>
         </>
       )}

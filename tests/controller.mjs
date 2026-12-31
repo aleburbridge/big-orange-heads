@@ -368,6 +368,33 @@ async function checkChoiceLayout(page, send, take) {
   }
 }
 
+async function checkHandoff(page, { send }) {
+  await page.setViewportSize({ width: 320, height: 568 })
+  send({ ...state, phase: 'handoff', until: 3600 })
+  const name = page.locator('.genie-name')
+  await page.getByRole('heading', { name: 'Pip is the Genie' }).waitFor()
+  const scraps = name.locator('.confetti[aria-hidden="true"]')
+  assert.equal(await scraps.isVisible(), false)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await scraps.waitFor()
+  const [origin, high, low] = await scraps
+    .locator('i')
+    .first()
+    .evaluate((piece) => {
+      const [animation] = piece.getAnimations()
+      animation.pause()
+      const { delay, duration } = animation.effect.getTiming()
+      return [0, 0.25, 0.9].map((progress) => {
+        animation.currentTime = delay + duration * progress
+        return piece.getBoundingClientRect().y
+      })
+    })
+  assert.ok(high < origin && low > origin)
+  send({ ...state, phase: 'spin' })
+  await name.waitFor({ state: 'detached' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+}
+
 async function checkBubbles(page, { send, inputs }) {
   await page.clock.install({ time: new Date(0) })
   await page.clock.pauseAt(new Date(10000))
@@ -468,10 +495,11 @@ try {
   await checkPlaying(page, phone)
   await checkPachinko(page, phone)
   await checkWishSlips(page, phone)
+  await checkHandoff(page, phone)
   await checkBubbles(page, phone)
   assert.deepEqual(errors, [])
   console.log(
-    'Passed · stable controls in five games, Pachinko aiming, wish selections and fixed bubble targets',
+    'Passed · stable controls in five games, Pachinko aiming, wish selections, Genie confetti and fixed bubble targets',
   )
 } finally {
   await browser?.close()

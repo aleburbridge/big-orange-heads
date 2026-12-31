@@ -1,0 +1,144 @@
+.genie-name {
+  display: inline-block;
+  position: relative;
+  max-width: 100%;
+  isolation: isolate;
+}
+.idle .genie-name {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 0.15em;
+  font-size: 1.25em;
+}
+.confetti {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Give the burst its own perspective so the stage camera cannot clip the apex. */
+  .stage.stage-handoff {
+    transform-style: flat;
+    perspective: 172cqw;
+  }
+  .stage-handoff .announcement {
+    overflow: visible;
+  }
+  .stage-handoff h1 {
+    filter: none;
+    text-shadow: 0 0.38cqw 0.55cqw #030a175e;
+  }
+  .phone[data-phase='handoff'] {
+    overflow: clip;
+  }
+  .confetti {
+    --reach: min(33cqw, 58cqh);
+    --lift: 45cqh;
+    --fall: 62cqh;
+    --cut: clamp(10px, 2.35cqmin, 36px);
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .phone .confetti {
+    --reach: min(42vw, 61dvh);
+    --lift: 48dvh;
+    --fall: 48dvh;
+    --cut: clamp(8px, 3vmin, 16px);
+  }
+  .confetti i {
+    position: absolute;
+    top: 55%;
+    left: 9%;
+    width: calc(var(--size) * var(--cut));
+    aspect-ratio: 1.55;
+    animation: paper-volley var(--flight) var(--delay) both;
+  }
+  .confetti i:nth-child(even) {
+    left: 91%;
+  }
+  .confetti i::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #ffba34 var(--grain) center/250%;
+    background-blend-mode: multiply;
+    box-shadow:
+      inset 0 1px #fff9,
+      inset 0 -1px #4a102649;
+    clip-path: polygon(0 7%, 94% 0, 100% 84%, 79% 99%, 6% 88%, 9% 58%);
+    animation: paper-flutter var(--turn) ease-in-out var(--delay) infinite alternate;
+  }
+  .confetti i:nth-child(5n + 1)::before {
+    background-color: #ff6044;
+  }
+  .confetti i:nth-child(5n + 2)::before {
+    background-color: #fff6db;
+  }
+  .confetti i:nth-child(5n + 3)::before {
+    background-color: #65eacb;
+  }
+  .confetti i:nth-child(5n + 4)::before {
+    background-color: #ff97ba;
+  }
+  .confetti i:nth-child(3n) {
+    aspect-ratio: 3.4;
+  }
+  .confetti i:nth-child(3n)::before {
+    background-image: repeating-linear-gradient(115deg, transparent 0 16%, #50244066 16% 24%), var(--grain);
+    background-size: 100%, 200%;
+    clip-path: var(--ribbon);
+  }
+  .confetti i:nth-child(7n) {
+    aspect-ratio: 1;
+  }
+  .confetti i:nth-child(7n)::before {
+    clip-path: polygon(
+      43% 0,
+      61% 33%,
+      100% 34%,
+      72% 59%,
+      82% 96%,
+      50% 76%,
+      12% 100%,
+      25% 60%,
+      0 35%,
+      34% 33%
+    );
+  }
+  :is(.match, .phone):has(.paused) .confetti i,
+  :is(.match, .phone):has(.paused) .confetti i::before {
+    animation-play-state: paused;
+  }
+}
+
+/* Unload in a fan, coast at the top, then let air resistance slow the fall. */
+@keyframes paper-volley {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.13, 0.6, 0.39, 1);
+  }
+  2% {
+    opacity: 1;
+  }
+  21% {
+    translate: calc(var(--out) * var(--reach) * 0.81) calc(-1 * var(--up) * var(--lift));
+    animation-timing-function: cubic-bezier(0.22, 0, 0.62, 0.64);
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: calc(var(--out) * var(--reach)) var(--fall);
+  }
+}
+@keyframes paper-flutter {
+  from {
+    transform: translateX(-80%) rotate(var(--angle)) rotateX(10deg);
+  }
+  to {
+    transform: translateX(80%) rotate(calc(var(--angle) + 230deg)) rotateX(214deg);
+  }
+}

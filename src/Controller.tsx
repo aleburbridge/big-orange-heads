@@ -4,6 +4,7 @@ import { createPhone, savedName, type PhoneLink } from './net'
 import { games } from './catalog'
 import { BonusPanel } from './extras'
 import type { Game, Options } from './types'
+import { GenieName } from './GenieName'
 import { DepthScene } from './DepthScene'
 import { showdownController, showdownTitle, instructions } from './showdown'
 import { isLive, isReady, isShowdown, type HostPacket, type Snapshot } from './messages'
@@ -431,7 +432,7 @@ function Idle({ view: v }: { view: Snapshot }) {
     reveal: 'Wishes granted',
     vote: 'Choosing a perk',
     relic: 'Claiming relics',
-    handoff: v.genieName + ' is the Genie',
+    handoff: '',
     victory: v.genieName + ' wins!',
     showdownReady: '',
     showdown: '',
@@ -452,7 +453,15 @@ function Idle({ view: v }: { view: Snapshot }) {
         />
       </DepthScene>
       <h2>
-        {v.phase === 'handoff' || v.phase === 'victory' ? title : <CutType stock="sky">{title}</CutType>}
+        {v.phase === 'handoff' ? (
+          <>
+            <GenieName>{v.genieName}</GenieName> is the Genie
+          </>
+        ) : v.phase === 'victory' ? (
+          title
+        ) : (
+          <CutType stock="sky">{title}</CutType>
+        )}
       </h2>
     </div>
   )
