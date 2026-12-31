@@ -97,14 +97,17 @@ export function createPopups(services: Services, saved: PopupState) {
     owner: player(saved.popup.owner),
   }
 
+  // Both the next check and any outstanding cooldown count only time outside Crownfall.
+  function shiftedClock(ms: number) {
+    return { lastTime: lastTime + ms, cooldown: cooldown > lastTime ? cooldown + ms : cooldown }
+  }
   function checkpoint(frozenMs: number): PopupState {
     return {
       ...dragons.checkpoint(),
       ...wagers.checkpoint(),
       popup: popup && { owner: popup.owner.id, offer: structuredClone(popup.offer) },
       nextCheck,
-      lastTime: lastTime + frozenMs,
-      cooldown,
+      ...shiftedClock(frozenMs),
       playing,
     }
   }
@@ -206,7 +209,7 @@ export function createPopups(services: Services, saved: PopupState) {
       if (popup) close()
     },
     resume(ms: number) {
-      lastTime += ms
+      ;({ lastTime, cooldown } = shiftedClock(ms))
     },
     input,
     checkpoint,

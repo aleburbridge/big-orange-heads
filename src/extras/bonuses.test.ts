@@ -69,6 +69,32 @@ describe('One private offer at a time', () => {
     tick(50000)
     expect(view()?.offer?.kind).toBe('betNow')
   })
+  it('keeps the remaining random popup cooldown across a showdown and a mid-Ready restore', () => {
+    const { game, a, b, tick, options, respond } = fixture()
+    tick(5000)
+    respond('decline')
+    tick(7000)
+    game.enterShowdown()
+    let time = 17000
+    tick(time)
+    const saved = JSON.parse(JSON.stringify(game.checkpoint()))
+    expect(saved.cooldown - time).toBe(8000)
+    const restored = createBonuses(
+      { players: [a, b], genie: () => a.id, options, emit: vi.fn(), random: () => 0, now: () => time },
+      saved,
+    )
+    restored.enterShowdown()
+    time = 27000
+    tick(time)
+    game.leaveShowdown()
+    restored.leaveShowdown()
+    for (time of [34999, 35000]) {
+      tick(time)
+      restored.tick(false)
+      expect(!!game.checkpoint().popup).toBe(time === 35000)
+      expect(restored.checkpoint()).toEqual(game.checkpoint())
+    }
+  })
   it('rechecks owner and funds and never duplicates dragons, even with no luck', () => {
     const { options, game, a, b, tick, view, respond, emit } = fixture()
     options.popups.chancePerPlayerPercent = 0
