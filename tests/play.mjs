@@ -292,7 +292,7 @@ try {
   await shot(host, 'showdown-impact')
   await host.waitForSelector('.stage-handoff', { timeout: 45000 })
   await waitReady()
-  assert.match(await host.locator('.progress-meters').innerText(), /0\/100/)
+  assert.match(await host.locator('.scores header').innerText(), /0\/100/)
   assert.match(await pip.locator('.phone-bar').innerText(), /Human/)
   console.log('Passed · four one-offs, private board, reconnect, metal ball, role change and reset')
   await toLobby()
