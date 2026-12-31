@@ -68,7 +68,7 @@ Strength and the Genie’s advantage take effect at the start of each minigame. 
 
 ### Thing-Thing Arena Classic
 
-**One-off.** The Genie has 90 seconds to find the keycard and reach the fixed exit in the lower left of The Boiler. Each round places the keycard at one of three reachable spots. The humans win if the Genie dies or time runs out. The shared camera follows the Genie.
+**One-off.** The Genie has 90 seconds to find the keycard and reach the fixed exit in the lower left of The Boiler. Each round places the keycard at one of three reachable spots. The humans win if the Genie dies or time runs out. The shared camera follows the Genie. When the outcome is decided, play stops and everyone sees the result for 2.8 seconds.
 
 The Genie steers and jumps with the left thumb and aims and fires with the right. The pistol has unlimited ammunition. Walking over a shotgun, submachine gun, assault rifle, sniper rifle or grenade launcher replaces the current gun. Emptying it restores the pistol. Each of five single-use packs restores up to 15 missing HP.
 

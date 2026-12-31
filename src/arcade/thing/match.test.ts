@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { createArena } from './match'
+import { createArena, endingTicks, guns } from './match'
+import { casingSounds, createEffects, hits } from './effects'
 import defaults from '../../../spec/big-orange-heads-options.json'
 import { cards, clear, distance, exit, packs, solid } from './world'
 
@@ -89,6 +90,9 @@ it('kills with gunfire, waits for respawn and never hits through a wall', () => 
   input(hero.id, { ...right, move: 0, ax: 1 })
   advance(40)
   expect(z.back).toBeGreaterThan(state.tick)
+  expect(state.effects.sprites.some((p) => p.row >= 10 && p.row <= 12)).toBe(true)
+  expect(state.effects.sprites.filter((p) => p.row === 3)).toHaveLength(3)
+  expect(state.effects.sounds.filter((id) => hits.includes(id))).toHaveLength(3)
   input(hero.id, { ...right, seq: 2, move: 0 })
   advance(z.back - state.tick)
   expect(z.hp).toBe(45)
@@ -112,6 +116,8 @@ it('automatically swaps guns, spends the last round and falls back to the pistol
   step()
   expect(state.gun).toBe(0)
   expect(state.bullets.length).toBe(7)
+  expect(state.effects.sprites.filter((p) => p.row === 2)).toHaveLength(1)
+  expect(state.effects.sounds).toContain(136)
 })
 it('caps healing and consumes each of five packs once', () => {
   const { state, hero, step } = game()
@@ -142,6 +148,8 @@ it('requires the card, then awards the Genie the escape once', () => {
   advance(5400)
   expect(state.winner).toBe('genie')
   expect(state.tick).toBe(3)
+  expect(state.ending).toBe(endingTicks)
+  expect(state.effects.sounds.filter((id) => id === 127)).toHaveLength(1)
 })
 it('ends at 90 seconds and awards the humans a win on timeout or death', () => {
   const { advance, state } = game()
@@ -154,4 +162,48 @@ it('ends at 90 seconds and awards the humans a win on timeout or death', () => {
   Object.assign(other.zombies[0], { x: other.hero.x, y: other.hero.y })
   other.step()
   expect(other.state.winner).toBe('humans')
+})
+
+it('ejects the right brass, plays a single landing sound and clears spent shells', () => {
+  const { hero } = game()
+  for (const [i, row] of [0, 2, 0, 1, 1, -1].entries()) {
+    const fx = createEffects()
+    fx.fire(hero, 0, guns[i])
+    const shell = fx.sprites.find((p) => p.row < 3)
+    if (row === -1) {
+      expect(shell).toBeUndefined()
+      continue
+    }
+    expect(shell?.row).toBe(row)
+    fx.step()
+    expect(shell!.angle).toBeGreaterThan(0)
+    expect(shell!.vy).toBeLessThan(0)
+    for (let tick = 0; tick < 160; tick++) fx.step()
+    expect(shell!.bounces).toBeGreaterThan(0)
+    expect(shell!.gravity).toBe(0)
+    expect(fx.sounds.filter((id) => casingSounds[row].includes(id))).toHaveLength(1)
+    for (let tick = 0; tick < 200; tick++) fx.step()
+    expect(fx.sprites).toHaveLength(0)
+  }
+})
+
+it('keeps the fatal hit on screen while freezing gameplay, controls and the result', () => {
+  const { state, hero, zombies, advance, input, frame, reset } = game()
+  hero.hp = 1
+  for (const z of zombies) Object.assign(z, { x: hero.x, y: hero.y })
+  advance(1)
+  const death = state.effects.sprites.find((p) => p.row === 13)
+  expect(death?.age).toBe(0)
+  input(hero.id, { ...right, ax: 1 })
+  advance(60)
+  expect(death?.age).toBe(60)
+  expect(state.tick).toBe(1)
+  expect(hero.control.ax).toBe(0)
+  expect(state.effects.sounds.filter((id) => id === 66)).toHaveLength(1)
+  reset(zombies[0])
+  for (const actor of state.seats)
+    expect(frame(actor)).toMatchObject({ winner: 'humans', outcome: 'Zombies caught the Genie' })
+  advance(endingTicks)
+  expect(state.tick).toBe(1)
+  expect(state.ending).toBe(endingTicks)
 })

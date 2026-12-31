@@ -472,6 +472,8 @@ The `thingThing` game owns the 60 Hz simulation in `src/arcade/thing`. It reads 
 
 Pause, reconnect and respawn invalidate old inputs. Clear held controls and preserve the remaining match time. No active simulation is checkpointed. The demo opener `/?demo=thing` uses the regular game with Grant as Genie. The demo bots send normal controller messages.
 
+Combat effects use a separate random sequence. On a decisive tick the host freezes play and sends the outcome reliably to all controllers. For 168 more ticks on the same pause-aware clock, only visual effects and sound continue. The normal finish callback then reports the result using the original decisive tick.
+
 ### Punching score
 
 The punching minigame divides the humans’ total punch count by the number of human players, including players who scored zero. The Genie is a side of one. Compare the averages without rounding. Call `round.finish("humans", applyPunchingIQ)` if the human average is higher or `round.finish("genie", applyPunchingIQ)` if the Genie’s count is higher. Resolve equal averages with one fair side draw.

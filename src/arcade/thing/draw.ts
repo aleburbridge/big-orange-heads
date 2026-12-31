@@ -1,6 +1,6 @@
 import map from './boiler.json'
 import { exit, solid, viewHeight, viewWidth, type Point } from './world'
-import { guns, type Arena } from './match'
+import { endingTicks, guns, outcome, type Arena } from './match'
 import { colors } from '../../colors'
 
 export const asset = (name: string) => import.meta.env.BASE_URL + 'thing/' + name
@@ -14,6 +14,7 @@ export function renderer(canvas: HTMLCanvasElement) {
   }
   const actors = image('actors'),
     tiles = image('tiles'),
+    effects = image('effects'),
     objects = image('objects')
   const art = (i: number, x: number, y: number, w: number, h: number) => {
     if (objects.naturalWidth)
@@ -79,6 +80,81 @@ export function renderer(canvas: HTMLCanvasElement) {
         }
       }
   }
+  // Anchors in the source sheet for cartridges, sprays and the muzzle flash.
+  const pivots: Record<number, number[]> = {
+    0: [72, 46],
+    1: [88, 62],
+    2: [90, 64],
+    4: [28, 67],
+    5: [26, 74],
+    6: [8, 69],
+    14: [21, 65],
+  }
+  function particles(s: Arena['state'], background: boolean) {
+    if (!effects.naturalWidth) return
+    for (const p of s.effects.sprites) {
+      const { row, age, duration, size, angle } = p
+      const body = row >= 10 && row <= 13
+      if (background !== (body || row === 3 || (row < 3 && !p.gravity))) continue
+      const progress = age / duration
+      const [x, y] = pivots[row] ?? [96, body ? 124 : 72]
+      let frame = Math.floor(progress * 12)
+      ctx.save()
+      ctx.translate(p.x * 50, p.y * 50)
+      ctx.scale(size, Math.abs(size))
+      ctx.globalAlpha = Math.min(1, (duration - age) / Math.min(30, duration * 0.45))
+      if (row < 3) {
+        frame = reduced ? 0 : (11 + (Math.round((angle * 11) / (2 * Math.PI)) % 11)) % 11
+      } else if (body) {
+        frame = reduced ? 11 : Math.min(11, Math.floor(age / 3))
+      } else {
+        ctx.rotate(angle)
+        if (row === 3) {
+          frame = Math.floor(Math.abs(p.x * 113)) % 12
+          ctx.globalAlpha *= 0.8
+          ctx.globalCompositeOperation = 'multiply'
+        } else if (row === 14 || row === 7) {
+          const flash = row === 14
+          if (flash) frame = Math.floor(Math.abs(p.y * 113 + s.tick - age)) % 12
+          const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 100)
+          light.addColorStop(0, '#ffca4f')
+          light.addColorStop(1, '#ff780000')
+          ctx.globalAlpha *= (reduced ? 0.14 : 0.85) * (1 - progress)
+          ctx.fillStyle = light
+          ctx.fillRect(-100, -100, 200, 200)
+        } else if (row === 8) ctx.globalAlpha *= 0.48 * (1 - progress)
+        else if (row === 9) {
+          ctx.rotate(Math.atan2(p.vy, p.vx) - angle)
+          ctx.scale(1.7, 0.48)
+        }
+      }
+      ctx.drawImage(effects, frame * 192, row * 144, 192, 144, -x, -y, 192, 144)
+      ctx.restore()
+    }
+  }
+  function result(s: Arena['state'], w: number, h: number) {
+    const escape = s.winner === 'genie'
+    const accent = escape ? green : amber
+    const a = reduced ? 1 : Math.min(1, s.ending / 38)
+    ctx.save()
+    ctx.globalAlpha = a
+    const shade = ctx.createRadialGradient(w / 2, h / 2, 65, w / 2, h / 2, w * 0.54)
+    shade.addColorStop(0, '#0b0d120c')
+    shade.addColorStop(1, '#07090cdd')
+    ctx.fillStyle = shade
+    ctx.fillRect(0, 0, w, h)
+    ctx.globalAlpha = reduced ? 1 : Math.max(0, Math.min(1, (s.ending - 19) / 18))
+    ctx.translate(w / 2, h / 2 + 100 + (1 - ctx.globalAlpha) * 22)
+    plaque(-262, 0, 524, 130, accent)
+    plaque(-256, 0, 518, 124)
+    text(escape ? 'GENIE WINS' : 'HUMANS WIN', 0, 59, 48, accent)
+    text(outcome(s), 0, 99, 27)
+    ctx.restore()
+    if (!reduced && s.ending > endingTicks - 21) {
+      ctx.fillStyle = 'rgba(10,12,16,' + (1 - (endingTicks - s.ending) / 21) + ')'
+      ctx.fillRect(0, 0, w, h)
+    }
+  }
   return (s: Arena['state']) => {
     const ratio = Math.min(devicePixelRatio, 2),
       cw = Math.round(canvas.clientWidth * ratio),
@@ -101,6 +177,7 @@ export function renderer(canvas: HTMLCanvasElement) {
     ctx.save()
     ctx.translate(-left, -top)
     stage(left, top, w, h)
+    particles(s, true)
     const bob = reduced ? 0 : Math.sin(t / 12) * 4
     for (const { x, y, gun } of s.pickups) {
       const px = x * 50,
@@ -126,9 +203,13 @@ export function renderer(canvas: HTMLCanvasElement) {
     ctx.strokeStyle = s.hasKey ? green : '#e79f5c'
     ctx.lineWidth = 5
     ctx.strokeRect(exit.x * 50 - 47, exit.y * 50 - 145, 94, 144)
+    if (s.winner === 'genie') {
+      ctx.fillStyle = 'rgba(139,245,174,' + Math.min(0.65, s.ending / 48) + ')'
+      ctx.fillRect(exit.x * 50 - 46, exit.y * 50 - 144, 92, 143)
+    }
     const labels: { x: number; y: number; w: number }[] = []
     for (const p of [hero, ...s.zombies]) {
-      if (p.back) continue
+      if (p.back || !p.hp) continue
       const x = Math.round(p.x * 50),
         y = Math.round(p.y * 50)
       const { ax, ay, move } = p.control
@@ -138,20 +219,27 @@ export function renderer(canvas: HTMLCanvasElement) {
       const col = p.grounded ? Math.floor(t / (move ? 5 : 11)) % 8 : p.vy < 0 ? 1 : 4
       ctx.save()
       ctx.translate(x, y)
+      if (p.genie && s.winner === 'genie') {
+        const progress = Math.min(1, s.ending / 34)
+        ctx.globalAlpha = 1 - progress
+        if (!reduced) {
+          ctx.translate((exit.x * 50 - x) * progress, (exit.y * 50 - y) * progress)
+          ctx.scale(1 - progress * 0.32, 1 - progress * 0.32)
+        }
+      }
       ctx.scale(dir, 1)
-      if (p.hurt > t && !reduced) ctx.filter = 'brightness(2.2)'
+      if (p.hurt > t + s.ending && !reduced) ctx.filter = 'brightness(2.2)'
       if (actors.naturalWidth) ctx.drawImage(actors, col * 128, row * 128, 128, 128, -64, -110, 128, 128)
       if (p.genie) {
         ctx.translate(0, -44)
         if (aiming) ctx.rotate(Math.atan2(ay, ax * dir))
         const weapon = guns[s.gun]
-        const width = [50, 86, 60, 108, 115, 104][s.gun]
-        const recoil = !reduced && s.fireAt - t > weapon.cooldown - 4 ? 4 : 0
+        const recoil = !reduced && s.fireAt - t - s.ending > weapon.cooldown - 4 ? 4 : 0
         art(weapon.cell, -23 - recoil, -63, 165, 147)
-        if (recoil) art(25, width - 22, -28, 92, 82)
-        if (aiming) ring(148, 0, 8, amber)
+        if (aiming && !s.winner) ring(148, 0, 8, amber)
       }
       ctx.restore()
+      if (s.winner) continue
       const badge = p.genie ? green : colors[p.index]
       const title = p.genie ? 'GENIE' : p.index + 1 + '  ' + p.name.slice(0, 11)
       ctx.font = 'bold 19px "DM Sans Variable", sans-serif'
@@ -168,20 +256,19 @@ export function renderer(canvas: HTMLCanvasElement) {
         ctx.fillRect(x - 15, y - 96, 30, 3)
       }
     }
-    for (const b of s.bullets) {
-      ctx.strokeStyle = amber
-      ctx.lineWidth = b.gun === 5 ? 14 : 4
-      ctx.lineCap = 'round'
-      ctx.beginPath()
-      ctx.moveTo(b.x * 50, b.y * 50)
-      ctx.lineTo(b.x * 50 - b.vx * 0.42, b.y * 50 - b.vy * 0.42)
-      ctx.stroke()
-    }
-    for (const b of s.bursts) {
-      ctx.globalAlpha = 1 - b.age / 14
-      ring(b.x * 50, b.y * 50, b.size * (reduced ? 24 : 5 + 3 * b.age), b.color)
-    }
+    if (!s.winner)
+      for (const b of s.bullets) {
+        ctx.strokeStyle = amber
+        ctx.lineWidth = b.gun === 5 ? 14 : 4
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(b.x * 50, b.y * 50)
+        ctx.lineTo(b.x * 50 - b.vx * 0.42, b.y * 50 - b.vy * 0.42)
+        ctx.stroke()
+      }
+    particles(s, false)
     ctx.restore()
+    if (s.winner) return result(s, w, h)
     // Keep the objective bearing visible even when the door is several screens away.
     const shaft = s.hasKey && hero.y < 56
     const target: Point = shaft ? { x: 75, y: 58 } : s.hasKey ? exit : s.key,

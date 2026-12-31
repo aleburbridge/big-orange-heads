@@ -1,4 +1,5 @@
 import type { Round, Side } from '../../types'
+import { createEffects } from './effects'
 import { record } from '../shared'
 import {
   cards,
@@ -15,13 +16,80 @@ import {
   type Point,
 } from './world'
 
+export const endingTicks = 168
 export const guns = [
-  { name: 'Pistol', cell: 0, ammo: 0, cooldown: 16, damage: 18, sound: 62 },
-  { name: 'Shotgun', cell: 1, ammo: 12, cooldown: 34, damage: 15, sound: 135 },
-  { name: 'SMG', cell: 4, ammo: 90, cooldown: 4, damage: 13, sound: 94 },
-  { name: 'Assault rifle', cell: 2, ammo: 60, cooldown: 6, damage: 24, sound: 131 },
-  { name: 'Sniper rifle', cell: 5, ammo: 12, cooldown: 36, damage: 100, sound: 125 },
-  { name: 'Grenade launcher', cell: 11, ammo: 8, cooldown: 40, damage: 80, sound: 75 },
+  {
+    name: 'Pistol',
+    cell: 0,
+    ammo: 0,
+    cooldown: 16,
+    damage: 18,
+    sound: 44,
+    casing: 0,
+    barrel: 49,
+    port: 22,
+    offset: -8,
+  },
+  {
+    name: 'Shotgun',
+    cell: 1,
+    ammo: 12,
+    cooldown: 34,
+    damage: 15,
+    sound: 136,
+    casing: 2,
+    barrel: 80,
+    port: 37,
+    offset: -10,
+  },
+  {
+    name: 'SMG',
+    cell: 4,
+    ammo: 90,
+    cooldown: 4,
+    damage: 13,
+    sound: 125,
+    casing: 0,
+    barrel: 57,
+    port: 31,
+    offset: -6,
+  },
+  {
+    name: 'Assault rifle',
+    cell: 17,
+    ammo: 60,
+    cooldown: 6,
+    damage: 24,
+    sound: 62,
+    casing: 1,
+    barrel: 96,
+    port: 50,
+    offset: -2,
+  },
+  {
+    name: 'Sniper rifle',
+    cell: 5,
+    ammo: 12,
+    cooldown: 36,
+    damage: 100,
+    sound: 62,
+    casing: 1,
+    barrel: 107,
+    port: 60,
+    offset: 1,
+  },
+  {
+    name: 'Grenade launcher',
+    cell: 15,
+    ammo: 8,
+    cooldown: 40,
+    damage: 80,
+    sound: 75,
+    casing: -1,
+    barrel: 104,
+    port: 0,
+    offset: -3,
+  },
 ]
 const caches = [
   [33, 39, 2],
@@ -39,7 +107,6 @@ const caches = [
 ]
 const idle = () => ({ move: 0, jump: false, ax: 0, ay: 0 })
 type Bullet = Point & { vx: number; vy: number; gun: number; life: number }
-export type Burst = Point & { size: number; age: number; color: string }
 type Setup = Pick<Round, 'players' | 'genieId' | 'options' | 'random'>
 
 export function createArena(r: Setup) {
@@ -70,6 +137,7 @@ export function createArena(r: Setup) {
   const zombies = seats.filter((p) => !p.genie)
   type Actor = typeof hero
   const pickups = [...packs.map((p) => ({ ...p, gun: -1 })), ...caches.map(([x, y, gun]) => ({ x, y, gun }))]
+  const effects = createEffects()
   const state = {
     hero,
     zombies,
@@ -85,8 +153,8 @@ export function createArena(r: Setup) {
     deadline: Math.round(rules.durationSeconds / dt),
     winner: undefined as Side | undefined,
     bullets: [] as Bullet[],
-    bursts: [] as Burst[],
-    sounds: [] as number[],
+    ending: 0,
+    effects,
   }
 
   function enter(z: Actor) {
@@ -121,7 +189,7 @@ export function createArena(r: Setup) {
     reset(z)
     z.behind = behind
     z.back = state.tick + Math.round(rules.respawnSeconds / dt)
-    if (!behind) state.sounds.push(z.index % 2 ? 148 : 153)
+    if (!behind) effects.sounds.push(z.index % 2 ? 148 : 153)
   }
   function input(id: string, data: unknown) {
     const p = seats.find((p) => p.id === id)
@@ -134,9 +202,6 @@ export function createArena(r: Setup) {
     if (jump && !p.control.jump) p.jumpUntil = state.tick + 8
     p.control = { move, jump, ax, ay }
   }
-  function burst(p: Point, size: number, color: string) {
-    state.bursts.push({ x: p.x, y: p.y, size, color, age: 0 })
-  }
   function shoot() {
     const { ax, ay } = hero.control
     if (Math.hypot(ax, ay) < 0.2 || state.tick < state.fireAt) return
@@ -144,7 +209,7 @@ export function createArena(r: Setup) {
       gun = state.gun,
       weapon = guns[gun]
     state.fireAt = state.tick + weapon.cooldown
-    state.sounds.push(weapon.sound)
+    effects.fire(hero, angle, weapon)
     const speed = gun === 5 ? 23 : gun === 4 ? 82 : 51
     for (let i = gun === 1 ? -3 : 0; i <= (gun === 1 ? 3 : 0); i++) {
       const a = angle + i * 0.076
@@ -160,14 +225,17 @@ export function createArena(r: Setup) {
     if (gun) state.ammo--
     if (gun && state.ammo === 0) {
       state.gun = 0
-      state.sounds.push(121)
+      effects.sounds.push(121)
     }
   }
-  function hit(z: Actor, gun: number) {
+  function hit(z: Actor, gun: number, angle: number) {
     z.hp -= guns[gun].damage * hero.damage
     z.hurt = state.tick + 7
-    burst({ x: z.x, y: z.y - 0.85 }, z.hp <= 0 ? 1.4 : 0.55, '#ed4540')
-    if (z.hp <= 0) remove(z, false)
+    effects.blood({ x: z.x, y: z.y - 0.85 }, angle, z.hp <= 0)
+    if (z.hp <= 0) {
+      effects.fall(z, false, z.face)
+      remove(z, false)
+    }
   }
   function fly(b: Bullet) {
     const explosive = b.gun === 5
@@ -182,11 +250,12 @@ export function createArena(r: Setup) {
       )
       if (!wall && !target && b.life > 0) continue
       if (explosive) {
-        burst(b, 3.3, '#ffb332')
-        state.sounds.push(111)
-        for (const z of zombies) if (!z.back && distance(b, { x: z.x, y: z.y - 0.8 }) <= 3.3) hit(z, b.gun)
-      } else if (target && !wall) hit(target, b.gun)
-      else if (wall) burst(b, 0.34, '#ffd978')
+        effects.explode(b)
+        for (const z of zombies)
+          if (!z.back && distance(b, { x: z.x, y: z.y - 0.8 }) <= 3.3)
+            hit(z, b.gun, Math.atan2(z.y - 0.8 - b.y, z.x - b.x))
+      } else if (target && !wall) hit(target, b.gun, Math.atan2(b.vy, b.vx))
+      else if (wall) effects.impact(b, Math.atan2(b.vy, b.vx))
       return false
     }
     b.life--
@@ -195,27 +264,34 @@ export function createArena(r: Setup) {
   function collect() {
     if (!state.hasKey && distance(hero, key) < 1.2) {
       state.hasKey = true
-      state.sounds.push(112)
+      effects.sounds.push(112)
     }
     for (const item of pickups) {
       if (distance(hero, item) > 1.1) continue
       if (item.gun < 0) {
         if (hero.hp >= health) continue
         hero.hp = Math.min(health, hero.hp + rules.healthPack)
-        state.sounds.push(137)
+        effects.sounds.push(137)
       } else {
         state.gun = item.gun
         state.ammo = guns[item.gun].ammo
-        state.sounds.push(121)
+        effects.sounds.push(95)
       }
       pickups.splice(pickups.indexOf(item), 1)
       break
     }
   }
   function step() {
-    if (state.winner) return
+    if (state.winner) {
+      if (state.ending < endingTicks) {
+        state.ending++
+        effects.step()
+        if (state.ending === 28 && state.winner === 'genie') effects.sounds.push(127)
+      }
+      return
+    }
     state.tick++
-    state.bursts = state.bursts.filter((b) => ++b.age < 14)
+    effects.step()
     for (const p of seats) {
       if (p.back) {
         if (state.tick >= p.back) enter(p)
@@ -225,7 +301,9 @@ export function createArena(r: Setup) {
       const jump = p.jumpUntil >= state.tick && p.grounded
       if (jump) p.jumpUntil = 0
       if (c.move) p.face = Math.sign(c.move)
+      const before = p.x
       move(p, c.move * (p.genie ? 10 : 10.5), jump)
+      if (p.genie && p.grounded && p.x !== before && state.tick % 16 === 0) effects.footstep()
     }
     collect()
     shoot()
@@ -240,14 +318,21 @@ export function createArena(r: Setup) {
         hero.hp = Math.max(0, hero.hp - rules.contactDamage * z.damage)
         hero.hurt = state.tick + 11
         z.nextHit = state.tick + Math.round(rules.contactSeconds / dt)
-        burst({ x: hero.x, y: hero.y - 1 }, 0.9, '#ff6340')
+        effects.blood({ x: hero.x, y: hero.y - 1 }, Math.atan2(hero.y - z.y, hero.x - z.x), !hero.hp)
+        if (!hero.hp) break
       }
     }
-    if (!hero.hp) state.winner = 'humans'
-    else if (state.hasKey && distance(hero, exit) < 1.15) {
+    if (!hero.hp) {
+      state.winner = 'humans'
+      effects.fall(hero, true, hero.face)
+      effects.sounds.push(66)
+    } else if (state.hasKey && distance(hero, exit) < 1.15) {
       state.winner = 'genie'
-      state.sounds.push(139)
-    } else if (state.tick >= state.deadline) state.winner = 'humans'
+      effects.sounds.push(139)
+    } else if (state.tick >= state.deadline) {
+      state.winner = 'humans'
+      effects.sounds.push(51)
+    }
   }
   function frame(p: Actor) {
     const target = p.genie ? (state.hasKey ? exit : key) : hero
@@ -256,6 +341,8 @@ export function createArena(r: Setup) {
       : undefined
     return {
       tick: state.tick,
+      winner: state.winner,
+      outcome: state.winner && outcome(state),
       epoch: p.epoch,
       genie: p.genie,
       index: p.index,
@@ -279,3 +366,10 @@ function axis(x: unknown): x is number {
 }
 export type Arena = ReturnType<typeof createArena>
 export type Frame = ReturnType<Arena['frame']>
+export function outcome(s: Arena['state']): string {
+  return s.winner === 'genie'
+    ? 'Escaped in ' + (s.tick / 60).toFixed(1) + 's'
+    : s.hero.hp
+      ? 'Time ran out'
+      : 'Zombies caught the Genie'
+}

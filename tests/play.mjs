@@ -292,6 +292,14 @@ try {
     }
     await shot(host, 'game-' + name)
     await shot(human, 'mobile-' + name)
+    if (name === 'arena') {
+      for (const phone of [human, phones[1]]) {
+        await phone.locator('.tt-status').filter({ hasText: 'Humans win' }).waitFor()
+        assert.equal(await phone.locator('.tt-hint').textContent(), 'Time ran out')
+        assert.equal(await phone.locator('.tt-sticks').isVisible(), false)
+      }
+      await host.locator('.thing-canvas').waitFor()
+    }
     await host.waitForSelector('.stage-wish', { timeout: 16000 })
     if (name === 'chess') {
       await human.setViewportSize({ width: 375, height: 667 })

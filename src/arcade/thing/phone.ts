@@ -15,7 +15,7 @@ export function controller(phone: Phone) {
   const win = phone.root.ownerDocument.defaultView!
   const signal = new AbortController()
   function transmit(fast = false) {
-    if (!last || paused || last.wait) return
+    if (!last || last.winner || paused || last.wait) return
     const left = keys.has('a') || keys.has('arrowleft'),
       right = keys.has('d') || keys.has('arrowright')
     const move = left || right ? Number(right) - Number(left) : walk.x
@@ -52,7 +52,7 @@ export function controller(phone: Phone) {
       transmit(e.type === 'pointermove' && wasUp === s.y < -0.38 && d >= radius * 0.2)
     }
     pad.onpointerdown = (e) => {
-      if (paused || last?.wait || e.button !== 0 || s.id !== -1) return
+      if (paused || last?.winner || last?.wait || e.button !== 0 || s.id !== -1) return
       pad.setPointerCapture(e.pointerId)
       s.id = e.pointerId
       drag(e)
@@ -81,6 +81,7 @@ export function controller(phone: Phone) {
     if (
       !last ||
       paused ||
+      last.winner ||
       last.wait ||
       e.repeat ||
       !['w', 'a', 'd', ' ', 'arrowup', 'arrowleft', 'arrowright'].includes(k)
@@ -105,10 +106,19 @@ export function controller(phone: Phone) {
     receive(data: unknown) {
       const f = data as Frame
       if (last && (last.epoch > f.epoch || (last.epoch === f.epoch && last.tick > f.tick))) return
-      if (last?.epoch !== f.epoch) clear()
+      if (last?.winner && !f.winner) return
+      if (last?.epoch !== f.epoch || f.winner) clear()
       last = f
       panel.hidden = false
       panel.style.setProperty('--seat', f.genie ? '#8bf5ae' : colors[f.index])
+      if (f.winner) {
+        status.textContent = f.winner === 'genie' ? 'Genie wins' : 'Humans win'
+        hint.textContent = f.outcome ?? ''
+        sticks.style.display = 'none'
+        hint.style.display = 'block'
+        hint.style.marginTop = '16px'
+        return
+      }
       aim.wrap.hidden = !f.genie
       sticks.style.opacity = f.wait ? '.42' : '1'
       status.textContent = f.wait

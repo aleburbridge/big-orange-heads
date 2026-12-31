@@ -1,8 +1,9 @@
 import type { Game, Round } from '../../types'
 import { penalty } from '../../roundEffects'
 import { element, requireValue, validateLoss } from '../shared'
-import { createArena } from './match'
-import { asset, renderer } from './draw'
+import { soundBank } from './audio'
+import { createArena, endingTicks } from './match'
+import { renderer } from './draw'
 import { controller } from './phone'
 import './style.css'
 
@@ -12,31 +13,27 @@ function start(round: Round) {
   const canvas = element(round.screen, 'canvas', 'thing-canvas')
   canvas.setAttribute('aria-label', 'The Boiler · Find the keycard and escape')
   const draw = renderer(canvas)
-  const effects = new Map<number, HTMLAudioElement>()
+  const audio = soundBank()
   let stopped = false,
     paused = false,
     raf = 0,
     lastSent = 0
-  function sound(id: number) {
-    let clip = effects.get(id)
-    if (!clip) {
-      clip = new Audio(asset(id + '.mp3'))
-      clip.volume = 0.24
-      effects.set(id, clip)
-    }
-    clip.currentTime = 0
-    void clip.play().catch(() => {})
-  }
   function send(p: typeof s.hero, fast = false) {
     round.send(p.id, arena.frame(p), fast ? 'fast' : 'reliable')
   }
   function advance() {
-    if (stopped || paused || s.winner) return
+    if (stopped || paused) return
     const until = Math.floor((round.now() * 60) / 1000)
-    while (s.tick < until && !s.winner) arena.step()
-    for (const id of new Set(s.sounds)) sound(id)
-    s.sounds.length = 0
-    if (s.winner) {
+    const playing = !s.winner
+    while (s.tick + s.ending < until && s.ending < endingTicks) arena.step()
+    for (const id of s.effects.sounds) audio?.play(id)
+    s.effects.sounds.length = 0
+    if (playing && s.winner) for (const p of s.seats) send(p)
+  }
+  function loop() {
+    advance()
+    if (stopped || paused) return
+    if (s.winner && s.ending === endingTicks) {
       const summary =
         s.winner === 'genie'
           ? s.hero.name + ' escaped in ' + (s.tick / 60).toFixed(1) + 's'
@@ -45,12 +42,9 @@ function start(round: Round) {
             : 'Zombies caught ' + s.hero.name
       round.result?.(summary)
       round.finish(s.winner, penalty(round, round.options.minigames.thingThing))
+      return
     }
-  }
-  function loop() {
-    advance()
-    if (stopped || paused || s.winner) return
-    if (s.tick - lastSent >= 4) {
+    if (!s.winner && s.tick - lastSent >= 4) {
       for (const p of s.seats) send(p, s.tick % 60 >= 4)
       lastSent = s.tick
     }
@@ -81,12 +75,12 @@ function start(round: Round) {
         send(p)
       }
       if (!value) raf = requestAnimationFrame(loop)
-      else for (const clip of effects.values()) clip.pause()
+      audio?.pause(value)
     },
     stop() {
       stopped = true
       cancelAnimationFrame(raf)
-      for (const clip of effects.values()) clip.pause()
+      audio?.stop()
       canvas.remove()
     },
   }
