@@ -8,6 +8,7 @@ export const endTicks = 288
 export const jumpTicks = 48
 export const rollTicks = 39
 export const recoveryTicks = 42
+export const respawnTicks = 54
 export const shatterTicks = 28
 export const maxSpeed = 10.5
 const laneTicks = 9
@@ -119,7 +120,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
   function hit(seat: Seat, kind: Runner['hit']) {
     const p = seat.runner
     p.hit = kind
-    p.recovering = recoveryTicks
+    p.recovering = kind === 'lava' || kind === 'stream' ? respawnTicks : recoveryTicks
     p.jump = p.roll = 0
   }
 

@@ -79,7 +79,8 @@ export async function checkTemple(host, phones, shot) {
   await host.locator('.temple-seat[aria-label*="reached the fish"]').first().waitFor({ timeout: 85000 })
   await human.locator('.temple-pad[aria-label*="reached the fish"]').waitFor()
   await shot(host, 'temple-finish')
-  await host.locator('.stage-wish').waitFor()
+  // The host keeps the runners on screen during the flight back to the palace.
+  await host.locator('.round-palace:not([data-flight]) .stage-wish').waitFor()
   await human.locator('.temple-pad').waitFor({ state: 'detached' })
   assert.equal(await seats.count(), 0)
   await human.emulateMedia({ reducedMotion: 'no-preference' })

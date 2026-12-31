@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import defaults from '../../../spec/big-orange-heads-options.json'
 import { createCourse, finish } from './course'
-import { respawn } from './respawn'
+import { markerPose, respawn } from './respawn'
 import {
   createRace,
   endTicks,
@@ -12,6 +12,7 @@ import {
   maxSpeed,
   move,
   recoveryTicks,
+  respawnTicks,
   rollTicks,
 } from './match'
 
@@ -227,7 +228,7 @@ it('blocks only the struck runner and resumes after either hazard without losing
   expect(q.distance).toBeGreaterThan(p.distance)
   for (let i = 0; i < 60 && !q.recovering; i++) race.step()
   expect(q.hit).toBe('lava')
-  advance(race, recoveryTicks + 30)
+  advance(race, respawnTicks + 30)
   expect(q.recovering).toBe(0)
   expect(q.distance).toBeGreaterThan(14.5)
 })
@@ -306,8 +307,8 @@ it('returns a fallen cat to the surviving bridge instead of running above missin
   seat.nextOrb = bridge.z - 1
   p.distance = bridge.z - 0.55
   race.step()
-  expect(p).toMatchObject({ recovering: recoveryTicks, lane: bridge.lane, x: bridge.lane, hit: 'lava' })
-  advance(race, recoveryTicks + 10)
+  expect(p).toMatchObject({ recovering: respawnTicks, lane: bridge.lane, x: bridge.lane, hit: 'lava' })
+  advance(race, respawnTicks + 10)
   expect(p.recovering).toBe(0)
   expect(race.course.floorAt(Math.round(p.distance), p.x)).toBe(true)
 })
@@ -330,7 +331,7 @@ it.each([true, false])(
     expect(seat.nextOrb).toBe(z + 1)
     const wait = p.recovering
     advance(race, wait)
-    expect(p.distance).toBeCloseTo(start + ((1 + wait - recoveryTicks) * p.speed) / hz)
+    expect(p.distance).toBeCloseTo(start + ((1 + wait - respawnTicks) * p.speed) / hz)
     expect(p).toMatchObject({ xp: 0, recovering: 0 })
   },
 )
@@ -403,6 +404,46 @@ it.each(['bridge', 'gap', 'stream'])(
   },
 )
 
+it('tracks the landing lane and fills the marker to the visible edge of each screen', () => {
+  const race = createRace(setup())
+  const seat = race.seats[1]
+  advance(race, introTicks)
+  // The cat falls from the center into a gap and returns above the far bank.
+  seat.nextVolley = 1
+  seat.nextOrb = 12
+  seat.runner.distance = 12.45
+  race.step()
+  const ground = { x: 240, y: 635, scale: 96 }
+  let progress = 0
+  let size = 0
+  let full = false
+  let hostOnly = false
+  while (seat.runner.recovering) {
+    const pose = respawn(race.frame(seat), false)!
+    const phone = markerPose(pose, ground, 72, 0)
+    const host = markerPose(pose, ground, 260, 0)
+    if (phone) {
+      expect(phone.x).toBe(ground.x)
+      expect(phone.progress).toBeGreaterThanOrEqual(progress)
+      expect(phone.radius).toBeGreaterThanOrEqual(size)
+      expect(host!.progress).toBeLessThanOrEqual(phone.progress)
+      expect(host!.y - host!.radius).toBeGreaterThan(260)
+      progress = phone.progress
+      size = phone.radius
+      if (progress === 1) full = true
+      for (const x of [65, 415]) {
+        const side = markerPose(pose, { ...ground, x }, 72, 100)!
+        expect(side.x - side.radius).toBeGreaterThan(100)
+        expect(side.x + side.radius).toBeLessThan(380)
+        expect(Math.sign(side.x - 240)).toBe(Math.sign(x - 240))
+      }
+    } else if (host) hostOnly = true
+    if (pose.shadow === 1) expect(host).toBeUndefined()
+    race.step()
+  }
+  expect(full && hostOnly).toBe(true)
+})
+
 it('requires a jump across a lava stream and charges only once for the crossing', () => {
   const race = createRace(setup())
   advance(race, introTicks)
@@ -417,7 +458,7 @@ it('requires a jump across a lava stream and charges only once for the crossing'
   advance(race, 23)
   expect(jump.runner.hit).toBeNull()
   expect(roll.runner.hit).toBe('stream')
-  advance(race, recoveryTicks)
+  advance(race, respawnTicks)
   expect(roll.runner.distance).toBeGreaterThan(z + 1.5)
   expect(roll.runner.recovering).toBe(0)
 })
