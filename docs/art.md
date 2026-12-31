@@ -112,7 +112,7 @@ Two masks draw on [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 
 
 [Golden Genie Lamp by Mint](https://mint.gg/free-3d-models/golden-genie-lamp) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [source GLB](https://cdn.mint.gg/owned-artifacts/b77674068fc2aa22917738d3b0d9870624e7aa9830046ac29796fe20b532215b). No attribution required.
 
-The model faces left. The conversion discards the textures, welds the seams and raises the tip of the spout. After the initial Meshoptimizer pass on the 18,600-triangle source, Blender reduced the lamp to 191 triangles. The game shades its brass facets as it turns.
+The lamp follows the left-facing silhouette of the Mint model. The Blender rebuild uses 90 four-sided panels and 12 triangles (192 triangles after export to GLB). Keep the spout tip under the crystal spray and the brass handle open through the full turn. Fine gold lines trace the lid, bowl and flared foot. The stone in the gold setting shares the cuffs’ Opal and Amber finishes.
 
 ## Cloud Palace
 

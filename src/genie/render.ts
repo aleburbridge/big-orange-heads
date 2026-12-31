@@ -265,7 +265,7 @@ export function paintProp(
     project,
     finish === 'amber',
     phase,
-    { width: prop === 'lamp' ? 1.1 : 1.6 },
+    prop === 'lamp' ? { width: 1.5, color: '#fff2bd85' } : { width: 1.6 },
     hand && id === defaultMask,
   )
 }

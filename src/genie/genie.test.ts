@@ -36,6 +36,12 @@ test('other Genie models stay within five percent of Polygon Captain Falcon', as
   }
 })
 
+test('the brass lamp keeps broad panels and a faceted stone', () => {
+  const lamp = props.lamp.mesh
+  expect(lamp.filter((f) => f.points.length === 4).length).toBeGreaterThanOrEqual(50)
+  expect(lamp.filter((f) => f.surface === 'stone')).toHaveLength(6)
+})
+
 test('every mask keeps broad four-sided panels and a fitted forehead jewel', async () => {
   for (const id of Object.keys(masks) as Mask[]) {
     const shell = id === 'bejeweled' ? mask(0, 0) : id === 'drama' ? drama(0) : (await loadMask(id))!
