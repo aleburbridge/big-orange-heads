@@ -1,4 +1,4 @@
-import { Check, Clock3, Crown } from 'lucide-react'
+import { Check, Clock3 } from 'lucide-react'
 import { useState } from 'react'
 import { Scrap } from './common'
 import { isReady, isShowdown } from './messages'
@@ -43,7 +43,7 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
                 )}
                 {p.id === g.genie ? (
                   <span className="royal">
-                    <Crown /> Genie
+                    <Scrap kind="genie" /> Genie
                   </span>
                 ) : p.hasOrangeHead ? (
                   <Scrap kind="orange" label="Orange head" />
