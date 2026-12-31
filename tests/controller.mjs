@@ -220,6 +220,7 @@ async function checkTempleRelics(page, { send, inputs }) {
     distance: 4,
     speed: 6,
     xp: 2,
+    collected: [],
     recovering: 0,
     jump: 0,
     roll: 0,
