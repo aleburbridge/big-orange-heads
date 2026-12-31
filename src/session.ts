@@ -123,6 +123,7 @@ export class Session {
     let closed = false
     const open = () => !closed && this.running && m.phase === 'playing' && roundId === m.roundId
     let accepting = false
+    let summary = ''
     const running = this.io.games[m.game].start({
       screen: this.io.screen,
       options: structuredClone(m.options),
@@ -136,7 +137,7 @@ export class Session {
         if ((open() || accepting) && !this.paused) m.bus.emit('minigame.' + name, data)
       },
       result: (text) => {
-        if (open() && !this.paused) m.summary = text
+        if (open() && !this.paused) summary = text
       },
       send: (to, data, delivery) => {
         if (open()) this.io.send(to, { type: 'control', roundId, data }, delivery)
@@ -145,14 +146,18 @@ export class Session {
         if (!open() || this.paused || (winner !== 'genie' && winner !== 'humans')) return
         closed = true
         this.settle(() =>
-          m.finish(winner, () => {
-            accepting = true
-            try {
-              applyResult(m.players, m.bus.emit, accepted)
-            } finally {
-              accepting = false
-            }
-          }),
+          m.finish(
+            winner,
+            () => {
+              accepting = true
+              try {
+                applyResult(m.players, m.bus.emit, accepted)
+              } finally {
+                accepting = false
+              }
+            },
+            summary,
+          ),
         )
         this.publish()
       },

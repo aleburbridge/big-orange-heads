@@ -60,7 +60,7 @@ Every settled phase between minigames can be a starting point. The host construc
 | --- | --- |
 | Session and match clock | Elapsed time and disconnected seats |
 | Match progression | Roster, settings, roles, set and round numbers, scores, shared Genieousness, Humanity and previous outcome |
-| Wheel, Ready and choices | Selected game, modifier, readiness, offered options, drafts, locks, deadlines, reveal and handoff |
+| Wheel, Ready and choices | Selected game, modifier ID and side, readiness, offered options, drafts, locks and deadlines. Keep the result summary during the wish offer, reveal rows during partner choice and reveal, and the outgoing Genie ID during handoff. |
 | Wishes | Draw and discard order, human hands and whole-hand head replacements, ordered Genie design IDs, slot masks, activation order and per-wish progress. Rebuild card details from the catalog without rerolling or rechecking current IQ. |
 | Bonuses | Relic schedules, active attempts, boosts, popup progress, cooldowns, dragon queue, notices and unsettled wagers |
 

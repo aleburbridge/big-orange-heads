@@ -41,6 +41,27 @@ const invalid: [string, (state: GameState) => void][] = [
   ['round and set score', (s) => (s.humanWins = s.genieWins = 3)],
   ['victory condition', (s) => (s.phase = 'victory')],
   [
+    'handoff',
+    (s) =>
+      Object.assign(s, {
+        phase: 'handoff',
+        previousGenie: 'absent',
+        humanWins: 2,
+        winner: 'humans',
+        until: 3000,
+      }),
+  ],
+  [
+    'wish reveal',
+    (s) =>
+      Object.assign(s, {
+        phase: 'reveal',
+        winner: 'genie',
+        until: 3000,
+        reveal: [{ name: 'wrong player', cards: ['Leftmost Wish'] }],
+      }),
+  ],
+  [
     'victory condition',
     (s) => {
       for (const p of s.players)
@@ -56,7 +77,7 @@ const invalid: [string, (state: GameState) => void][] = [
       s.phase = 'handoff'
       s.winner = 'humans'
       s.genieousness = 0
-      s.previousGenie = s.players[0].id
+      Object.assign(s, { previousGenie: s.players[0].id })
       s.until = 3000
     },
   ],
@@ -145,6 +166,12 @@ it('rejects a single head substituted into a dealt hand or a second display copy
   Object.assign(first, { offer })
   expect(() => new Session(saved, runtime)).toThrow('wish offer')
   expect(runtime.send).not.toHaveBeenCalled()
+})
+
+it('rejects a missing round summary while choosing wishes', () => {
+  const { saved } = dealtWishes()
+  Reflect.deleteProperty(saved, 'summary')
+  expect(() => new Session(saved, { games, screen, send() {}, changed() {} })).toThrow('round summary')
 })
 
 it('retains the original hand and whole-hand replacement when IQ changes after dealing', () => {

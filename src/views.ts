@@ -101,7 +101,7 @@ export function matchView(
     losingSide: m.losingSide,
     modifier: m.modifier && { ...m.modifier },
     summary: m.summary,
-    reveal: m.phase === 'reveal' ? structuredClone(m.reveal) : [],
+    reveal: structuredClone(m.reveal),
     players: roundRoster(m.players),
     ready: new Set(m.ready),
     locks: new Map(Array.from(m.prompts, ([id, prompt]) => [id, prompt.locked])),

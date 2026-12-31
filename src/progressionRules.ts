@@ -54,8 +54,7 @@ export function validateProgression(state: GameState, games: Record<string, Game
   check(Object.hasOwn(games, state.game), 'unknown minigame')
   const needed = winsRequired(games[state.game])
   check(
-    players.some((p) => p.id === genie && !p.hasOrangeHead) &&
-      (!state.previousGenie || ids.includes(state.previousGenie)),
+    players.some((p) => p.id === genie && !p.hasOrangeHead),
     'Genie identity',
   )
   check(
@@ -81,7 +80,8 @@ export function validateProgression(state: GameState, games: Record<string, Game
 
   check(count(state.genieousness) && count(state.humanity), 'progress meters')
   if (phase === 'showdownReady') check(state.genieousness >= showdownThreshold, 'showdown threshold')
-  if (phase === 'handoff') check(state.previousGenie && state.previousGenie !== genie, 'handoff')
+  if (phase === 'handoff')
+    check(ids.includes(state.previousGenie) && state.previousGenie !== genie, 'handoff')
   const completed = setWinner(state, games[state.game])
   if (completed)
     check(
@@ -105,6 +105,7 @@ export function validateProgression(state: GameState, games: Record<string, Game
   }
   if (isReady(phase)) check(ready.length < ids.length, 'all seats already ready')
   if (phase === 'wish') {
+    check(typeof state.summary === 'string', 'round summary')
     checkIds(
       'IQ changes',
       state.iqChanges.map(([id]) => id),
@@ -114,6 +115,22 @@ export function validateProgression(state: GameState, games: Record<string, Game
     check(
       state.iqChanges.every(([, delta]) => Number.isFinite(delta)),
       'IQ change',
+    )
+  }
+  if (phase === 'reveal' || phase === 'partner') {
+    const recipients = players.filter((p) => winners.includes(p.id))
+    check(
+      Array.isArray(state.reveal) &&
+        state.reveal.length === recipients.length &&
+        state.reveal.every(
+          (row, i) =>
+            row.name === recipients[i].name &&
+            Array.isArray(row.cards) &&
+            row.cards.length >= 1 &&
+            row.cards.length <= 2 &&
+            row.cards.every((name) => typeof name === 'string' && name.length > 0),
+        ),
+      'wish reveal',
     )
   }
   if (phase === 'vote') {

@@ -93,6 +93,7 @@ it('honors a pending showdown even if the Genie wins the set and pays the outgoi
     expect(h.leader.hasOrangeHead).toBe(false)
     expect(h.checkpoint([])).toMatchObject({
       phase: 'handoff',
+      previousGenie: 'old',
       genieousness: 0,
       humanity: 0,
       number: 3,
@@ -102,10 +103,13 @@ it('honors a pending showdown even if the Genie wins the set and pays the outgoi
   }
   expect(m.checkpoint([])).toEqual(resumed.checkpoint([]))
   const after = restore(m.checkpoint([]))
+  expect(after.previousGenie).toBe('old')
   expire()
   after.tick()
   expect(after.checkpoint([])).toEqual(m.checkpoint([]))
   expect(m.phase).toBe('spin')
+  expect(m.checkpoint([])).not.toHaveProperty('previousGenie')
+  expect(after.previousGenie).toBe('')
 })
 it.each([0, 13000, 18000])(
   'freezes tasks but expires boosts and cancels purchases across %i ms of Ready',

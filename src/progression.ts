@@ -10,7 +10,7 @@ import {
   setWinner,
   sideOf,
 } from './progressionRules'
-import type { GameState, Intermission } from './gameState'
+import type { GameState, Intermission, Reveal } from './gameState'
 import type { Game, Player, Options, Random, Side } from './types'
 import type { Relic } from './bonus'
 import { createBus } from './events'
@@ -46,7 +46,6 @@ export class Progression {
   number: number
   set: number
   genie: string
-  previousGenie: string
   genieousness: number
   humanity: number
   private stopRewards: () => void
@@ -54,8 +53,6 @@ export class Progression {
   humanWins: number
   winner?: Side
   modifier: ReturnType<typeof resolveModifier>
-  summary: string
-  reveal: GameState['reveal']
 
   constructor(
     saved: GameState,
@@ -64,7 +61,6 @@ export class Progression {
     this.options = structuredClone(saved.options)
     this.players = saved.players.map(restorePlayer)
     this.genie = saved.genie
-    this.previousGenie = saved.previousGenie
     this.genieousness = saved.genieousness
     this.humanity = saved.humanity
     this.stopRewards = this.bus.on<ProgressReward>('wish.progress', ({ playerId, copies }) => {
@@ -77,10 +73,8 @@ export class Progression {
     this.set = saved.set
     this.game = saved.game
     this.until = saved.until
-    this.summary = saved.summary
     this.winner = saved.winner
     this.modifier = resolveModifier(this.currentGame, saved.modifier)
-    this.reveal = structuredClone(saved.reveal)
     this.wishes = createWishes(this.options, this.players, this.bus, deps.random, saved.wishes)
     this.bonus = createBonuses(
       {
@@ -114,19 +108,25 @@ export class Progression {
       number: this.number,
       set: this.set,
       genie: this.genie,
-      previousGenie: this.previousGenie,
       genieousness: this.genieousness,
       humanity: this.humanity,
       genieWins: this.genieWins,
       humanWins: this.humanWins,
       winner: this.winner,
       modifier: this.modifier && { id: this.modifier.id, side: this.modifier.side },
-      summary: this.summary,
-      reveal: structuredClone(this.reveal),
     }
   }
   get phase() {
     return this.stage.phase
+  }
+  get previousGenie() {
+    return this.stage.phase === 'handoff' ? this.stage.previousGenie : ''
+  }
+  get summary() {
+    return this.stage.phase === 'wish' ? this.stage.summary : ''
+  }
+  get reveal() {
+    return this.stage.phase === 'reveal' ? this.stage.reveal : []
   }
   get roundId() {
     return this.deps.id + '/' + this.number + (isShowdown(this.stage?.phase) ? '/showdown' : '')
@@ -181,11 +181,10 @@ export class Progression {
       started: this.deps.now(),
       ready: new Set(this.ready),
     }
-    this.summary = ''
     this.bonus.tick(true)
     return true
   }
-  finish(winner: Side, apply: () => void) {
+  finish(winner: Side, apply: () => void, summary = '') {
     this.modifier = undefined
     this.winner = winner
     const before = this.players.map((p) => p.stats.iq)
@@ -196,7 +195,7 @@ export class Progression {
     this.bonus.roundEnded(ids(this.losers))
     this.deps.stopRound()
     for (const p of this.winners) this.wishes.offer(p, winner)
-    this.decision({ phase: 'wish', choices: [], iqChanges })
+    this.decision({ phase: 'wish', choices: [], iqChanges, summary })
     this.bonus.tick(false)
   }
 
@@ -208,18 +207,19 @@ export class Progression {
     return true
   }
   private resolve(decision: Decision) {
+    let reveal: Reveal
     switch (decision.phase) {
       case 'wish': {
-        const reveal = this.wishes.resolveAll(decision.prompts, this.victory)
+        reveal = this.wishes.resolveAll(decision.prompts, this.victory)
         if (this.phase === 'victory') return
-        this.reveal = reveal
         if (this.wishes.partnerChoices().length) {
-          this.decision({ phase: 'partner', choices: [] })
+          this.decision({ phase: 'partner', choices: [], reveal })
           return
         }
         break
       }
       case 'partner':
+        reveal = decision.reveal
         for (const [id, p] of decision.prompts)
           this.wishes.choosePartner(id, decision.candidates.get(id)![p.draft[0]])
         break
@@ -246,7 +246,7 @@ export class Progression {
         this.succession()
         return
     }
-    this.enter({ phase: 'reveal' }, 3500)
+    this.enter({ phase: 'reveal', reveal }, 3500)
   }
   private score() {
     if (this.winner === 'genie') this.genieWins++
@@ -300,12 +300,12 @@ export class Progression {
     this.bonus.leaveShowdown()
     for (const { stat, amount } of prizes) adjustStat(this.leader, this.bus.emit, stat, amount)
     this.bonus.nextGenie(winner)
-    this.previousGenie = this.genie
+    const previousGenie = this.genie
     this.genie = winner
     this.leader.hasOrangeHead = false
     this.genieousness = this.humanity = 0
-    this.bus.emit('genie.changed', { previousId: this.previousGenie, nextId: winner })
-    this.enter({ phase: 'handoff' }, 3600)
+    this.bus.emit('genie.changed', { previousId: previousGenie, nextId: winner })
+    this.enter({ phase: 'handoff', previousGenie }, 3600)
     return true
   }
   choose(id: string, promptId: unknown, slots: unknown, confirm: unknown) {

@@ -35,7 +35,6 @@ type Position = {
   genie: string
   genieousness?: number
   humanity?: number
-  previousGenie?: string
   previousWinner?: Side
   score?: Record<Side, number>
   modifier?: { id: string; side: Side }
@@ -142,7 +141,6 @@ function buildPosition(options: Options, position: Position, phase: 'ready' | 'p
     set: position.set,
     winner: position.previousWinner,
     genie: idFor(position.genie),
-    previousGenie: position.previousGenie ? idFor(position.previousGenie) : '',
     humanWins: position.score?.humans ?? 0,
     genieWins: position.score?.genie ?? 0,
     modifier: structuredClone(position.modifier),
