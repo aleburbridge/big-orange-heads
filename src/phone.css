@@ -207,6 +207,22 @@
 .phone-bonus:empty {
   display: none;
 }
+/* With no relics the only live bonus is a short receipt from Ready.
+   Use the player stub so it never changes a pad's position or scale. */
+.phone[data-phase='playing'] .phone-bonus:not([data-relics]):not(:empty) {
+  position: absolute;
+  grid-area: auto;
+  top: max(10px, env(safe-area-inset-top));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(100% - 28px, 560px);
+  padding-right: 54px;
+  z-index: 1;
+  pointer-events: none;
+}
+.phone[data-phase='playing'] .phone-bar:has(+ .phone-bonus:not([data-relics]):not(:empty)) > :not(.icon) {
+  visibility: hidden;
+}
 /* Relic ownership is fixed during a round. Leave room for both tasks and a
    reward notice so their arrival never moves a gesture in progress. */
 .phone[data-phase='playing'] .phone-bonus[data-relics] {

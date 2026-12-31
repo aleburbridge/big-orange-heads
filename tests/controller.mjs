@@ -101,6 +101,61 @@ async function checkPlaying(page, phone) {
     phone.send(match)
     phone.send({ type: 'control', roundId: game, data })
     await checkTaskSpace(page, phone, match)
+    await checkNotice(page, phone, { ...match, player: { ...player, relicIds: [] } }, data)
+  }
+}
+
+// An accepted bet can leave a receipt on screen for the first 2.6 seconds of play.
+async function checkNotice(page, { send, inputs }, match, data) {
+  const bonus = { tasks: [], gold: 90, notice: { text: 'Bet placed · 10 gold', until: 2600 } }
+  const notice = page.locator('.extra-notice')
+  const pad = page.locator('.mo-pad, .ar-hooves, .ar-board')
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const heights = []
+    let baseline
+    for (const expiry of match.game === 'phoneThrow' ? ['before', 'during', 'after'] : ['before']) {
+      const roundId = [match.game, width, expiry].join('-')
+      const round = { ...match, roundId }
+      send({ ...round, bonus })
+      send({ type: 'control', roundId, data })
+      await notice.waitFor()
+      const start = await pad.boundingBox()
+      baseline ??= start
+      assert.deepEqual(start, baseline)
+      const expire = async () => {
+        send(round)
+        await notice.waitFor({ state: 'hidden' })
+        assert.deepEqual(await pad.boundingBox(), baseline)
+      }
+      if (expiry === 'before') await expire()
+      if (match.game !== 'phoneThrow') continue
+
+      // Keep browser input and pointer capture real, with a repeatable swipe duration.
+      await pad.evaluate((el) => {
+        for (const [event, timeStamp] of [
+          ['pointerdown', 1000],
+          ['pointerup', 1200],
+        ])
+          el.addEventListener(event, (e) => Object.defineProperty(e, 'timeStamp', { value: timeStamp }), {
+            once: true,
+            capture: true,
+          })
+      })
+      const x = start.x + start.width / 2,
+        y = start.y + start.height - 20
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      if (expiry === 'during') await expire()
+      await page.mouse.move(x, y - 150)
+      await page.mouse.up()
+      await page.locator('.mo-pad:disabled').waitFor()
+      if (expiry === 'after') await expire()
+      const launches = inputs.filter((m) => m.roundId === roundId && m.data?.type === 'launch')
+      assert.equal(launches.length, 1)
+      heights.push(launches[0].data.height)
+    }
+    if (heights.length) assert.equal(new Set(heights).size, 1)
   }
 }
 
