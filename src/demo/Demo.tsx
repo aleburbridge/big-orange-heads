@@ -45,7 +45,7 @@ export default function Demo() {
               ? nakamaScenario(settings)
               : preset === 'midgame'
                 ? midgame(settings)
-                : scenario(settings, 'horseRace'),
+                : scenario(settings, preset === 'thing' ? 'thingThing' : 'horseRace'),
         )
       })
       .catch((e) => setError(String(e)))
@@ -80,8 +80,7 @@ export default function Demo() {
         <div className="match">
           {game && table && (
             <Arena
-              game={game}
-              readySeats={table.botSeats}
+              game={isReady(game.phase) ? { ...game, ready: table.botSeats } : game}
               canStart
               start={() => options && start(scenario(options, game.game))}
               lobby={lobby}
@@ -109,7 +108,7 @@ export default function Demo() {
               ))}
             </select>
           </label>
-          <p>Three bots play the other seats.</p>
+
           <iframe
             title="Demo controller"
             srcDoc="<!doctype html><html lang='en'><head></head><body></body></html>"
@@ -127,9 +126,7 @@ export default function Demo() {
       </div>
       {picker && options && (
         <Modal title="New demo" close={() => setPicker(false)}>
-          <p>
-            Pick the first game. This resets all four players and their scores. The wheel picks later sets.
-          </p>
+          <p>Choose a game to reset all four seats.</p>
           <div className="demo-games">
             <button className="action" onClick={() => start(showdownScenario(options))}>
               {showdownTitle}

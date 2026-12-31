@@ -1,0 +1,114 @@
+.jumbotron {
+  width: 100%;
+  aspect-ratio: 640/394;
+  position: relative;
+  transform: rotateZ(-4deg);
+  transform-style: preserve-3d;
+  color: #fff9e9;
+  text-transform: uppercase;
+  font: 23px var(--display);
+}
+.forum-rig {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 50% -100%;
+}
+/* A single flat print. Undo the cabinet tilt so the rope hangs plumb. */
+.forum-rope {
+  position: absolute;
+  bottom: 86%;
+  left: 49%;
+  width: 2.6%;
+  height: calc(100cqh + 160px);
+  background: url('./forum-rope.svg') center bottom / 100% auto repeat-y;
+  transform-origin: center bottom;
+  transform: translateZ(-10cqw) rotate(4deg);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .forum-rig {
+    animation: forum-sway 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  }
+}
+@keyframes forum-sway {
+  from {
+    rotate: -0.45deg;
+  }
+  to {
+    rotate: 0.45deg;
+  }
+}
+.forum-face {
+  --edge: 1;
+  position: absolute;
+  top: 4%;
+  width: 75%;
+  aspect-ratio: 4/3;
+  transform-origin: right center;
+  transform: rotateY(-12deg) skewY(-1deg);
+  transform-style: preserve-3d;
+}
+.forum-face.return {
+  --edge: -1;
+  left: 75%;
+  transform-origin: left center;
+  transform: rotateY(75deg) skewY(10deg);
+}
+.forum-face > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  text-anchor: middle;
+  fill: currentColor;
+  /* Bring both rims forward to meet at the shared corner. */
+  transform: translate3d(calc(var(--edge) * var(--lift)), 0, var(--lift));
+}
+.return > svg {
+  filter: brightness(0.68);
+}
+.forum-marquee {
+  --lift: -1.4cqw;
+}
+.cabinet {
+  --lift: 0px;
+  scale: 1.026 1;
+  filter: drop-shadow(0.3cqw 0.6cqw 0.75cqw #0f0b2566);
+}
+.fascia {
+  --lift: 0.2cqw;
+}
+.readout {
+  --lift: 0.36cqw;
+}
+.rim {
+  --lift: 0.55cqw;
+  filter: drop-shadow(0.05cqw 0.14cqw 0.08cqw #0009);
+}
+.forum-name {
+  font:
+    bold 25px Georgia,
+    serif;
+  letter-spacing: 1.8px;
+}
+.forum-sign {
+  font-size: 32px;
+  letter-spacing: 3px;
+}
+.team-panel text {
+  fill: #161515;
+  font-size: 28px;
+  letter-spacing: 1.5px;
+}
+.meter-panel text {
+  font-size: 21px;
+  letter-spacing: 0.6px;
+}
+.round-panel text {
+  letter-spacing: 2px;
+}
+.dot-type {
+  filter: drop-shadow(0 0 1.3px #fff6);
+}

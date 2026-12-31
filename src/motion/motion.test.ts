@@ -5,7 +5,7 @@ import { dontSpill, phoneThrow, punching } from './index'
 import { averages, detector } from './punch'
 import { liquid, tilt } from './spill'
 import { upward, swipePower } from './throw'
-import type { Round, Side } from '../types'
+import type { Game, Round, Side } from '../types'
 import { applyResult } from '../roundEffects'
 
 vi.mock('../Lettering', () => ({
@@ -15,7 +15,14 @@ vi.mock('../Lettering', () => ({
 }))
 afterEach(() => vi.unstubAllGlobals())
 function rig(n = 3) {
-  const box = () => ({ style: {}, append() {}, remove() {} })
+  const elements = new Map<string, HTMLElement>()
+  const box = () => ({
+    style: {},
+    append(child: HTMLElement) {
+      elements.set(child.className, child)
+    },
+    remove() {},
+  })
   vi.stubGlobal('document', { createElement: box })
   let tick = () => {},
     now = 0
@@ -48,6 +55,7 @@ function rig(n = 3) {
     round,
     players,
     wins,
+    elements,
     messages,
     advance(ms: number) {
       now += ms
@@ -83,6 +91,31 @@ it('uses unrounded team averages, including idle players', () => {
   expect(result(12, 13, 12)).toBe('humans')
   expect(result(12, 14, 0)).toBe('genie')
   expect(result(12, 13)).toBe('humans')
+})
+it('shows live Punching averages without drawing a tie result until settlement', () => {
+  const { round, wins, elements } = rig(4)
+  round.genieId = '2'
+  const random = vi.fn(() => 0.25)
+  const result = vi.fn()
+  const game = punching.start({ ...round, random, result })
+  try {
+    const standings = elements.get('mo-objective')!
+    expect(standings.textContent).toBe('Genie 0 vs Humans 0')
+    game.input!('2', { score: 3, final: true })
+    game.input!('0', { score: 7, final: true })
+    game.input!('1', { score: 0, final: true })
+    expect(standings.textContent).toBe('Genie 3 vs Humans 2.33')
+    game.input!('3', { score: 2, final: false })
+    expect(standings.textContent).toBe('Genie 3 vs Humans 3')
+    expect(random).not.toHaveBeenCalled()
+    game.input!('3', { score: 2, final: true })
+    game.input!('3', { score: 2, final: true })
+    expect(random).toHaveBeenCalledOnce()
+    expect(result).toHaveBeenCalledExactlyOnceWith('Humans averaged 3 punches · Genie 3 · Coin flip')
+    expect(wins).toEqual(['humans'])
+  } finally {
+    game.stop!()
+  }
 })
 it('restores progress, ignores stale packets and settles one IQ penalty', () => {
   const { round, messages, wins } = rig()
@@ -212,14 +245,19 @@ it('scales Genie advantage to the roster and applies the winning modifier', () =
   expect(wins).toEqual(['humans'])
 })
 
-it('keeps touch usable when denied and waits for a real reading after permission', async () => {
+function controllerRig(definition: Game) {
   const elements = new Map<string, HTMLElement>()
   const node = () =>
     ({
       append(child: HTMLElement) {
         elements.set(child.className, child)
       },
-      classList: { add() {} },
+      classList: { add() {}, toggle() {} },
+      style: {},
+      setPointerCapture() {},
+      setAttribute() {},
+      clientWidth: 358,
+      clientHeight: 354,
       remove() {},
     }) as unknown as HTMLElement
   vi.stubGlobal('document', { createElement: node })
@@ -239,7 +277,21 @@ it('keeps touch usable when denied and waits for a real reading after permission
   vi.stubGlobal('window', events)
   let now = 0
   const send = vi.fn()
-  const game = punching.controller({ root: node(), options: settings, now: () => now, playerId: 'a', send })
+  const game = definition.controller({ root: node(), options: settings, now: () => now, playerId: 'a', send })
+  return {
+    game,
+    elements,
+    events,
+    send,
+    setTime(ms: number) {
+      now = ms
+    },
+    tick: () => tick(),
+  }
+}
+
+it('keeps touch usable when denied and waits for a real reading after permission', async () => {
+  const { game, elements, events, send, setTime, tick } = controllerRig(punching)
   const notice = elements.get('mo-note')!
   const mode = elements.get('mo-mode')!
   const press = () => mode.onclick!.call(mode, {} as PointerEvent)
@@ -257,17 +309,88 @@ it('keeps touch usable when denied and waits for a real reading after permission
   sample(8)
   expect(send).toHaveBeenCalledWith({ score: 1, final: false }, 'fast')
   game.paused!(true)
-  now = 2000
+  setTime(2000)
   sample(0)
   sample(8)
   expect(send).toHaveBeenCalledTimes(1)
   game.paused!(false)
-  now = 15001
+  setTime(15001)
   sample(0)
   sample(8)
   tick()
   expect(send).toHaveBeenLastCalledWith({ score: 1, final: true })
   game.stop!()
+})
+
+it.each([
+  ['uninterrupted', 354, 200],
+  ['resized during a task', 270, 200],
+  ['resynchronized to a delayed packet', 354, 50],
+] as const)('scores a 150 px, 200 ms swipe equally when %s', (_, height, time) => {
+  const { game, elements, send, setTime } = controllerRig(phoneThrow)
+  const pad = elements.get('mo-pad')!
+  try {
+    game.receive!({ type: 'begin', attempts: 1, max: 30, deadline: 5000, used: 0, armed: true, height: 0 })
+    pad.onpointerdown!.call(pad, { pointerId: 1, clientY: 250, timeStamp: 1000 } as PointerEvent)
+    Object.assign(pad, { clientHeight: height })
+    setTime(time)
+    pad.onpointerup!.call(pad, { pointerId: 1, clientY: 100, timeStamp: 1200 } as PointerEvent)
+    expect(send).toHaveBeenCalledExactlyOnceWith({
+      type: 'launch',
+      attempt: 0,
+      height: expect.closeTo(2.76145, 4),
+    })
+  } finally {
+    game.stop!()
+  }
+})
+
+it('cancels an unfinished swipe on pause and keeps the throw deadline on match time', () => {
+  const { game, elements, send, setTime, tick } = controllerRig(phoneThrow)
+  const pad = elements.get('mo-pad')!
+  try {
+    game.receive!({ type: 'begin', attempts: 1, max: 30, deadline: 5000, used: 0, armed: true, height: 0 })
+    const down = { pointerId: 1, clientY: 250, timeStamp: 1000 } as PointerEvent
+    const up = { pointerId: 1, clientY: 100, timeStamp: 1200 } as PointerEvent
+    pad.onpointerdown!.call(pad, down)
+    game.paused!(true)
+    game.paused!(false)
+    pad.onpointerup!.call(pad, up)
+    expect(send).not.toHaveBeenCalled()
+    pad.onpointerdown!.call(pad, down)
+    setTime(5000)
+    pad.onpointerup!.call(pad, up)
+    tick()
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'launch', attempt: 0, height: 0 })
+  } finally {
+    game.stop!()
+  }
+})
+
+it('keeps a drag on its original scale and never spills the same elapsed time twice', () => {
+  function drag(resize: boolean, rewind: boolean) {
+    const { game, elements, send, setTime, tick } = controllerRig(dontSpill)
+    const pad = elements.get('mo-pad')!
+    const point = (clientX: number) => ({ pointerId: 1, clientX, clientY: 100 }) as PointerEvent
+    try {
+      game.receive!({ type: 'begin', score: 100, rate: 0.5, tolerance: 8 })
+      pad.onpointerdown!.call(pad, point(100))
+      if (resize) Object.assign(pad, { clientHeight: 270 })
+      pad.onpointermove!.call(pad, point(150))
+      for (const ms of rewind ? [500, 300, 600] : [500, 600]) {
+        setTime(ms)
+        tick()
+      }
+      expect(send).toHaveBeenCalledTimes(2)
+      return send.mock.calls
+    } finally {
+      game.stop!()
+    }
+  }
+  const steady = drag(false, false)
+  expect(steady[1][0].score).toBeLessThan(100)
+  expect(drag(true, false)).toEqual(steady)
+  expect(drag(false, true)).toEqual(steady)
 })
 
 it('rewards quick full swipes without maxing every brisk swipe', () => {

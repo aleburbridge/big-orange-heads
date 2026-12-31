@@ -333,8 +333,9 @@ function controller(phone: Phone) {
 
 export const asyncChess: Game = {
   title: 'Async Chess',
-  instructions:
-    'Tap a piece and its destination. Black wins by taking the king or reaching the bottom. White must stop every pawn or survive the clock.',
+  wheelLabel: 'Chess',
+  readyCue: () => 'Black wins by taking the king or reaching the bottom.',
+  instructions: 'Tap a piece, then its destination.',
   modifierOptions: (side) => [
     { id: 'clock', label: side === 'genie' ? 'Shorten the clock by 25%' : 'Extend the clock by 25%' },
     { id: 'quick', label: '25% shorter move waits' },

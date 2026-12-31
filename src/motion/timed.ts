@@ -6,13 +6,13 @@ import { penalty } from '../roundEffects'
 export function timed(
   r: Round,
   kind: 'punch' | 'spill',
-  heading: string,
+  heading: string | ((scores: number[], genieIndex: number) => string),
   setup: (p: RoundPlayer) => object,
   display: (scene: HTMLElement) => (score: number, angle: number) => void,
   decide: (scores: number[], genieIndex: number) => { winner: Side; summary: string },
 ) {
   const cfg = r.options.minigames[kind === 'punch' ? 'punching' : 'dontSpill']
-  const board = scoreboard(r, kind, heading)
+  const board = scoreboard(r, kind, typeof heading === 'string' ? heading : '')
   const lanes = board.columns.map(({ p, number, scene }) => ({
     p,
     number,
@@ -26,12 +26,9 @@ export function timed(
   let paused = false,
     ended = false
   const genieIndex = lanes.findIndex((l) => l.p.id === r.genieId)
+  const scores = () => lanes.map((l) => l.score)
   function refresh() {
-    if (kind === 'punch') {
-      const genie = lanes[genieIndex].score
-      const team = (lanes.reduce((sum, l) => sum + l.score, 0) - genie) / (lanes.length - 1)
-      letter(board.objective, 'Genie ' + genie + ' vs Humans ' + Number(team.toFixed(2)))
-    }
+    if (typeof heading === 'function') letter(board.objective, heading(scores(), genieIndex))
     for (const lane of lanes) {
       letter(
         lane.number,
@@ -47,10 +44,7 @@ export function timed(
   function finish() {
     if (ended || paused || !lanes.every((l) => l.done)) return
     ended = true
-    const result = decide(
-      lanes.map((l) => l.score),
-      genieIndex,
-    )
+    const result = decide(scores(), genieIndex)
     r.result?.(result.summary)
     r.finish(result.winner, penalty(r, cfg))
   }

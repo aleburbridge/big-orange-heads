@@ -16,6 +16,7 @@ export function arenaFrame({ radius, players, metal, winner }: Simulation) {
 }
 export type ArenaView = ReturnType<typeof arenaFrame>
 
+export const shrinkSeconds = 42
 export const fallSeconds = 0.68
 const distance = ({ x, y }: Point) => Math.hypot(x, y)
 export const massFor = (strength: number) => 1 + (0.9 * Math.max(0, strength)) / (10 + Math.max(0, strength))
@@ -102,7 +103,7 @@ export function createArena(roster: readonly RoundPlayer[], genie: string, rando
   function step(dt: number) {
     if (view.winner) return
     elapsed += dt
-    view.radius = Math.max(0, 1 - elapsed / 42)
+    view.radius = Math.max(0, 1 - elapsed / shrinkSeconds)
     const bodies: Body[] = [...view.players]
     for (const p of view.players) {
       p.vx += (p.steer.x * 2.1 - p.vx * 1.55) * dt

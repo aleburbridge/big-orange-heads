@@ -1,0 +1,201 @@
+.sticker-thingThing .prop {
+  background-image: url('/thing/zombie.webp');
+  filter: drop-shadow(0 0 3px #f9eccb);
+}
+.thing-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@font-face {
+  font-family: 'Arena HUD';
+  src: url('/thing/hud.ttf') format('truetype');
+  font-display: swap;
+}
+.phone:has(.tt-pad:not([hidden])) {
+  background:
+    linear-gradient(#0004, #000a),
+    url('/thing/steel.webp') center top/auto 160px repeat;
+  color: white;
+  gap: clamp(6px, 2vh, 20px);
+}
+.phone:has(.tt-pad:not([hidden])) .phone-bar {
+  border-bottom: 2px solid #777;
+}
+.stage-ready:has(.sticker-thingThing) .announcement h1,
+.phone .phone-title.thingThing h2 {
+  position: relative;
+  width: 100%;
+  margin-inline: 0;
+  background: url('/thing/classic.webp') center/contain no-repeat;
+  height: clamp(45px, 10vh, 95px);
+  filter: drop-shadow(1px 3px 1px black);
+}
+.stage-ready:has(.sticker-thingThing) .announcement h1 {
+  height: min(22cqh, 11cqw);
+  background-position: left center;
+}
+.stage-ready:has(.sticker-thingThing) .announcement h1 > *,
+.phone .phone-title.thingThing h2 > * {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.phone:has(.tt-pad:not([hidden])) .phone-title .eyebrow {
+  display: none;
+}
+.phone-root:has(.tt-pad) {
+  width: 100%;
+  margin: auto 0;
+}
+.tt-pad {
+  text-align: center;
+  color: white;
+  user-select: none;
+  -webkit-user-select: none;
+  font:
+    normal clamp(15px, 4.6vw, 22px)/1.25 'Arena HUD',
+    'DM Sans Variable',
+    sans-serif;
+  text-transform: uppercase;
+  text-shadow:
+    1px 2px 1px #000,
+    -1px -1px 1px #000,
+    0 0 4px #000;
+}
+.tt-meters {
+  max-width: 430px;
+  margin: auto;
+  border-block: 2px solid #111;
+  background: #171717 url('/thing/steel.webp') center/cover;
+  padding: 6px 0;
+  display: grid;
+  gap: 5px;
+}
+.tt-meters strong {
+  font-weight: 400;
+  padding: 7px 10px;
+}
+.tt-health,
+.tt-status {
+  background:
+    linear-gradient(90deg, transparent var(--health), #121212ec var(--health)),
+    url('/thing/pulse.webp') center/100% 100% no-repeat;
+}
+.tt-pad:not(.tt-genie) .tt-health {
+  display: none;
+}
+.tt-genie .tt-status {
+  background:
+    linear-gradient(-90deg, transparent var(--ammo), #121212ec var(--ammo)),
+    url('/thing/rounds.webp') center/100% 100% no-repeat;
+}
+.tt-sticks {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 12px;
+  margin: clamp(10px, 5vh, 42px) auto 22px;
+}
+.tt-stick {
+  flex: 1;
+  max-width: min(62vw, 36vh, 260px);
+  font-size: clamp(12px, 3.6vw, 18px);
+}
+.tt-stick b {
+  font-weight: 400;
+}
+.tt-base {
+  position: relative;
+  aspect-ratio: 1;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #10101099 0% 57%, #888 58% 59%, #151515 60% 65%, transparent 66%),
+    url('/thing/steel.webp') center / auto 100%;
+  border: 3px solid #111;
+  box-shadow:
+    inset 0 2px 2px #ddd,
+    inset 0 -4px 3px black,
+    0 2px 8px #0008;
+  margin-bottom: 14px;
+}
+.tt-base::before,
+.tt-base::after {
+  content: '';
+  position: absolute;
+  inset: 7% 48%;
+  background: linear-gradient(var(--seat) 9%, transparent 9% 91%, var(--seat) 91%);
+}
+.tt-base::after {
+  transform: rotate(90deg);
+}
+.tt-cap {
+  position: absolute;
+  inset: 29%;
+  background: url('/thing/keycap.webp') center/contain no-repeat;
+  filter: drop-shadow(1px 4px 1px #000b);
+  pointer-events: none;
+  z-index: 1;
+}
+.tt-cap::after {
+  content: '';
+  position: absolute;
+  inset: 17%;
+  background: #202020;
+  clip-path: polygon(50% 5%, 88% 47%, 65% 47%, 65% 88%, 35% 88%, 35% 47%, 12% 47%);
+}
+.tt-stick + .tt-stick .tt-cap::after {
+  background: url('/thing/reticle.webp') center/contain no-repeat;
+  clip-path: none;
+}
+.tt-hint {
+  display: block;
+  font-size: clamp(13px, 4vw, 18px);
+  color: var(--seat);
+}
+.tt-result .tt-sticks,
+.tt-result .tt-health {
+  display: none;
+}
+.tt-result .tt-hint {
+  margin-top: 16px;
+}
+@media (max-height: 560px) {
+  .phone:has(.tt-pad:not([hidden])) .phone-title {
+    display: none;
+  }
+  .tt-sticks {
+    margin: 8px auto;
+  }
+  .tt-stick {
+    max-width: 32vh;
+  }
+  .tt-base {
+    margin-bottom: 5px;
+  }
+  .tt-meters {
+    gap: 2px;
+    padding: 2px 0;
+  }
+  .tt-meters strong {
+    padding: 3px 6px;
+  }
+}
+@media (max-height: 460px) {
+  .tt-pad:not(.tt-result) .tt-hint {
+    display: none;
+  }
+  .tt-pad {
+    font-size: 15px;
+  }
+  .tt-stick {
+    font-size: 13px;
+  }
+  .phone:has(.tt-pad:not([hidden])) {
+    padding-block: 6px;
+    gap: 4px;
+  }
+}

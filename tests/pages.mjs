@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { waitForIsland } from './demo.mjs'
 import { preview } from 'vite'
 
 const base = '/big-orange-heads/'
@@ -16,23 +17,162 @@ try {
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('websocket', (socket) => errors.push(socket.url()))
   page.on('response', (response) => {
-    if (response.status() >= 400 || !new URL(response.url()).pathname.startsWith(base))
-      errors.push(response.url())
+    const url = new URL(response.url())
+    // GLTFLoader decodes embedded island textures with same-origin object URLs.
+    const embedded = url.protocol === 'blob:' && url.origin === new URL(server.resolvedUrls.local[0]).origin
+    if (response.status() >= 400 || (!embedded && !url.pathname.startsWith(base))) errors.push(response.url())
   })
   await page.goto(server.resolvedUrls.local[0] + '?demo')
-  const ready = page.frameLocator('iframe').locator('.ready-cta:enabled')
+  const phone = page.frameLocator('iframe')
+  const ready = phone.locator('.ready-cta:enabled')
+  // Give the real controller the smallest supported viewport in both orientations.
+  async function sizePhone(width, height) {
+    await page.locator('iframe').evaluate(
+      (frame, [w, h]) => {
+        frame.style.flex = 'none'
+        frame.style.width = w + 'px'
+        frame.style.height = h + 'px'
+        frame.style.boxSizing = 'content-box'
+      },
+      [width, height],
+    )
+    await phone.locator('body').evaluate(() => document.fonts.ready.then(() => true))
+  }
   await ready.waitFor()
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
   await page.getByRole('button', { name: 'Lobby' }).waitFor()
-  for (const title of ['Horse Race', 'Phone Throw', 'Don’t Spill', 'Punching', 'Async Chess', 'Crownfall']) {
+  const display = page.locator('.scores header')
+  const sides = display.locator('.score-side')
+  assert.deepEqual(await sides.locator('.team-panel > text').allTextContents(), ['Genie', 'Humans'])
+  assert.deepEqual(await sides.locator('.meter-panel > text').allTextContents(), ['Humanity', 'Genieousness'])
+  assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['0', '0', '0', '0/100'])
+  const message = display.locator('.score-message')
+  assert.deepEqual(await message.locator('.dot-type').allTextContents(), ['Best of 3', '3/4 players ready'])
+  const left = await sides.first().boundingBox()
+  const right = await sides.last().boundingBox()
+  const front = await display.locator('.forum-face').first().boundingBox()
+  const side = await display.locator('.return').boundingBox()
+  const cards = await page.locator('.roster').boundingBox()
+  assert.ok(left.x < right.x && front.x < side.x && side.width < front.width)
+  assert.ok(side.x + side.width < cards.x)
+  for (const face of await display.locator('.forum-face').all()) {
+    const depths = await face
+      .locator(':scope > svg')
+      .evaluateAll((layers) => layers.map((layer) => new DOMMatrix(getComputedStyle(layer).transform).m43))
+    assert.equal(depths.length, 5)
+    assert.ok(depths[0] < 0 && depths[1] === 0)
+    assert.ok(depths.every((z, i) => i === 0 || z > depths[i - 1]))
+  }
+  const rig = display.locator('.forum-rig')
+  await rig.locator('.forum-rope').waitFor()
+  const swing = await rig.evaluate((node) => {
+    const motion = node.getAnimations()[0]
+    motion.pause()
+    const duration = motion.effect.getTiming().duration
+    return [0, duration].map((time) => {
+      motion.currentTime = time
+      const { left, right } = node.getBoundingClientRect()
+      return { left, right }
+    })
+  })
+  assert.ok(swing[0].left > swing[1].left && swing[0].right < cards.x)
+  const palace = page.locator('.cloud-palace')
+  await palace.waitFor()
+  // Compare the projected centers, not just the declared translateZ values.
+  // Flattening the layers makes the two cloud banks travel together.
+  const centers = () =>
+    palace.locator(':scope > div').evaluateAll((sheets) =>
+      sheets.map((sheet) => {
+        const box = sheet.getBoundingClientRect()
+        return box.left + box.width / 2
+      }),
+    )
+  const before = await centers()
+  assert.equal(before.length, 4)
+  const scene = await page.locator('.match .depth-scene').boundingBox()
+  await page.mouse.move(scene.x + 1, scene.y + scene.height / 2)
+  await page.locator('.match .layers').evaluateAll(async (layers) => {
+    await Promise.all(layers.flatMap((layer) => layer.getAnimations().map((animation) => animation.finished)))
+  })
+  const travel = (await centers()).map((x, i) => x - before[i])
+  assert.ok(
+    travel.every((dx, i) => dx > 0 && (i === 0 || dx < travel[i - 1])),
+    travel.join(', '),
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await rig.evaluate((node) => node.getAnimations().length), 0)
+  await page.mouse.move(scene.x + scene.width - 1, scene.y + scene.height / 2)
+  assert.deepEqual(await centers(), before)
+  const viewport = page.viewportSize()
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+  await page.setViewportSize(viewport)
+  const sky = page.locator('.match .night-sky')
+  assert.equal(await sky.evaluate((el) => el.getAnimations({ subtree: true }).length), 0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  assert.ok((await sky.evaluate((el) => el.getAnimations({ subtree: true }).length)) > 0)
+  for (const title of [
+    'Horse Race',
+    'Phone Throw',
+    'Don’t Spill',
+    'Punching',
+    'Async Chess',
+    'Bumper Balls 64',
+  ]) {
     if (title !== 'Horse Race') {
       await page.getByRole('button', { name: 'New demo' }).click()
       await page.locator('dialog').getByRole('button', { name: title, exact: true }).click()
     }
     await page.getByRole('heading', { name: title, exact: true }).waitFor()
+    assert.equal(await sides.locator('.team-panel .dot-type').count(), title === 'Bumper Balls 64' ? 0 : 2)
+    assert.equal(await sides.locator('.meter-panel .dot-type').count(), 2)
+    const format =
+      title === 'Bumper Balls 64'
+        ? 'Genie showdown'
+        : ['Horse Race', 'Async Chess'].includes(title)
+          ? 'Best of 3'
+          : 'Single round'
+    assert.equal(await message.locator('.dot-type').first().textContent(), format)
+
+    await ready.waitFor()
+    for (const [width, height] of [
+      [568, 320],
+      [320, 568],
+    ]) {
+      await sizePhone(width, height)
+      for (const control of await phone.locator('.ready-cta, .mo-mode').all()) {
+        assert.ok(
+          await control.evaluate((node) => {
+            const r = node.getBoundingClientRect()
+            return r.top >= 0 && r.bottom <= innerHeight && r.height >= 44
+          }),
+          title + ' Ready clipped at ' + width,
+        )
+      }
+    }
     await ready.click()
     await page.locator('.game-screen:visible').waitFor()
+    assert.equal(await page.locator('.scores, .night-sky, .cloud-palace').count(), 0)
+    if (title === 'Bumper Balls 64') await waitForIsland(page)
     await page.waitForLoadState('networkidle')
+
+    await phone.locator('.phone-root > :visible').first().waitFor()
+    await phone.getByRole('heading', { name: title, exact: true }).waitFor()
+    for (const [width, height] of [
+      [320, 568],
+      [568, 320],
+    ]) {
+      await sizePhone(width, height)
+      const fits = await phone
+        .locator(title === 'Async Chess' ? '.ar-board' : '.phone-root')
+        .evaluate(
+          (node) =>
+            document.documentElement.scrollWidth <= innerWidth &&
+            node.getBoundingClientRect().bottom <= innerHeight + 1,
+        )
+      assert.ok(fits, title + ' controls overflow at ' + width)
+    }
+    await page.locator('iframe').evaluate((frame) => frame.removeAttribute('style'))
     assert.deepEqual(errors, [])
     console.log('Passed · static demo', title)
   }

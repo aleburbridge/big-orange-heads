@@ -3,11 +3,13 @@ import { record } from '../messages'
 import type { Game } from '../types'
 import { arenaFrame, createArena, type ArenaView } from './arena'
 import { boardFrame, createBoard, type BoardView } from './board'
-import { drawArena } from './draw'
+import { arenaDisplay } from './view'
+import { showdownTitle } from './phone'
 import type { Showdown } from './types'
 
 export { showdownTitle, showdownController, instructions } from './phone'
-export type Frame = { arena: ArenaView; board?: BoardView; time: number; epoch: number }
+export { prepareShowdown } from './view'
+export type Frame = { arena: ArenaView; board?: BoardView; time: number; epoch: number; genieSeat: number }
 const coordinate = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1
 export function startShowdown(s: Showdown): ReturnType<Game['start']> {
@@ -16,9 +18,10 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
   const canvas = s.screen.ownerDocument.createElement('canvas')
   canvas.className = 'crown-arena'
   canvas.width = canvas.height = 1100
-  canvas.setAttribute('aria-label', 'Crownfall · last ball standing')
+  canvas.setAttribute('aria-label', showdownTitle + ' · last ball standing')
   s.screen.append(canvas)
-  const pen = canvas.getContext('2d')!
+  const display = arenaDisplay(canvas.getContext('2d')!)
+  const genieSeat = 1 + s.players.findIndex((p) => p.id === s.genieId)
   let paused = false,
     stopped = false,
     elapsed = 0,
@@ -28,7 +31,7 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
   // Sequence numbers order fast steering against reliable releases. A pause invalidates old packets.
   const received = new Map<string, number>()
   function send(id: string, reliable = false) {
-    const data: Frame = { arena: arenaFrame(arena.view), time: elapsed, epoch }
+    const data: Frame = { arena: arenaFrame(arena.view), time: elapsed, epoch, genieSeat }
     if (id === s.genieId) data.board = boardFrame(board.state)
     s.send(id, data, reliable ? 'reliable' : 'fast')
   }
@@ -45,7 +48,7 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
         return
       }
     }
-    drawArena(pen, arena.view)
+    display.draw(arena.view, elapsed, genieSeat)
     if (elapsed - lastSent >= 1 / 24) {
       for (const p of s.players) send(p.id, lastSent === -Infinity)
       lastSent = elapsed
@@ -89,6 +92,7 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
     stop() {
       stopped = true
       cancelAnimationFrame(frame)
+      display.stop()
       canvas.remove()
     },
   }

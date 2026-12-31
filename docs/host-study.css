@@ -1,0 +1,139 @@
+/* Vite serves /art at the root. The guide can also open from a checkout offline. */
+:root {
+  --parchment: url(../public/art/cream.webp);
+  --brass: url(../public/art/gold.webp);
+  --dark: url(../public/art/black.webp);
+  --ivory: #faefd9;
+  --display: Impact, 'Arial Narrow', sans-serif;
+  background: #0c2028;
+  color: var(--ivory);
+}
+.cut-letter {
+  background-image: url(../public/art/glyphs.webp);
+}
+.poster-letter {
+  background-image: url(../public/art/caps.webp);
+}
+.night-sky i,
+.cut-star {
+  background-image: url(../public/art/star.webp);
+}
+.butterfly::before,
+.butterfly::after {
+  background-image: url(../public/art/butterfly.webp);
+}
+.sticker-horseRace .prop {
+  background-image: url(../public/art/horse.webp);
+}
+.playbill::before {
+  background-image: url(../public/art/chart.webp);
+}
+.scrap-genie {
+  background-image: url(../public/art/genie.webp);
+}
+.scrap-hand {
+  background-image: url(../public/art/hand.webp);
+}
+.frame {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, max(510px, (100svh - 202px) * 16/9));
+  aspect-ratio: 16/9;
+  margin: auto;
+  background: #172e36;
+}
+.host.live {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1440px;
+  height: 810px;
+  transform-origin: 0 0;
+  transform: scale(var(--fit));
+}
+.match {
+  height: 100%;
+}
+main > p {
+  margin: 0 auto;
+  padding: 0 16px 14px;
+  max-width: 66ch;
+  font:
+    clamp(15px, 1.6vw, 18px)/1.35 Georgia,
+    serif;
+  text-align: center;
+}
+[data-view='palace'] .stage-camera,
+[data-view='forum'] :is(.stage, .roster) {
+  display: none;
+}
+[data-view='forum'] .scores {
+  position: absolute;
+  inset: 0;
+  place-content: center;
+  grid-template-columns: auto;
+  padding: 0;
+}
+[data-view='forum'] .jumbotron {
+  width: 62cqw;
+  transform: rotateZ(-4deg) rotateY(-10deg) translateX(-4cqw);
+}
+[data-view='forum'] .backdrop-camera {
+  filter: brightness(0.46);
+}
+[data-view='forum'].side .jumbotron {
+  transform: rotateZ(-4deg) translateX(-12cqw) rotateY(-39deg);
+}
+
+/* At the steep inspection angle Chromium clips the lit surface through
+   the cabinet. Composite the return as one print for this pose only. */
+[data-view='forum'].side .return {
+  transform-style: flat;
+}
+[data-view='forum'].side .return :is(.fascia, .readout) {
+  transform: translateX(-2cqw) scaleX(0.9);
+}
+[data-view='forum'].apart .jumbotron {
+  width: 50cqw;
+  transform: rotateY(-28deg) translateX(-10cqw);
+}
+[data-view='forum'].apart .forum-face > svg {
+  transform: translateZ(calc(var(--lift) * 32));
+}
+[data-view='forum'].apart .forum-marquee {
+  transform: translate3d(calc(-5cqw * var(--edge)), 5cqw, -6cqw);
+}
+[data-view='forum'].apart .forum-rope {
+  transform: translateZ(-13cqw);
+}
+[data-view='palace']:is(.side, .apart) .host {
+  background: none;
+}
+[data-view='palace']:is(.side, .apart) .backdrop-camera::after {
+  display: none;
+}
+[data-view='palace']:is(.side, .apart) .backdrop-camera .layers {
+  transform: rotateX(var(--pitch, 0deg)) rotateY(var(--roll, 0deg)) translateX(13%) scale3d(0.58, 0.58, 1)
+    rotateY(53deg) rotateX(-6deg);
+}
+[data-view='palace']:is(.side, .apart) .sky-print {
+  top: -5%;
+}
+[data-view='palace'].apart .backdrop-camera .layers {
+  transform: rotateX(var(--pitch, 0deg)) rotateY(var(--roll, 0deg)) translateX(4%) scale3d(0.43, 0.43, 1)
+    rotateY(58deg) rotateX(-6deg);
+}
+[data-view='palace'].apart .cloud-palace > div {
+  transform: translateZ(calc((16 - var(--depth)) * 2.45cqw));
+  outline: 2px solid #f8dfac88;
+}
+[data-view='palace'].apart .night-sky {
+  transform: translateZ(44cqw) scale(0.84);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .forum-face > svg,
+  .jumbotron,
+  .cloud-palace > div,
+  .night-sky {
+    transition: transform 0.75s cubic-bezier(0.21, 0.74, 0.21, 1);
+  }
+}

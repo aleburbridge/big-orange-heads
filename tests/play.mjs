@@ -1,7 +1,8 @@
 // Integrated browser checks against the real Rust server, HTTPS and WebRTC.
 // The only test overrides are the host's RNG and its fetched playtest settings.
 import { chromium } from 'playwright'
-import { checkDemo } from './demo.mjs'
+import { checkEgg } from './genie.mjs'
+import { checkDemo, waitForIsland } from './demo.mjs'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 import { strict as assert } from 'node:assert'
@@ -55,6 +56,7 @@ try {
   const host = await tab(1280, 720)
   await host.addInitScript(() => {
     window.roll = 0.57
+    window.browserRandom = Math.random
     Math.random = () => window.roll
   })
   await host.route('**/big-orange-heads-options.json', async (route) => {
@@ -63,6 +65,7 @@ try {
     config.wheel.spinSeconds = 0.18
     config.popups.chancePerPlayerPercent = 0
     config.minigames.asyncChess.durationSeconds = 2
+    config.minigames.thingThing.durationSeconds = 5
     config.minigames.punching.durationSeconds = 1.5
     config.minigames.dontSpill.durationSeconds = 1.8
     config.minigames.horseRace.trackUnits = 6
@@ -79,7 +82,32 @@ try {
     await route.fulfill({ json: config })
   })
   await host.goto(url)
-  await host.waitForSelector('.qr img')
+  const phones = []
+  const palace = host.locator('.cloud-palace')
+  const jumbotron = host.locator('.jumbotron')
+  const checkScoreboard = async () => {
+    await palace.waitFor()
+    await jumbotron.locator('.forum-rope').waitFor()
+    assert.equal(await jumbotron.locator('.forum-face .forum-marquee').count(), 2)
+    const sign = await jumbotron.boundingBox()
+    const tickets = await host.locator('.roster').boundingBox()
+    assert.ok(sign.x + sign.width < tickets.x)
+    assert.equal(await host.locator('.statblock').count(), phones.length)
+  }
+  await palace.waitFor()
+  const qr = host.locator('.qr img')
+  await qr.waitFor()
+  await host.evaluate(() => document.fonts.ready.then(() => true))
+  const atRest = await qr.boundingBox()
+  const moon = palace.locator('.copper-moon')
+  const before = await moon.boundingBox()
+  await host.mouse.move(20, 360)
+  await host.locator('.backdrop-camera .layers').evaluate(async (sky) => {
+    await Promise.all(sky.getAnimations().map((motion) => motion.finished))
+  })
+  assert.ok((await moon.boundingBox()).x > before.x)
+  assert.deepEqual(await qr.boundingBox(), atRest)
+  assert.equal(await jumbotron.count(), 0)
   await shot(host, 'lobby')
   await checkDemo(host, shot)
   // Readers should announce each cutout headline once as complete words.
@@ -90,7 +118,6 @@ try {
   await host.getByLabel('Connections').click()
   const link = await host.locator('.join-link').innerText()
   await host.getByRole('button', { name: 'Close', exact: true }).click()
-  const phones = []
   async function join(name) {
     const p = await tab(390, 844)
     phones.push(p)
@@ -111,10 +138,16 @@ try {
   assert(await host.locator('.start').isEnabled())
   await host.locator('.start').click()
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
+  async function checkField() {
+    assert.equal(await host.locator('.scores, .statblock, .cloud-palace').count(), 0)
+    assert.deepEqual(await host.locator('.game-screen').boundingBox(), { x: 0, y: 0, ...host.viewportSize() })
+  }
   const play = async () => {
     await waitReady()
+    await checkScoreboard()
     await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))
     await host.waitForSelector('.game-screen:not([hidden])')
+    await checkField()
   }
   const choose = async (p, index = 0) => {
     await p.locator('.pick').nth(index).click()
@@ -147,6 +180,15 @@ try {
       .locator('.ar-hoof')
       .nth(i % 2)
       .click()
+  await host.waitForSelector('.stage-wish')
+  await checkScoreboard()
+  assert.equal(
+    await host.locator('.score-message .dot-type').last().textContent(),
+    '0/' + humans.length + ' locked in',
+  )
+  const roster = await host.locator('.roster').boundingBox()
+  assert.ok(roster.y > host.viewportSize().height / 2)
+  assert.equal(await host.locator('.statblock .stats b').count(), phones.length * 7)
   await human.locator('.pick.head').nth(1).click()
   await human.waitForTimeout(120)
   await human.reload()
@@ -162,10 +204,12 @@ try {
   await host.waitForSelector('.victory')
   assert.match(await host.locator('.victory h1').innerText(), /grant\s+wins/i)
   for (const page of [host, human, genie]) {
-    await page.locator('.genie-face image[href$="/egg.webp"]').evaluate((egg) => egg.decode())
+    await checkEgg(page.locator('.genie-face'))
     assert.equal(await page.locator('.genie-face .eyelid').count(), 2)
   }
   await shot(genie, 'winner-phone')
+  await palace.waitFor()
+  assert.equal(await jumbotron.count(), 0)
   await shot(host, 'winner')
   console.log('Passed · restored a horse stride and draft, resolved immediate Genie victory')
   iq = 100
@@ -211,6 +255,7 @@ try {
   for (const [name, roll] of [
     ['chess', 0.11],
     ['throw', 0.32],
+    ['arena', 0.4],
     ['liquid', 0.74],
     ['punch', 0.94],
   ]) {
@@ -241,6 +286,20 @@ try {
         await p.mouse.move(b.x + 50, b.y + 15, { steps: 3 })
         await p.mouse.up()
       }
+    } else if (name === 'arena') {
+      await host.locator('.thing-canvas').waitFor()
+      const shooter = phones[1]
+      await shooter.locator('.tt-base').nth(1).waitFor()
+      await shooter.locator('.tt-health').filter({ hasText: 'Health: 100/100' }).waitFor()
+      assert(await host.evaluate(async () => (await document.fonts.load('18px "Arena HUD"')).length > 0))
+      await human.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()
+      assert.equal(await human.locator('.tt-health').isVisible(), false)
+      await shot(shooter, 'mobile-arena-genie')
+      await human.reload()
+      await human.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()
+      await shooter.keyboard.down('a')
+      await shooter.locator('.tt-status').filter({ hasText: 'SMG' }).waitFor()
+      await shooter.keyboard.up('a')
     } else if (name === 'liquid') {
       await human.locator('.mo-balance').click()
     } else {
@@ -248,12 +307,30 @@ try {
     }
     await shot(host, 'game-' + name)
     await shot(human, 'mobile-' + name)
+    if (name === 'arena') {
+      for (const phone of [human, phones[1]]) {
+        await phone.locator('.tt-status').filter({ hasText: 'Humans win' }).waitFor()
+        assert.equal(await phone.locator('.tt-hint').textContent(), 'Time ran out')
+        assert.equal(await phone.locator('.tt-sticks').isVisible(), false)
+      }
+      await host.locator('.thing-canvas').waitFor()
+    }
     await host.waitForSelector('.stage-wish', { timeout: 16000 })
     if (name === 'chess') {
       await human.setViewportSize({ width: 375, height: 667 })
       await human.waitForSelector('.choices')
       await shot(human, 'five')
-      await human.locator('.pick').last().click()
+      const last = human.locator('.pick').last()
+      const beforePick = await last.boundingBox()
+      await last.click()
+      const afterPick = await last.boundingBox()
+      assert.equal(afterPick.width, beforePick.width)
+      assert.equal(afterPick.height, beforePick.height)
+      assert.equal(await last.getAttribute('aria-pressed'), 'true')
+      const take = human.getByRole('button', { name: 'Take this wish' })
+      assert.ok(await take.isEnabled())
+      const ribbon = await take.boundingBox()
+      assert.ok(ribbon.y + ribbon.height <= human.viewportSize().height)
       await shot(human, 'five-selected')
       await human.setViewportSize({ width: 390, height: 844 })
     }
@@ -273,15 +350,24 @@ try {
     )
     await host.waitForSelector('.stage-reveal')
   }
+  // Session already captured the fixed roll. Three.js needs distinct random
+  // IDs for the materials and textures it loads during showdown Ready.
+  await host.evaluate(() => {
+    Math.random = window.browserRandom
+  })
   await host.waitForSelector('.stage-showdownReady')
   await play()
+  await waitForIsland(host)
   const pip = phones[3]
   const board = pip.getByLabel('Pachinko drop board')
   await board.waitFor()
+  await checkField()
   await human.getByLabel('Drag to steer').waitFor()
   assert.equal(await human.getByLabel('Pachinko drop board').count(), 0)
-  const drop = await board.boundingBox()
-  await board.click({ position: { x: drop.width * 0.01, y: 12 } })
+  const strip = pip.getByRole('button', { name: 'Drop a ball' })
+  assert.equal(await human.getByRole('button', { name: 'Drop a ball' }).count(), 0)
+  const drop = await strip.boundingBox()
+  await strip.click({ position: { x: drop.width * 0.01, y: 12 } })
   await pip.getByText(/9 balls/).waitFor()
   await pip.reload()
   await pip.getByText(/9 balls/).waitFor()
@@ -292,7 +378,7 @@ try {
   await host.waitForSelector('.stage-handoff .genie-face', { timeout: 45000 })
   await human.waitForSelector('.idle .genie-face')
   await waitReady()
-  assert.match(await host.locator('.progress-meters').innerText(), /0\/100/)
+  assert.match(await host.locator('.scores header').textContent(), /0\/100/)
   assert.match(await pip.locator('.phone-bar').innerText(), /Human/)
   console.log('Passed · four one-offs, private board, reconnect, metal ball, role change and reset')
   await toLobby()
@@ -300,6 +386,7 @@ try {
   // are waiting at Ready. The fixed random draw gives the colour game to Peaches.
   await host.evaluate(() => {
     window.roll = 0.22
+    Math.random = () => window.roll
   })
   for (popup of ['dragon', 'confusingColorTap', 'betNow']) {
     await host.locator('.start').click()
@@ -310,7 +397,7 @@ try {
     if (popup === 'confusingColorTap') {
       const swatches = human.locator('.extra-swatches button')
       const colors = await swatches.evaluateAll((nodes) =>
-        nodes.map((el) => getComputedStyle(el).backgroundImage),
+        nodes.map((el) => getComputedStyle(el, '::before').backgroundImage),
       )
       assert.equal(new Set(colors).size, 4)
       const word = await human.locator('.extra-word').textContent()

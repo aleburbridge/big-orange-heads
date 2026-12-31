@@ -2,10 +2,12 @@ import type { Game, Options } from './types'
 import { asyncChess, horseRace } from './arcade'
 import { phoneThrow, punching, dontSpill } from './motion'
 import { validateSettings } from './options'
+import { thingThing } from './arcade/thing'
 
 const catalog = {
   asyncChess,
   phoneThrow,
+  thingThing,
   horseRace,
   dontSpill,
   punching,

@@ -6,10 +6,11 @@ import {
   canReceiveRelic,
   isVictory,
   losingSide,
+  resolveModifier,
   setWinner,
   sideOf,
 } from './progressionRules'
-import type { GameState, Intermission } from './gameState'
+import type { GameState, Intermission, Reveal } from './gameState'
 import type { Game, Player, Options, Random, Side } from './types'
 import type { Relic } from './bonus'
 import { createBus } from './events'
@@ -40,22 +41,18 @@ export class Progression {
   readonly options: Options
   readonly players: Player[]
   private stage: Stage
-  private frozenAt = 0
   until: number
   game: string
   number: number
   set: number
   genie: string
-  previousGenie: string
   genieousness: number
   humanity: number
   private stopRewards: () => void
   genieWins: number
   humanWins: number
   winner?: Side
-  modifier?: GameState['modifier']
-  summary: string
-  reveal: GameState['reveal']
+  modifier: ReturnType<typeof resolveModifier>
 
   constructor(
     saved: GameState,
@@ -64,7 +61,6 @@ export class Progression {
     this.options = structuredClone(saved.options)
     this.players = saved.players.map(restorePlayer)
     this.genie = saved.genie
-    this.previousGenie = saved.previousGenie
     this.genieousness = saved.genieousness
     this.humanity = saved.humanity
     this.stopRewards = this.bus.on<ProgressReward>('wish.progress', ({ playerId, copies }) => {
@@ -77,10 +73,8 @@ export class Progression {
     this.set = saved.set
     this.game = saved.game
     this.until = saved.until
-    this.summary = saved.summary
     this.winner = saved.winner
-    this.modifier = structuredClone(saved.modifier)
-    this.reveal = structuredClone(saved.reveal)
+    this.modifier = resolveModifier(this.currentGame, saved.modifier)
     this.wishes = createWishes(this.options, this.players, this.bus, deps.random, saved.wishes)
     this.bonus = createBonuses(
       {
@@ -94,7 +88,7 @@ export class Progression {
       saved.bonuses,
     )
     this.stage = enterPhase(this, saved, saved.ready)
-    if (saved.phase === 'showdownReady') this.frozenAt = saved.elapsed
+    if (saved.phase === 'showdownReady') this.bonus.enterShowdown()
     if (saved.phase === 'victory') this.dispose()
   }
 
@@ -105,7 +99,7 @@ export class Progression {
       options: structuredClone(this.options),
       players: this.players.map((p) => p.checkpoint()),
       wishes: this.wishes.checkpoint(),
-      bonuses: this.bonus.checkpoint(isShowdown(this.phase) ? elapsed - this.frozenAt : 0),
+      bonuses: this.bonus.checkpoint(elapsed),
       elapsed,
       until: this.until,
       disconnected: [...disconnected],
@@ -114,19 +108,25 @@ export class Progression {
       number: this.number,
       set: this.set,
       genie: this.genie,
-      previousGenie: this.previousGenie,
       genieousness: this.genieousness,
       humanity: this.humanity,
       genieWins: this.genieWins,
       humanWins: this.humanWins,
       winner: this.winner,
-      modifier: this.modifier && { ...this.modifier },
-      summary: this.summary,
-      reveal: structuredClone(this.reveal),
+      modifier: this.modifier && { id: this.modifier.id, side: this.modifier.side },
     }
   }
   get phase() {
     return this.stage.phase
+  }
+  get previousGenie() {
+    return this.stage.phase === 'handoff' ? this.stage.previousGenie : ''
+  }
+  get summary() {
+    return this.stage.phase === 'wish' ? this.stage.summary : ''
+  }
+  get reveal() {
+    return this.stage.phase === 'reveal' ? this.stage.reveal : []
   }
   get roundId() {
     return this.deps.id + '/' + this.number + (isShowdown(this.stage?.phase) ? '/showdown' : '')
@@ -181,11 +181,10 @@ export class Progression {
       started: this.deps.now(),
       ready: new Set(this.ready),
     }
-    this.summary = ''
-    if (this.phase === 'playing') this.bonus.tick(true)
+    this.bonus.tick(true)
     return true
   }
-  finish(winner: Side, apply: () => void) {
+  finish(winner: Side, apply: () => void, summary = '') {
     this.modifier = undefined
     this.winner = winner
     const before = this.players.map((p) => p.stats.iq)
@@ -196,7 +195,7 @@ export class Progression {
     this.bonus.roundEnded(ids(this.losers))
     this.deps.stopRound()
     for (const p of this.winners) this.wishes.offer(p, winner)
-    this.decision({ phase: 'wish', choices: [], iqChanges })
+    this.decision({ phase: 'wish', choices: [], iqChanges, summary })
     this.bonus.tick(false)
   }
 
@@ -208,28 +207,19 @@ export class Progression {
     return true
   }
   private resolve(decision: Decision) {
+    let reveal: Reveal
     switch (decision.phase) {
       case 'wish': {
-        const picks = this.winners.map((p) => ({
-          player: p,
-          offer: this.wishes.pending(p.id)!,
-          slots: decision.prompts.get(p.id)!.draft,
-        }))
-        this.reveal = picks.map(({ player, offer, slots }) => ({
-          name: player.name,
-          cards: slots.map((i) => offer.cards[i].name),
-        }))
-        for (const { offer, slots } of picks) {
-          this.wishes.resolve(offer, slots, this.victory)
-          if (this.phase === 'victory') return
-        }
+        reveal = this.wishes.resolveAll(decision.prompts, this.victory)
+        if (this.phase === 'victory') return
         if (this.wishes.partnerChoices().length) {
-          this.decision({ phase: 'partner', choices: [] })
+          this.decision({ phase: 'partner', choices: [], reveal })
           return
         }
         break
       }
       case 'partner':
+        reveal = decision.reveal
         for (const [id, p] of decision.prompts)
           this.wishes.choosePartner(id, decision.candidates.get(id)![p.draft[0]])
         break
@@ -256,7 +246,7 @@ export class Progression {
         this.succession()
         return
     }
-    this.enter({ phase: 'reveal' }, 3500)
+    this.enter({ phase: 'reveal', reveal }, 3500)
   }
   private score() {
     if (this.winner === 'genie') this.genieWins++
@@ -264,7 +254,7 @@ export class Progression {
     const score = { genieWins: this.genieWins, humanWins: this.humanWins }
     this.bus.emit('set.scored', score)
     this.number++
-    const game = this.deps.games[this.game]
+    const game = this.currentGame
     if (!setWinner(this, game)) {
       const ballots = [...(game.modifierOptions?.(this.losingSide) ?? [])]
       if (ballots.length) this.decision({ phase: 'vote', choices: [], ballots })
@@ -284,8 +274,11 @@ export class Progression {
     if (rewards.length) this.decision({ phase: 'relic', choices: [], rewards })
     else this.succession()
   }
+  get currentGame() {
+    return this.deps.games[this.game]
+  }
   get target() {
-    return winsRequired(this.deps.games[this.game])
+    return winsRequired(this.currentGame)
   }
   private spin() {
     this.set++
@@ -297,23 +290,22 @@ export class Progression {
   }
   private succession() {
     if (this.genieousness < showdownThreshold) return this.spin()
-    this.bonus.tick(false)
-    this.frozenAt = this.deps.now()
+    this.bonus.enterShowdown()
     this.enter({ phase: 'showdownReady' })
   }
   finishShowdown({ winner, prizes }: ShowdownResult) {
     if (this.phase !== 'showdown' || winner === this.genie || !this.players.some((p) => p.id === winner))
       return false
     this.deps.stopRound()
-    this.bonus.resumeTasks(this.deps.now() - this.frozenAt)
+    this.bonus.leaveShowdown()
     for (const { stat, amount } of prizes) adjustStat(this.leader, this.bus.emit, stat, amount)
     this.bonus.nextGenie(winner)
-    this.previousGenie = this.genie
+    const previousGenie = this.genie
     this.genie = winner
     this.leader.hasOrangeHead = false
     this.genieousness = this.humanity = 0
-    this.bus.emit('genie.changed', { previousId: this.previousGenie, nextId: winner })
-    this.enter({ phase: 'handoff' }, 3600)
+    this.bus.emit('genie.changed', { previousId: previousGenie, nextId: winner })
+    this.enter({ phase: 'handoff', previousGenie }, 3600)
     return true
   }
   choose(id: string, promptId: unknown, slots: unknown, confirm: unknown) {
@@ -330,7 +322,8 @@ export class Progression {
     return true
   }
   tick() {
-    if (this.phase === 'victory' || isShowdown(this.phase)) return false
+    if (this.phase === 'victory') return false
+    if (isShowdown(this.phase)) return this.bonus.tick(true)
     if (this.victory()) return true
     const changed = this.bonus.tick(this.phase === 'playing')
     if (!this.until || this.deps.now() < this.until) return changed

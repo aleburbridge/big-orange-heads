@@ -13,7 +13,9 @@ Work from the repository root containing `package.json` and `server/Cargo.toml`.
 
 ## Interface design
 
-Use the [UI design guidebook](docs/ui-design.html) for game screens and mockups. Give every visible control a physical form. Cut irregular paper edges and keep the invisible touch targets stable. Limit on-screen instructions to the next action. Retain read-only information only when players need it to act, understand a consequence or stay oriented. Keep the artwork accessible and test reduced motion. The [3D Wish Book](docs/wish-book.html) and [motion studies](docs/motion.html) are isolated design experiments.
+Use the [UI design guidebook](docs/ui-design.html) for game screens and mockups. Give every visible control a physical form. Cut irregular paper edges and keep the invisible touch targets stable. Limit on-screen instructions to the next action. Retain read-only information only when players need it to act, understand a consequence or stay oriented. Keep the artwork accessible and test reduced motion.
+
+Sketch the main action, supporting objects and background at the intended viewing distance. Keep the host field clear during play. Compare the [Forum board](docs/host.html#forum) and [Cloud Palace](docs/host.html#palace) with the [phone study](docs/wish-book.html) and [motion curves](docs/motion.html). Use a reference for its construction and movement. Give each new screen its own composition. When the Ready scene markup changes, [refresh and check the studies](docs/development.md#ui-studies) with the same change.
 
 ## When to clarify game design
 
@@ -21,6 +23,15 @@ Use the [UI design guidebook](docs/ui-design.html) for game screens and mockups.
 
 - Explain the missing decision and how the options would affect play. Offer a recommendation when useful. Wait for the user's answer before implementing the affected rule or writing it into the spec. Continue independent work in the meantime.
 - For minor implementation details, choose the simplest fair behavior without asking. For example, nearly simultaneous effects can resolve in the order the game already processes them, provided joining earlier gives no advantage. Players may notice or learn that order. That alone doesn't justify a new rule, extra state or special handling.
+
+## Implementing minigames
+
+Use the [minigame implementation guide](docs/minigames.md) when adding or adapting a game. Apply the checks relevant to the change.
+
+- Build a playable path from Ready through the next match phase. Exercise both roles with ordinary controller messages. Keep the simulation, per-player timers, rendering and cleanup inside the game.
+- For a supplied game, inspect the original HUD, controls, animation events and sounds alongside its rules. Reuse available artwork and cues. Adapt the same assets for new multiplayer elements. Keep the shared interface conventions around the game and scope visual overrides to its screens.
+- Check the complete action on both screens, including missed input, impact, recovery and the final result. Test sustained input and listen for clipped or mistimed sounds. Lock the outcome before playing out the ending, then settle the round once.
+- Check the smallest and largest supported rosters, a small phone, pause and reconnect. Verify wheel selection, demo bots and the transition out of play. Separate browser evidence from physical-device checks in the handoff.
 
 ## Match state and demo isolation
 
@@ -49,7 +60,7 @@ Treat requests such as “Launch demo mode”, “Let me play with test accounts
 
 For a demo with wishes and relics already acquired, open `/?demo=midgame`. This [scenario](src/demo/midgame.ts) starts at Set 4, Round 7 with Grant ready for Horse Race against Pip. Grant has six wishes and both relics. Reload the link to reset this scenario.
 
-For a Genie Showdown or Pachinko demo, open `/?demo=showdown` or choose **Crownfall** in **New demo**. Only the outgoing Genie plays Pachinko. For Pachinko, leave Grant selected with 46 balls. For the arena, select Peaches, Olive or Pip. Check the Genie label and selected seat before handing it over.
+For a Genie Showdown or Pachinko demo, open `/?demo=showdown` or choose **Bumper Balls 64** in **New demo**. Only the outgoing Genie plays Pachinko. For Pachinko, leave Grant selected with 46 balls. For the arena, select Peaches, Olive or Pip. Check the Genie label and selected seat before handing it over.
 
 For a My Nakama demo, open `/?demo=nakama`. Grant chooses one other seat. After the reveal and vote, switch to that seat at Ready and use Battle Cry. Each completion gives Grant one permanent strength. Two completions cost Grant one IQ.
 
@@ -65,12 +76,14 @@ For a group using real phones, use [multiplayer setup](docs/network.md). The nor
 | Match rules and choices | [Progression](src/progression.ts), [phases](src/phases.ts), [prompts](src/prompts.ts), [wishes](src/wishes/), [bonus coordinator](src/extras/host.ts), [relics](src/extras/relics.ts), [popups](src/extras/popups.ts), [dragons](src/extras/dragons.ts), [wagers](src/extras/wagers.ts) |
 | Shared and private views | [View builders](src/views.ts), [messages](src/messages.ts) |
 | Player stats and round results | [Players](src/players.ts), [events](src/events.ts), [round effects](src/roundEffects.ts) |
-| Minigames and tuning | [Contracts](src/types.ts), [catalog](src/catalog.ts), [arcade](src/arcade/), [motion](src/motion/), [settings](spec/big-orange-heads-options.json) |
+| Minigames and tuning | [Implementation guide](docs/minigames.md), [contracts](src/types.ts), [catalog](src/catalog.ts), [arcade](src/arcade/), [motion](src/motion/), [settings](spec/big-orange-heads-options.json) |
 | Pairing, reconnect and serving | [Browser transport](src/net.ts), [Rust lobby](server/src/lobby.rs), [HTTP server](server/src/main.rs) |
 | Rules, visual assets and distribution | [Gameplay](spec/big-orange-heads-game.md), [technical spec](spec/big-orange-heads-technical.md), [art credits](docs/art.md), [packaging](docs/packaging.md) |
 
 ## Working agreements
 
+- **Commit changes locally as you work.** Group each change by purpose, keeping its implementation, tests and documentation together. Split independent changes when they can be reviewed or reverted separately. A small, focused task needs only one commit.
+- Before each commit, run the relevant checks and review the staged diff. Include only your work on the task and preserve unrelated edits, including anything already staged. Use a concise message that describes the change. Push only when the user asks.
 - Follow the existing strict TypeScript, React and Rust patterns. Keep per-frame work inside the game modules. Use [Prettier settings](.prettierrc) on touched web files and Rust formatting for Rust changes.
 - Keep changes in source. Rebuild generated files as needed. Exclude `dist/`, `node_modules/`, Cargo targets, test output, release bundles, certificates and keys from changesets.
 - Update affected instructions, settings validation and regression tests when behavior changes. Check the implementation against the relevant spec and flag unresolved discrepancies.

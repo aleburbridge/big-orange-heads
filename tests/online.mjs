@@ -1,6 +1,7 @@
 // Exercise the published UI with independent browsers, including a phone without WebRTC.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { checkEgg } from './genie.mjs'
 import { preview } from 'vite'
 
 const base = '/big-orange-heads/'
@@ -36,7 +37,7 @@ try {
   assert.ok(finger.x < card.x + card.width && finger.y + finger.height < qr.y)
   const resting = await palm.boundingBox()
   const face = host.locator('.hero .genie-face')
-  await face.locator('image[href$="/egg.webp"]').evaluate((egg) => egg.decode())
+  await checkEgg(face)
   assert.equal(
     await host
       .locator('.hero .genie-portrait')

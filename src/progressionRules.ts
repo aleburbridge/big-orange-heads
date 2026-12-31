@@ -19,6 +19,14 @@ export function sideOf(id: string, genie: string): Side {
 export function losingSide(winner?: Side): Side {
   return winner === 'humans' ? 'genie' : 'humans'
 }
+export function resolveModifier(game: Game, modifier: GameState['modifier']) {
+  if (!modifier) return
+  const { id, side } = modifier
+  check(side === 'genie' || side === 'humans', 'modifier side')
+  const option = game.modifierOptions?.(side).find((m) => m.id === id)
+  check(option, 'modifier')
+  return { id, side, label: option.label }
+}
 export function canReceiveRelic(player: { relicIds: string[] }, options: GameState['options']) {
   return player.relicIds.length < Object.keys(options.relics).length
 }
@@ -46,8 +54,7 @@ export function validateProgression(state: GameState, games: Record<string, Game
   check(Object.hasOwn(games, state.game), 'unknown minigame')
   const needed = winsRequired(games[state.game])
   check(
-    players.some((p) => p.id === genie && !p.hasOrangeHead) &&
-      (!state.previousGenie || ids.includes(state.previousGenie)),
+    players.some((p) => p.id === genie && !p.hasOrangeHead),
     'Genie identity',
   )
   check(
@@ -73,7 +80,8 @@ export function validateProgression(state: GameState, games: Record<string, Game
 
   check(count(state.genieousness) && count(state.humanity), 'progress meters')
   if (phase === 'showdownReady') check(state.genieousness >= showdownThreshold, 'showdown threshold')
-  if (phase === 'handoff') check(state.previousGenie && state.previousGenie !== genie, 'handoff')
+  if (phase === 'handoff')
+    check(ids.includes(state.previousGenie) && state.previousGenie !== genie, 'handoff')
   const completed = setWinner(state, games[state.game])
   if (completed)
     check(
@@ -89,14 +97,18 @@ export function validateProgression(state: GameState, games: Record<string, Game
   const played = state.genieWins + state.humanWins
   if (phase === 'spin') check(!played && !winner, 'spin during a set')
   if (phase === 'vote') check(played && !completed, 'vote outside rematch')
+  // Unlike wish and reveal, the last round has already been scored here.
+  if ((phase === 'ready' || phase === 'vote') && winner)
+    check((winner === 'genie' ? state.genieWins : state.humanWins) > 0, 'winner missing from score')
   if (phase === 'relic') check(needed > 1, 'one-off relic')
   if (state.modifier) {
     check(played && (phase === 'ready' || phase === 'victory'), 'modifier outside rematch')
-    const { id, side } = state.modifier
-    check(validSide(side) && games[state.game].modifierOptions?.(side).some((m) => m.id === id), 'modifier')
+    check(!winner || state.modifier.side === losingSide(winner), 'modifier must help the losing side')
+    resolveModifier(games[state.game], state.modifier)
   }
   if (isReady(phase)) check(ready.length < ids.length, 'all seats already ready')
   if (phase === 'wish') {
+    check(typeof state.summary === 'string', 'round summary')
     checkIds(
       'IQ changes',
       state.iqChanges.map(([id]) => id),
@@ -108,6 +120,22 @@ export function validateProgression(state: GameState, games: Record<string, Game
       'IQ change',
     )
   }
+  if (phase === 'reveal' || phase === 'partner') {
+    const recipients = players.filter((p) => winners.includes(p.id))
+    check(
+      Array.isArray(state.reveal) &&
+        state.reveal.length === recipients.length &&
+        state.reveal.every(
+          (row, i) =>
+            row.name === recipients[i].name &&
+            Array.isArray(row.cards) &&
+            row.cards.length >= 1 &&
+            row.cards.length <= 2 &&
+            row.cards.every((name) => typeof name === 'string' && name.length > 0),
+        ),
+      'wish reveal',
+    )
+  }
   if (phase === 'vote') {
     const available = games[state.game].modifierOptions?.(losingSide(winner)) ?? []
     check(state.ballots.length, 'empty ballot')
@@ -116,6 +144,10 @@ export function validateProgression(state: GameState, games: Record<string, Game
       state.ballots.map((b) => b.id),
       available.map((b) => b.id),
       true,
+    )
+    check(
+      state.ballots.every((b) => available.some((m) => m.id === b.id && m.label === b.label)),
+      'ballot labels',
     )
   }
   if (phase === 'relic') {

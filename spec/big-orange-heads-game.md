@@ -6,7 +6,7 @@ Big Orange Heads is a party game for 4–8 people. The first Genie is chosen at 
 
 **Spin → Play → Wish → Rematch or finish the set.** Win together as humans, then compete for the crown. The Genie can throw a round to force a human at 0 IQ to take a head. Humans can spot the trap and try to lose first. Keep that choice possible, even when losing a round would cost the set.
 
-**Playtest baseline.** Five regular minigames, one Genie Showdown, eleven active wishes, two recurring relics and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
+**Playtest baseline.** Six regular minigames, one Genie Showdown, eleven active wishes, two recurring relics and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
 
 ## Art direction
 
@@ -14,9 +14,9 @@ See the [collage and animation principles](../docs/art.md#collage-and-animation-
 
 **More Genie, less circus.** Build a playful world out of real public-domain clippings. A brass lamp breathes smoke cut from a painting. A winged tiger floats over a wish book. A blinking eye wears Saturn as a crown. Give each scene one impossible thing to watch and space around it. Let paper layers lift, bounce and settle when a player acts.
 
-Use fragments of photographs, paintings, engravings, maps and printed type for every scene, control, mockup and placeholder. All color comes from those fragments. No generated graphics, artificial recoloring or whole pictures used as backgrounds. If a piece is missing, recut the composition or use a label.
+Use public-domain fragments for illustration in scenes, controls, mockups and placeholders. Keep their print character and original colors. Draw mechanical parts and masks with simple vector shapes. Code may arrange the fragments and light the scoreboard. Use local shading and deliberate grayscale for materials such as the Forum tickets. Leave generated illustration, arbitrary recoloring and uncut full-picture backdrops out of the game. If a piece is missing, recut the composition or use a label. See [artwork and construction](../docs/art.md#artwork-and-construction).
 
-Mix letters from different printed alphabets across the app, including within a title. Keep scores steady and instructions easy to read. The shared screen stages the spectacle. The phone gives the thumb one clear job. Wish Book, Moon Oracle and Cloud Palace are three studies of this direction. The choice of a final layout is open.
+Mix letters from different printed alphabets across the app, including within a title. Keep scores steady and instructions easy to read. The shared screen stages the spectacle. The phone gives the thumb one clear job. On the host, Cloud Palace frames the lobby, intermissions and victory. The Forum board and player tickets appear at Ready and during choices. Keep the field clear during gameplay. The Wish Book remains a phone layout study.
 
 ## Joining and playing
 
@@ -30,7 +30,7 @@ A disconnected phone pauses play for everyone. Reopen the room in the same brows
 
 ## How a set works
 
-Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching and Don’t Spill are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
+Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
 
 1. **Play the selected minigame.** Each minigame gives the Genie cheats and adjusts them to the number of players. Apply the minigame’s IQ change before offering wishes.
 2. **The winners choose wishes.** Each winning human draws three cards from the deck. A winning Genie gets five eligible options from the catalog. Repeatable picks also enter the deck. Choose one card, or two different cards if you already had a big orange head when the offer appeared. There’s no need to rank your picks. Two separate copies of the same wish are valid picks. Once all winners confirm or time out, resolve their picks. If a wish needs a partner, its owner chooses privately before the shared reveal.
@@ -55,6 +55,7 @@ For the first playtest, add 10% of the starting penalty for each round after the
 | --- | --- | --- |
 | Async Chess | +1 | +1 |
 | Don’t Spill the Liquid | −3 | −6 |
+| Thing-Thing Arena Classic | −4 | −8 |
 | Horse Race | −5 | −10 |
 | Punching | −6 | −12 |
 | Throw Your Phone in the Air | −7 | −14 |
@@ -64,6 +65,16 @@ For the first playtest, add 10% of the starting penalty for each round after the
 The best human result represents the team in Throw and Liquid. Punching uses the team average. In all three, an exact tie between sides gives each side a 50% chance, even if several humans tied the Genie. Chess and Horse Race use the first decisive action the host accepts.
 
 Strength and the Genie’s advantage take effect at the start of each minigame. The Genie gets more help against a larger team. Show the advantage before play so everyone knows what the Genie can get away with.
+
+### Thing-Thing Arena Classic
+
+**One-off.** The Genie has 90 seconds to find the keycard and reach the fixed exit in the lower left of The Boiler. Each round places the keycard at one of three reachable spots. The humans win if the Genie dies or time runs out. The shared camera follows the Genie. When the outcome is decided, play stops and everyone sees the result for 2.8 seconds.
+
+The Genie steers and jumps with the left thumb and aims and fires with the right. The pistol has unlimited ammunition. Walking over a shotgun, submachine gun, assault rifle, sniper rifle or grenade launcher replaces the current gun. Emptying it restores the pistol. Each of five single-use packs restores up to 15 missing HP.
+
+Each human moves and jumps as a zombie. Contact deals 10 base damage once a second per zombie, so several zombies can hit together. Zombies have 45 HP. The Genie has 100 HP against three humans and 20 more per extra human. Each point of starting Strength adds 1% to that player’s damage.
+
+Zombies enter near either screen edge outside immediate striking distance. Each player respawns independently after three seconds. A killed zombie returns near either edge. One left behind by the camera returns ahead of the Genie when space permits.
 
 ### Async Chess
 
@@ -103,11 +114,11 @@ Start on either hoof and alternate left and right. Repeating a hoof does nothing
 
 The humans share one Genieousness meter. The current Genie builds Humanity. Both start at zero. Four human set wins trigger a showdown on their own. If a wish reaches 100 during a set, finish it and pay all rewards, even if the Genie wins that set. Immediate Genie victory still takes priority.
 
-### Crownfall
+### Bumper Balls 64
 
 All 3–7 humans, including those with heads, compete for the crown. Touch anywhere on the phone arena and drag to steer. Lift to coast and touch again to recenter. Knock other players off the platform as it shrinks. Strength adds mass and helps resist knockback with diminishing returns. The last player on the platform becomes Genie. If all finalists fall together, pick uniformly among just those finalists.
 
-Only the outgoing Genie plays Pachinko with **10 free balls plus 3 per Humanity**. Four Genie set wins earn 12 Humanity for 46 balls. Tap the gold strip to drop one ball at that position. Holding and dragging never release extra balls. The eleven pockets from left to right are +25 gold, +1 strength, ✦, +10 love, +1 IQ, ✦, +1 luck, +10 respect, ✦, +100 piousness and +25 gold.
+Only the outgoing Genie plays Pachinko with **10 free balls plus 3 per Humanity**. Four Genie set wins earn 12 Humanity for 46 balls. Tap the gold strip to drop one ball at that position. With a keyboard, focus the strip, aim with the left and right arrows or Home and End, then press Enter or Space to drop. Holding and dragging never release extra balls. The eleven pockets from left to right are +25 gold, +1 strength, ✦, +10 love, +1 IQ, ✦, +1 luck, +10 respect, ✦, +100 piousness and +25 gold.
 
 Each ✦ earns one **Terrorize the Game** token. Switch between Pachinko and the live arena at any time. Tap a spot on the platform to spend one token. A heavy metal ball falls there, sends out a shockwave and rolls until it falls off or play ends.
 
@@ -189,7 +200,7 @@ Each relic gives you a recurring task. Earn its bonus every time you complete th
 | **Rock the Baby** | Rock gently or drag back and forth to lull a virtual baby to sleep while you keep playing the minigame. | Gain 3 IQ after three seconds of rocking, subject to the IQ lock. |
 | **Battle Cry** | Cheer into the microphone or hold the touch control when prompted. | Gain 8 strength for 15 seconds. |
 
-For the first playtest, Rock the Baby returns every 35–55 seconds and Battle Cry every 40–60 seconds. You have eight seconds to rock and six seconds to cheer. Missing a task costs nothing. Each boost expires separately. Active strength counts at a game’s start and at the start of Crownfall. A boost earned mid-game can help at the next start if it is still active.
+For the first playtest, Rock the Baby returns every 35–55 seconds and Battle Cry every 40–60 seconds. You have eight seconds to rock and six seconds to cheer. Missing a task costs nothing. Each boost expires separately. Active strength counts at a game’s start and at the start of Bumper Balls 64. A boost earned mid-game can help at the next start if it is still active.
 
 ## Player stats
 
@@ -198,7 +209,7 @@ Everyone starts with the same stats, including the first Genie. Wishes, relic ta
 | Stat | Start | What it does |
 | --- | --- | --- |
 | **IQ** | 100 | Affects wish text and choices. |
-| **Strength** | 1 | Gives you an advantage in every minigame. Adds mass in Crownfall. |
+| **Strength** | 1 | Gives you an advantage in every minigame. Adds mass in Bumper Balls 64. |
 | **Piousness** | 0 | Purely for laughs. It has no effect on play. |
 | **Love** | 0 | Its effect is undecided. |
 | **Respect** | 0 | Its effect is undecided. |

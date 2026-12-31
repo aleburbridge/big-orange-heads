@@ -5,7 +5,7 @@ import { controllerView, matchView } from './views'
 import { Progression } from './progression'
 import { applyResult, roundRoster } from './roundEffects'
 import { startShowdown } from './showdown'
-import { isLive, isReady, isShowdown, record, type HostPacket } from './messages'
+import { isLive, isReady, record, type HostPacket } from './messages'
 
 export type Runtime = {
   screen: HTMLElement
@@ -123,6 +123,7 @@ export class Session {
     let closed = false
     const open = () => !closed && this.running && m.phase === 'playing' && roundId === m.roundId
     let accepting = false
+    let summary = ''
     const running = this.io.games[m.game].start({
       screen: this.io.screen,
       options: structuredClone(m.options),
@@ -136,7 +137,7 @@ export class Session {
         if ((open() || accepting) && !this.paused) m.bus.emit('minigame.' + name, data)
       },
       result: (text) => {
-        if (open() && !this.paused) m.summary = text
+        if (open() && !this.paused) summary = text
       },
       send: (to, data, delivery) => {
         if (open()) this.io.send(to, { type: 'control', roundId, data }, delivery)
@@ -145,14 +146,18 @@ export class Session {
         if (!open() || this.paused || (winner !== 'genie' && winner !== 'humans')) return
         closed = true
         this.settle(() =>
-          m.finish(winner, () => {
-            accepting = true
-            try {
-              applyResult(m.players, m.bus.emit, accepted)
-            } finally {
-              accepting = false
-            }
-          }),
+          m.finish(
+            winner,
+            () => {
+              accepting = true
+              try {
+                applyResult(m.players, m.bus.emit, accepted)
+              } finally {
+                accepting = false
+              }
+            },
+            summary,
+          ),
         )
         this.publish()
       },
@@ -216,9 +221,8 @@ export class Session {
       this.current?.input?.(id, msg.data)
     } else if (msg.type === 'choice') {
       if (this.settle(() => m.choose(id, msg.id, msg.slots, msg.confirm))) this.publish()
-    } else if (msg.type === 'bonus' && !isShowdown(m.phase) && msg.session === this.id) {
-      this.settle(() => m.bonus.input(p, msg.data))
-      this.publish()
+    } else if (msg.type === 'bonus' && msg.session === this.id) {
+      if (this.settle(() => m.bonus.input(p, msg.data))) this.publish()
     }
   }
   dispose() {

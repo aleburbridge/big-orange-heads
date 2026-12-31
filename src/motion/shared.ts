@@ -123,7 +123,7 @@ export function controls(phone: Phone, sensor: Sensor) {
   const help = el(root, 'div', 'help')
   const mode = el(root, 'button', 'mode', 'Enable motion')
   mode.type = 'button'
-  const note = el(root, 'span', 'note', 'Touch controls active')
+  const note = el(root, 'span', 'note', '')
   let wanted = false,
     live = false,
     disposed = false,
@@ -157,7 +157,7 @@ export function controls(phone: Phone, sensor: Sensor) {
     if (sensor.type === 'motion' && sensor.read(e)) reading()
   }
   mode.onclick = async () => {
-    if (wanted) return touch('Touch controls active')
+    if (wanted) return touch('')
     if (!window.isSecureContext || !api) return touch('Motion unavailable · touch active')
     const token = ++request
     wanted = true

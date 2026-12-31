@@ -1,4 +1,4 @@
-import type { GameState, Intermission } from './gameState'
+import type { GameState, Intermission, Reveal } from './gameState'
 import type { Player } from './types'
 import { updateDraft, type Prompt, type Choice } from './prompts'
 import type { Relic } from './bonus'
@@ -7,13 +7,14 @@ import { type createWishes, displayWish } from './wishes'
 type Prompts = Map<string, Prompt>
 type Ballot = { id: string; label: string }
 export type Decision =
-  | { phase: 'wish'; prompts: Prompts; iqChanges: Map<string, number> }
-  | { phase: 'partner'; prompts: Prompts; candidates: Map<string, string[]> }
+  | { phase: 'wish'; prompts: Prompts; iqChanges: Map<string, number>; summary: string }
+  | { phase: 'partner'; prompts: Prompts; candidates: Map<string, string[]>; reveal: Reveal }
   | { phase: 'vote'; prompts: Prompts; ballots: Ballot[] }
   | { phase: 'relic'; prompts: Prompts; rewards: Map<string, Relic[]> }
 
 export type Stage =
-  | { phase: 'spin' | 'reveal' | 'handoff' | 'victory' }
+  | { phase: 'spin' | 'victory' }
+  | Extract<Intermission, { phase: 'reveal' | 'handoff' }>
   | { phase: 'ready' | 'showdownReady'; ready: Set<string> }
   | { phase: 'playing' | 'showdown'; ready: Set<string>; started: number }
   | Decision
@@ -42,10 +43,12 @@ export function enterPhase(context: Context, state: Intermission, ready: string[
   let decision: Decision
   switch (state.phase) {
     case 'spin':
-    case 'handoff':
-    case 'reveal':
     case 'victory':
       return { phase: state.phase }
+    case 'handoff':
+      return { phase: state.phase, previousGenie: state.previousGenie }
+    case 'reveal':
+      return { phase: state.phase, reveal: structuredClone(state.reveal) }
     case 'showdownReady':
     case 'ready':
       return { phase: state.phase, ready: new Set(ready) }
@@ -56,7 +59,7 @@ export function enterPhase(context: Context, state: Intermission, ready: string[
           offer.cards.map((card) => displayWish(card)),
           offer.picks,
         )
-      decision = { phase: 'wish', prompts, iqChanges: new Map(state.iqChanges) }
+      decision = { phase: 'wish', prompts, iqChanges: new Map(state.iqChanges), summary: state.summary }
       break
     case 'partner': {
       const candidates = new Map<string, string[]>()
@@ -72,7 +75,7 @@ export function enterPhase(context: Context, state: Intermission, ready: string[
           choice.wish,
         )
       }
-      decision = { phase: 'partner', prompts, candidates }
+      decision = { phase: 'partner', prompts, candidates, reveal: structuredClone(state.reveal) }
       break
     }
     case 'vote':
@@ -107,9 +110,17 @@ export function savePhase(stage: Stage): Intermission {
     case 'playing':
       throw Error('Cannot checkpoint a running minigame')
     case 'wish':
-      return { phase: 'wish', choices: drafts(stage.prompts), iqChanges: [...stage.iqChanges] }
+      return {
+        phase: 'wish',
+        choices: drafts(stage.prompts),
+        iqChanges: [...stage.iqChanges],
+        summary: stage.summary,
+      }
     case 'partner':
-      return { phase: 'partner', choices: drafts(stage.prompts) }
+      return { phase: 'partner', choices: drafts(stage.prompts), reveal: stage.reveal }
+    case 'handoff':
+    case 'reveal':
+      return stage
     case 'vote':
       return { phase: 'vote', choices: drafts(stage.prompts), ballots: stage.ballots }
     case 'relic':

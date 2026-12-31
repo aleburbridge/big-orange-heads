@@ -3,9 +3,11 @@ import defaults from '../spec/big-orange-heads-options.json'
 import { TestSession } from './testSession'
 import { games } from '../src/catalog'
 import { midgame } from '../src/demo/midgame'
+import { showdownScenario } from '../src/demo/scenario'
 import { DemoTable } from '../src/demo/table'
 import type { Snapshot } from '../src/messages'
 import { Session, type Runtime } from '../src/session'
+import { Progression } from '../src/progression'
 import type { GameState } from '../src/gameState'
 import type { BonusView } from '../src/extras/host'
 
@@ -22,7 +24,29 @@ const invalid: [string, (state: GameState) => void][] = [
       s.humanWins = 2
     },
   ],
-  ['modifier outside rematch', (s) => (s.modifier = { id: 'gallop', label: 'Gallop', side: 'humans' })],
+  ['modifier outside rematch', (s) => (s.modifier = { id: 'gallop', side: 'humans' })],
+  [
+    'winner missing from score',
+    (s) => {
+      s.humanWins = 1
+      s.winner = 'genie'
+      s.modifier = { id: 'gallop', side: 'humans' }
+    },
+  ],
+  [
+    'winner missing from score',
+    (s) => {
+      Object.assign(s, { phase: 'vote', until: 30000, genieWins: 1, winner: 'humans' })
+    },
+  ],
+  [
+    'modifier must help the losing side',
+    (s) => {
+      s.humanWins = 1
+      s.winner = 'humans'
+      s.modifier = { id: 'gallop', side: 'humans' }
+    },
+  ],
   [
     'wager',
     (s) =>
@@ -31,6 +55,27 @@ const invalid: [string, (state: GameState) => void][] = [
   ['completed set score', (s) => (s.genieWins = 2)],
   ['round and set score', (s) => (s.humanWins = s.genieWins = 3)],
   ['victory condition', (s) => (s.phase = 'victory')],
+  [
+    'handoff',
+    (s) =>
+      Object.assign(s, {
+        phase: 'handoff',
+        previousGenie: 'absent',
+        humanWins: 2,
+        winner: 'humans',
+        until: 3000,
+      }),
+  ],
+  [
+    'wish reveal',
+    (s) =>
+      Object.assign(s, {
+        phase: 'reveal',
+        winner: 'genie',
+        until: 3000,
+        reveal: [{ name: 'wrong player', cards: ['Leftmost Wish'] }],
+      }),
+  ],
   [
     'victory condition',
     (s) => {
@@ -47,7 +92,7 @@ const invalid: [string, (state: GameState) => void][] = [
       s.phase = 'handoff'
       s.winner = 'humans'
       s.genieousness = 0
-      s.previousGenie = s.players[0].id
+      Object.assign(s, { previousGenie: s.players[0].id })
       s.until = 3000
     },
   ],
@@ -71,6 +116,177 @@ it.each(invalid)('rejects inconsistent %s before startup (case %#)', (problem, c
   const send = vi.fn()
   expect(() => new Session(saved, { screen, games, send, changed() {} })).toThrow(problem)
   expect(send).not.toHaveBeenCalled()
+})
+
+it.each(['genie', undefined] as const)(
+  'uses the game label for a rematch with previous winner %s',
+  (winner) => {
+    const saved = midgame(defaults)
+    saved.genieWins = 1
+    saved.winner = winner
+    const modifier = { id: 'gallop', side: 'humans', label: 'Stale instructions' } as const
+    saved.modifier = modifier
+    const session = new Session(saved, { games, screen, send() {}, changed() {} })
+    expect(session.view().modifier).toEqual({ ...modifier, label: 'Double every sixth step' })
+    expect(session.checkpoint().modifier).toEqual({ id: 'gallop', side: 'humans' })
+    expect(saved.modifier).toHaveProperty('label', 'Stale instructions')
+    session.dispose()
+  },
+)
+
+it.each(['genie', 'humans'] as const)('allows %s as the last winner of a tied set', (winner) => {
+  const saved = midgame(defaults)
+  saved.genieWins = saved.humanWins = 1
+  saved.winner = winner
+  saved.modifier = { id: 'gallop', side: winner === 'genie' ? 'humans' : 'genie' }
+  const session = new Session(saved, { games, screen, send() {}, changed() {} })
+  expect(session.checkpoint().modifier).toEqual(saved.modifier)
+  session.dispose()
+})
+
+it('broadcasts accepted bonus progress once and ignores rejected packets', () => {
+  const saved = midgame(defaults)
+  const [owner, other] = saved.players
+  saved.bonuses.serial = 1
+  saved.bonuses.popup = { owner: owner.id, offer: { id: 1, kind: 'popAllTheBubbles', until: 5000 } }
+  const send = vi.fn()
+  const changed = vi.fn()
+  const game = new Session(saved, { games, screen, send, changed, clock: () => 0 })
+  game.start()
+  send.mockClear()
+  changed.mockClear()
+  const input = (data: unknown, player = owner.id) =>
+    game.input(player, { type: 'bonus', session: game.view().id, data })
+  const start = { id: 1, op: 'start' }
+  const tap = { id: 1, op: 'answer', value: 0 }
+  input(null)
+  input({ ...start, id: 2 })
+  input(start, other.id)
+  input(tap)
+  expect(send).not.toHaveBeenCalled()
+  input(start)
+  input(start)
+  input({ ...tap, value: 1 })
+  expect(changed).toHaveBeenCalledOnce()
+  input(tap)
+  input(tap)
+  expect(changed).toHaveBeenCalledTimes(2)
+  expect(send).toHaveBeenCalledTimes(2 * saved.players.length)
+  game.dispose()
+})
+
+it('rejects a pending showdown offer before startup but preserves accepted bets', () => {
+  const saved = showdownScenario(defaults)
+  const io = { games, screen, send: vi.fn(), changed() {} }
+  saved.bonuses.wagers.push({
+    owner: saved.genie,
+    target: saved.players[1].id,
+    event: 'genie',
+    amount: 10,
+    multiplier: 2,
+  })
+  const game = new Session(saved, io)
+  expect(game.checkpoint().bonuses.wagers).toEqual(saved.bonuses.wagers)
+  game.dispose()
+  saved.bonuses.serial = 1
+  saved.bonuses.popup = { owner: saved.genie, offer: { id: 1, kind: 'dragon', until: 5000 } }
+  expect(() => new Session(saved, io)).toThrow('outstanding popup during showdown')
+  expect(io.send).not.toHaveBeenCalled()
+})
+
+it('shows only the Ready cue from the current match settings on the shared display', () => {
+  const saved = midgame(defaults)
+  saved.game = 'phoneThrow'
+  const runtime = { games, screen, send() {}, changed() {} }
+  const boosted = new Session(saved, runtime)
+  saved.options.minigames.phoneThrow.genieBoostPercentPerHuman = 0
+  const plain = new Session(saved, runtime)
+  expect(boosted.view().readyCue).toContain('height')
+  expect(plain.view().readyCue).toBeUndefined()
+  expect(plain.view()).not.toHaveProperty('options')
+  boosted.dispose()
+  plain.dispose()
+})
+
+function dealtWishes(withHead = false) {
+  const match = new Progression(midgame(defaults), {
+    id: 'test',
+    games,
+    now: () => 0,
+    random: () => 0,
+    stopRound() {},
+  })
+  for (const player of match.players) match.markReady(player.id)
+  match.begin()
+  match.players[1].stats.iq = 0
+  match.players[0].hasOrangeHead = withHead
+  match.finish('humans', () => {})
+  const offers = match.wishes.offers()
+  const saved: GameState = JSON.parse(JSON.stringify(match.checkpoint([])))
+  match.dispose()
+  return { saved, offers }
+}
+
+it('rejects a single head substituted into a dealt hand or a second display copy', () => {
+  const { saved, offers } = dealtWishes()
+  const runtime = { games, screen, send: vi.fn(), changed() {} }
+  const first = saved.wishes.pending[0]
+  expect(first).not.toHaveProperty('offer')
+  const copy = first.hand![0]
+  const original = copy.wishId
+  copy.wishId = 'bigOrangeHead'
+  expect(() => new Session(saved, runtime)).toThrow('wish deck copies')
+  copy.wishId = original
+  const offer = structuredClone(offers[0])
+  offer.cards[0].id = 'bigOrangeHead'
+  Object.assign(first, { offer })
+  expect(() => new Session(saved, runtime)).toThrow('wish offer')
+  expect(runtime.send).not.toHaveBeenCalled()
+})
+
+it('requires every offered slot to stay disguised for a player with a head', () => {
+  const { saved } = dealtWishes(true)
+  const io = { games, screen, send() {}, changed() {} }
+  const session = new Session(saved, io)
+  const restored = session.checkpoint()
+  session.dispose()
+  expect(restored.wishes.pending[0].wingdings.every(Boolean)).toBe(true)
+  restored.wishes.pending[0].wingdings[1] = false
+  expect(() => new Session(restored, io)).toThrow('readable wish for orange head')
+})
+
+it('rejects a missing round summary while choosing wishes', () => {
+  const { saved } = dealtWishes()
+  Reflect.deleteProperty(saved, 'summary')
+  expect(() => new Session(saved, { games, screen, send() {}, changed() {} })).toThrow('round summary')
+})
+
+it('retains the original hand and whole-hand replacement when IQ changes after dealing', () => {
+  const { saved, offers } = dealtWishes()
+  saved.players[0].stats.iq = 0
+  saved.players[1].stats.iq = 3
+  const random = vi.fn(() => 0.99)
+  const runtime = { games, screen, random, clock: () => 0, send() {}, changed() {} }
+  const session = new TestSession(saved, runtime)
+  session.start()
+  expect(session.wishes.offers()).toEqual(offers)
+  expect(session.checkpoint().wishes).toEqual(saved.wishes)
+  expect(random).not.toHaveBeenCalled()
+  for (const { playerId } of offers) {
+    session.input(playerId, {
+      type: 'choice',
+      id: session.prompts.get(playerId)!.id,
+      slots: [0],
+      confirm: true,
+    })
+  }
+  expect(session.players[0].hasOrangeHead).toBe(false)
+  expect(session.players[0].wishIds.at(-1)).toBe(offers[0].cards[0].id)
+  expect(session.players[1].hasOrangeHead).toBe(true)
+  expect(session.view().reveal.map((row) => row.cards)).toEqual(offers.map((offer) => [offer.cards[0].name]))
+  session.dispose()
+  saved.wishes.pending[1].wingdings[0] = true
+  expect(() => new Session(saved, runtime)).toThrow('wish replacement')
 })
 
 it('rejects a stale Ready message across host reloads and keeps previously delivered packets independent', async () => {

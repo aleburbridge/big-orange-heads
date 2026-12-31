@@ -23,6 +23,7 @@ import { games } from './catalog'
 import { Mascot, Modal, Star } from './common'
 import { LobbySmoke } from './LobbySmoke'
 import { Arena } from './Arena'
+import { CloudPalace } from './sky/CloudPalace'
 import { Masthead, CutType } from './Lettering'
 import './host.css'
 
@@ -215,7 +216,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   }
   const actions = { restart: () => setPanel('restart'), lobby: () => setPanel('lobby') }
   return (
-    <main className={'host ' + (active ? 'live' : 'lobby-show')}>
+    <main className={'host ' + (!active ? 'lobby-show' : isLive(active.phase) ? 'live on-air' : 'live')}>
       <header className="topline">
         <div className="room-mark">
           <Star className="live-dot" />
@@ -231,13 +232,6 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             'Opening room…'
           )}
         </div>
-        {active && isLive(active.phase) && (
-          <h1 className="playing-title">
-            <CutType stock="sky">
-              {isShowdown(active.phase) ? showdownTitle : games[active.game].title}
-            </CutType>
-          </h1>
-        )}
         <nav>
           {!active && lobbyActions}
           {active?.phase === 'victory' ? null : !active ? (
@@ -287,7 +281,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         </div>
       )}
       {!active && (
-        <>
+        <CloudPalace movable>
           <Masthead />
           <div className="hero">
             <LobbySmoke players={seats.length} />
@@ -338,7 +332,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                     </div>
                   ) : (
                     <div className="empty" key={i}>
-                      <span className="seat-no">{i + 1}</span> Open
+                      <span className="seat-no">{i + 1}</span>
                     </div>
                   )
                 })}
@@ -356,16 +350,20 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   ? 4 - seats.length + ' more ' + (seats.length === 3 ? 'player' : 'players') + ' needed'
                   : seats.some((s) => !s.connected)
                     ? 'Waiting for disconnected phones'
-                    : 'Everyone is connected'}
+                    : null}
             </span>
           </footer>
-        </>
+        </CloudPalace>
       )}
       <div hidden={!active} className="match">
-        {active && (
-          <Arena game={active} readySeats={active.ready} start={start} lobby={lobby} canStart={canStart} />
-        )}
-        <div className="game-screen" ref={screen} hidden={!isLive(active?.phase)} />
+        {active && <Arena game={active} start={start} lobby={lobby} canStart={canStart} />}
+        <div
+          className="game-screen"
+          role="region"
+          aria-label={active && (isShowdown(active.phase) ? showdownTitle : games[active.game].title)}
+          ref={screen}
+          hidden={!isLive(active?.phase)}
+        />
       </div>
       {panel && (
         <Modal
@@ -399,8 +397,8 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             </>
           ) : panel === 'rules' ? (
             <div className="rules">
-              <h3>One Genie. Everyone else is human.</h3>
-              <p>Join on 4–8 phones. The wheel picks a game. Play on your phones and watch the big screen.</p>
+              <h3>One Genie against the humans</h3>
+              <p>Join with 4–8 phones. Watch the big screen and play on your phone.</p>
               <p>
                 <b>Win a round</b> to choose a wish. The losing side picks a perk for a rematch. Win a
                 best-of-three set to earn a relic. One-off games skip perks and relics.
@@ -429,7 +427,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               <p>Keep this tab open. Refreshing it ends the session.</p>
               <p>
                 {hosted
-                  ? 'Phones connect directly when possible. Firebase pairs devices and relays game messages if needed.'
+                  ? 'Join with the link or scan the code.'
                   : link.startsWith('https:')
                     ? 'Motion and microphone input require a certificate trusted by each phone. Touch is always available.'
                     : 'Touch mode works for every game. Start a new HTTPS server with a trusted certificate for motion and microphone controls.'}

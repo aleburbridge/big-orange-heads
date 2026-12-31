@@ -17,8 +17,11 @@ function setup() {
     return new Progression(JSON.parse(JSON.stringify(s)), deps)
   }
   const m = restore(state)
-  const advance = (ms: number) => {
+  const elapse = (ms: number) => {
     now += ms
+  }
+  const advance = (ms: number) => {
+    elapse(ms)
     m.tick()
   }
   const expire = () => advance(m.until - now)
@@ -29,7 +32,7 @@ function setup() {
     expire()
     expire()
   }
-  return { m, advance, expire, play, restore }
+  return { m, advance, elapse, expire, play, restore }
 }
 it('honors a pending showdown even if the Genie wins the set and pays the outgoing Genie once', () => {
   const { m, advance, expire, play, restore } = setup()
@@ -90,6 +93,7 @@ it('honors a pending showdown even if the Genie wins the set and pays the outgoi
     expect(h.leader.hasOrangeHead).toBe(false)
     expect(h.checkpoint([])).toMatchObject({
       phase: 'handoff',
+      previousGenie: 'old',
       genieousness: 0,
       humanity: 0,
       number: 3,
@@ -99,11 +103,82 @@ it('honors a pending showdown even if the Genie wins the set and pays the outgoi
   }
   expect(m.checkpoint([])).toEqual(resumed.checkpoint([]))
   const after = restore(m.checkpoint([]))
+  expect(after.previousGenie).toBe('old')
   expire()
   after.tick()
   expect(after.checkpoint([])).toEqual(m.checkpoint([]))
   expect(m.phase).toBe('spin')
+  expect(m.checkpoint([])).not.toHaveProperty('previousGenie')
+  expect(after.previousGenie).toBe('')
 })
+it.each([0, 13000, 18000])(
+  'freezes tasks but expires boosts and cancels purchases across %i ms of Ready',
+  (wait) => {
+    const { m, expire, play, advance, elapse, restore } = setup()
+    m.options.popups.chancePerPlayerPercent = 0
+    m.genieousness = 100
+    expire()
+    play()
+    expire()
+    play()
+    expect(m.phase).toBe('relic')
+    const [old, , ally] = m.players
+    const cry = m.options.relics.battleCry
+    cry.intervalSeconds = [1, 1]
+    m.bonus.acquire(ally, 'battleCry')
+    advance(1000)
+    advance(cry.ambientSampleMs + cry.holdMs)
+    const attempt = m.checkpoint([]).bonuses.tasks[0].active!
+    const complete = { op: 'complete', id: attempt.id }
+    expect(m.bonus.input(ally, complete)).toBe(true)
+    expect(m.bonus.input(ally, complete)).toBe(false)
+    expect(ally.stats.strength).toBe(9)
+    old.stats.gold = defaults.balance.dragonPriceGold
+    advance(1000)
+    const { popup, nextCheck } = m.checkpoint([]).bonuses
+    expect(popup?.offer.kind).toBe('dragon')
+    for (const [id, prompt] of m.prompts) m.choose(id, prompt.id, [0], true)
+    const before = m.checkpoint([])
+    expect(before.phase).toBe('showdownReady')
+    expect(before.bonuses.tasks[0].active).toBeDefined()
+    advance(wait / 2)
+    const saved = m.checkpoint([])
+    const restored = restore(saved)
+    expect(restored.checkpoint([])).toEqual(saved)
+    elapse(wait / 2) // Last player can ready before the next host tick.
+    for (const game of [m, restored]) {
+      const suspended = { op: 'complete', id: before.bonuses.tasks[0].active!.id }
+      expect(game.bonus.input(game.players[2], suspended)).toBe(false)
+      for (const p of roster) game.markReady(p.id)
+      expect(game.begin()).toBe(true)
+      expect(game.bonus.input(game.players[2], suspended)).toBe(false)
+      expect(game.players[2].stats.strength).toBe(wait >= 14000 ? 1 : 9)
+    }
+    elapse(2000)
+    for (const game of [m, restored]) {
+      const result = { winner: 'new', prizes: [] }
+      expect(game.finishShowdown(result)).toBe(true)
+      expect(game.finishShowdown(result)).toBe(false)
+      game.bonus.input(game.players[0], { op: 'buy', id: popup!.offer.id })
+      expect(game.players[0].stats.gold).toBe(defaults.balance.dragonPriceGold)
+      expect(game.players[2].stats.strength).toBe(wait + 2000 >= 14000 ? 1 : 9)
+      expect(game.players[3].stats.gold).toBe(120)
+      const after = game.checkpoint([])
+      expect(after.bonuses.popup).toBeUndefined()
+      expect(after.bonuses.wagers).toEqual([])
+      expect(after.bonuses.tasks[0].active!.until - after.elapsed).toBe(
+        before.bonuses.tasks[0].active!.until - before.elapsed,
+      )
+      game.tick()
+      const resumed = game.checkpoint([]).bonuses
+      expect(resumed.nextCheck).toBe(nextCheck)
+      expect(resumed.popup?.offer.kind).toBe('dragon')
+      expect(resumed.popup?.offer.id).not.toBe(popup!.offer.id)
+    }
+    expect(restored.checkpoint([])).toEqual(m.checkpoint([]))
+  },
+)
+
 it('ends immediately and refunds a prediction when the final human gains a head', () => {
   const { m, expire } = setup()
   expire()

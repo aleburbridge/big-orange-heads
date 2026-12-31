@@ -3,7 +3,7 @@ import type { MatchClock } from './matchClock'
 import { roundRoster } from './roundEffects'
 import type { RoundPlayer } from './types'
 import type { Player } from './types'
-import { isShowdown, type Snapshot } from './messages'
+import type { Snapshot } from './messages'
 import { displayWish } from './wishes'
 
 // A transport can retain this packet indefinitely. No live objects or other seats' choices escape.
@@ -34,7 +34,7 @@ export function controllerView(
     })),
     relics: match.bonus.relics.filter((r) => player.relicIds.includes(r.id)),
     prompt: match.prompts.get(player.id),
-    bonus: match.phase === 'victory' || isShowdown(match.phase) ? undefined : match.bonus.view(player),
+    bonus: match.bonus.view(player),
     now: clock.now(),
     until: match.until,
     roundStart: match.roundStart,
@@ -49,6 +49,7 @@ export type MatchView = Readonly<{
   phase: Snapshot['phase']
   roundId: string
   game: string
+  readyCue?: string
   number: number
   set: number
   genie: string
@@ -85,6 +86,7 @@ export function matchView(
     phase: m.phase,
     roundId: m.roundId,
     game: m.game,
+    readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options) : undefined,
     number: m.number,
     set: m.set,
     genie: m.genie,
@@ -99,7 +101,7 @@ export function matchView(
     losingSide: m.losingSide,
     modifier: m.modifier && { ...m.modifier },
     summary: m.summary,
-    reveal: m.phase === 'reveal' ? structuredClone(m.reveal) : [],
+    reveal: structuredClone(m.reveal),
     players: roundRoster(m.players),
     ready: new Set(m.ready),
     locks: new Map(Array.from(m.prompts, ([id, prompt]) => [id, prompt.locked])),

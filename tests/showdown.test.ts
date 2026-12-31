@@ -136,6 +136,7 @@ it('protects the board from other seats, replays, stale controls and duplicate f
     now = 100
     frame()
     expect(frames.get('0')?.board?.remaining).toBe(9)
+    expect(frames.get('1')?.genieSeat).toBe(1)
     expect(frames.get('1')).not.toHaveProperty('board')
     expect(frames.get('1')?.arena.players[0]).not.toHaveProperty('steer')
     live.paused!(true)

@@ -19,6 +19,7 @@ export function scenario(base: Options, opener: string, roster = players) {
   m.punching.durationSeconds = Math.min(10, m.punching.durationSeconds)
   const state = createGame(roster, settings, { games })
   state.game = opener
+  if (opener === 'thingThing') state.genie = roster[0].id
   return state
 }
 
@@ -35,7 +36,6 @@ type Position = {
   genie: string
   genieousness?: number
   humanity?: number
-  previousGenie?: string
   previousWinner?: Side
   score?: Record<Side, number>
   modifier?: { id: string; side: Side }
@@ -118,9 +118,6 @@ function buildPosition(options: Options, position: Position, phase: 'ready' | 'p
     for (const id of loadout.wishes ?? []) wishes.grant(player, id)
     for (const id of loadout.relics ?? []) bonuses.acquire(player, id)
   }
-  const perk = position.modifier
-  const selected = perk && games[position.game].modifierOptions?.(perk.side).find((m) => m.id === perk.id)
-  if (perk && !selected) throw Error('Unknown scenario modifier ' + perk.id)
   const result: GameState = {
     ...state,
     players: live.map((p) => p.checkpoint()),
@@ -145,10 +142,9 @@ function buildPosition(options: Options, position: Position, phase: 'ready' | 'p
     set: position.set,
     winner: position.previousWinner,
     genie: idFor(position.genie),
-    previousGenie: position.previousGenie ? idFor(position.previousGenie) : '',
     humanWins: position.score?.humans ?? 0,
     genieWins: position.score?.genie ?? 0,
-    modifier: selected && perk ? { ...selected, side: perk.side } : undefined,
+    modifier: structuredClone(position.modifier),
     wishes: wishes.checkpoint(),
     bonuses: bonuses.checkpoint(),
   }

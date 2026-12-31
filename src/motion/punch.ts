@@ -41,9 +41,13 @@ export function detector(peak: number, reset: number, gap: number) {
     },
   }
 }
-export function averages(scores: number[], genieIndex: number, tie: () => Side) {
+function teamScores(scores: readonly number[], genieIndex: number) {
   const genie = scores[genieIndex]
   const humans = (scores.reduce((a, b) => a + b, 0) - genie) / (scores.length - 1)
+  return { genie, humans }
+}
+export function averages(scores: number[], genieIndex: number, tie: () => Side) {
+  const { genie, humans } = teamScores(scores, genieIndex)
   const winner: Side = humans === genie ? tie() : humans > genie ? 'humans' : 'genie'
   return {
     winner,
@@ -74,8 +78,12 @@ function hit(node: HTMLElement) {
 export const punching: Game = {
   bestOf: 1,
   title: 'Punching',
-  instructions:
-    'Tap Punch or hold your phone securely and make small forward jabs. The higher team average wins.',
+  wheelLabel: 'Punch',
+  readyCue({ minigames: { punching } }) {
+    if (punching.genieAssistPercentPerHuman > 0 && punching.maxAssistPercent > 0)
+      return 'The Genie can land quicker, lighter jabs.'
+  },
+  instructions: 'Tap Punch or grip your phone and jab gently.',
   modifierOptions: () => [
     { id: 'speed', label: 'Quick hands · shorter recovery' },
     { id: 'power', label: 'Featherweight · easier jabs and taps' },
@@ -96,7 +104,10 @@ export const punching: Game = {
     return timed(
       r,
       'punch',
-      'Highest team average wins',
+      (scores, i) => {
+        const { genie, humans } = teamScores(scores, i)
+        return 'Genie ' + genie + ' vs Humans ' + Number(humans.toFixed(2))
+      },
       (p) => {
         const assist =
           (p.id === r.genieId ? (r.players.length - 1) * c.genieAssistPercentPerHuman : 0) +

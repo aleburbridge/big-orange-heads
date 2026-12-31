@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Big Orange Heads · Paper skies</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #f9ecd3;
+        background: #161319 url(../public/art/black.webp) center/cover;
+        font:
+          bold 16px/1.1 system-ui,
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+      }
+      main {
+        position: relative;
+        flex: 1;
+        min-height: 155px;
+        overflow: clip;
+        container-type: size;
+      }
+      .camera {
+        --unit: min(1cqw, 1.75cqh);
+        position: absolute;
+        inset: 0;
+        perspective: calc(172 * var(--unit));
+      }
+      .background {
+        filter: url(#film);
+      }
+      .scene,
+      #sky {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+      }
+      .scene {
+        transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg));
+      }
+      main.side {
+        touch-action: pan-y;
+        cursor: grab;
+      }
+      main.side:active {
+        cursor: grabbing;
+      }
+      main.side:active .scene {
+        transition: none;
+      }
+      .side .scene {
+        transform: translateX(-7%) scale3d(0.57, 0.57, 0.72) rotateX(8deg) rotateY(var(--inspect, -49deg));
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .scene {
+          transition: transform 0.28s ease-out;
+        }
+      }
+      canvas {
+        position: absolute;
+        inset: -5%;
+        width: 110%;
+        height: 110%;
+      }
+      #sky:empty {
+        background: #00315b url(../public/art/midnight.webp) center/60% auto repeat;
+      }
+      .title > * {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        pointer-events: none;
+        filter: drop-shadow(3px 8px 5px #10061280);
+      }
+      .genie {
+        width: calc(41 * var(--unit));
+        aspect-ratio: 780/688;
+        transform: translate3d(0, -14%, calc(3 * var(--unit)));
+        background: url(../public/art/palace.webp) center/contain;
+      }
+      .genie::before {
+        content: '';
+        position: absolute;
+        inset: 34.3% 51.3% 53.5% 32.3%;
+        rotate: -7deg;
+        background: url(../public/art/iris.webp) center/contain no-repeat;
+        clip-path: polygon(
+          6% 42%,
+          23% 23%,
+          43% 13%,
+          76% 7%,
+          90% 14%,
+          94% 46%,
+          83% 67%,
+          59% 83%,
+          37% 82%,
+          17% 71%
+        );
+      }
+      .title .winged {
+        width: calc(7 * var(--unit));
+        aspect-ratio: 228/165;
+        transform-style: preserve-3d;
+        transform: translate3d(-230%, -205%, calc(6 * var(--unit))) rotate(-18deg) rotateX(-21deg);
+        filter: none;
+      }
+      .winged + .winged {
+        transform: translate3d(240%, -260%, calc(2 * var(--unit))) rotate(23deg) rotateX(-31deg) scale(0.78);
+      }
+      .winged::before,
+      .winged::after {
+        content: '';
+        position: absolute;
+        inset: 0 50% 0 0;
+        background: url(../public/art/butterfly.webp) left center/200% auto no-repeat;
+        transform-origin: right;
+        transform: rotateY(37deg);
+        filter: drop-shadow(3px 5px 3px #10061277);
+      }
+      .winged::after {
+        inset: 0 0 0 50%;
+        background-position: right;
+        transform-origin: left;
+        transform: rotateY(-31deg);
+      }
+      .lamp {
+        width: calc(14 * var(--unit));
+        transform: translate3d(0, 68%, calc(8 * var(--unit))) rotate(-5deg);
+      }
+      h1 {
+        display: flex;
+        width: calc(51 * var(--unit));
+        height: calc(6.6 * var(--unit));
+        gap: 0.64%;
+        transform: translate3d(0, 238%, calc(11 * var(--unit))) rotate(-2deg);
+      }
+      h1 span {
+        background: url(../public/art/logo.webp) no-repeat;
+        background-size: 700% 200%;
+      }
+      h1 span:is(:nth-child(3), :nth-child(9)) {
+        margin-right: 3%;
+      }
+      @container (aspect-ratio < 1) {
+        .genie {
+          width: 71cqw;
+        }
+        .title .winged {
+          width: 13cqw;
+        }
+        .lamp {
+          width: 25cqw;
+        }
+        h1 {
+          width: 80cqw;
+          height: 10.5cqw;
+          top: 7cqw;
+        }
+      }
+      footer,
+      nav,
+      section,
+      .edition {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      footer {
+        gap: 2.8vw;
+        flex-wrap: wrap;
+        padding: 14px 8px;
+        border-top: 3px double #d5a95f;
+        background: url(../public/art/black.webp) center/cover;
+      }
+      nav,
+      section {
+        gap: 9px;
+      }
+      button {
+        position: relative;
+        isolation: isolate;
+        min-height: 46px;
+        min-width: 44px;
+        padding: 0.5em 0.94em;
+        border: none;
+        background: none;
+        color: #29171b;
+        font: inherit;
+        cursor: pointer;
+        filter: drop-shadow(1px 3px 1px #16061396);
+      }
+      button:before {
+        content: '';
+        position: absolute;
+        inset: 1px;
+        background: url(../public/art/cream.webp) center/cover;
+        clip-path: polygon(
+          0 4%,
+          21% 3%,
+          23% 6%,
+          32% 3%,
+          98% 0,
+          100% 34%,
+          98% 41%,
+          100% 97%,
+          65% 99%,
+          45% 95%,
+          41% 100%,
+          2% 98%,
+          0 77%,
+          2% 60%
+        );
+        z-index: -1;
+        rotate: -1deg;
+      }
+      button:nth-child(even):before {
+        transform: scaleX(-1);
+        rotate: 1deg;
+      }
+      button[aria-pressed='true']:before {
+        background-image: url(../public/art/gold.webp);
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.55;
+      }
+      button:enabled:hover:before {
+        translate: 0 -2px;
+      }
+      button:active:before {
+        translate: 0 2px;
+      }
+      button:focus-visible {
+        outline: 3px solid ivory;
+        outline-offset: 2px;
+      }
+      .edition {
+        font:
+          bold 18px Georgia,
+          serif;
+        gap: 4px;
+        white-space: nowrap;
+      }
+      .edition button {
+        font-size: 24px;
+        padding: 0;
+      }
+      output {
+        min-width: 7ch;
+        text-align: center;
+      }
+      @media (max-width: 1060px) {
+        footer {
+          gap: 10px 16px;
+          padding: 9px 4px;
+        }
+        button {
+          font-size: 14px;
+          padding: 0.35em 0.7em;
+        }
+      }
+      @media (max-width: 800px) {
+        footer {
+          flex-direction: column;
+        }
+        nav,
+        section {
+          width: 100%;
+          gap: 3px;
+        }
+        button {
+          padding: 0 6px;
+          font-size: clamp(12px, 3vw, 15px);
+        }
+        .edition {
+          font-size: 14px;
+          gap: 0;
+        }
+      }
+      @media (max-width: 359px) {
+        .edition output {
+          min-width: 5ch;
+        }
+      }
+    </style>
+    <script src="backdrops.js"></script>
+  </head>
+  <body>
+    <!-- Apply grain after projection. Mask it to the sky's silhouette in side view. -->
+    <svg width="0" height="0" aria-hidden="true">
+      <filter id="film" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="1" seed="17" />
+        <feColorMatrix
+          values="0.4 0 0 0 0.3
+                               0.4 0 0 0 0.3
+                               0.4 0 0 0 0.3
+                               0   0 0 0 1"
+        />
+        <feBlend in2="SourceGraphic" mode="overlay" />
+        <feComposite in2="SourceGraphic" operator="in" />
+      </filter>
+    </svg>
+    <main>
+      <div class="camera background">
+        <div class="scene">
+          <div id="sky" role="img"></div>
+        </div>
+      </div>
+      <div class="camera">
+        <div class="scene title">
+          <div class="genie"></div>
+          <div class="winged"></div>
+          <div class="winged"></div>
+          <img class="lamp" src="../public/art/lamp.webp" alt="" />
+          <h1 aria-label="Big Orange Heads"></h1>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <nav aria-label="Background">
+        <button data-design="clouds">Cloud Palace</button>
+        <button data-design="orrery">Orrery</button>
+        <button data-design="velvet">Velvet Sun</button>
+        <button data-design="original">Original</button>
+      </nav>
+      <section aria-label="Preview">
+        <div class="edition">
+          <button id="prev" aria-label="Previous cut">‹</button>
+          <output></output>
+          <button id="next" aria-label="Next cut">›</button>
+        </div>
+        <button id="title" aria-pressed="true">Title</button>
+        <button id="side" aria-pressed="false" title="Drag the side view to turn the scene">Side view</button>
+      </section>
+    </footer>
+    <script>
+      const get = (selector) => document.querySelector(selector)
+      const main = get('main'),
+        sky = get('#sky')
+      const designs = [...document.querySelectorAll('[data-design]')]
+      const descriptions = {
+        clouds: 'A copper moon over torn banks of painted clouds.',
+        orrery: 'An engraved star atlas with Saturn and Jupiter on golden orbits.',
+        velvet: 'A solar eclipse with foil rays on plum cloth.',
+        original: 'The current repeating blue star print.',
+      }
+      const [id, number] = location.hash.slice(1).split('-')
+      let design = designs.some((b) => b.dataset.design === id) ? id : 'clouds'
+      let cut = /^[1-9]\d{0,2}$/.test(number) ? Number(number) : 1
+      // The same 7 × 2 poster atlas as the lobby.
+      const widths = [
+        0.716, 0.421, 0.657, 0.783, 0.767, 0.652, 0.689, 0.802, 0.502, 0.608, 0.53, 0.712, 0.788, 0.482,
+      ]
+      widths.forEach((width, i) => {
+        const letter = document.createElement('span')
+        letter.style.flexGrow = width
+        letter.style.backgroundPosition = ((i % 7) * 100) / 6 + '% ' + Math.floor(i / 7) * 100 + '%'
+        letter.style.rotate = [-3, 2, -1, 4, -2, 1][i % 6] + 'deg'
+        get('h1').append(letter)
+      })
+      function draw() {
+        if (!sky.clientWidth || !sky.clientHeight) return
+        compose(sky, design, Math.imul(cut, 2654435761))
+        sky.setAttribute('aria-label', descriptions[design])
+        designs.forEach((b) => b.setAttribute('aria-pressed', b.dataset.design === design))
+        get('output').textContent = design === 'original' ? 'Fixed' : 'Cut ' + cut
+        get('#prev').disabled = get('#next').disabled = design === 'original'
+        get('#side').disabled = design === 'original'
+        if (design === 'original') {
+          main.classList.remove('side')
+          get('#side').ariaPressed = 'false'
+          angle()
+        }
+      }
+      function choose(id, step = 0) {
+        design = id
+        cut = 1 + ((cut - 1 + step + 999) % 999)
+        history.replaceState(null, '', '#' + design + '-' + cut)
+        draw()
+      }
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+      function angle(pitch = 0, yaw = 0) {
+        main.style.setProperty('--pitch', pitch + 'deg')
+        main.style.setProperty('--yaw', yaw + 'deg')
+      }
+      // Drag the inspection view on touch screens or with a mouse.
+      let drag,
+        inspection = -49
+      main.onpointerdown = (e) => {
+        if (!main.classList.contains('side') || !e.isPrimary) return
+        main.setPointerCapture(e.pointerId)
+        drag = { x: e.clientX, start: inspection }
+      }
+      main.onlostpointercapture = () => {
+        drag = undefined
+      }
+      main.onpointermove = (e) => {
+        if (drag !== undefined && e.isPrimary) {
+          inspection = Math.max(
+            -70,
+            Math.min(70, drag.start + (190 * (e.clientX - drag.x)) / main.clientWidth),
+          )
+          main.style.setProperty('--inspect', inspection + 'deg')
+          return
+        }
+        if (reduced.matches || e.pointerType === 'touch' || design === 'original') return
+        const b = main.getBoundingClientRect()
+        angle(5 * (0.5 - (e.clientY - b.top) / b.height), 5 * ((e.clientX - b.left) / b.width - 0.5))
+      }
+      main.onpointerleave = () => angle()
+      reduced.onchange = () => {
+        if (reduced.matches) angle()
+      }
+      prints
+        .then(() => {
+          for (const b of designs) b.onclick = () => choose(b.dataset.design)
+          get('#prev').onclick = () => choose(design, -1)
+          get('#next').onclick = () => choose(design, 1)
+          get('#title').onclick = (e) => {
+            const title = get('.title')
+            title.hidden = !title.hidden
+            e.currentTarget.ariaPressed = String(!title.hidden)
+          }
+          get('#side').onclick = (e) => {
+            inspection = -49
+            main.style.removeProperty('--inspect')
+            e.currentTarget.ariaPressed = String(main.classList.toggle('side'))
+          }
+          new ResizeObserver(draw).observe(main)
+        })
+        .catch(() => {
+          get('main').textContent =
+            'Could not load the prints. Keep this study beside the game’s public art folder.'
+        })
+    </script>
+  </body>
+</html>

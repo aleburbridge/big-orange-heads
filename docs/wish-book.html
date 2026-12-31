@@ -91,7 +91,7 @@
         cursor: default;
       }
       main {
-        min-height: 100svh;
+        min-height: calc(100svh - 64px);
         position: relative;
         overflow: hidden;
         display: grid;
@@ -567,10 +567,10 @@
       }
       @media (max-aspect-ratio: 6/5) and (min-height: 541px), (max-width: 519px) {
         :root {
-          --u: min(1.78vw, 1svh, 10px);
+          --u: min(1.78vw, (100svh - 112px) / 100, 10px);
         }
         main {
-          min-height: max(100svh, 552px);
+          min-height: max(calc(100svh - 112px), 536px);
         }
         .book {
           width: calc(50 * var(--u));
@@ -658,7 +658,7 @@
         }
         .book {
           width: 91vw;
-          height: 88svh;
+          height: calc(88svh - 56px);
           min-height: 294px;
           transform: rotateX(6deg) rotateZ(-1deg);
         }
@@ -725,24 +725,43 @@
           font-size: 12px;
         }
       }
-      @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
-          transition: none !important;
-          animation: none !important;
-        }
-        .book,
-        .book.side {
-          transform: none;
-        }
-        .pick[aria-pressed='true'] .ticket {
-          transform: translateZ(2px) rotateZ(var(--tilt));
+
+      .book.apart {
+        transform: translateY(11%) rotateZ(-5deg) rotateX(54deg) rotateY(-12deg) scale3d(0.78, 0.78, 0.78);
+      }
+      @media (max-aspect-ratio: 6/5) and (min-height: 541px), (max-width: 519px) {
+        .book.apart {
+          transform: translateY(7%) rotateZ(-1deg) rotateX(50deg) rotateY(-3deg) scale3d(0.72, 0.72, 0.72);
         }
       }
+      .apart .stack,
+      .apart .page,
+      .apart .plate,
+      .apart .papers {
+        translate: 0 0 calc(11 * var(--u));
+      }
+      .stack,
+      .page,
+      .plate,
+      .papers {
+        transition: translate 700ms cubic-bezier(0.21, 0.74, 0.21, 1);
+      }
+      .still .book:not(.side, .apart) {
+        transform: none;
+      }
+      .still .pick[aria-pressed='true'] .ticket {
+        transform: translateZ(2px) rotateZ(var(--tilt));
+      }
     </style>
+    <link rel="stylesheet" href="study-controls.css" />
   </head>
   <body>
+    <div class="study-controls" role="group" aria-label="View">
+      <button id="side" aria-pressed="false">Side view</button>
+      <button id="apart" aria-pressed="false">Separate layers</button>
+      <button id="replay">Replay tilt</button>
+      <button id="still" aria-pressed="false">Reduced motion</button>
+    </div>
     <main>
       <div class="desk" aria-hidden="true">
         <img class="map" src="../public/art/chart.webp" alt="" />
@@ -754,7 +773,7 @@
         <div class="case">
           <div class="stack">
             <div class="page a">
-              <button class="stage" aria-label="Tilt the book" aria-pressed="false">
+              <button class="stage" aria-label="Enable motion or change the viewing angle">
                 <i></i
                 ><span class="plate">
                   <img class="smoke" src="../public/art/mist.webp" alt="" />
@@ -799,12 +818,13 @@
         </div>
       </div>
     </main>
+    <script src="study-controls.js"></script>
     <script>
       const book = document.querySelector('.book'),
         stage = document.querySelector('.stage')
       const picks = [...document.querySelectorAll('.pick')],
         seal = document.querySelector('.seal')
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+      let reduced = false
       for (const surface of document.querySelectorAll('.stack,.case')) {
         for (const side of ['left', 'right', 'bottom', 'top']) {
           const face = document.createElement('div')
@@ -838,7 +858,7 @@
         document.querySelector('h1').append(cut)
       }
       function blink() {
-        if (reduced.matches) return
+        if (reduced) return
         const eye = document.querySelector('.eye')
         eye.getAnimations().forEach((a) => a.cancel())
         eye.animate(
@@ -850,19 +870,113 @@
           454,
         )
       }
-      function syncMotion() {
-        stage.disabled = reduced.matches
-        if (reduced.matches) {
-          book.classList.remove('side')
-          stage.setAttribute('aria-pressed', 'false')
+      // Keep the phone's small corrections separate from the book's inspection pose.
+      function phoneTilt(surface) {
+        const sensor = window.DeviceOrientationEvent
+        let permission = typeof sensor?.requestPermission === 'function' ? 'prompt' : 'granted'
+        let neutral
+        let frame
+        let lastTime
+        let x = 0,
+          y = 0,
+          targetX = 0,
+          targetY = 0
+        function reset() {
+          cancelAnimationFrame(frame)
+          frame = neutral = undefined
+          x = y = targetX = targetY = 0
+          surface.style.transform = ''
         }
+        function follow(now) {
+          frame = undefined
+          if (book.matches(':active')) {
+            lastTime = now
+            frame = requestAnimationFrame(follow)
+            return
+          }
+          const weight = 1 - Math.exp(-Math.max(0, now - lastTime) / 95)
+          lastTime = now
+          x += (targetX - x) * weight
+          y += (targetY - y) * weight
+          if (Math.max(Math.abs(targetX - x), Math.abs(targetY - y)) > 0.01) {
+            frame = requestAnimationFrame(follow)
+          } else {
+            x = targetX
+            y = targetY
+          }
+          surface.style.transform = 'rotateX(' + x + 'deg) rotateY(' + y + 'deg)'
+        }
+        function tilt(delta) {
+          // Ignore hand tremor, then ease into the limit as the phone turns.
+          const degrees = (Math.atan2(Math.sin(delta), Math.cos(delta)) * 180) / Math.PI
+          return Math.sign(degrees) * 2.5 * Math.tanh(Math.max(0, Math.abs(degrees) - 0.6) / 18)
+        }
+        function sample({ beta, gamma }) {
+          if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return
+          const rad = Math.PI / 180
+          const angle = (screen.orientation?.angle ?? window.orientation ?? 0) * rad
+          // Project gravity onto the visible screen, including when held upright.
+          const right = Math.sin(gamma * rad) * Math.cos(beta * rad)
+          const up = Math.sin(beta * rad)
+          const normal = Math.cos(gamma * rad) * Math.cos(beta * rad)
+          const pitch = Math.atan2(up * Math.cos(angle) - right * Math.sin(angle), normal)
+          const roll = Math.asin(Math.max(-1, Math.min(1, right * Math.cos(angle) + up * Math.sin(angle))))
+          if (neutral?.angle !== angle) {
+            reset()
+            neutral = { angle, pitch, roll }
+            return
+          }
+          targetX = tilt(pitch - neutral.pitch)
+          targetY = -tilt(roll - neutral.roll)
+          if (frame === undefined && (x !== targetX || y !== targetY)) {
+            lastTime = performance.now()
+            frame = requestAnimationFrame(follow)
+          }
+        }
+        function sync() {
+          window.removeEventListener('deviceorientation', sample)
+          reset()
+          if (sensor && permission === 'granted' && !reduced && !document.hidden)
+            window.addEventListener('deviceorientation', sample)
+        }
+        document.addEventListener('visibilitychange', sync)
+        async function enable() {
+          if (permission !== 'prompt' || reduced) return false
+          try {
+            permission = await sensor.requestPermission()
+          } catch {
+            permission = 'denied'
+          }
+          sync()
+          return permission === 'granted'
+        }
+        return { enable, sync }
       }
-      reduced.addEventListener('change', syncMotion)
-      syncMotion()
-      stage.onclick = () => {
-        stage.setAttribute('aria-pressed', String(book.classList.toggle('side')))
+      const tilt = phoneTilt(document.querySelector('.case'))
+
+      function replay() {
+        const surface = document.querySelector('.case')
+        surface.getAnimations().forEach((a) => a.cancel())
+        surface.animate(
+          ['none', 'rotateY(2.5deg) rotateX(1deg)', 'rotateY(-2.5deg) rotateX(-2deg)', 'none'].map(
+            (transform) => ({ transform, easing: 'cubic-bezier(.37,0,.63,1)' }),
+          ),
+          3600,
+        )
+      }
+      const controls = studyControls(
+        book,
+        (still) => {
+          reduced = still
+          tilt.sync()
+        },
+        replay,
+      )
+      stage.onclick = async () => {
         blink()
+        if (!(await tilt.enable())) controls.side()
       }
+
       for (const pick of picks)
         pick.onclick = () => {
           for (const other of picks) other.setAttribute('aria-pressed', String(pick === other))

@@ -5,6 +5,8 @@ import type { Options } from '../types'
 import { legal, type ChessState } from '../arcade/chess'
 import type { Stride } from '../arcade/race'
 import type { ThrowState } from '../motion/throw'
+import { arenaMove } from './thingBot'
+import type { Frame as ArenaFrame } from '../arcade/thing/match'
 
 // A demo move uses the game's own controller data and returns the delay until its next action.
 type BotMove = (turn: {
@@ -68,6 +70,10 @@ const spillBot: BotMove = ({ options, elapsed, index, send }) => {
 }
 
 const moves: Record<GameId, BotMove> = {
+  thingThing: ({ data, send, step }) => {
+    send(arenaMove(data as ArenaFrame, step))
+    return 50
+  },
   asyncChess: chessBot,
   horseRace: raceBot,
   phoneThrow: throwBot,

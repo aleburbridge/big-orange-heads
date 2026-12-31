@@ -24,10 +24,11 @@ export function initialBonuses(options: Options, time = 0): BonusState {
 export function createBonuses(
   context: BonusContext,
   saved = initialBonuses(context.options, context.now()),
-): Bonuses & { checkpoint(frozenMs?: number): BonusState; resumeTasks(ms: number): void } {
+): Bonuses & { checkpoint(time?: number): BonusState } {
   const { players, now } = context
   let { serial } = saved
   let done = false
+  let showdownAt: number | undefined
   function player(id: string) {
     const owner = players.find((p) => p.id === id)
     if (!owner) throw Error('Unknown bonus owner ' + id)
@@ -42,10 +43,24 @@ export function createBonuses(
   const tasks = createRelics(services, saved)
   const popups = createPopups(services, saved)
 
-  function checkpoint(frozenMs = 0): BonusState {
+  function enterShowdown() {
+    if (done || showdownAt !== undefined) return
+    showdownAt = now()
+    popups.interrupt()
+  }
+  function leaveShowdown() {
+    if (done || showdownAt === undefined) return
+    const time = now()
+    tasks.resume(time - showdownAt)
+    popups.resume(time - showdownAt)
+    tasks.expireBoosts(time)
+    showdownAt = undefined
+  }
+  function checkpoint(time = now()): BonusState {
+    const frozenMs = showdownAt === undefined ? 0 : time - showdownAt
     return {
       ...tasks.checkpoint(frozenMs),
-      ...popups.checkpoint(),
+      ...popups.checkpoint(frozenMs),
       serial,
       notices: Array.from(notices, ([p, n]) => [p.id, { ...n }]),
     }
@@ -53,7 +68,8 @@ export function createBonuses(
   function tick(inPlay: boolean) {
     if (done) return false
     const time = now()
-    let changed = tasks.tick(time)
+    let changed = tasks.expireBoosts(time)
+    if (showdownAt === undefined) changed = tasks.tick(time) || changed
     for (const [owner, n] of notices) {
       if (time >= n.until) {
         notices.delete(owner)
@@ -61,15 +77,14 @@ export function createBonuses(
       }
     }
 
-    return popups.tick(inPlay, time) || changed
+    return (showdownAt === undefined && popups.tick(inPlay, time)) || changed
   }
   function input(owner: Player, message: unknown) {
-    if (done || !record(message) || typeof message.id !== 'number') return
-    if (message.op === 'complete') tasks.submit(owner, message.id)
-    else popups.input(owner, message)
+    if (done || showdownAt !== undefined || !record(message) || typeof message.id !== 'number') return false
+    return message.op === 'complete' ? tasks.submit(owner, message.id) : popups.input(owner, message)
   }
   function view(owner: Player): BonusView | undefined {
-    if (done) return
+    if (done || showdownAt !== undefined) return
     const { tasks: active, boostUntil } = tasks.view(owner)
     const offer = popups.view(owner)
     const notice = notices.get(owner)
@@ -84,7 +99,8 @@ export function createBonuses(
     notices.clear()
   }
   return {
-    resumeTasks: tasks.resume,
+    enterShowdown,
+    leaveShowdown,
     relics: tasks.relics,
     checkpoint,
     view,

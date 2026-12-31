@@ -1,0 +1,64 @@
+.host:has(.cloud-palace) {
+  background: #173a45 url('./stars.webp') center/cover;
+}
+.cloud-palace {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+/* The 5% bleed covers the corners during tilt. At rest the scale cancels
+   perspective shrinkage so the sheets still line up with the original print. */
+.cloud-palace > div {
+  position: absolute;
+  inset: -5%;
+  transform: translateZ(calc(-1cqw * var(--depth))) scale(calc(1 + var(--depth) / 172));
+}
+.cloud-palace .sky-print {
+  --depth: 28;
+  top: -160px;
+  background: #173a45 url('./stars.webp') center/cover;
+}
+.cloud-palace .copper-moon {
+  --depth: 20;
+  background: url('./moon.webp') center/contain no-repeat;
+  bottom: auto;
+  aspect-ratio: 16/9;
+  top: calc(13% - 18cqw);
+}
+.far-clouds {
+  --depth: 13;
+  --bank: url('./far.webp');
+}
+.near-clouds {
+  --depth: 4;
+  --bank: url('./near.webp');
+}
+.cloud-palace > :not(.sky-print) {
+  filter: drop-shadow(0.21cqw 0.42cqw 0.35cqw #100b1c70);
+}
+.cloud-palace > :is(.far-clouds, .near-clouds) {
+  top: auto;
+  height: min(110%, 85cqw);
+  background-image: var(--bank);
+  background-size: 100% 100%;
+}
+@container match (aspect-ratio < 1.5) {
+  .cloud-palace .copper-moon {
+    top: calc(8% - 18cqw);
+  }
+}
+.host .night-sky i:first-child {
+  top: 34%;
+}
+.host .night-sky i:nth-child(2) {
+  left: 22%;
+}
+/* Film sits on the screen after projection so the grain stays still. */
+.host .backdrop-camera::after {
+  content: '';
+  position: absolute;
+  inset: -120px 0 0;
+  background: url('./film.svg');
+  mix-blend-mode: overlay;
+  opacity: 0.4;
+}

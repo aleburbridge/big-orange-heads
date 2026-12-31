@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 14">
+  <path fill="#212123" d="M1 0h18v14H1z"/>
+  <path id="strand" fill="#97938b" stroke="#262529" stroke-width="1.5" d="M2 7Q-1 1 4-4L18 3Q21 9 16 14Z"/>
+  <use href="#strand" y="14"/>
+  <path fill="none" stroke="#d5d0c5" stroke-width="2" d="M5 0Q2 3 5 7M5 14l1-2"/>
+  <path fill="none" stroke="#585657" stroke-width="3" d="M15 3q3 4 0 9"/>
+</svg>

@@ -1,10 +1,40 @@
 # Big Orange Heads · Collage style and sources
 
-The cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV use the same cutouts. The controls and scores stay in fixed positions as the pieces move.
+The cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV use the same cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
+
+## Bumper Balls 64
+
+The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 cartridge image (Nintendo and Hudson Soft). This is an exception to the collage sources below. The assets are for this local adaptation. They are not public-domain art. Review rights before distributing a build with these assets. The game does not load or distribute the cartridge image.
+
+- [Island and cast](../src/showdown/bumper.glb) contains converted, textured meshes. MainFS directory 49 supplies the island (0), ball (1), five alternate ball patterns (2) and six Blooper poses (3–8). Directory 56 supplies the two water materials (2 and 3). The grass is leveled to the collision plane. The sea tiles extend to fill wide screens.
+- Directories 1–6 supply the riders (158) and the idle, walk, run, fall and floating motions (0, 1, 3, 23 and 17). Toad from directory 7 (model 0, motions 1, 9 and 8) rides a second red ball when seven humans play. The original six riders are assigned in seat order, skipping the Genie. The [countdown digits](../src/showdown/countdown.png) come from directory 0, file 124.
+- The [water surface](../src/showdown/water.ts) uses the cartridge’s 400-unit grid, 40-unit amplitude, quarter-cycle offsets and diagonal texture scroll, extended for wide screens. The [splash](../src/showdown/splash.png) and [wake](../src/showdown/wake.png) are the original 16-frame sequences from directory 0, files 36 and 37. The [rider](../src/showdown/rider.ts) blends the motion clips according to ball speed. Toad uses his own step cycle at both speeds and his idle pose afloat. The fall and Blooper pickup adapt to the shrinking island and stop when the round ends.
+- The [reference frame](https://mario.wiki.gallery/images/4/40/Bumper_Balls1.png) informed camera pitch, lighting and composition. The phone camera looks down more steeply for aiming. Player names, contact shadows, metal drops and impact rings are rendered locally. The clock shows seconds until the platform closes.
+- Format references include PartyPlanner64’s [compression notes](https://github.com/PartyPlanner64/PartyPlanner64/wiki/Compression) and [model and motion formats](https://github.com/PartyPlanner64/PartyPlanner64/tree/master/packages/lib/models).
+
+## Thing-Thing Arena Classic
+
+Thing-Thing Arena Classic uses the supplied game artwork for its arena, character animations, pickups and zombie sticker. See the [source asset notes](../assets/thing/README.md) for provenance, conversion details and distribution considerations.
 
 ## Collage and animation principles
 
 Aim for a vintage paper collage that feels playful and a little uncanny. The Genie gets much of that character from a halftone eye, a color eye and a toothy grin cut from an advertisement.
+
+### Artwork and construction
+
+Use the same rules in studies, placeholders and shipped screens.
+
+- **Illustration.** Build characters, scenery, decorative marks and cut lettering from public-domain fragments. Keep the original scans and colors. Record the creator, source URL, rights basis and cuts. If no suitable fragment exists, recompose or use readable type. Avoid generated illustrations, synthetic imitations of paper, arbitrary tints and complete pictures used as backdrops.
+- **Construction.** Draw the shapes needed to hold, join, mask or operate the pieces. Authored vector paths can form a cabinet, rim, rope or indicator. Code can arrange sourced fragments, repeat a motif, clip a sheet and drive a mechanical display. Keep one accessible reading of repeated information.
+- **Finish.** Shade contact surfaces, dim a receding plane or use grayscale on a deliberately monochrome material. Keep the treatment local and reversible. Record the affected piece, purpose and method. Keep the original color outside that material. When sampling a printed color, record the source pixel and value as for the Genie's grin.
+
+### Reference notes
+
+For recognizable objects, collect a period view in use and a different angle or construction detail. Record the source or supplied description, what the evidence shows, what the design borrows and what it leaves out. Check the source separately before incorporating any pixels.
+
+**Forum scoreboard.** The supplied black-and-white arena photograph shows the suspension, flared silhouette, shared corner and recessed lower sign. The supplied front elevation distinguishes permanent team plates from lit fields. The layout sketch places the board left of the tickets. These are visual references only. The two views need not depict the same installation or date.
+
+The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](../src/forum-rope.svg) is a repeating drawing and [DotType](../src/DotType.tsx) lights five-by-seven cells. The [side face](../src/jumbotron.css) uses 68% brightness to turn the corner away from the light. The [ticket group](../src/scoreboard.css) uses a grayscale filter to keep it visually quieter than the Genie. The sky retains its color. One rope replaces the cable assembly, the round occupies the centre and the game name replaces advertising. No photograph, sponsor artwork or team logo is reproduced.
 
 ### Cutting and composing
 
@@ -29,7 +59,17 @@ The lobby, shared screen and phone use the same [face layers](../src/GenieFace.t
 | Mouth | Hold the original grin for 500 ms and the open mouth for 500 ms. The shadow is `#2D1307`, sampled at pixel `(326, 379)` in `palace.webp`. |
 | Reduced motion | Hold the open eyes and original grin. |
 
-Check each pose at phone and TV sizes. Watch the loop for stray corners, gaps and shifting paper edges. With reduced motion enabled, the expression should still read clearly. Keep controls and scores steady throughout.
+Check each pose at phone and TV sizes. Watch the loop for stray corners, gaps and shifting paper edges. With reduced motion enabled, the expression should still read clearly. Keep controls still and every score legible throughout.
+
+## Cloud Palace
+
+The host uses [Cloud Palace, cut 1](backgrounds.html#clouds-1) in the lobby, between minigames and on the victory screen. The [shared scene](../src/sky/CloudPalace.tsx) leaves the entire display to the minigame during play. The star field, moon and two banks of clouds each have their own depth. The film grain stays fixed to the screen. In the lobby, the sky moves behind a stationary QR code. At Ready, the foreground and sky follow the same tilt, with separate projections to keep the scenery behind the game. Choices and victory keep the camera still.
+
+The [Forum scoreboard](../src/Jumbotron.tsx) uses flat SVG layers on two angled faces. Both use the same live score. The narrower nameplate sits behind the cabinet. The board hangs from a [single rope](../src/forum-rope.svg) and sways gently unless reduced motion is enabled.
+
+The four WebP files in [src/sky](../src/sky/) come from the [paper sky study](backdrops.js). To reprint them after changing the study, run `node scripts/print-cloud-palace.mjs` with Playwright Chromium installed. The script uses the local clippings and keeps the extra paper around the edges for tilt. The regular build uses the checked-in prints.
+
+Inspect the [Forum layers](host.html#forum) and [Cloud Palace planes](host.html#palace) in the [Ready composition](host.html). The study uses the game’s stylesheets and artwork with a fixed public scene. [Refresh the study](development.md#ui-studies) when the scene changes.
 
 ### Small portraits and minigames
 
@@ -50,7 +90,7 @@ The scan names below identify sources. The game downloads no assets at runtime f
 
 ## Lobby background and hands
 
-The lobby uses a borderless crop of the star chart with a translucent blue tint. Both hand engravings are cut out against the same cream paper as the lobby cards. The smoke trails use the painted sky from `clouds.webp`.
+The original star chart crop remains in `hercules.webp`. Both hand engravings are cut out against the same cream paper as the lobby cards. The smoke trails use the painted sky from `clouds.webp`.
 
 - `stars.jpg` · [Star Cluster in Hercules, plate XIV, Étienne Léopold Trouvelot, 1882](https://commons.wikimedia.org/wiki/File:Trouvelot_-_Star_Cluster_in_Hercules.jpg). Public domain. [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Trouvelot_-_Star_Cluster_in_Hercules.jpg/1280px-Trouvelot_-_Star_Cluster_in_Hercules.jpg)
 - `index.svg` · [Index 435, John Polhemus Printing Co., 1895](https://commons.wikimedia.org/wiki/File:Polhemus_Index_435.svg). Public domain. [Printer’s pointing hand](https://upload.wikimedia.org/wikipedia/commons/4/42/Polhemus_Index_435.svg)

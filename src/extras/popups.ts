@@ -1,7 +1,7 @@
-import type { Options, Player, Stat } from '../types'
+import type { Options, Player } from '../types'
 import type { Services, CheckAttempt, Saved } from './services'
 import { check, time } from '../checkpoint'
-import { adjustStat } from '../players'
+import { adjustStat, rewardStats } from '../players'
 import { createDragons, initialDragons, validateDragons, type DragonState } from './dragons'
 import { createWagers, initialWagers, validateWagers, type Prediction, type WagerState } from './wagers'
 import {
@@ -97,14 +97,17 @@ export function createPopups(services: Services, saved: PopupState) {
     owner: player(saved.popup.owner),
   }
 
-  function checkpoint(): PopupState {
+  // Both the next check and any outstanding cooldown count only time outside Bumper Balls 64.
+  function shiftedClock(ms: number) {
+    return { lastTime: lastTime + ms, cooldown: cooldown > lastTime ? cooldown + ms : cooldown }
+  }
+  function checkpoint(frozenMs: number): PopupState {
     return {
       ...dragons.checkpoint(),
       ...wagers.checkpoint(),
       popup: popup && { owner: popup.owner.id, offer: structuredClone(popup.offer) },
       nextCheck,
-      lastTime,
-      cooldown,
+      ...shiftedClock(frozenMs),
       playing,
     }
   }
@@ -166,30 +169,33 @@ export function createPopups(services: Services, saved: PopupState) {
   }
 
   function input(owner: Player, message: Record<string, unknown>) {
-    if (!popup || owner !== popup.owner || popup.offer.id !== message.id || playing) return
+    if (!popup || owner !== popup.owner || popup.offer.id !== message.id || playing) return false
     const { offer } = popup
-    if (isExpired(offer, now())) return
+    if (isExpired(offer, now())) return false
     if (message.op === 'decline') {
       if (offer.kind === 'dragon') dragons.decline(owner)
       close()
     } else if (offer.kind === 'dragon') {
-      if (message.op === 'buy' && dragons.buy(owner)) close()
+      if (message.op !== 'buy' || !dragons.buy(owner)) return false
+      close()
     } else if (offer.kind === 'betNow') {
-      if (message.op === 'bet' && wagers.place(owner, offer.prediction, message.value)) close()
+      if (message.op !== 'bet' || !wagers.place(owner, offer.prediction, message.value)) return false
+      close()
     } else if (message.op === 'start' && !offer.challenge) {
       offer.challenge = startChallenge(offer.kind, popups, now(), random)
     } else if (message.op === 'answer' && offer.challenge) {
       const result = answer(offer.challenge, popups, now(), message.step, message.value)
-      if (!result) return
+      if (!result) return false
+      if (result === 'progress') return true
       close()
       if (result === 'won') {
-        const stats = Object.keys(options.startingStats) as Stat[]
-        const stat = pick(stats.filter((s) => s !== 'iq' || !owner.hasOrangeHead))
+        const stat = pick(rewardStats(owner))
         const amount = popups[offer.kind].randomStatBonus
         adjustStat(owner, emit, stat, amount)
         notify(owner, `You won · +${amount} ${stat === 'iq' ? 'IQ' : stat}`)
       } else notify(owner, 'Missed it!')
-    }
+    } else return false
+    return true
   }
 
   function settle(event: Prediction['event'], targets: string[]) {
@@ -203,6 +209,12 @@ export function createPopups(services: Services, saved: PopupState) {
   }
   return {
     tick,
+    interrupt() {
+      if (popup) close()
+    },
+    resume(ms: number) {
+      ;({ lastTime, cooldown } = shiftedClock(ms))
+    },
     input,
     checkpoint,
     dispose,

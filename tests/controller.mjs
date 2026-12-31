@@ -1,0 +1,593 @@
+// Exercise the built controller with deterministic host packets, including combinations
+// that are hard to arrange in a live room. tests/play.mjs covers real multiplayer.
+import { strict as assert } from 'node:assert'
+import { readFile, mkdir } from 'node:fs/promises'
+import { chromium } from 'playwright'
+import { preview } from 'vite'
+
+const options = JSON.parse(await readFile('spec/big-orange-heads-options.json', 'utf8'))
+const sizes = [
+  [320, 568],
+  [390, 844],
+  [568, 320],
+]
+const player = {
+  id: 'pip',
+  name: 'Pip',
+  stats: options.startingStats,
+  hasOrangeHead: false,
+  wishIds: [],
+  relicIds: ['battleCry', 'rockTheBaby'],
+}
+const state = {
+  type: 'state',
+  session: 'test',
+  phase: 'playing',
+  game: 'phoneThrow',
+  roundId: 'throw',
+  number: 1,
+  genie: 'pip',
+  genieName: 'Pip',
+  genieousness: 0,
+  humanity: 0,
+  now: 0,
+  roundStart: 0,
+  until: 0,
+  ready: true,
+  paused: false,
+  player,
+  wishes: [],
+  relics: [],
+}
+const cry = { id: 1, kind: 'battleCry', start: 0, until: 6000 }
+const baby = { id: 2, kind: 'rockTheBaby', start: 0, until: 8000 }
+const bonus = {
+  tasks: [cry, baby],
+  gold: 100,
+  boostUntil: 15000,
+  notice: { text: 'Battle Cry · +8 strength', until: 2600 },
+}
+
+async function connect(page, origin) {
+  let socket
+  const inputs = []
+  await page.addInitScript(() => {
+    window.RTCPeerConnection = undefined
+  })
+  await page.routeWebSocket('**/ws', (ws) => {
+    socket = ws
+    ws.onMessage((raw) => {
+      const { op, data } = JSON.parse(raw)
+      if (op === 'join')
+        ws.send(JSON.stringify({ op: 'seat', id: player.id, name: player.name, token: 'a'.repeat(32) }))
+      if (data?.local === 'ready') {
+        ws.send(JSON.stringify({ op: 'signal', data: { local: 'ready' } }))
+        send({ type: 'lobby', index: 0, count: 4 })
+      }
+      if (data?.packet?.[0] === 'message') inputs.push(data.packet[1])
+    })
+  })
+  function send(message) {
+    socket.send(
+      JSON.stringify({ op: 'signal', data: { local: 'packet', packet: ['message', message, 'reliable'] } }),
+    )
+  }
+  await page.goto(new URL('/join/TEST', origin).href)
+  await page.locator('#name').fill(player.name)
+  await page.locator('form button:not(.secondary)').click()
+  await page.locator('.buzz').waitFor()
+  send({ type: 'init', session: state.session, options })
+  return { send, inputs }
+}
+
+async function checkPlaying(page, phone) {
+  await page.setViewportSize({ width: 568, height: 320 })
+  const ready = { ...state, phase: 'ready', ready: false, roundId: 'ready-throw' }
+  phone.send(ready)
+  const actions = page.locator('.mo-mode, .ready-cta')
+  await page.locator('.ready-cta:enabled').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  const bounds = () => actions.evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().toJSON()))
+  const initial = await bounds()
+  assert.equal(initial.length, 2)
+  for (const rect of initial) assert.ok(rect.top >= 0 && rect.height >= 44 && rect.bottom <= 320)
+  phone.send({ ...ready, bonus: { ...bonus, gold: 3000, offer: { id: 5, kind: 'dragon', until: 11000 } } })
+  await page.locator('.extra-invite').waitFor()
+  assert.deepEqual(await bounds(), initial)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 320)
+
+  const games = {
+    phoneThrow: { type: 'begin', attempts: 1, max: 30, deadline: 30000, used: 0, height: 0, armed: true },
+    punching: { type: 'begin', score: 0, sensitivity: 1, gap: 150 },
+    dontSpill: { type: 'begin', score: 100, tolerance: 8, rate: 1 },
+    horseRace: { taps: 0, distance: 0 },
+    asyncChess: {
+      board: Array.from('........pppppppp' + '.'.repeat(32) + 'PPPPPPPPRNBQKBNR', (piece) =>
+        piece === '.' ? null : { piece, ready: 0 },
+      ),
+      side: 'humans',
+      deadline: 60000,
+      until: 0,
+      last: [],
+    },
+  }
+  for (const [game, data] of Object.entries(games)) {
+    const match = { ...state, game, roundId: game, genie: 'grant', genieName: 'Grant' }
+    phone.send(match)
+    phone.send({ type: 'control', roundId: game, data })
+    await checkTaskSpace(page, phone, match)
+    await checkNotice(page, phone, { ...match, player: { ...player, relicIds: [] } }, data)
+  }
+}
+
+// An accepted bet can leave a receipt on screen for the first 2.6 seconds of play.
+async function checkNotice(page, { send, inputs }, match, data) {
+  const bonus = { tasks: [], gold: 90, notice: { text: 'Bet placed · 10 gold', until: 2600 } }
+  const notice = page.locator('.extra-notice')
+  const pad = page.locator('.mo-pad, .ar-hooves, .ar-board')
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const heights = []
+    let baseline
+    for (const expiry of match.game === 'phoneThrow' ? ['before', 'during', 'after'] : ['before']) {
+      const roundId = [match.game, width, expiry].join('-')
+      const round = { ...match, roundId }
+      send({ ...round, bonus })
+      send({ type: 'control', roundId, data })
+      await notice.waitFor()
+      const start = await pad.boundingBox()
+      baseline ??= start
+      assert.deepEqual(start, baseline)
+      const expire = async () => {
+        send(round)
+        await notice.waitFor({ state: 'hidden' })
+        assert.deepEqual(await pad.boundingBox(), baseline)
+      }
+      if (expiry === 'before') await expire()
+      if (match.game !== 'phoneThrow') continue
+
+      // Keep browser input and pointer capture real, with a repeatable swipe duration.
+      await pad.evaluate((el) => {
+        for (const [event, timeStamp] of [
+          ['pointerdown', 1000],
+          ['pointerup', 1200],
+        ])
+          el.addEventListener(event, (e) => Object.defineProperty(e, 'timeStamp', { value: timeStamp }), {
+            once: true,
+            capture: true,
+          })
+      })
+      const x = start.x + start.width / 2,
+        y = start.y + start.height - 20
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      if (expiry === 'during') await expire()
+      await page.mouse.move(x, y - 150)
+      await page.mouse.up()
+      await page.locator('.mo-pad:disabled').waitFor()
+      if (expiry === 'after') await expire()
+      const launches = inputs.filter((m) => m.roundId === roundId && m.data?.type === 'launch')
+      assert.equal(launches.length, 1)
+      heights.push(launches[0].data.height)
+    }
+    if (heights.length) assert.equal(new Set(heights).size, 1)
+  }
+}
+
+async function checkTaskSpace(page, { send }, match) {
+  const pad = page.locator('.mo-pad, .ar-hooves, .ar-board')
+  await pad.waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const initial = await pad.boundingBox()
+    for (const extras of [{ tasks: [cry], gold: 100 }, bonus]) {
+      send({ ...match, bonus: extras })
+      await page
+        .locator('.extra-task')
+        .nth(extras.tasks.length - 1)
+        .waitFor()
+      assert.deepEqual(await pad.boundingBox(), initial)
+      const controls = await page.locator('.mo-controls, .ar-hooves, .ar-board').boundingBox()
+      const tasks = await page.locator('.extra-tasks').boundingBox()
+      assert.ok(tasks.y + tasks.height <= controls.y || tasks.x >= controls.x + controls.width)
+      assert.ok(controls.y + controls.height <= height)
+      assert.ok(initial.height >= (match.game === 'horseRace' ? 44 : 130))
+      if (extras === bonus)
+        await page.screenshot({ path: 'test-results/' + match.game + '-tasks-' + width + '.png' })
+    }
+    if (match.game === 'asyncChess') {
+      await page.getByRole('button', { name: 'a7 Black pawn' }).tap()
+      assert.deepEqual(await pad.boundingBox(), initial)
+      assert.ok(initial.width >= Math.min(240, width - 28))
+      const note = await page.locator('.ar-note').boundingBox()
+      assert.ok(note.y + note.height <= height)
+    }
+    send(match)
+    await page.locator('.extra-task').first().waitFor({ state: 'hidden' })
+    assert.deepEqual(await pad.boundingBox(), initial)
+  }
+}
+
+async function checkPachinko(page, { send, inputs }) {
+  const match = { ...state, phase: 'showdown', roundId: 'crown', humanity: 12 }
+  const board = { remaining: 46, tokens: 1, balls: [], last: '', closed: false }
+  function update(changes = {}) {
+    send({
+      type: 'control',
+      roundId: match.roundId,
+      data: {
+        epoch: 0,
+        time: 0,
+        genieSeat: 2,
+        arena: {
+          players: [
+            { id: 'grant', name: 'Grant', seat: 1, x: -0.5, y: 0, r: 0.091 },
+            { id: 'olive', name: 'Olive', seat: 3, x: 0.5, y: 0, r: 0.091 },
+            { id: 'peaches', name: 'Peaches', seat: 4, x: 0, y: 0.5, r: 0.091 },
+          ],
+          metal: [],
+          radius: 1,
+        },
+        board: { ...board, ...changes },
+      },
+    })
+  }
+  send(match)
+  update()
+  const strip = page.getByRole('button', { name: 'Drop a ball' })
+  const canvas = page.getByLabel('Pachinko drop board')
+  const toggle = page.locator('.crown-pad .action')
+  const drops = () => inputs.filter((m) => m.data?.kind === 'drop').map((m) => m.data.x)
+  await strip.waitFor()
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const hit = await strip.boundingBox()
+    const field = await canvas.boundingBox()
+    assert.ok(hit.height >= 44 && hit.y >= 0 && field.y + field.height <= height)
+    assert.equal(hit.x, field.x)
+    assert.equal(hit.width, field.width)
+    await strip.tap({ position: { x: hit.width * 0.25, y: 41 } })
+    await canvas.tap({ position: { x: 10, y: 2 } })
+    await toggle.click()
+    assert.equal(await strip.isVisible(), false)
+    await toggle.click()
+    await strip.waitFor()
+  }
+  assert.equal(drops().length, sizes.length)
+  for (const x of drops()) assert.ok(Math.abs(x - 0.25) < 0.01)
+
+  await strip.press('Home')
+  await strip.press('ArrowLeft')
+  await strip.press('ArrowRight')
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await strip.press('End')
+  await strip.press('ArrowRight')
+  await strip.press('ArrowLeft')
+  await strip.press('Space')
+  send({ ...match, paused: true })
+  await page.locator('.crown-drop:disabled').waitFor()
+  assert.deepEqual(drops().slice(sizes.length), [0.05, 0.95])
+  send(match)
+  await page.locator('.crown-drop:enabled').waitFor()
+  update({ remaining: 0 })
+  assert.ok(await page.getByRole('button', { name: 'No balls left' }).isDisabled())
+  update({ closed: true })
+  assert.ok(await page.getByRole('button', { name: 'Drops closed' }).isDisabled())
+}
+
+const items = [
+  { name: 'Leftmost Wish', text: 'Every time you choose wish #1, gain 2 IQ.' },
+  {
+    name: 'Middle Management',
+    text: 'Whenever you pick the middle wish, collect 25 gold for your administrative work.',
+  },
+  { name: 'Freshly Squeezed', text: 'Whenever another player gets a big orange head, collect 40 gold.' },
+  {
+    name: 'Fluent in Wingdings',
+    rarity: 'legendary',
+    text: 'Whenever you choose a wish written in Wingdings, gain 5 shared Genieousness or 1 Humanity as Genie.',
+  },
+  { name: 'The Comeback Kid', text: 'Win a minigame immediately after losing one to gain 2 strength.' },
+]
+const wish = {
+  ...state,
+  phase: 'wish',
+  genie: 'grant',
+  genieName: 'Grant',
+  player: { ...player, hasOrangeHead: true, stats: { ...player.stats, iq: 0 } },
+  prompt: { id: 'five', picks: 2, locked: false, draft: [], items },
+  until: 30000,
+}
+
+async function checkWishSlips(page, { send, inputs }) {
+  await page.setViewportSize({ width: 390, height: 844 })
+  send(wish)
+  const choices = page.getByRole('region', { name: /Pick two wishes/i })
+  const take = choices.getByRole('button', { name: 'Take both wishes' })
+  await take.waitFor()
+  assert.ok(await take.isDisabled())
+  const slots = [0, 4]
+  for (const index of slots) {
+    const pick = choices.getByRole('button', { name: new RegExp('Wish ' + (index + 1) + '\\.') })
+    assert.ok((await pick.innerText()).includes(items[index].name))
+    assert.ok((await pick.innerText()).includes(items[index].text))
+    assert.equal(await pick.evaluate((el) => getComputedStyle(el).clipPath), 'none')
+    assert.notEqual(
+      await pick.locator('.ticket').evaluate((el) => getComputedStyle(el, '::before').clipPath),
+      'none',
+    )
+    if (index !== 0) await pick.focus()
+    const before = await pick.boundingBox()
+    if (index === 0) await pick.tap()
+    else await page.keyboard.press('Space')
+    assert.equal(await pick.getAttribute('aria-pressed'), 'true')
+    assert.deepEqual(await pick.boundingBox(), before)
+    assert.equal(await pick.locator('.slot i').innerText(), String(index + 1))
+    assert.ok(await pick.locator('.slot svg').isVisible())
+  }
+  assert.equal(await choices.locator('[aria-pressed=true]').count(), 2)
+  assert.equal(await choices.locator('.selection-note').count(), 0)
+  assert.match(await choices.locator('.time').innerText(), /^\d+s$/)
+  await page.screenshot({ path: 'test-results/selected-wishes.png' })
+  await checkChoiceLayout(page, send, take)
+  await take.tap()
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  assert.deepEqual(
+    inputs.filter((m) => m.type === 'choice' && m.confirm),
+    [{ type: 'choice', id: wish.prompt.id, slots, confirm: true }],
+  )
+}
+
+async function checkChoiceLayout(page, send, take) {
+  const busy = { ...bonus, offer: { id: 5, kind: 'dragon', until: 11000 } }
+  const cards = page.locator('.cards')
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    for (const extras of [undefined, { tasks: [cry], gold: 100 }, busy]) {
+      send({ ...wish, bonus: extras })
+      if (extras === busy) await page.locator('.extra-invite').waitFor()
+      else if (extras) await page.locator('.extra-task').first().waitFor()
+      else await page.locator('.extra-feed').waitFor({ state: 'hidden' })
+      const ribbon = await take.boundingBox()
+      const list = await cards.boundingBox()
+      const deadline = await page.locator('.choices .time').boundingBox()
+      assert.ok(deadline.y >= 0 && deadline.y + deadline.height <= list.y)
+      assert.ok(list.height >= 100 && list.y + list.height <= ribbon.y)
+      assert.ok(ribbon.height >= 44 && ribbon.y + ribbon.height <= height)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), height)
+      assert.equal(await page.locator('.pick[aria-pressed=true]').count(), 2)
+      // Slot five still has keyboard focus after rotating or receiving a new task.
+      await page.waitForFunction(() => {
+        const current = document.querySelector('.pick:last-child:focus')
+        if (!current) return false
+        const slip = current.getBoundingClientRect()
+        const list = current.parentElement.getBoundingClientRect()
+        return slip.top >= list.top && slip.bottom <= list.bottom
+      })
+    }
+    const before = await take.boundingBox()
+    await page.locator('.pick').first().scrollIntoViewIfNeeded()
+    await page.locator('.pick').last().scrollIntoViewIfNeeded()
+    assert.ok(await cards.evaluate((el) => el.scrollTop > 0))
+    assert.deepEqual(await take.boundingBox(), before)
+    await page.screenshot({ path: 'test-results/wish-tasks-' + width + '.png' })
+  }
+}
+
+async function checkHandoff(page, { send }) {
+  await page.setViewportSize({ width: 320, height: 568 })
+  send({ ...state, phase: 'handoff', until: 3600 })
+  const name = page.locator('.genie-name')
+  await page.getByRole('heading', { name: 'Pip is the Genie' }).waitFor()
+  const scraps = name.locator('.confetti[aria-hidden="true"]')
+  assert.equal(await scraps.isVisible(), false)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await scraps.waitFor()
+  const [origin, high, low] = await scraps
+    .locator('i')
+    .first()
+    .evaluate((piece) => {
+      const [animation] = piece.getAnimations()
+      animation.pause()
+      const { delay, duration } = animation.effect.getTiming()
+      return [0, 0.25, 0.9].map((progress) => {
+        animation.currentTime = delay + duration * progress
+        return piece.getBoundingClientRect().y
+      })
+    })
+  assert.ok(high < origin && low > origin)
+  send({ ...state, phase: 'spin' })
+  await name.waitFor({ state: 'detached' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+}
+
+async function checkSuspendedTasks(page, { send, inputs }) {
+  const tasks = [
+    { ...cry, id: 71 },
+    { ...baby, id: 72 },
+  ]
+  const before = { ...state, phase: 'relic', genie: 'grant', now: 3000, bonus: { tasks, gold: 90 } }
+  send(before)
+  const cheer = page.locator('.extra-touch').first()
+  const rock = page.locator('.extra-touch').last()
+  const completed = () => inputs.filter((m) => m.data?.op === 'complete').map((m) => m.data.id)
+  await page.locator('.extra-task').nth(1).waitFor()
+  for (const direction of ['Left', 'Right', 'Left', 'Right']) await rock.press('Arrow' + direction)
+  await page.clock.fastForward(2000)
+  const press = async () => {
+    const b = await cheer.boundingBox()
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await page.mouse.down()
+  }
+  await press()
+  await page.clock.runFor(500)
+  send({ ...state, phase: 'showdownReady', roundId: 'suspend', now: 5500, genie: 'grant' })
+  await cheer.waitFor({ state: 'hidden' })
+  await page.mouse.up()
+  await page.clock.fastForward(10000)
+  const shifted = tasks.map((t) => ({ ...t, start: t.start + 10000, until: t.until + 10000 }))
+  send({ ...before, phase: 'handoff', now: 15500, bonus: { tasks: shifted, gold: 90 } })
+  await cheer.waitFor()
+  await rock.press('ArrowLeft')
+  await rock.press('ArrowRight')
+  await page.clock.runFor(50)
+  assert.deepEqual(completed(), [])
+  await press()
+  await page.clock.runFor(410)
+  await page.mouse.up()
+  assert.deepEqual(completed(), [71])
+  await page.clock.runFor(100)
+  await rock.press('ArrowLeft')
+  await page.clock.runFor(50)
+  assert.deepEqual(completed(), [71, 72])
+
+  // New task IDs never inherit the previous hold or rocking cycles.
+  send({ ...before, now: 4000, bonus: { tasks: [cry, baby], gold: 90 } })
+  await page.locator('.extra-touch:enabled').nth(1).waitFor()
+  await rock.press('ArrowRight')
+  await press()
+  await page.clock.runFor(500)
+  await page.mouse.up()
+  await press()
+  await page.clock.runFor(500)
+  await page.mouse.up()
+  assert.deepEqual(completed(), [71, 72])
+}
+
+async function checkTimedBonuses(page, phone) {
+  await page.clock.install({ time: new Date(0) })
+  await page.clock.pauseAt(new Date(10000))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await checkSuspendedTasks(page, phone)
+  await checkBubbles(page, phone)
+  await page.clock.resume()
+}
+
+async function checkBubbles(page, { send, inputs }) {
+  const kind = 'popAllTheBubbles'
+  const { count, lifetimeSeconds, spawnIntervalMs } = options.popups[kind]
+  const lifetime = lifetimeSeconds * 1000
+  const challenge = {
+    kind,
+    start: 0,
+    until: lifetime + (count - 1) * spawnIntervalMs,
+    popped: Array(count).fill(false),
+    cells: Array.from({ length: 12 }, (_, i) => i),
+  }
+  const first = page.getByRole('button', { name: 'Bubble 1', exact: true })
+  const art = first.locator('span')
+  const cue = () => art.evaluate((el) => getComputedStyle(el, '::before').content)
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    await page.emulateMedia({ reducedMotion })
+    const offer = { id: 3, kind, until: 12000, challenge }
+    send({ ...state, phase: 'reveal', bonus: { tasks: [], gold: 100, offer } })
+    await first.waitFor()
+    const hit = await first.boundingBox()
+    const start = await art.boundingBox()
+    assert.ok(hit.width >= 44 && hit.height >= 44)
+    if (reducedMotion === 'reduce') {
+      assert.equal(await cue(), '"2s"')
+      assert.equal(await page.locator('.extra-clock i').isVisible(), false)
+    }
+    // Release where the shrinking illustration no longer covers the button.
+    await page.mouse.move(hit.x + 3, hit.y + hit.height / 2)
+    await page.mouse.down()
+    await page.clock.fastForward(lifetime - 100)
+    assert.deepEqual(await first.boundingBox(), hit)
+    if (reducedMotion === 'reduce') {
+      assert.deepEqual(await art.boundingBox(), start)
+      assert.equal(await cue(), '"1s"')
+    } else {
+      assert.ok((await art.boundingBox()).width < start.width)
+      assert.equal(await cue(), 'none')
+    }
+    await page.mouse.up()
+    await page.clock.fastForward(150)
+    await first.waitFor({ state: 'hidden' })
+  }
+  assert.deepEqual(
+    inputs.filter((m) => m.data?.op === 'answer').map((m) => m.data.value),
+    [0, 0],
+  )
+  // The last cell must stay reachable while a pending wish and two tasks coexist.
+  challenge.cells.reverse()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const offer = { id: width, kind, until: 12000, challenge }
+    send({ ...wish, bonus: { tasks: [], gold: 100, offer } })
+    await first.waitFor()
+    const hit = await first.boundingBox()
+    assert.ok(hit.y + hit.height <= height && hit.x + hit.width <= width)
+    assert.ok(hit.width >= 44 && hit.height >= 44)
+    await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2)
+    await page.mouse.down()
+    for (const tasks of [[cry], [cry, baby]]) {
+      send({ ...wish, bonus: { tasks, gold: 100, offer } })
+      await page
+        .locator('.extra-task')
+        .nth(tasks.length - 1)
+        .waitFor()
+      assert.deepEqual(await first.boundingBox(), hit)
+      const tray = await page.locator('.extra-tasks').boundingBox()
+      const grid = await page.locator('.extra-bubbles').boundingBox()
+      assert.ok(grid.x >= 0 && grid.y >= 0 && grid.y + grid.height <= height)
+      assert.ok(tray.x + tray.width <= grid.x || tray.y + tray.height <= grid.y)
+    }
+    await page.mouse.up()
+    await page.clock.fastForward(100)
+    const answers = inputs.filter((m) => m.data?.op === 'answer' && m.data.id === offer.id)
+    assert.deepEqual(
+      answers.map((m) => m.data.value),
+      [0],
+    )
+    send(wish)
+    await first.waitFor({ state: 'hidden' })
+
+    // Deal the first bubble into every cell with both tasks present. A grid
+    // inside the viewport can still be clipped or covered by another control.
+    const positions = new Set()
+    for (const cell of challenge.cells) {
+      const cells = [cell, ...challenge.cells.filter((n) => n !== cell)]
+      const deal = { ...offer, id: width + 1 + cell, challenge: { ...challenge, cells } }
+      send({ ...wish, bonus: { tasks: [cry, baby], gold: 100, offer: deal } })
+      const position = await first.evaluate((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect()
+        const target = document.elementFromPoint(x + width / 2, y + height / 2)
+        return width >= 44 && height >= 44 && button.contains(target) ? [x, y].join(',') : null
+      })
+      assert.ok(position, 'Unreachable bubble cell ' + cell + ' at width ' + width)
+      positions.add(position)
+      send(wish)
+      await first.waitFor({ state: 'hidden' })
+    }
+    assert.equal(positions.size, challenge.cells.length)
+  }
+}
+
+const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
+let browser
+try {
+  await mkdir('test-results', { recursive: true })
+  browser = await chromium.launch()
+  const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true })
+  page.setDefaultTimeout(6000)
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error))
+  const phone = await connect(page, server.resolvedUrls.local[0])
+  await checkPlaying(page, phone)
+  await checkPachinko(page, phone)
+  await checkWishSlips(page, phone)
+  await checkHandoff(page, phone)
+  await checkTimedBonuses(page, phone)
+  assert.deepEqual(errors, [])
+  console.log(
+    'Passed · stable controls in five games, Pachinko aiming, wish selections, Genie confetti and fixed bubble targets',
+  )
+} finally {
+  await browser?.close()
+  await server.close()
+}

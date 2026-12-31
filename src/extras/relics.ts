@@ -108,9 +108,9 @@ export function createRelics(
   }
   function complete(task: Task) {
     const { owner, kind, active } = task
-    if (!active || now() >= active.until) return
+    if (!active || now() >= active.until) return false
     const min = kind === 'rockTheBaby' ? rock.rockingSeconds * 1000 : cry.ambientSampleMs + cry.holdMs
-    if (now() - active.start < min) return
+    if (now() - active.start < min) return false
     resetTask(task)
     if (kind === 'rockTheBaby') {
       adjustStat(owner, emit, 'iq', rock.iqBonus)
@@ -123,6 +123,7 @@ export function createRelics(
       notify(owner, `Battle Cry · +${cry.strengthBonus} strength`)
     }
     emit('relic.completed', { playerId: owner.id, relicId: kind })
+    return true
   }
   function updateTasks(time: number) {
     let changed = false
@@ -142,6 +143,10 @@ export function createRelics(
         changed = true
       }
     }
+    return changed
+  }
+  function expireBoosts(time: number) {
+    let changed = false
     for (const [owner, ends] of boosts) {
       while (ends.length && ends[0] <= time) {
         ends.shift()
@@ -167,7 +172,7 @@ export function createRelics(
   }
   function submit(owner: Player, id: number) {
     const task = tasks.find((t) => t.owner === owner && t.active?.id === id)
-    if (task) complete(task)
+    return task ? complete(task) : false
   }
   return {
     resume: (ms: number) => delay(tasks, ms),
@@ -175,6 +180,7 @@ export function createRelics(
     acquire,
     submit,
     tick: updateTasks,
+    expireBoosts,
     view,
     checkpoint,
     dispose,

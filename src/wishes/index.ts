@@ -50,10 +50,13 @@ const head: WishView = {
 }
 
 type Activation = { playerId: string; wishId: string; progress: WishProgress; partnerId?: string }
+type Deal = { playerId: string; wingdings: boolean[] } & (
+  { hand: Copy[]; replacement: boolean; ids?: never } | { ids: string[]; hand?: never; replacement?: never }
+)
 export type WishState = {
   deck: DeckState
   activations: Activation[]
-  pending: { offer: WishOffer; hand?: Copy[] }[]
+  pending: Deal[]
 }
 
 export function validateWishState(
@@ -95,32 +98,44 @@ export function validateWishState(
   for (const [id, missing] of owners) check(!missing.size, 'missing wish activation for ' + id)
   checkIds(
     'pending wish recipients',
-    saved.pending.map((p) => p.offer.playerId),
+    saved.pending.map((p) => p.playerId),
     recipients,
     true,
   )
   const held: Copy[] = []
-  for (const { offer, hand } of saved.pending) {
-    const human = offer.playerId !== genie
+  for (const deal of saved.pending) {
+    const { playerId, wingdings, hand, replacement, ids } = deal
+    const human = playerId !== genie
     const size = human ? options.deck.humanOfferSize : options.deck.genieOfferSize
-    check(offer.cards.length === size && (human ? hand?.length === size : !hand), 'wish hand size')
+    check(!('offer' in deal), 'duplicate wish offer')
     check(
-      offer.picks === (players.find((p) => p.id === offer.playerId)!.hasOrangeHead ? 2 : 1),
-      'wish pick count',
+      Array.isArray(wingdings) &&
+        wingdings.length === size &&
+        wingdings.every((flag) => typeof flag === 'boolean'),
+      'wish offer flags',
     )
-    check(
-      offer.cards.every((card, i) =>
-        card.id === head.id ? human : known.has(card.id) && (!hand || hand[i].wishId === card.id),
-      ),
-      'wish offer cards',
-    )
-    if (hand) held.push(...hand)
-    else
+    if (human) {
+      check(Array.isArray(hand) && hand.length === size && ids === undefined, 'wish hand size')
+      const owner = players.find((p) => p.id === playerId)!
+      check(
+        typeof replacement === 'boolean' &&
+          (!replacement || (!owner.hasOrangeHead && !wingdings.some(Boolean))),
+        'wish replacement',
+      )
+      // Only a head guarantees IQ stayed locked from the original deal.
+      if (owner.hasOrangeHead) check(wingdings.every(Boolean), 'readable wish for orange head')
+      held.push(...hand)
+    } else {
+      check(
+        Array.isArray(ids) && ids.length === size && hand === undefined && replacement === undefined,
+        'Genie wish hand',
+      )
       checkIds(
         'Genie wish options',
-        offer.cards.map((c) => c.id),
+        ids,
         [...known].filter((id) => !claimed.includes(id)),
       )
+    }
   }
   validateDeck(saved.deck, held, cards, options.deck.humanOfferSize * (players.length - 1))
 }
@@ -131,7 +146,13 @@ export function initialWishes(options: Options, count: number, rng: Random): Wis
   return { deck: deck.checkpoint(), activations: [], pending: [] }
 }
 
-export function createWishes(
+// A match resolves locked choices together, in a single shuffled order.
+export function createWishes(...args: Parameters<typeof createWishEngine>) {
+  const { resolve, ...wishes } = createWishEngine(...args)
+  return wishes
+}
+
+export function createWishEngine(
   options: Options,
   players: readonly Player[],
   bus: Bus,
@@ -142,7 +163,7 @@ export function createWishes(
   const catalog = createCatalog(options.wishes)
   const byId = new Map(catalog.map((card) => [card.id, card]))
   const deck = createDeck(options.deck, catalog, players.length - 1, rng, saved?.deck)
-  const active = new Map<string, { player: Player; offer: WishOffer; hand?: ReturnType<typeof deck.deal> }>()
+  const active = new Map<string, { player: Player; offer: WishOffer; deal: Deal }>()
   const unsubscribe: (() => void)[] = []
   let ended = false
   const on: On = (name, listener) => {
@@ -178,15 +199,26 @@ export function createWishes(
     return player
   }
   for (const activation of activations) attach(owner(activation.playerId), activation)
-  for (const { offer, hand } of structuredClone(saved?.pending ?? [])) {
-    if (hand) deck.restoreHand(hand)
-    active.set(offer.playerId, { player: owner(offer.playerId), offer, hand })
+  function open(deal: Deal): WishOffer {
+    const { playerId, wingdings, hand, replacement } = deal
+    const player = owner(playerId)
+    const ids = hand ? hand.map((copy) => copy.wishId) : deal.ids
+    const cards = ids.map((id, i) =>
+      replacement ? { ...head } : { ...describe(id), wingdings: wingdings[i] },
+    )
+    const offer = { playerId, picks: player.hasOrangeHead ? 2 : 1, cards }
+    active.set(playerId, { player, offer, deal })
+    return offer
+  }
+  for (const deal of structuredClone(saved?.pending ?? [])) {
+    if (deal.hand) deck.restoreHand(deal.hand)
+    open(deal)
   }
   function checkpoint(): WishState {
     return {
       deck: deck.checkpoint(),
       activations: structuredClone(activations),
-      pending: structuredClone(Array.from(active.values(), ({ offer, hand }) => ({ offer, hand }))),
+      pending: structuredClone(Array.from(active.values(), ({ deal }) => deal)),
     }
   }
 
@@ -226,16 +258,15 @@ export function createWishes(
     const existing = active.get(player.id)
     if (existing) return existing.offer
 
-    const hand = side === 'humans' ? deck.deal() : undefined
-    const ids = hand ? hand.map((copy) => copy.wishId) : deck.genieOptions()
-    const replacement = side === 'humans' && !player.hasOrangeHead && player.stats.iq === 0
+    const playerId = player.id
     const chance = wingdingsChance(options.iq.wingdingsPercentByIQ, player.stats.iq)
-    const cards = ids.map((id) =>
-      replacement ? { ...head } : { ...describe(id), wingdings: rng() < chance },
-    )
-    const value = { playerId: player.id, picks: player.hasOrangeHead ? 2 : 1, cards }
-    active.set(player.id, { player, offer: value, hand })
-    return value
+    if (side === 'genie') {
+      const ids = deck.genieOptions()
+      return open({ playerId, ids, wingdings: ids.map(() => rng() < chance) })
+    }
+    const hand = deck.deal()
+    const replacement = !player.hasOrangeHead && player.stats.iq === 0
+    return open({ playerId, hand, replacement, wingdings: hand.map(() => !replacement && rng() < chance) })
   }
 
   // The host keeps this object. Phones submit slot numbers, never replacement cards.
@@ -246,7 +277,8 @@ export function createWishes(
     if ([...slots].some((slot) => !Number.isInteger(slot) || slot < 0 || slot >= value.cards.length))
       return false
     active.delete(value.playerId)
-    const { player, hand } = entry
+    const { player, deal } = entry
+    const { hand } = deal
     if (hand) deck.release(hand)
 
     for (const slot of [...slots].sort((a, b) => a - b)) {
@@ -276,21 +308,47 @@ export function createWishes(
     return true
   }
 
+  function resolveAll(
+    choices: ReadonlyMap<string, { locked: boolean; draft: readonly number[] }>,
+    checkVictory: () => boolean,
+  ) {
+    const reveal = players
+      .filter((p) => active.has(p.id))
+      .map(({ id, name }) => {
+        const choice = choices.get(id)
+        if (!choice?.locked) throw Error('Missing locked wish for ' + id)
+        const { cards } = active.get(id)!.offer
+        return { name, cards: choice.draft.map((slot) => cards[slot].name) }
+      })
+
+    // Shuffle once, from a stable order independent of seating and confirmation time.
+    const order = [...active.keys()].sort()
+    for (let i = 0; i < order.length - 1; i++) {
+      const j = i + Math.floor(rng() * (order.length - i))
+      ;[order[i], order[j]] = [order[j], order[i]]
+    }
+    for (const id of order) {
+      resolve(active.get(id)!.offer, choices.get(id)!.draft, checkVictory)
+      if (ended) break
+    }
+    return reveal
+  }
+
   function dispose() {
     if (ended) return
     ended = true
     for (const remove of unsubscribe.splice(0)) remove()
     for (const player of players) player.wishIds.length = 0
-    for (const { hand } of active.values()) if (hand) deck.release(hand)
+    for (const { deal } of active.values()) if (deal.hand) deck.release(deal.hand)
     active.clear()
     activations.length = 0
   }
 
   return {
     offer,
-    pending: (id: string) => active.get(id)?.offer,
     offers: () => Array.from(active.values(), (entry) => entry.offer),
     resolve,
+    resolveAll,
     partnerChoices,
     choosePartner,
     grant,

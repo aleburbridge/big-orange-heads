@@ -21,11 +21,7 @@ function validate(o: Options) {
 function start(r: Round) {
   const c = r.options.minigames.horseRace
   const screen = element(r.screen, 'div', 'ar ar-host ar-race')
-  const banner = element(screen, 'div', 'ar-heading')
-  element(banner, 'b', '', 'First to ' + c.trackUnits + ' wins')
-  const watch = element(banner, 'span', 'ar-tag', '0.0 s')
-  const field = element(screen, 'div', 'ar-field')
-  const track = element(field, 'div', 'ar-track')
+  const track = element(screen, 'div', 'ar-track')
   const finish = element(track, 'div', 'ar-finish')
   element(finish, 'b', 'ar-goal', 'Finish')
 
@@ -63,14 +59,7 @@ function start(r: Round) {
   )
 
   let closed = false,
-    paused = false,
-    frame = 0
-  function tick() {
-    if (closed) return
-    if (!paused) watch.textContent = (r.now() / 1000).toFixed(1) + ' s'
-    frame = requestAnimationFrame(tick)
-  }
-  tick()
+    paused = false
 
   return {
     reconnect(id: string) {
@@ -98,7 +87,6 @@ function start(r: Round) {
     },
     stop() {
       closed = true
-      cancelAnimationFrame(frame)
       screen.remove()
     },
   }
@@ -117,7 +105,6 @@ function controller(phone: Phone) {
   const mount = element(panel, 'div', 'ar-mount')
   photo(mount, 'horse', 'ar-steed')
   const buttons = element(panel, 'div', 'ar-hooves')
-  const info = element(panel, 'p', 'ar-note')
   let last: Foot | undefined,
     taps = 0,
     started = false,
@@ -164,7 +151,7 @@ function controller(phone: Phone) {
     },
     receive(message: unknown) {
       if (!record(message) || stopped) return
-      const state = message as Stride & { lead: number; gallop: boolean; resync: boolean }
+      const state = message as Stride & { resync: boolean }
       panel.hidden = false
       started = true
       if (taps <= state.taps || paused || state.resync) {
@@ -173,13 +160,6 @@ function controller(phone: Phone) {
       }
       count.textContent = state.distance + ' / ' + c.trackUnits
       progress.value = state.distance
-      info.textContent = [
-        'Alternate hooves.',
-        state.lead ? 'Head start +' + state.lead + '.' : '',
-        state.gallop ? 'Every sixth tap counts twice.' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')
       paint()
     },
     stop() {
@@ -191,7 +171,7 @@ function controller(phone: Phone) {
 
 export const horseRace: Game = {
   title: 'Horse Race',
-  instructions: 'Tap left and right in turn. Start on either hoof. First horse across the line wins.',
+  instructions: '',
   modifierOptions: () => [
     { id: 'flying-start', label: 'Start ⅛ of a track ahead' },
     { id: 'gallop', label: 'Double every sixth step' },

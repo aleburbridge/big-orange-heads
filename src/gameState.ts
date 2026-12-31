@@ -12,10 +12,13 @@ import { validateBonusState } from './extras/validate'
 
 type Drafts = [string, Pick<Prompt, 'draft' | 'locked'>][]
 type Ballot = { id: string; label: string }
+export type Reveal = { name: string; cards: string[] }[]
 export type Intermission =
-  | { phase: 'spin' | 'ready' | 'showdownReady' | 'reveal' | 'handoff' | 'victory' }
-  | { phase: 'wish'; choices: Drafts; iqChanges: [string, number][] }
-  | { phase: 'partner'; choices: Drafts }
+  | { phase: 'spin' | 'ready' | 'showdownReady' | 'victory' }
+  | { phase: 'handoff'; previousGenie: string }
+  | { phase: 'wish'; choices: Drafts; iqChanges: [string, number][]; summary: string }
+  | { phase: 'partner'; choices: Drafts; reveal: Reveal }
+  | { phase: 'reveal'; reveal: Reveal }
   | { phase: 'vote'; choices: Drafts; ballots: Ballot[] }
   | { phase: 'relic'; choices: Drafts; rewards: [string, Relic[]][] }
 
@@ -33,15 +36,12 @@ export type GameState = Intermission & {
   number: number
   set: number
   genie: string
-  previousGenie: string
   genieousness: number
   humanity: number
   genieWins: number
   humanWins: number
   winner?: Side
-  modifier?: Ballot & { side: Side }
-  summary: string
-  reveal: { name: string; cards: string[] }[]
+  modifier?: { id: string; side: Side }
 }
 
 type Seat = Pick<PlayerState, 'id' | 'name'>
@@ -78,13 +78,10 @@ export function createGame(
     number: 1,
     set: 1,
     genie,
-    previousGenie: '',
     genieousness: 0,
     humanity: 0,
     genieWins: 0,
     humanWins: 0,
-    summary: '',
-    reveal: [],
   } satisfies GameState)
 }
 
@@ -92,7 +89,7 @@ export function validateGameState(state: GameState, games: Record<string, Game>)
   const { players, genie, options, phase, ready, disconnected } = state
   checkRoster(players)
   validateSettings(options, games)
-  for (const p of players) validatePlayer(p, options.startingStats)
+  for (const p of players) validatePlayer(p)
   const ids = players.map((p) => p.id)
   checkIds('disconnected seats', disconnected, ids)
   checkIds(
@@ -110,5 +107,5 @@ export function validateGameState(state: GameState, games: Record<string, Game>)
     state.phase === 'partner' ? state.choices.map(([id]) => id) : [],
     phase === 'victory',
   )
-  validateBonusState(state.bonuses, players, options, phase === 'victory', genie)
+  validateBonusState(state.bonuses, players, options, phase, genie)
 }

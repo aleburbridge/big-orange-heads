@@ -63,9 +63,10 @@ function match(tune?: (options: Options) => void) {
   function choose(id: string, slots = [0], confirm = true) {
     s.input(id, { type: 'choice', id: s.prompts.get(id)!.id, slots, confirm })
   }
-  function resume(phase: GameState['phase']) {
+  function resume(phase: GameState['phase'], arrange?: (state: GameState) => void) {
     expect(s.view().phase).toBe(phase)
     const state = json(s.checkpoint())
+    arrange?.(state)
     const old = s.view().id
     s.dispose()
     time += 1000000
@@ -93,6 +94,51 @@ function match(tune?: (options: Options) => void) {
     resume,
   }
 }
+
+it.each([
+  [0, 140],
+  [0.4, 100],
+])('resolves simultaneous wishes independently of seat and lock order with draw %s', (draw, gold) => {
+  function play(reverseSeats: boolean, reverseLocks: boolean, restore: boolean) {
+    const m = match()
+    m.expire()
+    m.resume('ready', ({ players, wishes }) => {
+      players[2].stats.iq = 0
+      const pile = wishes.deck.draw
+      function place(id: string, hand: number) {
+        const at = pile.findIndex((c) => c.wishId === id)
+        const top = pile.length - 1 - hand * defaults.deck.humanOfferSize
+        ;[pile[at], pile[top]] = [pile[top], pile[at]]
+      }
+      place('freshlySqueezed', 0)
+      place('middleManagement', 2)
+    })
+    m.begin().finish('humans')
+    if (reverseSeats)
+      m.resume('wish', ({ players }) => {
+        ;[players[1], players[2]] = [players[2], players[1]]
+      })
+    const ids = reverseLocks ? ['d', 'c', 'b'] : ['b', 'c', 'd']
+    m.random.mockClear()
+    m.choose(ids[0])
+    m.choose(ids[1])
+    expect(m.random).not.toHaveBeenCalled()
+    if (restore) m.resume('wish')
+    m.random.mockReturnValueOnce(draw).mockReturnValueOnce(0).mockReturnValueOnce(0.75)
+    m.choose(ids[2])
+    const state = m.s.checkpoint()
+    if (state.phase !== 'reveal') throw Error('Expected a reveal')
+    expect(state.reveal.map((p) => p.name)).toEqual(reverseSeats ? ['c', 'b', 'd'] : ['b', 'c', 'd'])
+    expect(state.players.find((p) => p.id === 'b')!.stats.gold).toBe(gold)
+    expect(m.random()).toBe(0.75)
+    m.s.dispose()
+    return state.wishes
+  }
+  const expected = play(false, false, false)
+  expect(play(true, false, false)).toEqual(expected)
+  expect(play(false, true, true)).toEqual(expected)
+  expect(play(true, true, true)).toEqual(expected)
+})
 
 it('continues through every intermission, reclaiming the same hands and resolving each set once', () => {
   const m = match()
@@ -126,6 +172,10 @@ it('continues through every intermission, reclaiming the same hands and resolvin
     m.expire()
     if (n === 2) break
     m.choose('a', [1], false)
+    const vote = m.s.checkpoint()
+    if (vote.phase !== 'vote') throw Error('Expected a vote')
+    vote.ballots[1].label = 'Wrong effect'
+    expect(() => new Session(vote, m.runtime)).toThrow('ballot labels')
     m.resume('vote')
     m.choose('a', [1])
     expect(m.s.view().humanWins).toBe(n)
@@ -167,7 +217,16 @@ it('preserves a paused deadline, a two-card draft and a Genie offer without draw
   m.expire()
   m.expire()
   m.begin().finish('genie')
+  const original = m.s.wishes.offers()[0]
+  expect(m.s.checkpoint().wishes.pending).toEqual([
+    {
+      playerId: original.playerId,
+      ids: original.cards.map((c) => c.id),
+      wingdings: original.cards.map((c) => c.wingdings),
+    },
+  ])
   m.resume('wish')
+  expect(m.s.wishes.offers()).toEqual([original])
   const before = m.s.checkpoint().wishes.deck.draw.length
   m.choose(m.s.view().genie)
   expect(m.s.checkpoint().wishes.deck.draw).toHaveLength(before + 1)
@@ -299,8 +358,17 @@ it('restores a private partner draft and keeps exactly one permanent point per B
   m.expire()
   m.s.bonus.acquire(m.s.players[1], 'battleCry')
   m.random.mockReturnValue(0.999)
-  m.begin().finish('genie')
-  const slot = m.s.wishes.pending('a')!.cards.findIndex((c) => c.id === 'myNakama')
+  const round = m.begin()
+  round.result!('One point ahead')
+  round.finish('genie')
+  expect(m.s.checkpoint()).toMatchObject({ phase: 'wish', summary: 'One point ahead' })
+  expect(m.s.checkpoint()).not.toHaveProperty('reveal')
+  expect(m.resume('wish').view().summary).toBe('One point ahead')
+  expect(m.s.wishes).not.toHaveProperty('pending')
+  expect(m.s.wishes).not.toHaveProperty('resolve')
+  const [offer] = m.s.wishes.offers()
+  expect(offer.playerId).toBe('a')
+  const slot = offer.cards.findIndex((c) => c.id === 'myNakama')
   expect(slot).toBeGreaterThanOrEqual(0)
   m.choose('a', [slot])
   expect(m.s.view().phase).toBe('partner')
@@ -309,11 +377,17 @@ it('restores a private partner draft and keeps exactly one permanent point per B
   m.choose('a', [0], false)
   const old = m.views.get('a')!.prompt!.id
   const pending = m.s.checkpoint()
+  expect(pending).not.toHaveProperty('summary')
+  expect(m.s.view().reveal).toEqual([])
+  if (pending.phase !== 'partner') throw Error('Expected a partner choice')
+  const upcoming = structuredClone(pending.reveal)
+  expect(upcoming).toEqual([{ name: 'a', cards: ['My Nakama'] }])
   m.resume('partner')
   m.s.input('a', { type: 'choice', id: old, slots: [1], confirm: true })
   expect(m.views.get('a')!.prompt?.draft).toEqual([0])
   m.choose('a', [0])
   expect(m.s.view().phase).toBe('reveal')
+  expect(m.resume('reveal').view().reveal).toEqual(upcoming)
   expect(m.views.get('a')!.wishes[0].text).toContain('Partner: b')
   const cry = () => {
     const task = (m.views.get('b')!.bonus as BonusView).tasks[0]
@@ -322,6 +396,8 @@ it('restores a private partner draft and keeps exactly one permanent point per B
     m.s.input('b', msg)
   }
   m.expire()
+  expect(m.s.checkpoint()).not.toHaveProperty('reveal')
+  expect(m.s.checkpoint()).not.toHaveProperty('summary')
   m.advance(1000)
   cry()
   expect(m.s.players[1].stats.strength).toBe(9)

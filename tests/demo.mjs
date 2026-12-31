@@ -1,5 +1,15 @@
 import { strict as assert } from 'node:assert'
 
+// A blue ocean fills the corners in 3D. The overhead fallback leaves them transparent.
+export function waitForIsland(page) {
+  return page.waitForFunction(() => {
+    const canvas = document.querySelector('.crown-arena')
+    if (!canvas) return false
+    const [r, g, b, a] = canvas.getContext('2d').getImageData(10, 10, 1, 1).data
+    return a === 255 && b > g && b > r
+  })
+}
+
 export async function checkDemo(host, shot) {
   const room = await host.locator('.join-address').textContent()
   const [demo] = await Promise.all([
@@ -15,6 +25,10 @@ export async function checkDemo(host, shot) {
   const play = async () => {
     await ready.click()
     await demo.locator('.game-screen:visible').waitFor()
+    await pad.locator('.ready-cta').waitFor({ state: 'detached' })
+    assert.equal(await demo.locator('.scores').count(), 0)
+    assert.equal(await pad.locator('.phone-title').count(), 0)
+    assert.doesNotMatch(await pad.locator('.phone-bar .role').innerText(), /\bIQ\b/)
   }
   const fresh = async (title) => {
     await demo.getByRole('button', { name: 'New demo' }).click()
@@ -44,17 +58,22 @@ export async function checkDemo(host, shot) {
       await pad.locator('.phone-bar strong').filter({ hasText: name }).waitFor()
       await ready.waitFor()
     }
-    await demo.locator('.stage-ready .tag').filter({ hasText: '3/4' }).waitFor()
+    await demo.locator('.score-message').filter({ hasText: '3/4' }).waitFor()
+    assert.equal(await demo.locator('.stage-ready p').count(), 0)
+    assert.equal(await pad.locator('.phone-title p').count(), 0)
     await shot(demo, 'demo-ready')
     await play()
     await demo.locator('.ar-lane:not(.ar-genie) .ar-distance').first().filter({ hasNotText: /^0$/ }).waitFor()
     await shot(demo, 'demo-race')
-    const steps = 24 - Number(await demo.locator('.ar-distance').last().innerText())
-    for (let n = 0; n < steps; n++)
-      await pad
-        .locator('.ar-hoof')
-        .nth(n % 2)
-        .click()
+    // Alternate between two fixed points, without waiting for fresh layout frames on every stride.
+    const steps = await pad.locator('.ar-meter').evaluate(({ max, value }) => max - value)
+    const hooves = await Promise.all([0, 1].map((i) => pad.locator('.ar-hoof').nth(i).boundingBox()))
+    for (const hit of hooves) assert.ok(hit.width >= 44 && hit.height >= 44)
+    for (let n = 0; n < steps; n++) {
+      const { x, y, width, height } = hooves[n % 2]
+      await demo.mouse.click(x + width / 2, y + height / 2)
+    }
+    await demo.getByText(/Pip crossed first/).waitFor()
     await pad.locator('.pick:not(.legendary)').first().click()
     await pad.locator('.choices .action').click()
     await demo.locator('.stage-reveal').waitFor()
@@ -91,19 +110,32 @@ export async function checkDemo(host, shot) {
       await demo.locator('.stage-wish, .stage-reveal').waitFor({ timeout: 32000 })
       console.log('Passed · demo ' + title)
     }
+    await fresh('Thing-Thing Arena Classic')
+    const logo = await demo.locator('.stage-ready .announcement h1').boundingBox()
+    assert(logo.width > 150 && logo.height > 30)
+    await play()
+    await pad.locator('.tt-base').nth(1).waitFor()
+    await shot(demo, 'demo-arena')
+    await demo.goto(new URL('/?demo=thing', demo.url()).href)
+    await ready.waitFor()
+    await select.selectOption({ index: 1 })
+    await play()
+    await pad.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()
+    assert.equal(await pad.locator('.tt-base:visible').count(), 1)
     await demo.goto(new URL('/?demo=showdown', demo.url()).href)
     await ready.waitFor()
     await shot(demo, 'showdown-ready')
     await play()
     const board = pad.locator('.crown-pad canvas')
     await board.waitFor()
-    await board.click({ position: { x: 100, y: 12 } })
+    await waitForIsland(demo)
+    await pad.getByRole('button', { name: 'Drop a ball' }).click({ position: { x: 100, y: 12 } })
     await pad.getByText(/45 balls/).waitFor()
     await pad.getByRole('button', { name: /Terrorize the Game/ }).click()
     await shot(demo, 'showdown-target')
     await pad.getByRole('button', { name: /Back to Pachinko/ }).click()
     await shot(demo, 'showdown-pachinko')
-    await fresh('Crownfall')
+    await fresh('Bumper Balls 64')
     await select.selectOption({ index: 1 })
     await play()
     await pad.getByText(/You’re ball/).waitFor()
@@ -125,15 +157,23 @@ export async function checkDemo(host, shot) {
     await pad.getByText(/Partner: Peaches/).waitFor()
     await pad.getByLabel('Close', { exact: true }).click()
     await select.selectOption({ index: 1 })
+    await pad.locator('.phone-bar strong').filter({ hasText: 'Peaches' }).waitFor()
     const cry = pad.locator('.extra-touch')
     const grant = demo.locator('.statblock').first()
+    // A task can be nearly over when we switch seats. Start on a fresh prompt
+    // and keep holding until the host registers the reward, even on slow frames.
+    await cry.waitFor({ state: 'hidden' })
     for (let n = 1; n <= 2; n++) {
-      await cry.waitFor()
-      await cry.press('Space', { delay: 1100 })
-      await grant
-        .locator('[title=strength] b')
-        .filter({ hasText: String(1 + n) })
-        .waitFor()
+      await cry.focus()
+      await demo.keyboard.down('Space')
+      try {
+        await grant
+          .locator('[title=strength] b')
+          .filter({ hasText: String(1 + n) })
+          .waitFor()
+      } finally {
+        await demo.keyboard.up('Space')
+      }
     }
     assert.equal(await grant.locator('[title=iq] b').innerText(), '99')
     console.log('Passed · My Nakama partner choice and two Battle Cry rewards')

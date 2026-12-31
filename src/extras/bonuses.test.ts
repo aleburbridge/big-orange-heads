@@ -58,6 +58,43 @@ describe('One private offer at a time', () => {
     expect(view()?.offer).toBeUndefined()
     expect(a.stats.gold).toBe(100)
   })
+  it('counts only the time on either side of a showdown towards the next random offer', () => {
+    const { game, tick, view } = fixture()
+    tick(4000)
+    game.enterShowdown()
+    tick(49000)
+    game.leaveShowdown()
+    tick(49999)
+    expect(view()).toBeUndefined()
+    tick(50000)
+    expect(view()?.offer?.kind).toBe('betNow')
+  })
+  it('keeps the remaining random popup cooldown across a showdown and a mid-Ready restore', () => {
+    const { game, a, b, tick, options, respond } = fixture()
+    tick(5000)
+    respond('decline')
+    tick(7000)
+    game.enterShowdown()
+    let time = 17000
+    tick(time)
+    const saved = JSON.parse(JSON.stringify(game.checkpoint()))
+    expect(saved.cooldown - time).toBe(8000)
+    const restored = createBonuses(
+      { players: [a, b], genie: () => a.id, options, emit: vi.fn(), random: () => 0, now: () => time },
+      saved,
+    )
+    restored.enterShowdown()
+    time = 27000
+    tick(time)
+    game.leaveShowdown()
+    restored.leaveShowdown()
+    for (time of [34999, 35000]) {
+      tick(time)
+      restored.tick(false)
+      expect(!!game.checkpoint().popup).toBe(time === 35000)
+      expect(restored.checkpoint()).toEqual(game.checkpoint())
+    }
+  })
   it('rechecks owner and funds and never duplicates dragons, even with no luck', () => {
     const { options, game, a, b, tick, view, respond, emit } = fixture()
     options.popups.chancePerPlayerPercent = 0
@@ -187,21 +224,29 @@ describe('One private offer at a time', () => {
 
 describe('Challenges', () => {
   const opts = defaults.popups
-  it('rewards unlocked stats only, once, even after a retry', () => {
-    const { a, view, tick, respond } = fixture('confusingColorTap', () => 0.15)
-    a.hasOrangeHead = true
-    a.stats.iq = 0
-    tick(5000)
-    respond('start')
-    const o = view()!.offer!
-    if (o.kind !== 'confusingColorTap' || o.challenge?.kind !== 'confusingColorTap') throw Error()
-    expect(o.challenge.word).not.toBe(o.challenge.ink)
-    respond('answer', o.challenge.word, o.id)
-    respond('answer', o.challenge.word, o.id)
-    expect(a.stats.iq).toBe(0)
-    expect(a.stats.strength).toBe(11)
-    expect(view()?.offer).toBeUndefined()
-  })
+  it.each([0.15, 0.99])(
+    'rewards only unlocked personal stats once, even with a stray settings key and a retry (roll %s)',
+    (roll) => {
+      const rng = vi.fn(() => 0.15)
+      const { a, view, tick, respond, options } = fixture('confusingColorTap', rng)
+      Object.assign(options.startingStats, { strenght: 1 })
+      a.hasOrangeHead = true
+      a.stats.iq = 0
+      tick(5000)
+      respond('start')
+      const o = view()!.offer!
+      if (o.kind !== 'confusingColorTap' || o.challenge?.kind !== 'confusingColorTap') throw Error()
+      expect(o.challenge.word).not.toBe(o.challenge.ink)
+      rng.mockReturnValueOnce(roll)
+      respond('answer', o.challenge.word, o.id)
+      respond('answer', o.challenge.word, o.id)
+      expect(a.stats.iq).toBe(0)
+      const stat = roll === 0.15 ? 'strength' : 'gold'
+      expect(a.stats[stat]).toBe(defaults.startingStats[stat] + 10)
+      expect(a.stats).not.toHaveProperty('strenght')
+      expect(view()?.offer).toBeUndefined()
+    },
+  )
   it('rejects a conflicting ink tap and replies at the deadline', () => {
     const c = startChallenge('confusingColorTap', opts, 0, Math.random)
     if (c.kind !== 'confusingColorTap') throw Error()
@@ -215,8 +260,8 @@ describe('Challenges', () => {
     answer(c, opts, 4209, 0, 0)
     expect(c.step).toBe(0)
     for (let i = 0; i < 6; i++) {
-      answer(c, opts, 4210, i, 0)
-      answer(c, opts, 4210, i, 0)
+      expect(answer(c, opts, 4210, i, 0)).toBe('progress')
+      expect(answer(c, opts, 4210, i, 0)).toBeUndefined()
       expect(c.step).toBe(i + 1)
     }
     expect(answer(c, opts, 5000, 6, 0)).toBe('won')
@@ -227,7 +272,7 @@ describe('Challenges', () => {
     expect(new Set(c.actions).size).toBe(5)
     c.actions.forEach((v, i) => {
       expect(c.until).toBe(2000 + i * 1500)
-      expect(answer(c, opts, 1500 + i * 1500, i, v)).toBe(i === 4 ? 'won' : undefined)
+      expect(answer(c, opts, 1500 + i * 1500, i, v)).toBe(i === 4 ? 'won' : 'progress')
     })
   })
   it('ignores premature and duplicate bubble taps, and expires individual bubbles', () => {
@@ -239,7 +284,7 @@ describe('Challenges', () => {
     expect(c.popped.filter(Boolean)).toHaveLength(1)
     expect(expired(c, opts, 2449)).toBe(false)
     expect(expired(c, opts, 2450)).toBe(true)
-    for (let i = 1; i < 10; i++) expect(answer(c, opts, i * 450, 0, i)).toBe(i === 9 ? 'won' : undefined)
+    for (let i = 1; i < 10; i++) expect(answer(c, opts, i * 450, 0, i)).toBe(i === 9 ? 'won' : 'progress')
   })
 })
 
