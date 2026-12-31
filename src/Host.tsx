@@ -33,7 +33,7 @@ import './host.css'
 type Panel = Seat | 'rules' | 'network' | 'restart' | 'lobby'
 type Signal = { hits: number; time: number; tilt?: number; seq?: number }
 const hosted = import.meta.env.MODE === 'pages'
-function QR({ link, point }: { link: string; point?: boolean }) {
+function QR({ link, point, mask }: { link: string; point?: boolean; mask?: Mask }) {
   const [src, setSrc] = useState('')
   const [copied, setCopied] = useState(false)
   useEffect(() => {
@@ -51,7 +51,7 @@ function QR({ link, point }: { link: string; point?: boolean }) {
         <CutType stock="book">Scan to join</CutType>
         {point && (
           <span aria-hidden="true" className="lobby-hand pointer-hand">
-            <GenieArt part="point" />
+            <GenieArt part="point" mask={mask} />
             <span className="cuff" />
           </span>
         )}
@@ -109,6 +109,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const session = useRef<Session | undefined>(undefined)
   const screen = useRef<HTMLDivElement>(null)
   const active = session.current?.view()
+  const previewMask = preview ? choices.current.get(preview) : undefined
   const seats = peers.current
   const canStart = validSize(seats.length) && seats.every((p) => p.connected) && !starting
 
@@ -321,9 +322,9 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           <Masthead />
           <div className="hero">
             <GenieTrails seats={seats.length} />
-            <QR link={link} point />
+            <QR link={link} point mask={previewMask} />
             <div className="composition">
-              <Mascot kind="palace" followMouse mask={preview ? choices.current.get(preview) : undefined} />
+              <Mascot kind="palace" followMouse mask={previewMask} />
               <Star className="s1" />
               <Star className="s2" />
               <Star className="s3" />
@@ -339,7 +340,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   className="lobby-hand palm-hand"
                   style={{ top: `calc(var(--seat-height) * ${seats.length})` }}
                 >
-                  <GenieArt part="palm" />
+                  <GenieArt part="palm" mask={previewMask} />
                   <span className="cuff" />
                 </span>
                 {Array.from({ length: 8 }, (_, i) => {

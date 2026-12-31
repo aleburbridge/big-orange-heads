@@ -12,13 +12,13 @@ PIECES = ("bejeweled", "drama", "point", "palm", "lamp", "glove", "prisms")
 def export(obj):
     # Object locations arrange the gallery. Each local origin anchors a game pose.
     mesh = obj.data
-    cx, cy, cz = obj["origin"]
+    cx, cy, cz = (obj.parent or obj)["origin"]
 
     def compact(value):
         return round(value, 2) if round(value, 2) != round(value) else round(value)
 
     def position(v):
-        x, y, z = v.co * 100
+        x, y, z = (obj.matrix_local @ v.co if obj.parent else v.co) * 100
         return [compact(cx + x), compact(cy - z), compact(cz - y)]
 
     vertices = [position(v) for v in mesh.vertices]
@@ -47,3 +47,18 @@ for name in MASKS + PIECES:
     path = ROOT / ("models" if name in MASKS else "pieces") / (name + ".json")
     path.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False) + "\n")
     print(name, sum(len(face) - 3 for face in data["faces"]), "triangles")
+
+# Each alternate shell has a fitted copy of Bejeweled's setting.
+# Bake each mount's tilt and scale into mask coordinates for the canvas.
+jewels = {}
+for name in MASKS + ("drama",):
+    mount = bpy.context.scene.objects[name + "-gem"]
+    gem = export(mount)
+    x, y, z = mount.location * 100
+    cx, cy, cz = mount.parent["origin"]
+    gem["center"] = [round(v, 2) for v in (cx + x, cy - z, cz - y)]
+    gem["scale"] = round(mount.scale.x, 3)
+    jewels[name] = gem
+(ROOT / "pieces" / "gems.json").write_text(
+    json.dumps(jewels, separators=(",", ":"), allow_nan=False) + "\n"
+)

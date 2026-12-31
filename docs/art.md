@@ -78,16 +78,34 @@ Material names are either `#RRGGBB` colors or [renderer surface names](../src/ge
 
 ### Genie masks
 
-The supplied `captainfalcon.glb` shows Polygon Captain Falcon. Its spherical and linear texture mapping meshes have 180 and 12 triangles respectively. Use their combined **192 triangles** as the target for the seven alternate masks, each hand, the glove and the lamp. Preserve the original Bejeweled mask with its 162 panels (294 triangles), violet Opal finish, fine outlines and glowing eyes. Draw the same fine lines along every visible facet on all eight masks, including both Drama expressions. The canvas renderer applies pale lines in Opal and warm gold lines in Amber. The [model tests](../src/genie/genie.test.ts) allow a 5% difference. The small crystal spray has 100 triangles. The reference’s 32 × 32 texture informed the stepped reflection, pale pink highlights and plum shadows. The game calculates its own colors from the turning facets and retains each mask’s identifying accents. No Captain Falcon mesh, pixels or animation clips ship with the game.
+Use **Bejeweled, Batman and Japanese Oni** as the style references. Check the silhouette from straight ahead and on both turns before adding fine features.
 
-Three masks adapt [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) models from Mint. Drama, Japanese Oni, Majora’s Mask and Batman use supplied references as detailed below.
+- **Follow the contours.** Build broad, roughly square quads in rows across the brow, cheeks and jaw. Turn the rows around eyes and curved openings. Give each panel one reflection and one fine outline. Preserve those edges in the canvas export so the renderer skips internal diagonals.
+- **Use points deliberately.** Taper a row into a triangle at a horn, fang, ear or beak. Leave clear space around the eyes and mouth. Check that adjacent panels share edges and hold their shape in every expression.
+- **Fit the jewel.** Keep Bejeweled’s original stone and bezel. On each alternate mask, parent a copy named `<mask>-gem` to the shell with its origin at the center of the stone’s front face. Tilt it with the forehead, scale uniformly and fit the back edge of the gold setting to the surface. The [exporter](../scripts/export-genie.py) bakes the mounts into [gems.json](../src/genie/pieces/gems.json). Check that the glint follows the gem through turns and nods.
+- **Carry the color through the pose.** Set the [hand palette](../src/genie/props.ts) from the main lacquer or a distinctive accent. Match both lobby hands, the wheel pointer, the offering hand and the Genie’s boxing gloves. Shade the cuff darker and preserve its gold trim and stone. Oni uses red. Human boxers keep their own gloves.
 
-- **Tiki** uses the face of [Quaternius’s tribal mask monster](https://mint.gg/free-3d-models/low-poly-tiki-monster) with a shorter crest and a jade, gold and berry finish.
+| Mask | Four-sided shell panels | Hand and glove color |
+| --- | ---: | --- |
+| Bejeweled | 124 including the setting | Violet or Amber |
+| Batman | 86 | Slate |
+| Japanese Oni | 54 | Vermilion |
+| Tiki | 94 | Jade |
+| Drama | 68 | Porcelain |
+| Plague Doctor | 90 | Plum |
+| Cat | 88 | Rose |
+| Majora’s Mask | 72 | Violet |
+
+The supplied `captainfalcon.glb` shows Polygon Captain Falcon. Its spherical and linear texture mapping meshes have 180 and 12 triangles respectively. Use their combined **192 triangles** as the target for each alternate shell, each hand, the glove and the lamp. Each alternate shell has a separate 58-triangle jewel and setting, giving 250 triangles when assembled. Preserve the original Bejeweled mask with its 162 panels (294 triangles), violet Opal finish, fine outlines and glowing eyes. Draw the same fine lines along every visible facet on all eight masks, including both Drama expressions. The canvas renderer applies pale lines in Opal and warm gold lines in Amber. The [model tests](../src/genie/genie.test.ts) allow a 5% difference. The small crystal spray has 100 triangles. The reference’s 32 × 32 texture informed the stepped reflection, pale pink highlights and plum shadows. The game calculates its own colors from the turning facets and retains each mask’s identifying accents. No Captain Falcon mesh, pixels or animation clips ship with the game.
+
+Three masks draw on [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) models from Mint. Drama, Japanese Oni, Majora’s Mask and Batman use supplied references as detailed below.
+
+- **Tiki** draws on [Quaternius’s tribal mask monster](https://mint.gg/free-3d-models/low-poly-tiki-monster) with a stepped crest, flared ears, a square grin and a jade, gold and berry finish.
 - **Drama** adapts Bejeweled’s open shell construction to the supplied theater mask image. Its [porcelain face](../src/genie/drama.ts) shares one mesh across comedy and tragedy. The brow, cheeks and mouth move with the round result. Keep both eyes and the mouth open through the mesh in both expressions.
 - **Japanese Oni** adapts the supplied `onimask.obj` from `oni-mask.zip`. The 192-triangle shell follows the sculpt’s curved horns, brow, flared nose, cheekbones and sweeping tusks. Keep the eyes and mouth open. Use red lacquer, gold horns and ivory teeth. The archive contains no credit or license file.
-- **Plague Doctor** gives the [plague doctor mask](https://mint.gg/free-3d-models/plague-doctor-mask) teal lenses, brass rims and a three-quarter resting pose to show the beak.
-- **Cat** broadens the cheeks and shortens the ears and muzzle of the [kitsune mask](https://mint.gg/free-3d-models/kitsune-fox-mask).
-- **Majora’s Mask** adapts the supplied `model.glb`. The 90-triangle file included a flat back. Removing it left 82 triangles for the shell and horns. Hexagonal eye rings, pupils and painted markings use the remaining 110 triangles. The supplied model is separate from the CC0 collection.
+- **Plague Doctor** gives the [plague doctor mask](https://mint.gg/free-3d-models/plague-doctor-mask) concentric brass rims, teal lenses and a three-quarter resting pose to show the beak.
+- **Cat** uses rose cheek stripes, raised ear folds and open eye slits inspired by the [kitsune mask](https://mint.gg/free-3d-models/kitsune-fox-mask).
+- **Majora’s Mask** adapts the supplied `model.glb`. The 90-triangle file included a flat back. The rebuilt heart-shaped shell follows the original silhouette, with concentric octagonal eye rings and ten tapered spikes. The supplied model is separate from the CC0 collection.
 - **Batman** adapts the supplied [The Dark Knight Rises Batman Cowl](https://www.thingiverse.com/thing:2479517) by Killonious ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). The mask follows the printed cowl’s surface with a new 192-triangle front shell, slate facets, white eyes and an open jaw.
 
 ### Golden Genie Lamp
@@ -114,7 +132,7 @@ Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh
 - `genieHorse.webp` turns the mask towards the finish line over the wings and saddle from `horse.webp`. The other riders keep their own faces.
 - `boxer.webp` pairs the active Genie’s mask with two raised gloves in their Punching lane and on their phone. The Genie’s score badge uses the same mask.
 - `humanBoxer.webp` combines the orange slice, eyes and grin with the same gloves. Use it for human lanes and phones, the wheel and the shared Ready sticker. The slice represents the human team regardless of orange head status.
-- `point.webp` points at the wheel. `hand.webp` presents a game or partner choice. The studies use the same lamp and hand poses as the lobby.
+- Each mask’s `point.webp` points at the wheel. Its mirrored `hand.webp` presents a game or partner choice. The studies use the same lamp and hand poses as the lobby.
 
 ## How to trace a cut
 

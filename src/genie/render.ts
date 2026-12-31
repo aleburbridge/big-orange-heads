@@ -1,7 +1,8 @@
 import { drama } from './drama'
 import { spring, sway, settle } from './spring'
 import { defaultMask, type Mask, type Mood } from './selection'
-import { props } from './props'
+import { props, handMesh } from './props'
+import gems from './pieces/gems.json'
 import { facets, mask, type Facet, type Point } from './mask'
 
 // Normalized direction from the center of the mask, positive right and up.
@@ -13,6 +14,14 @@ export async function loadMask(id: Mask) {
   const { default: data } = await import(`./models/${id}.json`)
   return facets(data)
 }
+
+// Each mount uses the same cut and setting, fitted to its forehead in Blender.
+const jewels = new Map(
+  Object.entries(gems).map(([id, gem]) => [
+    id,
+    { mesh: facets(gem), center: gem.center as Point, scale: gem.scale },
+  ]),
+)
 
 // Flat shading with a moving reflection band, like a small environment map.
 function lacquer({ points, surface }: Facet, amber: boolean, phase: number, bejeweled: boolean) {
@@ -147,33 +156,39 @@ export function paint(
         ? spring((t - 2) / settle) - spring((t - 6) / settle)
         : 0.5 + (target - 0.5) * spring(seconds / settle)
     drawMesh(ctx, drama(sorrow), project, amber, phase, edges)
-    return
-  }
-  if (model) {
+  } else if (model) {
     drawMesh(ctx, model, project, amber, phase, edges)
-    return
+  } else {
+    drawMesh(ctx, mask(blink, smile), project, amber, phase, edges, true)
+    ctx.globalCompositeOperation = 'lighter'
+    const [noseX, noseY] = project([0, 537, 302])
+    glow(noseX, noseY, amber ? 150 : 300, amber ? '#ffd47744' : '#ffdbb760')
+    if (withLamp) glow(0, 431, 116, amber ? '#ff81336b' : '#ffb16894')
+    for (const side of [-1, 1]) {
+      const [x, y] = project([side * 174, 477, 138])
+      glow(x, y, 105 * (1 - blink), amber ? '#41fff6a0' : '#ffdadbc9')
+    }
   }
-  drawMesh(ctx, mask(blink, smile), project, amber, phase, edges, true)
+  const mount = model || id === 'drama' ? jewels.get(id) : undefined
+  if (mount) drawMesh(ctx, mount.mesh, project, amber, phase, edges)
   ctx.globalCompositeOperation = 'lighter'
-  const [noseX, noseY] = project([0, 537, 302])
-  glow(noseX, noseY, amber ? 150 : 300, amber ? '#ffd47744' : '#ffdbb760')
-  if (withLamp) glow(0, 431, 116, amber ? '#ff81336b' : '#ffb16894')
-  for (const side of [-1, 1]) {
-    const [x, y] = project([side * 174, 477, 138])
-    glow(x, y, 105 * (1 - blink), amber ? '#41fff6a0' : '#ffdadbc9')
-  }
-  const [x, y] = project([0, 198, 241])
-  glow(x, y, 95, amber ? '#4dfdff88' : '#ffefccaa')
-  glow(x, y, 48, '#ffffff')
+  const [x, y] = project(mount?.center ?? [0, 198, 241])
+  const scale = mount?.scale ?? 1
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(scale, scale)
+  glow(0, 0, 95, amber ? '#4dfdff88' : '#ffefccaa')
+  glow(0, 0, 48, '#ffffff')
   // A moving highlight on the cut stone.
   const glint = 0.5 + 0.5 * (look ? turn : sway(seconds + 2 / 3, 8 / 3))
   ctx.beginPath()
   for (let i = 0; i < 8; i++) {
     const radius = i % 2 ? 6 : 28 + 51 * glint ** 4
-    ctx.lineTo(x - 31 + radius * Math.cos((i * Math.PI) / 4), y - 32 + radius * Math.sin((i * Math.PI) / 4))
+    ctx.lineTo(-31 + radius * Math.cos((i * Math.PI) / 4), -32 + radius * Math.sin((i * Math.PI) / 4))
   }
   ctx.fillStyle = '#fffff5'
   ctx.fill()
+  ctx.restore()
   ctx.globalCompositeOperation = 'source-over'
 }
 
@@ -208,7 +223,13 @@ function drawMesh(
   }
 }
 export type Prop = keyof typeof props
-export function paintProp(ctx: CanvasRenderingContext2D, finish: Finish, seconds: number, prop: Prop) {
+export function paintProp(
+  ctx: CanvasRenderingContext2D,
+  finish: Finish,
+  seconds: number,
+  prop: Prop,
+  id?: Mask,
+) {
   const { mesh, width, height } = props[prop]
   const turn = sway(seconds, 8)
   const phase = Math.PI * turn
@@ -237,7 +258,16 @@ export function paintProp(ctx: CanvasRenderingContext2D, finish: Finish, seconds
     drawMesh(ctx, mesh, drift, finish === 'amber', phase, { width: 0.8 })
     return
   }
-  drawMesh(ctx, mesh, project, finish === 'amber', phase, { width: prop === 'lamp' ? 1.1 : 1.6 })
+  const hand = prop !== 'lamp' && id !== undefined
+  drawMesh(
+    ctx,
+    hand ? handMesh(prop, id) : mesh,
+    project,
+    finish === 'amber',
+    phase,
+    { width: prop === 'lamp' ? 1.1 : 1.6 },
+    hand && id === defaultMask,
+  )
 }
 
 // Instance the large crystal at the base of the Blender spray along each arm.

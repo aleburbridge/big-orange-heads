@@ -16,22 +16,25 @@ try {
     const { props } = await import('/src/genie/props.ts')
     const canvas = (width, height) => Object.assign(document.createElement('canvas'), { width, height })
     const face = canvas(900, 1060)
-    const render = (prop) => {
+    const render = (prop, id) => {
       const { width, height } = props[prop]
       const c = canvas(width, height)
-      paintProp(c.getContext('2d'), 'opal', 0, prop)
+      paintProp(c.getContext('2d'), 'opal', 0, prop, id)
       return c
     }
 
-    const palm = render('palm')
-    const hand = canvas(palm.width, palm.height)
-    const offer = hand.getContext('2d')
-    offer.setTransform(-1, 0, 0, 1, hand.width, 0)
-    offer.drawImage(palm, 0, 0)
+    const palm = render('palm', defaultMask)
+    function offer(id) {
+      const hand = canvas(palm.width, palm.height)
+      const ctx = hand.getContext('2d')
+      ctx.setTransform(-1, 0, 0, 1, hand.width, 0)
+      ctx.drawImage(id === defaultMask ? palm : render('palm', id), 0, 0)
+      return hand
+    }
 
     const prisms = canvas(780, 688)
     prisms.getContext('2d').drawImage(render('prisms'), 128, 321, 242, 242)
-    const art = { hand, palm, prisms, point: render('point'), lamp: render('lamp') }
+    const art = { palm, prisms, lamp: render('lamp') }
     async function clipping(name) {
       const img = new Image()
       img.src = '/art/' + name + '.webp'
@@ -39,8 +42,8 @@ try {
       return img
     }
     const [horse, slice, eye, grin] = await Promise.all(['horse', 'slice', 'eye', 'grin'].map(clipping))
-    const glove = render('glove')
-    function boxer(face, width) {
+    function boxer(face, width, id) {
+      const glove = render('glove', id)
       const piece = canvas(420, 435)
       const guard = piece.getContext('2d')
       guard.drawImage(face, (420 - width) / 2, 2, width, 335)
@@ -89,7 +92,13 @@ try {
       rider.drawImage(face, -83, -98, 166, 196)
 
       const path = id === defaultMask ? '' : 'masks/' + id + '/'
-      for (const [pose, c] of Object.entries({ genie, genieHorse, boxer: boxer(genie, w * 0.372) }))
+      for (const [pose, c] of Object.entries({
+        genie,
+        genieHorse,
+        boxer: boxer(genie, w * 0.372, id),
+        hand: offer(id),
+        point: render('point', id),
+      }))
         art[path + pose] = c
     }
     return Object.entries(art).map(([name, c]) => [name, c.toDataURL('image/webp', 0.96)])

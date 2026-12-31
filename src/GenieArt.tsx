@@ -58,7 +58,7 @@ export function GenieArt({
     const look = { x: 0, y: 0 }
     let previous = 0
     function render(time: number) {
-      if (part !== 'face') return paintProp(ctx, finish, time, part)
+      if (part !== 'face') return paintProp(ctx, finish, time, part, mask)
       if (followMouse) {
         // Ease toward the cursor at the same rate on fast and slow displays.
         const amount = 1 - Math.exp(-Math.max(0, time - previous) * 16)

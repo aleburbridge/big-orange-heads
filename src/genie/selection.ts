@@ -51,6 +51,8 @@ export function maskStyle(mask: Mask = defaultMask, mood: Mood = 'preview') {
     '--genie-spring': springCSS,
     '--genie-icon': 'url("' + portrait(mask, pose) + '")',
     '--genie-rider': 'url("' + portrait(mask, 'genieHorse') + '")',
+    '--genie-hand': 'url("' + portrait(mask, 'hand') + '")',
+    '--genie-point': 'url("' + portrait(mask, 'point') + '")',
     '--genie-boxer': 'url("' + portrait(mask, 'boxer') + '")',
   } as CSSProperties
 }

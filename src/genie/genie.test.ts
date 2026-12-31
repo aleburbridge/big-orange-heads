@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { drama } from './drama'
 import { mask, type Facet } from './mask'
-import { props } from './props'
+import { props, handMesh } from './props'
+import gems from './pieces/gems.json'
 import { loadMask } from './render'
 import { masks, moodOf, type Mask } from './selection'
 import { spring, sway } from './spring'
@@ -33,6 +34,46 @@ test('other Genie models stay within five percent of Polygon Captain Falcon', as
       name,
     ).toBe(true)
   }
+})
+
+test('every mask keeps broad four-sided panels and a fitted forehead jewel', async () => {
+  for (const id of Object.keys(masks) as Mask[]) {
+    const shell = id === 'bejeweled' ? mask(0, 0) : id === 'drama' ? drama(0) : (await loadMask(id))!
+    expect(shell.filter((f) => f.points.length === 4).length, id).toBeGreaterThanOrEqual(50)
+    if (id === 'bejeweled') continue
+    const gem = gems[id]
+    expect(
+      gem.faces.filter((f) => f.at(-1) === 'jewel'),
+      id,
+    ).toHaveLength(14)
+    expect(
+      gem.faces.filter((f) => f.at(-1) === 'rim'),
+      id,
+    ).toHaveLength(12)
+    expect(gem.center[1], id).toBeLessThan(400)
+    expect(gem.center[0], id).toBe(0)
+  }
+})
+
+test('each mask colors both hands and the glove without recoloring the trim or other players', () => {
+  const colors = new Set()
+  for (const id of Object.keys(masks) as Mask[]) {
+    const shades = new Set()
+    for (const part of ['point', 'palm', 'glove'] as const) {
+      const mesh = handMesh(part, id)
+      const shell = props[part].mesh.findIndex((f) => f.surface === 'shell')
+      const color = mesh[shell].surface
+      if (id === 'oni') expect(color).toBe(0xd22215)
+      expect(props[part].mesh[shell].surface).toBe('shell')
+      expect(mesh.filter((f) => f.surface === 'gold')).toEqual(
+        props[part].mesh.filter((f) => f.surface === 'gold'),
+      )
+      shades.add(color)
+      colors.add(color)
+    }
+    expect(shades.size, id).toBe(1)
+  }
+  expect(colors.size).toBe(Object.keys(masks).length)
 })
 
 test('Blender shape keys move the eyes, mouth and Drama expression independently', () => {

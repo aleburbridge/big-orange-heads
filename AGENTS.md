@@ -23,6 +23,8 @@ Sketch the main action, supporting objects and background at the intended viewin
 
 Use the **Blender CLI** for all model creation and updates, including mesh edits, simplification, materials, shape keys and export. Keep editable sources with the project. For the Genie, follow the [Blender workflow](docs/art.md#editing-the-genie-in-blender) and use the supplied Polygon Captain Falcon as the style and triangle reference. Regenerate the game portraits and check the animated and still views.
 
+Follow the [mask style guide](docs/art.md#genie-masks). Use Bejeweled, Batman and Japanese Oni as references for broad four-sided panels and sharp silhouettes. Fit a faceted forehead jewel to every mask. Match the hands and gloves to the mask across the lobby, wheel, choices and Punching.
+
 Apply masks only to the active Genie’s character. Check each lane and phone after a handoff. In Punching, show one masked boxer on the board and use the human boxer for every other seat.
 
 ## When to clarify game design
