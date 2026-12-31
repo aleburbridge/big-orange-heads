@@ -7,10 +7,10 @@ import { masks, moodOf, type Mask } from './selection'
 import { spring, sway } from './spring'
 
 const triangles = (mesh: Facet[]) => mesh.reduce((sum, face) => sum + face.points.length - 2, 0)
-test('the Genie models stay within five percent of Bejeweled', async () => {
-  const reference = triangles(mask(0, 0))
-  expect(reference).toBe(294)
-  const models = {
+test('each Genie model stays within five percent of Polygon Captain Falcon', async () => {
+  const reference = 180 + 12 // Spherical and linear meshes in captainfalcon.glb
+  const models: Record<string, Facet[]> = {
+    bejeweled: mask(0, 0),
     lamp: props.lamp.mesh,
     point: props.point.mesh,
     palm: props.palm.mesh,
@@ -18,15 +18,31 @@ test('the Genie models stay within five percent of Bejeweled', async () => {
     drama: drama(0),
     tragedy: drama(1),
   }
-  for (const [name, mesh] of Object.entries(models))
-    expect(Math.abs(triangles(mesh) - reference), name).toBeLessThan(reference * 0.05)
   for (const id of Object.keys(masks) as Mask[]) {
-    if (id === 'drama' || id === 'bejeweled') continue
-    const mesh = (await loadMask(id))!
-    expect(Math.abs(triangles(mesh) - reference), id).toBeLessThan(reference * 0.05)
-    expect(mesh.every((f) => f.points.every((p) => p.every(Number.isFinite)))).toBe(true)
+    if (!(id in models)) models[id] = (await loadMask(id))!
+  }
+  for (const [name, mesh] of Object.entries(models)) {
+    expect(Math.abs(triangles(mesh) - reference), name).toBeLessThan(reference * 0.05)
+    expect(
+      mesh.every((f) => f.points.every((p) => p.every(Number.isFinite))),
+      name,
+    ).toBe(true)
   }
 })
+
+test('Blender shape keys move the eyes, mouth and Drama expression independently', () => {
+  const rest = mask(0, 0)
+  const feature = (mesh: Facet[], surface: Facet['surface']) => mesh.filter((f) => f.surface === surface)
+  const blink = mask(1, 0)
+  const smile = mask(0, 1)
+  expect(feature(blink, 'eye')).not.toEqual(feature(rest, 'eye'))
+  expect(feature(blink, 'lip')).toEqual(feature(rest, 'lip'))
+  expect(feature(smile, 'lip')).not.toEqual(feature(rest, 'lip'))
+  expect(feature(smile, 'eye')).toEqual(feature(rest, 'eye'))
+  expect(feature(drama(1), 'hollow')).not.toEqual(feature(drama(0), 'hollow'))
+  expect(mask(0, 0)).toEqual(rest)
+})
+
 test('Drama follows the round result and resets for a new Genie or victory', () => {
   expect(moodOf()).toBe('preview')
   expect(moodOf({ phase: 'wish', winner: 'humans' })).toBe('tragedy')

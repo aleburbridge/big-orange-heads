@@ -1,10 +1,16 @@
 import { expect, test } from 'vitest'
-import { mask } from './mask'
+import { drama } from './drama'
+import { mask, type Facet } from './mask'
 
 test.each([0, 0.5, 1])('the mask has a single open rim as the face moves (%s)', (amount) => {
+  checkRim(mask(amount * 0.99, amount))
+  checkRim(drama(amount))
+})
+
+function checkRim(mesh: Facet[]) {
   // Interior edges must have a neighbour running in the opposite direction.
   const edges = new Map<string, [string, string]>()
-  for (const { points } of mask(amount * 0.99, amount)) {
+  for (const { points } of mesh) {
     points.forEach((vertex, i) => {
       const a = vertex.join()
       const b = points[(i + 1) % points.length].join()
@@ -28,4 +34,4 @@ test.each([0, 0.5, 1])('the mask has a single open rim as the face moves (%s)', 
     point = next!
   } while (point !== start)
   expect(rim.size).toBe(0)
-})
+}

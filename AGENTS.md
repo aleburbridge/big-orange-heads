@@ -17,6 +17,10 @@ Use the [UI design guidebook](docs/ui-design.html) for game screens and mockups.
 
 Sketch the main action, supporting objects and background at the intended viewing distance. Keep the host field clear during play. Compare the [Forum board](docs/host.html#forum) and [Cloud Palace](docs/host.html#palace) with the [phone study](docs/wish-book.html) and [motion curves](docs/motion.html). Use a reference for its construction and movement. Give each new screen its own composition. When the Ready scene markup changes, [refresh and check the studies](docs/development.md#ui-studies) with the same change.
 
+## 3D models
+
+Use the **Blender CLI** for all model creation and updates, including mesh edits, simplification, materials, shape keys and export. Keep editable sources with the project. For the Genie, follow the [Blender workflow](docs/art.md#editing-the-genie-in-blender) and use the supplied Polygon Captain Falcon as the style and triangle reference. Regenerate the game portraits and check the animated and still views.
+
 ## When to clarify game design
 
 **Ask the user before filling a substantial design gap.** Check the user's instructions, [game rules](spec/big-orange-heads-game.md) and [technical spec](spec/big-orange-heads-technical.md) first. If they leave a decision open or conflict, ask when the answer would introduce a mechanic or materially change player choices, strategy, balance or how someone wins. For example, if a new team minigame only specifies individual scores, ask how those scores determine the winning side.

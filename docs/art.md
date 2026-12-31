@@ -28,7 +28,7 @@ Aim for a vintage paper collage that feels playful and a little uncanny. The ani
 
 Use the same rules in studies, placeholders and shipped screens.
 
-- **3D models.** [Adapt a publicly available mesh first](ui-design.html#models). Check the license for modification and redistribution. Keep the source, creator, terms, attribution and changes here. Model from scratch only when a suitable mesh is unavailable.
+- **3D models.** Use the [Blender CLI](#editing-the-genie-in-blender) for all model creation and updates. [Adapt a publicly available mesh first](ui-design.html#models). Check the license for modification and redistribution. Keep the source, creator, terms, attribution and changes here. Model from scratch only when a suitable mesh is unavailable.
 - **Illustration.** Use the [3D models](ui-design.html#genie) for the Genie, hands and lamp. Build the other characters, scenery, decorative marks and cut lettering from public-domain fragments. Keep the original scans and colors. Record the creator, source URL, rights basis and cuts. If no suitable fragment exists, recompose or use readable type. Avoid generated illustrations, synthetic imitations of paper, arbitrary tints and complete pictures used as backdrops.
 - **Construction.** Draw the shapes needed to hold, join, mask or operate the pieces. Authored vector paths can form a cabinet, rim, rope or indicator. Code can arrange sourced fragments, repeat a motif, clip a sheet and drive a mechanical display. Keep one accessible reading of repeated information.
 - **Finish.** Shade contact surfaces, dim a receding plane or use grayscale on a deliberately monochrome material. Keep the treatment local and reversible. Record the affected piece, purpose and method. Keep the original color outside that material. When sampling a printed color, record the source pixel and value as for the Genie's grin.
@@ -58,27 +58,43 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](.
 
 The lobby, shared screen and phone use the [mask selected by the current Genie](../src/genie/selection.ts). The default is [Bejeweled](../src/genie/mask.ts), an open-backed 3D mask. The supplied image guided the silhouette, facial planes, glowing eyes and forehead jewel. The mesh is original and uses no pixels from the reference. The [renderer](../src/genie/render.ts) projects the facets onto a transparent canvas, with a moving reflection and light from the lamp.
 
-The [hand poses](../src/genie/props.ts) use polygon rings around the fingers, wrists and cuffs. The [lamp](../src/genie/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. Each cuff and the spout carry a spray of ten faceted crystals. The base of the lowest crystal stays fixed as the others sway.
+The [hand poses](../src/genie/props.ts) use polygon rings around the fingers, wrists and cuffs. The [lamp](../src/genie/pieces/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. Each cuff and the spout carry a spray of ten faceted crystals. The base of the lowest crystal stays fixed as the others sway.
 
-Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. Both versions turn over eight seconds. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
+Open the homepage for the metallic magenta **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. Both versions turn over eight seconds. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
+
+### Editing the Genie in Blender
+
+Use the Blender CLI for model creation and updates throughout the project. The [editable Genie scene](../assets/genie.blend) contains the eight masks, hands, glove, lamp and crystals. Use a background Python script to edit the scene and save the source. Run these commands from the repository root after saving changes. The export was tested with Blender 4.5.3 LTS. On macOS, substitute `/Applications/Blender.app/Contents/MacOS/Blender` for `blender` if needed.
+
+```sh
+blender --background --factory-startup assets/genie.blend --python-exit-code 1 --python scripts/export-genie.py
+npm test -- src/genie
+node scripts/print-genie.mjs
+```
+
+The [exporter](../scripts/export-genie.py) reads the local mesh of each named object. Apply modifiers, rotation and scale in Blender. Object locations only arrange the gallery. Keep each object's `origin` property for placement on the canvas. One Blender unit spans 100 canvas units. The face points toward Blender’s negative Y axis. The exporter flips the winding for downward screen Y and stores the depth toward the viewer as Z.
+
+Material names are either `#RRGGBB` colors or [renderer surface names](../src/genie/mask.ts). Preserve the relative shape keys `blink` and `smile` on Bejeweled and `sorrow` on Drama. The game blends their vertex offsets at runtime. Check the still pose, both turns, both Drama expressions and the [small portraits](#small-portraits-and-minigames). Commit the scene, [on-demand masks](../src/genie/models/), [shared pieces](../src/genie/pieces/) and regenerated prints together. Playing and building the game require no Blender installation.
 
 ### Genie masks
 
-Use Bejeweled’s 294 triangles as the target for each mask, hand and lamp. The [model tests](../src/genie/genie.test.ts) allow a 5% difference. Five masks use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) models from Mint. Drama and Majora’s Mask use supplied references as detailed below. The game loads the selected [local mesh](../src/genie/models/) on demand. Each file stores Y-up vertex positions, triangle indices and one packed RGB color per face. Simplify the source, bake the colors and check the eyes and silhouette both at rest and on a turn.
+The supplied `captainfalcon.glb` shows Polygon Captain Falcon. Its spherical and linear texture mapping meshes have 180 and 12 triangles respectively. Use their combined **192 triangles** as the target for each mask, hand, glove and lamp. The [model tests](../src/genie/genie.test.ts) allow a 5% difference. The small crystal spray has 100 triangles. The reference’s 32 × 32 texture informed the stepped reflection, pale pink highlights and plum shadows. The game calculates its own colors from the turning facets and retains each mask’s identifying accents. No Captain Falcon mesh, pixels or animation clips ship with the game.
 
-- **Tiki** uses the face of [Quaternius’s tribal mask monster](https://mint.gg/free-3d-models/low-poly-tiki-monster) with a shorter crest and a green and gold finish.
+Five masks adapt [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) models from Mint. Drama and Majora’s Mask use supplied references as detailed below.
+
+- **Tiki** uses the face of [Quaternius’s tribal mask monster](https://mint.gg/free-3d-models/low-poly-tiki-monster) with a shorter crest and a jade, gold and berry finish.
 - **Drama** adapts Bejeweled’s open shell construction to the supplied theater mask image. Its [porcelain face](../src/genie/drama.ts) shares one mesh across comedy and tragedy. The brow, cheeks and mouth move with the round result.
 - **Japanese Oni** trims the cords of the [Japanese oni mask](https://mint.gg/free-3d-models/japanese-oni-mask) around the red face and gold horns.
 - **Plague Doctor** gives the [plague doctor mask](https://mint.gg/free-3d-models/plague-doctor-mask) teal lenses, brass rims and a three-quarter resting pose to show the beak.
 - **Cat** broadens the cheeks and shortens the ears and muzzle of the [kitsune mask](https://mint.gg/free-3d-models/kitsune-fox-mask).
-- **Majora’s Mask** adapts the supplied `model.glb`. The 90-triangle file included a flat back. Removing it left 82 triangles for the shell and horns. The eyes and painted markings became flat-colored facets for a total of 294 triangles. The supplied model is separate from the CC0 collection.
-- **Night Bat** keeps the head and wings of a [Halloween bat figurine](https://mint.gg/free-3d-models/halloween-bat-figurine) with a violet finish and orange eyes.
+- **Majora’s Mask** adapts the supplied `model.glb`. The 90-triangle file included a flat back. Removing it left 82 triangles for the shell and horns. Hexagonal eye rings, pupils and painted markings use the remaining 110 triangles. The supplied model is separate from the CC0 collection.
+- **Night Bat** uses the head of a [Halloween bat figurine](https://mint.gg/free-3d-models/halloween-bat-figurine) with reshaped violet wings, amber eyes and two fangs.
 
 ### Golden Genie Lamp
 
 [Golden Genie Lamp by Mint](https://mint.gg/free-3d-models/golden-genie-lamp) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [source GLB](https://cdn.mint.gg/owned-artifacts/b77674068fc2aa22917738d3b0d9870624e7aa9830046ac29796fe20b532215b). No attribution required.
 
-The model faces left. The conversion discards the textures, welds the seams and raises the tip of the spout. Meshoptimizer reduced 18,600 triangles to 294. The game stores 147 vertices and triangle indices locally and shades the brass facets as the lamp turns.
+The model faces left. The conversion discards the textures, welds the seams and raises the tip of the spout. After the initial Meshoptimizer pass on the 18,600-triangle source, Blender reduced the lamp to 191 triangles. The game shades its brass facets as it turns.
 
 ## Cloud Palace
 

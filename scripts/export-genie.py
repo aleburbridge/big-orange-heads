@@ -1,0 +1,48 @@
+"""Run with Blender in background mode on assets/genie.blend."""
+import json
+from pathlib import Path
+
+import bpy
+
+ROOT = Path(__file__).resolve().parents[1] / "src" / "genie"
+MASKS = ("tiki", "oni", "plague", "cat", "majora", "bat")
+PIECES = ("bejeweled", "drama", "point", "palm", "lamp", "glove", "prisms")
+
+
+def export(obj):
+    # Object locations arrange the gallery. Each local origin anchors a game pose.
+    mesh = obj.data
+    cx, cy, cz = obj["origin"]
+
+    def compact(value):
+        return round(value, 2) if round(value, 2) != round(value) else round(value)
+
+    def position(v):
+        x, y, z = v.co * 100
+        return [compact(cx + x), compact(cy - z), compact(cz - y)]
+
+    vertices = [position(v) for v in mesh.vertices]
+    faces = []
+    for triangle in mesh.loop_triangles:
+        name = mesh.materials[triangle.material_index].name
+        surface = int(name[1:], 16) if name.startswith("#") else name
+        # Reverse winding for the canvas's downward Y axis.
+        a, b, c = triangle.vertices
+        faces.append([a, c, b, surface])
+    result = dict(vertices=vertices, faces=faces)
+    if mesh.shape_keys:
+        for key in mesh.shape_keys.key_blocks[1:]:
+            changes = []
+            for i, point in enumerate(key.data):
+                delta = [compact(a - b) for a, b in zip(position(point), vertices[i])]
+                if any(delta):
+                    changes.append([i, *delta])
+            result[key.name] = changes
+    return result
+
+
+for name in MASKS + PIECES:
+    data = export(bpy.context.scene.objects[name])
+    path = ROOT / ("models" if name in MASKS else "pieces") / (name + ".json")
+    path.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False) + "\n")
+    print(name, len(data["faces"]), "triangles")

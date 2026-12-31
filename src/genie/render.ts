@@ -2,19 +2,14 @@ import { drama } from './drama'
 import { spring, sway, settle } from './spring'
 import { defaultMask, type Mask, type Mood } from './selection'
 import { props } from './props'
-import { mask, type Facet, type Point } from './mask'
+import { facets, mask, type Facet, type Point } from './mask'
 
 export type Finish = 'opal' | 'amber'
 
-// Imported masks store positions once and a packed RGB value per triangle.
-// Convert from Y-up to the same face coordinates used by the animated mask.
 export async function loadMask(id: Mask) {
   if (id === defaultMask || id === 'drama') return
-  const { default: data }: { default: { vertices: Point[]; faces: number[][] } } = await import(
-    `./models/${id}.json`
-  )
-  const points = data.vertices.map(([x, y, z]): Point => [x, 500 - y, z + 136])
-  return data.faces.map(([a, b, c, surface]) => ({ points: [points[a], points[c], points[b]], surface }))
+  const { default: data } = await import(`./models/${id}.json`)
+  return facets(data)
 }
 
 // Flat shading with a moving reflection band, like a small environment map.
@@ -33,26 +28,29 @@ function lacquer({ points, surface }: Facet, amber: boolean, phase: number) {
   x *= k
   y *= k
   z *= k
-  const light = 0.48 * z - 0.46 * x - 0.53 * y
-  if (typeof surface === 'number') {
-    const factor = 0.71 + 0.57 * light
-    const glint = 36 * Math.max(0, 0.93 * z + 0.35 * x - 0.1 * y) ** 20
-    const red = (surface >> 16) * factor + glint
-    const green = ((surface >> 8) & 255) * factor + glint
-    const blue = (surface & 255) * factor + glint
+  // A small, stepped environment reflection like the one on Polygon Falcon.
+  // The upper hemisphere picks up a pale pink sky, the underside deep plum.
+  const sky = Math.round(16 * (-y - 0.22 * x + 0.08 * Math.sin(phase))) / 16
+  const light = 0.47 * z - 0.48 * x - 0.62 * y
+  const crown = Math.min(1, Math.max(0, (sky - 0.28) * 1.7)) ** 2
+  const shine = Math.max(0, 0.88 * z + 0.35 * x - 0.32 * y) ** 16
+  const rim = (1 - z) ** 3
+  const reflection = 0.78 * crown + 0.69 * shine + 0.31 * rim
+  function metal(rgb: number) {
+    const factor = 0.58 + 0.72 * light
+    const red = (rgb >> 16) * factor + reflection * 178
+    const green = ((rgb >> 8) & 255) * factor + reflection * 127
+    const blue = (rgb & 255) * factor + reflection * 204 + 15
     return `rgb(${Math.round(red)} ${Math.round(green)} ${Math.round(blue)})`
   }
-  const shine = Math.pow(Math.max(0, 0.93 * z + 0.35 * x - 0.1 * y), 18)
-  const rim = Math.pow(1 - z, 3)
+  if (typeof surface === 'number') return metal(surface)
   const gleam = 0.5 + 0.5 * Math.cos(9 * y + 4 * x + phase)
   const value = 38 + 36 * light + 15 * gleam + 30 * shine + 28 * rim
   switch (surface) {
     case 'hollow':
       return '#090914'
-    case 'porcelain': {
-      const level = 57 + 40 * light + 9 * shine
-      return `hsl(${x < -0.16 ? 40 : 216} 22% ${level}%)`
-    }
+    case 'porcelain':
+      return metal(0xebc8dc)
     case 'crystal':
       return amber
         ? `hsl(${171 + 28 * y} 82% ${42 + light * 42 + 19 * gleam}%)`
@@ -64,13 +62,13 @@ function lacquer({ points, surface }: Facet, amber: boolean, phase: number) {
     case 'gold':
       return `hsl(${27 + 17 * light} 95% ${Math.max(19, value - 14)}%)`
     case 'band':
-      return `hsl(256 55% ${value * 0.6}%)`
+      return metal(0x6e1759)
     case 'eye':
       return amber ? '#dffff8' : '#fffcfe'
     case 'socket':
-      return amber ? '#78342e' : '#78649f'
+      return amber ? '#78342e' : '#430e3c'
     case 'shadow':
-      return amber ? '#491c30' : '#584e73'
+      return amber ? '#491c30' : '#3a092f'
     case 'rim':
       return `hsl(40 98% ${48 + light * 43}%)`
     case 'stone':
@@ -82,7 +80,7 @@ function lacquer({ points, surface }: Facet, amber: boolean, phase: number) {
       const luminosity = value - (surface === 'lip' ? 10 : 0)
       return amber
         ? `hsl(${9 + 32 * light + 10 * gleam} 93% ${luminosity - 15 + 13 * shine}%)`
-        : `hsl(${253 + 17 * x + 23 * y} 34% ${19 + 0.77 * luminosity}%)`
+        : metal(surface === 'lip' ? 0x96205f : 0xad318b)
     }
   }
 }
@@ -146,14 +144,14 @@ export function paint(
     drawMesh(ctx, model, project, amber, phase, 2)
     return
   }
-  drawMesh(ctx, mask(blink, smile), project, amber, phase, 3)
+  drawMesh(ctx, mask(blink, smile), project, amber, phase, 2)
   ctx.globalCompositeOperation = 'lighter'
   const [noseX, noseY] = project([0, 537, 302])
-  glow(noseX, noseY, amber ? 150 : 300, amber ? '#ffd47744' : '#ffdbb760')
+  glow(noseX, noseY, amber ? 150 : 165, amber ? '#ffd47744' : '#ffbdd832')
   if (withLamp) glow(0, 431, 116, amber ? '#ff81336b' : '#ffb16894')
   for (const side of [-1, 1]) {
     const [x, y] = project([side * 174, 477, 138])
-    glow(x, y, 105 * (1 - blink), amber ? '#41fff6a0' : '#ffdadbc9')
+    glow(x, y, 105 * (1 - blink), amber ? '#41fff6a0' : '#ffcfedbb')
   }
   const [x, y] = project([0, 198, 241])
   glow(x, y, 95, amber ? '#4dfdff88' : '#ffefccaa')
@@ -195,16 +193,7 @@ function drawMesh(
     ctx.fillStyle = color
     ctx.fill()
     ctx.lineWidth = outline
-    ctx.strokeStyle =
-      typeof facet.surface === 'number'
-        ? '#f1e7ff42'
-        : facet.surface === 'brass' || facet.surface === 'hollow'
-          ? color
-          : facet.surface === 'gold'
-            ? '#ffe29f91'
-            : amber
-              ? '#ffd98370'
-              : '#fff3ff70'
+    ctx.strokeStyle = color
     ctx.stroke()
   }
 }
