@@ -485,6 +485,70 @@
     grid-area: 4/2;
   }
 }
+/* Keep the primary action on the right. Only the bonus column and long
+   instructions scroll, even with both tasks and a pending offer. */
+@media (orientation: landscape) and (max-height: 450px) {
+  .phone:has(.choices, .ready-cta) {
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    justify-items: center;
+  }
+  .phone:has(.choices, .ready-cta) .phone-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 0 10px;
+    line-height: 1.1;
+  }
+  .phone:has(.choices, .ready-cta) .phone-bar strong {
+    align-self: end;
+  }
+  .phone:has(.choices, .ready-cta) .role {
+    align-self: start;
+    font-size: 12px;
+  }
+  .phone:has(.choices, .ready-cta) .phone-bar .scrap {
+    display: none;
+  }
+  .phone:has(.choices, .ready-cta) .phone-bar .icon {
+    grid-area: 1 / 2 / 3 / 3;
+    margin: 0;
+  }
+  .phone:has(.choices, .ready-cta) .phone-bonus {
+    grid-area: 2 / 1 / -1 / 2;
+    overflow: auto;
+  }
+  .phone:has(.choices, .ready-cta) .extra-feed {
+    margin: 0 auto;
+  }
+  .phone:has(.choices, .ready-cta) .extra-feed:not(:has(.extra-open)) .extra-tasks {
+    flex-direction: column;
+  }
+  .phone:has(.choices, .ready-cta) .extra-invite {
+    padding: 2px;
+  }
+  .phone:has(.choices, .ready-cta) .extra-invite b {
+    font-size: 16px;
+  }
+  .phone:has(.choices, .ready-cta) .extra-invite small {
+    font-size: 12px;
+  }
+  .phone:has(.ready-cta) {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+  .phone:has(.ready-cta) .phone-title {
+    grid-area: 1 / 2 / 3 / 3;
+    overflow: auto;
+  }
+  .phone:has(.ready-cta) .phone-root {
+    grid-area: 3 / 2;
+  }
+  .phone .ready-cta {
+    grid-area: 4 / 2;
+  }
+}
 .crown-pad:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

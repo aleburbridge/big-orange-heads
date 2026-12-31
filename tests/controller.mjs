@@ -81,6 +81,21 @@ async function connect(page, origin) {
 }
 
 async function checkPlaying(page, phone) {
+  await page.setViewportSize({ width: 568, height: 320 })
+  const ready = { ...state, phase: 'ready', ready: false, roundId: 'ready-throw' }
+  phone.send(ready)
+  const actions = page.locator('.mo-mode, .ready-cta')
+  await page.locator('.ready-cta:enabled').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  const bounds = () => actions.evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().toJSON()))
+  const initial = await bounds()
+  assert.equal(initial.length, 2)
+  for (const rect of initial) assert.ok(rect.top >= 0 && rect.height >= 44 && rect.bottom <= 320)
+  phone.send({ ...ready, bonus: { ...bonus, gold: 3000, offer: { id: 5, kind: 'dragon', until: 11000 } } })
+  await page.locator('.extra-invite').waitFor()
+  assert.deepEqual(await bounds(), initial)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 320)
+
   const games = {
     phoneThrow: { type: 'begin', attempts: 1, max: 30, deadline: 30000, used: 0, height: 0, armed: true },
     punching: { type: 'begin', score: 0, sensitivity: 1, gap: 150 },

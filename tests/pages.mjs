@@ -135,11 +135,21 @@ try {
     assert.equal(await message.locator('.dot-type').first().textContent(), format)
 
     await ready.waitFor()
-    await sizePhone(320, 568)
-    assert.ok(
-      await ready.evaluate((node) => node.getBoundingClientRect().bottom <= innerHeight),
-      title + ' Ready clipped',
-    )
+    for (const [width, height] of [
+      [568, 320],
+      [320, 568],
+    ]) {
+      await sizePhone(width, height)
+      for (const control of await phone.locator('.ready-cta, .mo-mode').all()) {
+        assert.ok(
+          await control.evaluate((node) => {
+            const r = node.getBoundingClientRect()
+            return r.top >= 0 && r.bottom <= innerHeight && r.height >= 44
+          }),
+          title + ' Ready clipped at ' + width,
+        )
+      }
+    }
     await ready.click()
     await page.locator('.game-screen:visible').waitFor()
     assert.equal(await page.locator('.scores, .night-sky, .cloud-palace').count(), 0)

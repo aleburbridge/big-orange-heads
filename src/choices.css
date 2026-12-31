@@ -265,38 +265,9 @@
     width: 36px;
   }
 }
-/* On a short phone keep the slips and ribbon together. The facing page
-   holds the player stub and either the illustration or live bonuses. */
 @media (orientation: landscape) and (max-height: 450px) {
-  .phone:has(.choices) {
-    display: grid;
-    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    align-items: stretch;
-    justify-items: center;
-  }
   .choices {
     grid-area: 1 / 2 / -1 / 3;
-  }
-  .phone:has(.choices) .phone-bar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
-    gap: 0 10px;
-    line-height: 1.1;
-  }
-  .phone:has(.choices) .phone-bar strong {
-    align-self: end;
-  }
-  .phone:has(.choices) .role {
-    align-self: start;
-    font-size: 12px;
-  }
-  .phone:has(.choices) .phone-bar .scrap {
-    display: none;
-  }
-  .phone:has(.choices) .phone-bar .icon {
-    grid-area: 1 / 2 / 3 / 3;
-    margin: 0;
   }
   .phone-bonus:empty ~ .choices header > :first-child {
     display: block;
@@ -306,23 +277,5 @@
     translate: -50% -50%;
     width: min(28%, 47dvh);
     pointer-events: none;
-  }
-  .phone:has(.choices) .phone-bonus {
-    overflow: auto;
-  }
-  .phone:has(.choices) .extra-feed {
-    margin: 0 auto;
-  }
-  .phone:has(.choices) .extra-feed:not(:has(.extra-open)) .extra-tasks {
-    flex-direction: column;
-  }
-  .phone:has(.choices) .extra-invite {
-    padding: 2px;
-  }
-  .phone:has(.choices) .extra-invite b {
-    font-size: 16px;
-  }
-  .phone:has(.choices) .extra-invite small {
-    font-size: 12px;
   }
 }
