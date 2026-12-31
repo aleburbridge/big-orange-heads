@@ -44,7 +44,7 @@ export type GameState = Intermission & {
   modifier?: { id: string; side: Side }
 }
 
-type Seat = Pick<PlayerState, 'id' | 'name'>
+type Seat = Pick<PlayerState, 'id' | 'name' | 'mask'>
 
 export const validSize = (n: number) => n >= 4 && n <= 8
 
@@ -61,7 +61,7 @@ export function createGame(
   checkRoster(roster)
   const wheel = Object.keys(games)
   if (!wheel.length) throw Error('No minigames available for wheel')
-  const players = roster.map((p) => createPlayer(p.id, p.name, options.startingStats).checkpoint())
+  const players = roster.map((p) => createPlayer(p.id, p.name, options.startingStats, p.mask).checkpoint())
   const genie = players[Math.floor(random() * players.length)].id
   const wishes = initialWishes(options, players.length, random)
   return structuredClone({

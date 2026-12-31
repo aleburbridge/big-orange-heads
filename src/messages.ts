@@ -1,3 +1,4 @@
+import type { Mask } from './genie/selection'
 import type { Options, PlayerState, Side } from './types'
 import type { WishView } from './wishes'
 import type { Relic } from './bonus'
@@ -33,6 +34,7 @@ export type Snapshot = {
   modifier?: { id: string; side: Side; label: string }
   genie: string
   genieName: string
+  genieMask?: Mask
   humanity: number
   genieousness: number
   winner?: Side
@@ -52,7 +54,7 @@ export type HostPacket =
   | Snapshot
   | { type: 'init'; session: string; options: Options }
   | { type: 'control'; roundId: string; data: unknown }
-  | { type: 'lobby'; count: number; index: number }
+  | { type: 'lobby'; count: number; index: number; mask?: Mask }
 export function record(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === 'object' && !Array.isArray(v)
 }

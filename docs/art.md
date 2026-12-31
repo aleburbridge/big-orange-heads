@@ -1,6 +1,6 @@
 # Big Orange Heads · Collage style and sources
 
-The cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV use the same cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
+The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
 ## Bumper Balls 64
 
@@ -18,13 +18,14 @@ Thing-Thing Arena Classic uses the supplied game artwork for its arena, characte
 
 ## Collage and animation principles
 
-Aim for a vintage paper collage that feels playful and a little uncanny. The Genie gets much of that character from a halftone eye, a color eye and a toothy grin cut from an advertisement.
+Aim for a vintage paper collage that feels playful and a little uncanny. The animated Genie pairs a low-poly mask, hands and lamp with cut-paper butterflies and smoke.
 
 ### Artwork and construction
 
 Use the same rules in studies, placeholders and shipped screens.
 
-- **Illustration.** Build characters, scenery, decorative marks and cut lettering from public-domain fragments. Keep the original scans and colors. Record the creator, source URL, rights basis and cuts. If no suitable fragment exists, recompose or use readable type. Avoid generated illustrations, synthetic imitations of paper, arbitrary tints and complete pictures used as backdrops.
+- **3D models.** [Adapt a publicly available mesh first](ui-design.html#models). Check the license for modification and redistribution. Keep the source, creator, terms, attribution and changes here. Model from scratch only when a suitable mesh is unavailable.
+- **Illustration.** Use the [3D models](ui-design.html#genie) for the Genie, hands and lamp. Build the other characters, scenery, decorative marks and cut lettering from public-domain fragments. Keep the original scans and colors. Record the creator, source URL, rights basis and cuts. If no suitable fragment exists, recompose or use readable type. Avoid generated illustrations, synthetic imitations of paper, arbitrary tints and complete pictures used as backdrops.
 - **Construction.** Draw the shapes needed to hold, join, mask or operate the pieces. Authored vector paths can form a cabinet, rim, rope or indicator. Code can arrange sourced fragments, repeat a motif, clip a sheet and drive a mechanical display. Keep one accessible reading of repeated information.
 - **Finish.** Shade contact surfaces, dim a receding plane or use grayscale on a deliberately monochrome material. Keep the treatment local and reversible. Record the affected piece, purpose and method. Keep the original color outside that material. When sampling a printed color, record the source pixel and value as for the Genie's grin.
 
@@ -51,15 +52,29 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](.
 
 ### The Cloud Palace Genie
 
-The lobby, shared screen and phone use the same [face layers](../src/GenieFace.tsx) and [animation timing](../src/genieFace.css). The jeweled turban and color eye come from `palace.webp`. Both mouth poses use `grin.webp` so the lower lip moves without bringing the orange peel along. The brown egg identifies the Genie. Humans who receive an orange head keep the orange marker.
+The lobby, shared screen and phone use the [mask selected by the current Genie](../src/genie/selection.ts). The default is [Bejeweled](../src/genie/mask.ts), an open-backed 3D mask. The supplied image guided the silhouette, facial planes, glowing eyes and forehead jewel. The mesh is original and uses no pixels from the reference. The [renderer](../src/genie/render.ts) projects the facets onto a transparent canvas, with a moving reflection and light from the lamp.
 
-| Feature | Poses and timing |
-| --- | --- |
-| Eyes | Open → half-closed → closed → half-closed → open every 5 seconds. The color eye follows the halftone eye by 45 ms. |
-| Mouth | Hold the original grin for 500 ms and the open mouth for 500 ms. The shadow is `#2D1307`, sampled at pixel `(326, 379)` in `palace.webp`. |
-| Reduced motion | Hold the open eyes and original grin. |
+The [hand poses](../src/genie/props.ts) use polygon rings around the fingers, wrists and cuffs. The [lamp](../src/genie/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. Keep the cuffs aligned with the smoke trails when changing the hand poses.
 
-Check each pose at phone and TV sizes. Watch the loop for stray corners, gaps and shifting paper edges. With reduced motion enabled, the expression should still read clearly. Keep controls still and every score legible throughout.
+Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. Both versions turn over eight seconds. Reduced motion holds each mask in its resting pose.
+
+### Genie masks
+
+The other seven designs use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) models from Mint. The game loads the selected [local mesh](../src/genie/models/) on demand. Each file stores Y-up vertex positions, triangle indices and one packed RGB color per face. Simplify the source, bake the colors and check the eyes and silhouette both at rest and on a turn.
+
+- **Tiki** uses the face of [Quaternius’s tribal mask monster](https://mint.gg/free-3d-models/low-poly-tiki-monster) with a shorter crest and a green and gold finish.
+- **Drama** keeps the plume of the [Venetian carnival mask](https://mint.gg/free-3d-models/venetian-carnival-mask) and shortens the ribbons.
+- **Japanese Oni** trims the cords of the [Japanese oni mask](https://mint.gg/free-3d-models/japanese-oni-mask) around the red face and gold horns.
+- **Plague Doctor** gives the [plague doctor mask](https://mint.gg/free-3d-models/plague-doctor-mask) teal lenses, brass rims and a three-quarter resting pose to show the beak.
+- **Cat** broadens the cheeks and shortens the ears and muzzle of the [kitsune mask](https://mint.gg/free-3d-models/kitsune-fox-mask).
+- **Luna Moth** combines mirrored sections of the Venetian mask with the wings of a [luna moth](https://mint.gg/free-3d-models/luna-moth).
+- **Night Bat** keeps the head and wings of a [Halloween bat figurine](https://mint.gg/free-3d-models/halloween-bat-figurine) with a violet finish and orange eyes.
+
+### Golden Genie Lamp
+
+[Golden Genie Lamp by Mint](https://mint.gg/free-3d-models/golden-genie-lamp) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [source GLB](https://cdn.mint.gg/owned-artifacts/b77674068fc2aa22917738d3b0d9870624e7aa9830046ac29796fe20b532215b). No attribution required.
+
+The model faces left to meet the smoke. The conversion discards the textures, welds the seams and raises the tip of the spout. Meshoptimizer reduced 18,600 triangles to 640. The game stores 320 vertices and triangle indices locally and shades the brass facets as the lamp turns.
 
 ## Cloud Palace
 
@@ -73,24 +88,22 @@ Inspect the [Forum layers](host.html#forum) and [Cloud Palace planes](host.html#
 
 ### Small portraits and minigames
 
-The still portrait in `genie.webp` uses the reduced-motion pose. Take the rectangle at (214, 0), 352 × 464, from the 780 × 688 face. Keep the background transparent. The roster, phone seat mark and motion game scores use this cut at small sizes.
+Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh the transparent renders in `public/art/` and `public/art/masks/`. The [printer](../scripts/print-genie.mjs) uses the game meshes at fixed poses. The normal build uses the checked-in prints.
 
-For the two action poses, center the same portrait on the coordinates below. The body and wings use the original clippings in the register. The masks trim the old heads from the assembled figures in [the previous artwork](https://github.com/aleburbridge/big-orange-heads/tree/2b6faeb69dc88e17cd94b2fc8a211b8d785c6a05/public/art).
-
-| Figure | Base and retained area in pixels | Portrait center, scale and clockwise rotation |
-| --- | --- | --- |
-| Punching | `boxer.webp` · `M0 165 L91 165 110 172 126 182 155 195 185 195 206 185 221 174 236 166 250 162 420 150 V435 H0 Z` | (164, 103), 42.8%, −6° |
-| Genie rider | `horse.webp` · `M0 0 H172 L176 80 185 109 210 133 240 138 275 118 289 90 291 0 H456 V270 H0 Z` | (231, 81), 34.2%, 7° |
+- `genie.webp` shows the front of the mask on the roster, phone, motion scores and Thing-Thing player.
+- `genieHorse.webp` turns the mask towards the finish line over the wings and saddle from `horse.webp`. The other riders keep their own faces.
+- `boxer.webp` pairs the mask with two raised gloves for the wheel, Ready and Punching.
+- `point.webp` points at the wheel. `hand.webp` presents a game or partner choice. The studies use the same lamp and hand poses as the lobby.
 
 ## How to trace a cut
 
-The [clipping register](clippings.json) maps each WebP in `public/art/` to a list of zero-based indices into `clippings`. Each clipping records the scan filename, the bounding rectangle in percentages of that scan (left, top, width, height), and a CSS clipping path or `null` for a rectangular cut. Paths are relative to the crop except on the individually clipped `title-` scans, whose paths use the original scan. Coordinates are rounded to four decimal places. The finished WebP files preserve the assembled layouts, including repeated, mirrored and rotated fragments.
+The [clipping register](clippings.json) maps the scanned components of each WebP in `public/art/` to a list of zero-based indices into `clippings`. An empty list marks a pure 3D render. Each clipping records the scan filename, the bounding rectangle in percentages of that scan (left, top, width, height), and a CSS clipping path or `null` for a rectangular cut. Paths are relative to the crop except on the individually clipped `title-` scans, whose paths use the original scan. Coordinates are rounded to four decimal places. The finished WebP files preserve the assembled layouts, including repeated, mirrored and rotated fragments.
 
 The scan names below identify sources. The game downloads no assets at runtime from these institutions. The public-domain statements describe the source register’s U.S. basis. Some credits link to the original scan as well as the holding institution.
 
 ## Lobby background and hands
 
-The original star chart crop remains in `hercules.webp`. Both hand engravings are cut out against the same cream paper as the lobby cards. The smoke trails use the painted sky from `clouds.webp`.
+The original star chart crop remains in `hercules.webp`. The earlier hand engravings guided the poses of the 3D hands. The smoke trails use the painted sky from `clouds.webp`.
 
 - `stars.jpg` · [Star Cluster in Hercules, plate XIV, Étienne Léopold Trouvelot, 1882](https://commons.wikimedia.org/wiki/File:Trouvelot_-_Star_Cluster_in_Hercules.jpg). Public domain. [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Trouvelot_-_Star_Cluster_in_Hercules.jpg/1280px-Trouvelot_-_Star_Cluster_in_Hercules.jpg)
 - `index.svg` · [Index 435, John Polhemus Printing Co., 1895](https://commons.wikimedia.org/wiki/File:Polhemus_Index_435.svg). Public domain. [Printer’s pointing hand](https://upload.wikimedia.org/wikipedia/commons/4/42/Polhemus_Index_435.svg)
@@ -104,7 +117,7 @@ Garitzko released the photograph into the public domain worldwide. The silhouett
 
 ## [Genie Lamps 1, Vicki Nunn](https://commons.wikimedia.org/wiki/File:Genie_Lamps_1.JPG)
 
-Public domain. Vicki Nunn, the copyright holder, released the photograph into the public domain worldwide.
+The earlier collage used this lamp photograph. Vicki Nunn, the copyright holder, released the photograph into the public domain worldwide.
 
 - `genie-lamp.jpg` · [Scan](https://upload.wikimedia.org/wikipedia/commons/4/43/Genie_Lamps_1.JPG)
 

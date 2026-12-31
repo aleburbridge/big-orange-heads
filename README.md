@@ -6,7 +6,7 @@ A party game for one shared screen and **4–8 phones on the same Wi-Fi**. One p
 
 ## Play online
 
-Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 4–8 players scan the QR code or open the copied join link on their phones. Enter a name and tap **Tap to wave** to check each seat, then press **Start game** on the shared screen. Keep that tab open. Refreshing it ends the room.
+Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 4–8 players scan the QR code or open the copied join link on their phones. Enter a name, join the lobby and choose a Genie mask. Tap **Tap to wave** to preview it on the shared screen. Players can share a design and change it until the host presses **Start game**. Your mask appears whenever you become the Genie. Keep that tab open. Refreshing it ends the room.
 
 Use the same Wi-Fi for the fastest controls. The website uses Firebase for pairing and as a fallback if direct WebRTC fails. Everyone needs internet access. For single-player, choose **Play demo** or open [the solo demo](https://stuffbyalex.net/big-orange-heads/?demo).
 
@@ -34,7 +34,7 @@ Close the demo tab to return to your original room. **Lobby** opens a fresh mult
 
 1. Download your platform’s ZIP from a successful [Build Big Orange Heads run](https://github.com/aleburbridge/big-orange-heads/actions/workflows/server.yml). Extract the full game folder. The packaged Rust server and all assets run locally.
 2. Open **Play Big Orange Heads.command** on macOS, **Play Big Orange Heads.cmd** on Windows or **./play.sh** on Linux. Keep the launcher and shared browser tab open.
-3. Have each player scan the QR code, enter a name and tap **Tap to wave**. Check that the right seat responds. Start when everyone is connected.
+3. Have each player scan the QR code, enter a name, pick a mask and tap **Tap to wave**. Check that the right seat responds. Start when everyone is connected.
 4. Read the objective, choose controls and tap **I’m ready** on each phone. Keep hold of your phone even during Phone Throw. Only the on-screen phone flies.
 
 Touch works in every game. The default launcher uses unencrypted HTTP on a trusted private network. For motion and microphone input use [trusted HTTPS](docs/network.md). Avoid guest networks that isolate devices. The phones can switch to touch when permissions or readings fail.

@@ -1,3 +1,4 @@
+import { GenieArt } from './GenieArt'
 import { prepareShowdown, showdownTitle } from './showdown'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { RoundPanel } from './RoundPanel'
@@ -76,7 +77,7 @@ function Stage({ game: g }: { game: MatchView }) {
       {g.phase === 'spin' && (
         <div className="draw">
           <div className="barker">
-            <Mascot kind="palace" />
+            <Mascot mask={g.genieMask} kind="palace" />
             <p>
               <Crown /> {person} is Genie
             </p>
@@ -128,7 +129,10 @@ function Stage({ game: g }: { game: MatchView }) {
       )}
       {choice && (
         <>
-          <Mascot kind={g.phase === 'vote' ? 'tiger' : g.phase === 'wish' ? 'oracle' : 'palace'} />
+          <Mascot
+            mask={g.genieMask}
+            kind={g.phase === 'vote' ? 'tiger' : g.phase === 'wish' ? 'oracle' : 'palace'}
+          />
           <div className="announcement">
             <div className="timed-head">
               <span className="tag">
@@ -162,7 +166,7 @@ function Stage({ game: g }: { game: MatchView }) {
         <>
           <div className="wishing-lamp" aria-hidden="true">
             <div className="genie-mist" />
-            <div className="genie-lamp" />
+            <GenieArt part="lamp" />
           </div>
           <div className="announcement">
             <h1>
@@ -181,7 +185,7 @@ function Stage({ game: g }: { game: MatchView }) {
       )}
       {g.phase === 'handoff' && (
         <>
-          <Mascot kind="palace" />
+          <Mascot mask={g.genieMask} kind="palace" />
           <div className="announcement">
             <span className="tag">
               <Crown /> New Genie
@@ -211,7 +215,7 @@ export function Arena({
     return (
       <CloudPalace movable={false}>
         <div className="victory">
-          <Mascot kind="palace" />
+          <Mascot mask={g.genieMask} kind="palace" />
           <div>
             <h1>
               {g.genieName} <CutType stock="sky">wins!</CutType>

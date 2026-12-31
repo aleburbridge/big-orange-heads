@@ -138,6 +138,7 @@ type Stat = "iq" | "strength" | "piousness"
 type PlayerState = {
   readonly id: PlayerId
   name: string
+  readonly mask?: Mask
   stats: Record<Stat, number>
   hasOrangeHead: boolean
   wishIds: string[]
@@ -148,6 +149,8 @@ type Player = PlayerState & { checkpoint(): PlayerState }
 type Emit = (name: string, data?: unknown) => void
 type On = <T = unknown>(name: string, listener: (data: T) => void) => () => void
 ```
+
+The lobby associates a [mask](../src/genie/selection.ts) with each seat until removal. At game start, save the choice on the player. Derive `genieMask` from the current Genie for both host and phone views. Older checkpoints without a mask use Bejeweled.
 
 A player retains the same identity across rounds and roles. The host keeps the live player records. Each entry in `wishIds` represents one accepted copy. The Big Orange Heads player record keeps IQ and gold at or above zero and locks IQ at zero for humans with heads. IQ may exceed 100. Each mechanic decides its own limits for other stats and checks the cost before a purchase.
 

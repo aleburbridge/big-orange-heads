@@ -302,7 +302,7 @@
   left: 40%;
   width: 20%;
   height: 17%;
-  background: url('/art/hand.webp') center/contain no-repeat;
+  background: url('/art/point.webp') center/contain no-repeat;
   transform: translateZ(45px) rotate(-90deg);
   filter: drop-shadow(-2px 6px 3px #151318aa);
 }
@@ -440,7 +440,9 @@
 .wishing-lamp .genie-lamp {
   position: absolute;
   inset: 12% 4% 0;
-  background: url('/art/lamp.webp') center/contain no-repeat;
+  width: 92%;
+  height: 88%;
+  object-fit: contain;
   rotate: -4deg;
 }
 .wishing-lamp .genie-mist {

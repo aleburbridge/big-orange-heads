@@ -102,7 +102,10 @@
 }
 .genie-scene .genie-lamp {
   inset: 70.35% 28.7% 3% 30%;
-  background-image: url('/art/lamp.webp');
+  position: absolute;
+  width: 41.3%;
+  height: 26.65%;
+  object-fit: contain;
   rotate: -4deg;
 }
 .genie-mist {
@@ -141,7 +144,7 @@
   background-image: url('/art/glass.webp');
 }
 .sticker-punching .prop {
-  background-image: url('/art/boxer.webp');
+  background-image: var(--genie-boxer, url('/art/boxer.webp'));
 }
 @media (prefers-reduced-motion: no-preference) {
   .genie-portrait,

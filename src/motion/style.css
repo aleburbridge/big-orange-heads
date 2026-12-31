@@ -217,7 +217,7 @@
   background: center / contain no-repeat;
 }
 .mo-target {
-  background-image: url('/art/boxer.webp');
+  background-image: var(--genie-boxer, url('/art/boxer.webp'));
   transform-origin: 50% 95%;
 }
 .mo-handset {

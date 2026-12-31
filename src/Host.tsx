@@ -1,3 +1,5 @@
+import { isMask, maskStyle, defaultMask, masks, portrait, type Mask } from './genie/selection'
+import { GenieArt } from './GenieArt'
 import { showdownTitle } from './showdown'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -48,6 +50,7 @@ function QR({ link, point }: { link: string; point?: boolean }) {
         <CutType stock="book">Scan to join</CutType>
         {point && (
           <span aria-hidden="true" className="lobby-hand pointer-hand">
+            <GenieArt part="point" />
             <i />
           </span>
         )}
@@ -97,6 +100,9 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const [starting, setStarting] = useState(false)
   const [full, setFull] = useState(false)
   const peers = useRef<Seat[]>([])
+  // Seats survive a dropped phone connection. Forget a choice only when its seat leaves.
+  const choices = useRef(new Map<string, Mask>())
+  const [preview, setPreview] = useState<string>()
   const signals = useRef(new Map<string, Signal>())
   const net = useRef<HostLink | undefined>(undefined)
   const session = useRef<Session | undefined>(undefined)
@@ -108,7 +114,13 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   function lobbyUpdate() {
     const current = peers.current
     current.forEach(({ id, connected }, index) => {
-      if (connected) net.current?.send(id, { type: 'lobby', index, count: current.length })
+      if (connected)
+        net.current?.send(id, {
+          type: 'lobby',
+          index,
+          count: current.length,
+          mask: choices.current.get(id) ?? defaultMask,
+        })
     })
   }
   useEffect(() => {
@@ -125,6 +137,8 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         const changed =
           was.length !== next.length ||
           next.some((seat, i) => seat.id !== was[i]?.id || seat.connected !== was[i]?.connected)
+        for (const id of choices.current.keys())
+          if (!next.some((p) => p.id === id)) choices.current.delete(id)
         peers.current = next
         if (changed) {
           next.forEach((p) => {
@@ -142,8 +156,17 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           return
         }
         if (!record(msg)) return
+        if (msg.type === 'mask' && delivery === 'reliable' && isMask(msg.mask)) {
+          if (!peers.current.some((p) => p.id === id && p.connected)) return
+          choices.current.set(id, msg.mask)
+          setPreview(id)
+          lobbyUpdate()
+          update()
+          return
+        }
         const signal = signals.current.get(id) ?? { hits: 0, time: 0 }
         if (msg.type === 'buzz' && delivery === 'reliable') {
+          setPreview(id)
           signal.hits++
           signal.time = performance.now()
           update()
@@ -182,7 +205,12 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     try {
       const options = await readOptions()
       if (attempt !== generation.current) return
-      const roster = peers.current
+      const roster = peers.current.map(({ id, name, connected }) => ({
+        id,
+        name,
+        connected,
+        mask: choices.current.get(id) ?? defaultMask,
+      }))
       if (!validSize(roster.length) || (!active && roster.some((p) => !p.connected)))
         throw Error('Waiting for all phones to connect.')
       const game = new Session(createGame(roster, options, { games }), {
@@ -218,6 +246,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const actions = { restart: () => setPanel('restart'), lobby: () => setPanel('lobby') }
   return (
     <main
+      style={maskStyle(active?.genieMask)}
       className={
         'host ' + (!active ? 'lobby-show' : isLive(active.phase) || active.cue ? 'live on-air' : 'live')
       }
@@ -292,7 +321,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             <LobbySmoke players={seats.length} />
             <QR link={link} point />
             <div className="composition">
-              <Mascot kind="palace" />
+              <Mascot kind="palace" mask={preview ? choices.current.get(preview) : undefined} />
               <Star className="s1" />
               <Star className="s2" />
               <Star className="s3" />
@@ -308,6 +337,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   className="lobby-hand palm-hand"
                   style={{ top: `calc(var(--seat-height) * ${seats.length})` }}
                 >
+                  <GenieArt part="palm" />
                   <i />
                 </span>
                 {Array.from({ length: 8 }, (_, i) => {
@@ -325,6 +355,11 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                         </span>
                       )}
                       <span className="seat-no">{i + 1}</span>
+                      <img
+                        className="seat-mask"
+                        src={portrait(choices.current.get(seat.id))}
+                        alt={masks[choices.current.get(seat.id) ?? defaultMask]}
+                      />
                       <b>{seat.name}</b>
                       {!seat.connected && <small>Away</small>}
                       <button

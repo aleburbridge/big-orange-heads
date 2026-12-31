@@ -1,7 +1,7 @@
 // Integrated browser checks against the real Rust server, HTTPS and WebRTC.
 // The only test overrides are the host's RNG and its fetched playtest settings.
 import { chromium } from 'playwright'
-import { checkEgg } from './genie.mjs'
+import { checkMask, checkMaskMotion } from './genie.mjs'
 import { checkDemo, waitForIsland } from './demo.mjs'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
@@ -108,6 +108,7 @@ try {
   assert.ok((await moon.boundingBox()).x > before.x)
   assert.deepEqual(await qr.boundingBox(), atRest)
   assert.equal(await jumbotron.count(), 0)
+  await checkMaskMotion(host)
   await shot(host, 'lobby')
   await checkDemo(host, shot)
   // Readers should announce each cutout headline once as complete words.
@@ -132,6 +133,12 @@ try {
   const human = await join('Peaches')
   await join('Olive')
   const genie = await join('Grant')
+  assert.equal(await genie.locator('.mask-picker button').count(), 8)
+  await genie.getByRole('button', { name: 'Cat', exact: true }).click()
+  await host.locator('.hero .genie-face[data-mask="cat"]').waitFor()
+  await genie.reload()
+  await genie.getByRole('button', { name: 'Cat', exact: true, pressed: true }).waitFor()
+  await shot(genie, 'mask-picker')
   assert(await host.locator('.start').isDisabled())
   await join('Pip')
   const humans = phones.filter((p) => p !== genie)
@@ -157,8 +164,8 @@ try {
   await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
   assert.equal(await host.locator('.ar-steed.scrap-horse').count(), 4)
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
-  assert.match(await background(host.locator('.ar-genie .ar-steed')), /genieHorse\.webp/)
-  assert.match(await background(genie.locator('.ar-steed')), /genieHorse\.webp/)
+  assert.match(await background(host.locator('.ar-genie .ar-steed')), /masks\/cat\/genieHorse\.webp/)
+  assert.match(await background(genie.locator('.ar-steed')), /masks\/cat\/genieHorse\.webp/)
   assert.match(await background(human.locator('.ar-steed')), /horse\.webp/)
   await shot(human, 'mobile-horse')
   await human.setViewportSize({ width: 568, height: 320 })
@@ -204,8 +211,7 @@ try {
   await host.waitForSelector('.victory')
   assert.match(await host.locator('.victory h1').innerText(), /grant\s+wins/i)
   for (const page of [host, human, genie]) {
-    await checkEgg(page.locator('.genie-face'))
-    assert.equal(await page.locator('.genie-face .eyelid').count(), 2)
+    await checkMask(page.locator('.genie-face[data-mask="cat"]'))
   }
   await shot(genie, 'winner-phone')
   await palace.waitFor()

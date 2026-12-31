@@ -1,3 +1,4 @@
+import { maskStyle, defaultMask, masks, portrait, type Mask } from './genie/selection'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Backpack, Check, Crown } from 'lucide-react'
 import { createPhone, savedName, type PhoneLink } from './net'
@@ -14,7 +15,7 @@ import { Masthead, CutType } from './Lettering'
 import './phone.css'
 import './choices.css'
 
-type Lobby = { type: 'lobby'; count: number; index: number }
+type Lobby = Extract<HostPacket, { type: 'lobby' }>
 type Active = { id: string; handle: ReturnType<Game['controller']>; paused: boolean }
 type ControllerProps =
   | { room: string; connect?: never }
@@ -193,6 +194,7 @@ export function Controller({ room, connect }: ControllerProps) {
   return (
     <main
       className="phone"
+      style={maskStyle(view?.genieMask)}
       data-genie={isGenie || undefined}
       data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}
     >
@@ -256,11 +258,25 @@ export function Controller({ room, connect }: ControllerProps) {
               setTest((t) => t + 1)
             }}
           >
-            <Mascot kind="tiger" />
+            <Mascot kind="palace" mask={lobby.mask} />
             <span className="wave-label">
               <CutType>Tap to wave</CutType>
             </span>
           </button>
+          <fieldset className="mask-picker">
+            <legend>Choose your Genie mask</legend>
+            {(Object.keys(masks) as Mask[]).map((id) => (
+              <button
+                key={id}
+                aria-label={masks[id]}
+                aria-pressed={(lobby.mask ?? defaultMask) === id}
+                onClick={() => link.current?.send({ type: 'mask', mask: id })}
+              >
+                <img src={portrait(id)} alt="" />
+                {masks[id]}
+              </button>
+            ))}
+          </fieldset>
           <span className="admission">
             Seat {lobby.index + 1} · {lobby.count}/8
           </span>
@@ -316,7 +332,7 @@ export function Controller({ room, connect }: ControllerProps) {
             <div className="phone-title">
               <DepthScene movable={!view.paused}>
                 {isShowdown(view.phase) ? (
-                  <Mascot kind={isGenie ? 'palace' : 'tiger'} />
+                  <Mascot mask={view.genieMask} kind={isGenie ? 'palace' : 'tiger'} />
                 ) : (
                   <Sticker game={view.game} />
                 )}
@@ -452,6 +468,7 @@ function Idle({ view: v }: { view: Snapshot }) {
     <div className="idle">
       <DepthScene movable={!v.paused && v.phase === 'spin'}>
         <Mascot
+          mask={v.genieMask}
           kind={
             v.phase === 'victory' || v.phase === 'handoff'
               ? 'palace'
