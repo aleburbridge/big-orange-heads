@@ -51,7 +51,7 @@ function start(r: Round) {
     }),
   )
 
-  const tv = broadcast(screen, Array.from(field.values()), r.genieId, c.trackUnits, r.now)
+  const tv = broadcast(screen, Array.from(field.values()), r.genieId, c.trackUnits, r.now, r.roundNumber)
 
   let closed = false,
     paused = false

@@ -159,9 +159,9 @@ try {
   assert.equal((await race.getAttribute('aria-label')).split('/6').length - 1, 4)
   await host.waitForFunction(() => {
     const screen = document.querySelector('.ar-broadcast')
-    return screen?.getContext('2d').getImageData(120, 40, 1, 1).data[3] === 255
+    return screen?.getContext('2d').getImageData(480, 160, 1, 1).data[3] === 255
   })
-  const gate = await race.evaluate((el) => el.getContext('2d').getImageData(120, 40, 1, 1).data[2])
+  const gate = await race.evaluate((el) => el.getContext('2d').getImageData(480, 160, 1, 1).data[2])
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
   assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
   assert.match(await background(human.locator('.ar-steed')), /race\/runners\.png/)
@@ -173,7 +173,7 @@ try {
   await human.waitForSelector('.ar-tag:text("1 / 6")')
   await host.waitForFunction((blue) => {
     const tv = document.querySelector('.ar-broadcast')
-    return tv.getContext('2d').getImageData(120, 40, 1, 1).data[2] !== blue
+    return tv.getContext('2d').getImageData(480, 160, 1, 1).data[2] !== blue
   }, gate)
   await human.reload()
   await human.waitForSelector('.ar-tag:text("1 / 6")')
@@ -189,6 +189,10 @@ try {
       .locator('.ar-hoof')
       .nth(i % 2)
       .click()
+  const resultBoard = host.locator('.ar-result-board')
+  await resultBoard.waitFor()
+  assert.match(await resultBoard.getAttribute('aria-label'), /^Peaches won in .*s\. #1 Peaches 6\/6/)
+  await shot(host, 'horse-results')
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
   await checkScoreboard()
   assert.equal(

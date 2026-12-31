@@ -1,3 +1,4 @@
+import { drawResults } from './raceResults'
 import { element } from './shared'
 import type { Stride } from './race'
 
@@ -25,6 +26,7 @@ function load() {
     image('field.png'),
     image('turns.webp'),
     image('numbers.png'),
+    image('results.png'),
   ])
 }
 
@@ -34,6 +36,8 @@ type Entry = { player: { id: string; name: string }; state: Stride }
 const clamp = (n: number) => Math.max(0, Math.min(1, n))
 const framesPerSample = 5
 const videoHz = 60.0988
+// Left edge of the stall doors in successive five-frame samples from frame 640.
+const gate = [98, 99, 101, 116, 126, 139, 151, 161, 171, 179, 189, 198, 208, 216, 226, 236, 245]
 const bends = [2210, 2590, 3070, 3480, 4460, 4890, 5500, 6080]
 
 // Each shot rolls at the original video rate. The leader cues a cut, never
@@ -100,14 +104,20 @@ export function broadcast(
   genieId: string,
   total: number,
   now: () => number,
+  round: number,
 ) {
   const tv = element(screen, 'canvas', 'ar-broadcast')
-  tv.width = 256
-  tv.height = 224
+  // Keep the course pixelated, but give Epona the detail of the original 3D render.
+  const scale = 4
+  tv.width = 256 * scale
+  tv.height = 224 * scale
   tv.role = 'img'
   const ctx = tv.getContext?.('2d')
   if (!ctx) return
+  ctx.scale(scale, scale)
   ctx.imageSmoothingEnabled = false
+  void document.fonts.load('16px "Race Gothic"').catch(() => {})
+  const times: number[] = []
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const field = entries.map(({ player, state }, i) => ({
     i,
@@ -146,7 +156,9 @@ export function broadcast(
     const row = [0, 1, 2, 1, 0, 3, 4, 3][direction]
     const cos = Math.cos((turn * Math.PI) / 4),
       sin = Math.sin((turn * Math.PI) / 4)
-    const open = clamp((frame - 640) / 200)
+    const doors = gate[(frame - 640) / framesPerSample]
+    const exit = 126 - 24 * clamp((frame - 640) / 15) + 10 * clamp((frame - 655) / 15)
+    const open = clamp((frame - 670) / 130)
     const home = clamp((progress - 0.875) / 0.125)
     const stride = still || !progress ? 0 : tick * framesPerSample
     // Steer toward the rail on bends. Leave space between horses abreast,
@@ -180,8 +192,8 @@ export function broadcast(
       const x =
         frame >= 6840
           ? (finished ? 122 : 158 - 24 * home) + lag * (0.54 + 0.2 * home)
-          : 121 + open * (7 - cos * along - sin * side)
-      const y = 144 + (i - (field.length - 1) / 2) * 10
+          : exit + open * (128 - exit - cos * along - sin * side)
+      const y = 136 + (i - (field.length - 1) / 2) * 16
       const trackY = 130 - 10 * sin * sin - sin * along + cos * side
       return {
         i,
@@ -192,23 +204,36 @@ export function broadcast(
     })
     positions.sort((a, b) => a.y - b.y)
     c.save()
-    if (frame < 720) {
-      // The gate is in front of the runners until they emerge.
+    if (doors !== undefined) {
+      // Full-size horses emerge from behind the moving gate. Tails are
+      // visible to its right in the opening shot of the cartridge race.
       c.beginPath()
-      c.rect(0, 0, 104 + Math.max(0, frame - 645) * 2.1, 224)
+      c.rect(0, 0, doors, 224)
+      c.rect(doors + 39, 0, 256, 224)
       c.clip()
     }
     for (const { i, x, y, genie } of positions) {
       c.save()
       c.translate(x, y)
-      const scale = 0.54 + 0.46 * clamp((frame - 640) / 70)
+      if (direction >= 3 && direction <= 5) c.scale(-1, 1)
       if (genie) {
         const pose = Math.floor(stride / 3.6) % 24
-        c.scale(scale, scale)
-        c.drawImage(horse, pose * 96, direction * 80, 96, 80, -28, -24, 56, 47)
+        // The cut polygon under the hooves is separate from the model's silhouette.
+        const w = row === 2 || row === 4 ? 10 : 20
+        c.fillStyle = '#0324199e'
+        c.beginPath()
+        c.moveTo(-w, 18)
+        c.lineTo(-w * 0.64, 15)
+        c.lineTo(w * 0.6, 15)
+        c.lineTo(w, 18)
+        c.lineTo(w * 0.54, 20)
+        c.lineTo(-w * 0.62, 20)
+        c.fill()
+        c.shadowOffsetY = scale
+        c.shadowColor = '#001a17a8'
+        c.drawImage(horse, pose * 192, row * 144, 192, 144, -29, -25, 58, 50)
       } else {
         const pose = (Math.floor(stride / 7) + i) % 4
-        c.scale(direction >= 3 && direction <= 5 ? -scale : scale, scale)
         c.drawImage(runners, pose * 48, (row * 8 + i) * 48, 48, 48, -24, -24, 48, 48)
       }
       c.restore()
@@ -230,7 +255,11 @@ export function broadcast(
     if (tick !== lastTick || finished) {
       const blend = finished || reduced.matches ? 1 : 1 - 0.48 ** Math.max(1, tick - lastTick)
       for (const h of field) h.distance += (h.state.distance - h.distance) * blend
-      paint(ctx, art, tick)
+      if (finished) {
+        const order = field.slice().sort((a, b) => b.distance - a.distance)
+        drawResults(ctx, art[5], art[4], order, round, times)
+        tv.classList.add('ar-result-board')
+      } else paint(ctx, art, tick)
       lastTick = tick
     }
     if (!paused && !finished) request = requestAnimationFrame(draw)
@@ -239,7 +268,13 @@ export function broadcast(
     const standings = field.slice().sort((a, b) => b.state.distance - a.state.distance)
     tv.ariaLabel = standings.map((h) => `#${h.i + 1} ${h.name} ${h.state.distance}/${total}`).join(', ')
     if (fallback) fallback.textContent = tv.ariaLabel
-    if (standings[0].state.distance === total) {
+    const lead = standings[0].state.distance
+    // Record actual splits even when the leader changes or gains a double step.
+    if (lead >= total / 2) times[2] ??= now()
+    if (lead >= total * 0.75) times[1] ??= now()
+    if (lead === total) {
+      times[0] = now()
+      tv.ariaLabel = standings[0].name + ' won in ' + (times[0] / 1000).toFixed(1) + 's. ' + tv.ariaLabel
       finished = true
       cancelAnimationFrame(request)
       draw()

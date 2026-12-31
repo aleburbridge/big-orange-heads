@@ -195,6 +195,7 @@ export function Controller({ room, connect }: ControllerProps) {
     <main
       className="phone"
       data-genie={isGenie || undefined}
+      data-game={view?.game}
       data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}
     >
       {room && !view && !lobby && (

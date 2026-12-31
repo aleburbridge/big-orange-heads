@@ -18,6 +18,18 @@
   height: min(75cqw, 100cqh);
   image-rendering: pixelated;
 }
+/* The race supplies the visible results. Keep the shared status announcement. */
+.match:has(.ar-result-board) > :is(.cue-result, .cue-return) {
+  background: transparent;
+}
+.match:has(.ar-result-board) > .round-panel .round-banner {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  padding: 0;
+}
 .ar-bib {
   display: block;
   flex: none;
@@ -40,6 +52,66 @@
   background-size: 2400% 100%;
   aspect-ratio: 4 / 3;
   filter: drop-shadow(0 0.5cqh 0 #001a17a8);
+}
+/* The phone keeps the notebook and the TV owns the full results table. */
+.phone[data-game='horseRace'] > :is(.cue-result, .cue-return) {
+  background: #8a4c0f url('/race/wall.png') center / 132px;
+  image-rendering: pixelated;
+  font-family: 'Race Gothic', monospace;
+}
+.phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner {
+  display: grid;
+  animation: none;
+  rotate: none;
+  clip-path: none;
+  color: #29180e;
+  background: url('/race/paper.png') center / 100% 100%;
+  text-transform: none;
+  font:
+    bold min(8cqw, 9cqh)/1.25 'Race Gothic',
+    monospace;
+  width: min(88cqw, 65cqh);
+  padding: min(6cqw, 4cqh) min(9cqw, 7cqh);
+}
+.phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner svg {
+  display: none;
+}
+.phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner::before {
+  content: 'レース　確定';
+  display: block;
+  font-size: 0.64em;
+  margin-bottom: 0.55em;
+  color: #fff867;
+  background: #522d12;
+  border: 6px solid transparent;
+  border-image: url('/race/wood.png') 6 fill / 6px;
+}
+.phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner strong {
+  display: contents;
+}
+.phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner strong::after {
+  content: '';
+  grid-area: 3 / 1;
+  place-self: end center;
+  z-index: 1;
+  margin-bottom: 4%;
+  width: 54%;
+  aspect-ratio: 3 / 2;
+  background: url('/race/runners.png') 0 0 / 400% 800% no-repeat;
+}
+.phone[data-game='horseRace'][data-genie] > :is(.cue-result, .cue-return) .round-banner strong::after {
+  aspect-ratio: 4 / 3;
+  background: url('/race/genie.webp') 0 0 / 2400% 100% no-repeat;
+  filter: drop-shadow(0 2px 0 #001a17a8);
+}
+.phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner::after {
+  content: '';
+  grid-area: 3 / 1;
+  background: url('/race/paddock.png') center / 100% 100%;
+  display: block;
+  aspect-ratio: 120 / 65;
+  margin-top: 0.6em;
+  border: 3px double #563b22;
 }
 /* The existing player bar and relic tray stay above the controls. */
 .phone:has(.ar-race-pad:not([hidden])) {
