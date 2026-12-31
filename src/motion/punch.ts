@@ -41,9 +41,13 @@ export function detector(peak: number, reset: number, gap: number) {
     },
   }
 }
-export function averages(scores: number[], genieIndex: number, tie: () => Side) {
+function teamScores(scores: readonly number[], genieIndex: number) {
   const genie = scores[genieIndex]
   const humans = (scores.reduce((a, b) => a + b, 0) - genie) / (scores.length - 1)
+  return { genie, humans }
+}
+export function averages(scores: number[], genieIndex: number, tie: () => Side) {
+  const { genie, humans } = teamScores(scores, genieIndex)
   const winner: Side = humans === genie ? tie() : humans > genie ? 'humans' : 'genie'
   return {
     winner,
@@ -100,7 +104,10 @@ export const punching: Game = {
     return timed(
       r,
       'punch',
-      'Highest team average wins',
+      (scores, i) => {
+        const { genie, humans } = teamScores(scores, i)
+        return 'Genie ' + genie + ' vs Humans ' + Number(humans.toFixed(2))
+      },
       (p) => {
         const assist =
           (p.id === r.genieId ? (r.players.length - 1) * c.genieAssistPercentPerHuman : 0) +

@@ -15,7 +15,14 @@ vi.mock('../Lettering', () => ({
 }))
 afterEach(() => vi.unstubAllGlobals())
 function rig(n = 3) {
-  const box = () => ({ style: {}, append() {}, remove() {} })
+  const elements = new Map<string, HTMLElement>()
+  const box = () => ({
+    style: {},
+    append(child: HTMLElement) {
+      elements.set(child.className, child)
+    },
+    remove() {},
+  })
   vi.stubGlobal('document', { createElement: box })
   let tick = () => {},
     now = 0
@@ -48,6 +55,7 @@ function rig(n = 3) {
     round,
     players,
     wins,
+    elements,
     messages,
     advance(ms: number) {
       now += ms
@@ -83,6 +91,31 @@ it('uses unrounded team averages, including idle players', () => {
   expect(result(12, 13, 12)).toBe('humans')
   expect(result(12, 14, 0)).toBe('genie')
   expect(result(12, 13)).toBe('humans')
+})
+it('shows live Punching averages without drawing a tie result until settlement', () => {
+  const { round, wins, elements } = rig(4)
+  round.genieId = '2'
+  const random = vi.fn(() => 0.25)
+  const result = vi.fn()
+  const game = punching.start({ ...round, random, result })
+  try {
+    const standings = elements.get('mo-objective')!
+    expect(standings.textContent).toBe('Genie 0 vs Humans 0')
+    game.input!('2', { score: 3, final: true })
+    game.input!('0', { score: 7, final: true })
+    game.input!('1', { score: 0, final: true })
+    expect(standings.textContent).toBe('Genie 3 vs Humans 2.33')
+    game.input!('3', { score: 2, final: false })
+    expect(standings.textContent).toBe('Genie 3 vs Humans 3')
+    expect(random).not.toHaveBeenCalled()
+    game.input!('3', { score: 2, final: true })
+    game.input!('3', { score: 2, final: true })
+    expect(random).toHaveBeenCalledOnce()
+    expect(result).toHaveBeenCalledExactlyOnceWith('Humans averaged 3 punches · Genie 3 · Coin flip')
+    expect(wins).toEqual(['humans'])
+  } finally {
+    game.stop!()
+  }
 })
 it('restores progress, ignores stale packets and settles one IQ penalty', () => {
   const { round, messages, wins } = rig()
