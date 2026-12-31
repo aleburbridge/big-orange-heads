@@ -411,6 +411,9 @@
   aspect-ratio: 1;
   background: url('/art/slice.webp') center/contain no-repeat;
 }
+.phone[data-genie] .seat-mark {
+  background-image: url('/art/genie.webp');
+}
 .phone-bar strong {
   font-size: 17px;
 }

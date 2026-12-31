@@ -230,7 +230,7 @@ function Scores({ game: g, readySeats }: { game: MatchView; readySeats: Readonly
                 <b>{p.name}</b>
                 {p.id === g.genie ? (
                   <span className="royal">
-                    <Crown /> Genie
+                    <Scrap kind="genie" /> Genie
                   </span>
                 ) : p.hasOrangeHead ? (
                   <Scrap kind="orange" label="Orange head" />

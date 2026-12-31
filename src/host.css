@@ -147,50 +147,6 @@
   width: min(99cqw, 108cqh);
   translate: -50% -50%;
 }
-.lobby-face {
-  width: 100%;
-  height: 100%;
-}
-.lobby-face .eyelid,
-.lobby-face .open-mouth {
-  opacity: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lobby-face .open-mouth {
-    animation: talk-palace 1s step-end infinite;
-  }
-  .lobby-face .eyelid {
-    animation: blink-palace 5s step-end infinite;
-  }
-  .lobby-face .color-lid {
-    animation-delay: 45ms;
-  }
-}
-@keyframes talk-palace {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@keyframes blink-palace {
-  0%,
-  64%,
-  100% {
-    opacity: 0;
-  }
-  60%,
-  63% {
-    opacity: 1;
-    transform: translateY(-15px);
-  }
-  61% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 .composition .cut-star {
   width: 5.3%;
 }

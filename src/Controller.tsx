@@ -178,18 +178,18 @@ export function Controller({ room, connect }: ControllerProps) {
       void lock?.release()
     }
   }, [view?.session, view?.phase === 'victory'])
-  const isGenie = view?.genie === view?.player.id
+  const isGenie = view && view.genie === view.player.id
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
   const sendBonus = useCallback(
     (data: unknown) => link.current?.send({ type: 'bonus', session: snapshot.current?.session, data }),
     [],
   )
   return (
-    <main className={'phone ' + (view ? 'in-session' : 'paper poster-bg')}>
+    <main className={'phone ' + (view ? 'in-session' : 'paper poster-bg')} data-genie={isGenie || undefined}>
       {room && !view && !lobby && (
         <div className="phone-join">
           <div className="cover">
-            <Mascot />
+            <Mascot kind="palace" />
             <Masthead />
           </div>
           {status ? (
@@ -401,6 +401,7 @@ export function Controller({ room, connect }: ControllerProps) {
 }
 
 function Idle({ view: v }: { view: Snapshot }) {
+  const showGenie = v.phase === 'handoff' || v.phase === 'victory'
   const title = {
     spin: 'Spinning the wheel',
     wish: sideName(v.winner) + (v.winner === 'humans' ? ' are choosing wishes' : ' is choosing a wish'),
@@ -417,8 +418,8 @@ function Idle({ view: v }: { view: Snapshot }) {
   }[v.phase]
   return (
     <div className="idle">
-      <Mascot kind={v.phase === 'victory' ? 'palace' : v.phase === 'wish' ? 'tiger' : 'oracle'} />
-      <h2>{v.phase === 'handoff' || v.phase === 'victory' ? title : <CutType>{title}</CutType>}</h2>
+      <Mascot kind={showGenie ? 'palace' : v.phase === 'wish' ? 'tiger' : 'oracle'} />
+      <h2>{showGenie ? title : <CutType>{title}</CutType>}</h2>
       <p>{v.phase === 'victory' ? 'Everyone else has an orange head.' : 'Watch the game board.'}</p>
     </div>
   )

@@ -231,6 +231,10 @@
   padding: 0 5px;
   rotate: 3deg;
 }
+.ar-genie .ar-steed,
+.phone[data-genie] .ar-steed {
+  background-image: url('/art/genieHorse.webp');
+}
 .ar-lane:nth-child(4n + 2):not(.ar-genie) .ar-steed {
   background-image: url('/art/moonHorse.webp');
 }

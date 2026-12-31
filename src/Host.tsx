@@ -22,7 +22,6 @@ import { validSize, createGame } from './gameState'
 import { games } from './catalog'
 import { Mascot, Modal, Star } from './common'
 import { LobbySmoke } from './LobbySmoke'
-import { LobbyFace } from './LobbyFace'
 import { Arena } from './Arena'
 import { Masthead, CutType } from './Lettering'
 import './host.css'
@@ -294,7 +293,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             <LobbySmoke players={seats.length} />
             <QR link={link} point />
             <div className="composition">
-              <Mascot kind="palace" face={<LobbyFace />} />
+              <Mascot kind="palace" />
               <Star className="s1" />
               <Star className="s2" />
               <Star className="s3" />

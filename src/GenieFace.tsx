@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import './genieFace.css'
 
 // Cut the original clippings in their own pixel coordinates, independent of screen size.
 function Cut({ path, className, children }: { path: string; className?: string; children: ReactNode }) {
@@ -20,9 +21,9 @@ const palace = art + 'palace.webp'
 const iris = art + 'iris.webp'
 const grin = art + 'grin.webp'
 
-export function LobbyFace() {
+export function GenieFace() {
   return (
-    <svg className="lobby-face" viewBox="0 0 780 688">
+    <svg className="genie-face" viewBox="0 0 780 688">
       <image
         href={art + 'egg.webp'}
         width="585"

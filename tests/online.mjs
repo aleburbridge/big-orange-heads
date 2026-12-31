@@ -35,7 +35,7 @@ try {
   const qr = await host.locator('.qr img').boundingBox()
   assert.ok(finger.x < card.x + card.width && finger.y + finger.height < qr.y)
   const resting = await palm.boundingBox()
-  const face = host.locator('.hero .lobby-face')
+  const face = host.locator('.hero .genie-face')
   await face.locator('image[href$="/egg.webp"]').evaluate((egg) => egg.decode())
   assert.equal(
     await host

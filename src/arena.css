@@ -339,6 +339,10 @@
   font-size: 0.74em;
   font-weight: 900;
 }
+.royal .scrap-genie {
+  width: 1.4em;
+  height: 1.65em;
+}
 .check {
   color: var(--ocean);
 }
