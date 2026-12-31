@@ -2,6 +2,10 @@
 
 The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
+## Lobby music
+
+[The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
+
 ## Bumper Balls 64
 
 The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 cartridge image (Nintendo and Hudson Soft). This is an exception to the collage sources below. The assets are for this local adaptation. They are not public-domain art. Review rights before distributing a build with these assets. The game does not load or distribute the cartridge image.

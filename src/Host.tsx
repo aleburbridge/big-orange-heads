@@ -26,6 +26,7 @@ import { Mascot, Modal, Star } from './common'
 import { Arena } from './Arena'
 import { CloudPalace } from './sky/CloudPalace'
 import { Masthead, CutType } from './Lettering'
+import { LobbyMusic } from './LobbyMusic'
 import './host.css'
 
 type Panel = Seat | 'rules' | 'network' | 'restart' | 'lobby'
@@ -281,6 +282,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               </button>
             </>
           )}
+          {!active && <LobbyMusic />}
           <button
             className="icon"
             aria-label="Connections"

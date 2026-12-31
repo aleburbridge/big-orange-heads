@@ -109,6 +109,23 @@ try {
   assert.deepEqual(await qr.boundingBox(), atRest)
   assert.equal(await jumbotron.count(), 0)
   await checkMaskMotion(host)
+  const music = host.locator('audio[loop]')
+  const playing = () =>
+    host.waitForFunction(() => {
+      const track = document.querySelector('audio')
+      return track && !track.paused && track.currentTime > 0
+    })
+  await host.locator('.room-mark').click()
+  await playing()
+  await host.getByRole('button', { name: 'Mute lobby music', exact: true }).click()
+  assert.ok(await music.evaluate((track) => track.paused))
+  await host.reload()
+  await host.getByRole('button', { name: 'Unmute lobby music' }).waitFor()
+  await qr.waitFor()
+  await host.locator('.room-mark').click()
+  assert.ok(await music.evaluate((track) => track.paused))
+  await host.getByRole('button', { name: 'Unmute lobby music' }).click()
+  await playing()
   await shot(host, 'lobby')
   await checkDemo(host, shot)
   // Readers should announce each cutout headline once as complete words.
@@ -131,6 +148,7 @@ try {
     return p
   }
   const human = await join('Peaches')
+  assert.equal(await human.locator('audio').count(), 0)
   await join('Olive')
   const genie = await join('Grant')
   assert.equal(await genie.locator('.mask-picker button').count(), 8)
@@ -143,7 +161,11 @@ try {
   await join('Pip')
   const humans = phones.filter((p) => p !== genie)
   assert(await host.locator('.start').isEnabled())
+  const lobbyTrack = await music.elementHandle()
   await host.locator('.start').click()
+  await music.waitFor({ state: 'detached' })
+  assert.ok(await lobbyTrack.evaluate((track) => track.paused))
+  await lobbyTrack.dispose()
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
   async function checkField() {
     assert.equal(await host.locator('.scores, .statblock, .cloud-palace').count(), 0)
@@ -260,6 +282,7 @@ try {
     await host.waitForSelector('.start')
   }
   await toLobby()
+  await playing()
   for (const [name, roll] of [
     ['chess', 0.11],
     ['throw', 0.32],
