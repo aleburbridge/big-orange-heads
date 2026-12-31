@@ -1,5 +1,6 @@
 import { isMask, maskStyle, moodOf, defaultMask, type Mask } from './genie/selection'
 import { GenieArt } from './GenieArt'
+import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
 import { showdownTitle } from './showdown'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -338,6 +339,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                 <span
                   aria-hidden="true"
                   className="lobby-hand palm-hand"
+                  onTransitionStart={stepGenieMotion}
                   style={{ top: `calc(var(--seat-height) * ${seats.length})` }}
                 >
                   <GenieArt part="palm" mask={previewMask} />

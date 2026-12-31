@@ -3,6 +3,7 @@ import { props } from './genie/props'
 import { defaultMask, type Mask, type Mood } from './genie/selection'
 import type { Facet } from './genie/mask'
 import { loadMask, paint, paintProp, type Look, type Prop } from './genie/render'
+import { genieFrame, stepGenieMotion } from './genie/timing'
 import './genieFace.css'
 
 export function GenieArt({
@@ -47,14 +48,12 @@ export function GenieArt({
   useEffect(() => {
     const element = canvas.current!
     const ctx = element.getContext('2d')!
-    // Keep the small props cheap on phones and leave a little headroom for tilt.
-    const interval = 1000 / (part === 'face' ? 20 : 12)
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let disposed = false
     let frame = 0
     let last = -Infinity
     let model: Facet[] | undefined
-    const start = performance.now()
+    const start = genieFrame(performance.now())
     const look = { x: 0, y: 0 }
     let previous = 0
     function render(time: number) {
@@ -80,11 +79,10 @@ export function GenieArt({
     function draw(now: number) {
       if (disposed || document.hidden) return
       if (reduced.matches) return render(0)
-      const tracking =
-        followMouse && Math.abs(look.x - target.current.x) + Math.abs(look.y - target.current.y) > 0.001
-      if (tracking || now - last >= interval - 1) {
-        render(Math.max(0, now - start) / 1000)
-        last = now
+      const tick = genieFrame(now)
+      if (tick > last) {
+        render(Math.max(0, tick - start) / 1000)
+        last = tick
       }
       frame = requestAnimationFrame(draw)
     }
@@ -98,7 +96,7 @@ export function GenieArt({
       if (element.width === Math.round(width * scale)) return
       element.width = Math.round(width * scale)
       element.height = Math.round(height * scale)
-      render(reduced.matches ? 0 : (performance.now() - start) / 1000)
+      render(reduced.matches ? 0 : (genieFrame(performance.now()) - start) / 1000)
     })
     function startDrawing() {
       reduced.addEventListener('change', sync)
@@ -130,6 +128,7 @@ export function GenieArt({
   return (
     <canvas
       ref={canvas}
+      onAnimationStart={stepGenieMotion}
       className={'genie-' + part}
       data-mood={part === 'face' && mask === 'drama' ? mood : undefined}
       data-mask={part === 'face' ? mask : undefined}

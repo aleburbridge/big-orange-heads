@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { paintTrail } from './render'
 import { sway } from './spring'
+import { genieFrame } from './timing'
 
 // Measure from the cuffs so the palm can follow the next seat, even mid-transition.
 export function GenieTrails({ seats }: { seats: number }) {
@@ -55,9 +56,10 @@ export function GenieTrails({ seats }: { seats: number }) {
     }
     function draw(now: number) {
       if (document.hidden || reduced.matches) return
-      if (now - last >= 1000 / 12 - 1) {
-        paint(now / 1000)
-        last = now
+      const tick = genieFrame(now)
+      if (tick > last) {
+        paint(tick / 1000)
+        last = tick
       }
       frame = requestAnimationFrame(draw)
     }

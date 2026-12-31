@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert'
+import { checkGenieTiming } from './genie.mjs'
 
 // A blue ocean fills the corners in 3D. The overhead fallback leaves them transparent.
 export function waitForIsland(page) {
@@ -170,6 +171,7 @@ export async function checkDemo(host, shot) {
     await demo.goto(new URL('/?demo=showdown', demo.url()).href)
     await ready.waitFor()
     await shot(demo, 'showdown-ready')
+    await checkGenieTiming(pad.locator('.spirit-palace :is(.genie-portrait, .genie-orbit)'), 2)
     await play()
     const board = pad.locator('.crown-pad canvas')
     await board.waitFor()

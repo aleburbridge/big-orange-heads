@@ -11,6 +11,19 @@ export async function checkMask(face) {
   )
 }
 
+export async function checkGenieTiming(parts, count) {
+  const rates = await parts.evaluateAll(async (elements) => {
+    // Allow animationstart to fire after a screenshot restarts CSS animations.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    return elements.map((element) => {
+      const { duration, easing } = element.getAnimations()[0].effect.getTiming()
+      const steps = Number(easing.match(/^steps\((\d+)/)?.[1])
+      return (steps * 1000) / duration
+    })
+  })
+  assert.deepEqual(rates, Array(count).fill(20), 'Genie animations should run at 20 fps')
+}
+
 export async function checkMaskMotion(page) {
   const face = page.locator('.hero .genie-face')
   await checkMask(face)
@@ -59,6 +72,7 @@ export async function checkMaskMotion(page) {
     moving.every((frame, i) => frame !== initial[i]),
     'The mask, hands, lamp and crystals should all move',
   )
+  await checkGenieTiming(page.locator('.hero :is(.genie-point, .genie-palm, .genie-orbit)'), 3)
   const [right, down] = await jewel()
   assert.ok(right > left + 0.05 && down > up + 0.02, 'The mask should turn toward the mouse')
   await page.mouse.move(-1, -1)
