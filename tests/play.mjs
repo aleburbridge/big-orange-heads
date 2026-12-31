@@ -79,7 +79,32 @@ try {
     await route.fulfill({ json: config })
   })
   await host.goto(url)
-  await host.waitForSelector('.qr img')
+  const phones = []
+  const palace = host.locator('.cloud-palace')
+  const jumbotron = host.locator('.jumbotron')
+  const checkScoreboard = async () => {
+    await palace.waitFor()
+    await jumbotron.locator('.forum-rope').waitFor()
+    assert.equal(await jumbotron.locator('.forum-face .forum-marquee').count(), 2)
+    const sign = await jumbotron.boundingBox()
+    const tickets = await host.locator('.roster').boundingBox()
+    assert.ok(sign.x + sign.width < tickets.x)
+    assert.equal(await host.locator('.statblock').count(), phones.length)
+  }
+  await palace.waitFor()
+  const qr = host.locator('.qr img')
+  await qr.waitFor()
+  await host.evaluate(() => document.fonts.ready.then(() => true))
+  const atRest = await qr.boundingBox()
+  const moon = palace.locator('.copper-moon')
+  const before = await moon.boundingBox()
+  await host.mouse.move(20, 360)
+  await host.locator('.backdrop-camera .layers').evaluate(async (sky) => {
+    await Promise.all(sky.getAnimations().map((motion) => motion.finished))
+  })
+  assert.ok((await moon.boundingBox()).x > before.x)
+  assert.deepEqual(await qr.boundingBox(), atRest)
+  assert.equal(await jumbotron.count(), 0)
   await shot(host, 'lobby')
   await checkDemo(host, shot)
   // Readers should announce each cutout headline once as complete words.
@@ -90,7 +115,6 @@ try {
   await host.getByLabel('Connections').click()
   const link = await host.locator('.join-link').innerText()
   await host.getByRole('button', { name: 'Close', exact: true }).click()
-  const phones = []
   async function join(name) {
     const p = await tab(390, 844)
     phones.push(p)
@@ -112,11 +136,12 @@ try {
   await host.locator('.start').click()
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
   async function checkField() {
-    assert.equal(await host.locator('.scores, .statblock').count(), 0)
+    assert.equal(await host.locator('.scores, .statblock, .cloud-palace').count(), 0)
     assert.deepEqual(await host.locator('.game-screen').boundingBox(), { x: 0, y: 0, ...host.viewportSize() })
   }
   const play = async () => {
     await waitReady()
+    await checkScoreboard()
     await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))
     await host.waitForSelector('.game-screen:not([hidden])')
     await checkField()
@@ -149,13 +174,13 @@ try {
       .nth(i % 2)
       .click()
   await host.waitForSelector('.stage-wish')
+  await checkScoreboard()
   assert.equal(
     await host.locator('.score-message .dot-type').last().textContent(),
     '0/' + humans.length + ' locked in',
   )
   const roster = await host.locator('.roster').boundingBox()
   assert.ok(roster.y > host.viewportSize().height / 2)
-  assert.equal(await host.locator('.statblock').count(), phones.length)
   assert.equal(await host.locator('.statblock .stats b').count(), phones.length * 7)
   await human.locator('.pick.head').nth(1).click()
   await human.waitForTimeout(120)
@@ -171,6 +196,8 @@ try {
   await Promise.all(humans.slice(1).map((p) => choose(p)))
   await host.waitForSelector('.victory')
   assert.match(await host.locator('.victory h1').innerText(), /grant\s+wins/i)
+  await palace.waitFor()
+  assert.equal(await jumbotron.count(), 0)
   await shot(host, 'winner')
   console.log('Passed · restored a horse stride and draft, resolved immediate Genie victory')
   iq = 100

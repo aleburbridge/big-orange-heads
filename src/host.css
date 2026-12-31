@@ -15,10 +15,21 @@
   color: var(--ivory);
   background: var(--midnight) url('/art/midnight.webp') center / 60% auto repeat;
 }
-.host.lobby-show {
-  background:
-    linear-gradient(#152a4554, #152a4554),
-    url('/art/hercules.webp') center 52% / cover;
+/* Only the scenery tilts in the lobby. Keep the QR and controls on the screen plane. */
+.lobby-show .depth-scene {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.lobby-show .backdrop-camera {
+  z-index: -1;
+}
+.lobby-show .stage-camera,
+.lobby-show .stage-camera .layers {
+  display: contents;
 }
 .host .topline {
   z-index: 8;
@@ -498,6 +509,11 @@
   font-size: clamp(15px, min(1.52vw, 2.3vh), 35px);
   font-weight: 780;
 }
+.players [role='status'] {
+  text-shadow:
+    0 1px 3px var(--ink),
+    0 0 6px var(--ink);
+}
 .host .start {
   gap: 0.58em;
   padding: 0.5em 0.95em;
@@ -532,7 +548,7 @@
   .host.lobby-show {
     height: auto;
     min-height: 100dvh;
-    overflow: visible;
+    overflow: clip;
   }
   .host .hero {
     grid-template-columns: 1fr 1fr;

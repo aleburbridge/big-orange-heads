@@ -6,10 +6,12 @@ export function DepthScene({
   children,
   movable,
   backdrop,
+  pointerTilt: { pitch: maxPitch, roll: maxRoll } = { pitch: 2.5, roll: 2.5 },
 }: {
   children: ReactNode
   movable: boolean
   backdrop?: ReactNode
+  pointerTilt?: { pitch: number; roll: number }
 }) {
   const scene = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -28,8 +30,8 @@ export function DepthScene({
     function point(e: PointerEvent) {
       const bounds = root.getBoundingClientRect()
       turn(
-        5 * (0.5 - (e.clientY - bounds.top) / bounds.height),
-        5 * ((e.clientX - bounds.left) / bounds.width - 0.5),
+        maxPitch * (1 - (2 * (e.clientY - bounds.top)) / bounds.height),
+        maxRoll * ((2 * (e.clientX - bounds.left)) / bounds.width - 1),
       )
     }
     function orient({ beta, gamma }: DeviceOrientationEvent) {
@@ -66,7 +68,7 @@ export function DepthScene({
       motion.abort()
       reset()
     }
-  }, [movable])
+  }, [movable, maxPitch, maxRoll])
   return (
     <div className="depth-scene" ref={scene}>
       <div className="backdrop-camera" aria-hidden="true">

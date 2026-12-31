@@ -1,6 +1,6 @@
 import { showdownTitle } from './showdown'
 import { useEffect, useRef } from 'react'
-import { DepthScene } from './DepthScene'
+import { CloudPalace } from './sky/CloudPalace'
 import { Scoreboard } from './Scoreboard'
 import { Crown, Flame, RotateCcw, House, Medal } from 'lucide-react'
 import { CutType } from './Lettering'
@@ -9,7 +9,6 @@ import type { MatchView } from './views'
 import { isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
 import './arena.css'
-import './sky/palace.css'
 
 const cues: Record<string, { label: string; genie: string }> = {
   asyncChess: { label: 'Chess', genie: 'White has a full army against eight pawns.' },
@@ -207,44 +206,36 @@ export function Arena({
 }) {
   if (g.phase === 'victory')
     return (
-      <div className="victory">
-        <Mascot kind="palace" />
-        <div>
-          <span className="tag">
-            <Medal /> Winning Genie
-          </span>
-          <h1>
-            {g.genieName} <CutType stock="sky">wins!</CutType>
-          </h1>
-          <p>Every human has a big orange head.</p>
-          <div className="replay">
-            <button className="action" disabled={!canStart} onClick={start}>
-              <RotateCcw /> Rematch
-            </button>
-            <button className="action secondary" onClick={lobby}>
-              <House /> Lobby
-            </button>
+      <CloudPalace movable={false}>
+        <div className="victory">
+          <Mascot kind="palace" />
+          <div>
+            <span className="tag">
+              <Medal /> Winning Genie
+            </span>
+            <h1>
+              {g.genieName} <CutType stock="sky">wins!</CutType>
+            </h1>
+            <p>Every human has a big orange head.</p>
+            <div className="replay">
+              <button className="action" disabled={!canStart} onClick={start}>
+                <RotateCcw /> Rematch
+              </button>
+              <button className="action secondary" onClick={lobby}>
+                <House /> Lobby
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      </CloudPalace>
     )
   return (
     <>
       {!isLive(g.phase) && (
-        <DepthScene
-          movable={isReady(g.phase) && !g.paused}
-          backdrop={
-            <div className="cloud-palace">
-              <div className="sky-print" />
-              <div className="copper-moon" />
-              <div className="far-clouds" />
-              <div className="near-clouds" />
-            </div>
-          }
-        >
+        <CloudPalace movable={isReady(g.phase) && !g.paused}>
           <Stage key={g.phase} game={g} />
           {(isReady(g.phase) || g.locks.size > 0) && <Scoreboard game={g} readySeats={readySeats} />}
-        </DepthScene>
+        </CloudPalace>
       )}
       {g.paused && (
         <div className="paused">

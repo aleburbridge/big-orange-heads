@@ -1,6 +1,6 @@
 # Big Orange Heads · Collage style and sources
 
-The cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV use the same cutouts. The controls and scores stay in fixed positions as the pieces move.
+The cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV use the same cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
 ## Collage and animation principles
 
@@ -33,7 +33,9 @@ Check each pose at phone and TV sizes. Watch the loop for stray corners, gaps an
 
 ## Cloud Palace
 
-The host uses [Cloud Palace, cut 1](backgrounds.html#clouds-1) between minigames. The star field, moon and two banks of clouds each have their own depth. The film grain stays fixed to the screen. The foreground and sky follow the same tilt, with separate projections to keep the scenery behind the game.
+The host uses [Cloud Palace, cut 1](backgrounds.html#clouds-1) in the lobby, between minigames and on the victory screen. The [shared scene](../src/sky/CloudPalace.tsx) leaves the entire display to the minigame during play. The star field, moon and two banks of clouds each have their own depth. The film grain stays fixed to the screen. In the lobby, the sky moves behind a stationary QR code. At Ready, the foreground and sky follow the same tilt, with separate projections to keep the scenery behind the game. Choices and victory keep the camera still.
+
+The [Forum scoreboard](../src/Jumbotron.tsx) uses flat SVG layers on two angled faces. Both use the same live score. The narrower nameplate sits behind the cabinet. The board hangs from a [single rope](../src/forum-rope.svg) and sways gently unless reduced motion is enabled.
 
 The four WebP files in [src/sky](../src/sky/) come from the [paper sky study](backdrops.js). To reprint them after changing the study, run `node scripts/print-cloud-palace.mjs` with Playwright Chromium installed. The script uses the local clippings and keeps the extra paper around the edges for tilt. The regular build uses the checked-in prints.
 
@@ -45,7 +47,7 @@ The scan names below identify sources. The game downloads no assets at runtime f
 
 ## Lobby background and hands
 
-The lobby uses a borderless crop of the star chart with a translucent blue tint. Both hand engravings are cut out against the same cream paper as the lobby cards. The smoke trails use the painted sky from `clouds.webp`.
+The original star chart crop remains in `hercules.webp`. Both hand engravings are cut out against the same cream paper as the lobby cards. The smoke trails use the painted sky from `clouds.webp`.
 
 - `stars.jpg` · [Star Cluster in Hercules, plate XIV, Étienne Léopold Trouvelot, 1882](https://commons.wikimedia.org/wiki/File:Trouvelot_-_Star_Cluster_in_Hercules.jpg). Public domain. [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Trouvelot_-_Star_Cluster_in_Hercules.jpg/1280px-Trouvelot_-_Star_Cluster_in_Hercules.jpg)
 - `index.svg` · [Index 435, John Polhemus Printing Co., 1895](https://commons.wikimedia.org/wiki/File:Polhemus_Index_435.svg). Public domain. [Printer’s pointing hand](https://upload.wikimedia.org/wikipedia/commons/4/42/Polhemus_Index_435.svg)

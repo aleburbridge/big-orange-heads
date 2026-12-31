@@ -5,7 +5,7 @@
 /* Project both views from the same pose without letting the foreground
    cut through the backdrop. Leave room for the sky behind the toolbar. */
 .match .stage-camera,
-.match .backdrop-camera {
+.host .backdrop-camera {
   perspective: 172cqw;
 }
 .backdrop-camera,
@@ -14,7 +14,7 @@
   inset: 0;
   pointer-events: none;
 }
-.match .backdrop-camera {
+.host .backdrop-camera {
   overflow-x: clip;
   clip-path: inset(-120px 0 0);
 }

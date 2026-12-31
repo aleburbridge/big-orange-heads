@@ -1,4 +1,4 @@
-.host.live:has(.cloud-palace) {
+.host:has(.cloud-palace) {
   background: #173a45 url('./stars.webp') center/cover;
 }
 .cloud-palace {
@@ -36,8 +36,9 @@
 .cloud-palace > :not(.sky-print) {
   filter: drop-shadow(0.21cqw 0.42cqw 0.35cqw #100b1c70);
 }
-.far-clouds,
-.near-clouds {
+.cloud-palace > :is(.far-clouds, .near-clouds) {
+  top: auto;
+  height: min(110%, 85cqw);
   background-image: var(--bank);
   background-size: 100% 100%;
 }
@@ -46,14 +47,14 @@
     top: calc(8% - 18cqw);
   }
 }
-.match .night-sky i:first-child {
+.host .night-sky i:first-child {
   top: 34%;
 }
-.match .night-sky i:nth-child(2) {
+.host .night-sky i:nth-child(2) {
   left: 22%;
 }
 /* Film sits on the screen after projection so the grain stays still. */
-.match .backdrop-camera::after {
+.host .backdrop-camera::after {
   content: '';
   position: absolute;
   inset: -120px 0 0;

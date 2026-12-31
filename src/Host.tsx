@@ -24,6 +24,7 @@ import { Mascot, Modal, Star } from './common'
 import { LobbySmoke } from './LobbySmoke'
 import { LobbyFace } from './LobbyFace'
 import { Arena } from './Arena'
+import { CloudPalace } from './sky/CloudPalace'
 import { Masthead, CutType } from './Lettering'
 import './host.css'
 
@@ -281,7 +282,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         </div>
       )}
       {!active && (
-        <>
+        <CloudPalace movable>
           <Masthead />
           <div className="hero">
             <LobbySmoke players={seats.length} />
@@ -353,7 +354,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                     : 'Everyone is connected'}
             </span>
           </footer>
-        </>
+        </CloudPalace>
       )}
       <div hidden={!active} className="match">
         {active && (
