@@ -1,0 +1,121 @@
+.orrery {
+  --axis: min(15dvh, 34vw);
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: clip;
+  perspective: 172vw;
+}
+.orrery .layers,
+.orrery .layers > div {
+  position: absolute;
+  inset: 0;
+}
+/* Keep the prints registered at rest and let their depths separate them in motion. */
+.orrery .layers > div {
+  transform: translateZ(calc(-1vw * var(--depth))) scale(calc(1 + var(--depth) / 172));
+}
+.orrery .layers > .meteors {
+  --depth: 28;
+  inset: -6%;
+  background: url('./meteors.webp') center/cover no-repeat;
+}
+/* The pivot sits 23% down the 9:16 print including bleed. Expose the
+   extra paper beyond the viewport so tilting never shows the cut edge. */
+.orrery .layers > :is(.atlas, .orbits) {
+  inset: -5vw;
+  background-position: center calc(var(--axis) + 5vw - 40.89vw);
+  background-size: 110vw auto;
+  background-repeat: no-repeat;
+}
+.orrery .atlas {
+  --depth: 21;
+  background-image: url('./atlas.webp');
+}
+.orrery .orbits {
+  --depth: 14;
+  background-image: url('./orbits.webp');
+}
+.orrery .planets {
+  --depth: 7;
+}
+.orrery .planets::before,
+.orrery .planets::after {
+  content: '';
+  position: absolute;
+  background: center/contain no-repeat;
+  translate: -50% -50%;
+  filter: drop-shadow(2px 5px 4px #10071799);
+}
+.orrery .planets::before {
+  left: 6.5%;
+  top: calc(var(--axis) + 49.6vw);
+  width: 9vw;
+  aspect-ratio: 1;
+  background-image: url('/art/planet.webp');
+  rotate: -14deg;
+}
+.orrery .planets::after {
+  left: 87%;
+  top: calc(var(--axis) - 9vw);
+  width: 26vw;
+  aspect-ratio: 421/160;
+  background-image: url('/art/saturn.webp');
+  rotate: -32deg;
+}
+.orrery::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('./film.svg');
+  mix-blend-mode: overlay;
+  opacity: 0.4;
+}
+/* The player stub takes the top edge once the match starts. */
+@media (orientation: portrait) {
+  .phone:has(.phone-bar) .orrery {
+    --axis: min(20dvh, 34vw);
+  }
+  .phone[data-phase='lobby'] .orrery {
+    --axis: min(13dvh, 34vw);
+  }
+}
+@media (orientation: landscape) {
+  .orrery {
+    --axis: min(55dvh, 34vw);
+  }
+  .orrery .layers > :is(.atlas, .orbits) {
+    background-position-x: calc(50% - 5vw);
+  }
+  .orrery .planets::before {
+    display: none;
+  }
+  .orrery .planets::after {
+    top: 89%;
+    left: 84%;
+    width: min(18vw, 30dvh);
+  }
+}
+@media (orientation: landscape) and (max-height: 450px) {
+  /* At Ready the left column carries the name and any bonus tasks. */
+  .phone:has(.ready-cta) .planets::after {
+    top: 51%;
+    left: 25%;
+    width: 21vw;
+  }
+  .phone:has(.ready-cta) .orbits {
+    mask-image: linear-gradient(to right, black 30%, transparent 65%);
+  }
+}
+/* Keep moving targets and private choices clear of the bright cutouts. */
+.phone:is([data-phase='playing'], [data-phase='showdown'], :has(.choices)) .orrery .layers {
+  transition: none;
+  transform: none;
+}
+.phone:is([data-phase='playing'], [data-phase='showdown'], :has(.choices)) .orrery :is(.atlas, .planets) {
+  display: none;
+}
+.phone:is([data-phase='playing'], [data-phase='showdown'], :has(.choices)) .orrery .orbits {
+  opacity: 0.25;
+}

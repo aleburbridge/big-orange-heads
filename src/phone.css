@@ -11,13 +11,13 @@
   isolation: isolate;
   overflow-wrap: anywhere;
   color: var(--ivory);
-  background: #173a45 url('./sky/stars.webp') center/cover;
+  background: #252a28;
   -webkit-tap-highlight-color: transparent;
 }
 .phone [hidden] {
   display: none;
 }
-.phone > :not(.read-title) {
+.phone > :not(.read-title, .orrery) {
   width: min(100%, 560px);
 }
 .phone .paused {
@@ -33,23 +33,6 @@
 }
 .phone .action .cut-type {
   font-size: clamp(18px, 5.7vw, 26px);
-}
-/* Leave the centre of the print quiet for instructions and moving targets. */
-.phone:not([data-phase='playing'], [data-phase='showdown'])::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    url('./sky/near.webp') bottom/auto 49% no-repeat,
-    url('./sky/far.webp') bottom/100% 42% no-repeat;
-}
-.phone[data-phase='join']::before,
-.phone[data-phase='lobby']::before {
-  background-size:
-    100% 42%,
-    100% 52%;
 }
 .phone-join,
 .idle {
@@ -311,11 +294,12 @@
   width: 13%;
   left: 84%;
 }
-.phone .butterfly:nth-of-type(2) {
-  width: 11%;
-  left: 4%;
+/* Keep Jupiter's orbit clear on the left. */
+.phone .butterfly:not(:first-of-type) {
+  display: none;
 }
-.phone .butterfly:nth-of-type(3) {
+/* The join portrait already carries a pair of butterflies. */
+.phone-join .butterfly {
   display: none;
 }
 .phone .night-sky i {
@@ -423,7 +407,7 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .phone-join {
     display: grid;
-    grid-template-columns: 36% 1fr;
+    grid-template-columns: 36% minmax(0, 1fr);
     max-width: 630px;
     align-content: center;
   }

@@ -1,10 +1,12 @@
-// Print the four sheets from Cloud Palace, cut 1. Keep the study's 5% bleed for tilt.
+// Keep the study's 5% bleed for tilt. Use --orrery to print the phone sheets.
 import { chromium } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 
 const browser = await chromium.launch()
 try {
-  const page = await browser.newPage({ viewport: { width: 2560, height: 1440 } })
+  const phone = process.argv.includes('--orrery')
+  const viewport = phone ? { width: 1080, height: 1920 } : { width: 2560, height: 1440 }
+  const page = await browser.newPage({ viewport })
   await page.route('http://study.test/**', (route) => {
     const path = new URL(route.request().url()).pathname
     if (/^\/public\/art\/[\w-]+\.webp$/.test(path)) return route.fulfill({ path: path.slice(1) })
@@ -15,16 +17,18 @@ try {
   })
   await page.goto('http://study.test/docs/')
   await page.addScriptTag({ path: 'docs/backdrops.js' })
-  const sheets = await page.evaluate(async () => {
+  const sheets = await page.evaluate(async (phone) => {
     await prints
     const stage = document.querySelector('main')
-    compose(stage, 'clouds', 2654435761)
+    compose(stage, phone ? 'orrery' : 'clouds', Math.imul(phone ? 4 : 1, 2654435761))
     return Array.from(stage.children, (canvas) => canvas.toDataURL('image/webp', 0.94))
-  })
-  const names = ['stars', 'moon', 'far', 'near']
-  if (sheets.length !== names.length) throw Error('Check the Cloud Palace layer order in docs/backdrops.js')
+  }, phone)
+  // The controller positions the two planets separately and reuses its own loose stars.
+  const names = phone ? ['meteors', 'atlas', 'orbits', null, null] : ['stars', 'moon', 'far', 'near']
+  if (sheets.length !== names.length) throw Error('Check the sky layer order in docs/backdrops.js')
   await mkdir('src/sky', { recursive: true })
   for (const [i, name] of names.entries()) {
+    if (!name) continue
     await writeFile('src/sky/' + name + '.webp', Buffer.from(sheets[i].split(',')[1], 'base64'))
   }
 } finally {

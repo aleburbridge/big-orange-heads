@@ -67,9 +67,15 @@ The host uses [Cloud Palace, cut 1](backgrounds.html#clouds-1) in the lobby, bet
 
 The [Forum scoreboard](../src/Jumbotron.tsx) uses flat SVG layers on two angled faces. Both use the same live score. The narrower nameplate sits behind the cabinet. The board hangs from a [single rope](../src/forum-rope.svg) and sways gently unless reduced motion is enabled.
 
-The four WebP files in [src/sky](../src/sky/) come from the [paper sky study](backdrops.js). To reprint them after changing the study, run `node scripts/print-cloud-palace.mjs` with Playwright Chromium installed. The script uses the local clippings and keeps the extra paper around the edges for tilt. The regular build uses the checked-in prints.
+The four Cloud Palace prints in [src/sky](../src/sky/) come from the [paper sky study](backdrops.js). To reprint them after changing the study, run `node scripts/print-cloud-palace.mjs` with Playwright Chromium installed. The script uses the local clippings and keeps the extra paper around the edges for tilt. The regular build uses the checked-in prints.
 
 Inspect the [Forum layers](host.html#forum) and [Cloud Palace planes](host.html#palace) in the [Ready composition](host.html). The study uses the game’s stylesheets and artwork with a fixed public scene. [Refresh the study](development.md#ui-studies) when the scene changes.
+
+## Orrery
+
+The phone uses [Orrery, cut 4](backgrounds.html#orrery-4). Run `node scripts/print-cloud-palace.mjs --orrery` to print the meteor field, atlas and orbit rings at 1080 × 1920 with the same bleed. The [phone layout](../src/sky/orrery.css) places the original Jupiter and Saturn clippings separately so the rings stay circular when the phone turns. At Ready on a short landscape screen, Saturn moves to the left of the instructions.
+
+The sky and foreground share the phone’s tilt. Grain stays on the glass behind the artwork and controls. During play and private choices, the camera holds still and only the meteor field and faint orbits remain.
 
 ### Small portraits and minigames
 

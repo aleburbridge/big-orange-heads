@@ -5,7 +5,8 @@ import { games } from './catalog'
 import { BonusPanel } from './extras'
 import type { Game, Options } from './types'
 import { GenieName } from './GenieName'
-import { DepthScene } from './DepthScene'
+import { DepthScene, useDepthTilt } from './DepthScene'
+import { Orrery } from './sky/Orrery'
 import { RoundPanel } from './RoundPanel'
 import { showdownController, showdownTitle, instructions } from './showdown'
 import { isLive, isReady, isShowdown, type HostPacket, type Snapshot } from './messages'
@@ -186,20 +187,25 @@ export function Controller({ room, connect }: ControllerProps) {
   }, [view?.session, view?.phase === 'victory'])
   const isGenie = view && view.genie === view.player.id
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
+  const phone = useDepthTilt<HTMLElement>(
+    !bag && !view?.paused && (!view || isReady(view.phase) || view.phase === 'spin'),
+  )
   const sendBonus = useCallback(
     (data: unknown) => link.current?.send({ type: 'bonus', session: snapshot.current?.session, data }),
     [],
   )
   return (
     <main
+      ref={phone}
       className="phone"
       data-genie={isGenie || undefined}
       data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}
     >
+      <Orrery />
       {room && !view && !lobby && (
         <div className="phone-join">
           <div className="cover">
-            <DepthScene movable>
+            <DepthScene>
               <Mascot kind="palace" />
             </DepthScene>
             <Masthead />
@@ -314,7 +320,7 @@ export function Controller({ room, connect }: ControllerProps) {
           )}
           {isReady(view.phase) && (
             <div className="phone-title">
-              <DepthScene movable={!view.paused}>
+              <DepthScene>
                 {isShowdown(view.phase) ? (
                   <Mascot kind={isGenie ? 'palace' : 'tiger'} />
                 ) : (
@@ -450,7 +456,7 @@ function Idle({ view: v }: { view: Snapshot }) {
   }[v.phase]
   return (
     <div className="idle">
-      <DepthScene movable={!v.paused && v.phase === 'spin'}>
+      <DepthScene>
         <Mascot
           kind={
             v.phase === 'victory' || v.phase === 'handoff'

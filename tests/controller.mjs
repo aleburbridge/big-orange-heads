@@ -73,6 +73,14 @@ async function connect(page, origin) {
     )
   }
   await page.goto(new URL('/join/TEST', origin).href)
+  await page.locator('#name').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    const join = await page.locator('form button:not(.secondary)').boundingBox()
+    assert.ok(join.x >= 0 && join.x + join.width <= width && join.y + join.height <= height)
+  }
   await page.locator('#name').fill(player.name)
   await page.locator('form button:not(.secondary)').click()
   await page.locator('.buzz').waitFor()
@@ -80,13 +88,41 @@ async function connect(page, origin) {
   return { send, inputs }
 }
 
+async function checkOrrery(page) {
+  const sky = page.locator('.orrery')
+  const pose = () => sky.locator('.layers').evaluate((el) => getComputedStyle(el).transform)
+  const button = page.locator('.ready-cta')
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    assert.deepEqual(await sky.boundingBox(), { x: 0, y: 0, width, height })
+    assert.ok(await sky.locator('.planets').isVisible())
+    await page.screenshot({ path: 'test-results/orrery-' + width + '.png' })
+  }
+  const still = await pose()
+  const hit = await button.boundingBox()
+  await page.mouse.move(10, 20)
+  assert.equal(await pose(), still)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  await page.mouse.move(540, 50, { steps: 6 })
+  await page.waitForFunction(() =>
+    getComputedStyle(document.querySelector('.orrery .layers')).transform.startsWith('matrix3d'),
+  )
+  assert.deepEqual(await button.boundingBox(), hit)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(
+    (rest) => getComputedStyle(document.querySelector('.orrery .layers')).transform === rest,
+    still,
+  )
+}
+
 async function checkPlaying(page, phone) {
-  await page.setViewportSize({ width: 568, height: 320 })
   const ready = { ...state, phase: 'ready', ready: false, roundId: 'ready-throw' }
   phone.send(ready)
   const actions = page.locator('.mo-mode, .ready-cta')
   await page.locator('.ready-cta:enabled').waitFor()
   await page.evaluate(() => document.fonts.ready)
+  await checkOrrery(page)
   const bounds = () => actions.evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().toJSON()))
   const initial = await bounds()
   assert.equal(initial.length, 2)
@@ -116,6 +152,7 @@ async function checkPlaying(page, phone) {
     phone.send(match)
     phone.send({ type: 'control', roundId: game, data })
     await checkTaskSpace(page, phone, match)
+    assert.equal(await page.locator('.orrery .planets').isVisible(), false)
     await checkNotice(page, phone, { ...match, player: { ...player, relicIds: [] } }, data)
   }
 }
