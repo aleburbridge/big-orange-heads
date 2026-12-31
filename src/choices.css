@@ -313,7 +313,7 @@
   .phone:has(.choices) .extra-feed {
     margin: 0 auto;
   }
-  .phone:has(.choices) .extra-tasks {
+  .phone:has(.choices) .extra-feed:not(:has(.extra-open)) .extra-tasks {
     flex-direction: column;
   }
   .phone:has(.choices) .extra-invite {

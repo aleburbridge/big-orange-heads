@@ -175,6 +175,24 @@
   margin: auto;
   width: min(100%, 420px);
 }
+/* Timed challenges keep their own space as tasks and receipts come and go. */
+.extra-feed[data-challenge] {
+  display: grid;
+  grid-template:
+    'notice' 34px
+    'tasks' 70px
+    'game' minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: center;
+}
+.extra-feed[data-challenge] .extra-notice {
+  grid-area: notice;
+}
+.extra-feed[data-challenge] .extra-tasks {
+  grid-area: tasks;
+}
+.extra-feed[data-challenge] .extra-open {
+  grid-area: game;
+}
 .extra-card {
   display: grid;
   width: 100%;
@@ -386,7 +404,7 @@
   grid-template: repeat(4, 1fr) / repeat(3, 1fr);
   place-items: center;
   justify-self: center;
-  width: min(100%, 44dvh);
+  width: min(100%, clamp(132px, 75dvh - 240px, 44dvh));
   aspect-ratio: 3/4;
   background: var(--night) center/cover;
   clip-path: var(--deckle);
@@ -431,6 +449,14 @@
   }
 }
 @media (max-height: 480px) and (orientation: landscape) {
+  .extra-feed[data-challenge] {
+    grid-template:
+      'notice game' auto
+      'tasks game' minmax(0, 1fr) / clamp(150px, 30%, 220px) minmax(0, 1fr);
+  }
+  .extra-feed[data-challenge] .extra-tasks {
+    flex-direction: column;
+  }
   .extra-open {
     width: min(100%, 640px);
   }

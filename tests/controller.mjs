@@ -402,6 +402,41 @@ async function checkBubbles(page, { send, inputs }) {
     inputs.filter((m) => m.data?.op === 'answer').map((m) => m.data.value),
     [0, 0],
   )
+  // The last cell must stay reachable while a pending wish and two tasks coexist.
+  challenge.cells.reverse()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const offer = { id: width, kind, until: 12000, challenge }
+    send({ ...wish, bonus: { tasks: [], gold: 100, offer } })
+    await first.waitFor()
+    const hit = await first.boundingBox()
+    assert.ok(hit.y + hit.height <= height && hit.x + hit.width <= width)
+    assert.ok(hit.width >= 44 && hit.height >= 44)
+    await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2)
+    await page.mouse.down()
+    for (const tasks of [[cry], [cry, baby]]) {
+      send({ ...wish, bonus: { tasks, gold: 100, offer } })
+      await page
+        .locator('.extra-task')
+        .nth(tasks.length - 1)
+        .waitFor()
+      assert.deepEqual(await first.boundingBox(), hit)
+      const tray = await page.locator('.extra-tasks').boundingBox()
+      const grid = await page.locator('.extra-bubbles').boundingBox()
+      assert.ok(grid.x >= 0 && grid.y >= 0 && grid.y + grid.height <= height)
+      assert.ok(tray.x + tray.width <= grid.x || tray.y + tray.height <= grid.y)
+    }
+    await page.mouse.up()
+    await page.clock.fastForward(100)
+    const answers = inputs.filter((m) => m.data?.op === 'answer' && m.data.id === offer.id)
+    assert.deepEqual(
+      answers.map((m) => m.data.value),
+      [0],
+    )
+    send(wish)
+    await first.waitFor({ state: 'hidden' })
+  }
   await page.clock.resume()
 }
 

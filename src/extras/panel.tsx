@@ -37,7 +37,7 @@ function Feed(props: BonusProps & { view: BonusView }) {
   }, [paused, active])
   const time = props.now()
   return (
-    <aside className="extra-feed">
+    <aside className="extra-feed" data-challenge={active || undefined}>
       {(notice || boostUntil) && (
         <div className="extra-notice" role="status">
           {notice?.text}
