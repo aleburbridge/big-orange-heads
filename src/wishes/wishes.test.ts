@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import defaults from '../../spec/big-orange-heads-options.json'
-import { createBus, createCatalog, createPlayer, createWishes, validateWishes, wingdingsChance } from '.'
+import {
+  createBus,
+  createCatalog,
+  createPlayer,
+  createWishEngine,
+  createWishes,
+  validateWishes,
+  wingdingsChance,
+} from '.'
 import { createDeck } from './deck'
 import type { PickEvent } from './catalog'
 
@@ -11,7 +19,7 @@ function roster(count: number) {
 function setup(count = 3, rng = () => 0, options = defaults) {
   const players = roster(count)
   const bus = createBus()
-  const wishes = createWishes(options, players, bus, rng)
+  const wishes = createWishEngine(options, players, bus, rng)
   return { players, bus, ...wishes }
 }
 

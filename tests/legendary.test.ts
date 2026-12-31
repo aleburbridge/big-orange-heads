@@ -58,10 +58,13 @@ it('deals each Legendary once across seven hands and replenishes a full table af
   )
   const roster = players.map((p) => restorePlayer(p.checkpoint()))
   const resumed = createWishes(defaults, roster, createBus(), high, saved)
-  for (const hand of resumed.offers()) {
-    const pick = hand.cards.findIndex((c) => c.id === 'myNakama')
-    resumed.resolve(hand, [pick === -1 ? 0 : pick], () => false)
-  }
+  const choices = new Map(
+    resumed.offers().map((hand) => {
+      const pick = hand.cards.findIndex((c) => c.id === 'myNakama')
+      return [hand.playerId, { locked: true, draft: [pick === -1 ? 0 : pick] }] as const
+    }),
+  )
+  resumed.resolveAll(choices, () => false)
   const [choice] = resumed.partnerChoices()
   resumed.choosePartner(choice.playerId, genie.id)
   const { deck } = resumed.checkpoint()
@@ -72,7 +75,7 @@ it('deals each Legendary once across seven hands and replenishes a full table af
   expect(genieOffer.cards.some((c) => c.id === 'myNakama')).toBe(false)
   const index = genieOffer.cards.findIndex((c) => c.id === 'fluentInWingdings')
   expect(index).toBeGreaterThanOrEqual(0)
-  resumed.resolve(genieOffer, [index], () => false)
+  resumed.resolveAll(new Map([[genie.id, { locked: true, draft: [index] }]]), () => false)
   const final = resumed.checkpoint()
   validateWishState(
     final,

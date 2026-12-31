@@ -146,7 +146,13 @@ export function initialWishes(options: Options, count: number, rng: Random): Wis
   return { deck: deck.checkpoint(), activations: [], pending: [] }
 }
 
-export function createWishes(
+// A match resolves locked choices together, in a single shuffled order.
+export function createWishes(...args: Parameters<typeof createWishEngine>) {
+  const { resolve, ...wishes } = createWishEngine(...args)
+  return wishes
+}
+
+export function createWishEngine(
   options: Options,
   players: readonly Player[],
   bus: Bus,
@@ -340,7 +346,6 @@ export function createWishes(
 
   return {
     offer,
-    pending: (id: string) => active.get(id)?.offer,
     offers: () => Array.from(active.values(), (entry) => entry.offer),
     resolve,
     resolveAll,
