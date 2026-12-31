@@ -1,6 +1,8 @@
-// The clip shows two courses of masonry per cube. Paint the materials once,
-// at a coarser pitch than the screen, so magnification softens the texels.
-export const texels = 24
+import still from '../../../assets/temple/26.2/textures/block/lava_still.png.mcmeta?raw'
+import flow from '../../../assets/temple/26.2/textures/block/lava_flow.png.mcmeta?raw'
+import { texture } from './art'
+
+export const texels = 16
 const t = texels
 
 export function surface(width: number, height: number) {
@@ -10,59 +12,49 @@ export function surface(width: number, height: number) {
   return canvas.getContext('2d')!
 }
 
+// Tile only when the source animation changes. All host panels sample the
+// same surface at a given match time, including after a pause.
+function animatedLava(name: string, metadata: string) {
+  const { frametime, frames } = JSON.parse(metadata).animation as { frametime: number; frames?: number[] }
+  const sheet = texture(name)
+  const size = sheet.width
+  const tile = surface(size, size)
+  const tiled = surface(256, 192)
+  let last = -1
+  return (time: number) => {
+    const index = Math.floor((time * 20) / frametime)
+    const frame = frames ? frames[index % frames.length] : index % (sheet.height / size)
+    if (frame !== last) {
+      last = frame
+      tile.drawImage(sheet, 0, frame * size, size, size, 0, 0, size, size)
+      tiled.fillStyle = tiled.createPattern(tile.canvas, 'repeat')!
+      tiled.fillRect(0, 0, 256, 192)
+    }
+    return tiled.canvas
+  }
+}
+
 export function materials() {
   // Fixed, local sequence. Loading an extra viewport never consumes a game draw.
   let seed = 237
   const noise = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
 
-  function stone(r: number, g: number, b: number, slabs = false) {
+  function stone(deck: boolean) {
     const c = surface(8 * t, 16 * t)
-    const pixels = c.createImageData(c.canvas.width, c.canvas.height)
-    for (let y = 0; y < pixels.height; y += t) {
-      for (let x = 0; x < pixels.width; x += t) {
-        const slab = slabs && noise() < 0.13
-        const cracked = !slab && noise() < 0.16
-        const moss = !slab && noise() < 0.36
-        const tone = [noise(), noise(), noise()].map((n) => n * 28 - 14)
-        let crack = noise() * t
-        let stem = noise() * t
-        const centre = noise() * t
-        for (let v = 0; v < t; v++) {
-          if (!(v % 3)) {
-            crack += noise() * 6 - 3
-            stem += noise() * 7 - 3
-          }
-          for (let u = 0; u < t; u++) {
-            const h = slab ? t : t / 2
-            const dx = v < h ? u : (u + t / 2) % t
-            const dy = v % h
-            const hi = Math.min(dx, dy)
-            const lo = Math.min(t - 1 - dx, h - 1 - dy)
-            const bevel = lo === 0 ? -54 : hi === 0 ? (slab ? 54 : 22) : lo === 1 ? -20 : hi === 1 ? 10 : 0
-            const split = cracked && Math.abs(crack - u) < 1.4
-            const green = moss && Math.abs(stem - u) + Math.abs(v - centre) * 0.36 < 3 + noise() * 10
-            const value =
-              bevel +
-              (noise() - 0.5) * (green ? 38 : 20) -
-              dy * 0.7 +
-              (split ? -28 : 0) +
-              tone[v < h ? 0 : u < t / 2 ? 1 : 2] +
-              (noise() < 0.018 ? 29 : 0)
-            const i = 4 * ((y + v) * pixels.width + x + u)
-            pixels.data[i] = r + value - (green ? 26 : 0)
-            pixels.data[i + 1] = g + value - (green ? 3 : 0)
-            pixels.data[i + 2] = b + value - (green ? 74 : 0)
-            pixels.data[i + 3] = 255
-          }
-        }
+    for (let y = 0; y < c.canvas.height; y += t) {
+      for (let x = 0; x < c.canvas.width; x += t) {
+        const n = noise()
+        const key = n < 0.19 ? 'mossy_stone_bricks' : n < 0.33 ? 'cracked_stone_bricks' : 'stone_bricks'
+        c.drawImage(texture(key), x, y)
       }
     }
-    c.putImageData(pixels, 0, 0)
+    c.fillStyle = deck ? '#ffe3b32c' : '#411a074d'
+    c.fillRect(0, 0, c.canvas.width, c.canvas.height)
     return c.canvas
   }
 
-  const deck = stone(161, 151, 139, true)
-  const brick = stone(124, 94, 79)
+  const deck = stone(true)
+  const brick = stone(false)
   const wall = surface(16 * t, 22 * t)
   const end = surface(16 * t, 12 * t)
   for (const c of [wall, end]) {
@@ -78,16 +70,7 @@ export function materials() {
     // Recessed square frieze, continuous around the chamber.
     for (let x = 0; x < c.canvas.width; x += t) {
       const y = (side ? 7 : 8) * t
-      for (let n = 0; n < 3; n++) {
-        const inset = n * 4
-        const size = t - inset * 2
-        c.fillStyle = '#513528'
-        c.fillRect(x + inset, y + inset, size, size)
-        c.fillStyle = '#a08269'
-        c.fillRect(x + inset, y + inset, size - 1, size - 1)
-        c.fillStyle = n === 2 ? '#44281c' : '#785845'
-        c.fillRect(x + inset + 1, y + inset + 1, size - 3, size - 3)
-      }
+      c.drawImage(texture('chiseled_stone_bricks'), x, y)
     }
     if (side) {
       // The brickwork breaks up into jagged, lava-lit rock below the firing ports.
@@ -113,16 +96,6 @@ export function materials() {
     c.fillRect(0, 0, c.canvas.width, c.canvas.height)
   }
 
-  const lava = surface(256, 192)
-  const river = lava.createImageData(lava.canvas.width, lava.canvas.height)
-  for (let i = 0; i < river.data.length; i += 4) {
-    const v = noise() ** 2.75
-    river.data[i] = 255
-    river.data[i + 1] = 78 + v * 192
-    river.data[i + 2] = 5 + v * 155
-    river.data[i + 3] = 255
-  }
-  lava.putImageData(river, 0, 0)
   const bloom = surface(128, 128)
   const light = bloom.createRadialGradient(64, 64, 0, 64, 64, 64)
   light.addColorStop(0, '#ffeca7')
@@ -143,7 +116,8 @@ export function materials() {
     brick,
     wall: wall.canvas,
     end: end.canvas,
-    lava: lava.canvas,
+    river: animatedLava('lava_still', still),
+    stream: animatedLava('lava_flow', flow),
     bloom: bloom.canvas,
     shadow: shadow.canvas,
   }

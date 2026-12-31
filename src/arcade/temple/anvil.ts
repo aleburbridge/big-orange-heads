@@ -1,3 +1,6 @@
+import block from '../../../assets/temple/26.2/models/block/anvil.json'
+import template from '../../../assets/temple/26.2/models/block/template_anvil.json'
+import { texture } from './art'
 import type { Course } from './course'
 import { shatterTicks, type Frame } from './match'
 import type { drawWorld } from './world'
@@ -5,32 +8,36 @@ import type { drawWorld } from './world'
 type Context = CanvasRenderingContext2D
 type Project = ReturnType<typeof drawWorld>
 
-// Build the three iron steps in local pixels, with the origin at the foot.
+// The supplied anvil inherits its cuboids and face UVs from template_anvil.
+// Project the west, south and upper faces with a fixed three-quarter camera.
+const materials = { ...template.textures, ...block.textures }
+type Face = { texture: string; uv: number[]; rotation?: number }
+
 function iron(c: Context) {
-  function slab(x: number, y: number, w: number, h: number) {
-    c.fillStyle = '#161822'
-    c.fillRect(x - 0.6, y - 0.6, w + 1.2, h + 1.2)
-    c.fillStyle = '#4d4a51'
-    c.fillRect(x, y, w, h)
-    c.fillStyle = '#302e38'
-    c.fillRect(x + w - 2, y, 2, h)
-    c.fillStyle = '#89848a'
-    c.fillRect(x, y, w, 1)
-    c.fillStyle = '#c2b7aa'
-    c.fillRect(x, y, 2, 1)
-    c.fillStyle = '#66636c'
-    c.fillRect(x + 1, y + 1, w / 2, 1)
+  function face(f: Face, x: number, y: number, z: number, dx: number, dy: number, dz: number, shade: number) {
+    const id = f.texture.slice(1) as keyof typeof materials
+    const source = texture(materials[id].split('/').pop()!)
+    const [u, v, right, bottom] = f.uv
+    c.save()
+    c.translate((x - 8) * 0.36 + (z - 8) * 0.93, (z - 8) * 0.13 - (x - 8) * 0.33 - y * 0.94)
+    if (dy === 0) c.transform(0.36 * dx, -0.33 * dx, 0.93 * dz, 0.13 * dz, 0, 0)
+    else c.transform(0.36 * dx + 0.93 * dz, -0.33 * dx + 0.13 * dz, 0, dy * 0.94, 0, 0)
+    c.translate(0.5, 0.5)
+    c.rotate(((f.rotation ?? 0) * Math.PI) / 180)
+    c.drawImage(source, u, v, right - u, bottom - v, -0.5, -0.5, 1, 1)
+    c.fillStyle = shade > 0 ? 'rgba(255,234,195,' + shade + ')' : 'rgba(9,6,22,' + -shade + ')'
+    c.fillRect(-0.5, -0.5, 1, 1)
+    c.restore()
   }
-  slab(-6, -3, 12, 3)
-  slab(-5, -5, 10, 2)
-  slab(-3, -10, 6, 5)
-  slab(-5, -11, 10, 2)
-  slab(-8, -16, 16, 5)
-  c.fillStyle = '#a09ba0'
-  c.fillRect(-7, -17, 14, 1)
-  c.fillStyle = '#302e38'
-  c.fillRect(1, -16, 1, 2)
-  c.fillRect(0, -14, 1, 1)
+  for (const {
+    from: [x, y, z],
+    to: [x1, y1, z1],
+    faces,
+  } of template.elements) {
+    face(faces.west, x, y1, z, 0, y1 - y, z1 - z, -0.08)
+    face(faces.south, x, y1, z1, x1 - x, y1 - y, 0, -0.4)
+    if (faces.up) face(faces.up, x, y1, z, x1 - x, 0, z1 - z, 0.25)
+  }
 }
 
 export function drawAnvils(
@@ -59,8 +66,11 @@ export function drawAnvils(
         const x = Math.cos(i * 7) * (5 + (reduced ? 0 : t * (20 + i)))
         const y = reduced ? -i % 8 : 46 * t * t - (22 + ((i * 13) % 50)) * t
         const w = i % 3 ? 2 + (i % 4) : 1.4
-        c.fillStyle = i % 3 ? '#2a2630' : '#ffac18'
-        c.fillRect(x, y, w, w)
+        if (i % 3) c.drawImage(texture('anvil'), i % 12, (i * 7) % 12, 4, 4, x, y, w, w)
+        else {
+          c.fillStyle = '#ffac18'
+          c.fillRect(x, y, w, w)
+        }
         c.fillStyle = i % 3 ? '#98939c' : '#fff5ba'
         c.fillRect(x, y, w, w / 3)
       }

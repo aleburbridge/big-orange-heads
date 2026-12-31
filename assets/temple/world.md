@@ -1,6 +1,6 @@
 # Temple Run scenery
 
-The reference is the supplied 480 × 854 video `rapidsave.com_fihhhhhhhhhh_runnnnnnnnnnn_pawcore-yxqpiuwdviai1.mov`. The live scenery uses new geometry and textures. The video supplied the proportions, color samples and timing references. No frame grabs, game files or third-party texture packs are needed for the scenery.
+The reference is the supplied 480 × 854 video `rapidsave.com_fihhhhhhhhhh_runnnnnnnnnnn_pawcore-yxqpiuwdviai1.mov`. The live course projects the supplied [26.2 block textures](26.2/textures/block/) onto geometry based on the video’s proportions, colors and timing.
 
 | Clip time   | Details used for the live scene                                        |
 | ----------- | ---------------------------------------------------------------------- |
@@ -10,7 +10,7 @@ The reference is the supplied 480 × 854 video `rapidsave.com_fihhhhhhhhhh_runnn
 | 9.7–13.4 s  | Lanterns on the landing and the size of the paving stones              |
 | 16.5–17.2 s | Moss, exposed supports and the opening under the cat                   |
 
-[The texture generator](../../src/arcade/temple/worldTextures.ts) paints two courses of brick per block, with a fixed pattern of cracks, moss and worn edges. [The renderer](../../src/arcade/temple/world.ts) projects these surfaces into a 480 × 854 view. The cat’s paws meet the center lane at (240, 635) during a straight run. The host draws scenery at one-third of that resolution, then paints the actors at the host canvas resolution. Runners with the same camera at the same tick share a background.
+[The material builder](../../src/arcade/temple/worldTextures.ts) tiles regular, cracked, mossy and chiseled stone bricks. It follows the supplied frame order and timing for the river below the bridge and the flowing lava streams. [The renderer](../../src/arcade/temple/world.ts) projects these surfaces into a 480 × 854 view. The cat’s paws meet the center lane at (240, 635) during a straight run. The host draws scenery at one-third of that resolution, then paints the actors at the host canvas resolution. Runners with the same camera at the same tick share a background.
 
 The camera follows a three-lane course built by [the course generator](../../src/arcade/temple/course.ts). Lane changes and jumps use the same gaps on both screens. The renderer approximates the clip’s camera moves and individual temple blocks. Reduced motion keeps the chase view level, stops the floating embers and holds the lights steady. The disappearance of the landing remains visible.
 

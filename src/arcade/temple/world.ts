@@ -1,3 +1,4 @@
+import { texture } from './art'
 import { finish, type Course } from './course'
 import { materials, surface, texels } from './worldTextures'
 
@@ -211,6 +212,7 @@ function cavern({ c, scene, lens, step, time, tex, flame, cube, back }: View) {
   }
 
   // Molten river. Short, wrapping texture sampled at the actual depth of each row.
+  const river = tex.river(time)
   const riverHeight = altitude - lava * vertical
   const waterline = Math.max(0, Math.floor(point(0, depthLimit - 3, lava).y / step) * step)
   for (let y = waterline; y < height; y += step) {
@@ -221,7 +223,7 @@ function cavern({ c, scene, lens, step, time, tex, flame, cube, back }: View) {
     const x = Math.max(0, centre - (eye + wall - 1.05) * s)
     const w = Math.min(width, centre + (wall - 1.05 - eye) * s) - x
     c.globalAlpha = clamp((y - waterline) / 148)
-    c.drawImage(tex.lava, u + (x * 8) / s, v, (w * 8) / s, 0.86, x, y, w, step)
+    c.drawImage(river, u + (x * 8) / s, v, (w * 8) / s, 0.86, x, y, w, step)
   }
   c.globalAlpha = 1
 
@@ -250,18 +252,8 @@ function cavern({ c, scene, lens, step, time, tex, flame, cube, back }: View) {
         (v) => v - distance < 8 && v - distance >= -1.5 && Math.abs(row - v) < 17,
       )
       c.globalAlpha = clamp((depthLimit - z) / 20)
-      c.fillStyle = '#381d14'
-      c.fillRect(x, a.y, w, 2 * s)
-      c.fillStyle = '#967966'
-      c.fillRect(x + w * 0.05, a.y + s, w * 0.9, s * 0.95)
-      c.fillStyle = '#291709'
-      c.fillRect(x + w * 0.36, a.y + s * 1.56, w * 0.28, s * 0.26)
-      for (const dx of [0.18, 0.62]) {
-        c.fillRect(x + w * dx, a.y + s * 1.22, w * 0.2, s * 0.18)
-      }
-      c.fillStyle = lit ? '#fff7a3' : '#76331b'
-      for (const dx of [0.12, 0.53])
-        for (const dy of [0.08, 0.52]) c.fillRect(x + w * dx, a.y + s * dy, w * 0.35, s * 0.37)
+      c.drawImage(texture('dispenser_front'), x, a.y + s, w, s)
+      c.drawImage(texture(lit ? 'redstone_lamp_on' : 'redstone_lamp'), x, a.y, w, s)
       c.globalAlpha = 1
       if (lit) flame(x + w * 0.5, a.y + s * 0.48, s * 1.25, 0.94 * clamp((depthLimit - z) / 20))
     }
@@ -292,21 +284,11 @@ function bridge({ c, scene, lens, step, time, tex, flame, cube }: View) {
     cube(x, z, 0.8, 0.45, 0.46, 0.65)
     cube(x, z, 1.12, 0.62, 0.62, 0.36, true)
     if (!fire) return
-    const w = s * (lantern ? 0.33 : 0.135)
     const h = s * vertical * 0.65
-    c.fillStyle = lantern ? '#363649' : '#654123'
-    c.fillRect(p.x - w * 0.5, p.y, w, h)
-    c.fillStyle = '#d6ab63'
-    c.fillRect(p.x - w * 0.38, p.y, w * 0.27, h)
-    if (lantern) {
-      c.fillStyle = '#403845'
-      c.fillRect(p.x - w * 0.6, p.y + h * 0.08, w * 1.2, h * 0.24)
-    }
+    if (lantern)
+      c.drawImage(texture('lantern'), 0, 0, 16, 16, p.x - s * 0.52, p.y - h * 0.3, s * 1.04, h * 1.3)
+    else c.drawImage(texture('torch'), 6, 5, 4, 11, p.x - s * 0.15, p.y, s * 0.3, h)
     const a = p.y + h * (lantern ? 0.36 : 0)
-    c.fillStyle = '#ff9622'
-    c.fillRect(p.x - w * 0.6, a, w * 1.2, h * 0.46)
-    c.fillStyle = '#fff5a3'
-    c.fillRect(p.x - w * 0.47, a + h * 0.06, w * 0.94, h * 0.32)
     flame(p.x, a + h * 0.16, s * (1.18 + 0.05 * Math.sin(time * 13 + z)), 0.91)
   }
 
@@ -353,6 +335,7 @@ function bridge({ c, scene, lens, step, time, tex, flame, cube }: View) {
       }
     }
     if (scene.course.streamAt(row)) {
+      const stream = tex.stream(time)
       // A two-block river crosses the road at paw height and spills off both
       // edges. Sample in world coordinates so it flows sideways as we run.
       for (let y = y0; y < y1; y += step) {
@@ -360,12 +343,12 @@ function bridge({ c, scene, lens, step, time, tex, flame, cube }: View) {
         const depth = clamp((nearEdge.y - y) / (nearEdge.y - farEdge.y))
         const u = 96 + Math.sin(time * 0.65) * 64
         const v = ((row % 8) + depth) * 12
-        c.drawImage(tex.lava, u, v, half * 24, 1, centre - (half + eye) * s, y, 2 * half * s, step)
+        c.drawImage(stream, u, v, half * 24, 1, centre - (half + eye) * s, y, 2 * half * s, step)
       }
       for (const side of [-1, 1]) {
         const edge = point(side * half, z)
         const w = edge.scale * 0.24
-        c.drawImage(tex.lava, 12, 80 - ((time * 38) % 64), 5, 96, edge.x - w / 2, edge.y, w, edge.scale * 6)
+        c.drawImage(stream, 12, 80 - ((time * 38) % 64), 5, 96, edge.x - w / 2, edge.y, w, edge.scale * 6)
         flame(edge.x, edge.y, edge.scale * 1.25, 0.62)
       }
       if (!scene.course.streamAt(row - 1)) {

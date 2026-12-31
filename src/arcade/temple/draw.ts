@@ -1,3 +1,4 @@
+import { loadArt, orbSheet, ready, texture } from './art'
 import { drawAnvils } from './anvil'
 import { drawCat, loadCat, type CatPose } from './cat'
 import { finish, type Course } from './course'
@@ -7,26 +8,9 @@ import { experience, hz, introTicks, jumpTicks, recoveryTicks, rollTicks, type F
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
 type Project = ReturnType<typeof drawWorld>
 type Context = CanvasRenderingContext2D
-let items: HTMLImageElement
 export function preload() {
   loadCat()
-  if (items) return
-  items = new Image()
-  items.src = import.meta.env.BASE_URL + 'temple/items.png'
-}
-
-function sprite(
-  ctx: Context,
-  sx: number,
-  sy: number,
-  sw: number,
-  sh: number,
-  x: number,
-  y: number,
-  w = sw,
-  h = sh,
-) {
-  if (items.naturalWidth) ctx.drawImage(items, sx, sy, sw, sh, x, y, w, h)
+  loadArt()
 }
 
 // Five pixels across, with a one-cell black outline like the video counter.
@@ -49,13 +33,11 @@ export function drawXp(c: Context, xp: number, host = false) {
   const x = host ? 0 : 78
   const y = host ? 28 : 702
   if (host) c.clearRect(0, 0, 324, 38)
-  sprite(c, 0, 40, 324, 10, x, y)
-  // The clip shows 14 lit segments. Repeat the middle of that strip so the
-  // segment dividers stay aligned with the empty track as it fills.
-  const fill = Math.floor(324 * progress)
-  const first = Math.min(fill, 216)
-  if (first) sprite(c, 0, 52, first, 10, x, y)
-  if (fill > first) sprite(c, 36, 52, fill - first, 10, x + first, y)
+  if (!ready()) return
+  c.imageSmoothingEnabled = false
+  c.drawImage(texture('experience_bar_background'), x, y, 324, 10)
+  const fill = Math.floor(182 * progress)
+  if (fill) c.drawImage(texture('experience_bar_progress'), 0, 0, fill, 5, x, y, (324 * fill) / 182, 10)
   if (!level) return
   const text = String(level)
   const size = host ? 3 : 2
@@ -77,13 +59,35 @@ export function drawXp(c: Context, xp: number, host = false) {
     }
   }
 }
+const inventory = [
+  'cod',
+  'salmon',
+  'string',
+  'tropical_fish',
+  'milk_bucket',
+  null,
+  null,
+  null,
+  'totem_of_undying',
+]
 function hud(c: Context, f: Frame, ending: number) {
-  sprite(c, 0, 0, 145, 17, 78, 684)
-  const hearts = Math.round(clamp((ending - 1.05) / 1.25) * 144)
-  if (hearts) sprite(c, 0, 20, hearts, 17, 78, 684)
-  sprite(c, 179, 0, 145, 17, 257, 684)
+  c.save()
+  c.imageSmoothingEnabled = false
+  const hearts = Math.round(clamp((ending - 1.05) / 1.25) * 10)
+  for (let i = 0; i < 10; i++) {
+    const offset = Math.round(i * 14.4)
+    c.drawImage(texture('container'), 78 + offset, 684, 16, 16)
+    if (i < hearts || i === 0) c.drawImage(texture(i < hearts ? 'full' : 'half'), 78 + offset, 684, 16, 16)
+    c.drawImage(texture('food_empty'), 386 - offset, 684, 16, 16)
+    c.drawImage(texture('food_full'), 386 - offset, 684, 16, 16)
+  }
   drawXp(c, f.xp)
-  sprite(c, 0, 66, 324, 42, 78, 713)
+  c.drawImage(texture('hotbar'), 78, 715, 324, 39)
+  c.drawImage(texture('hotbar_selection'), 219, 713, 42, 41)
+  inventory.forEach((name, i) => {
+    if (name) c.drawImage(texture(name), 83 + Math.round(i * 35.6), 720, 29, 29)
+  })
+  c.restore()
 }
 
 function treasure(c: Context, project: Project, distance: number, time: number, ending: number) {
@@ -92,8 +96,7 @@ function treasure(c: Context, project: Project, distance: number, time: number, 
   const w = p.scale * 1.44
   c.fillStyle = '#c57a11'
   c.fillRect(p.x - w / 2, p.y - w * 0.31, w, w * 0.68)
-  c.fillStyle = '#ffeb4c'
-  c.fillRect(p.x - w / 2, p.y - w * 0.35, w, w * 0.66)
+  c.drawImage(texture('gold_block'), p.x - w / 2, p.y - w * 0.35, w, w * 0.66)
   const beam = c.createLinearGradient(p.x - w * 0.6, 0, p.x + w * 0.6, 0)
   beam.addColorStop(0, '#ffd56700')
   beam.addColorStop(0.5, '#ffdd8866')
@@ -106,7 +109,7 @@ function treasure(c: Context, project: Project, distance: number, time: number, 
     c.save()
     c.translate(p.x, p.y - w * (1.07 + 0.06 * Math.sin(time * 5)))
     c.rotate(0.25 * Math.sin(time * 4))
-    sprite(c, 0, 112, 190, 196, -size * 0.5, -size * 0.5, size, size)
+    c.drawImage(texture('salmon'), -size * 0.5, -size * 0.5, size, size)
     c.restore()
   }
 }
@@ -119,16 +122,10 @@ function trail(c: Context, project: Project, course: Course, f: Frame, time: num
     if (ahead <= 0) break
     const lift = course.jumpAt(z) ? 1.13 : course.jumpAt(z - 1) || course.jumpAt(z + 1) ? 0.55 : 0
     const p = project(lane, ahead, 0.68 + lift + 0.08 * Math.sin(i * 2 + time * 6))
-    const size = p.scale * 0.47
-    const color = Math.floor(i * 1.72 + time * 2.1) % 3
-    const d = [36, 26, 34][color]
+    const size = p.scale * 0.74
+    const phase = Math.floor(i * 3.72 + time * 12) % 12
     c.globalAlpha = clamp((31 - ahead) / 12)
-    if (items.naturalWidth) {
-      sprite(c, 204 + 50 * color, 181, d, d, p.x - size / 2, p.y - size / 2, size, size)
-    } else {
-      c.fillStyle = '#a6ea17'
-      c.fillRect(p.x - size / 2, p.y - size / 2, size, size)
-    }
+    c.drawImage(orbSheet(), phase * 16, 0, 16, 16, p.x - size / 2, p.y - size / 2, size, size)
   }
   c.globalAlpha = 1
 }
@@ -151,11 +148,8 @@ function arrows(c: Context, project: Project, course: Course, f: Frame, time: nu
       c.rotate(0.14 * Math.sin(z + i * 2.3))
       c.fillStyle = '#ffe9c45c'
       c.fillRect(-size * 0.4, -size * 0.022, size * 1.3, size * 0.045)
-      if (items.naturalWidth) sprite(c, 200, 112, 141, 56, -size / 2, -size * 0.2, size, size * 0.4)
-      else {
-        c.fillStyle = 'white'
-        c.fillRect(-size / 2, -size * 0.05, size, size * 0.1)
-      }
+      // The right half of the projectile sheet points left.
+      c.drawImage(texture('arrow'), 16, 0, 16, 5, -size / 2, (-size * 5) / 32, size, (size * 5) / 16)
       c.restore()
     }
     c.globalAlpha = 1
@@ -266,6 +260,8 @@ export function draw(
   small: boolean,
   clip?: HTMLVideoElement,
 ) {
+  if (!ready()) return
+  c.imageSmoothingEnabled = true
   c.setTransform(c.canvas.width / 480, 0, 0, c.canvas.height / 854, 0, 0)
   const ending = f.won ? f.ending / hz : 0
   const time = reduced ? 0 : f.tick / hz + ending
@@ -292,11 +288,14 @@ export function draw(
       intro: 1 - clamp(f.tick / introTicks),
       collapse: clamp((ending - 3.25) / 1.4),
     })
+    c.imageSmoothingEnabled = false
     treasure(c, project, f.distance, time, ending)
     trail(c, project, course, f, time)
     arrows(c, project, course, f, time, false)
     drawAnvils(c, project, course, f, reduced, false)
+    c.imageSmoothingEnabled = true
     cat(c, project, f, time, ending, reduced)
+    c.imageSmoothingEnabled = false
     drawAnvils(c, project, course, f, reduced, true)
     arrows(c, project, course, f, time, true)
     if (f.recovering) {
