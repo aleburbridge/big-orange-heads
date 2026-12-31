@@ -47,7 +47,7 @@ export async function checkDemo(host, shot) {
       await pad.locator('.phone-bar strong').filter({ hasText: name }).waitFor()
       await ready.waitFor()
     }
-    await demo.locator('.stage-ready .tag').filter({ hasText: '3/4' }).waitFor()
+    await demo.locator('.score-message').filter({ hasText: '3/4' }).waitFor()
     assert.equal(await demo.locator('.stage-ready p').count(), 0)
     assert.equal(await pad.locator('.phone-title p').count(), 0)
     await shot(demo, 'demo-ready')

@@ -31,22 +31,35 @@ function Side({
 }
 
 export function Scoreboard({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlySet<string> }) {
+  const format = isShowdown(g.phase)
+    ? 'Genie showdown'
+    : g.target === 1
+      ? 'Single round'
+      : 'Best of ' + (2 * g.target - 1)
+  const status = isReady(g.phase)
+    ? readySeats.size + '/' + g.players.length + ' players ready'
+    : Array.from(g.locks.values()).filter(Boolean).length + '/' + g.locks.size + ' locked in'
   return (
     <aside className="scores">
       <header>
+        <div className="score-emblem" aria-hidden="true" />
         <Side
           team="Genie"
           wins={isShowdown(g.phase) ? undefined : g.genieWins}
           meter="Humanity"
           value={g.humanity}
         />
-        <div className="score-emblem" aria-hidden="true" />
+        <div className="score-message">
+          <DotType>{format}</DotType>
+          <DotType>{status}</DotType>
+        </div>
         <Side
           team="Humans"
           wins={isShowdown(g.phase) ? undefined : g.humanWins}
           meter="Genieousness"
           value={g.genieousness + '/100'}
         />
+        <div className="score-emblem" aria-hidden="true" />
       </header>
       <div className="roster">
         {g.players.map((p, i) => {

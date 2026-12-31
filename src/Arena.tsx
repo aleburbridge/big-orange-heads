@@ -62,7 +62,7 @@ function Wheel({ game: g }: { game: MatchView }) {
     </div>
   )
 }
-function Stage({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlySet<string> }) {
+function Stage({ game: g }: { game: MatchView }) {
   const title = isShowdown(g.phase) ? showdownTitle : games[g.game].title
   const won = sideName(g.winner)
   const person = g.genieName
@@ -94,10 +94,6 @@ function Stage({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlyS
             <Scrap kind="hand" />
           </div>
           <div className="announcement">
-            <span className="tag">
-              {readySeats.size}/{g.players.length} ready
-              {!isShowdown(g.phase) && g.target > 1 && ' · Best of ' + (2 * g.target - 1)}
-            </span>
             <h1>
               <CutType stock="sky">{title}</CutType>
             </h1>
@@ -235,7 +231,7 @@ export function Arena({
     <>
       {!isLive(g.phase) && (
         <DepthScene movable={isReady(g.phase) && !g.paused}>
-          <Stage key={g.phase} game={g} readySeats={readySeats} />
+          <Stage key={g.phase} game={g} />
           {(isReady(g.phase) || g.locks.size > 0) && <Scoreboard game={g} readySeats={readySeats} />}
         </DepthScene>
       )}

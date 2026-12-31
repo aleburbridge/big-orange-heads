@@ -32,9 +32,13 @@ try {
     'Genieousness',
   ])
   assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['0', '0', '0', '0/100'])
+  const message = display.locator('.score-message')
+  assert.deepEqual(await message.locator('.dot-type').allTextContents(), ['Best of 3', '3/4 players ready'])
   const left = await sides.first().boundingBox()
   const right = await sides.last().boundingBox()
-  assert.ok(left.x + left.width < right.x)
+  const center = await message.boundingBox()
+  assert.ok(left.x < center.x && center.x < right.x)
+  assert.equal(await display.locator('.score-emblem:visible').count(), 2)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const sky = page.locator('.match .night-sky')
   assert.equal(await sky.evaluate((el) => el.getAnimations({ subtree: true }).length), 0)
@@ -48,6 +52,13 @@ try {
     await page.getByRole('heading', { name: title, exact: true }).waitFor()
     assert.equal(await sides.locator('.team-panel .dot-type svg').count(), title === 'Crownfall' ? 0 : 2)
     assert.equal(await sides.locator('.meter-panel .dot-type svg').count(), 2)
+    const format =
+      title === 'Crownfall'
+        ? 'Genie showdown'
+        : ['Horse Race', 'Async Chess'].includes(title)
+          ? 'Best of 3'
+          : 'Single round'
+    assert.equal(await message.locator('.dot-type').first().textContent(), format)
     await ready.click()
     await page.locator('.game-screen:visible').waitFor()
     assert.equal(await page.locator('.scores, .night-sky').count(), 0)

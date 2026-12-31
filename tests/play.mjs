@@ -149,6 +149,10 @@ try {
       .nth(i % 2)
       .click()
   await host.waitForSelector('.stage-wish')
+  assert.equal(
+    await host.locator('.score-message .dot-type').last().textContent(),
+    '0/' + humans.length + ' locked in',
+  )
   const roster = await host.locator('.roster').boundingBox()
   assert.ok(roster.y > host.viewportSize().height / 2)
   assert.equal(await host.locator('.statblock').count(), phones.length)
