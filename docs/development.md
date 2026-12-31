@@ -59,6 +59,22 @@ For browser checks, install Chromium once with `npx playwright install chromium`
 
 Browser tests simulate players. Use the [physical device checklist](../spec/big-orange-heads-technical.md#real-device-networking-checks) for motion, microphone, real Wi-Fi latency and device recovery. Report device checks separately.
 
+## UI studies
+
+Open the [guidebook](ui-design.html#studies) directly from a checkout. The three studies work offline with no game server. The [Wish Book](wish-book.html) is a phone experiment. [Ready](host.html) captures a four-player example from the public host display. Its [Forum](host.html#forum) and [Cloud Palace](host.html#palace) views use the same markup, artwork and styles. They use local display fonts. Compare the exact type, real score changes and eight-player layout in the running game.
+
+After changing the Ready markup or example data, refresh the checked-in scene from a fresh Pages build. Use the development dependencies and Playwright Chromium from the verification steps.
+
+```sh
+npm run build:pages
+node scripts/print-host-study.mjs
+node tests/design-guides.mjs
+```
+
+The [printer](../scripts/print-host-study.mjs) starts a temporary local preview and replaces only the marked scene in [host.html](host.html). Review the diff. Keep the study controls in the docs and the original styles in the game. For changes to the source sky cuts, [reprint the sky](art.md#cloud-palace) first.
+
+For documentation edits alone, run `node tests/design-guides.mjs`. Compare the assembled and separated views. Check that the rope stays attached, the sign sits behind the cabinet, the clouds cover the frame at full tilt and a wish can still be selected with motion off. Follow the [table checks](ui-design.html#test) for readability at a distance and real phone input.
+
 ## Starting and resuming a match
 
 Use [createGame](../src/gameState.ts) to generate a starting position from a roster and validated settings. The [runtime](../src/session.ts) supplies the game catalog, host display, private packet delivery and screen updates. Tests can also supply a clock and a random source.

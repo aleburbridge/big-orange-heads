@@ -13,7 +13,9 @@ Work from the repository root containing `package.json` and `server/Cargo.toml`.
 
 ## Interface design
 
-Use the [UI design guidebook](docs/ui-design.html) for game screens and mockups. Give every visible control a physical form. Cut irregular paper edges and keep the invisible touch targets stable. Limit on-screen instructions to the next action. Retain read-only information only when players need it to act, understand a consequence or stay oriented. Keep the artwork accessible and test reduced motion. The [3D Wish Book](docs/wish-book.html) and [motion studies](docs/motion.html) are isolated design experiments.
+Use the [UI design guidebook](docs/ui-design.html) for game screens and mockups. Give every visible control a physical form. Cut irregular paper edges and keep the invisible touch targets stable. Limit on-screen instructions to the next action. Retain read-only information only when players need it to act, understand a consequence or stay oriented. Keep the artwork accessible and test reduced motion.
+
+Sketch the main action, supporting objects and background at the intended viewing distance. Keep the host field clear during play. Compare the [Forum board](docs/host.html#forum) and [Cloud Palace](docs/host.html#palace) with the [phone study](docs/wish-book.html) and [motion curves](docs/motion.html). Use a reference for its construction and movement. Give each new screen its own composition. When the Ready scene markup changes, [refresh and check the studies](docs/development.md#ui-studies) with the same change.
 
 ## When to clarify game design
 

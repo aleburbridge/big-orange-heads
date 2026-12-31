@@ -20,7 +20,7 @@
         max-width: 1100px;
         width: 96%;
         margin: 2% auto;
-        background: #f7e9d9 url(../public/art/cream.webp) center/cover;
+        background: #f7e9d9 url(../public/art/cream.webp) center top/100% auto repeat-y;
         padding: 4% 0 7%;
         clip-path: polygon(
           0.5% 0.18%,
@@ -160,7 +160,7 @@
       @media (max-width: 600px) {
         article {
           width: 100%;
-          padding-top: 9%;
+          padding-top: max(42px, 9%);
         }
         header img {
           width: 23%;
@@ -173,7 +173,7 @@
           font-size: 11px;
         }
         iframe {
-          height: clamp(580px, 175vw, 900px);
+          height: clamp(654px, 175vw, 900px);
         }
         iframe.motion {
           height: 600px;
@@ -222,6 +222,14 @@
       @media (min-width: 601px) and (max-width: 810px) {
         iframe.motion {
           height: 560px;
+        }
+      }
+      iframe.host-study {
+        height: clamp(545px, calc(53vw + 204px), 802px);
+      }
+      @media (max-width: 540px) {
+        iframe.host-study {
+          height: calc(55vw + 266px);
         }
       }
       table {
@@ -319,6 +327,7 @@
           <h1>UI design<br />guidebook</h1>
           <nav aria-label="Chapters">
             <a href="#composition">Composition</a>
+            <a href="#studies">Studies</a>
             <a href="#book">Construction</a>
             <a href="#materials">Materials</a>
             <a href="#history">Period research</a>
@@ -354,6 +363,25 @@
         was and bring back the board with the result. A player can look back up from a phone and find the
         score in the same place.
       </p>
+
+      <h2 id="studies">Look behind the scene</h2>
+      <p>
+        Start with the <a href="host.html">Ready screen</a>. Follow the rope behind the horse to see how far
+        the board hangs below the title. Choose <a href="host.html#forum">Forum</a> to inspect the corner
+        between the faces or <a href="host.html#palace">Cloud Palace</a> to see the prints behind them.
+      </p>
+      <iframe
+        class="host-study"
+        title="Ready screen, Forum scoreboard and Cloud Palace"
+        src="host.html"
+      ></iframe>
+      <p>
+        Use <strong>Side view</strong> to check what hides behind what.
+        <strong>Separate layers</strong> exaggerates the gaps. Select the same view again to reassemble the
+        piece. Compare <strong>Replay tilt</strong> with <strong>Reduced motion</strong>. The score and title
+        should read in either pose. These controls also work on the <a href="wish-book.html">Wish Book</a>.
+        The system motion setting takes priority.
+      </p>
       <h2 id="book">Build with flat cutouts</h2>
       <p>
         Draw the front and side before adding detail. Use the fewest flat pieces that give the object its
@@ -383,6 +411,15 @@
           and change in angle should still convey the shape.
         </li>
       </ol>
+
+      <h3>Leave space behind the clouds</h3>
+      <p>
+        In the <a href="host.html#palace">sky study</a>, the star print sits 28 hundredths of the frame width
+        behind the stage. The moon sits 20 back, the far clouds 13 and the near clouds 4. Enlarge the distant
+        prints to counter the way perspective makes them smaller. Leave extra paper beyond the frame. Turn the
+        camera to both stops and look for exposed edges. Keep the grain on the glass so it stays still as the
+        scenery moves.
+      </p>
       <h3>Find the hinge of the Wish Book</h3>
       <p>
         Tilt your phone to rock the <a href="wish-book.html">Wish Book</a>. Tap the Oracle to allow motion or
@@ -471,6 +508,7 @@
         still under a finger and reset the resting angle on rotation. Reserve steep angles for inspection.
         During a timed choice, lock the camera.
       </p>
+      <h3>Choose the subject and the cuts</h3>
       <p>
         <strong>Keep the Genie in charge.</strong> Give the room one impossible sight at a time. The Moon
         Oracle can blink above a lamp, a winged tiger can lean out of the Wish Book, or the Cloud Palace Genie
@@ -578,10 +616,11 @@
       </table>
       <h3>The board swings through centre</h3>
       <p>
-        Hang the whole cabinet, both faces and the recessed nameplate from the same pivot. The live board
-        travels from −0.45° to +0.45° in <strong>3.6 seconds</strong> with
-        <code>cubic-bezier(.37,0,.63,1)</code>, then reverses for a 7.2-second cycle. Let the score change
-        instantly at any point in the swing. Do not restart the swing on a score change.
+        Hang the whole cabinet, both faces and the recessed nameplate from the same pivot. The
+        <a href="host.html#forum">live board</a> travels from −0.45° to +0.45° in
+        <strong>3.6 seconds</strong> with <code>cubic-bezier(.37,0,.63,1)</code>, then reverses for a
+        7.2-second cycle. Let the score change instantly at any point in the swing. Do not restart the swing
+        on a score change.
       </p>
       <p>
         At Ready, the host pointer can turn the scene up to 6.4° horizontally and 3.5° vertically. The phone
@@ -729,8 +768,8 @@
         screens put them below. Let edges overlap without covering names or numbers.
       </p>
       <p>
-        In <a href="backgrounds.html#clouds-1">Cloud Palace</a>, put the stars farthest away, then the moon,
-        far clouds and near clouds. Keep the film grain still. Hinge the butterfly wings. In the lobby, move
+        Compare the <a href="backgrounds.html#clouds-1">original sky print</a> with the
+        <a href="host.html#palace">assembled Cloud Palace</a>. Hinge the butterfly wings. In the lobby, move
         the sky behind the stationary code. Hold the camera still during choices and on the victory screen.
         Remove the scenery when play begins.
       </p>

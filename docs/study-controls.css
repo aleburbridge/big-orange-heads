@@ -1,0 +1,71 @@
+/* Paper sits inside a stable rectangular hit area. */
+.study-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  padding: 10px 5px;
+}
+.study-controls :is(a, button) {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  text-decoration: none;
+  color: #241a21;
+  font:
+    bold clamp(14px, 2vw, 17px) Georgia,
+    serif;
+  padding: 6px 12px;
+}
+.study-controls :is(a, button)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 3px 0;
+  background: #eedfbe url(../public/art/cream.webp) center/cover;
+  clip-path: polygon(
+    1% 6%,
+    21% 0,
+    23% 5%,
+    47% 2%,
+    49% 6%,
+    78% 0,
+    100% 4%,
+    98% 47%,
+    100% 50%,
+    98% 96%,
+    65% 93%,
+    62% 99%,
+    34% 94%,
+    0 100%,
+    2% 53%,
+    0 50%
+  );
+  rotate: -1deg;
+}
+.study-controls :nth-child(even)::before {
+  rotate: 1deg;
+}
+.study-controls :is([aria-current], [aria-pressed='true'])::before {
+  background-image: url(../public/art/gold.webp);
+}
+.study-controls :is(:hover, [aria-current], [aria-pressed='true']) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.study-controls :focus-visible {
+  outline: 3px solid white;
+  outline-offset: 0;
+}
+.study-controls :disabled:not([aria-pressed='true']) {
+  opacity: 0.55;
+}
+.still *,
+.still *::before,
+.still *::after {
+  transition: none !important;
+  animation: none !important;
+}
