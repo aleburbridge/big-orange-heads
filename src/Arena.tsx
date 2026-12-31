@@ -190,13 +190,11 @@ function Stage({ game: g }: { game: MatchView }) {
 
 export function Arena({
   game: g,
-  readySeats,
   start,
   lobby,
   canStart,
 }: {
   game: MatchView
-  readySeats: ReadonlySet<string>
   start: () => void
   lobby: () => void
   canStart: boolean
@@ -228,7 +226,7 @@ export function Arena({
       {!isLive(g.phase) && (
         <CloudPalace movable={isReady(g.phase) && !g.paused}>
           <Stage key={g.phase} game={g} />
-          {(isReady(g.phase) || g.locks.size > 0) && <Scoreboard game={g} readySeats={readySeats} />}
+          {(isReady(g.phase) || g.locks.size > 0) && <Scoreboard game={g} />}
         </CloudPalace>
       )}
       {g.paused && (

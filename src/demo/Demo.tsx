@@ -80,8 +80,7 @@ export default function Demo() {
         <div className="match">
           {game && table && (
             <Arena
-              game={game}
-              readySeats={table.botSeats}
+              game={isReady(game.phase) ? { ...game, ready: table.botSeats } : game}
               canStart
               start={() => options && start(scenario(options, game.game))}
               lobby={lobby}

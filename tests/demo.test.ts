@@ -70,11 +70,18 @@ it('can play an ordinary Ready checkpoint with different seats and a disconnecte
     expect(views.at(-1)).toMatchObject({ phase: 'ready', paused: false, player: { id: 'blue' } })
     expect(table.game.spinSeconds).toBe(defaults.wheel.spinSeconds)
     expect(table.game.ready).toEqual(new Set(['red']))
+    const initialBots = table.botSeats
+    expect(initialBots).toEqual(new Set(['red', 'green', 'orange']))
     table.select('red')
     expect(table.selected).toBe('blue')
     table.select('green')
     expect(views.at(-1)?.player.id).toBe('green')
     expect(table.botSeats).toEqual(new Set(['red', 'blue', 'orange']))
+    expect(table.game.ready).toEqual(new Set(['red']))
+    table.select('blue')
+    expect(table.selected).toBe('blue')
+    expect(table.botSeats).toEqual(initialBots)
+    expect(table.game.ready).toEqual(new Set(['red']))
     expect(saved.disconnected).toEqual(['blue'])
   } finally {
     link.close()

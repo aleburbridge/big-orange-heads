@@ -5,14 +5,14 @@ import type { MatchView } from './views'
 import { Jumbotron } from './Jumbotron'
 import './scoreboard.css'
 
-export function Scoreboard({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlySet<string> }) {
+export function Scoreboard({ game: g }: { game: MatchView }) {
   const format = isShowdown(g.phase)
     ? 'Genie showdown'
     : g.target === 1
       ? 'Single round'
       : 'Best of ' + (2 * g.target - 1)
   const status = isReady(g.phase)
-    ? readySeats.size + '/' + g.players.length + ' players ready'
+    ? g.ready.size + '/' + g.players.length + ' players ready'
     : Array.from(g.locks.values()).filter(Boolean).length + '/' + g.locks.size + ' locked in'
   return (
     <aside className="scores">
@@ -27,7 +27,7 @@ export function Scoreboard({ game: g, readySeats }: { game: MatchView; readySeat
       />
       <div className="roster">
         {g.players.map((p, i) => {
-          const ready = isReady(g.phase) ? readySeats.has(p.id) : g.locks.get(p.id)
+          const ready = isReady(g.phase) ? g.ready.has(p.id) : g.locks.get(p.id)
           return (
             <div className={'statblock' + (p.id === g.genie ? ' genie' : '')} key={p.id}>
               <div className="who">

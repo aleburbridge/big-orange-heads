@@ -357,9 +357,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         </CloudPalace>
       )}
       <div hidden={!active} className="match">
-        {active && (
-          <Arena game={active} readySeats={active.ready} start={start} lobby={lobby} canStart={canStart} />
-        )}
+        {active && <Arena game={active} start={start} lobby={lobby} canStart={canStart} />}
         <div
           className="game-screen"
           role="region"
