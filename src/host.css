@@ -486,8 +486,10 @@
 .host .start:disabled {
   color: var(--ivory);
   --stock: var(--velvet);
-  opacity: 1;
   filter: drop-shadow(0 4px 3px #07121c55);
+}
+.host .start:disabled > * {
+  opacity: 0.65;
 }
 .start svg {
   width: 1em;
