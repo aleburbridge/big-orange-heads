@@ -173,6 +173,68 @@ async function checkPachinko(page, { send, inputs }) {
   assert.ok(await page.getByRole('button', { name: 'Drops closed' }).isDisabled())
 }
 
+const items = [
+  { name: 'Leftmost Wish', text: 'Every time you choose wish #1, gain 2 IQ.' },
+  {
+    name: 'Middle Management',
+    text: 'Whenever you pick the middle wish, collect 25 gold for your administrative work.',
+  },
+  { name: 'Freshly Squeezed', text: 'Whenever another player gets a big orange head, collect 40 gold.' },
+  {
+    name: 'Fluent in Wingdings',
+    rarity: 'legendary',
+    text: 'Whenever you choose a wish written in Wingdings, gain 5 shared Genieousness or 1 Humanity as Genie.',
+  },
+  { name: 'The Comeback Kid', text: 'Win a minigame immediately after losing one to gain 2 strength.' },
+]
+const wish = {
+  ...state,
+  phase: 'wish',
+  genie: 'grant',
+  genieName: 'Grant',
+  player: { ...player, hasOrangeHead: true, stats: { ...player.stats, iq: 0 } },
+  prompt: { id: 'five', picks: 2, locked: false, draft: [], items },
+  until: 30000,
+}
+
+async function checkWishSlips(page, { send, inputs }) {
+  await page.setViewportSize({ width: 390, height: 844 })
+  send(wish)
+  const choices = page.getByRole('region', { name: /Pick two wishes/i })
+  const take = choices.getByRole('button', { name: 'Take both wishes' })
+  await take.waitFor()
+  assert.ok(await take.isDisabled())
+  const slots = [0, 4]
+  for (const index of slots) {
+    const pick = choices.getByRole('button', { name: new RegExp('Wish ' + (index + 1) + '\\.') })
+    assert.ok((await pick.innerText()).includes(items[index].name))
+    assert.ok((await pick.innerText()).includes(items[index].text))
+    assert.equal(await pick.evaluate((el) => getComputedStyle(el).clipPath), 'none')
+    assert.notEqual(
+      await pick.locator('.ticket').evaluate((el) => getComputedStyle(el, '::before').clipPath),
+      'none',
+    )
+    if (index !== 0) await pick.focus()
+    const before = await pick.boundingBox()
+    if (index === 0) await pick.tap()
+    else await page.keyboard.press('Space')
+    assert.equal(await pick.getAttribute('aria-pressed'), 'true')
+    assert.deepEqual(await pick.boundingBox(), before)
+    assert.equal(await pick.locator('.slot i').innerText(), String(index + 1))
+    assert.ok(await pick.locator('.slot svg').isVisible())
+  }
+  assert.equal(await choices.locator('[aria-pressed=true]').count(), 2)
+  assert.equal(await choices.locator('.selection-note').count(), 0)
+  assert.match(await choices.locator('.time').innerText(), /^\d+s$/)
+  await page.screenshot({ path: 'test-results/selected-wishes.png' })
+  await take.tap()
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  assert.deepEqual(
+    inputs.filter((m) => m.type === 'choice' && m.confirm),
+    [{ type: 'choice', id: wish.prompt.id, slots, confirm: true }],
+  )
+}
+
 async function checkBubbles(page, { send, inputs }) {
   await page.clock.install({ time: new Date(0) })
   await page.clock.pauseAt(new Date(10000))
@@ -237,9 +299,10 @@ try {
   const phone = await connect(page, server.resolvedUrls.local[0])
   await checkMotion(page, phone)
   await checkPachinko(page, phone)
+  await checkWishSlips(page, phone)
   await checkBubbles(page, phone)
   assert.deepEqual(errors, [])
-  console.log('Passed · stable motion controls, Pachinko aiming and fixed bubble targets')
+  console.log('Passed · stable motion controls, Pachinko aiming, wish selections and fixed bubble targets')
 } finally {
   await browser?.close()
   await server.close()

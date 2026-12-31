@@ -171,16 +171,15 @@
 .pick[aria-pressed='true'] .ticket::before {
   background-image: var(--gilt);
 }
-.pick[aria-pressed='true'] .slot {
+.pick[aria-pressed='true'] .slot svg {
+  width: 100%;
+  height: 100%;
+  padding: 15%;
+  stroke-width: 3.2;
   background: url('/art/plum.webp') center/cover;
   clip-path: var(--rag);
   color: var(--ivory);
   rotate: 5deg;
-}
-.pick[aria-pressed='true'] .slot svg {
-  width: 70%;
-  height: 70%;
-  stroke-width: 3.2;
 }
 .pick:focus-visible {
   outline: 3px solid var(--ivory);

@@ -458,18 +458,12 @@ function Idle({ view: v }: { view: Snapshot }) {
   )
 }
 
-// Number the offers that can trigger a position-dependent wish.
 function SlipMark({ index, rarity, phase }: { index: number; rarity?: string; phase: Snapshot['phase'] }) {
   if (phase === 'partner') return <Scrap kind="hand" />
   if (phase === 'relic') return <Scrap kind="coin" />
   if (rarity === 'head') return <Scrap kind="orange" />
   const stamps = ['slice', 'planet', 'eye', 'coin', 'saturn'] as const
-  return (
-    <>
-      <Scrap kind={rarity === 'legendary' ? 'lamp' : stamps[index % stamps.length]} />
-      {phase === 'wish' && <i>{index + 1}</i>}
-    </>
-  )
+  return <Scrap kind={rarity === 'legendary' ? 'lamp' : stamps[index % stamps.length]} />
 }
 
 function Choose({
@@ -493,6 +487,8 @@ function Choose({
   const relic = v.phase === 'relic'
   const partner = v.phase === 'partner'
   const head = p.items[0]?.rarity === 'head'
+  // Position-dependent wishes need the original slot even when both picks are marked.
+  const numbered = wish && !head
   if (p.locked)
     return (
       <div className="idle">
@@ -545,9 +541,10 @@ function Choose({
             <span className="ticket">
               <span className="slot" aria-hidden="true">
                 {slots.includes(i) ? <Check /> : <SlipMark phase={v.phase} rarity={item.rarity} index={i} />}
+                {numbered && <i>{i + 1}</i>}
               </span>
               <span className="description">
-                {wish && !head && <span className="read-title">Wish {i + 1}. </span>}
+                {numbered && <span className="read-title">Wish {i + 1}. </span>}
                 {item.rarity && item.rarity !== 'head' && item.rarity !== 'common' && (
                   <small>{item.rarity}</small>
                 )}
