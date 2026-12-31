@@ -90,10 +90,26 @@ export async function checkDemo(host, shot) {
       const raised =
         board.getBoundingClientRect().top < field.bottom && rope.getBoundingClientRect().bottom < field.bottom
       lift.currentTime = time
+      const rig = board.querySelector('.forum-rig')
+      const swing = rig.getAnimations().find((a) => a.animationName === 'forum-settle')
+      const before = swing.currentTime
+      const tilt = (fraction) => {
+        swing.currentTime = lift.effect.getTiming().duration * fraction
+        return new DOMMatrix(getComputedStyle(rig).transform).b
+      }
+      const rising = tilt(0.63)
+      const settling = tilt(0.91)
+      swing.currentTime = before
+      if (rising * settling >= 0 || Math.abs(settling) >= Math.abs(rising))
+        throw Error('The suspended board should swing back through a smaller angle')
       return { spansField: start.top <= field.top && start.bottom >= field.bottom, below, raised }
     })
     assert.deepEqual(hoist, { spansField: true, below: true, raised: true })
     await demo.locator('.cue-return').waitFor({ state: 'detached' })
+    assert.match(
+      await demo.locator('.forum-rig').evaluate((el) => getComputedStyle(el).animationName),
+      /forum-settle/,
+    )
     await demo.getByText(/Pip crossed first/).waitFor()
     await pad.locator('.pick:not(.legendary)').first().click()
     await pad.locator('.choices .action').click()

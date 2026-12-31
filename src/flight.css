@@ -59,6 +59,14 @@
   .round-palace[data-flight='return'] .forum-rope {
     height: calc(200cqh + 160px);
   }
+  /* Swing the rope and cabinet about the rig's suspension point. The
+     idle sway uses rotate, so it continues underneath the extra turn. */
+  .scores[data-hoisted] .forum-rig {
+    animation:
+      var(--sway),
+      forum-settle calc(1.75 * var(--flight)) cubic-bezier(0.37, 0, 0.63, 1);
+    animation-play-state: var(--running, running);
+  }
   @container match (width < 540px) {
     /* The roster stacks below the cabinet on narrow screens. */
     .round-palace[data-flight='return'] .jumbotron {
@@ -154,6 +162,27 @@
   }
   100% {
     translate: 0 0;
+  }
+}
+@keyframes forum-settle {
+  0%,
+  24% {
+    transform: rotate(0deg);
+  }
+  36% {
+    transform: rotate(-2.8deg);
+  }
+  52% {
+    transform: rotate(1.6deg);
+  }
+  68% {
+    transform: rotate(-0.8deg);
+  }
+  84% {
+    transform: rotate(0.32deg);
+  }
+  100% {
+    transform: rotate(0deg);
   }
 }
 @keyframes pass-camera {

@@ -28,7 +28,8 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .forum-rig {
-    animation: forum-sway 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+    --sway: forum-sway 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+    animation: var(--sway);
   }
 }
 @keyframes forum-sway {
