@@ -14,11 +14,17 @@ export function surface(width: number, height: number) {
 
 // Tile only when the source animation changes. All host panels sample the
 // same surface at a given match time, including after a pause.
-function animatedLava(name: string, metadata: string) {
+function animatedLava(name: string, metadata: string, across = false) {
   const { frametime, frames } = JSON.parse(metadata).animation as { frametime: number; frames?: number[] }
   const sheet = texture(name)
   const size = sheet.width
   const tile = surface(size, size)
+  // The flow animation already moves one pixel down each frame. Turn it
+  // once for the top of the stream, keeping the same phase around the lip.
+  if (across) {
+    tile.translate(0, size)
+    tile.rotate(-Math.PI / 2)
+  }
   const tiled = surface(256, 192)
   let last = -1
   return (time: number) => {
@@ -27,6 +33,14 @@ function animatedLava(name: string, metadata: string) {
     if (frame !== last) {
       last = frame
       tile.drawImage(sheet, 0, frame * size, size, size, 0, 0, size, size)
+      if (name === 'lava_flow') {
+        // Emission keeps the two exposed flows bright through the cavern haze.
+        tile.save()
+        tile.globalCompositeOperation = 'lighter'
+        tile.globalAlpha = 0.24
+        tile.drawImage(sheet, 0, frame * size, size, size, 0, 0, size, size)
+        tile.restore()
+      }
       tiled.fillStyle = tiled.createPattern(tile.canvas, 'repeat')!
       tiled.fillRect(0, 0, 256, 192)
     }
@@ -117,7 +131,8 @@ export function materials() {
     wall: wall.canvas,
     end: end.canvas,
     river: animatedLava('lava_still', still),
-    stream: animatedLava('lava_flow', flow),
+    stream: animatedLava('lava_flow', flow, true),
+    fall: animatedLava('lava_flow', flow),
     bloom: bloom.canvas,
     shadow: shadow.canvas,
   }

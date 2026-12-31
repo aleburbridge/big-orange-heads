@@ -1,6 +1,7 @@
 import { texture } from './art'
 import { finish, type Course } from './course'
 import { materials, surface, texels } from './worldTextures'
+import { drawStream } from './stream'
 
 type Scene = {
   course: Course
@@ -156,7 +157,7 @@ function painter(c: CanvasRenderingContext2D, scene: Scene, lens: ReturnType<typ
 
   return { c, scene, lens, step, time, tex, flame, cube, back }
 }
-type View = ReturnType<typeof painter>
+export type View = ReturnType<typeof painter>
 
 function cavern({ c, scene, lens, step, time, tex, flame, cube, back }: View) {
   const { distance } = scene
@@ -260,7 +261,8 @@ function cavern({ c, scene, lens, step, time, tex, flame, cube, back }: View) {
   }
 }
 
-function bridge({ c, scene, lens, step, time, tex, flame, cube }: View) {
+function bridge(view: View) {
+  const { c, scene, lens, step, time, tex, flame, cube } = view
   const { distance, collapse } = scene
   const { point, centre, horizon, altitude, vertical, eye } = lens
   function post(x: number, z: number, fire: boolean, lantern: boolean) {
@@ -298,6 +300,12 @@ function bridge({ c, scene, lens, step, time, tex, flame, cube }: View) {
     const z = row - distance
     const nearEdge = point(0, z - 0.5)
     const farEdge = point(0, z + 0.5)
+    if (scene.course.streamAt(row)) {
+      // Both rows belong to one volume. The inlet still towers over the
+      // camera after the near bank passes below the bottom of the screen.
+      if (!scene.course.streamAt(row - 1)) drawStream(view, row, laneWidth * 1.5, lava)
+      continue
+    }
     if (farEdge.y > height) continue
     const landing = row >= finish - 4
     const trap = collapse > 0 && Math.abs(finish - row) <= 2
@@ -334,63 +342,7 @@ function bridge({ c, scene, lens, step, time, tex, flame, cube }: View) {
         )
       }
     }
-    if (scene.course.streamAt(row)) {
-      const stream = tex.stream(time)
-      const first = !scene.course.streamAt(row - 1)
-      const start = first ? row : row - 1
-      const source = Math.floor(start / 44) % 2 ? 1 : -1
-      // Each stream has one inlet outside the jump lanes. Scroll the same
-      // tiled material down both falls and across the deck toward the outlet.
-      const v = 32 - ((time * 32) % 32)
-      const u = 64 + source * ((time * 20) % 32)
-      const lip = half + 1.14
-      c.save()
-      c.imageSmoothingEnabled = false
-      for (let y = y0; y < y1; y += step) {
-        const s = (y + step * 0.5 - horizon) / altitude
-        const depth = clamp((nearEdge.y - y) / (nearEdge.y - farEdge.y))
-        c.drawImage(
-          stream,
-          u,
-          (8 - (row % 8) - depth) * 12,
-          lip * 24,
-          1,
-          centre - (lip + eye) * s,
-          y,
-          2 * lip * s,
-          step,
-        )
-      }
-      // The outside edge drops into the river, with a shaded inner face
-      // visible along both rows of the crossing.
-      const edge = point(-source * half, z - 0.5)
-      const far = point(-source * half, z + 0.5)
-      const w = edge.scale * (lip - half)
-      for (let dx = 0; dx < Math.abs(edge.x - far.x); dx += step) {
-        const t = dx / Math.abs(edge.x - far.x)
-        const x = edge.x + source * dx - (source < 0 ? step : 0)
-        const y = edge.y + (far.y - edge.y) * t
-        const h = (edge.scale + (far.scale - edge.scale) * t) * -lava
-        c.drawImage(stream, (first ? 0 : 12) + t * 12, v, 1, 72, x, y - 1, step, h)
-        c.fillStyle = '#8b160044'
-        c.fillRect(x, y, step, h)
-      }
-      c.drawImage(stream, 24, v, 14, 72, edge.x - (source > 0 ? w : 0), edge.y - 1, w, edge.scale * -lava)
-      if (first) {
-        const inlet = point(source * (half + 0.95), z + 0.5)
-        const size = inlet.scale * 0.94
-        const left = inlet.x - (source > 0 ? size : 0)
-        for (let y = inlet.y; y > 0; y -= 8 * inlet.scale) {
-          c.drawImage(stream, 0, v, 12, 96, left, y - 8 * inlet.scale, size, 8 * inlet.scale + 1)
-        }
-        c.fillStyle = '#8b160048'
-        c.fillRect(left + (source > 0 ? 0 : size * 0.76), 0, size * 0.24, inlet.y)
-        flame(left + size / 2, inlet.y, size * 2, 0.7)
-        c.fillStyle = '#ffd148'
-        c.fillRect(nearEdge.x - lip * nearEdge.scale, nearEdge.y - 2, 2 * lip * nearEdge.scale, 3)
-      }
-      c.restore()
-    } else if (trap) {
+    if (trap) {
       road(-half, -2.1)
       road(2.1, half)
       for (let k = -2; k <= 2; k++) {

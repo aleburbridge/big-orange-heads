@@ -3,7 +3,7 @@ import { drawAnvils } from './anvil'
 import { createCourse } from './course'
 import { shatterTicks, type Frame } from './match'
 
-vi.mock('./art', () => ({ texture: (key: string) => key }))
+vi.mock('./art', () => ({ texture: (key: string) => key, anvilShadow: () => 'shadow' }))
 
 it('grows the warning, textures all four anvil parts and replaces the model with debris on impact', () => {
   const course = createCourse(3915)
@@ -11,6 +11,7 @@ it('grows the warning, textures all four anvil parts and replaces the model with
   const project = () => ({ x: 240, y: 625, scale: 96 })
   function sample(ahead: number, shatter = 0) {
     const operations = {
+      globalAlpha: 1,
       save() {},
       restore() {},
       translate() {},
@@ -31,6 +32,8 @@ it('grows the warning, textures all four anvil parts and replaces the model with
   expect(warning.drawImage.mock.calls[0][0]).toBe('shadow')
   expect(close.drawImage.mock.calls[0][0]).toBe('shadow')
   expect(close.scale.mock.calls[0][0]).toBeGreaterThan(warning.scale.mock.calls[0][0])
+  expect(close.globalAlpha).toBeGreaterThan(warning.globalAlpha)
+  expect(close.globalAlpha).toBeLessThan(0.65)
   const materials = close.drawImage.mock.calls.map(([name]) => name)
   // West and south faces on each part, plus two exposed steps and the top.
   expect(materials.filter((name) => name === 'anvil')).toHaveLength(10)

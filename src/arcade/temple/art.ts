@@ -63,3 +63,24 @@ export function orbSheet() {
   c.putImageData(pixels, 0, 0)
   return orbs
 }
+
+// Feather the supplied hard-edged shadow once, in texture space. The
+// warning stays soft even on small canvases and browsers without blur().
+let shadow: HTMLCanvasElement | undefined
+export function anvilShadow() {
+  if (shadow) return shadow
+  shadow = document.createElement('canvas')
+  shadow.width = shadow.height = 96
+  const c = shadow.getContext('2d')!
+  c.drawImage(texture('shadow'), 0, 0, 96, 96)
+  const edge = c.createRadialGradient(48, 48, 0, 48, 48, 47)
+  edge.addColorStop(0, '#000')
+  edge.addColorStop(0.38, '#000000e8')
+  edge.addColorStop(0.63, '#00000094')
+  edge.addColorStop(0.85, '#00000021')
+  edge.addColorStop(1, '#00000000')
+  c.globalCompositeOperation = 'destination-in'
+  c.fillStyle = edge
+  c.fillRect(0, 0, 96, 96)
+  return shadow
+}

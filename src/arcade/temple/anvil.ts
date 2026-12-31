@@ -1,6 +1,6 @@
 import block from '../../../assets/temple/26.2/models/block/anvil.json'
 import template from '../../../assets/temple/26.2/models/block/template_anvil.json'
-import { texture } from './art'
+import { anvilShadow, texture } from './art'
 import type { Course } from './course'
 import { shatterTicks, type Frame } from './match'
 import type { drawWorld } from './world'
@@ -79,12 +79,13 @@ export function drawAnvils(
     }
     const approach = 1 - seconds / 1.5
     if (!front) {
-      const radius = p.scale * (0.32 + approach * 0.54)
+      const radius = p.scale * (0.5 + approach * 0.53)
       c.save()
       c.translate(p.x, p.y)
-      c.scale(radius, radius * 0.46)
-      c.globalAlpha = 0.55 + approach * 0.4
-      c.drawImage(texture('shadow'), -1, -1, 2, 2)
+      c.scale(radius, radius * 0.51)
+      c.imageSmoothingEnabled = true
+      c.globalAlpha = 0.32 + approach * 0.29
+      c.drawImage(anvilShadow(), -1, -1, 2, 2)
       c.restore()
     }
     const foreground = seconds < 0.25
