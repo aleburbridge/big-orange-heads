@@ -26,19 +26,25 @@ try {
   await page.getByRole('button', { name: 'Lobby' }).waitFor()
   const display = page.locator('.scores header')
   const sides = display.locator('.score-side')
-  assert.deepEqual(await sides.locator('.team-panel > :first-child').allTextContents(), ['Genie', 'Humans'])
-  assert.deepEqual(await sides.locator('.meter-panel > :first-child').allTextContents(), [
-    'Humanity',
-    'Genieousness',
-  ])
+  assert.deepEqual(await sides.locator('.team-panel > text').allTextContents(), ['Genie', 'Humans'])
+  assert.deepEqual(await sides.locator('.meter-panel > text').allTextContents(), ['Humanity', 'Genieousness'])
   assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['0', '0', '0', '0/100'])
   const message = display.locator('.score-message')
   assert.deepEqual(await message.locator('.dot-type').allTextContents(), ['Best of 3', '3/4 players ready'])
   const left = await sides.first().boundingBox()
   const right = await sides.last().boundingBox()
-  const center = await message.boundingBox()
-  assert.ok(left.x < center.x && center.x < right.x)
-  assert.equal(await display.locator('.score-emblem:visible').count(), 2)
+  const front = await display.locator('.forum-face').first().boundingBox()
+  const side = await display.locator('.return').boundingBox()
+  const cards = await page.locator('.roster').boundingBox()
+  assert.ok(left.x < right.x && front.x < side.x && side.width < front.width)
+  assert.ok(side.x + side.width < cards.x)
+  for (const face of await display.locator('.forum-face').all()) {
+    const depths = await face
+      .locator(':scope > svg')
+      .evaluateAll((layers) => layers.map((layer) => new DOMMatrix(getComputedStyle(layer).transform).m43))
+    assert.equal(depths.length, 4)
+    assert.ok(depths.every((z, i) => i === 0 || z > depths[i - 1]))
+  }
   const palace = page.locator('.cloud-palace')
   await palace.waitFor()
   // Compare the projected centers, not just the declared translateZ values.
@@ -79,8 +85,8 @@ try {
       await page.locator('dialog').getByRole('button', { name: title, exact: true }).click()
     }
     await page.getByRole('heading', { name: title, exact: true }).waitFor()
-    assert.equal(await sides.locator('.team-panel .dot-type svg').count(), title === 'Crownfall' ? 0 : 2)
-    assert.equal(await sides.locator('.meter-panel .dot-type svg').count(), 2)
+    assert.equal(await sides.locator('.team-panel .dot-type').count(), title === 'Crownfall' ? 0 : 2)
+    assert.equal(await sides.locator('.meter-panel .dot-type').count(), 2)
     const format =
       title === 'Crownfall'
         ? 'Genie showdown'

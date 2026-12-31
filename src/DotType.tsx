@@ -44,22 +44,37 @@ const rows: Record<string, number[]> = {
 }
 
 // One path per word keeps updates cheap. Round zero-length strokes are the lit bulbs.
-export const DotType = memo(function DotType({ children }: { children: string | number }) {
+export const DotType = memo(function DotType({
+  children,
+  y,
+  height,
+  width: box,
+}: {
+  children: string | number
+  y: number
+  height: number
+  width: number
+}) {
   const text = String(children)
   const width = text.length * 6 - 1
   let lamps = ''
   for (const [i, letter] of Array.from(text.toUpperCase()).entries()) {
-    if (!rows[letter]) return <span>{text}</span>
+    if (!rows[letter]) return <text y={y + height}>{text}</text>
     rows[letter].forEach((row, y) => {
       for (let x = 0; x < 5; x++) if (row & (16 >> x)) lamps += 'M' + (6 * i + x) + ' ' + y + 'h0'
     })
   }
   return (
-    <span className="dot-type">
-      <span className="read-title">{text}</span>
-      <svg aria-hidden="true" viewBox={[-0.5, -0.5, width, 7].join(' ')} style={{ width: width / 7 + 'em' }}>
-        <path d={lamps} fill="none" stroke="currentColor" strokeWidth=".81" strokeLinecap="round" />
-      </svg>
-    </span>
+    <svg
+      className="dot-type"
+      x={-box / 2}
+      y={y}
+      width={box}
+      height={height}
+      viewBox={[-0.5, -0.5, width, 7].join(' ')}
+    >
+      <title>{text}</title>
+      <path d={lamps} fill="none" stroke="currentColor" strokeWidth=".81" strokeLinecap="round" />
+    </svg>
   )
 })

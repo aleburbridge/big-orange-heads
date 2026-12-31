@@ -36,26 +36,14 @@
 .cloud-palace > :not(.sky-print) {
   filter: drop-shadow(0.21cqw 0.42cqw 0.35cqw #100b1c70);
 }
-/* Raise the skyline above the cabinet, extending just the bottom bleed
-   behind the tickets so no cut edge shows at either side of the board. */
 .far-clouds,
 .near-clouds {
-  border-image: var(--bank) 0 0 5% fill / 0 0 var(--tail, 5%);
-}
-.depth-scene:has(.scores) .cloud-palace {
-  --tail: calc(5% + min(16cqw, 31cqh));
-}
-.depth-scene:has(.statblock:nth-child(5)) .cloud-palace {
-  --tail: calc(5% + min(25cqw, 49cqh));
+  background-image: var(--bank);
+  background-size: 100% 100%;
 }
 @container match (aspect-ratio < 1.5) {
   .cloud-palace .copper-moon {
     top: calc(8% - 18cqw);
-  }
-}
-@container match (width < 970px) {
-  .depth-scene:has(.scores) .cloud-palace {
-    --tail: 44%;
   }
 }
 .match .night-sky i:first-child {

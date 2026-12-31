@@ -2,33 +2,8 @@ import { Check, Clock3, Crown } from 'lucide-react'
 import { Scrap } from './common'
 import { isReady, isShowdown } from './messages'
 import type { MatchView } from './views'
-import { DotType } from './DotType'
+import { Jumbotron } from './Jumbotron'
 import './scoreboard.css'
-
-function Side({
-  team,
-  wins,
-  meter,
-  value,
-}: {
-  team: string
-  wins?: number
-  meter: string
-  value: string | number
-}) {
-  return (
-    <div className="score-side">
-      <div className="team-panel">
-        <span>{team}</span>
-        {wins !== undefined && <DotType>{wins}</DotType>}
-      </div>
-      <div className="meter-panel">
-        <span>{meter}</span>
-        <DotType>{value}</DotType>
-      </div>
-    </div>
-  )
-}
 
 export function Scoreboard({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlySet<string> }) {
   const format = isShowdown(g.phase)
@@ -41,26 +16,15 @@ export function Scoreboard({ game: g, readySeats }: { game: MatchView; readySeat
     : Array.from(g.locks.values()).filter(Boolean).length + '/' + g.locks.size + ' locked in'
   return (
     <aside className="scores">
-      <header>
-        <div className="score-emblem" aria-hidden="true" />
-        <Side
-          team="Genie"
-          wins={isShowdown(g.phase) ? undefined : g.genieWins}
-          meter="Humanity"
-          value={g.humanity}
-        />
-        <div className="score-message">
-          <DotType>{format}</DotType>
-          <DotType>{status}</DotType>
-        </div>
-        <Side
-          team="Humans"
-          wins={isShowdown(g.phase) ? undefined : g.humanWins}
-          meter="Genieousness"
-          value={g.genieousness + '/100'}
-        />
-        <div className="score-emblem" aria-hidden="true" />
-      </header>
+      <Jumbotron
+        format={format}
+        status={status}
+        round={isShowdown(g.phase) ? undefined : g.number}
+        genieWins={g.genieWins}
+        humanWins={g.humanWins}
+        humanity={g.humanity}
+        genieousness={g.genieousness}
+      />
       <div className="roster">
         {g.players.map((p, i) => {
           const ready = isReady(g.phase) ? readySeats.has(p.id) : g.locks.get(p.id)
