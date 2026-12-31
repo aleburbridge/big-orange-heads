@@ -12,6 +12,8 @@ The [solo demo](../README.md#solo-demo) at `/?demo` runs one host session and an
 
 The `/?demo=showdown` preset uses a validated `showdownReady` checkpoint with 100 Genieousness and 12 Humanity. After the handoff the standalone demo reloads that preset. For regular games, the demo supplies a single game to the session so every spin repeats Horse Race or the game selected through **New demo**. It caps the wheel spin at 1.5 seconds, Horse Race at 24 units, Async Chess at a base of 25 seconds, and Punching and Don’t Spill at 10 seconds each. These caps apply only to the demo’s in-memory settings. Scoring, wishes and subsequent spins use the shared match logic.
 
+The `/?demo=temple` preset selects Temple Run with Grant as the Genie. The normal course length and speed apply. Bots steer, roll and jump from the same snapshots as the selected player.
+
 ## Technology stack
 
 | Area | Choice | Responsibility |
@@ -26,7 +28,7 @@ The `/?demo=showdown` preset uses a validated `showdownReady` checkpoint with 10
 
 Support touch from the lobby through victory on a trusted LAN. Offer trusted HTTPS for optional motion and microphone input. Request access on a tap and verify live readings. A denial, timeout or missing sensor must leave the match playable by touch. Test Chrome on desktop and Android, then Safari on iPhone. Preserve progress if a player changes input modes.
 
-**Scope.** The six regular games, one showdown and eleven active wishes form the multiplayer baseline. The gameplay spec gives the round order and outcomes. The values below are playtest defaults. The mixed-type Genie studies guide presentation only. Their staged opponents, scores and accelerated timelines must never enter live play.
+**Scope.** The seven regular games, one showdown and eleven active wishes form the multiplayer baseline. The gameplay spec gives the round order and outcomes. The values below are playtest defaults. The mixed-type Genie studies guide presentation only. Their staged opponents, scores and accelerated timelines must never enter live play.
 
 ## Framework scope
 
@@ -317,7 +319,7 @@ Unless immediate victory has ended play, use the accepted result’s player IDs 
 
 Initialize everyone from `startingStats`, then pick the first Genie at random. Everyone starts with 100 IQ, 100 gold, 1 strength and 1 luck. Piousness, love and respect start at 0. The match owns two meters, shared Genieousness and Humanity. Both start at 0.
 
-Spin once per set. Read the selected game’s `bestOf` (default 3). Use 1 for Phone Throw, Punching and Don’t Spill. Support 5 for future games. Derive the target as half the length rounded up. Use one equal slice per available minigame ID. Choose uniformly and animate the result for `wheel.spinSeconds` (initially three seconds). All games remain eligible next time. Defer changes to the wheel from wishes.
+Spin once per set. Read the selected game’s `bestOf` (default 3). Use 1 for Phone Throw, Punching, Don’t Spill, Temple Run and Thing-Thing Arena Classic. Support 5 for future games. Derive the target as half the length rounded up. Use one equal slice per available minigame ID. Choose uniformly and animate the result for `wheel.spinSeconds` (initially three seconds). All games remain eligible next time. Defer changes to the wheel from wishes.
 
 ### IQ and round results
 
@@ -325,7 +327,7 @@ Use a one-based `roundNumber` across the whole game, including later sets. Each 
 
 Each minigame supplies its IQ calculation as the optional callback to `round.finish`. Apply it to each participant only after the host accepts the result. The host creates wish offers using the resulting IQ. Only humans at 0 without a head get replacement choices when they win. The Genie may deliberately lose to make that happen.
 
-For this playtest, the five games that cost IQ each use their own `baseIqLoss` and `iqLossGrowthPercentPerRound`. Start at 3 for liquid, 4 for Thing-Thing Arena Classic, 5 for Horse Race, 6 for punching and 7 for the throw. Each starts with 10% growth. For example, punching rounds `6 × (1 + (round.roundNumber − 1) × 0.10)` to the nearest integer, with halves rounded up. That costs 6, 9 and 12 IQ in rounds 1, 6 and 11. Stop at 0. Each game can change its calculation independently. Chess reads only its own `iqGain` for this step. The framework supplies the round number and never calculates IQ changes.
+For this playtest, the six games that cost IQ each use their own `baseIqLoss` and `iqLossGrowthPercentPerRound`. Start at 3 for liquid, 4 for Temple Run and Thing-Thing Arena Classic, 5 for Horse Race, 6 for punching and 7 for the throw. Each starts with 10% growth. For example, punching rounds `6 × (1 + (round.roundNumber − 1) × 0.10)` to the nearest integer, with halves rounded up. That costs 6, 9 and 12 IQ in rounds 1, 6 and 11. Stop at 0. Each game can change its calculation independently. Chess reads only its own `iqGain` for this step. The framework supplies the round number and never calculates IQ changes.
 
 ### Minigames and rewards
 
@@ -379,7 +381,7 @@ Close controls on the last elimination. Expire unused balls and tokens, then set
 * **Mix the lettering.** Share the printed alphabets across the whole game. Combine serif, condensed, bold and ornamental cuts within a heading and vary short instructions by word. Choose deterministically so a score update never reshuffles letters. Use stable digits and readable body text. Provide one accessible text label for the assembled phrase. A deliberately scrambled wish must stay scrambled in the accessible label.
 * **Animate the cutouts.** Move layered pieces around physical pivots. Keep smoke attached to the lamp spout as it bobs. Let the eye blink, planets orbit and the selected card spring up and settle. Keep hit areas fixed. Respect reduced motion and never wait on a decorative animation to record input.
 * **Stage the two screens separately.** On TV, let winged riders race across a clipped meteor chart. Keep the finish line, names and live standings legible from the sofa. At Ready and during choices, show the Forum board and tickets. Remove both and the scenery during gameplay. On a phone, prioritize one thumb action, immediate feedback and a visible deadline. Keep tasks, the collection and optional spending clear of play. Test at 320 px wide, 390 × 844, short landscape and 720p TV with eight players.
-* **Use the studies as references.** The [guidebook](../docs/ui-design.html#screens) maps each screen to its primary action. The host uses Cloud Palace and the Forum board. The Wish Book is an exploration of controls on paper. Verify motion and stills for the lobby, wheel, all six regular games, Bumper Balls 64, wishes and finale on both screens.
+* **Use the studies as references.** The [guidebook](../docs/ui-design.html#screens) maps each screen to its primary action. The host uses Cloud Palace and the Forum board. The Wish Book is an exploration of controls on paper. Verify motion and stills for the lobby, wheel, all seven regular games, Bumper Balls 64, wishes and finale on both screens.
 
 ## Player state and rewards
 
@@ -469,6 +471,14 @@ Start full. Over 20 seconds lose 0.5 percentage points of the original volume pe
 ### Horse Race
 
 Start with either hoof. Reject repeats, gaps and replayed numbers. Each valid alternating tap moves one unit. The first horse to reach 80 wins. Start ahead by 0.5% of the track per S and 1% per H for the Genie. Flying Start adds 12.5 percentage points. Cap the total lead at 40% and round to whole units. Gallop doubles every sixth accepted step. Resume the same lane, distance, tap sequence and last hoof.
+
+### Temple Run
+
+The [race](../src/arcade/temple/match.ts) starts after a 2.4-second entrance. Draw one seed per round. Every seat builds the same [330-block route](../src/arcade/temple/course.ts). Each of 15 sections has an arrow volley and a two-block gap. The opening uses rows 5 and 13. Later sections shift the volley within rows 2–4 and the gap within rows 13–15 relative to the section start. Mirror the XP bends and missing edge lanes together. The center is always solid outside the jump gaps. At the maximum 10.5 blocks per second, even the minimum nine-block spacing after the opening leaves more than 0.8 seconds between actions. The shorter opening pair starts with a roll, which takes only 0.65 seconds.
+
+At the defaults each runner starts at 6 blocks per second, plus 0.065 per human for the Genie. Each orb grants one XP. Level `n` requires `n² + 6n` total XP. Add 0.24 blocks per second per completed level up to the speed cap. Each orb checks the runner’s lateral distance at its row. Pickup reach is half a lane plus 0.04 lane per S, capped at one lane. A miss costs 0.7 seconds of stationary recovery and clears the current move. Give one second of protection on resuming to get clear. The phone and the host show the runner’s level above a green bar that fills toward the next level. The host tracks distance separately. The hearts refill during the ending.
+
+Run at 60 fixed steps per second. Accept one reliable `{epoch, seq, swipe}` per gesture. Left or right moves one lane in nine steps, up jumps for 48 steps and down rolls for 39 steps, ending a jump early if necessary. Reject duplicate inputs and refresh each seat’s epoch on reconnect and pause changes. Send each phone only its own runner and course seed. The host compares crossing times within the final step. Break an exact tie between sides with one fair draw. Human teammates who finish together share the winning cutaway. Freeze all runners, show the result for 4.8 seconds, then finish once with the progressive 4 IQ penalty. No rematch or relic follows.
 
 ### Thing-Thing Arena Classic
 
@@ -576,7 +586,7 @@ These are playtest targets. Record measured results before deciding whether to i
 
 ## Framework regression suite
 
-Use two test games with fixed outcomes to isolate framework behavior from the six wheel games.
+Use two test games with fixed outcomes to isolate framework behavior from the seven wheel games.
 
 1. **Reuse the prototype connections.** Identify both players, start from the host and reject a late join. Send one private reply. Check that an input resembling an event cannot trigger a wish.
 2. **Keep state on the host.** Initialize players and stats. Add a session event bus with exact names, multiple listeners, unsubscribe and harmless events with no listeners.
@@ -594,7 +604,7 @@ Use two test games with fixed outcomes to isolate framework behavior from the si
 1. **Connect the controllers.** Repeat the real-device measurements under load with 4–8 phones. Check that simultaneous inputs remain tied to the correct player. Keep local and relayed results separate. Compare local WebSockets on the same devices and network.
 2. **Test scoring and rewards.** Simulate one-offs, 2–0 and 2–1 sets and a best of five for either side. Check that one-offs skip relics and all lengths pay the same meter rewards. Check wish counts, deck additions and modifier vote weights. With 4, 3, 2, 1 and 0 unowned relics, expect 3, 3, 2, 1 and 0 distinct options respectively. Verify that a winner with no options skips the prompt and timer while other winners can still choose, including choosing the same relic as each other. Verify that only the selected game supplies modifier options, skipping the vote if none exist.
 3. **Check player state.** Verify that getting a head adds no pick until the next offer. Reject a duplicate slot and accept two different copies of a wish. Verify each wish across several different minigames, including sequences that switch games between triggers. Choose the same wish twice, switch roles after a set and verify that both copies still apply in the next set. Replay one choice message and verify the copy count stays at two. Confirm that a new game clears the copies. Have a player with a head win the showdown and verify the head disappears immediately on appointment. Their next offer has one pick at 0 IQ. Confirm Chess can then raise their IQ to 1.
-4. **Test the six regular minigames.** Run the checks above with four through eight players. Test missing sensor data and denied permissions on the phones. Verify that each minigame uses its own balancing rules for each team size and that the framework accepts its winning side unchanged. Check strength and modifiers within each game. Run packaged builds from outside the source tree.
+4. **Test the seven regular minigames.** Run the checks above with four through eight players. Test missing sensor data and denied permissions on the phones. Verify that each minigame uses its own balancing rules for each team size and that the framework accepts its winning side unchanged. Check strength and modifiers within each game. Run packaged builds from outside the source tree.
 5. **Test popup timing and rewards.** Check that new popups never appear during a minigame or for two players simultaneously. Compare offer rates with different luck values. Test failed and successful challenges, expired bubbles, declined bets and both winning multipliers. Start a round with a pending prompt and verify it closes without a payout or penalty. Confirm that a previously accepted bet can still settle.
 6. **Test recurring relic tasks.** Play Horse Race while rocking the baby. Verify that alternating hoof taps still work, a completed task rewards only its owner and the same relic can trigger again in a later set. Test microphone denial, nearby voices, duplicate completions and boost expiry after another strength change.
 7. **Test succession and victory.** At 95 shared Genieousness, trigger a +5 wish. Finish the set before starting the showdown. Check that only tied finalists can win. Verify reconnection, frozen tasks, ordered prizes, bet settlement and both meter resets. With three and seven humans, give the last human a head before the showdown and verify immediate victory and a bet refund.

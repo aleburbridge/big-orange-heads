@@ -12,6 +12,10 @@ The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 
 - The [reference frame](https://mario.wiki.gallery/images/4/40/Bumper_Balls1.png) informed camera pitch, lighting and composition. The phone camera looks down more steeply for aiming. Player names, contact shadows, metal drops and impact rings are rendered locally. The clock shows seconds until the platform closes.
 - Format references include PartyPlanner64’s [compression notes](https://github.com/PartyPlanner64/PartyPlanner64/wiki/Compression) and [model and motion formats](https://github.com/PartyPlanner64/PartyPlanner64/tree/master/packages/lib/models).
 
+## Temple Run
+
+The cat, hotbar, pickups, arrows, sound cues and two cutaways come from the supplied vertical cat video. See the [source notes](../assets/temple/README.md), [cat frame list](../assets/temple/cat.md) and [scenery notes](../assets/temple/world.md). The live race projects original block geometry and textures. Check rights to the supplied material before redistributing it.
+
 ## Thing-Thing Arena Classic
 
 Thing-Thing Arena Classic uses the supplied game artwork for its arena, character animations, pickups and zombie sticker. See the [source asset notes](../assets/thing/README.md) for provenance, conversion details and distribution considerations.

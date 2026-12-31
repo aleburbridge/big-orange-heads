@@ -6,7 +6,7 @@ Big Orange Heads is a party game for 4–8 people. The first Genie is chosen at 
 
 **Spin → Play → Wish → Rematch or finish the set.** Win together as humans, then compete for the crown. The Genie can throw a round to force a human at 0 IQ to take a head. Humans can spot the trap and try to lose first. Keep that choice possible, even when losing a round would cost the set.
 
-**Playtest baseline.** Six regular minigames, one Genie Showdown, eleven active wishes, two recurring relics and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
+**Playtest baseline.** Seven regular minigames, one Genie Showdown, eleven active wishes, two recurring relics and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
 
 ## Art direction
 
@@ -30,7 +30,7 @@ A disconnected phone pauses play for everyone. Reopen the room in the same brows
 
 ## How a set works
 
-Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
+Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill, Temple Run and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
 
 1. **Play the selected minigame.** Each minigame gives the Genie cheats and adjusts them to the number of players. Apply the minigame’s IQ change before offering wishes.
 2. **The winners choose wishes.** Each winning human draws three cards from the deck. A winning Genie gets five eligible options from the catalog. Repeatable picks also enter the deck. Choose one card, or two different cards if you already had a big orange head when the offer appeared. There’s no need to rank your picks. Two separate copies of the same wish are valid picks. Once all winners confirm or time out, resolve their picks. If a wish needs a partner, its owner chooses privately before the shared reveal.
@@ -55,6 +55,7 @@ For the first playtest, add 10% of the starting penalty for each round after the
 | --- | --- | --- |
 | Async Chess | +1 | +1 |
 | Don’t Spill the Liquid | −3 | −6 |
+| Temple Run | −4 | −8 |
 | Thing-Thing Arena Classic | −4 | −8 |
 | Horse Race | −5 | −10 |
 | Punching | −6 | −12 |
@@ -65,6 +66,14 @@ For the first playtest, add 10% of the starting penalty for each round after the
 The best human result represents the team in Throw and Liquid. Punching uses the team average. In all three, an exact tie between sides gives each side a 50% chance, even if several humans tied the Genie. Chess and Horse Race use the first decisive action the host accepts.
 
 Strength and the Genie’s advantage take effect at the start of each minigame. The Genie gets more help against a larger team. Show the advantage before play so everyone knows what the Genie can get away with.
+
+### Temple Run
+
+**One-off.** The first cat to reach the fish wins for its side. Everyone races the same three-lane course, with slightly different bends, gaps and arrow positions each round. A typical race takes about 45 seconds. The host shows each runner’s level, XP bar and distance.
+
+Swipe left or right to switch lanes, up to jump over lava and down to roll under arrows. Each glowing orb gives one XP. Fill the green bar to gain a level and run faster for the rest of the race. The first level takes seven orbs. Each new level takes two more orbs than the last. The Genie starts faster. Strength increases the distance at which any runner can collect XP.
+
+A fall or arrow hit stops that cat for 0.7 seconds. Keep your XP and resume automatically. The first finish locks the result before the cat eats the fish and the floor collapses. If both sides arrive at exactly the same time, each side has an equal chance to win.
 
 ### Thing-Thing Arena Classic
 

@@ -16,6 +16,16 @@ import './demo.css'
 
 const lobby = () => location.assign(import.meta.env.BASE_URL)
 
+function initialDemo(settings: Options) {
+  const preset = new URLSearchParams(location.search).get('demo')
+  if (preset === 'showdown') return showdownScenario(settings)
+  if (preset === 'nakama') return nakamaScenario(settings)
+  if (preset === 'midgame') return midgame(settings)
+  if (preset === 'thing') return scenario(settings, 'thingThing')
+  if (preset === 'temple') return scenario(settings, 'templeRun')
+  return scenario(settings, 'horseRace')
+}
+
 export default function Demo() {
   const screen = useRef<HTMLDivElement>(null)
   const [body, setBody] = useState<HTMLElement>()
@@ -42,16 +52,7 @@ export default function Demo() {
     void readOptions()
       .then((settings) => {
         setOptions(settings)
-        const preset = new URLSearchParams(location.search).get('demo')
-        start(
-          preset === 'showdown'
-            ? showdownScenario(settings)
-            : preset === 'nakama'
-              ? nakamaScenario(settings)
-              : preset === 'midgame'
-                ? midgame(settings)
-                : scenario(settings, preset === 'thing' ? 'thingThing' : 'horseRace'),
-        )
+        start(initialDemo(settings))
       })
       .catch((e) => setError(String(e)))
   }, [])

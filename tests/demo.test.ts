@@ -10,6 +10,8 @@ import type { Snapshot } from '../src/messages'
 import { createArena } from '../src/arcade/thing/match'
 import { cards } from '../src/arcade/thing/world'
 import { arenaMove } from '../src/demo/thingBot'
+import { createRace, hz } from '../src/arcade/temple/match'
+import { templeMove } from '../src/demo/templeBot'
 
 it.each(cards.map((_, i) => i))(
   'escapes The Boiler via keycard location %i using ordinary demo inputs',
@@ -32,6 +34,39 @@ it.each(cards.map((_, i) => i))(
     expect(arena.state.winner).toBe('genie')
   },
 )
+
+it.each([
+  [0, 0.14],
+  [1, 0.89],
+])('steers Temple Run seat %i to the fish on course roll %f using only phone snapshots', (index, roll) => {
+  const state = scenario(defaults, 'templeRun')
+  expect(state.genie).toBe(state.players[0].id)
+  const race = createRace({
+    players: state.players,
+    genieId: state.genie,
+    options: state.options,
+    random: () => roll,
+  })
+  const runner = race.seats[index]
+  const swipes = new Set()
+  let frame = race.frame(runner)
+  // Sample at 15 Hz and make bot decisions every 100 ms.
+  for (let tick = 0; tick < 60 * hz && !race.winner; tick++) {
+    if (tick % 4 === 0) frame = race.frame(runner)
+    if (tick % 6 === 0) {
+      const move = templeMove(frame, index, tick + 1)
+      if (move) {
+        swipes.add(move.swipe)
+        race.input(runner.id, move)
+      }
+    }
+    race.step()
+  }
+  expect(swipes).toEqual(new Set(['left', 'right', 'up', 'down']))
+  expect(race.first).toBe(runner)
+  expect(race.frame(runner).xp).toBeGreaterThan(race.course.orbs.length / 2)
+  expect(templeMove(race.frame(runner), index, race.tick + 1)).toBeUndefined()
+})
 
 it('keeps scenario tuning local to a fresh match', () => {
   const original = structuredClone(defaults)

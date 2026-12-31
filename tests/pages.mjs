@@ -117,6 +117,7 @@ try {
     'Don’t Spill',
     'Punching',
     'Async Chess',
+    'Temple Run',
     'Bumper Balls 64',
   ]) {
     if (title !== 'Horse Race') {

@@ -18,7 +18,9 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
 2. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right. No phone is needed.
-3. Use **New demo** to reset the players and choose any of the six regular games or Bumper Balls 64. The default is a 24-step Horse Race. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins, races and timed games.
+3. Use **New demo** to reset the players and choose any of the seven regular games or Bumper Balls 64. The default is a 24-step Horse Race. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins, Horse Race and some timed games.
+
+Try **Temple Run** at `/?demo=temple`. Grant starts as the Genie. After the cat lands, swipe left or right to follow the glowing XP trail, up to jump gaps and down to roll under arrows. Each time the green bar fills, your level and speed increase. A mouse drag works too. For keyboard play, click inside the controller and use the arrow keys. The first cat to reach the fish wins for its side.
 
 Try **Thing-Thing Arena Classic** at `/?demo=thing`. Grant starts as the Genie. Drag the left stick sideways to run or up to jump. Hold the right stick in the direction you want to fire. On desktop, click inside the controller, then use A/D to run and W to jump while aiming with the mouse on the right stick. Choose another seat to play a zombie and deal damage by touching the Genie.
 
@@ -43,10 +45,10 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 
 ## How a set works
 
-- **Play.** Race horses, share a pawn army, throw a virtual phone, balance a drink, count punches or escape a zombie ambush. The Genie gets different advantages as the team grows.
+- **Play.** Race horses, share a pawn army, throw a virtual phone, balance a drink, count punches, chase a fish over lava or escape a zombie ambush. The Genie gets different advantages as the team grows.
 - **Wish.** Winners choose in private. Humans pick from three cards each. The Genie picks from five and adds a copy of any repeatable pick to the deck. Lower IQ makes text harder to read. A head locks IQ at zero and grants two picks on future offers.
 - **Rematch.** One wheel spin picks a game for the entire set. Chess and Horse Race are best of three. If another round remains, the losing Genie picks a perk or the losing humans vote and one ballot is drawn at random. The perk lasts one round.
-- **Set rewards.** Winners of a multi-round set pick an unowned relic if available. Phone Throw, Punching, Don’t Spill and Thing-Thing Arena Classic are one-offs with no relic. Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.
+- **Set rewards.** Winners of a multi-round set pick an unowned relic if available. Phone Throw, Punching, Don’t Spill, Temple Run and Thing-Thing Arena Classic are one-offs with no relic. Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.
 - **Genie Showdown.** At 100 shared Genieousness, finish the set and its rewards. All humans steer balls on a shrinking platform. Last one standing takes the crown, loses any orange head and unlocks IQ. The outgoing Genie plays Pachinko with 10 balls plus 3 per Humanity. Keep stat prizes and spend tokens to drop heavy metal balls into the arena. Both meters reset after the showdown.
 
 Use the backpack to inspect stacked wishes and recurring relics. Pick the same Common, Uncommon or Rare wish again to stack its effect. Each Legendary wish can be claimed once across the entire match. Bets, challenges and a dragon offer can appear between games. Keep an eye on the timer. Required choices fill missing picks at expiry. Bets and dragon purchases need confirmation.
@@ -80,7 +82,7 @@ npm run check
 
 The Rust process uses Axum and Tokio to serve static files, isolate rooms and negotiate a private WebRTC connection for each seat. If negotiation fails, it relays messages over local WebSockets. The shared browser runs the TypeScript match. Phones supply inputs and local sensor results. The microphone stays on the device. This local build runs independently of Firebase.
 
-- [Gameplay](spec/big-orange-heads-game.md) covers the six regular games, Bumper Balls 64, eleven active wishes, modifiers, relics and scoring.
+- [Gameplay](spec/big-orange-heads-game.md) covers the seven regular games, Bumper Balls 64, eleven active wishes, modifiers, relics and scoring.
 - [Playtest settings](spec/big-orange-heads-options.json) apply to the next game. Rejoining keeps the running game’s original values.
 - [Technical specification](spec/big-orange-heads-technical.md) explains game modules, event ordering, restore behavior and the physical playtest checklist.
 - [UI design guidebook](docs/ui-design.html) includes the [Forum scoreboard](docs/host.html#forum), [Cloud Palace](docs/host.html#palace), [Wish Book](docs/wish-book.html) and [motion curves](docs/motion.html). Open the HTML files locally to turn the scene, separate its layers and compare motion with still poses.

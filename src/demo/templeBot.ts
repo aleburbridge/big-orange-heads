@@ -1,0 +1,28 @@
+import { createCourse, type Course } from '../arcade/temple/course'
+import type { Frame, Swipe } from '../arcade/temple/match'
+
+// The seed identifies the same read-only terrain for every rival.
+let cached: { seed: number; course: Course } | undefined
+
+// Look ahead in seconds so gathering XP doesn't make the bot jump too late.
+export function templeMove(f: Frame, seat: number, seq: number) {
+  if (f.winner || !f.distance || f.recovering) return
+  if (cached?.seed !== f.seed) cached = { seed: f.seed, course: createCourse(f.seed) }
+  const { gaps, orbs, volleys } = cached.course
+  const at = (seconds: number) => f.distance + f.speed * seconds
+  const move = (swipe: Swipe) => ({ epoch: f.epoch, seq, swipe })
+  // Stagger a few misses per rival and course. A missed obstacle stays missed
+  // even when several bot decisions happen within its reaction window.
+  const miss = (n: number) => (n + seat + f.seed) % 5 === 0
+  if (!f.jump && !f.roll) {
+    const gap = gaps.findIndex((z) => z >= f.distance && z <= at(0.26))
+    if (gap >= 0 && !miss(gap)) return move('up')
+    const volley = volleys.findIndex((z) => z >= f.distance && z <= at(0.34))
+    if (volley >= 0 && !miss(volley + 2)) return move('down')
+  }
+  const orb = orbs.find(({ z }) => z >= at(0.18))
+  // Drift past part of a bend instead of immediately correcting a missed turn.
+  if (!orb || miss(Math.floor((orb.z - 1) / 6))) return
+  const target = Math.round(orb.lane)
+  if (target !== f.lane) return move(target < f.lane ? 'left' : 'right')
+}

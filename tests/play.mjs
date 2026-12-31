@@ -3,6 +3,7 @@
 import { chromium } from 'playwright'
 import { checkEgg } from './genie.mjs'
 import { checkDemo, waitForIsland } from './demo.mjs'
+import { checkTemple } from './temple.mjs'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 import { strict as assert } from 'node:assert'
@@ -254,10 +255,10 @@ try {
   await toLobby()
   for (const [name, roll] of [
     ['chess', 0.11],
-    ['throw', 0.32],
+    ['throw', 0.26],
     ['arena', 0.4],
-    ['liquid', 0.74],
-    ['punch', 0.94],
+    ['liquid', 0.65],
+    ['punch', 0.81],
   ]) {
     await host.evaluate((n) => {
       window.roll = n
@@ -350,9 +351,10 @@ try {
     )
     await host.waitForSelector('.stage-reveal')
   }
-  // Session already captured the fixed roll. Three.js needs distinct random
-  // IDs for the materials and textures it loads during showdown Ready.
+  // The session captured the roll function. Use the token-winning Pachinko
+  // draw independently of the wheel, then give Three.js distinct texture IDs.
   await host.evaluate(() => {
+    window.roll = 0.94
     Math.random = window.browserRandom
   })
   await host.waitForSelector('.stage-showdownReady')
@@ -411,7 +413,20 @@ try {
   }
   popup = undefined
   console.log('Passed · dragon purchase, four distinct color swatches, challenge payout and bet')
-  for (let i = 5; i <= 8; i++) await join('Player ' + i)
+  for (const name of ['Player 5', 'Player 6', 'Twenty-four letters long', 'Player 8']) await join(name)
+  // Last wheel slice, last seat as Genie.
+  await host.evaluate(() => {
+    window.roll = 0.94
+  })
+  await host.locator('.start').click()
+  await play()
+  await checkTemple(host, phones, shot)
+  await toLobby()
+  // The phones share browser storage. Make Player 8 the most recent seat
+  // again after Peaches reconnected in Temple Run, ready for the rescan below.
+  await phones.at(-1).reload()
+  await phones.at(-1).waitForSelector('.buzz')
+  await host.waitForSelector('.start:enabled')
   await host.evaluate(() => {
     window.roll = 0.57
   })
