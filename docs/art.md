@@ -469,7 +469,6 @@ Public domain. New York, Charles Scribner’s Sons, 1882. Artist died 1895. Scan
 
 Public domain in the United States, published before 1931. Library of Congress Prints & Photographs Division. No known restrictions on publication.
 
-- `seance-midnight.jpg` · [Scan](https://cdn.loc.gov/master/pnp/cph/3g10000/3g13000/3g13400/3g13437u.tif)
 - `seance-glance.jpg` · [Scan](https://cdn.loc.gov/master/pnp/cph/3g10000/3g13000/3g13400/3g13437u.tif)
 
 ## [Modern Magic. A practical treatise on the art of conjuring, p. 149. Professor Hoffmann, G. Routledge and Sons, 1885.](https://archive.org/details/modernmagicpract00hoff_0/page/149/mode/1up)

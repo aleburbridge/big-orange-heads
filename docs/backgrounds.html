@@ -32,7 +32,7 @@
         inset: 0;
         perspective: calc(172 * var(--unit));
       }
-      .background {
+      .background:has(canvas) {
         filter: url(#film);
       }
       .scene,
@@ -69,7 +69,7 @@
         height: 110%;
       }
       #sky:empty {
-        background: #00315b url(../public/art/midnight.webp) center/60% auto repeat;
+        background: #00315b;
       }
       .title > * {
         position: absolute;
@@ -308,7 +308,7 @@
         <button data-design="clouds">Cloud Palace</button>
         <button data-design="orrery">Orrery</button>
         <button data-design="velvet">Velvet Sun</button>
-        <button data-design="original">Original</button>
+        <button data-design="original">Plain navy</button>
       </nav>
       <section aria-label="Preview">
         <div class="edition">
@@ -329,7 +329,7 @@
         clouds: 'A copper moon over torn banks of painted clouds.',
         orrery: 'An engraved star atlas with Saturn and Jupiter on golden orbits.',
         velvet: 'A solar eclipse with foil rays on plum cloth.',
-        original: 'The current repeating blue star print.',
+        original: 'A solid navy background.',
       }
       const [id, number] = location.hash.slice(1).split('-')
       let design = designs.some((b) => b.dataset.design === id) ? id : 'clouds'

@@ -55,7 +55,7 @@
   flex: 1;
   min-height: 0;
   width: 100%;
-  background: var(--midnight);
+  background: var(--ocean);
 }
 .demo-games {
   display: grid;

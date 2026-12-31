@@ -78,7 +78,6 @@
     4% 48%
   );
   --news: url('/art/clouds.webp');
-  --night: url('/art/midnight.webp');
   --gilt: url('/art/gold.webp');
   --red: url('/art/ruby.webp');
   --dark: url('/art/black.webp');
@@ -163,7 +162,7 @@ p {
   padding: 24px;
 }
 .poster-bg {
-  background: var(--ocean) var(--night) center/cover;
+  background: var(--ocean);
   position: relative;
   isolation: isolate;
 }

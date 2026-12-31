@@ -342,7 +342,7 @@
 }
 .extra-c2 {
   --swatch: var(--ocean);
-  --tile: var(--night);
+  --tile: none;
 }
 .extra-c3 {
   --swatch: var(--sun);
@@ -406,7 +406,7 @@
   justify-self: center;
   width: min(100%, clamp(132px, 75dvh - 240px, 44dvh));
   aspect-ratio: 3/4;
-  background: var(--night) center/cover;
+  background: var(--ocean);
   clip-path: var(--deckle);
 }
 .extra-bubbles button {
