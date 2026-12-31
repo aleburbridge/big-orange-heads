@@ -189,6 +189,9 @@
   aspect-ratio: 1;
   background: center / contain no-repeat;
 }
+.mo-genie .mo-portrait {
+  background-image: var(--genie-icon, url('/art/genie.webp'));
+}
 .mo-scene {
   position: relative;
   width: 100%;
@@ -217,8 +220,12 @@
   background: center / contain no-repeat;
 }
 .mo-target {
-  background-image: var(--genie-boxer, url('/art/boxer.webp'));
+  background-image: url('/art/humanBoxer.webp');
   transform-origin: 50% 95%;
+}
+.mo-genie .mo-target,
+.phone[data-genie] .mo-target {
+  background-image: var(--genie-boxer, url('/art/boxer.webp'));
 }
 .mo-handset {
   background-image: url('/art/phone.webp');
@@ -229,7 +236,7 @@
   transform-origin: 50% 74%;
 }
 .mo-scene .mo-target {
-  inset: -3% -10% 0 -12%;
+  inset: 0;
 }
 .mo-scene .mo-handset {
   top: auto;

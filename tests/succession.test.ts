@@ -2,6 +2,7 @@ import { it, expect, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { createGame, validateGameState, type GameState } from '../src/gameState'
 import { Progression } from '../src/progression'
+import { roundRoster } from '../src/roundEffects'
 import { games } from '../src/catalog'
 const roster = ['old', 'new', 'ally', 'other'].map((id) => ({
   id,
@@ -42,6 +43,7 @@ it('honors a pending showdown even if the Genie wins the set and pays the outgoi
   const { m, advance, expire, play, restore } = setup()
   expire()
   expect(m.leader.mask).toBe('oni')
+  expect(roundRoster(m.players, m.genie).map((p) => p.mask)).toEqual(['oni', undefined, undefined, undefined])
   const [old, next, ally] = m.players
   m.wishes.grant(old, 'severancePay')
   m.wishes.grant(ally, 'myNakama')
@@ -97,6 +99,13 @@ it('honors a pending showdown even if the Genie wins the set and pays the outgoi
     expect(h.players[3].stats.gold).toBe(120)
     expect(h.leader.hasOrangeHead).toBe(false)
     expect(h.leader.mask).toBe('cat')
+    expect(roundRoster(h.players, h.genie).map((p) => p.mask)).toEqual([
+      undefined,
+      'cat',
+      undefined,
+      undefined,
+    ])
+    expect(h.players[0].mask).toBe('oni')
     expect(h.checkpoint([])).toMatchObject({
       phase: 'handoff',
       previousGenie: 'old',

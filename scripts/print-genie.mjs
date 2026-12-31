@@ -32,9 +32,38 @@ try {
     const prisms = canvas(780, 688)
     prisms.getContext('2d').drawImage(render('prisms'), 128, 321, 242, 242)
     const art = { hand, palm, prisms, point: render('point'), lamp: render('lamp') }
-    const horse = new Image()
-    horse.src = '/art/horse.webp'
-    await horse.decode()
+    async function clipping(name) {
+      const img = new Image()
+      img.src = '/art/' + name + '.webp'
+      await img.decode()
+      return img
+    }
+    const [horse, slice, eye, grin] = await Promise.all(['horse', 'slice', 'eye', 'grin'].map(clipping))
+    const glove = render('glove')
+    function boxer(face, width) {
+      const piece = canvas(420, 435)
+      const guard = piece.getContext('2d')
+      guard.drawImage(face, (420 - width) / 2, 2, width, 335)
+      for (const side of [-1, 1]) {
+        guard.setTransform(-side, 0, 0, 1, 210 + side * 114, 310)
+        guard.rotate(-0.21)
+        guard.drawImage(glove, -87, -106, 174, 212)
+      }
+      return piece
+    }
+    // The human team uses the same slice as the phone header.
+    const human = canvas(335, 335)
+    const paper = human.getContext('2d')
+    paper.drawImage(slice, 0, 0, 335, 335)
+    for (const side of [-1, 1]) {
+      paper.setTransform(side, 0, 0, 1, 168 + side * 66, 125)
+      paper.rotate(0.13 * side)
+      paper.drawImage(eye, -55, -32, 110, 64)
+    }
+    paper.resetTransform()
+    paper.drawImage(grin, 93, 179, 149, 69)
+    art.humanBoxer = boxer(human, 335)
+
     for (const id of Object.keys(masks)) {
       const model = await loadMask(id)
       paint(face.getContext('2d'), 'opal', 0, false, model, id)
@@ -47,16 +76,6 @@ try {
         sad.getContext('2d').drawImage(face, 0, 80, 900, 900, 0, 0, 450, 450)
         art['masks/drama/tragedy'] = sad
       }
-      const boxer = canvas(420, 435)
-      const guard = boxer.getContext('2d')
-      guard.drawImage(genie, 210 - w * 0.186, 2, w * 0.372, 335)
-      const glove = render('glove')
-      for (const side of [-1, 1]) {
-        guard.setTransform(-side, 0, 0, 1, 210 + side * 114, 310)
-        guard.rotate(-0.21)
-        guard.drawImage(glove, -87, -106, 174, 212)
-      }
-
       // Retain the wings, saddle and running horse around the original rider.
       const genieHorse = canvas(456, 270)
       const rider = genieHorse.getContext('2d')
@@ -70,7 +89,8 @@ try {
       rider.drawImage(face, -83, -98, 166, 196)
 
       const path = id === defaultMask ? '' : 'masks/' + id + '/'
-      for (const [pose, c] of Object.entries({ genie, genieHorse, boxer })) art[path + pose] = c
+      for (const [pose, c] of Object.entries({ genie, genieHorse, boxer: boxer(genie, w * 0.372) }))
+        art[path + pose] = c
     }
     return Object.entries(art).map(([name, c]) => [name, c.toDataURL('image/webp', 0.96)])
   })

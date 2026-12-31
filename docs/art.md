@@ -56,7 +56,7 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](.
 
 ### The Cloud Palace Genie
 
-The lobby, shared screen and phone use the [mask selected by the current Genie](../src/genie/selection.ts). The default is [Bejeweled](../src/genie/mask.ts), an open-backed 3D mask. The supplied image guided the silhouette, facial planes, glowing eyes and forehead jewel. The mesh is original and uses no pixels from the reference. The [renderer](../src/genie/render.ts) projects the facets onto a transparent canvas, with a moving reflection and light from the lamp.
+Players can preview any mask in the lobby. During play, only the [current Genie](../src/genie/selection.ts) wears a mask on the shared screen and phones. At handoff, switch to the incoming Genie’s selection and restore the outgoing player’s human art. The default is [Bejeweled](../src/genie/mask.ts), an open-backed 3D mask. The supplied image guided the silhouette, facial planes, glowing eyes and forehead jewel. The mesh is original and uses no pixels from the reference. The [renderer](../src/genie/render.ts) projects the facets onto a transparent canvas, with a moving reflection and light from the lamp.
 
 The [hand poses](../src/genie/props.ts) use polygon rings around the fingers, wrists and cuffs. The [lamp](../src/genie/pieces/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. Each cuff and the spout carry a spray of ten faceted crystals. The base of the lowest crystal stays fixed as the others sway.
 
@@ -112,7 +112,8 @@ Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh
 
 - `genie.webp` shows the front of the mask on the roster, phone, motion scores and Thing-Thing player.
 - `genieHorse.webp` turns the mask towards the finish line over the wings and saddle from `horse.webp`. The other riders keep their own faces.
-- `boxer.webp` pairs the mask with two raised gloves for the wheel, Ready and Punching.
+- `boxer.webp` pairs the active Genie’s mask with two raised gloves in their Punching lane and on their phone. The Genie’s score badge uses the same mask.
+- `humanBoxer.webp` combines the orange slice, eyes and grin with the same gloves. Use it for human lanes and phones, the wheel and the shared Ready sticker. The slice represents the human team regardless of orange head status.
 - `point.webp` points at the wheel. `hand.webp` presents a game or partner choice. The studies use the same lamp and hand poses as the lobby.
 
 ## How to trace a cut

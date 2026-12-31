@@ -589,13 +589,3 @@
     font-size: 14px;
   }
 }
-
-.lineup .seated {
-  gap: 0.4em;
-}
-.seat-mask {
-  width: 1.7em;
-  height: 90%;
-  object-fit: contain;
-  filter: drop-shadow(1px 1px 1px #23162c80);
-}

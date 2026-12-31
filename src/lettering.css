@@ -147,6 +147,9 @@
   background-image: url('/art/glass.webp');
 }
 .sticker-punching .prop {
+  background-image: url('/art/humanBoxer.webp');
+}
+.phone[data-genie] .sticker-punching .prop {
   background-image: var(--genie-boxer, url('/art/boxer.webp'));
 }
 @media (prefers-reduced-motion: no-preference) {

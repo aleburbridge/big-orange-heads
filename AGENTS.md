@@ -23,6 +23,8 @@ Sketch the main action, supporting objects and background at the intended viewin
 
 Use the **Blender CLI** for all model creation and updates, including mesh edits, simplification, materials, shape keys and export. Keep editable sources with the project. For the Genie, follow the [Blender workflow](docs/art.md#editing-the-genie-in-blender) and use the supplied Polygon Captain Falcon as the style and triangle reference. Regenerate the game portraits and check the animated and still views.
 
+Apply masks only to the active Genie’s character. Check each lane and phone after a handoff. In Punching, show one masked boxer on the board and use the human boxer for every other seat.
+
 ## When to clarify game design
 
 **Ask the user before filling a substantial design gap.** Check the user's instructions, [game rules](spec/big-orange-heads-game.md) and [technical spec](spec/big-orange-heads-technical.md) first. If they leave a decision open or conflict, ask when the answer would introduce a mechanic or materially change player choices, strategy, balance or how someone wins. For example, if a new team minigame only specifies individual scores, ask how those scores determine the winning side.

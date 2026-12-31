@@ -29,9 +29,6 @@
 .scrap-glass {
   background-image: url('/art/glass.webp');
 }
-.scrap-boxer {
-  background-image: var(--genie-boxer, url('/art/boxer.webp'));
-}
 .scrap-grin {
   background-image: url('/art/grin.webp');
 }

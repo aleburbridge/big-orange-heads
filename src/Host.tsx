@@ -1,4 +1,4 @@
-import { isMask, maskStyle, moodOf, defaultMask, masks, portrait, type Mask } from './genie/selection'
+import { isMask, maskStyle, moodOf, defaultMask, type Mask } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { showdownTitle } from './showdown'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -355,11 +355,6 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                         </span>
                       )}
                       <span className="seat-no">{i + 1}</span>
-                      <img
-                        className="seat-mask"
-                        src={portrait(choices.current.get(seat.id))}
-                        alt={masks[choices.current.get(seat.id) ?? defaultMask]}
-                      />
                       <b>{seat.name}</b>
                       {!seat.connected && <small>Away</small>}
                       <button

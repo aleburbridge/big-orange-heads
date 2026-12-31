@@ -293,6 +293,10 @@ try {
     await host.evaluate((n) => {
       window.roll = n
     }, roll)
+    if (name === 'punch') {
+      await phones[3].getByRole('button', { name: 'Japanese Oni', exact: true }).click()
+      await phones[3].getByRole('button', { name: 'Japanese Oni', exact: true, pressed: true }).waitFor()
+    }
     await host.locator('.start').click()
     if (name === 'throw') {
       await human.setViewportSize({ width: 320, height: 568 })
@@ -334,6 +338,16 @@ try {
     } else if (name === 'liquid') {
       await human.locator('.mo-balance').click()
     } else {
+      // This roll makes Pip the Genie. Grant still has Drama saved as a human.
+      assert.match(await background(host.locator('.mo-genie .mo-target')), /masks\/oni\/boxer\.webp/)
+      assert.match(await background(host.locator('.mo-genie .mo-portrait')), /masks\/oni\/genie\.webp/)
+      const targets = host.locator('.mo-lane:not(.mo-genie) .mo-target')
+      assert.equal(await targets.count(), phones.length - 1)
+      for (const target of await targets.all()) assert.match(await background(target), /humanBoxer\.webp/)
+      for (const phone of phones) {
+        const image = await background(phone.locator('.mo-punchpad .mo-target'))
+        assert.match(image, phone === phones[3] ? /masks\/oni\/boxer\.webp/ : /humanBoxer\.webp/)
+      }
       await human.locator('.mo-punchpad').click()
     }
     await shot(host, 'game-' + name)

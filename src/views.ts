@@ -114,7 +114,7 @@ export function matchView(
     modifier: m.modifier && { ...m.modifier },
     summary: m.summary,
     reveal: structuredClone(m.reveal),
-    players: roundRoster(m.players),
+    players: roundRoster(m.players, m.genie),
     popupOwner: m.bonus.popupOwner(),
     ready: new Set(m.ready),
     locks: new Map(Array.from(m.prompts, ([id, prompt]) => [id, prompt.locked])),

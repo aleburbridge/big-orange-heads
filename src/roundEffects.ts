@@ -2,11 +2,11 @@ import { adjustStat } from './players'
 import type { Emit, Player, Round, RoundEffect, RoundPlayer } from './types'
 
 // A minigame sees starting conditions. Relics can still change the live roster during play.
-export function roundRoster(players: readonly Player[]): RoundPlayer[] {
+export function roundRoster(players: readonly Player[], genieId: string): RoundPlayer[] {
   return players.map(({ id, name, mask, hasOrangeHead, stats }) => ({
     id,
     name,
-    ...(mask && { mask }),
+    ...(id === genieId && mask && { mask }),
     hasOrangeHead,
     stats: { ...stats },
   }))
