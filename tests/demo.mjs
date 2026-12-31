@@ -83,10 +83,18 @@ export async function checkDemo(host, shot) {
       const field = board.closest('.match').getBoundingClientRect()
       const lift = board.getAnimations().find((a) => a.animationName === 'forum-hoist')
       const time = lift.currentTime
+      const duration = lift.effect.getTiming().duration
+      const camera = parseFloat(getComputedStyle(board.closest('.stage-camera')).perspective)
+      const ropeDepth = () =>
+        parseFloat(getComputedStyle(board).translate.split(' ').at(-1)) +
+        new DOMMatrix(getComputedStyle(rope).transform).m43
       lift.currentTime = 0
-      const start = rope.getBoundingClientRect()
+      const behindCamera = ropeDepth() > camera
+      lift.currentTime = duration * 0.66
+      const entry = rope.getBoundingClientRect()
+      const visible = ropeDepth() < camera && entry.right > field.left && entry.left < field.right
       const below = board.getBoundingClientRect().top >= field.bottom
-      lift.currentTime = lift.effect.getTiming().duration * 0.8
+      lift.currentTime = duration * 0.8
       const raised =
         board.getBoundingClientRect().top < field.bottom && rope.getBoundingClientRect().bottom < field.bottom
       lift.currentTime = time
@@ -94,7 +102,7 @@ export async function checkDemo(host, shot) {
       const swing = rig.getAnimations().find((a) => a.animationName === 'forum-settle')
       const before = swing.currentTime
       const tilt = (fraction) => {
-        swing.currentTime = lift.effect.getTiming().duration * fraction
+        swing.currentTime = swing.effect.getTiming().delay + duration * fraction
         return new DOMMatrix(getComputedStyle(rig).transform).b
       }
       const rising = tilt(0.63)
@@ -102,9 +110,9 @@ export async function checkDemo(host, shot) {
       swing.currentTime = before
       if (rising * settling >= 0 || Math.abs(settling) >= Math.abs(rising))
         throw Error('The suspended board should swing back through a smaller angle')
-      return { spansField: start.top <= field.top && start.bottom >= field.bottom, below, raised }
+      return { behindCamera, visible, below, raised }
     })
-    assert.deepEqual(hoist, { spansField: true, below: true, raised: true })
+    assert.deepEqual(hoist, { behindCamera: true, visible: true, below: true, raised: true })
     await demo.locator('.cue-return').waitFor({ state: 'detached' })
     assert.match(
       await demo.locator('.forum-rig').evaluate((el) => getComputedStyle(el).animationName),

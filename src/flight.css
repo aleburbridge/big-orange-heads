@@ -49,8 +49,8 @@
   .round-palace[data-flight] .jumbotron {
     --pass: forum-fall;
   }
-  /* Start with the rope spanning the field. The print and cabinet move
-     together so the braid reels upward without stretching. */
+  /* Bring the rig past the camera on a nearer plane than the stat cards.
+     Keep the cabinet below the field until the rope comes into view. */
   .round-palace[data-flight='return'] .jumbotron {
     --pass: forum-hoist;
     --drop: max(130%, 46cqh);
@@ -64,12 +64,14 @@
   .scores[data-hoisted] .forum-rig {
     animation:
       var(--sway),
-      forum-settle calc(1.75 * var(--flight)) cubic-bezier(0.37, 0, 0.63, 1);
+      forum-settle calc(1.75 * var(--flight)) cubic-bezier(0.37, 0, 0.63, 1) calc(0.14 * var(--flight));
     animation-play-state: var(--running, running);
   }
   @container match (width < 540px) {
-    /* The roster stacks below the cabinet on narrow screens. */
+    /* The stacked layout centers the rope. Offset it so it passes the
+       left edge of the lens instead of filling the screen. */
     .round-palace[data-flight='return'] .jumbotron {
+      --approach: -46cqw;
       --drop: 86cqh;
     }
   }
@@ -148,12 +150,16 @@
 }
 @keyframes forum-hoist {
   0%,
-  42% {
-    translate: 0 var(--drop);
-    animation-timing-function: cubic-bezier(0.38, 0, 0.32, 1);
+  43% {
+    translate: var(--approach, 0px) var(--drop) 220cqw;
+    animation-timing-function: cubic-bezier(0.3, 0.36, 0.62, 0.74);
   }
-  86% {
-    translate: 0 -2cqh;
+  64% {
+    translate: 0 var(--drop) 74cqw;
+    animation-timing-function: cubic-bezier(0.28, 0.53, 0.48, 1);
+  }
+  88% {
+    translate: 0 -2cqh 0;
     animation-timing-function: ease-in-out;
   }
   95% {
