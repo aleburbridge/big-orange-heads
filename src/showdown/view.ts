@@ -24,10 +24,29 @@ export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
       if (!stopped) island = create?.(self)
     })
     .catch((error) => console.warn('Using overhead arena', error))
+  function release() {
+    const current = island
+    island = undefined
+    try {
+      current?.dispose()
+    } catch (error) {
+      console.warn('Could not release arena renderer', error)
+    }
+  }
   return {
     draw(arena: ArenaView, time: number, genieSeat: number) {
-      projected = !!island?.draw(pen, arena, time, genieSeat)
-      if (!projected) drawArena(pen, arena, self)
+      projected = false
+      try {
+        projected = !!island?.draw(pen, arena, time, genieSeat)
+      } catch (error) {
+        // Simulation, packet delivery and handoff must survive a failed frame.
+        release()
+        console.warn('Using overhead arena', error)
+      }
+      if (!projected) {
+        if (pen.canvas.width !== pen.canvas.height) pen.canvas.width = pen.canvas.height
+        drawArena(pen, arena, self)
+      }
     },
     target(x: number, y: number) {
       if (projected && island) return island.target(x, y)
@@ -35,7 +54,7 @@ export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
     },
     stop() {
       stopped = true
-      island?.dispose()
+      release()
     },
   }
 }

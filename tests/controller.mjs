@@ -219,7 +219,16 @@ async function checkPachinko(page, { send, inputs }) {
       data: {
         epoch: 0,
         time: 0,
-        arena: { players: [], metal: [], radius: 1 },
+        genieSeat: 2,
+        arena: {
+          players: [
+            { id: 'grant', name: 'Grant', seat: 1, x: -0.5, y: 0, r: 0.091 },
+            { id: 'olive', name: 'Olive', seat: 3, x: 0.5, y: 0, r: 0.091 },
+            { id: 'peaches', name: 'Peaches', seat: 4, x: 0, y: 0.5, r: 0.091 },
+          ],
+          metal: [],
+          radius: 1,
+        },
         board: { ...board, ...changes },
       },
     })
