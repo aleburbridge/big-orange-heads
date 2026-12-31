@@ -7,6 +7,7 @@ import type { Game, Options } from './types'
 import { GenieName } from './GenieName'
 import { DepthScene, useDepthTilt } from './DepthScene'
 import { Orrery } from './sky/Orrery'
+import { StatIcon } from './StatIcon'
 import { RoundPanel } from './RoundPanel'
 import { showdownController, showdownTitle, instructions } from './showdown'
 import { isLive, isReady, isShowdown, type HostPacket, type Snapshot } from './messages'
@@ -290,7 +291,7 @@ export function Controller({ room, connect }: ControllerProps) {
               {!isLive(view.phase) && (
                 <>
                   {' '}
-                  · {view.player.stats.iq} IQ
+                  · <StatIcon stat="iq" /> {view.player.stats.iq}
                   {view.iqChange !== undefined && view.iqChange !== 0 && (
                     <b className="iq-shift">
                       {' '}
@@ -384,11 +385,15 @@ export function Controller({ room, connect }: ControllerProps) {
             <Modal title="Your collection" close={() => setBag(false)}>
               <dl className="balances">
                 <div>
-                  <dt>Gold</dt>
+                  <dt>
+                    <StatIcon stat="gold" />
+                  </dt>
                   <dd>{view.player.stats.gold}</dd>
                 </div>
                 <div>
-                  <dt>Strength</dt>
+                  <dt>
+                    <StatIcon stat="strength" />
+                  </dt>
                   <dd>{view.player.stats.strength}</dd>
                 </div>
                 <div>

@@ -215,7 +215,8 @@ try {
   iq = 100
   await host.locator('.replay button').first().click()
   await waitReady()
-  assert.match(await genie.locator('.phone-bar').innerText(), /100 IQ/)
+  await genie.locator('.phone-bar').getByRole('img', { name: 'IQ' }).waitFor()
+  assert.match(await genie.locator('.phone-bar .role').innerText(), /\b100\b/)
   const vote = async () => {
     await host.waitForSelector('.stage-vote')
     // The losing Genie picks directly. Other seats leave the vote immediately.
