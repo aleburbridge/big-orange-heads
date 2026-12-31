@@ -2,6 +2,8 @@
 
 The cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV use the same cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
+Thing-Thing Arena Classic uses the supplied game artwork for its arena, character animations, pickups and zombie sticker. See the [source asset notes](../assets/thing/README.md) for provenance, conversion details and distribution considerations.
+
 ## Collage and animation principles
 
 Aim for a vintage paper collage that feels playful and a little uncanny. The lobby Genie gets much of that character from a halftone eye, a color eye and a toothy grin cut from an advertisement.

@@ -89,6 +89,19 @@
     "spinSeconds": 3
   },
   "minigames": {
+    "thingThing": {
+      "baseIqLoss": 4,
+      "iqLossGrowthPercentPerRound": 10,
+      "durationSeconds": 90,
+      "genieHealth": 100,
+      "healthPerExtraHuman": 20,
+      "healthPack": 15,
+      "zombieHealth": 45,
+      "contactDamage": 10,
+      "contactSeconds": 1,
+      "respawnSeconds": 3,
+      "damagePercentPerStrength": 1
+    },
     "asyncChess": {
       "iqGain": 1,
       "moveCooldownSeconds": 3,

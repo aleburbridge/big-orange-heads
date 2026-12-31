@@ -1,0 +1,83 @@
+.sticker-thingThing .prop {
+  background-image: url('/thing/zombie.webp');
+  filter: drop-shadow(0 0 3px #f9eccb);
+}
+.thing-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.phone-root:has(.tt-pad) {
+  width: 100%;
+}
+.tt-pad {
+  text-align: center;
+  color: var(--ivory);
+  user-select: none;
+  -webkit-user-select: none;
+  line-height: 1.2;
+  font-weight: 800;
+}
+.tt-status {
+  display: inline-block;
+  background: var(--seat);
+  color: #111b24;
+  padding: 10px 22px;
+  clip-path: polygon(0 4%, 97% 0, 100% 94%, 3% 100%);
+  font-size: clamp(17px, 4.9vw, 25px);
+}
+.tt-sticks {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 12px;
+  margin: clamp(10px, 4vh, 32px) auto 15px;
+}
+.tt-stick {
+  flex: 1;
+  max-width: min(62vw, 36vh, 260px);
+  font-size: clamp(14px, 4vw, 18px);
+}
+.tt-base {
+  position: relative;
+  aspect-ratio: 1;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #101623 0% 50%, transparent 51%),
+    repeating-conic-gradient(#89765e 0deg 2deg, #282c34 2deg 15deg);
+  border: 5px solid #c1ad8c;
+  box-shadow:
+    0 6px 0 #060910,
+    inset 0 0 14px #050917;
+  margin-bottom: 17px;
+  -webkit-touch-callout: none;
+}
+.tt-cap {
+  position: absolute;
+  inset: 29%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #ffffffa0, transparent 33%), var(--seat);
+  box-shadow:
+    0 6px 0 #75624d,
+    0 9px 12px #0008;
+  pointer-events: none;
+}
+.tt-stick + .tt-stick .tt-cap {
+  background-color: #ffc547;
+}
+.tt-hint {
+  font-size: 16px;
+  color: var(--seat);
+}
+@media (max-height: 460px) {
+  .tt-sticks {
+    margin: 8px auto;
+  }
+  .tt-stick {
+    max-width: 33vh;
+  }
+  .tt-hint {
+    display: none;
+  }
+}

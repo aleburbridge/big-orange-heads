@@ -39,7 +39,7 @@ Use [the solo controls](../README.md#solo-demo) for a quick check. The default r
 3. Try **New demo** and choose another opener. Check that the old board disappears, scores reset and the new controls respond. Close the demo and confirm the original multiplayer room and its seats are unchanged.
 4. If browser access is unavailable, check the host page, referenced JavaScript and `/big-orange-heads-options.json` over HTTP. This only establishes that the assets are served. The browser selects the demo using the query string.
 
-[The demo browser check](../tests/demo.mjs) runs inside [the full game test](../tests/play.mjs). It exercises all five wheel games and Crownfall. Running `node tests/demo.mjs` alone only loads its exported helper.
+[The demo browser check](../tests/demo.mjs) runs inside [the full game test](../tests/play.mjs). It exercises all six wheel games and Crownfall. Running `node tests/demo.mjs` alone only loads its exported helper.
 
 ## Verification
 

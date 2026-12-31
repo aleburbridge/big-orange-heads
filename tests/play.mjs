@@ -63,6 +63,7 @@ try {
     config.wheel.spinSeconds = 0.18
     config.popups.chancePerPlayerPercent = 0
     config.minigames.asyncChess.durationSeconds = 2
+    config.minigames.thingThing.durationSeconds = 5
     config.minigames.punching.durationSeconds = 1.5
     config.minigames.dontSpill.durationSeconds = 1.8
     config.minigames.horseRace.trackUnits = 6
@@ -242,6 +243,7 @@ try {
   for (const [name, roll] of [
     ['chess', 0.11],
     ['throw', 0.32],
+    ['arena', 0.4],
     ['liquid', 0.74],
     ['punch', 0.94],
   ]) {
@@ -272,6 +274,17 @@ try {
         await p.mouse.move(b.x + 50, b.y + 15, { steps: 3 })
         await p.mouse.up()
       }
+    } else if (name === 'arena') {
+      await host.locator('.thing-canvas').waitFor()
+      const shooter = phones[1]
+      await shooter.locator('.tt-base').nth(1).waitFor()
+      await human.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()
+      await shot(shooter, 'mobile-arena-genie')
+      await human.reload()
+      await human.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()
+      await shooter.keyboard.down('a')
+      await shooter.locator('.tt-status').filter({ hasText: 'SMG' }).waitFor()
+      await shooter.keyboard.up('a')
     } else if (name === 'liquid') {
       await human.locator('.mo-balance').click()
     } else {

@@ -45,7 +45,7 @@ export default function Demo() {
               ? nakamaScenario(settings)
               : preset === 'midgame'
                 ? midgame(settings)
-                : scenario(settings, 'horseRace'),
+                : scenario(settings, preset === 'thing' ? 'thingThing' : 'horseRace'),
         )
       })
       .catch((e) => setError(String(e)))

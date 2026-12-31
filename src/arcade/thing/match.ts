@@ -1,0 +1,281 @@
+import type { Round, Side } from '../../types'
+import { record } from '../shared'
+import {
+  cards,
+  distance,
+  dt,
+  exit,
+  move,
+  packs,
+  solid,
+  spawn,
+  start,
+  viewHeight,
+  viewWidth,
+  type Point,
+} from './world'
+
+export const guns = [
+  { name: 'Pistol', cell: 0, ammo: 0, cooldown: 16, damage: 18, sound: 62 },
+  { name: 'Shotgun', cell: 1, ammo: 12, cooldown: 34, damage: 15, sound: 135 },
+  { name: 'SMG', cell: 4, ammo: 90, cooldown: 4, damage: 13, sound: 94 },
+  { name: 'Assault rifle', cell: 2, ammo: 60, cooldown: 6, damage: 24, sound: 131 },
+  { name: 'Sniper rifle', cell: 5, ammo: 12, cooldown: 36, damage: 100, sound: 125 },
+  { name: 'Grenade launcher', cell: 11, ammo: 8, cooldown: 40, damage: 80, sound: 75 },
+]
+const caches = [
+  [33, 39, 2],
+  [19, 39, 1],
+  [3, 33, 4],
+  [24, 45, 3],
+  [54, 45, 5],
+  [66, 39, 1],
+  [75, 72, 3],
+  [58, 61, 4],
+  [36, 69, 2],
+  [53, 23, 5],
+  [32, 12, 1],
+  [70, 11, 3],
+]
+const idle = () => ({ move: 0, jump: false, ax: 0, ay: 0 })
+type Bullet = Point & { vx: number; vy: number; gun: number; life: number }
+export type Burst = Point & { size: number; age: number; color: string }
+type Setup = Pick<Round, 'players' | 'genieId' | 'options' | 'random'>
+
+export function createArena(r: Setup) {
+  const rules = r.options.minigames.thingThing
+  const health = rules.genieHealth + rules.healthPerExtraHuman * (r.players.length - 4)
+  const key = cards[Math.floor(r.random() * cards.length)]
+  const seats = r.players.map(({ id, name, stats }, index) => ({
+    id,
+    name,
+    index,
+    genie: id === r.genieId,
+    ...start,
+    vy: 0,
+    grounded: true,
+    face: 1,
+    hp: id === r.genieId ? health : rules.zombieHealth,
+    damage: 1 + (stats.strength * rules.damagePercentPerStrength) / 100,
+    control: idle(),
+    epoch: 0,
+    seq: -1,
+    nextHit: 0,
+    back: 0,
+    behind: false,
+    hurt: 0,
+    jumpUntil: 0,
+  }))
+  const hero = seats.find((p) => p.genie)!
+  const zombies = seats.filter((p) => !p.genie)
+  type Actor = typeof hero
+  const pickups = [...packs.map((p) => ({ ...p, gun: -1 })), ...caches.map(([x, y, gun]) => ({ x, y, gun }))]
+  const state = {
+    hero,
+    zombies,
+    seats,
+    health,
+    key,
+    hasKey: false,
+    pickups,
+    gun: 0,
+    ammo: 0,
+    fireAt: 0,
+    tick: 0,
+    deadline: Math.round(rules.durationSeconds / dt),
+    winner: undefined as Side | undefined,
+    bullets: [] as Bullet[],
+    bursts: [] as Burst[],
+    sounds: [] as number[],
+  }
+
+  function enter(z: Actor) {
+    const side = z.behind ? hero.face : r.random() < 0.5 ? -1 : 1
+    const spot = spawn(
+      hero,
+      zombies.filter((p) => p !== z && !p.back),
+      side,
+    )
+    if (!spot) {
+      z.back = state.tick + 1
+      return
+    }
+    Object.assign(z, spot, {
+      vy: 0,
+      hp: rules.zombieHealth,
+      back: 0,
+      behind: false,
+      grounded: solid(spot.x, spot.y),
+      face: -side,
+      nextHit: 0,
+    })
+  }
+  for (const z of zombies) enter(z)
+  function reset(p: Actor) {
+    p.control = idle()
+    p.seq = -1
+    p.epoch++
+    p.jumpUntil = 0
+  }
+  function remove(z: Actor, behind: boolean) {
+    reset(z)
+    z.behind = behind
+    z.back = state.tick + Math.round(rules.respawnSeconds / dt)
+    if (!behind) state.sounds.push(z.index % 2 ? 148 : 153)
+  }
+  function input(id: string, data: unknown) {
+    const p = seats.find((p) => p.id === id)
+    if (!p || p.back || state.winner || !record(data) || data.epoch !== p.epoch) return
+    const { seq, move, jump, ax, ay } = data
+    if (typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq <= p.seq || typeof jump !== 'boolean')
+      return
+    if (!axis(move) || !axis(ax) || !axis(ay)) return
+    p.seq = seq
+    if (jump && !p.control.jump) p.jumpUntil = state.tick + 8
+    p.control = { move, jump, ax, ay }
+  }
+  function burst(p: Point, size: number, color: string) {
+    state.bursts.push({ x: p.x, y: p.y, size, color, age: 0 })
+  }
+  function shoot() {
+    const { ax, ay } = hero.control
+    if (Math.hypot(ax, ay) < 0.2 || state.tick < state.fireAt) return
+    const angle = Math.atan2(ay, ax),
+      gun = state.gun,
+      weapon = guns[gun]
+    state.fireAt = state.tick + weapon.cooldown
+    state.sounds.push(weapon.sound)
+    const speed = gun === 5 ? 23 : gun === 4 ? 82 : 51
+    for (let i = gun === 1 ? -3 : 0; i <= (gun === 1 ? 3 : 0); i++) {
+      const a = angle + i * 0.076
+      state.bullets.push({
+        x: hero.x,
+        y: hero.y - 0.9,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        gun,
+        life: gun === 1 ? 12 : 55,
+      })
+    }
+    if (gun) state.ammo--
+    if (gun && state.ammo === 0) {
+      state.gun = 0
+      state.sounds.push(121)
+    }
+  }
+  function hit(z: Actor, gun: number) {
+    z.hp -= guns[gun].damage * hero.damage
+    z.hurt = state.tick + 7
+    burst({ x: z.x, y: z.y - 0.85 }, z.hp <= 0 ? 1.4 : 0.55, '#ed4540')
+    if (z.hp <= 0) remove(z, false)
+  }
+  function fly(b: Bullet) {
+    const explosive = b.gun === 5
+    if (explosive) b.vy += 22 * dt
+    // Substeps stop fast rounds skipping bodies or narrow platforms.
+    for (let i = 0; i < 5; i++) {
+      b.x += (b.vx * dt) / 5
+      b.y += (b.vy * dt) / 5
+      const wall = solid(b.x, b.y)
+      const target = zombies.find(
+        (z) => !z.back && Math.abs(z.x - b.x) < 0.5 && b.y <= z.y && b.y >= z.y - 1.8,
+      )
+      if (!wall && !target && b.life > 0) continue
+      if (explosive) {
+        burst(b, 3.3, '#ffb332')
+        state.sounds.push(111)
+        for (const z of zombies) if (!z.back && distance(b, { x: z.x, y: z.y - 0.8 }) <= 3.3) hit(z, b.gun)
+      } else if (target && !wall) hit(target, b.gun)
+      else if (wall) burst(b, 0.34, '#ffd978')
+      return false
+    }
+    b.life--
+    return true
+  }
+  function collect() {
+    if (!state.hasKey && distance(hero, key) < 1.2) {
+      state.hasKey = true
+      state.sounds.push(112)
+    }
+    for (const item of pickups) {
+      if (distance(hero, item) > 1.1) continue
+      if (item.gun < 0) {
+        if (hero.hp >= health) continue
+        hero.hp = Math.min(health, hero.hp + rules.healthPack)
+        state.sounds.push(137)
+      } else {
+        state.gun = item.gun
+        state.ammo = guns[item.gun].ammo
+        state.sounds.push(121)
+      }
+      pickups.splice(pickups.indexOf(item), 1)
+      break
+    }
+  }
+  function step() {
+    if (state.winner) return
+    state.tick++
+    state.bursts = state.bursts.filter((b) => ++b.age < 14)
+    for (const p of seats) {
+      if (p.back) {
+        if (state.tick >= p.back) enter(p)
+        continue
+      }
+      const { control: c } = p
+      const jump = p.jumpUntil >= state.tick && p.grounded
+      if (jump) p.jumpUntil = 0
+      if (c.move) p.face = Math.sign(c.move)
+      move(p, c.move * (p.genie ? 10 : 10.5), jump)
+    }
+    collect()
+    shoot()
+    state.bullets = state.bullets.filter(fly)
+    for (const z of zombies) {
+      if (z.back) continue
+      if (Math.abs(z.x - hero.x) > viewWidth / 2 + 0.45 || Math.abs(z.y - hero.y) > viewHeight / 2 + 1) {
+        remove(z, true)
+        continue
+      }
+      if (state.tick >= z.nextHit && Math.abs(z.x - hero.x) < 1 && Math.abs(z.y - hero.y) < 1.6) {
+        hero.hp = Math.max(0, hero.hp - rules.contactDamage * z.damage)
+        hero.hurt = state.tick + 11
+        z.nextHit = state.tick + Math.round(rules.contactSeconds / dt)
+        burst({ x: hero.x, y: hero.y - 1 }, 0.9, '#ff6340')
+      }
+    }
+    if (!hero.hp) state.winner = 'humans'
+    else if (state.hasKey && distance(hero, exit) < 1.15) {
+      state.winner = 'genie'
+      state.sounds.push(139)
+    } else if (state.tick >= state.deadline) state.winner = 'humans'
+  }
+  function frame(p: Actor) {
+    const target = p.genie ? (state.hasKey ? exit : key) : hero
+    const closest = p.genie
+      ? zombies.filter((z) => !z.back).sort((a, b) => distance(hero, a) - distance(hero, b))[0]
+      : undefined
+    return {
+      tick: state.tick,
+      epoch: p.epoch,
+      genie: p.genie,
+      index: p.index,
+      hp: Math.ceil(p.hp),
+      wait: Math.max(0, p.back - state.tick),
+      weapon: guns[state.gun].name,
+      ammo: state.ammo,
+      x: p.x,
+      y: p.y,
+      grounded: p.grounded,
+      tx: target.x,
+      ty: target.y,
+      enemy: p.genie && closest ? { x: closest.x, y: closest.y } : undefined,
+      hasKey: state.hasKey,
+    }
+  }
+  return { state, step, input, frame, reset }
+}
+function axis(x: unknown): x is number {
+  return typeof x === 'number' && Math.abs(x) <= 1
+}
+export type Arena = ReturnType<typeof createArena>
+export type Frame = ReturnType<Arena['frame']>
