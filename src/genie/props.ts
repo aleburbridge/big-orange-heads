@@ -16,7 +16,7 @@ export const props = {
 
 // Use the dominant lacquer on each mask. Preserve the gold trim and cuff stones.
 const colors = {
-  tiki: 0x0a9384,
+  tiki: 0xad5828,
   drama: 0xebc8dc,
   oni: 0xd22215,
   plague: 0x532446,
