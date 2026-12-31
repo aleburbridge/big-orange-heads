@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { ocean } from './water'
+import { nameLabelSeconds } from './draw'
 import { makeRider } from './rider'
 import digits from './countdown.png'
 import source from './bumper.glb?url'
@@ -120,7 +121,7 @@ export function createIsland(gltf: GLTF, self?: string) {
     renderer.render(scene, camera)
     c.setTransform(canvas.height / 1000, 0, 0, canvas.height / 1000, 0, 0)
     c.drawImage(renderer.domElement, 0, 0, aspect * 1000, 1000)
-    labels(c, camera, a, self)
+    labels(c, camera, a, time, self)
     return true
   }
   return {
@@ -135,19 +136,26 @@ export function createIsland(gltf: GLTF, self?: string) {
   }
 }
 
-function labels(c: CanvasRenderingContext2D, camera: T.PerspectiveCamera, a: ArenaView, self?: string) {
+function labels(
+  c: CanvasRenderingContext2D,
+  camera: T.PerspectiveCamera,
+  a: ArenaView,
+  time: number,
+  self?: string,
+) {
   const w = camera.aspect * 1000
-  c.save()
-  c.textAlign = 'center'
-  c.textBaseline = 'middle'
-  c.lineJoin = 'round'
-  c.strokeStyle = '#221333'
   if (clockImage.naturalWidth && !a.winner) {
     const seconds = Math.ceil(a.radius * shrinkSeconds)
     for (const [i, digit] of [Math.floor(seconds / 10), seconds % 10].entries()) {
       c.drawImage(clockImage, 0, digit * 16, 16, 16, w / 2 + (i - 1) * 66, 59, 66, 66)
     }
   }
+  if (time >= nameLabelSeconds) return
+  c.save()
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.lineJoin = 'round'
+  c.strokeStyle = '#221333'
   const size = self ? 44 : 32
   c.font = '900 ' + size + 'px "DM Sans Variable",sans-serif'
   c.lineWidth = size * 0.19

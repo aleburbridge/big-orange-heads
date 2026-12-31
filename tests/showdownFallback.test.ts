@@ -39,6 +39,29 @@ it('prepares the showdown at Ready without creating a renderer', async () => {
   expect(createIsland).not.toHaveBeenCalled()
 })
 
+it('hides names and YOU after ten seconds of play, even on a newly opened display', () => {
+  const pen = context()
+  vi.stubGlobal('WebGL2RenderingContext', undefined)
+  const names: string[] = []
+  pen.fillText = (text) => names.push(text)
+  const players = [
+    { id: 'pip', name: 'Pip', seat: 2, x: 0.4, y: 0, r: 0.091 },
+    { id: 'olive', name: 'Olive', seat: 3, x: -0.4, y: 0, r: 0.091 },
+  ]
+  const arena = { players, metal: [], radius: 1, winner: undefined }
+  const phone = arenaDisplay(pen, 'pip')
+  phone.draw(arena, 9.99, 1)
+  expect(names).toEqual(expect.arrayContaining(['YOU', 'Olive']))
+  names.length = 0
+  phone.draw(arena, 10, 1)
+  const host = arenaDisplay(pen)
+  host.draw(arena, 11, 1)
+  expect(names).toContain('2')
+  for (const label of ['YOU', 'Pip', 'Olive']) expect(names).not.toContain(label)
+  phone.stop()
+  host.stop()
+})
+
 it('switches painting and targeting together and retires a broken renderer once', async () => {
   const pen = context()
   const display = arenaDisplay(pen, 'pip')

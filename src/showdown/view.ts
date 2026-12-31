@@ -49,7 +49,7 @@ export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
       }
       if (!projected) {
         if (pen.canvas.width !== pen.canvas.height) pen.canvas.width = pen.canvas.height
-        drawArena(pen, arena, self)
+        drawArena(pen, arena, time, self)
       }
     },
     target(x: number, y: number) {

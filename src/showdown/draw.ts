@@ -43,7 +43,8 @@ function marble(c: Pen, x: number, y: number, r: number, art: string) {
 }
 export const center = 500,
   scale = 416
-export function drawArena(c: Pen, a: ArenaView, self?: string) {
+export const nameLabelSeconds = 10
+export function drawArena(c: Pen, a: ArenaView, time: number, self?: string) {
   c.setTransform(c.canvas.width / 1000, 0, 0, c.canvas.height / 1000, 0, 0)
   c.clearRect(0, 0, 1000, 1000)
   c.save()
@@ -75,6 +76,7 @@ export function drawArena(c: Pen, a: ArenaView, self?: string) {
     )
     circle(c, x, y, 22, colors[p.seat - 1], ink, 2)
     label(c, String(p.seat), x, y + 2, 40, ink)
+    if (time >= nameLabelSeconds) continue
     const tx = Math.min(407, Math.max(-407, x))
 
     c.save()
