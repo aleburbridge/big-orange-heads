@@ -39,6 +39,7 @@ it('keeps scenario tuning local to a fresh match', () => {
   expect(state.game).toBe('asyncChess')
   expect(state.players).toHaveLength(4)
   expect(state.options.wheel.spinSeconds).toBe(1.5)
+  expect(state.options.minigames.horseRace.trackUnits).toBe(defaults.minigames.horseRace.trackUnits)
   expect(defaults).toEqual(original)
 })
 

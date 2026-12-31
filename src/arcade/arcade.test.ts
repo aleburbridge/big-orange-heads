@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Game, Options, Player, Round, Side } from '../types'
 import defaults from '../../spec/big-orange-heads-options.json'
 import { asyncChess, horseRace } from './index'
+import { raceCamera } from './raceBroadcast'
 import { legal, setup } from './chess'
 import { applyResult } from '../roundEffects'
 
@@ -121,6 +122,18 @@ describe('Async Chess', () => {
 })
 
 describe('Horse Race', () => {
+  it('paces shots by the match clock and uses strides only to cue cuts', () => {
+    const camera = raceCamera()
+    expect(camera(0, 30)).toBe(640)
+    expect(camera(0.01, 42)).toBe(640)
+    expect(camera(0.2, 54)).toBe(700)
+    expect(camera(0.24, 54)).toBe(700)
+    expect(camera(0.25, 55)).toBe(2130)
+    expect(camera(0.3, 67)).toBe(2190)
+    expect(camera(0.9, 80)).toBe(6840)
+    expect(camera(0.99, 800)).toBeLessThan(6980)
+    expect(camera(1, 801)).toBe(6980)
+  })
   it('rejects repeated and replayed taps and accepts the first finisher', () => {
     const { r, states, players, winners } = fixture()
     r.options.minigames.horseRace.trackUnits = 3

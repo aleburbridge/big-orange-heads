@@ -36,6 +36,33 @@ const framesPerSample = 5
 const videoHz = 60.0988
 const bends = [2210, 2590, 3070, 3480, 4460, 4890, 5500, 6080]
 
+// Each shot rolls at the original video rate. The leader cues a cut, never
+// a speed-up. Skip intervening footage as in the prototype's short heat.
+const shots = [
+  { progress: 0, frame: 640 }, // stalls
+  { progress: 0.25, frame: 2130 }, // first turn
+  { progress: 0.5, frame: 3400 }, // back straight
+  { progress: 0.7, frame: 4420 }, // far bend
+  { progress: 0.875, frame: 6840 }, // last ten strides of an 80-unit heat
+]
+
+export function raceCamera() {
+  let shot = 0
+  let started: number | undefined
+  return (progress: number, tick: number) => {
+    if (progress <= 0) return shots[0].frame
+    if (progress >= 1) return 6980
+    started ??= tick
+    while (shot + 1 < shots.length && progress >= shots[shot + 1].progress) {
+      shot++
+      started = tick
+    }
+    const frame = shots[shot].frame + (tick - started) * framesPerSample
+    // A stalled field must not run into the next shot or cross the post.
+    return Math.min(frame, shots[shot + 1]?.frame ?? 6950)
+  }
+}
+
 function heading(frame: number) {
   let turns = 0
   for (const bend of bends) {
@@ -91,6 +118,7 @@ export function broadcast(
     start: state.distance,
     side: (i / (entries.length - 1) - 0.5) * 94,
   }))
+  const camera = raceCamera()
   const startingLead = Math.max(...field.map((h) => h.distance))
   let art: Art | undefined
   let fallback: HTMLElement | undefined
@@ -111,15 +139,7 @@ export function broadcast(
       Math.min(0.05, breakaway / total),
       clamp((lead - startingLead) / Math.max(1, total - startingLead)),
     )
-    // Spend the first few strides leaving the stalls and the last ones
-    // approaching the post, even in a short heat.
-    const camera =
-      progress < 0.06
-        ? 640 + (200 * progress) / 0.06
-        : progress < 0.9
-          ? 840 + (5700 * (progress - 0.06)) / 0.84
-          : 6540 + 4400 * (progress - 0.9)
-    const frame = still ? 1500 : Math.round(camera / framesPerSample) * framesPerSample
+    const frame = still ? 1500 : camera(progress, tick)
     backdrop(c, assets, frame)
     const turn = heading(frame)
     const direction = Math.round(turn) % 8
@@ -127,7 +147,7 @@ export function broadcast(
     const cos = Math.cos((turn * Math.PI) / 4),
       sin = Math.sin((turn * Math.PI) / 4)
     const open = clamp((frame - 640) / 200)
-    const home = clamp((frame - 6540) / 410)
+    const home = clamp((progress - 0.875) / 0.125)
     const stride = still || !progress ? 0 : tick * framesPerSample
     // Steer toward the rail on bends. Leave space between horses abreast,
     // but let them cross behind one another once there is a gap to pass.
@@ -155,13 +175,18 @@ export function broadcast(
     }
     const positions = pack.map(({ h: { i, genie, side }, lag }) => {
       const along = 52 - lag
-      const x = 121 + open * (7 - cos * along - sin * side)
+      // On the home camera the post stops at x=106. Keep the leader's
+      // nose short of it until the actual winning tap, even if play stalls.
+      const x =
+        frame >= 6840
+          ? (finished ? 122 : 158 - 24 * home) + lag * (0.54 + 0.2 * home)
+          : 121 + open * (7 - cos * along - sin * side)
       const y = 144 + (i - (field.length - 1) / 2) * 10
       const trackY = 130 - 10 * sin * sin - sin * along + cos * side
       return {
         i,
         genie,
-        x: Math.round(x + (122 + lag * 0.78 - x) * home),
+        x: Math.round(x),
         y: Math.round(y + (trackY - y) * open),
       }
     })
