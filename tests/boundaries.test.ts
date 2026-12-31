@@ -6,6 +6,7 @@ import { midgame } from '../src/demo/midgame'
 import { DemoTable } from '../src/demo/table'
 import type { Snapshot } from '../src/messages'
 import { Session, type Runtime } from '../src/session'
+import { Progression } from '../src/progression'
 import type { GameState } from '../src/gameState'
 import type { BonusView } from '../src/extras/host'
 
@@ -71,6 +72,69 @@ it.each(invalid)('rejects inconsistent %s before startup (case %#)', (problem, c
   const send = vi.fn()
   expect(() => new Session(saved, { screen, games, send, changed() {} })).toThrow(problem)
   expect(send).not.toHaveBeenCalled()
+})
+
+function dealtWishes() {
+  const match = new Progression(midgame(defaults), {
+    id: 'test',
+    games,
+    now: () => 0,
+    random: () => 0,
+    stopRound() {},
+  })
+  for (const player of match.players) match.markReady(player.id)
+  match.begin()
+  match.players[1].stats.iq = 0
+  match.finish('humans', () => {})
+  const offers = match.wishes.offers()
+  const saved: GameState = JSON.parse(JSON.stringify(match.checkpoint([])))
+  match.dispose()
+  return { saved, offers }
+}
+
+it('rejects a single head substituted into a dealt hand or a second display copy', () => {
+  const { saved, offers } = dealtWishes()
+  const runtime = { games, screen, send: vi.fn(), changed() {} }
+  const first = saved.wishes.pending[0]
+  expect(first).not.toHaveProperty('offer')
+  const copy = first.hand![0]
+  const original = copy.wishId
+  copy.wishId = 'bigOrangeHead'
+  expect(() => new Session(saved, runtime)).toThrow('wish deck copies')
+  copy.wishId = original
+  const offer = structuredClone(offers[0])
+  offer.cards[0].id = 'bigOrangeHead'
+  Object.assign(first, { offer })
+  expect(() => new Session(saved, runtime)).toThrow('wish offer')
+  expect(runtime.send).not.toHaveBeenCalled()
+})
+
+it('retains the original hand and whole-hand replacement when IQ changes after dealing', () => {
+  const { saved, offers } = dealtWishes()
+  saved.players[0].stats.iq = 0
+  saved.players[1].stats.iq = 3
+  const random = vi.fn(() => 0.99)
+  const runtime = { games, screen, random, clock: () => 0, send() {}, changed() {} }
+  const session = new TestSession(saved, runtime)
+  session.start()
+  expect(session.wishes.offers()).toEqual(offers)
+  expect(session.checkpoint().wishes).toEqual(saved.wishes)
+  expect(random).not.toHaveBeenCalled()
+  for (const { playerId } of offers) {
+    session.input(playerId, {
+      type: 'choice',
+      id: session.prompts.get(playerId)!.id,
+      slots: [0],
+      confirm: true,
+    })
+  }
+  expect(session.players[0].hasOrangeHead).toBe(false)
+  expect(session.players[0].wishIds.at(-1)).toBe(offers[0].cards[0].id)
+  expect(session.players[1].hasOrangeHead).toBe(true)
+  expect(session.view().reveal.map((row) => row.cards)).toEqual(offers.map((offer) => [offer.cards[0].name]))
+  session.dispose()
+  saved.wishes.pending[1].wingdings[0] = true
+  expect(() => new Session(saved, runtime)).toThrow('wish replacement')
 })
 
 it('rejects a stale Ready message across host reloads and keeps previously delivered packets independent', async () => {

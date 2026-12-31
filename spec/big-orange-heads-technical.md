@@ -61,7 +61,7 @@ Every settled phase between minigames can be a starting point. The host construc
 | Session and match clock | Elapsed time and disconnected seats |
 | Match progression | Roster, settings, roles, set and round numbers, scores, shared Genieousness, Humanity and previous outcome |
 | Wheel, Ready and choices | Selected game, modifier, readiness, offered options, drafts, locks, deadlines, reveal and handoff |
-| Wishes | Draw and discard order, held hands, private offers and masks, activation order and per-wish progress |
+| Wishes | Draw and discard order, human hands and whole-hand head replacements, ordered Genie design IDs, slot masks, activation order and per-wish progress. Rebuild card details from the catalog without rerolling or rechecking current IQ. |
 | Bonuses | Relic schedules, active attempts, boosts, popup progress, cooldowns, dragon queue, notices and unsettled wagers |
 
 Keep each module’s data serializable and restore its runtime behavior inside the same module. Each module copies mutable data on restoration. The original checkpoint must survive subsequent play and disposal unchanged. Resolve player IDs against the restored roster. Use deadlines on the pausable match clock. Reuse decisions already made and draw future random values from the supplied runtime. Restoring a match must never repeat an acquisition, payment or event.

@@ -213,7 +213,16 @@ it('preserves a paused deadline, a two-card draft and a Genie offer without draw
   m.expire()
   m.expire()
   m.begin().finish('genie')
+  const original = m.s.wishes.offers()[0]
+  expect(m.s.checkpoint().wishes.pending).toEqual([
+    {
+      playerId: original.playerId,
+      ids: original.cards.map((c) => c.id),
+      wingdings: original.cards.map((c) => c.wingdings),
+    },
+  ])
   m.resume('wish')
+  expect(m.s.wishes.offers()).toEqual([original])
   const before = m.s.checkpoint().wishes.deck.draw.length
   m.choose(m.s.view().genie)
   expect(m.s.checkpoint().wishes.deck.draw).toHaveLength(before + 1)
