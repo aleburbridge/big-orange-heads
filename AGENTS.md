@@ -29,6 +29,7 @@ Sketch the main action, supporting objects and background at the intended viewin
 Use the [minigame implementation guide](docs/minigames.md) when adding or adapting a game. Apply the checks relevant to the change.
 
 - Build a playable path from Ready through the next match phase. Exercise both roles with ordinary controller messages. Keep the simulation, per-player timers, rendering and cleanup inside the game.
+- Start every minigame round and showdown with a [countdown of at least 5 seconds](docs/minigames.md#time-the-countdown-and-victory-screen). End each with a victory screen visible for at least 5 seconds.
 - For a supplied game, inspect the original HUD, controls, animation events and sounds alongside its rules. Reuse available artwork and cues. Adapt the same assets for new multiplayer elements. Keep the shared interface conventions around the game and scope visual overrides to its screens.
 - Check the complete action on both screens, including missed input, impact, recovery and the final result. Test sustained input and listen for clipped or mistimed sounds. Lock the outcome before playing out the ending, then settle the round once.
 - Check the smallest and largest supported rosters, a small phone, pause and reconnect. Verify wheel selection, demo bots and the transition out of play. Separate browser evidence from physical-device checks in the handoff.
