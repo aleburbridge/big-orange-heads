@@ -850,6 +850,90 @@
           454,
         )
       }
+      // Keep the phone's small corrections separate from the book's inspection pose.
+      function phoneTilt(surface) {
+        const sensor = window.DeviceOrientationEvent
+        let permission = typeof sensor?.requestPermission === 'function' ? 'prompt' : 'granted'
+        let neutral
+        let frame
+        let lastTime
+        let x = 0,
+          y = 0,
+          targetX = 0,
+          targetY = 0
+        function reset() {
+          cancelAnimationFrame(frame)
+          frame = neutral = undefined
+          x = y = targetX = targetY = 0
+          surface.style.transform = ''
+        }
+        function follow(now) {
+          frame = undefined
+          if (book.matches(':active')) {
+            lastTime = now
+            frame = requestAnimationFrame(follow)
+            return
+          }
+          const weight = 1 - Math.exp(-Math.max(0, now - lastTime) / 95)
+          lastTime = now
+          x += (targetX - x) * weight
+          y += (targetY - y) * weight
+          if (Math.max(Math.abs(targetX - x), Math.abs(targetY - y)) > 0.01) {
+            frame = requestAnimationFrame(follow)
+          } else {
+            x = targetX
+            y = targetY
+          }
+          surface.style.transform = 'rotateX(' + x + 'deg) rotateY(' + y + 'deg)'
+        }
+        function tilt(delta) {
+          // Ignore hand tremor, then ease into the limit as the phone turns.
+          const degrees = (Math.atan2(Math.sin(delta), Math.cos(delta)) * 180) / Math.PI
+          return Math.sign(degrees) * 2.5 * Math.tanh(Math.max(0, Math.abs(degrees) - 0.6) / 18)
+        }
+        function sample({ beta, gamma }) {
+          if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return
+          const rad = Math.PI / 180
+          const angle = (screen.orientation?.angle ?? window.orientation ?? 0) * rad
+          // Project gravity onto the visible screen, including when held upright.
+          const right = Math.sin(gamma * rad) * Math.cos(beta * rad)
+          const up = Math.sin(beta * rad)
+          const normal = Math.cos(gamma * rad) * Math.cos(beta * rad)
+          const pitch = Math.atan2(up * Math.cos(angle) - right * Math.sin(angle), normal)
+          const roll = Math.asin(Math.max(-1, Math.min(1, right * Math.cos(angle) + up * Math.sin(angle))))
+          if (neutral?.angle !== angle) {
+            reset()
+            neutral = { angle, pitch, roll }
+            return
+          }
+          targetX = tilt(pitch - neutral.pitch)
+          targetY = -tilt(roll - neutral.roll)
+          if (frame === undefined && (x !== targetX || y !== targetY)) {
+            lastTime = performance.now()
+            frame = requestAnimationFrame(follow)
+          }
+        }
+        function sync() {
+          window.removeEventListener('deviceorientation', sample)
+          reset()
+          if (sensor && permission === 'granted' && !reduced.matches && !document.hidden)
+            window.addEventListener('deviceorientation', sample)
+        }
+        document.addEventListener('visibilitychange', sync)
+        reduced.addEventListener('change', sync)
+        sync()
+        return async function enable() {
+          if (permission !== 'prompt' || reduced.matches) return false
+          try {
+            permission = await sensor.requestPermission()
+          } catch {
+            permission = 'denied'
+          }
+          sync()
+          return permission === 'granted'
+        }
+      }
+      const enableTilt = phoneTilt(document.querySelector('.case'))
       function syncMotion() {
         stage.disabled = reduced.matches
         if (reduced.matches) {
@@ -859,9 +943,10 @@
       }
       reduced.addEventListener('change', syncMotion)
       syncMotion()
-      stage.onclick = () => {
-        stage.setAttribute('aria-pressed', String(book.classList.toggle('side')))
+      stage.onclick = async () => {
         blink()
+        if ((await enableTilt()) || reduced.matches) return
+        stage.setAttribute('aria-pressed', String(book.classList.toggle('side')))
       }
       for (const pick of picks)
         pick.onclick = () => {

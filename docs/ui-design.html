@@ -263,10 +263,10 @@
         a paragraph to explain the next move, change the object first.
       </p>
       <p>
-        Tap the Oracle to tilt the <a href="wish-book.html">Wish Book</a>. Pick a slip, change your mind, then
-        press the ribbon.
+        Tilt your phone to rock the <a href="wish-book.html">Wish Book</a>. Tap the Oracle to allow motion or
+        inspect the book from the side. Pick a slip, change your mind, then press the ribbon.
       </p>
-      <iframe title="Interactive 3D Wish Book" src="wish-book.html"></iframe>
+      <iframe title="Interactive 3D Wish Book" src="wish-book.html" allow="accelerometer; gyroscope"></iframe>
       <h2 id="book">Build one physical object</h2>
       <p>
         Start with a side view. Draw what carries the weight, what sits loose and where the hinge would go.
@@ -293,7 +293,9 @@
         width. The page block is 2.8 units thick. Smoke sits 4 units above the page, the Oracle 6 and its
         orbiting scraps 9. Tilt the assembly with one perspective camera. Keep the shadow tight where the
         paper touches the page and softer under the lifted edge. Light everything from the same upper corner.
-        Reserve steep angles for inspection. During a timed choice, lock the camera.
+        Use the way the player first holds the phone as level. Limit the tilt to 2.5° per axis, hold the book
+        still under a finger and reset the resting angle on rotation. Reserve steep angles for inspection.
+        During a timed choice, lock the camera.
       </p>
       <p>
         <strong>Keep the Genie in charge.</strong> Give the room one impossible sight at a time. The Moon
@@ -460,6 +462,11 @@
           Try 320 × 568, 390 × 844 and 568 × 320. Switch choices during the lift, rotate with a choice pending
           and tap near each torn corner. The same slip must stay selected and the ribbon must remain
           reachable.
+        </li>
+        <li>
+          Open the Wish Book over HTTPS on a phone. Rock it gently, then hold a slip and keep tilting. The
+          book should pause under your finger and ease back into motion on release. Deny motion access and
+          check that you can still inspect the book and take a wish.
         </li>
         <li>
           With eight seats on a 720p TV, ask a player across the room to find their rider, the leader and the
