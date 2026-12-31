@@ -23,12 +23,13 @@ def export(obj):
 
     vertices = [position(v) for v in mesh.vertices]
     faces = []
-    for triangle in mesh.loop_triangles:
-        name = mesh.materials[triangle.material_index].name
+    # Preserve Bejeweled's original panels so each gets one reflection.
+    for panel in mesh.polygons:
+        name = mesh.materials[panel.material_index].name
         surface = int(name[1:], 16) if name.startswith("#") else name
         # Reverse winding for the canvas's downward Y axis.
-        a, b, c = triangle.vertices
-        faces.append([a, c, b, surface])
+        a, *rest = panel.vertices
+        faces.append([a, *reversed(rest), surface])
     result = dict(vertices=vertices, faces=faces)
     if mesh.shape_keys:
         for key in mesh.shape_keys.key_blocks[1:]:
@@ -45,4 +46,4 @@ for name in MASKS + PIECES:
     data = export(bpy.context.scene.objects[name])
     path = ROOT / ("models" if name in MASKS else "pieces") / (name + ".json")
     path.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False) + "\n")
-    print(name, len(data["faces"]), "triangles")
+    print(name, sum(len(face) - 3 for face in data["faces"]), "triangles")

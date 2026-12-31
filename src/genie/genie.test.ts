@@ -7,10 +7,15 @@ import { masks, moodOf, type Mask } from './selection'
 import { spring, sway } from './spring'
 
 const triangles = (mesh: Facet[]) => mesh.reduce((sum, face) => sum + face.points.length - 2, 0)
-test('each Genie model stays within five percent of Polygon Captain Falcon', async () => {
+test('Bejeweled keeps its original panels and triangle count', () => {
+  const original = mask(0, 0)
+  expect(original).toHaveLength(162)
+  expect(triangles(original)).toBe(294)
+})
+
+test('other Genie models stay within five percent of Polygon Captain Falcon', async () => {
   const reference = 180 + 12 // Spherical and linear meshes in captainfalcon.glb
   const models: Record<string, Facet[]> = {
-    bejeweled: mask(0, 0),
     lamp: props.lamp.mesh,
     point: props.point.mesh,
     palm: props.palm.mesh,
@@ -19,7 +24,7 @@ test('each Genie model stays within five percent of Polygon Captain Falcon', asy
     tragedy: drama(1),
   }
   for (const id of Object.keys(masks) as Mask[]) {
-    if (!(id in models)) models[id] = (await loadMask(id))!
+    if (id !== 'bejeweled' && !(id in models)) models[id] = (await loadMask(id))!
   }
   for (const [name, mesh] of Object.entries(models)) {
     expect(Math.abs(triangles(mesh) - reference), name).toBeLessThan(reference * 0.05)

@@ -7,6 +7,8 @@ type Surface =
   | 'porcelain'
   | 'hollow'
   | 'shell'
+  | 'opal'
+  | 'jewel'
   | 'socket'
   | 'eye'
   | 'shadow'
@@ -34,8 +36,8 @@ export function facets(mesh: Mesh, ...shapes: Shape[]): Facet[] {
     }
   }
   return mesh.faces.map((face) => {
-    const [a, b, c, surface] = face as [number, number, number, Surface]
-    return { points: [points[a], points[b], points[c]], surface }
+    const surface = face.at(-1) as Surface
+    return { points: face.slice(0, -1).map((i) => points[i as number]), surface }
   })
 }
 

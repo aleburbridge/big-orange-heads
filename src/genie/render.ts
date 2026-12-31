@@ -15,7 +15,7 @@ export async function loadMask(id: Mask) {
 }
 
 // Flat shading with a moving reflection band, like a small environment map.
-function lacquer({ points, surface }: Facet, amber: boolean, phase: number) {
+function lacquer({ points, surface }: Facet, amber: boolean, phase: number, bejeweled: boolean) {
   let x = 0,
     y = 0,
     z = 0
@@ -33,9 +33,11 @@ function lacquer({ points, surface }: Facet, amber: boolean, phase: number) {
   // A small, stepped environment reflection like the one on Polygon Falcon.
   // The upper hemisphere picks up a pale pink sky, the underside deep plum.
   const sky = Math.round(16 * (-y - 0.22 * x + 0.08 * Math.sin(phase))) / 16
-  const light = 0.47 * z - 0.48 * x - 0.62 * y
+  const light = bejeweled ? 0.48 * z - 0.46 * x - 0.53 * y : 0.47 * z - 0.48 * x - 0.62 * y
   const crown = Math.min(1, Math.max(0, (sky - 0.28) * 1.7)) ** 2
-  const shine = Math.max(0, 0.88 * z + 0.35 * x - 0.32 * y) ** 16
+  const shine = bejeweled
+    ? Math.max(0, 0.93 * z + 0.35 * x - 0.1 * y) ** 18
+    : Math.max(0, 0.88 * z + 0.35 * x - 0.32 * y) ** 16
   const rim = (1 - z) ** 3
   const reflection = 0.78 * crown + 0.69 * shine + 0.31 * rim
   function metal(rgb: number) {
@@ -68,21 +70,25 @@ function lacquer({ points, surface }: Facet, amber: boolean, phase: number) {
     case 'eye':
       return amber ? '#dffff8' : '#fffcfe'
     case 'socket':
-      return amber ? '#78342e' : '#430e3c'
+      return amber ? '#78342e' : '#78649f'
     case 'shadow':
-      return amber ? '#491c30' : '#3a092f'
+      return amber ? '#491c30' : '#584e73'
     case 'rim':
       return `hsl(40 98% ${48 + light * 43}%)`
+    case 'jewel':
     case 'stone':
       return amber
         ? `hsl(${174 + 25 * y} 98% ${40 + light * 38}%)`
         : `hsl(${210 + 140 * x + 110 * y} 95% ${62 + light * 24}%)`
+    case 'shell':
     case 'lip':
-    case 'shell': {
+    case 'opal': {
       const luminosity = value - (surface === 'lip' ? 10 : 0)
       return amber
         ? `hsl(${9 + 32 * light + 10 * gleam} 93% ${luminosity - 15 + 13 * shine}%)`
-        : metal(surface === 'lip' ? 0x96205f : 0xad318b)
+        : bejeweled
+          ? `hsl(${253 + 17 * x + 23 * y} 34% ${19 + 0.77 * luminosity}%)`
+          : metal(0xad318b)
     }
   }
 }
@@ -148,14 +154,14 @@ export function paint(
     drawMesh(ctx, model, project, amber, phase, 2)
     return
   }
-  drawMesh(ctx, mask(blink, smile), project, amber, phase, 2)
+  drawMesh(ctx, mask(blink, smile), project, amber, phase, 3, true)
   ctx.globalCompositeOperation = 'lighter'
   const [noseX, noseY] = project([0, 537, 302])
-  glow(noseX, noseY, amber ? 150 : 165, amber ? '#ffd47744' : '#ffbdd832')
+  glow(noseX, noseY, amber ? 150 : 300, amber ? '#ffd47744' : '#ffdbb760')
   if (withLamp) glow(0, 431, 116, amber ? '#ff81336b' : '#ffb16894')
   for (const side of [-1, 1]) {
     const [x, y] = project([side * 174, 477, 138])
-    glow(x, y, 105 * (1 - blink), amber ? '#41fff6a0' : '#ffcfedbb')
+    glow(x, y, 105 * (1 - blink), amber ? '#41fff6a0' : '#ffdadbc9')
   }
   const [x, y] = project([0, 198, 241])
   glow(x, y, 95, amber ? '#4dfdff88' : '#ffefccaa')
@@ -179,6 +185,7 @@ function drawMesh(
   amber: boolean,
   phase: number,
   outline: number,
+  bejeweled = false,
 ) {
   const facets = model.map(({ points, surface }) => {
     const vertices = points.map(project)
@@ -189,7 +196,7 @@ function drawMesh(
 
   ctx.lineJoin = 'round'
   for (const facet of facets) {
-    const color = lacquer(facet, amber, phase)
+    const color = lacquer(facet, amber, phase, bejeweled)
     if (!color) continue
     ctx.beginPath()
     for (const [x, y] of facet.points) ctx.lineTo(x, y)
@@ -197,7 +204,7 @@ function drawMesh(
     ctx.fillStyle = color
     ctx.fill()
     ctx.lineWidth = outline
-    ctx.strokeStyle = color
+    ctx.strokeStyle = bejeweled ? (amber ? '#ffd98370' : '#fff3ff70') : color
     ctx.stroke()
   }
 }
