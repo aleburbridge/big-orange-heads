@@ -62,6 +62,12 @@ export async function checkDemo(host, shot) {
       await pad.locator('.phone-bar strong').filter({ hasText: name }).waitFor()
       await ready.waitFor()
     }
+    // The opener deals the Genie at random. This path needs a human win and a wish.
+    const rider = (await pad.locator('.phone[data-genie]').count()) ? 2 : 3
+    if (rider !== 3) {
+      await select.selectOption({ index: rider })
+      await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
+    }
     await demo.locator('.score-message').filter({ hasText: '3/4' }).waitFor()
     assert.equal(await demo.locator('.stage-ready p').count(), 0)
     assert.equal(await pad.locator('.phone-title p').count(), 0)
@@ -118,7 +124,7 @@ export async function checkDemo(host, shot) {
       await demo.locator('.forum-rig').evaluate((el) => getComputedStyle(el).animationName),
       /forum-settle/,
     )
-    await demo.getByText(/Pip crossed first/).waitFor()
+    await demo.getByText(names[rider] + ' crossed first').waitFor()
     await pad.locator('.pick:not(.legendary)').first().click()
     await pad.locator('.choices .action').click()
     await demo.locator('.stage-reveal').waitFor()
@@ -126,8 +132,8 @@ export async function checkDemo(host, shot) {
     assert.match(await demo.locator('.room-mark').innerText(), /Round 2/i)
     await select.selectOption({ index: 0 })
     await pad.locator('.phone-bar strong').filter({ hasText: 'Grant' }).waitFor()
-    await select.selectOption({ index: 3 })
-    await pad.locator('.phone-bar strong').filter({ hasText: 'Pip' }).waitFor()
+    await select.selectOption({ index: rider })
+    await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
     await pad.getByLabel('My wishes and relics').click()
     await pad.getByRole('dialog').getByText(/^1× /).waitFor()
     await pad.getByLabel('Close', { exact: true }).click()

@@ -313,6 +313,13 @@ it('retains the original hand and whole-hand replacement when IQ changes after d
       confirm: true,
     })
   }
+  // A randomly dealt My Nakama keeps the hand private until its owner chooses a partner.
+  if (session.view().phase === 'partner') {
+    expect(session.view().reveal).toEqual([])
+    for (const [playerId, prompt] of session.prompts) {
+      session.input(playerId, { type: 'choice', id: prompt.id, slots: [0], confirm: true })
+    }
+  }
   expect(session.players[0].hasOrangeHead).toBe(false)
   expect(session.players[0].wishIds.at(-1)).toBe(offers[0].cards[0].id)
   expect(session.players[1].hasOrangeHead).toBe(true)
