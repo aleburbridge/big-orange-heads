@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
-import { ocean } from './water'
+import { ocean, oceanBackground } from './water'
 import { nameLabelSeconds } from './draw'
 import { makeRider } from './rider'
 import digits from './countdown.png'
@@ -47,6 +47,7 @@ export function arenaCamera() {
 export function createIsland(gltf: GLTF, self?: string) {
   const renderer = new T.WebGLRenderer({ antialias: false, alpha: false })
   const scene = new T.Scene()
+  scene.background = new T.Color(oceanBackground)
   const { camera, frame, target } = arenaCamera()
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const light = new T.DirectionalLight(0xfff5df, 2.75)
