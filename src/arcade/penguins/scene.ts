@@ -3,7 +3,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { animateKorora } from './korora'
 import { asset } from './audio'
-import { hz, radius, type Frame } from './match'
+import { hz, type Frame } from './match'
+import { fromMission, playerScale, mapScale, reach } from './ice'
+import { terrain } from './terrain'
 import type { Camera } from './view'
 
 export async function scene(signal: AbortSignal) {
@@ -39,10 +41,12 @@ export async function scene(signal: AbortSignal) {
     })
     return gltf
   }
-  const [model, korora, ice, wall, water, snow, gold, skins] = await Promise.all([
+  const [model, korora, ice, drifts, rock, wall, water, snow, gold, skins] = await Promise.all([
     modelFrom('penguin.glb'),
     modelFrom('korora.glb'),
     texture('snow1.jpg'),
+    texture('snow4.jpg'),
+    texture('rock1.jpg'),
     texture('glace02.jpg'),
     texture('blue_water.png'),
     texture('neige.jpg'),
@@ -56,43 +60,41 @@ export async function scene(signal: AbortSignal) {
   signal.throwIfAborted()
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: false })
   const world = new T.Scene()
-  const overhead = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
-  const eyes = new T.PerspectiveCamera(65, 1, 0.06, 140)
+  const overhead = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 210)
+  const eyes = new T.PerspectiveCamera(65, 1, 0.06, 210)
   world.background = new T.Color(0x94dafa)
-  world.fog = new T.Fog(0xdaf6ff, 22, 78)
+  const haze = new T.Fog(0xc7ecff, 46, 133)
   const sun = new T.DirectionalLight(0xfff3da, 2)
   sun.position.set(-4, 8, 5)
   world.add(sun, new T.AmbientLight(0xeafaff, 2.22))
-  const ground = new T.Mesh(new T.CylinderGeometry(radius, radius - 0.45, 1.35, 80), [
-    new T.MeshBasicMaterial({ map: wall }),
-    new T.MeshBasicMaterial({ map: ice }),
-    new T.MeshBasicMaterial({ color: 0x326283 }),
-  ])
-  ice.repeat.set(2.5, 2.5)
-  wall.repeat.set(9, 1)
-  ground.position.y = -0.675
-  world.add(ground)
+  world.add(terrain(ice, drifts, rock, wall))
   const sea = new T.Mesh(
-    new T.PlaneGeometry(180, 180),
+    new T.PlaneGeometry(320, 320),
     new T.MeshBasicMaterial({ map: water, color: 0x89bfe9 }),
   )
-  water.repeat.set(19, 19)
+  water.repeat.set(18, 18)
   sea.rotation.x = -Math.PI / 2
-  sea.position.y = -1.15
+  sea.position.y = -2.1
   world.add(sea)
-  // A distant ring of faceted icebergs gives the turning camera a horizon.
   const mesh = (name: string) => (model.scene.getObjectByName(name) as T.Mesh).geometry
-  const glaciers = [mesh('glacierb'), mesh('glacierc')]
   const cliff = new T.MeshLambertMaterial({ map: wall, side: T.DoubleSide })
-  for (let i = 0; i < 32; i++) {
-    const angle = (i * 2 * Math.PI) / 32,
-      d = 38 + 10 * Math.cos(i * 4)
-    const peak = new T.Mesh(glaciers[i % 2], cliff)
-    peak.position.set(Math.sin(angle) * d, -2, Math.cos(angle) * d)
-    peak.scale.set(0.27, 0.24, 0.19 + 0.08 * Math.cos(i * 8))
-    peak.rotation.set(-Math.PI / 2, 0, -angle)
+  // Move the original cliffs back from the playable rim so they never
+  // conceal a target or a fall. Keep the spectator camera clear of them.
+  function glacier(name: string, x: number, y: number, stretch: number, height: number, angle = 0) {
+    const peak = new T.Mesh(mesh(name), cliff)
+    const p = fromMission(x, y)
+    peak.position.set(p.x, -3, p.y)
+    peak.scale.set(mapScale * stretch, mapScale, height)
+    peak.rotation.set(-Math.PI / 2, 0, angle)
+    peak.layers.set(1)
     world.add(peak)
   }
+  glacier('glaciera', 304.807, 212, 0.95099, 0.42)
+  glacier('glacierb', 232, 115.884, 1, 0.46)
+  glacier('glacierc', 220, 92, 1, 0.41)
+  glacier('glacierd', 365, 99.812, 1, 0.55)
+  glacier('glaciera', 243.298, -126.944, 2.14087, 0.64, 3.69)
+  eyes.layers.enable(1)
   const shadow = new T.Mesh(
     new T.CircleGeometry(0.78, 24),
     new T.MeshBasicMaterial({ color: 0x114577, opacity: 0.28, transparent: true, depthWrite: false }),
@@ -134,7 +136,7 @@ export async function scene(signal: AbortSignal) {
       }
     })
     body.rotation.x = -Math.PI / 2
-    body.scale.setScalar(0.72)
+    body.scale.setScalar(playerScale)
     const mixer = new T.AnimationMixer(body)
     const actions = new Map(model.animations.map((a) => [a.name, mixer.clipAction(a)]))
     let previous = ''
@@ -176,6 +178,7 @@ export async function scene(signal: AbortSignal) {
     const { width: w, height: h } = c.canvas
     if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
     const { me, yaw, scale, tilt, champion } = cam
+    world.fog = me || champion ? haze : null
     if (champion) {
       const angle = champion.yaw - 0.35
       const dz = 5.5
@@ -195,7 +198,7 @@ export async function scene(signal: AbortSignal) {
       const dx = w / (2 * scale),
         dy = h / (2 * scale)
       Object.assign(overhead, { left: -dx, right: dx, top: dy, bottom: -dy })
-      overhead.position.set(0, 26 * Math.sin(tilt), 26 * Math.cos(tilt))
+      overhead.position.set(0, 72 * Math.sin(tilt), 72 * Math.cos(tilt))
       overhead.lookAt(0, 0, 0)
       overhead.setViewOffset(w, h, 0, h / 2 - cam.cy, w, h)
       overhead.updateProjectionMatrix()
@@ -211,7 +214,7 @@ export async function scene(signal: AbortSignal) {
       a.group.visible = p !== me && (!champion || p === champion) && (!p.out || (!reduced && fall < 0.62))
       if (!a.group.visible) continue
       const drift = fall * 2.8
-      a.group.position.set(p.x * (1 + drift / radius), -10 * fall * fall, p.y * (1 + drift / radius))
+      a.group.position.set(p.x * (1 + drift / reach), -10 * fall * fall, p.y * (1 + drift / reach))
       a.group.rotation.y = -p.yaw
       // Sample the pose on the match clock. Never quantize steering or the camera.
       const won = f.winner === (p.genie ? 'genie' : 'humans')

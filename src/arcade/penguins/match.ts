@@ -1,8 +1,8 @@
 import type { Round, Side } from '../../types'
+import { moveOnIce, reach, spawn } from './ice'
 import { record } from '../shared'
 
 export const hz = 60
-export const radius = 10
 export const endingTicks = 2 * hz
 export function knockback(seconds: number) {
   return seconds <= 30 ? 1 + seconds / 15 : Math.min(11, 3 + ((seconds - 30) * 8) / 30)
@@ -24,17 +24,12 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
   let human = 0
   const seats = round.players.map(({ id, name, stats }, index) => {
     const genie = id === round.genieId
-    const angle = genie ? Math.PI : 2.65 * (human++ / (round.players.length - 2) - 0.5)
-    const x = 6 * Math.sin(angle),
-      y = 6 * Math.cos(angle)
     return {
       id,
       name,
-      x,
-      y,
+      ...spawn(genie ? undefined : human++, round.players.length - 1),
       genie,
       skin: genie ? 0 : 1 + ((human - 1) % 3),
-      yaw: genie ? Math.PI : Math.atan2(-x, y + 6),
       index,
       power: 1 + (stats.strength * config.knockbackPercentPerStrength) / 100,
       reload: quick * (genie ? 1 : 2),
@@ -110,7 +105,7 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
     }
     b.x += distance * b.dx
     b.y += distance * b.dy
-    return Math.hypot(b.x, b.y) < radius + 1
+    return Math.hypot(b.x, b.y) < reach + 1
   }
   function step() {
     if (state.winner) {
@@ -126,11 +121,14 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       const speed = 4.6 / Math.max(1, Math.hypot(strafe, forward))
       const c = Math.cos(p.yaw),
         s = Math.sin(p.yaw)
-      p.x += (p.vx + speed * (strafe * c + forward * s)) / hz
-      p.y += (p.vy + speed * (strafe * s - forward * c)) / hz
+      const stayed = moveOnIce(
+        p,
+        (p.vx + speed * (strafe * c + forward * s)) / hz,
+        (p.vy + speed * (strafe * s - forward * c)) / hz,
+      )
       p.vx *= 0.92
       p.vy *= 0.92
-      if (Math.hypot(p.x, p.y) > radius) {
+      if (!stayed) {
         p.out = state.tick
         reset(p)
         cues.add('GuiPenguinDeath')
@@ -170,7 +168,13 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
         out,
         moving: !!(control.strafe || control.forward),
       })),
-      balls: balls.map(({ x, y, genie }) => ({ x, y, genie })),
+      balls: balls.map(({ x, y, genie, dx, dy }) => ({
+        x,
+        y,
+        genie,
+        // Short motion streaks on the host help spectators track distant throws.
+        tail: self ? undefined : { x: x - 1.25 * dx, y: y - 1.25 * dy },
+      })),
     }
   }
   return { state, step, input, reset, frame }

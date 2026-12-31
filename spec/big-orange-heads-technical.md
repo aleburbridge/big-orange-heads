@@ -485,6 +485,8 @@ Run at 60 fixed steps per second. Accept one reliable `{epoch, seq, swipe}` per 
 
 ### Penguin’s Arena
 
+Use [Flow of Ice](../assets/penguins/README.md#flow-of-ice) at 80% of its original horizontal scale relative to the penguins. Use one level surface for horizontal shots. Share the shoreline across the 3D floor, overhead view, radar and fallback canvas. Eliminate a penguin the first time its center crosses that shoreline, including when a single hit carries it across an inlet. Snowballs pass over water and through teammates.
+
 The [arena simulation](../src/arcade/penguins/match.ts) owns movement, snowballs, reloads and elimination. At 60 Hz, round half the configured reload time to ticks for the Genie and double that count for each human. Multiply the shooter’s base knockback by 1 plus 1% per point of starting Strength and by the time multiplier at impact. Interpolate linearly through (0s, 1×), (15s, 2×), (30s, 3×) and (60s, 11×), then hold. Find the nearest opponent along each segment and apply every hit before checking falls.
 
 Any fall removes that seat’s controls. Losing the Genie awards the round to humans. Losing the last human awards it to the Genie. Check these outcomes before timeout. If both sides fall in the same tick or both survive the deadline, draw once uniformly between sides. Lock play for two seconds of reactions and finish once with the progressive 4 IQ penalty. Clear held input and change control epochs on pause, resume and reconnect.

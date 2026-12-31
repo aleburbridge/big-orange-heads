@@ -1,4 +1,5 @@
-import { hz, knockback, radius, type Frame, type Penguin } from './match'
+import { hz, knockback, type Frame, type Penguin } from './match'
+import { coast, halfDepth, halfWidth, reach } from './ice'
 import { asset } from './audio'
 import type { scene } from './scene'
 
@@ -11,20 +12,25 @@ function camera(w: number, h: number, f: Frame, yaw: number) {
   const champion =
     self && f.winner === 'genie' && f.ending >= 38 ? f.players.find((p) => p.genie && !p.out) : undefined
   const me = self && !self.out && !champion ? self : undefined
-  const tilt = 0.82,
-    cy = h * (me ? 0.43 : 0.56)
-  const scale = me ? Math.max(w * 0.49, h * 0.52) : Math.min(w / 23, h / 20.2)
+  const tilt = 0.71,
+    cy = h * (me ? 0.43 : 0.55)
+  const scale = me
+    ? Math.max(w * 0.56, h * 0.62)
+    : Math.min(w / (2 * halfWidth + 5), (h * 0.82) / (2 * halfDepth * Math.sin(tilt) + 5))
+  const s = Math.sin(yaw),
+    c = Math.cos(yaw)
+  function distance(x: number, y: number) {
+    return me ? (x - me.x) * s - (y - me.y) * c : 1
+  }
   function project(x: number, y: number, z = 0) {
     if (!me) return [w / 2 + x * scale, cy + (y * Math.sin(tilt) - z * Math.cos(tilt)) * scale, scale]
     const dx = x - me.x,
-      dy = y - me.y,
-      s = Math.sin(yaw),
-      c = Math.cos(yaw)
-    const depth = dx * s - dy * c
+      dy = y - me.y
+    const depth = distance(x, y)
     const k = scale / Math.max(0.15, depth)
     return [w / 2 + (dx * c + dy * s) * k, cy + (1.1 - z) * k, depth > 0 ? k : 0]
   }
-  return { me, yaw, scale, tilt, cy, project, champion }
+  return { me, yaw, scale, tilt, cy, project, distance, champion }
 }
 function disk(c: Pen, x: number, y: number, r: number, color: string) {
   c.beginPath()
@@ -52,21 +58,28 @@ function fallback(c: Pen, cam: Camera) {
   c.fillStyle = '#20639b'
   c.fillRect(0, cam.me ? cam.cy : 0, w, h)
   c.beginPath()
-  if (cam.me) {
-    const { me, yaw, scale, cy } = cam
-    c.moveTo(0, h)
-    for (let x = 0; x <= w; x += 2) {
-      const dx = (x - w / 2) / scale
-      const vx = Math.sin(yaw) + dx * Math.cos(yaw),
-        vy = -Math.cos(yaw) + dx * Math.sin(yaw)
-      const a = vx * vx + vy * vy,
-        b = me.x * vx + me.y * vy
-      const d = (Math.sqrt(b * b + a * (radius * radius - me.x * me.x - me.y * me.y)) - b) / a
-      c.lineTo(x, cy + (1.1 * scale) / Math.max(0.01, d))
+  // Clip the coastline at the near plane before applying perspective.
+  let a = coast[coast.length - 1]
+  const near = 0.2
+  for (const b of coast) {
+    const start = cam.distance(a.x, a.y),
+      end = cam.distance(b.x, b.y)
+    const crosses = start >= near !== end >= near
+    if (crosses) {
+      const t = (near - start) / (end - start)
+      const [x, y] = cam.project(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+      c.lineTo(x, y)
     }
-    c.lineTo(w, h)
-  } else
-    c.ellipse(w / 2, cam.cy, radius * cam.scale, radius * cam.scale * Math.sin(cam.tilt), 0, 0, 2 * Math.PI)
+    if (end >= near) {
+      const [x, y] = cam.project(b.x, b.y)
+      c.lineTo(x, y)
+    }
+    a = b
+  }
+  c.closePath()
+  c.lineWidth = 4
+  c.strokeStyle = '#62bdd7'
+  c.stroke()
   c.fillStyle = '#c5f1ff'
   c.fill()
 }
@@ -76,11 +89,20 @@ function radar(c: Pen, f: Frame, me: Penguin, yaw: number, r: number) {
   disk(c, 0, 0, r + 3, 'white')
   disk(c, 0, 0, r, '#183858d9')
   c.rotate(-yaw)
+  const scale = (r * 0.92) / reach
+  c.beginPath()
+  for (const p of coast) c.lineTo(p.x * scale, p.y * scale)
+  c.closePath()
+  c.fillStyle = '#4286ab'
+  c.fill()
+  c.lineWidth = 1.6
+  c.strokeStyle = '#aff3ff'
+  c.stroke()
   for (const p of f.players) {
     if (p.out) continue
-    const x = (p.x * r) / radius,
-      y = (p.y * r) / radius
-    disk(c, x, y, r * 0.113, p === me ? '#fff06b' : p.genie !== me.genie ? '#ff604d' : '#87def6')
+    const x = p.x * scale,
+      y = p.y * scale
+    disk(c, x, y, r * 0.093, p === me ? '#fff06b' : p.genie !== me.genie ? '#ff604d' : '#87def6')
     if (p === me) {
       c.save()
       c.translate(x, y)
@@ -196,7 +218,7 @@ export function display(canvas: HTMLCanvasElement) {
       }
       const top = project(p.x, p.y, p.genie ? 3.35 : 2)[1]
       const tag = me ? (p.genie ? '♛ Genie' : me.genie ? p.name : 'Ally') : (p.genie ? '♛ ' : '') + p.name
-      const font = me ? size * 0.86 : Math.min(size, 0.51 * k)
+      const font = me ? size * 0.86 : Math.min(size, 1.12 * k)
       const short = tag.length > 12 ? tag.slice(0, 11) + '…' : tag
       const margin = font * (short.length * 0.3 + 0.55)
       if (x < 0 || x > w) continue
@@ -211,10 +233,19 @@ export function display(canvas: HTMLCanvasElement) {
     for (const b of f.balls) {
       const [x, y, k] = project(b.x, b.y, 1.1)
       if (!k || (me && Math.hypot(b.x - me.x, b.y - me.y) <= 0.6)) continue
-      const r = Math.max(3, k * 0.19)
+      const r = Math.max(me ? 3 : 4, k * 0.19)
+      if (b.tail && !reduced.matches) {
+        const [tx, ty] = project(b.tail.x, b.tail.y, 1.1)
+        c.beginPath()
+        c.moveTo(tx, ty)
+        c.lineTo(x, y)
+        c.lineWidth = r * 1.2
+        c.strokeStyle = '#fff9'
+        c.stroke()
+      }
       c.lineWidth = Math.max(1, r * 0.22)
       c.strokeStyle = b.genie ? '#00488f' : '#bc2559'
-      disk(c, x, y, r, render ? 'transparent' : 'white')
+      disk(c, x, y, r, render && k * 0.19 >= r ? 'transparent' : 'white')
       c.stroke()
     }
     if (me) {
@@ -226,11 +257,11 @@ export function display(canvas: HTMLCanvasElement) {
       radar(c, f, me, yaw, size * 2.05)
       const ready = Math.min(1, (f.tick - me.shot) / f.reload)
       c.beginPath()
-      c.arc(w / 2, cam.cy, size * 0.91, -Math.PI / 2, Math.PI * (2 * ready - 0.5))
-      c.lineWidth = size * 0.14
+      c.arc(w / 2, cam.cy, size * 0.72, -Math.PI / 2, Math.PI * (2 * ready - 0.5))
+      c.lineWidth = size * 0.108
       c.strokeStyle = ready === 1 ? '#00456d' : '#e25514'
       c.stroke()
-      disk(c, w / 2, cam.cy, size * 0.14, '#152943')
+      disk(c, w / 2, cam.cy, size * 0.108, '#152943')
       label(c, seconds + 's · ' + push + ' push', w - size * 4.7, size * 1.2, size)
     } else {
       label(

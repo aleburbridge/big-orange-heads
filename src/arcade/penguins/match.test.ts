@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import defaults from '../../../spec/big-orange-heads-options.json'
-import { createMatch, endingTicks, hz, knockback, radius } from './match'
+import { createMatch, endingTicks, hz, knockback } from './match'
+import { fromMission, halfWidth, halfDepth, moveOnIce, onIce } from './ice'
 
 function game(count = 4, roll = 0.5) {
   const players = Array.from({ length: count }, (_, i) => ({
@@ -18,11 +19,18 @@ function game(count = 4, roll = 0.5) {
   return { ...match, seats, random, advance }
 }
 const shot = { seq: 1, epoch: 1, fire: true, strafe: 0, forward: 0, yaw: 0 }
-it.each([4, 8])('spawns %i distinct penguins, with a private reload clock per player', (count) => {
+it.each([4, 5, 6, 7, 8])('spawns %i distinct penguins, with a private reload clock per player', (count) => {
   const { seats, input, frame, advance } = game(count)
   expect(new Set(seats.map((p) => p.x + ',' + p.y)).size).toBe(count)
   for (const p of seats) {
-    expect(Math.hypot(p.x, p.y)).toBeLessThan(radius)
+    expect(onIce(p.x, p.y)).toBe(true)
+    for (let i = 0; i < 16; i++) {
+      const t = (i * Math.PI) / 8
+      expect(onIce(p.x + 3 * Math.cos(t), p.y + 3 * Math.sin(t))).toBe(true)
+    }
+    for (const other of seats)
+      if (other !== p) expect(Math.hypot(p.x - other.x, p.y - other.y)).toBeGreaterThan(3)
+
     expect(frame(p).self).toBe(p.index)
     expect(frame(p).players[0]).not.toHaveProperty('control')
     input(p.id, { ...shot, yaw: Math.atan2(p.x, -p.y) })
@@ -66,6 +74,7 @@ it('rejects invalid samples, releases held input and invalidates stale reconnect
     advance,
     state,
   } = game()
+  const initialY = p.y
   for (const patch of [
     { yaw: NaN },
     { yaw: 4 },
@@ -83,13 +92,13 @@ it('rejects invalid samples, releases held input and invalidates stale reconnect
   input(p.id, { ...shot, seq: 2, fire: false })
   input(p.id, { ...shot, forward: 1 })
   advance(50)
-  expect(p.y).toBe(-6)
+  expect(p.y).toBe(initialY)
   expect(p.shot).toBe(0)
   input(p.id, { ...shot, seq: 3, forward: 1 })
   reset(p)
   input(p.id, { ...shot, seq: 4, forward: 1 })
   advance(50)
-  expect(p.y).toBe(-6)
+  expect(p.y).toBe(initialY)
   expect(p.shot).toBe(50)
   input(p.id, { ...shot, epoch: 2 })
   expect(p.shot).toBe(100)
@@ -103,13 +112,14 @@ it('eliminates humans permanently, only settling after the last fall', () => {
     frame,
     advance,
   } = game()
-  a.x = b.x = 11
+  a.x = b.x = halfWidth + 1
   step()
   expect(state.winner).toBeUndefined()
   input(a.id, { ...shot, epoch: a.epoch })
   expect(state.balls).toHaveLength(0)
   expect(frame(a).players[a.index].out).toBe(1)
-  Object.assign(c, { x: 0, y: 9.98 })
+  Object.assign(g, { x: 0, y: 18 })
+  Object.assign(c, { x: 0, y: halfDepth - 0.5 })
   input(g.id, { ...shot, yaw: Math.PI })
   advance(hz)
   expect(c.out).toBeGreaterThan(1)
@@ -128,7 +138,7 @@ it('resolves a fall before the deadline and ignores later input', () => {
     input,
   } = game()
   state.tick = 90 * hz - 1
-  g.y = -9.99
+  g.y = -halfDepth + 0.07
   input(g.id, { ...shot, forward: 1, fire: false })
   step()
   expect(state.winner).toBe('humans')
@@ -140,9 +150,32 @@ it.each([0.49, 0.5])('draws once between sides at timeout or mutual elimination 
   for (const timeout of [true, false]) {
     const { state, seats, advance, random } = game(8, roll)
     if (timeout) state.tick = 90 * hz - 1
-    else for (const p of seats) p.y = 11
+    else for (const p of seats) p.y = halfDepth + 1
     advance(240)
     expect(state.winner).toBe(roll < 0.5 ? 'humans' : 'genie')
     expect(random).toHaveBeenCalledTimes(1)
   }
+})
+
+it('keeps the southern glacier and cuts the eastern inlet out of the playable shoreline', () => {
+  const dry = (east: number, north: number) => {
+    const point = fromMission(east, north)
+    return onIce(point.x, point.y)
+  }
+  expect(dry(274, 45)).toBe(true)
+  expect(dry(317, 85)).toBe(true)
+  expect(dry(317, 73)).toBe(false)
+  expect(dry(317, 53)).toBe(true)
+  expect(dry(246, 123)).toBe(false)
+  expect(halfWidth * 2).toBeCloseTo(48.1, 1)
+  expect(halfDepth * 2).toBeCloseTo(55.9, 1)
+})
+
+it('stops a fast hit on the first edge of the inlet, even with ice at both endpoints', () => {
+  const start = fromMission(314, 74)
+  const end = fromMission(314, 71.5)
+  expect(onIce(start.x, start.y)).toBe(true)
+  expect(onIce(end.x, end.y)).toBe(true)
+  expect(moveOnIce(start, 0, end.y - start.y)).toBe(false)
+  expect(start.y).toBeCloseTo(fromMission(314, 73.275).y, 2)
 })
