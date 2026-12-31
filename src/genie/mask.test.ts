@@ -2,12 +2,15 @@ import { expect, test } from 'vitest'
 import { drama } from './drama'
 import { mask, type Facet } from './mask'
 
-test.each([0, 0.5, 1])('the mask has a single open rim as the face moves (%s)', (amount) => {
-  checkRim(mask(amount * 0.99, amount))
-  checkRim(drama(amount))
-})
+test.each([0, 0.5, 1])(
+  'Bejeweled keeps one rim and Drama keeps its rim, eyes and mouth open (%s)',
+  (amount) => {
+    expect(countRims(mask(amount * 0.99, amount))).toBe(1)
+    expect(countRims(drama(amount))).toBe(4)
+  },
+)
 
-function checkRim(mesh: Facet[]) {
+function countRims(mesh: Facet[]) {
   // Interior edges must have a neighbour running in the opposite direction.
   const edges = new Map<string, [string, string]>()
   for (const { points } of mesh) {
@@ -25,13 +28,17 @@ function checkRim(mesh: Facet[]) {
       rim.set(a, b)
     }
   }
-  const start = rim.keys().next().value!
-  let point = start
-  do {
-    const next = rim.get(point)
-    expect(next).toBeDefined()
-    rim.delete(point)
-    point = next!
-  } while (point !== start)
-  expect(rim.size).toBe(0)
+  let loops = 0
+  while (rim.size) {
+    const start = rim.keys().next().value!
+    let point = start
+    do {
+      const next = rim.get(point)
+      expect(next).toBeDefined()
+      rim.delete(point)
+      point = next!
+    } while (point !== start)
+    loops++
+  }
+  return loops
 }
