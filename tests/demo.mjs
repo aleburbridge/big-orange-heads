@@ -55,12 +55,15 @@ export async function checkDemo(host, shot) {
     await play()
     await demo.locator('.ar-lane:not(.ar-genie) .ar-distance').first().filter({ hasNotText: /^0$/ }).waitFor()
     await shot(demo, 'demo-race')
-    const steps = 24 - Number(await demo.locator('.ar-distance').last().innerText())
-    for (let n = 0; n < steps; n++)
-      await pad
-        .locator('.ar-hoof')
-        .nth(n % 2)
-        .click()
+    // Alternate between two fixed points, without waiting for fresh layout frames on every stride.
+    const steps = await pad.locator('.ar-meter').evaluate(({ max, value }) => max - value)
+    const hooves = await Promise.all([0, 1].map((i) => pad.locator('.ar-hoof').nth(i).boundingBox()))
+    for (const hit of hooves) assert.ok(hit.width >= 44 && hit.height >= 44)
+    for (let n = 0; n < steps; n++) {
+      const { x, y, width, height } = hooves[n % 2]
+      await demo.mouse.click(x + width / 2, y + height / 2)
+    }
+    await demo.getByText(/Pip crossed first/).waitFor()
     await pad.locator('.pick:not(.legendary)').first().click()
     await pad.locator('.choices .action').click()
     await demo.locator('.stage-reveal').waitFor()
