@@ -26,12 +26,47 @@ export async function checkMaskMotion(page) {
         return sample.toDataURL()
       }),
     )
+  // The forehead jewel moves with the actual 3D pose, even during a blink.
+  const jewel = () =>
+    face.evaluate((canvas) => {
+      const { width, height } = canvas
+      const { data } = canvas.getContext('2d').getImageData(0, 0, width, Math.floor(height / 3))
+      let x = 0,
+        y = 0,
+        count = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] > 245 && data[i + 1] > 245 && data[i + 2] > 220 && data[i + 3] === 255) {
+          x += (i / 4) % width
+          y += Math.floor(i / 4 / width)
+          count++
+        }
+      }
+      return [x / count / width, y / count / height]
+    })
+  const { width, height } = page.viewportSize()
+  const box = await face.boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.waitForTimeout(400)
+  const [centerX, centerY] = await jewel()
+  await page.mouse.move(10, 10)
+  await page.waitForTimeout(400)
+  const [left, up] = await jewel()
   const initial = await poses()
+  await page.mouse.move(width - 10, height - 10)
   await page.waitForTimeout(350)
   const moving = await poses()
   assert.ok(
     moving.every((frame, i) => frame !== initial[i]),
     'The mask, hands, lamp and crystals should all move',
+  )
+  const [right, down] = await jewel()
+  assert.ok(right > left + 0.05 && down > up + 0.02, 'The mask should turn toward the mouse')
+  await page.mouse.move(-1, -1)
+  await page.waitForTimeout(400)
+  const [x, y] = await jewel()
+  assert.ok(
+    Math.hypot(x - centerX, y - centerY) < 0.01,
+    'The mask should face forward after the mouse leaves',
   )
   await page.emulateMedia({ reducedMotion: 'reduce' })
   // Let the media-query change and the resulting resize reach every canvas before sampling.
@@ -39,6 +74,7 @@ export async function checkMaskMotion(page) {
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
   )
   const still = await poses()
+  await page.mouse.move(20, 20)
   await page.waitForTimeout(300)
   const after = await poses()
   assert.ok(

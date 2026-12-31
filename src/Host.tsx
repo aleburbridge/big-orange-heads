@@ -321,7 +321,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           <div className="hero">
             <QR link={link} point />
             <div className="composition">
-              <Mascot kind="palace" mask={preview ? choices.current.get(preview) : undefined} />
+              <Mascot kind="palace" followMouse mask={preview ? choices.current.get(preview) : undefined} />
               <Star className="s1" />
               <Star className="s2" />
               <Star className="s3" />

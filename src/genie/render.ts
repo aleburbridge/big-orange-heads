@@ -4,6 +4,8 @@ import { defaultMask, type Mask, type Mood } from './selection'
 import { props } from './props'
 import { facets, mask, type Facet, type Point } from './mask'
 
+// Normalized direction from the center of the mask, positive right and up.
+export type Look = { x: number; y: number }
 export type Finish = 'opal' | 'amber'
 
 export async function loadMask(id: Mask) {
@@ -95,14 +97,16 @@ export function paint(
   model?: Facet[],
   id: Mask = defaultMask,
   mood: Mood = 'preview',
-  still = false,
+  motion: 'auto' | 'still' | Look = 'auto',
 ) {
   const amber = finish === 'amber'
-  const turn = sway(seconds, 8)
+  const still = motion === 'still'
+  const look = typeof motion === 'object' ? motion : undefined
+  const turn = look?.x ?? sway(seconds, 8)
   const phase = Math.PI * turn
-  // Show the beak in three-quarter view even in the resting pose.
-  const yaw = id === 'plague' ? 0.52 + 0.34 * turn : (amber ? -0.51 : 0.44) * turn
-  const pitch = (amber ? 0.15 : 0.085) * sway(seconds, 4)
+  // Without a mouse target, show the beak in three-quarter view.
+  const yaw = look ? 0.55 * turn : id === 'plague' ? 0.52 + 0.34 * turn : (amber ? -0.51 : 0.44) * turn
+  const pitch = look ? 0.32 * look.y : (amber ? 0.15 : 0.085) * sway(seconds, 4)
   const sin = Math.sin(yaw),
     cos = Math.cos(yaw),
     up = Math.sin(pitch),
@@ -115,7 +119,7 @@ export function paint(
   const beat = seconds % 4
   const blinkAt = (start: number) => spring((beat - start) / 0.14) - spring((beat - start - 0.14) / 0.2)
   const blink = Math.min(0.999, Math.max(0, blinkAt(2.6), amber ? blinkAt(3) : 0))
-  const smile = (amber ? 1 : 0.35) * Math.abs(sway(seconds, amber ? 4 : 8))
+  const smile = (amber ? 1 : 0.35) * Math.abs(look ? turn : sway(seconds, amber ? 4 : 8))
   const { width, height } = ctx.canvas
   ctx.setTransform(width / 900, 0, 0, height / 1060, width / 2, height / 2)
   ctx.clearRect(-450, -530, 900, 1060)
@@ -157,7 +161,7 @@ export function paint(
   glow(x, y, 95, amber ? '#4dfdff88' : '#ffefccaa')
   glow(x, y, 48, '#ffffff')
   // A moving highlight on the cut stone.
-  const glint = 0.5 + 0.5 * sway(seconds + 2 / 3, 8 / 3)
+  const glint = 0.5 + 0.5 * (look ? turn : sway(seconds + 2 / 3, 8 / 3))
   ctx.beginPath()
   for (let i = 0; i < 8; i++) {
     const radius = i % 2 ? 6 : 28 + 51 * glint ** 4

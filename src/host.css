@@ -158,6 +158,9 @@
   width: min(99cqw, 108cqh);
   translate: -50% -50%;
 }
+.hero .composition .genie-portrait {
+  animation: none;
+}
 .composition .cut-star {
   width: 5.3%;
 }

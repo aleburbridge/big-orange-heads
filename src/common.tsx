@@ -27,17 +27,19 @@ export function Mascot({
   kind = 'oracle',
   mask,
   mood,
+  followMouse,
 }: {
   kind?: 'oracle' | 'tiger' | 'palace'
   mask?: Mask
   mood?: Mood
+  followMouse?: boolean
 }) {
   return (
     <div className={'mascot spirit-' + kind} aria-hidden="true">
       <div className="genie-scene">
         <GenieArt part="prisms" />
         <div className="genie-portrait">
-          {kind === 'palace' && <GenieArt part="face" mask={mask} mood={mood} />}
+          {kind === 'palace' && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
           {kind === 'oracle' && <i />}
         </div>
         {kind !== 'tiger' && <div className="genie-orbit" />}
