@@ -6,7 +6,9 @@ A party game for one shared screen and **4–8 phones on the same Wi-Fi**. One p
 
 ## Play online
 
-Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 4–8 players scan the QR code or open the copied join link on their phones. Enter a name and tap **Tap to wave** to check each seat, then press **Start game** on the shared screen. Keep that tab open. Refreshing it ends the room.
+Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 4–8 players scan the QR code or open the copied join link on their phones. Enter a name, join the lobby and choose a Genie mask. Tap **Tap to wave** to preview it on the shared screen. Players can share a design and change it until the host presses **Start game**. Only the current Genie wears a mask during play. When the role changes hands, the new Genie wears their own choice. In Punching, humans box as orange slices on the shared screen and their phones. Drama previews both expressions in the lobby and reacts to round results during play. Keep that tab open. Refreshing it ends the room.
+
+The shared screen plays music in the lobby. If your browser blocks autoplay, click anywhere in the lobby to start it. Use the speaker button beside **Connections** to mute or unmute the music. The browser remembers your choice. Music pauses when you switch tabs and stops when the game starts.
 
 Use the same Wi-Fi for the fastest controls. The website uses Firebase for pairing and as a fallback if direct WebRTC fails. Everyone needs internet access. For single-player, choose **Play demo** or open [the solo demo](https://stuffbyalex.net/big-orange-heads/?demo).
 
@@ -38,7 +40,7 @@ Close the demo tab to return to your original room. **Lobby** opens a fresh mult
 
 1. Download your platform’s ZIP from a successful [Build Big Orange Heads run](https://github.com/aleburbridge/big-orange-heads/actions/workflows/server.yml). Extract the full game folder. The packaged Rust server and all assets run locally.
 2. Open **Play Big Orange Heads.command** on macOS, **Play Big Orange Heads.cmd** on Windows or **./play.sh** on Linux. Keep the launcher and shared browser tab open.
-3. Have each player scan the QR code, enter a name and tap **Tap to wave**. Check that the right seat responds. Start when everyone is connected.
+3. Have each player scan the QR code, enter a name, pick a mask and tap **Tap to wave**. Check that the right seat responds. Start when everyone is connected.
 4. Read the objective, choose controls and tap **I’m ready** on each phone. Keep hold of your phone even during Phone Throw. Only the on-screen phone flies.
 
 Touch works in every game. The default launcher uses unencrypted HTTP on a trusted private network. For motion and microphone input use [trusted HTTPS](docs/network.md). Avoid guest networks that isolate devices. The phones can switch to touch when permissions or readings fail.
@@ -47,11 +49,11 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 
 ## How a set works
 
-- **Play.** Race horses, share a pawn army, throw a virtual phone, balance a drink, count punches, chase a fish over lava or escape a zombie ambush. The Genie gets different advantages as the team grows.
+- **Play.** Race horses, share a pawn army, throw a virtual phone, balance a drink, count punches, throw snowballs on an ice floe, chase a fish over lava or escape a zombie ambush. The Genie gets different advantages as the team grows.
 - **Wish.** Winners choose in private. Humans pick from three cards each. The Genie picks from five and adds a copy of any repeatable pick to the deck. Lower IQ makes text harder to read. A head locks IQ at zero and grants two picks on future offers.
 - **Rematch.** One wheel spin picks a game for the entire set. Chess and Horse Race are best of three. If another round remains, the losing Genie picks a perk or the losing humans vote and one ballot is drawn at random. The perk lasts one round.
 - **Set rewards.** Winners of a multi-round set pick an unowned relic if available. Phone Throw, Punching, Don’t Spill, Temple Run, Penguin’s Arena and Thing-Thing Arena Classic are one-offs with no relic. Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.
-- **Genie Showdown.** At 100 shared Genieousness, finish the set and its rewards. All humans steer balls on a shrinking platform. Last one standing takes the crown, loses any orange head and unlocks IQ. The outgoing Genie plays Pachinko with 10 balls plus 3 per Humanity. Keep stat prizes and spend tokens to drop heavy metal balls into the arena. Both meters reset after the showdown.
+- **Genie Showdown.** At 100 shared Genieousness, finish the set and its rewards. All humans steer balls on a shrinking platform. Last one standing takes the crown, loses any orange head and unlocks IQ. The outgoing Genie plays Pachinko with 10 balls plus 3 per Humanity. Keep stat prizes and spend tokens to throw metal balls onto the island. Both meters reset after the showdown.
 
 Use the backpack to inspect stacked wishes and recurring relics. Pick the same Common, Uncommon or Rare wish again to stack its effect. Each Legendary wish can be claimed once across the entire match. Bets, challenges and a dragon offer can appear between games. Keep an eye on the timer. Required choices fill missing picks at expiry. Bets and dragon purchases need confirmation.
 

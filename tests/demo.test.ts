@@ -6,7 +6,7 @@ import { Session } from '../src/session'
 import { DemoTable } from '../src/demo/table'
 import { scenario, readyScenario } from '../src/demo/scenario'
 import { midgame } from '../src/demo/midgame'
-import type { Snapshot } from '../src/messages'
+import { flightMs, type Snapshot } from '../src/messages'
 import { createArena } from '../src/arcade/thing/match'
 import { cards } from '../src/arcade/thing/world'
 import { arenaMove } from '../src/demo/thingBot'
@@ -114,8 +114,9 @@ it('repeats the chosen one-off in the next set even when the wheel would pick Ch
   const screen = { replaceChildren() {} } as unknown as HTMLElement
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0)
+  let win!: () => void
   vi.spyOn(games.punching, 'start').mockImplementation(({ finish }) => {
-    finish('genie')
+    win = () => finish('genie')
     return {}
   })
   const table = new DemoTable(screen, state, () => {})
@@ -123,7 +124,11 @@ it('repeats the chosen one-off in the next set even when the wheel would pick Ch
   try {
     await vi.advanceTimersByTimeAsync(1500)
     link.send({ type: 'ready', roundId: table.game.roundId })
-    await vi.advanceTimersByTimeAsync(8000)
+    await vi.advanceTimersByTimeAsync(flightMs + 5200)
+    expect(table.game.cue).toBeUndefined()
+    win()
+    expect(table.game.cue?.kind).toBe('result')
+    await vi.advanceTimersByTimeAsync(5100 + flightMs + 8000)
     expect(table.game).toMatchObject({ phase: 'ready', set: 2, game: 'punching' })
   } finally {
     link.close()

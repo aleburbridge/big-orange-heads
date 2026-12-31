@@ -18,7 +18,18 @@ Follow [when to clarify game design](../AGENTS.md#when-to-clarify-game-design) f
 | Game | What players recognize | What the multiplayer brief adds |
 | --- | --- | --- |
 | Arena | The Boiler map, weapons and hit effects | The Genie must find a keycard and escape while human players control respawning zombies. |
-| Bumper Balls 64 | Riders balancing on patterned balls and knocking each other into the sea | Three to seven humans compete on a shrinking island. The outgoing Genie earns tokens on a private Pachinko board and spends them to drop metal balls. |
+| Bumper Balls 64 | Riders balancing on patterned balls and knocking each other into the sea | Three to seven humans compete on a shrinking island. The outgoing Genie earns tokens on a private Pachinko board and spends them to throw metal balls. |
+
+## Time the countdown and victory screen
+
+Every minigame round, including rematches and showdowns, must start with a countdown and end with a victory screen.
+
+- **Countdown** — After everyone is ready, show a visible countdown for **at least 5 seconds**. Start the gameplay clock and accept gameplay input only when the countdown ends.
+- **Victory screen** — Once the outcome is final, show the winning side or player for **at least 5 seconds** before advancing. Measure from when the winner is visible, even if an ending animation begins earlier.
+
+Use the host’s pausable clock to keep the shared screen and phones in sync. Preserve the remaining time across pauses and reconnects.
+
+The shared [session](../src/session.ts) runs both screens for the host and phones. The Cloud Palace flies away before the countdown and returns after the victory screen. Draw the opening frame at game time zero and keep the final frame available until `stop()`. Use the round clock for simulation and call `finish` once the outcome and ending animation are complete. The session holds the next choice timer until the return flight ends.
 
 ## Connect the game to the match
 
@@ -31,6 +42,12 @@ Follow these steps for a regular wheel game.
 5. Exercise the same game through [New demo](../src/demo/Demo.tsx). Keep presets, shortened settings and [bots](../src/demo/bots.ts) in `src/demo/`. Bots use the same addressed snapshots and inputs as players. Make each role playable when the user switches seats at Ready.
 
 For a showdown, use the [showdown contract](../src/showdown/types.ts). Bumper Balls 64 starts from `showdownReady` and returns one human winner and ordered stat prizes. Keep it out of wheel selection and set scoring.
+
+## Match character art to the active role
+
+Use `player.id === round.genieId` for the Genie’s character and the phone’s existing `.phone[data-genie]` selector for its controls. A saved mask is a preference for a future Genie turn. Only the active Genie wears one. Keep human art as the default and use the [Genie renders](art.md#small-portraits-and-minigames) for that role, including score icons.
+
+In Punching, verify one masked boxer on the shared board and the same boxer on the Genie’s phone. Every human gets the orange-slice boxer, including anyone who was Genie earlier. Test a handoff and reconnect with different saved masks. Check that each phone matches its lane.
 
 ## Make input survive real phones
 
@@ -91,7 +108,7 @@ If a renderer needs WebGL or large assets, keep a playable fallback while loadin
 
 ## End the round once
 
-Lock the winner and decisive time together. Ignore further moves and damage. Give both screens a readable result and let the last meaningful animation and sound finish. Arena freezes play and runs effects for 2.8 seconds on the pausable clock. Choose timing that fits the game.
+Lock the winner and decisive time together. Ignore further moves and damage. Let the last meaningful animation and sound finish. In Arena, the victory screen can stay visible after the final effects end to meet the [minimum display time](#time-the-countdown-and-victory-screen).
 
 For a regular game, use `round.result?.(summary)` for a short explanation when useful. Call `round.finish(winner, onAccepted)` once. Apply stat deltas synchronously inside the accepted callback so bonuses earned during play survive. Use [penalty](../src/roundEffects.ts) for progressive IQ loss when applicable. Leave set scoring, rewards and the next phase to the match.
 
@@ -106,6 +123,7 @@ On stop, cancel frames, timers, listeners, pending loads and audio on both sides
 Use the [verification commands](development.md#verification) from the game checkout. Rebuild before checking a running server.
 
 - Drive the [rules](../src/arcade/thing/match.test.ts) with controlled inputs, time and randomness. Test both winners, exact deadline ordering, simultaneous hits, rejected input, pause, reconnect and a duplicate finish. For a map, verify spawn clearance and play through a route from each possible objective placement to the exit.
+- Measure the countdown and victory screen separately. Verify that each lasts at least 5 seconds of unpaused time, that early input has no effect and that the next phase waits for the victory screen to finish.
 - Test both roles in the [demo](../tests/demo.mjs) and the [multiplayer browser flow](../tests/play.mjs). Inspect Ready, active play, the decisive moment and the next match phase. Check a small portrait phone, landscape, multiple touches, long names and reduced motion.
 - For visually complex games, record a short gameplay clip. Compare it with the supplied reference at normal speed for pacing and framing, then step through the collision or state change frame by frame. Capture a shot through respawn in Arena or a knockback through pickup in Bumper Balls 64.
 - Turn visible mistakes into repeatable checks. Bumper Balls 64 [tests the shipped motion clips and wave height](../tests/showdownWater.test.ts) and [checks labels and renderer failure](../tests/showdownFallback.test.ts). Try pausing just before the labels expire and reconnecting after the cutoff.

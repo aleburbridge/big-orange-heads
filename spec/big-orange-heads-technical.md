@@ -140,6 +140,7 @@ type Stat = "iq" | "strength" | "piousness"
 type PlayerState = {
   readonly id: PlayerId
   name: string
+  readonly mask?: Mask
   stats: Record<Stat, number>
   hasOrangeHead: boolean
   wishIds: string[]
@@ -150,6 +151,8 @@ type Player = PlayerState & { checkpoint(): PlayerState }
 type Emit = (name: string, data?: unknown) => void
 type On = <T = unknown>(name: string, listener: (data: T) => void) => () => void
 ```
+
+The lobby associates a [mask](../src/genie/selection.ts) with each seat until removal. At game start, save the choice on the player. Derive `genieMask` from the current Genie for both host and phone views. Keep saved preferences in checkpoints. Expose a mask on the shared and minigame rosters only for the player whose ID matches the current Genie. Use the role ID to choose character art. Older checkpoints without a mask use Bejeweled for the Genie. In Punching, only the active Genie’s lane, badge and controller use the selected mask. Human lanes and controllers keep their human artwork across reconnects and handoffs.
 
 A player retains the same identity across rounds and roles. The host keeps the live player records. Each entry in `wishIds` represents one accepted copy. The Big Orange Heads player record keeps IQ and gold at or above zero and locks IQ at zero for humans with heads. IQ may exceed 100. Each mechanic decides its own limits for other stats and checks the cost before a purchase.
 
@@ -361,7 +364,7 @@ Award 25 shared Genieousness for a human set win or 3 Humanity for a Genie set w
 
 [Session](../src/session.ts) starts [Bumper Balls 64](../src/showdown/) on the host after all players confirm at `showdownReady`. A showdown gets a detached roster, the outgoing Genie ID, Humanity, the shared screen, private send function, randomness and elapsed time. It returns a human winner ID and ordered stat prizes. Keep the ordinary winning-side contract unchanged. The showdown never advances the normal round number, IQ penalty, wishes, modifiers or set score.
 
-The [arena](../src/showdown/arena.ts) owns the shrinking platform, floating joystick steering, mass, impacts and eliminations. Shuffle starting positions and collision order. Resolve a simultaneous final fall uniformly among that step’s finalists only. Only the outgoing Genie can use the [Pachinko board](../src/showdown/board.ts). Its [peg simulation](../src/showdown/pinball.ts) runs at 240 Hz and drains a stuck ball into the pocket below after eight seconds. Give the Genie 10 balls plus 3 per Humanity and use the [eleven pockets](big-orange-heads-game.md#bumper-balls-64). Validate the target before spending a token. The metal ball falls, knocks nearby players back and rolls.
+The [arena](../src/showdown/arena.ts) owns the shrinking platform, floating joystick steering, mass, impacts and eliminations. Shuffle starting positions and collision order. Resolve a simultaneous final fall uniformly among that step’s finalists only. Only the outgoing Genie can use the [Pachinko board](../src/showdown/board.ts). Its [peg simulation](../src/showdown/pinball.ts) runs at 240 Hz and drains a stuck ball into the pocket below after eight seconds. Give the Genie 10 balls plus 3 per Humanity and use the [eleven pockets](big-orange-heads-game.md#bumper-balls-64). Validate the target before spending a token. Show the landing marker immediately. Throw the metal ball from below the camera to that spot in 0.68 seconds. With reduced motion, show the marker alone until impact. The landing shockwave applies an outward impulse of 1.2 at the center, falling linearly to zero at a distance of 0.68. Divide the impulse by rider mass to get the change in speed along that direction. The ball then rolls with a collision mass of 2.5, relative to 1 for a rider with zero strength.
 
 The [3D arena](../src/showdown/island.ts) projects the same ground positions on the host and controller. Use the public Genie seat to assign riders consistently through eliminations and reconnects. Map a Genie tap through the displayed camera to the ground plane. If WebGL 2 or the model is unavailable, use the overhead canvas and its matching input coordinates.
 
@@ -519,6 +522,8 @@ Detect one outward jab per cycle over 15 seconds. Base peak is 6 m/s², reset is
 ## Popups
 
 Show one popup at a time outside minigames. When play starts, dismiss unfinished prompts without reward or penalty and ignore late responses. An accepted bet remains active independently of its prompt and can settle during play.
+
+While a popup is open, mark its recipient’s scoreboard card with an exclamation mark to prompt a phone check. Give the card one small hop when the mark appears, unless reduced motion is enabled. Keep the mark through an active challenge and remove it when the popup closes. Only the recipient’s phone sees the offer details.
 
 ### Dragon purchase
 

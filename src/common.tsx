@@ -1,6 +1,7 @@
+import type { Mask, Mood } from './genie/selection'
+import { GenieArt } from './GenieArt'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
-import { GenieFace } from './GenieFace'
 import './scraps.css'
 import { CutType } from './Lettering'
 
@@ -22,17 +23,27 @@ export function Scrap({
   )
 }
 
-export function Mascot({ kind = 'oracle' }: { kind?: 'oracle' | 'tiger' | 'palace' }) {
+export function Mascot({
+  kind = 'oracle',
+  mask,
+  mood,
+  followMouse,
+}: {
+  kind?: 'oracle' | 'tiger' | 'palace'
+  mask?: Mask
+  mood?: Mood
+  followMouse?: boolean
+}) {
   return (
     <div className={'mascot spirit-' + kind} aria-hidden="true">
       <div className="genie-scene">
-        <div className="genie-mist" />
+        <GenieArt part="prisms" />
         <div className="genie-portrait">
-          {kind === 'palace' && <GenieFace />}
+          {kind === 'palace' && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
           {kind === 'oracle' && <i />}
         </div>
         {kind !== 'tiger' && <div className="genie-orbit" />}
-        <div className="genie-lamp" />
+        <GenieArt part="lamp" />
       </div>
     </div>
   )

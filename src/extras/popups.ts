@@ -218,6 +218,7 @@ export function createPopups(services: Services, saved: PopupState) {
     input,
     checkpoint,
     dispose,
+    popupOwner: () => popup?.owner.id,
     view: (owner: Player) => (popup?.owner === owner ? popup.offer : undefined),
     roundEnded: (losers: string[]) => {
       dragons.roundEnded()

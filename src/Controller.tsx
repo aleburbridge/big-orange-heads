@@ -1,3 +1,4 @@
+import { maskStyle, moodOf, defaultMask, masks, portrait, type Mask } from './genie/selection'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Backpack, Check, Crown } from 'lucide-react'
 import { createPhone, savedName, type PhoneLink } from './net'
@@ -6,6 +7,7 @@ import { BonusPanel } from './extras'
 import type { Game, Options } from './types'
 import { GenieName } from './GenieName'
 import { DepthScene } from './DepthScene'
+import { RoundPanel } from './RoundPanel'
 import { showdownController, showdownTitle, instructions } from './showdown'
 import { isLive, isReady, isShowdown, type HostPacket, type Snapshot } from './messages'
 import { Sticker, Mascot, Countdown, Modal, sideName, Scrap } from './common'
@@ -13,7 +15,7 @@ import { Masthead, CutType } from './Lettering'
 import './phone.css'
 import './choices.css'
 
-type Lobby = { type: 'lobby'; count: number; index: number }
+type Lobby = Extract<HostPacket, { type: 'lobby' }>
 type Active = { id: string; handle: ReturnType<Game['controller']>; paused: boolean }
 type ControllerProps =
   | { room: string; connect?: never }
@@ -37,7 +39,7 @@ export function Controller({ room, connect }: ControllerProps) {
   const synchronized = useRef(0)
   const now = useCallback(() => {
     const state = snapshot.current
-    return state ? state.now + (state.paused ? 0 : performance.now() - synchronized.current) : 0
+    return state ? state.now + (state.paused || state.cue ? 0 : performance.now() - synchronized.current) : 0
   }, [])
   function stop() {
     active.current?.handle.stop?.()
@@ -91,6 +93,7 @@ export function Controller({ room, connect }: ControllerProps) {
             if (
               snapshot.current &&
               isLive(snapshot.current.phase) &&
+              !snapshot.current.cue &&
               !snapshot.current.paused &&
               active.current?.id === roundId
             )
@@ -107,9 +110,10 @@ export function Controller({ room, connect }: ControllerProps) {
           })
           .catch(() => setError('Controller setup failed. Reload this tab to try again.'))
       }
-      if (active.current.paused !== paused) {
-        active.current.paused = paused
-        active.current.handle.paused?.(paused)
+      const held = paused || !!packet.cue
+      if (active.current.paused !== held) {
+        active.current.paused = held
+        active.current.handle.paused?.(held)
       }
     }
   }
@@ -190,6 +194,7 @@ export function Controller({ room, connect }: ControllerProps) {
   return (
     <main
       className="phone"
+      style={maskStyle(view?.genieMask, moodOf(view))}
       data-genie={isGenie || undefined}
       data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}
     >
@@ -253,11 +258,25 @@ export function Controller({ room, connect }: ControllerProps) {
               setTest((t) => t + 1)
             }}
           >
-            <Mascot kind="tiger" />
+            <Mascot kind="palace" mask={lobby.mask} />
             <span className="wave-label">
               <CutType>Tap to wave</CutType>
             </span>
           </button>
+          <fieldset className="mask-picker">
+            <legend>Choose your Genie mask</legend>
+            {(Object.keys(masks) as Mask[]).map((id) => (
+              <button
+                key={id}
+                aria-label={masks[id]}
+                aria-pressed={(lobby.mask ?? defaultMask) === id}
+                onClick={() => link.current?.send({ type: 'mask', mask: id })}
+              >
+                <img src={portrait(id)} alt="" />
+                {masks[id]}
+              </button>
+            ))}
+          </fieldset>
           <span className="admission">
             Seat {lobby.index + 1} · {lobby.count}/8
           </span>
@@ -302,7 +321,7 @@ export function Controller({ room, connect }: ControllerProps) {
               value={view.bonus}
               options={options.current!}
               now={now}
-              paused={view.paused}
+              paused={view.paused || !!view.cue}
               send={sendBonus}
             />
           </div>
@@ -313,7 +332,7 @@ export function Controller({ room, connect }: ControllerProps) {
             <div className="phone-title">
               <DepthScene movable={!view.paused}>
                 {isShowdown(view.phase) ? (
-                  <Mascot kind={isGenie ? 'palace' : 'tiger'} />
+                  <Mascot mask={view.genieMask} mood={moodOf(view)} kind={isGenie ? 'palace' : 'tiger'} />
                 ) : (
                   <Sticker game={view.game} />
                 )}
@@ -337,7 +356,7 @@ export function Controller({ room, connect }: ControllerProps) {
           )}
         </>
       )}
-      <div className="phone-root" hidden={!controlled} ref={root} />
+      <div className="phone-root" hidden={!controlled} inert={!!view?.cue} ref={root} />
       {view && (
         <>
           {isReady(view.phase) && (
@@ -357,7 +376,9 @@ export function Controller({ room, connect }: ControllerProps) {
               )}
             </button>
           )}
-          {view.prompt ? (
+          {view.cue ? (
+            <RoundPanel cue={view.cue} phone />
+          ) : view.prompt ? (
             <Choose
               key={view.prompt.id + (view.paused ? '/paused' : '/live')}
               view={view}
@@ -447,8 +468,10 @@ function Idle({ view: v }: { view: Snapshot }) {
     <div className="idle">
       <DepthScene movable={!v.paused && v.phase === 'spin'}>
         <Mascot
+          mask={v.genieMask}
+          mood={moodOf(v)}
           kind={
-            v.phase === 'victory' || v.phase === 'handoff'
+            v.genieMask === 'drama' || v.phase === 'victory' || v.phase === 'handoff'
               ? 'palace'
               : v.phase === 'vote'
                 ? 'tiger'
@@ -515,7 +538,11 @@ function Choose({
   if (p.locked)
     return (
       <div className="idle">
-        <Mascot kind={wish ? 'oracle' : 'tiger'} />
+        <Mascot
+          mask={v.genieMask}
+          mood={moodOf(v)}
+          kind={v.genieMask === 'drama' ? 'palace' : wish ? 'oracle' : 'tiger'}
+        />
         <h2>
           <CutType stock="sky">Locked in!</CutType>
         </h2>

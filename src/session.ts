@@ -5,13 +5,15 @@ import { controllerView, matchView } from './views'
 import { Progression } from './progression'
 import { applyResult, roundRoster } from './roundEffects'
 import { startShowdown } from './showdown'
-import { isLive, isReady, record, type HostPacket } from './messages'
+import { flightMs, isLive, isReady, record, type HostPacket, type RoundCue } from './messages'
 
 export type Runtime = {
   screen: HTMLElement
   games: Record<string, Game>
   send: (id: string, message: HostPacket, delivery?: Delivery) => void
   changed: () => void
+  // Screen hosts present the palace flight, countdown and winner over the game.
+  roundScreens?: boolean
   clock?: () => number
   random?: Random
 }
@@ -24,6 +26,8 @@ export class Session {
   private readonly random: Random
   private readonly disconnected: Set<string>
   private current?: ReturnType<Game['start']>
+  private cue?: RoundCue
+  private cueStart = 0
   private settling = false
   private lifecycle: 'created' | 'running' | 'disposed' = 'created'
   private get running() {
@@ -47,12 +51,15 @@ export class Session {
       now: this.now,
       games: io.games,
       random: this.random,
-      stopRound: () => this.stopGame(),
+      // Keep the last painted frame under the result until the sky covers it.
+      stopRound: () => {
+        if (this.cue?.kind !== 'result') this.stopGame()
+      },
     })
   }
 
   view() {
-    return matchView(this.match, this.id, this.clock, this.waiting)
+    return matchView(this.match, this.id, this.clock, this.waiting, this.cue)
   }
   private now = () => this.clock.now()
   private get paused() {
@@ -77,7 +84,8 @@ export class Session {
   private publish() {
     if (!this.running) return
     for (const p of this.match.players) {
-      if (!this.disconnected.has(p.id)) this.io.send(p.id, controllerView(this.match, p, this.id, this.clock))
+      if (this.disconnected.has(p.id)) continue
+      this.io.send(p.id, controllerView(this.match, p, this.id, this.clock, this.cue))
     }
     this.io.changed()
   }
@@ -99,14 +107,20 @@ export class Session {
 
   private begin() {
     const m = this.match
-    if (this.paused || !m.begin()) return
+    if (this.paused) return
+    if (this.io.roundScreens) this.clock.hold()
+    if (!m.begin()) {
+      this.clock.release()
+      return
+    }
+    if (this.io.roundScreens) this.cue = { kind: 'enter' }
     this.publish()
     const { roundId, roundStart } = m
     if (m.phase === 'showdown') {
       const open = () => this.running && this.match.phase === 'showdown' && this.match.roundId === roundId
       this.current = startShowdown({
         screen: this.io.screen,
-        players: roundRoster(m.players),
+        players: roundRoster(m.players, m.genie),
         genieId: m.genie,
         humanity: m.humanity,
         random: this.random,
@@ -115,7 +129,11 @@ export class Session {
           if (open()) this.io.send(to, { type: 'control', roundId, data }, delivery)
         },
         finish: (result) => {
-          if (open() && !this.paused && this.settle(() => m.finishShowdown(result))) this.publish()
+          if (!open() || this.paused || this.cue) return
+          const winner = m.players.find((p) => p.id === result.winner && p.id !== m.genie)
+          if (!winner) return
+          this.showResult(winner.name + ' wins!')
+          if (this.settle(() => m.finishShowdown(result))) this.publish()
         },
       })
       return
@@ -130,7 +148,7 @@ export class Session {
       roundNumber: m.number,
       now: () => Math.max(0, this.now() - roundStart),
       random: this.random,
-      players: roundRoster(m.players),
+      players: roundRoster(m.players, m.genie),
       genieId: m.genie,
       modifier: m.modifier && { ...m.modifier },
       emit: (name, data) => {
@@ -143,8 +161,9 @@ export class Session {
         if (open()) this.io.send(to, { type: 'control', roundId, data }, delivery)
       },
       finish: (winner, accepted) => {
-        if (!open() || this.paused || (winner !== 'genie' && winner !== 'humans')) return
+        if (!open() || this.paused || this.cue || (winner !== 'genie' && winner !== 'humans')) return
         closed = true
+        this.showResult(winner === 'genie' ? m.leader.name + ' wins!' : 'Humans win!')
         this.settle(() =>
           m.finish(
             winner,
@@ -168,6 +187,40 @@ export class Session {
       this.io.screen.replaceChildren()
     }
   }
+  private showResult(winner: string) {
+    if (!this.io.roundScreens) return
+    this.clock.hold()
+    this.cue = { kind: 'result', winner }
+    this.current?.paused?.(true)
+  }
+  private advanceCue(cue: RoundCue) {
+    const elapsed = this.clock.heldFor
+    switch (cue.kind) {
+      case 'enter':
+        if (elapsed < flightMs) return
+        this.cueStart = elapsed
+        this.cue = { kind: 'countdown', count: 5 }
+        break
+      case 'countdown': {
+        const count = 5 - Math.floor((elapsed - this.cueStart) / 1000)
+        if (count === cue.count) return
+        this.cue = count > 0 ? { kind: 'countdown', count } : undefined
+        break
+      }
+      case 'result':
+        if (elapsed < 5100) return
+        this.cueStart = elapsed
+        this.cue = { kind: 'return', winner: cue.winner }
+        break
+      case 'return':
+        if (elapsed - this.cueStart < flightMs) return
+        this.stopGame()
+        this.cue = undefined
+        break
+    }
+    if (!this.cue) this.clock.release()
+    this.publish()
+  }
   private stopGame() {
     this.current?.stop?.()
     this.current = undefined
@@ -175,13 +228,14 @@ export class Session {
   }
   tick() {
     if (!this.running || this.paused || this.settling) return
+    if (this.cue) return this.advanceCue(this.cue)
     if (this.settle(() => this.match.tick())) this.publish()
   }
   private syncPause() {
     const waiting = this.waiting.length > 0
     if (waiting === this.paused) return
     this.clock.setPaused(waiting)
-    this.current?.paused?.(waiting)
+    if (isLive(this.match.phase)) this.current?.paused?.(waiting)
   }
   connections(connected: ReadonlySet<string>) {
     if (!this.running) return
@@ -207,6 +261,7 @@ export class Session {
       return
     const p = m.players.find((p) => p.id === id)
     if (!p) return
+    if (this.cue && !(isLive(m.phase) && msg.type === 'ready')) return
     if (msg.type === 'ready' && msg.roundId === m.roundId && m.markReady(id)) {
       if (isLive(m.phase)) this.current?.reconnect?.(id)
       this.syncPause()

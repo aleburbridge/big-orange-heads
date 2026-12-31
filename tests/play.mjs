@@ -1,7 +1,7 @@
 // Integrated browser checks against the real Rust server, HTTPS and WebRTC.
 // The only test overrides are the host's RNG and its fetched playtest settings.
 import { chromium } from 'playwright'
-import { checkEgg } from './genie.mjs'
+import { checkMask, checkMaskMotion } from './genie.mjs'
 import { checkDemo, waitForIsland } from './demo.mjs'
 import { checkPenguins } from './penguins.mjs'
 import { checkTemple } from './temple.mjs'
@@ -110,6 +110,24 @@ try {
   assert.ok((await moon.boundingBox()).x > before.x)
   assert.deepEqual(await qr.boundingBox(), atRest)
   assert.equal(await jumbotron.count(), 0)
+  await checkMaskMotion(host)
+  const music = host.locator('audio[loop]')
+  const playing = () =>
+    host.waitForFunction(() => {
+      const track = document.querySelector('audio')
+      return track && !track.paused && track.currentTime > 0
+    })
+  await host.locator('.room-mark').click()
+  await playing()
+  await host.getByRole('button', { name: 'Mute lobby music', exact: true }).click()
+  assert.ok(await music.evaluate((track) => track.paused))
+  await host.reload()
+  await host.getByRole('button', { name: 'Unmute lobby music' }).waitFor()
+  await qr.waitFor()
+  await host.locator('.room-mark').click()
+  assert.ok(await music.evaluate((track) => track.paused))
+  await host.getByRole('button', { name: 'Unmute lobby music' }).click()
+  await playing()
   await shot(host, 'lobby')
   await checkDemo(host, shot)
   // Readers should announce each cutout headline once as complete words.
@@ -132,13 +150,24 @@ try {
     return p
   }
   const human = await join('Peaches')
+  assert.equal(await human.locator('audio').count(), 0)
   await join('Olive')
   const genie = await join('Grant')
+  assert.equal(await genie.locator('.mask-picker button').count(), 8)
+  await genie.getByRole('button', { name: 'Drama', exact: true }).click()
+  await host.locator('.hero .genie-face[data-mask="drama"]').waitFor()
+  await genie.reload()
+  await genie.getByRole('button', { name: 'Drama', exact: true, pressed: true }).waitFor()
+  await shot(genie, 'mask-picker')
   assert(await host.locator('.start').isDisabled())
   await join('Pip')
   const humans = phones.filter((p) => p !== genie)
   assert(await host.locator('.start').isEnabled())
+  const lobbyTrack = await music.elementHandle()
   await host.locator('.start').click()
+  await music.waitFor({ state: 'detached' })
+  assert.ok(await lobbyTrack.evaluate((track) => track.paused))
+  await lobbyTrack.dispose()
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
   async function checkField() {
     assert.equal(await host.locator('.scores, .statblock, .cloud-palace').count(), 0)
@@ -148,7 +177,7 @@ try {
     await waitReady()
     await checkScoreboard()
     await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))
-    await host.waitForSelector('.game-screen:not([hidden])')
+    await host.waitForSelector('.match:not(:has([data-flight], .round-panel)) > .game-screen:not([hidden])')
     await checkField()
   }
   const choose = async (p, index = 0) => {
@@ -159,8 +188,8 @@ try {
   await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
   assert.equal(await host.locator('.ar-steed.scrap-horse').count(), 4)
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
-  assert.match(await background(host.locator('.ar-genie .ar-steed')), /genieHorse\.webp/)
-  assert.match(await background(genie.locator('.ar-steed')), /genieHorse\.webp/)
+  assert.match(await background(host.locator('.ar-genie .ar-steed')), /masks\/drama\/genieHorse\.webp/)
+  assert.match(await background(genie.locator('.ar-steed')), /masks\/drama\/genieHorse\.webp/)
   assert.match(await background(human.locator('.ar-steed')), /horse\.webp/)
   await shot(human, 'mobile-horse')
   await human.setViewportSize({ width: 568, height: 320 })
@@ -182,7 +211,9 @@ try {
       .locator('.ar-hoof')
       .nth(i % 2)
       .click()
-  await host.waitForSelector('.stage-wish')
+  await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
+  await host.locator('.stage-wish [data-mood="tragedy"]').waitFor()
+  await genie.locator('.idle [data-mood="tragedy"]').waitFor()
   await checkScoreboard()
   assert.equal(
     await host.locator('.score-message .dot-type').last().textContent(),
@@ -206,8 +237,7 @@ try {
   await host.waitForSelector('.victory')
   assert.match(await host.locator('.victory h1').innerText(), /grant\s+wins/i)
   for (const page of [host, human, genie]) {
-    await checkEgg(page.locator('.genie-face'))
-    assert.equal(await page.locator('.genie-face .eyelid').count(), 2)
+    await checkMask(page.locator('.genie-face[data-mask="drama"][data-mood="comedy"]'))
   }
   await shot(genie, 'winner-phone')
   await palace.waitFor()
@@ -254,6 +284,7 @@ try {
     await host.waitForSelector('.start')
   }
   await toLobby()
+  await playing()
   for (const [name, roll] of [
     ['chess', 0.11],
     ['throw', 0.21],
@@ -265,6 +296,10 @@ try {
     await host.evaluate((n) => {
       window.roll = n
     }, roll)
+    if (name === 'punch') {
+      await phones[3].getByRole('button', { name: 'Japanese Oni', exact: true }).click()
+      await phones[3].getByRole('button', { name: 'Japanese Oni', exact: true, pressed: true }).waitFor()
+    }
     await host.locator('.start').click()
     if (name === 'throw') {
       await human.setViewportSize({ width: 320, height: 568 })
@@ -308,6 +343,16 @@ try {
     } else if (name === 'liquid') {
       await human.locator('.mo-balance').click()
     } else {
+      // This roll makes Pip the Genie. Grant still has Drama saved as a human.
+      assert.match(await background(host.locator('.mo-genie .mo-target')), /masks\/oni\/boxer\.webp/)
+      assert.match(await background(host.locator('.mo-genie .mo-portrait')), /masks\/oni\/genie\.webp/)
+      const targets = host.locator('.mo-lane:not(.mo-genie) .mo-target')
+      assert.equal(await targets.count(), phones.length - 1)
+      for (const target of await targets.all()) assert.match(await background(target), /humanBoxer\.webp/)
+      for (const phone of phones) {
+        const image = await background(phone.locator('.mo-punchpad .mo-target'))
+        assert.match(image, phone === phones[3] ? /masks\/oni\/boxer\.webp/ : /humanBoxer\.webp/)
+      }
       await human.locator('.mo-punchpad').click()
     }
     await shot(host, 'game-' + name)
@@ -320,7 +365,7 @@ try {
       }
       await host.locator('.thing-canvas').waitFor()
     }
-    await host.waitForSelector('.stage-wish', { timeout: 16000 })
+    await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish', { timeout: 23000 })
     if (name === 'chess') {
       await human.setViewportSize({ width: 375, height: 667 })
       await human.waitForSelector('.choices')
@@ -381,7 +426,7 @@ try {
   await pip.getByLabel('Choose impact point').click()
   await pip.getByText(/9 balls.*0 tokens/).waitFor()
   await shot(host, 'showdown-impact')
-  await host.waitForSelector('.stage-handoff .genie-face', { timeout: 45000 })
+  await host.waitForSelector('.stage-handoff .genie-face', { timeout: 55000 })
   await human.waitForSelector('.idle .genie-face')
   await waitReady()
   assert.match(await host.locator('.scores header').textContent(), /0\/100/)
@@ -395,10 +440,26 @@ try {
     Math.random = () => window.roll
   })
   for (popup of ['dragon', 'confusingColorTap', 'betNow']) {
+    const reduced = popup === 'betNow'
+    await host.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' })
     await host.locator('.start').click()
     await waitReady()
+    const ticket = host.locator('.statblock').filter({ hasText: 'Peaches' })
+    const flag = ticket.getByRole('img', { name: 'Peaches, check your phone' })
+    await flag.waitFor()
+    assert.equal(await host.locator('.popup-flag').count(), 1)
+    assert.equal(await flag.textContent(), '!')
+    assert.equal(
+      await ticket.evaluate((el) => getComputedStyle(el).animationName),
+      reduced ? 'none' : 'popup-hop',
+    )
+    assert.equal(
+      await flag.evaluate((el) => getComputedStyle(el).animationName),
+      reduced ? 'none' : 'flag-pop',
+    )
     await human.locator('.extra-invite').click()
     await human.waitForSelector('.extra-card')
+    assert.ok(await flag.isVisible())
     await shot(human, 'bonus-' + popup)
     if (popup === 'confusingColorTap') {
       const swatches = human.locator('.extra-swatches button')
@@ -413,8 +474,10 @@ try {
     }
     const outcome = popup === 'dragon' ? 'Dragon hired' : popup === 'betNow' ? 'Bet placed' : 'You won'
     await human.locator('.extra-notice').filter({ hasText: outcome }).waitFor()
+    await flag.waitFor({ state: 'hidden' })
     await toLobby()
   }
+  await host.emulateMedia({ reducedMotion: 'no-preference' })
   popup = undefined
   console.log('Passed · dragon purchase, four distinct color swatches, challenge payout and bet')
   for (const name of ['Player 5', 'Player 6', 'Twenty-four letters long', 'Player 8']) await join(name)

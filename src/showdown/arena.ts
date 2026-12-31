@@ -17,7 +17,7 @@ export function arenaFrame({ radius, players, metal, winner }: Simulation) {
 export type ArenaView = ReturnType<typeof arenaFrame>
 
 export const shrinkSeconds = 42
-export const fallSeconds = 0.68
+export const flightSeconds = 0.68
 const distance = ({ x, y }: Point) => Math.hypot(x, y)
 export const massFor = (strength: number) => 1 + (0.9 * Math.max(0, strength)) / (10 + Math.max(0, strength))
 
@@ -47,7 +47,7 @@ function impact(ball: Meteor, players: Contender[]) {
     const dx = p.x - ball.x,
       dy = p.y - ball.y,
       d = Math.hypot(dx, dy)
-    const force = (2.4 * Math.max(0, 1 - d / 0.68)) / p.mass
+    const force = (1.2 * Math.max(0, 1 - d / 0.68)) / p.mass
     p.vx += force * (d ? dx / d : 1)
     p.vy += force * (d ? dy / d : 0)
   }
@@ -95,7 +95,7 @@ export function createArena(roster: readonly RoundPlayer[], genie: string, rando
       vx: Math.cos(angle) * 0.55,
       vy: Math.sin(angle) * 0.55,
       r: 0.136,
-      mass: 5,
+      mass: 2.5,
       age: 0,
     })
     return true
@@ -111,8 +111,8 @@ export function createArena(roster: readonly RoundPlayer[], genie: string, rando
     }
     for (const b of view.metal) {
       b.age += dt
-      if (b.age < fallSeconds) continue
-      if (b.age - dt < fallSeconds) impact(b, view.players)
+      if (b.age < flightSeconds) continue
+      if (b.age - dt < flightSeconds) impact(b, view.players)
       bodies.push(b)
     }
     for (const b of bodies) {
@@ -121,7 +121,7 @@ export function createArena(roster: readonly RoundPlayer[], genie: string, rando
     }
     for (let i = 0; i < bodies.length; i++)
       for (let j = i + 1; j < bodies.length; j++) collide(bodies[i], bodies[j])
-    view.metal = view.metal.filter((b) => b.age < fallSeconds || distance(b) < view.radius)
+    view.metal = view.metal.filter((b) => b.age < flightSeconds || distance(b) < view.radius)
     const finalists = view.players
     view.players = finalists.filter((p) => distance(p) < view.radius)
     if (view.players.length <= 1)

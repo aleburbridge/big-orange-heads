@@ -5,7 +5,7 @@ import { TestSession as Session } from './testSession'
 import { createGame } from '../src/gameState'
 import { drawVote, relicOffer } from '../src/prompts'
 import type { Game, Options, Round, RoundEffect, Side } from '../src/types'
-import type { HostPacket, Snapshot } from '../src/messages'
+import { flightMs, type HostPacket, type Snapshot } from '../src/messages'
 import type { BonusView } from '../src/extras/host'
 import { symbols } from '../src/wishes'
 import type { PickEvent } from '../src/wishes/catalog'
@@ -28,7 +28,12 @@ function game(overrides: Partial<Game> = {}): Game {
 
 // Simulate only the screen, wire, clock and games. Exercise the actual host,
 // wish deck, event bus, recurring tasks, choice validation and timeouts.
-function setup(count = 4, games: Record<string, Game> = { test: game() }, tune?: (options: Options) => void) {
+function setup(
+  count = 4,
+  games: Record<string, Game> = { test: game() },
+  tune?: (options: Options) => void,
+  roundScreens = false,
+) {
   const options = structuredClone(defaults)
   options.popups.chancePerPlayerPercent = 0
   tune?.(options)
@@ -58,6 +63,7 @@ function setup(count = 4, games: Record<string, Game> = { test: game() }, tune?:
     ),
     send,
     changed: vi.fn(),
+    roundScreens,
     clock: () => wall,
     random,
   })
@@ -117,6 +123,52 @@ function setup(count = 4, games: Record<string, Game> = { test: game() }, tune?:
 }
 
 describe('Session lifecycle', () => {
+  it('keeps both flights, the countdown and victory off the game and wish clocks', () => {
+    const input = vi.fn()
+    const stop = vi.fn()
+    const games = { test: game({ start: () => ({ input, stop }) }) }
+    const { s, begin, state, advance, connected, ready, lockAll } = setup(4, games, undefined, true)
+    const round = begin()
+    const tap = () => s.input('p0', { type: 'control', roundId: s.view().roundId, data: 'tap' })
+    expect(s.view().cue?.kind).toBe('enter')
+    tap()
+    advance(flightMs + 35)
+    expect(state('p0').cue).toEqual({ kind: 'countdown', count: 5 })
+    advance(1500)
+    connected('p1')
+    advance(8000)
+    connected()
+    expect(state('p1').cue).toEqual({ kind: 'countdown', count: 4 })
+    ready('p1')
+    advance(3499)
+    tap()
+    expect(input).not.toHaveBeenCalled()
+    expect(s.view().cue).toEqual({ kind: 'countdown', count: 1 })
+    advance(1)
+    expect(s.view().cue).toBeUndefined()
+    expect(round.now()).toBe(0)
+    tap()
+    expect(input).toHaveBeenCalledOnce()
+    advance(250)
+    expect(round.now()).toBe(250)
+    round.finish('humans')
+    const decisionStart = s.view().now()
+    advance(5000)
+    expect(state('p0').cue).toEqual({ kind: 'result', winner: 'Humans win!' })
+    advance(150)
+    expect(s.view().cue?.kind).toBe('return')
+    advance(flightMs - 1)
+    lockAll()
+    expect(s.view().phase).toBe('wish')
+    expect(stop).not.toHaveBeenCalled()
+    advance(1)
+    expect(stop).toHaveBeenCalledOnce()
+    expect(s.view().cue).toBeUndefined()
+    expect(s.view().now()).toBe(decisionStart)
+    lockAll()
+    expect(s.view().phase).toBe('reveal')
+  })
+
   it('shows the actual personal IQ change after clamping and keeps it across a private rejoin', () => {
     const { begin, state, connected, s } = setup(4)
     s.players[1].stats.iq = 2

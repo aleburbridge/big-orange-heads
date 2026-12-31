@@ -6,7 +6,7 @@ Big Orange Heads is a party game for 4–8 people. The first Genie is chosen at 
 
 **Spin → Play → Wish → Rematch or finish the set.** Win together as humans, then compete for the crown. The Genie can throw a round to force a human at 0 IQ to take a head. Humans can spot the trap and try to lose first. Keep that choice possible, even when losing a round would cost the set.
 
-**Playtest baseline.** Seven regular minigames, one Genie Showdown, eleven active wishes, two recurring relics and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
+**Playtest baseline.** Eight regular minigames, one Genie Showdown, eleven active wishes, two recurring relics and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
 
 ## Art direction
 
@@ -21,6 +21,8 @@ Mix letters from different printed alphabets across the app, including within a 
 ## Joining and playing
 
 Connect the shared screen and phones to the same Wi-Fi. Open the game on the host, scan the room QR code, enter a name and tap to test the connection. Each tap should identify the right seat on the shared screen. Start with 4–8 players. Only returning players can join after that.
+
+Choose a mask in the lobby and wave to preview it. During play, only the current Genie’s character wears a mask. At handoff the previous Genie returns to human artwork and the new Genie wears their chosen mask. Keep everyone’s selection for future turns.
 
 **Touch works for the entire game.** Motion and microphone controls are optional. Use trusted HTTPS for sensors. If a permission is denied or a reading stops, switch to touch and keep your progress. Keep hold of the phone throughout play.
 
@@ -108,6 +110,8 @@ Humans win by taking the white king or reaching the far edge. White wins by capt
 
 ### Punch as Many Times as Possible in 15 Seconds
 
+Show one masked boxer in the active Genie’s lane and on that player’s phone. Give each human an unmasked orange-slice boxer on both screens.
+
 Tap or make gentle forward jabs for 15 seconds. A return movement never scores. Strength and the Genie bonus shorten recovery and make jabs easier to detect.
 
 **The higher average wins.** Include humans who scored zero and compare without rounding. Three humans with 14, 10 and 6 average 10 and lose to a Genie with 12. Scores of 13, 13 and 13 average 13 and beat that same Genie.
@@ -136,7 +140,7 @@ All 3–7 humans, including those with heads, compete for the crown. Touch anywh
 
 Only the outgoing Genie plays Pachinko with **10 free balls plus 3 per Humanity**. Four Genie set wins earn 12 Humanity for 46 balls. Tap the gold strip to drop one ball at that position. With a keyboard, focus the strip, aim with the left and right arrows or Home and End, then press Enter or Space to drop. Holding and dragging never release extra balls. The eleven pockets from left to right are +25 gold, +1 strength, ✦, +10 love, +1 IQ, ✦, +1 luck, +10 respect, ✦, +100 piousness and +25 gold.
 
-Each ✦ earns one **Terrorize the Game** token. Switch between Pachinko and the live arena at any time. Tap a spot on the platform to spend one token. A heavy metal ball falls there, sends out a shockwave and rolls until it falls off or play ends.
+Each ✦ earns one **Terrorize the Game** token. Switch between Pachinko and the live arena at any time. Tap a spot on the platform to spend one token. A metal ball arcs up from below the screen and lands on the marked spot. It sends out a shockwave and rolls until it falls off or play ends.
 
 The showdown pauses relic tasks. It gives no ordinary round or set rewards and never advances the IQ penalty. When a winner emerges, controls close and unused balls and tokens expire. Finish falling Pachinko balls and pay stat prizes to the outgoing Genie, including separate gains for each hit. Late tokens expire. Settle bets, change roles and reset both meters.
 
@@ -243,6 +247,8 @@ Everyone starts with the same stats, including the first Genie. Wishes, relic ta
 ## Popups
 
 Only one player sees a popup at a time, outside minigames. When a minigame begins, unfinished popups close without reward or penalty. A bet you already placed still stands.
+
+When your player card jumps and shows a red exclamation mark, check your phone. The mark stays until the popup closes. Only you can see the offer.
 
 ### Buy the dragon
 

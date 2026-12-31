@@ -102,6 +102,7 @@ export function createBonuses(
     enterShowdown,
     leaveShowdown,
     relics: tasks.relics,
+    popupOwner: popups.popupOwner,
     checkpoint,
     view,
     tick,

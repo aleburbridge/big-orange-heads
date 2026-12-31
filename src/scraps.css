@@ -6,10 +6,10 @@
   background: center/contain no-repeat;
 }
 .scrap-hand {
-  background-image: url('/art/hand.webp');
+  background-image: var(--genie-hand, url('/art/hand.webp'));
 }
 .scrap-genie {
-  background-image: url('/art/genie.webp');
+  background-image: var(--genie-icon, url('/art/genie.webp'));
 }
 .scrap-orange {
   background-image: url('/art/orange.webp');
@@ -28,9 +28,6 @@
 }
 .scrap-glass {
   background-image: url('/art/glass.webp');
-}
-.scrap-boxer {
-  background-image: url('/art/boxer.webp');
 }
 .scrap-grin {
   background-image: url('/art/grin.webp');

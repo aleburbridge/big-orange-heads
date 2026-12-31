@@ -1,0 +1,130 @@
+import { expect, test } from 'vitest'
+import { drama } from './drama'
+import { mask, type Facet } from './mask'
+import { props, handMesh } from './props'
+import gems from './pieces/gems.json'
+import { loadMask } from './render'
+import { masks, moodOf, type Mask } from './selection'
+import { spring, sway } from './spring'
+
+const triangles = (mesh: Facet[]) => mesh.reduce((sum, face) => sum + face.points.length - 2, 0)
+test('Bejeweled keeps its original panels and triangle count', () => {
+  const original = mask(0, 0)
+  expect(original).toHaveLength(162)
+  expect(triangles(original)).toBe(294)
+})
+
+test('other Genie models stay within five percent of Polygon Captain Falcon', async () => {
+  const reference = 180 + 12 // Spherical and linear meshes in captainfalcon.glb
+  const models: Record<string, Facet[]> = {
+    lamp: props.lamp.mesh,
+    point: props.point.mesh,
+    palm: props.palm.mesh,
+    glove: props.glove.mesh,
+    drama: drama(0),
+    tragedy: drama(1),
+  }
+  for (const id of Object.keys(masks) as Mask[]) {
+    if (id !== 'bejeweled' && !(id in models)) models[id] = (await loadMask(id))!
+  }
+  for (const [name, mesh] of Object.entries(models)) {
+    expect(Math.abs(triangles(mesh) - reference), name).toBeLessThan(reference * 0.05)
+    expect(
+      mesh.every((f) => f.points.every((p) => p.every(Number.isFinite))),
+      name,
+    ).toBe(true)
+  }
+})
+
+test('the brass lamp keeps broad panels and a faceted stone', () => {
+  const lamp = props.lamp.mesh
+  expect(lamp.filter((f) => f.points.length === 4).length).toBeGreaterThanOrEqual(50)
+  expect(lamp.filter((f) => f.surface === 'stone')).toHaveLength(6)
+})
+
+test('every mask keeps broad four-sided panels and a fitted forehead jewel', async () => {
+  for (const id of Object.keys(masks) as Mask[]) {
+    const shell = id === 'bejeweled' ? mask(0, 0) : id === 'drama' ? drama(0) : (await loadMask(id))!
+    expect(shell.filter((f) => f.points.length === 4).length, id).toBeGreaterThanOrEqual(50)
+    if (id === 'bejeweled') continue
+    const gem = gems[id]
+    expect(
+      gem.faces.filter((f) => f.at(-1) === 'jewel'),
+      id,
+    ).toHaveLength(14)
+    expect(
+      gem.faces.filter((f) => f.at(-1) === 'rim'),
+      id,
+    ).toHaveLength(12)
+    expect(gem.center[1], id).toBeLessThan(400)
+    expect(gem.center[0], id).toBe(0)
+  }
+})
+
+test('each mask colors both hands and the glove without recoloring the trim or other players', () => {
+  const colors = new Set()
+  for (const id of Object.keys(masks) as Mask[]) {
+    const shades = new Set()
+    for (const part of ['point', 'palm', 'glove'] as const) {
+      const mesh = handMesh(part, id)
+      const shell = props[part].mesh.findIndex((f) => f.surface === 'shell')
+      const color = mesh[shell].surface
+      if (id === 'oni') expect(color).toBe(0xd22215)
+      expect(props[part].mesh[shell].surface).toBe('shell')
+      expect(mesh.filter((f) => f.surface === 'gold')).toEqual(
+        props[part].mesh.filter((f) => f.surface === 'gold'),
+      )
+      shades.add(color)
+      colors.add(color)
+    }
+    expect(shades.size, id).toBe(1)
+  }
+  expect(colors.size).toBe(Object.keys(masks).length)
+})
+
+test('Blender shape keys move the eyes, mouth and Drama expression independently', () => {
+  const rest = mask(0, 0)
+  const feature = (mesh: Facet[], surface: Facet['surface']) => mesh.filter((f) => f.surface === surface)
+  const blink = mask(1, 0)
+  const smile = mask(0, 1)
+  expect(feature(blink, 'eye')).not.toEqual(feature(rest, 'eye'))
+  expect(feature(blink, 'lip')).toEqual(feature(rest, 'lip'))
+  expect(feature(smile, 'lip')).not.toEqual(feature(rest, 'lip'))
+  expect(feature(smile, 'eye')).toEqual(feature(rest, 'eye'))
+  expect(drama(1)).not.toEqual(drama(0))
+  expect(mask(0, 0)).toEqual(rest)
+})
+
+test('Drama leaves both eyes and the mouth open throughout the expression change', () => {
+  for (const sorrow of [0, 0.5, 1]) {
+    const mesh = drama(sorrow)
+    // A point is inside a projected triangle when it lies on the same side of all three edges.
+    const covered = (x: number, y: number) =>
+      mesh.some(({ points }) => {
+        const sides = points.map(([ax, ay], i) => {
+          const [bx, by] = points[(i + 1) % points.length]
+          return (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+        })
+        return sides.every((s) => s >= 0) || sides.every((s) => s <= 0)
+      })
+    expect(covered(0, 500)).toBe(true)
+    for (const x of [-140, 140]) expect(covered(x, 400 + 16 * sorrow)).toBe(false)
+    expect(covered(0, 725 - 45 * sorrow)).toBe(false)
+  }
+})
+
+test('Drama follows the round result and resets for a new Genie or victory', () => {
+  expect(moodOf()).toBe('preview')
+  expect(moodOf({ phase: 'wish', winner: 'humans' })).toBe('tragedy')
+  expect(moodOf({ phase: 'wish', winner: 'genie' })).toBe('comedy')
+  expect(moodOf({ phase: 'showdownReady', winner: 'genie' })).toBe('tragedy')
+  expect(moodOf({ phase: 'handoff', winner: 'humans' })).toBe('comedy')
+  expect(moodOf({ phase: 'victory', winner: 'humans' })).toBe('comedy')
+})
+test('the shared spring settles after a small overshoot and loops continuously', () => {
+  expect(spring(0)).toBe(0)
+  expect(spring(0.73)).toBeGreaterThan(1)
+  expect(spring(0.73)).toBeLessThan(1.01)
+  expect(spring(1)).toBe(1)
+  expect([0, 2, 4, 6, 8].map((t) => sway(t, 8))).toEqual([0, 1, 0, -1, 0])
+})

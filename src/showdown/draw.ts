@@ -1,6 +1,6 @@
 import { GOAL, WIDTH, HEIGHT } from './pinball'
 import { field, pockets, type BoardView } from './board'
-import { fallSeconds, type ArenaView } from './arena'
+import { flightSeconds, type ArenaView } from './arena'
 import { colors } from '../colors'
 
 type Pen = CanvasRenderingContext2D
@@ -54,14 +54,19 @@ export function drawArena(c: Pen, a: ArenaView, time: number, self?: string) {
   circle(c, 0, 0, r + 5, ink, gold, 7)
   cut(c, 'chart', -r, -r, r * 2)
   label(c, '▲', 0, -461, 35, gold)
+  const reduced =
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   for (const b of a.metal) {
     const x = b.x * scale,
       y = b.y * scale,
-      h = Math.max(0, 1 - b.age / fallSeconds)
-    const wave = (b.age - fallSeconds) / 0.36
-    if (h) circle(c, x, y, b.r * scale, '#fa524b77', '#ff695f', 5)
+      t = Math.min(1, b.age / flightSeconds)
+    const wave = (b.age - flightSeconds) / 0.36
+    if (t < 1) {
+      circle(c, x, y, b.r * scale, '#fa524b77', '#ff695f', 5)
+      if (reduced) continue
+    }
     if (wave >= 0 && wave < 1) circle(c, x, y, 280 * wave, 'transparent', '#ffd582', 10 * (1 - wave))
-    marble(c, x, y - h * 228, b.r * scale * (1 + h * 0.5), 'moon')
+    marble(c, x * t, 610 * (1 - t) + y * t - 880 * t * (1 - t), b.r * scale * (1.5 - 0.5 * t), 'moon')
   }
   for (const p of a.players) {
     const x = p.x * scale,

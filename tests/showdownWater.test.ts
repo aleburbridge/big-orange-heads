@@ -69,9 +69,15 @@ it('keeps a floating rider on the moving mesh, including both halves of a wave c
   }
   const mark = sea.height(0, -0.7)
   sea.update(1.875)
-  expect(Math.abs(sea.height(0, -0.7) - mark)).toBeCloseTo(0.08, 3)
+  // The cartridge truncates heights to whole units at each four-degree step.
+  expect(Math.abs(sea.height(0, -0.7) - mark)).toBeCloseTo(39 / 500, 5)
   sea.update(3)
   expect(sea.height(0, -0.7)).toBeCloseTo(mark)
+  const [mask, color] = sea.group.children as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>[]
+  expect(mask.material.map!.offset.toArray()).toEqual([0, 0])
+  expect(color.material.map!.offset.toArray()).toEqual([0.25, 0.25])
+  expect(color.material.opacity).toBeCloseTo(160 / 255)
+  expect(color.material.depthWrite).toBe(false)
 })
 
 it('holds the splash during pause, then clears both sheets when the sequence ends', () => {

@@ -8,6 +8,7 @@ const cell = 400 / 500
 const segments = 24
 const seaLevel = -120 / 500
 const originZ = -350 / 500
+export const oceanBackground = 0x002080
 
 export function ocean(models: T.Object3D) {
   const group = new T.Group()
@@ -17,25 +18,28 @@ export function ocean(models: T.Object3D) {
   group.position.set(0, seaLevel, originZ)
   const positions = surface.getAttribute('position') as T.BufferAttribute
   positions.setUsage(T.DynamicDrawUsage)
-  const colors = new T.BufferAttribute(new Float32Array(positions.count * 3), 3).setUsage(T.DynamicDrawUsage)
-  surface.setAttribute('color', colors)
 
-  function layer(name: string) {
+  function layer(name: string, tint: number, alpha: number, order: number) {
     const source = models.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>
     const material = source.material.clone()
     const map = source.material.map!.clone()
-    map.repeat.set(-segments, -segments)
+    map.repeat.set(name === 'Foam' ? -segments : segments, -segments)
     material.map = map
-    material.vertexColors = true
-    if (name === 'Foam') {
-      material.opacity = 0.075
-      material.depthWrite = false
-    } else material.color.setRGB(0.48, 0.46, 0.65)
-    group.add(new T.Mesh(surface, material))
+    material.color.setHex(tint)
+    material.transparent = true
+    material.side = T.FrontSide
+    material.alphaTest = 0
+    material.opacity = alpha / 255
+    material.depthWrite = false
+    const mesh = new T.Mesh(surface, material)
+    mesh.renderOrder = order
+    group.add(mesh)
     return map
   }
-  const sea = layer('Sea'),
-    foam = layer('Foam')
+  // The two passes share vertices. The blue mask stays anchored to the
+  // swell while the color texture slides over it and the submerged rock.
+  layer('Foam', 0x1e5ebc, 176, -2)
+  const sea = layer('Sea', 0xb2b2b2, 160, -1)
   let last = -1
   function update(time: number) {
     const frame = Math.floor(time * 60)
@@ -45,17 +49,14 @@ export function ocean(models: T.Object3D) {
     const phase = ((frame % 90) * Math.PI) / 45
     const sin = Math.sin(phase),
       cos = Math.cos(phase)
-    const heights = [-sin, -cos, sin, cos]
+    const heights = [-sin, -cos, sin, cos].map((v) => Math.trunc(v * 40) / 500)
     for (let i = 0; i < positions.count; i++) {
       const k = i % 4 // 25 vertices per row advances the next row by one phase.
-      positions.setY(i, heights[k] * 0.08)
-      const light = 0.96 + heights[(k + 1) % 4] * 0.22
-      colors.setXYZ(i, light, light, light)
+      positions.setY(i, heights[k])
     }
-    positions.needsUpdate = colors.needsUpdate = true
-    const scroll = (frame % 80) / 80
+    positions.needsUpdate = true
+    const scroll = Math.floor(((frame % 80) * 1024) / 80) / 1024
     sea.offset.set(scroll, scroll)
-    foam.offset.set(scroll, scroll)
   }
   // Interpolate on the very same triangle that the renderer draws.
   function height(x: number, z: number) {

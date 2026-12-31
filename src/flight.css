@@ -1,0 +1,283 @@
+.round-palace {
+  grid-area: 1/1;
+  min-width: 0;
+  min-height: 0;
+}
+.round-palace > .depth-scene {
+  height: 100%;
+}
+.round-palace[data-flight] {
+  z-index: 4;
+  pointer-events: none;
+  --direction: normal;
+  --running: running;
+}
+.round-palace[data-flight='return'] {
+  --direction: reverse;
+}
+.round-palace[data-paused] {
+  --running: paused;
+}
+/* The live host toolbar floats over the game. Keep the palace at its
+   original height while the field fills the viewport underneath it. */
+.on-air .round-palace[data-flight] {
+  margin-top: calc(2 * clamp(8px, 1.3vh, 20px) + max(44px, 2.8 * clamp(13px, 1vw, 24px)));
+}
+.round-palace[data-flight] .stage-camera {
+  clip-path: inset(-120px 0 0);
+}
+.round-palace[data-flight] .backdrop-camera::after {
+  animation: sky-dissolve var(--flight) both var(--direction) var(--running);
+  --opaque: 0.4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Reverse the camera move on the way back. Each cutout crosses the
+     172cqw perspective plane at a different point in the flight. */
+  .round-palace[data-flight]
+    :where(
+      .jumbotron,
+      .playbill,
+      .announcement,
+      .stage > .mascot,
+      .statblock,
+      .night-sky,
+      .copper-moon,
+      .sky-print
+    ) {
+    animation: var(--pass, pass-camera) var(--flight) linear both var(--direction) var(--running);
+  }
+  .round-palace[data-flight] .jumbotron {
+    --pass: forum-fall;
+  }
+  /* Bring the rig past the camera on a nearer plane than the stat cards.
+     Keep the cabinet below the field until the rope comes into view. */
+  .round-palace[data-flight='return'] .jumbotron {
+    --pass: forum-hoist;
+    --drop: max(130%, 46cqh);
+    animation-direction: normal;
+  }
+  .round-palace[data-flight='return'] .forum-rope {
+    height: calc(200cqh + 160px);
+  }
+  /* Swing the rope and cabinet about the rig's suspension point. The
+     idle sway uses rotate, so it continues underneath the extra turn. */
+  .scores[data-hoisted] .forum-rig {
+    animation:
+      var(--sway),
+      forum-settle calc(1.75 * var(--flight)) cubic-bezier(0.37, 0, 0.63, 1) calc(0.14 * var(--flight));
+    animation-play-state: var(--running, running);
+  }
+  @container match (width < 540px) {
+    /* The stacked layout centers the rope. Offset it so it passes the
+       left edge of the lens instead of filling the screen. */
+    .round-palace[data-flight='return'] .jumbotron {
+      --approach: -46cqw;
+      --drop: 86cqh;
+    }
+  }
+  .round-palace[data-flight] :is(.playbill, .stage > .mascot) {
+    --dx: -24cqw;
+    --dy: -7cqh;
+    --spin: -19deg;
+  }
+  .round-palace[data-flight] .announcement {
+    --dx: 38cqw;
+    --dy: -9cqh;
+    --spin: 9deg;
+  }
+  .round-palace[data-flight] .statblock {
+    --dx: 6cqw;
+    --dy: 29cqh;
+    --spin: -14deg;
+  }
+  .round-palace[data-flight] .statblock:nth-child(even) {
+    --dx: 26cqw;
+    --dy: 22cqh;
+    --spin: 16deg;
+  }
+  .round-palace[data-flight] .night-sky {
+    --pass: star-flight;
+  }
+  .round-palace[data-flight] .copper-moon {
+    --pass: moon-flight;
+  }
+  /* Magnify the print in place so it stays behind both cloud layers. */
+  .round-palace[data-flight] .sky-print {
+    animation-name: sky-dissolve, sky-push;
+  }
+  /* Split each original cloud print at its transparent center. The
+     closer pair trails the far pair as the field comes into view. */
+  .round-palace[data-flight] :is(.near-clouds, .far-clouds) {
+    background: none;
+    filter: none;
+    --bank-motion: bank-far;
+  }
+  .round-palace[data-flight] .near-clouds {
+    --bank-motion: bank-near;
+  }
+  .round-palace[data-flight] :is(.near-clouds, .far-clouds)::before,
+  .round-palace[data-flight] :is(.near-clouds, .far-clouds)::after {
+    content: '';
+    position: absolute;
+    inset: 0 50% 0 0;
+    background: var(--bank) left bottom / 200% 100% no-repeat;
+    filter: drop-shadow(0.21cqw 0.42cqw 0.35cqw #100b1c70);
+    --side: -1;
+    transform-origin: left bottom;
+    animation: var(--bank-motion) var(--flight) linear both var(--direction) var(--running);
+  }
+  .round-palace[data-flight] :is(.near-clouds, .far-clouds)::after {
+    inset: 0 0 0 50%;
+    background-position: right bottom;
+    transform-origin: right bottom;
+    --side: 1;
+  }
+}
+@keyframes forum-fall {
+  0% {
+    animation-timing-function: ease-out;
+  }
+  6% {
+    translate: 0 -2cqh;
+    rotate: 2deg;
+    animation-timing-function: cubic-bezier(0.42, 0, 0.85, 0.6);
+  }
+  32%,
+  100% {
+    translate: -5cqw calc(145cqh + 180px) 18cqw;
+    rotate: -12deg;
+  }
+}
+@keyframes forum-hoist {
+  0%,
+  43% {
+    translate: var(--approach, 0px) var(--drop) 220cqw;
+    animation-timing-function: cubic-bezier(0.3, 0.36, 0.62, 0.74);
+  }
+  64% {
+    translate: 0 var(--drop) 74cqw;
+    animation-timing-function: cubic-bezier(0.28, 0.53, 0.48, 1);
+  }
+  88% {
+    translate: 0 -2cqh 0;
+    animation-timing-function: ease-in-out;
+  }
+  95% {
+    translate: 0 0.4cqh;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes forum-settle {
+  0%,
+  24% {
+    transform: rotate(0deg);
+  }
+  36% {
+    transform: rotate(-2.8deg);
+  }
+  52% {
+    transform: rotate(1.6deg);
+  }
+  68% {
+    transform: rotate(-0.8deg);
+  }
+  84% {
+    transform: rotate(0.32deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes pass-camera {
+  0%,
+  12% {
+    translate: 0 0 0;
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.74, 0.52);
+  }
+  57%,
+  100% {
+    translate: var(--dx) var(--dy) 186cqw;
+    rotate: var(--spin);
+  }
+}
+@keyframes star-flight {
+  0%,
+  19% {
+    translate: 0 0 0;
+    animation-timing-function: ease-in;
+  }
+  66%,
+  100% {
+    translate: 0 0 213cqw;
+  }
+}
+@keyframes moon-flight {
+  0%,
+  15% {
+    translate: 0 0 0;
+    animation-timing-function: ease-in;
+  }
+  58%,
+  100% {
+    translate: -26cqw -14cqh 201cqw;
+  }
+}
+@keyframes sky-dissolve {
+  0%,
+  44% {
+    opacity: var(--opaque, 1);
+  }
+  75%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sky-push {
+  0%,
+  12% {
+    scale: 1;
+    animation-timing-function: ease-in-out;
+  }
+  82%,
+  100% {
+    scale: 3.7;
+  }
+}
+@keyframes bank-far {
+  0%,
+  20% {
+    transform: none;
+    animation-timing-function: ease-in-out;
+  }
+  70% {
+    transform: scale(1.16);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.55, 1);
+  }
+  96%,
+  100% {
+    transform: translateX(calc(114% * var(--side))) scale(1.22);
+  }
+}
+@keyframes bank-near {
+  0%,
+  14% {
+    transform: none;
+    animation-timing-function: ease-in-out;
+  }
+  74% {
+    transform: scale(1.29);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.55, 1);
+  }
+  100% {
+    transform: translateX(calc(139% * var(--side))) scale(1.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .round-palace[data-flight] {
+    animation: sky-dissolve var(--flight) both var(--direction) var(--running);
+  }
+}

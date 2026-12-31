@@ -102,12 +102,18 @@
 }
 .genie-scene .genie-lamp {
   inset: 70.35% 28.7% 3% 30%;
-  background-image: url('/art/lamp.webp');
+  position: absolute;
+  width: 41.3%;
+  height: 26.65%;
+  object-fit: contain;
   rotate: -4deg;
 }
-.genie-mist {
-  background-image: url('/art/mist.webp');
-  transform-origin: 32.95% 78.45%;
+.genie-scene .genie-prisms {
+  position: absolute;
+  left: 32%;
+  top: 79.5%;
+  width: 31%;
+  translate: -50% -93.333%;
 }
 .cut-star {
   aspect-ratio: 1;
@@ -141,18 +147,22 @@
   background-image: url('/art/glass.webp');
 }
 .sticker-punching .prop {
-  background-image: url('/art/boxer.webp');
+  background-image: url('/art/humanBoxer.webp');
+}
+.phone[data-genie] .sticker-punching .prop {
+  background-image: var(--genie-boxer, url('/art/boxer.webp'));
 }
 @media (prefers-reduced-motion: no-preference) {
   .genie-portrait,
   .sticker .prop {
     animation: float-spirit 2.4s ease-in-out infinite alternate;
   }
-  .genie-orbit {
-    animation: float-spirit 1.7s -0.6s ease-in-out infinite alternate-reverse;
+  .spirit-palace .genie-portrait,
+  .sticker-punching .prop {
+    animation-timing-function: var(--genie-spring);
   }
-  .genie-mist {
-    animation: spout 2.4s ease-in-out infinite alternate;
+  .genie-orbit {
+    animation: float-spirit 1.7s -0.6s var(--genie-spring) infinite alternate-reverse;
   }
   .genie-portrait i {
     animation: blink-spirit 5.3s 0.9s ease-in-out infinite;
@@ -170,14 +180,6 @@
   }
   to {
     transform: translateY(1.9%) rotate(2deg);
-  }
-}
-@keyframes spout {
-  from {
-    transform: scale(0.92, 0.91) skewX(6deg);
-  }
-  to {
-    transform: scale(1.04, 1.1) skewX(-8deg);
   }
 }
 @keyframes blink-spirit {

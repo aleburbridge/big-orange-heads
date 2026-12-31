@@ -108,6 +108,7 @@ export class DemoBot {
   }
 
   tick(view: Snapshot, options: Options, now: number, send: (input: unknown) => void) {
+    if (view.cue) return
     const stage = view.roundId + '/' + view.phase
     if (stage !== this.stage) {
       this.stage = stage

@@ -1,5 +1,8 @@
+import { moodOf } from './genie/selection'
+import { GenieArt } from './GenieArt'
 import { prepareShowdown, showdownTitle } from './showdown'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
+import { RoundPanel } from './RoundPanel'
 import { CloudPalace } from './sky/CloudPalace'
 import { GenieName } from './GenieName'
 import { Scoreboard } from './Scoreboard'
@@ -7,9 +10,10 @@ import { Crown, Flame, RotateCcw, House } from 'lucide-react'
 import { CutType } from './Lettering'
 import { Scrap, Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
-import { isLive, isShowdown, isReady } from './messages'
+import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
 import './arena.css'
+import './flight.css'
 
 function Wheel({ game: g }: { game: MatchView }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -74,7 +78,7 @@ function Stage({ game: g }: { game: MatchView }) {
       {g.phase === 'spin' && (
         <div className="draw">
           <div className="barker">
-            <Mascot kind="palace" />
+            <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
             <p>
               <Crown /> {person} is Genie
             </p>
@@ -106,7 +110,7 @@ function Stage({ game: g }: { game: MatchView }) {
             )}
             {isShowdown(g.phase) ? (
               <div className="advantage">
-                <Crown /> {person} can drop metal balls.
+                <Crown /> {person} can throw metal balls.
               </div>
             ) : (
               g.readyCue && (
@@ -126,7 +130,19 @@ function Stage({ game: g }: { game: MatchView }) {
       )}
       {choice && (
         <>
-          <Mascot kind={g.phase === 'vote' ? 'tiger' : g.phase === 'wish' ? 'oracle' : 'palace'} />
+          <Mascot
+            mask={g.genieMask}
+            mood={moodOf(g)}
+            kind={
+              g.genieMask === 'drama'
+                ? 'palace'
+                : g.phase === 'vote'
+                  ? 'tiger'
+                  : g.phase === 'wish'
+                    ? 'oracle'
+                    : 'palace'
+            }
+          />
           <div className="announcement">
             <div className="timed-head">
               <span className="tag">
@@ -159,8 +175,8 @@ function Stage({ game: g }: { game: MatchView }) {
       {g.phase === 'reveal' && (
         <>
           <div className="wishing-lamp" aria-hidden="true">
-            <div className="genie-mist" />
-            <div className="genie-lamp" />
+            <GenieArt part="prisms" />
+            <GenieArt part="lamp" />
           </div>
           <div className="announcement">
             <h1>
@@ -179,7 +195,7 @@ function Stage({ game: g }: { game: MatchView }) {
       )}
       {g.phase === 'handoff' && (
         <>
-          <Mascot kind="palace" />
+          <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
           <div className="announcement">
             <span className="tag">
               <Crown /> New Genie
@@ -209,7 +225,7 @@ export function Arena({
     return (
       <CloudPalace movable={false}>
         <div className="victory">
-          <Mascot kind="palace" />
+          <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
           <div>
             <h1>
               {g.genieName} <CutType stock="sky">wins!</CutType>
@@ -227,14 +243,28 @@ export function Arena({
         </div>
       </CloudPalace>
     )
+  const flight = g.cue?.kind === 'enter' || g.cue?.kind === 'return' ? g.cue.kind : undefined
+  // Keep the Ready artwork mounted while the field appears behind it.
+  const scene: MatchView =
+    flight === 'enter' ? { ...g, phase: isShowdown(g.phase) ? 'showdownReady' : 'ready' } : g
+  const palace = flight || (!g.cue && !isLive(g.phase))
   return (
     <>
-      {!isLive(g.phase) && (
-        <CloudPalace movable={isReady(g.phase) && !g.paused}>
-          <Stage key={g.phase} game={g} />
-          {(isReady(g.phase) || g.locks.size > 0) && <Scoreboard game={g} />}
-        </CloudPalace>
+      {palace && (
+        <div
+          className="round-palace"
+          data-flight={flight}
+          data-paused={g.paused || undefined}
+          inert={!!flight}
+          style={{ '--flight': flightMs + 'ms' } as CSSProperties}
+        >
+          <CloudPalace movable={!flight && isReady(g.phase) && !g.paused}>
+            <Stage key={scene.phase} game={scene} />
+            {(isReady(scene.phase) || scene.locks.size > 0) && <Scoreboard game={scene} />}
+          </CloudPalace>
+        </div>
       )}
+      {g.cue && <RoundPanel cue={g.cue} />}
       {g.paused && (
         <div className="paused">
           <div className="paper stamp">

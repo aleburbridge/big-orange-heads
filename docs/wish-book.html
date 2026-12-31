@@ -309,9 +309,9 @@
       .plate .orbit {
         transform: translateZ(calc(9 * var(--u)));
       }
-      .plate .smoke {
+      .plate .prisms {
         transform: translateZ(calc(4 * var(--u)));
-        transform-origin: 32.95% 78.45%;
+        transform-origin: 32% 79.5%;
       }
       .plate .lamp {
         left: 30%;
@@ -520,22 +520,38 @@
           opacity: 0.35;
         }
       }
-      @keyframes plume {
+      @keyframes lift-crystals {
         0%,
         100% {
           transform: translateZ(calc(4 * var(--u))) skewX(6deg) scale(0.92, 0.91);
         }
-        0% {
-          animation-timing-function: cubic-bezier(0.18, 0.05, 0.32, 1);
-        }
-        37.143% {
+        50% {
           transform: translateZ(calc(4 * var(--u))) skewX(-8deg) scale(1.04, 1.1);
-          animation-timing-function: cubic-bezier(0.56, 0, 0.85, 0.7);
         }
       }
       @media (prefers-reduced-motion: no-preference) {
-        .smoke {
-          animation: plume 4200ms infinite;
+        .prisms {
+          animation: lift-crystals 4200ms
+            linear(
+              0,
+              0.0941,
+              0.2845,
+              0.4848,
+              0.6565,
+              0.7873,
+              0.8789,
+              0.9385,
+              0.9744,
+              0.9941,
+              1.0036,
+              1.0071,
+              1.0074,
+              1.0064,
+              1.0048,
+              1.0034,
+              1
+            )
+            infinite;
         }
       }
       .stage:before,
@@ -776,7 +792,7 @@
               <button class="stage" aria-label="Enable motion or change the viewing angle">
                 <i></i
                 ><span class="plate">
-                  <img class="smoke" src="../public/art/mist.webp" alt="" />
+                  <img class="prisms" src="../public/art/prisms.webp" alt="" />
                   <img class="spirit" src="../public/art/oracle.webp" alt="" />
                   <img class="eye" src="../public/art/eye.webp" alt="" />
                   <img class="orbit" src="../public/art/oracleOrbit.webp" alt="" />

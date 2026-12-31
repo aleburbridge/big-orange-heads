@@ -1,4 +1,5 @@
 import { Check, Clock3 } from 'lucide-react'
+import { useState } from 'react'
 import { Scrap } from './common'
 import { isReady, isShowdown } from './messages'
 import type { MatchView } from './views'
@@ -6,6 +7,8 @@ import { Jumbotron } from './Jumbotron'
 import './scoreboard.css'
 
 export function Scoreboard({ game: g }: { game: MatchView }) {
+  // The pendulum keeps settling after the return flight ends.
+  const [hoisted] = useState(g.cue?.kind === 'return')
   const format = isShowdown(g.phase)
     ? 'Genie showdown'
     : g.target === 1
@@ -15,7 +18,7 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
     ? g.ready.size + '/' + g.players.length + ' players ready'
     : Array.from(g.locks.values()).filter(Boolean).length + '/' + g.locks.size + ' locked in'
   return (
-    <aside className="scores">
+    <aside className="scores" data-hoisted={hoisted || undefined}>
       <Jumbotron
         format={format}
         status={status}
@@ -33,6 +36,11 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
               <div className="who">
                 <span className="player-num">{i + 1}</span>
                 <b>{p.name}</b>
+                {p.id === g.popupOwner && (
+                  <span className="popup-flag" role="img" aria-label={p.name + ', check your phone'}>
+                    !
+                  </span>
+                )}
                 {p.id === g.genie ? (
                   <span className="royal">
                     <Scrap kind="genie" /> Genie

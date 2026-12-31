@@ -12,9 +12,11 @@ export function controllerView(
   player: Player,
   session: string,
   clock: MatchClock,
+  cue?: Snapshot['cue'],
 ): Snapshot {
   return structuredClone<Snapshot>({
     type: 'state',
+    cue,
     session,
     phase: match.phase,
     roundId: match.roundId,
@@ -23,6 +25,7 @@ export function controllerView(
     modifier: match.modifier,
     genie: match.genie,
     genieName: match.leader.name,
+    genieMask: match.leader.mask,
     genieousness: match.genieousness,
     humanity: match.humanity,
     winner: match.winner,
@@ -43,8 +46,9 @@ export function controllerView(
   })
 }
 
-// The shared display sees who locked in, never the draft, offer or hidden cards.
+// The shared display sees who locked in or has a popup, never the draft, offer or hidden cards.
 export type MatchView = Readonly<{
+  cue?: Snapshot['cue']
   id: string
   phase: Snapshot['phase']
   roundId: string
@@ -54,6 +58,7 @@ export type MatchView = Readonly<{
   set: number
   genie: string
   genieName: string
+  genieMask?: Snapshot['genieMask']
   humanity: number
   genieousness: number
   previousGenie: string
@@ -66,6 +71,7 @@ export type MatchView = Readonly<{
   summary: string
   reveal: readonly { readonly name: string; readonly cards: readonly string[] }[]
   players: readonly RoundPlayer[]
+  popupOwner?: string
   ready: ReadonlySet<string>
   locks: ReadonlyMap<string, boolean>
   waiting: readonly { readonly id: string; readonly name: string }[]
@@ -80,17 +86,23 @@ export function matchView(
   id: string,
   clock: MatchClock,
   waiting: readonly Player[],
+  cue?: Snapshot['cue'],
 ): MatchView {
   return {
+    cue: cue && { ...cue },
     id,
     phase: m.phase,
     roundId: m.roundId,
     game: m.game,
-    readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options) : undefined,
+    readyCue:
+      m.phase === 'ready' || (m.phase === 'playing' && cue?.kind === 'enter')
+        ? m.currentGame.readyCue?.(m.options)
+        : undefined,
     number: m.number,
     set: m.set,
     genie: m.genie,
     genieName: m.leader.name,
+    genieMask: m.leader.mask,
     humanity: m.humanity,
     genieousness: m.genieousness,
     previousGenie: m.previousGenie,
@@ -102,7 +114,8 @@ export function matchView(
     modifier: m.modifier && { ...m.modifier },
     summary: m.summary,
     reveal: structuredClone(m.reveal),
-    players: roundRoster(m.players),
+    players: roundRoster(m.players, m.genie),
+    popupOwner: m.bonus.popupOwner(),
     ready: new Set(m.ready),
     locks: new Map(Array.from(m.prompts, ([id, prompt]) => [id, prompt.locked])),
     waiting: waiting.map(({ id, name }) => ({ id, name })),

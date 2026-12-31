@@ -31,7 +31,8 @@
   margin-inline: -0.52em;
   font-size: min(1.28cqw, 2.4cqh);
   transform: translate3d(0, 0.18em, 0.5cqw) rotateZ(-4.3deg) rotateY(1deg);
-  filter: grayscale(1) drop-shadow(0.04em 0.1em 0.08em #0007) drop-shadow(0.16em 0.35em 0.38em #0006);
+  filter: grayscale(var(--muted, 1)) drop-shadow(0.04em 0.1em 0.08em #0007)
+    drop-shadow(0.16em 0.35em 0.38em #0006);
 }
 .statblock::before {
   content: '';
@@ -139,6 +140,54 @@
 .statblock:nth-child(even) .player-num {
   rotate: 4deg;
 }
+.statblock:has(.popup-flag) {
+  --muted: 0;
+  z-index: 2;
+}
+.popup-flag {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.12em;
+  height: 1.64em;
+  margin-block: -0.62em -0.32em;
+  padding-bottom: 0.18em;
+  rotate: 6deg;
+  font: 400 1.36em/1 var(--display);
+  color: var(--ivory);
+  text-shadow: 0.04em 0.05em var(--ink);
+  background: var(--red) center/cover;
+  clip-path: polygon(0 2%, 55% 0, 56% 2%, 99% 1%, 97% 53%, 100% 99%, 48% 85%, 2% 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Leave the palace flight in charge of the tickets during round transitions. */
+  .round-palace:not([data-flight]) .statblock:has(.popup-flag) {
+    animation: popup-hop 480ms ease-out;
+  }
+  .round-palace:not([data-flight]) .popup-flag {
+    animation: flag-pop 360ms cubic-bezier(0.2, 1.65, 0.45, 1);
+  }
+}
+@keyframes popup-hop {
+  32% {
+    translate: 0 -1em;
+    rotate: -2deg;
+    animation-timing-function: ease-in;
+  }
+  62% {
+    translate: 0 0.08em;
+    rotate: 0.6deg;
+  }
+  80% {
+    translate: 0 -0.18em;
+  }
+}
+@keyframes flag-pop {
+  from {
+    scale: 0.3;
+    rotate: -16deg;
+  }
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(4, auto);
@@ -166,6 +215,16 @@
 }
 .roster:has(> :nth-child(5)) .who {
   font-size: 1.28em;
+}
+/* The last stats row has an empty cell. Keep the name legible on narrow tickets. */
+.roster:has(> :nth-child(5)) .popup-flag {
+  position: absolute;
+  right: 1em;
+  bottom: -0.05em;
+  margin: 0;
+  width: 1.5em;
+  height: 1.35em;
+  font-size: 1.15em;
 }
 .roster:has(> :nth-child(5)) .royal {
   font-size: 0;

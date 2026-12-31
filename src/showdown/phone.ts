@@ -61,7 +61,7 @@ export const showdownController: Game['controller'] = (phone) => {
       toggle.textContent = targeting ? 'Back to Pachinko' : 'Terrorize the Game  ·  ' + board.tokens
       hint.textContent = targeting
         ? board.tokens
-          ? 'Tap to drop · 1 token'
+          ? 'Tap to throw · 1 token'
           : 'Land on ✦ in Pachinko first.'
         : board.last || 'Land on ✦ to earn a token.'
       canvas.setAttribute('aria-label', targeting ? 'Choose impact point' : 'Pachinko drop board')

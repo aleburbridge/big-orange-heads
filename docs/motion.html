@@ -183,8 +183,8 @@
           height: 100%;
           object-fit: contain;
         }
-        #orange-motion .paper-scene .mist {
-          transform-origin: 32.95% 78.45%;
+        #orange-motion .paper-scene .prisms {
+          transform-origin: 32% 79.5%;
         }
         #orange-motion .paper-scene .lamp {
           left: 30%;
@@ -266,7 +266,7 @@
       </style>
       <div class="paper-stage">
         <div class="paper-scene" aria-hidden="true">
-          <img alt="" class="mist" src="../public/art/mist.webp" />
+          <img alt="" class="prisms" src="../public/art/prisms.webp" />
           <img alt="" class="oracle" src="../public/art/oracle.webp" />
           <img alt="" class="eye" src="../public/art/eye.webp" />
           <img alt="" class="lamp" src="../public/art/lamp.webp" />
@@ -289,7 +289,7 @@
           >Try
           <select class="form-select">
             <option>Oracle blink</option>
-            <option>Lamp smoke</option>
+            <option>Genie spring</option>
             <option>Hoof strike</option>
             <option>Pick a wish</option>
             <option>Grant a wish</option>
@@ -328,7 +328,7 @@
           const studies = [
             [
               'Eyelid closure',
-              'oracle eye lamp mist',
+              'oracle eye lamp prisms',
               [
                 [0, 0],
                 [72, 1, close],
@@ -339,12 +339,11 @@
               ],
             ],
             [
-              'Plume extension',
-              'lamp mist',
+              'Crystal lift',
+              'lamp prisms',
               [
                 [0, 0],
-                [1560, 1, [0.18, 0.05, 0.32, 1]],
-                [4200, 0, [0.56, 0, 0.85, 0.7]],
+                [590, 1, 'spring'],
               ],
             ],
             [
@@ -386,6 +385,12 @@
             }
             return value((lo + hi) / 2, y1, y2)
           }
+          // Mirror the game spring in this offline study.
+          function ease(progress, curve) {
+            if (curve !== 'spring') return cubic(progress, curve)
+            const t = progress * 8
+            return 1 - Math.exp(-0.84 * t) * (Math.cos(0.54 * t) + (0.84 / 0.54) * Math.sin(0.54 * t))
+          }
           function pose(ms) {
             for (let i = 1; i < stops.length; i++) {
               const [end, to, curve] = stops[i],
@@ -394,7 +399,7 @@
               if (ms < end)
                 return ms === start || from === to
                   ? from
-                  : from + (to - from) * cubic((ms - start) / (end - start), curve)
+                  : from + (to - from) * ease((ms - start) / (end - start), curve)
             }
             return stops.at(-1)[1]
           }
@@ -409,7 +414,7 @@
             const slip = get('.wish-slip').style
             if (index === 0) get('.eye').style.transform = 'scaleY(' + (1 - 0.96 * p) + ')'
             if (index === 1)
-              get('.mist').style.transform =
+              get('.prisms').style.transform =
                 'skewX(' + (6 - 14 * p) + 'deg) scale(' + (0.92 + 0.12 * p) + ',' + (0.91 + 0.19 * p) + ')'
             if (index === 2)
               get('.horse').style.transform = 'translateY(' + -6 * p + '%) rotate(' + 4 * p + 'deg)'
