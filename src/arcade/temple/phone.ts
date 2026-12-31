@@ -106,7 +106,7 @@ export function controller(phone: Phone) {
         return
       if (!last || last.seed !== f.seed) course = createCourse(f.seed)
       if (f.epoch !== last?.epoch || f.winner) clear()
-      audio?.update(f, last)
+      audio?.update(course, f, last)
       const first = !last
       last = f
       receivedAt = phone.now()

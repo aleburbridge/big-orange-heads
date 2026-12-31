@@ -20,9 +20,11 @@ export function templeMove(f: Frame, seat: number, seq: number) {
     const volley = volleys.findIndex((z) => z >= f.distance && z <= at(0.34))
     if (volley >= 0 && !miss(volley + 2)) return move('down')
   }
-  const orb = orbs.find(({ z }) => z >= at(0.18))
-  // Drift past part of a bend instead of immediately correcting a missed turn.
-  if (!orb || miss(Math.floor((orb.z - 1) / 6))) return
+  // Stay on the current plank until a swipe would land on solid ground.
+  const row = Math.round(at(0.08))
+  const orb = orbs.find(({ z }) => z >= at(0.15))
+  if (!orb) return
   const target = Math.round(orb.lane)
+  if (!cached.course.jumpAt(row) && !cached.course.floorAt(row, target)) return
   if (target !== f.lane) return move(target < f.lane ? 'left' : 'right')
 }

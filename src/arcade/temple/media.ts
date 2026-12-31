@@ -1,3 +1,4 @@
+import type { Course } from './course'
 import { hz, introTicks, recoveryTicks, type Frame } from './match'
 
 const base = import.meta.env.BASE_URL + 'temple/'
@@ -47,7 +48,7 @@ export function sound(win: Window) {
   const ctx = new AudioContext({ latencyHint: 'interactive' })
   const abort = new AbortController()
   const { signal } = abort
-  let buffer: AudioBuffer | undefined
+  let clip: AudioBuffer | undefined, effects: AudioBuffer | undefined
   let paused = false
   let intro = false
   let finale = false
@@ -56,15 +57,18 @@ export function sound(win: Window) {
   }
   win.addEventListener('pointerdown', resume, { signal })
   win.addEventListener('keydown', resume, { signal })
-  void fetch(base + 'cues.mp3', { signal })
-    .then((response) => response.arrayBuffer())
-    .then((data) => ctx.decodeAudioData(data))
-    .then((decoded) => {
-      if (!signal.aborted) buffer = decoded
-    })
+  async function load(file: string) {
+    const response = await fetch(base + file, { signal })
+    return ctx.decodeAudioData(await response.arrayBuffer())
+  }
+  void load('cues.mp3')
+    .then((b) => (clip = b))
+    .catch(() => {})
+  void load('effects.mp3')
+    .then((b) => (effects = b))
     .catch(() => {})
 
-  function play(from: number, length: number, level: number, rate = 1) {
+  function play(from: number, length: number, level: number, rate = 1, buffer = clip) {
     if (!buffer || ctx.state !== 'running' || length < 0.04) return
     const source = ctx.createBufferSource()
     const gain = ctx.createGain()
@@ -79,25 +83,35 @@ export function sound(win: Window) {
     source.start(now, from, length)
   }
   return {
-    update(f: Frame, prev?: Frame) {
-      if (paused || !buffer || ctx.state !== 'running') return
-      if (f.tick < introTicks && !intro) {
+    update(course: Course, f: Frame, prev?: Frame) {
+      if (paused || ctx.state !== 'running') return
+      if (clip && f.tick < introTicks && !intro) {
         play(f.tick / hz, (introTicks - f.tick) / hz, 0.75)
         intro = true
       }
-      if (f.winner && !finale) {
+      if (clip && f.winner && !finale) {
         play(12.6 + f.ending / hz, 4.8 - f.ending / hz, 0.72)
         finale = true
       }
       if (!prev || prev.epoch !== f.epoch || f.winner) return
-      if (f.xp > prev.xp) {
-        if (f.xp % 4 === 0) play(1.01, 0.31, 0.6)
-        else play(1.631, 0.226, 0.58, 0.9 + (f.xp % 5) * 0.06)
+      if (effects) {
+        const crossed = (z: number) => prev.distance < z && f.distance >= z
+        if (course.volleys.some((z) => crossed(z - 3))) play(0, 0.48, 0.58, 1, effects)
+        if (course.gaps.some((z) => course.streamAt(z) && crossed(z - 4))) play(10, 0.14, 0.45, 1, effects)
+        if (f.shatter > prev.shatter) {
+          const volume = f.hit === 'anvil' && f.recovering ? 0.5 : 0.22
+          play(12, 0.76, 0.35 * volume, 1, effects)
+          play(4, 1.32, 0.55 * volume, 1, effects)
+        }
+        if (f.xp > prev.xp) play(6, 0.48, 0.28, 0.9 + (f.xp % 5) * 0.06, effects)
       }
       if (f.jump > prev.jump) play(2.83, 0.32, 0.18)
       if (f.roll > prev.roll) play(2.49, 0.166, 0.58)
-      if (f.recovering > prev.recovering && f.recovering > recoveryTicks / 2)
-        play(0.67, f.hit === 'lava' ? 0.75 : 0.19, 0.74)
+      if (f.recovering > prev.recovering && f.recovering > recoveryTicks / 2) {
+        if (effects && f.hit === 'arrow') play(2, 0.74, 0.65, 1, effects)
+        else if (effects && f.hit === 'stream') play(8, 1.52, 0.48, 1, effects)
+        else play(0.67, f.hit === 'lava' ? 0.75 : 0.19, 0.74)
+      }
     },
     pause(value: boolean) {
       paused = value

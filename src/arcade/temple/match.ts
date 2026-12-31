@@ -8,6 +8,7 @@ export const endTicks = 288
 export const jumpTicks = 48
 export const rollTicks = 39
 export const recoveryTicks = 42
+export const shatterTicks = 28
 export const maxSpeed = 10.5
 const laneTicks = 9
 
@@ -28,8 +29,9 @@ type Runner = {
   xp: number
   jump: number
   roll: number
+  shatter: number
   recovering: number
-  hit: 'arrow' | 'lava' | null
+  hit: 'arrow' | 'lava' | 'stream' | 'anvil' | null
   epoch: number
 }
 export type Frame = Runner & {
@@ -44,6 +46,7 @@ export type Frame = Runner & {
 // A phone may interpolate a few display ticks between snapshots. Only the host
 // tests collisions, awards pickups and decides when the race has finished.
 export function move(p: Runner) {
+  if (p.shatter) p.shatter--
   if (p.recovering) {
     p.recovering--
     return
@@ -71,6 +74,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
       jump: 0,
       roll: 0,
       hit: null,
+      shatter: 0,
       recovering: 0,
       epoch: 0,
     }
@@ -83,7 +87,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
       reach: Math.min(1, 0.5 + strength * c.pickupRangePerStrength),
       nextOrb: 0,
       nextVolley: 0,
-      safeUntil: 0,
+      fallen: false,
       seq: -1,
     }
   })
@@ -110,8 +114,6 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     p.hit = kind
     p.recovering = recoveryTicks
     p.jump = p.roll = 0
-    // Regain footing past the interrupted obstacle without paying twice.
-    seat.safeUntil = tick + recoveryTicks + hz
   }
 
   function run(seat: Seat) {
@@ -120,11 +122,23 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     move(p)
     if (p.distance === before) return
     const row = Math.round(p.distance)
+    const lane = Math.round(p.x)
     if (p.distance >= course.volleys[seat.nextVolley]) {
       seat.nextVolley++
-      if (tick > seat.safeUntil && !p.roll) hit(seat, 'arrow')
+      if (!p.roll) hit(seat, 'arrow')
     }
-    if (tick > seat.safeUntil && !p.jump && !course.floorAt(row, Math.round(p.x))) hit(seat, 'lava')
+    // Only the continuous hole that caused a fall gets a free exit. A fresh
+    // volley or falling anvil always checks the runner at its crossing.
+    if (course.floorAt(row, lane)) seat.fallen = false
+    else if (!seat.fallen && !p.jump) {
+      seat.fallen = true
+      hit(seat, course.streamAt(row) ? 'stream' : 'lava')
+    }
+    const drop = course.anvils.find((a) => before < a.z && p.distance >= a.z)
+    if (drop) {
+      p.shatter = shatterTicks
+      if (lane === drop.lane) hit(seat, 'anvil')
+    }
     const orb = course.orbs[seat.nextOrb]
     if (orb && p.distance >= orb.z) {
       seat.nextOrb++

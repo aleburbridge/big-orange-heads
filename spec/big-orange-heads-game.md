@@ -71,9 +71,9 @@ Strength and the Genie’s advantage take effect at the start of each minigame. 
 
 **One-off.** The first cat to reach the fish wins for its side. Everyone races the same three-lane course, with slightly different bends, gaps and arrow positions each round. A typical race takes about 45 seconds. The host shows each runner’s level, XP bar and distance.
 
-Swipe left or right to switch lanes, up to jump over lava and down to roll under arrows. Each glowing orb gives one XP. Fill the green bar to gain a level and run faster for the rest of the race. The first level takes seven orbs. Each new level takes two more orbs than the last. The Genie starts faster. Strength increases the distance at which any runner can collect XP.
+Follow the XP trail when the center of the bridge drops away. Swipe sideways onto the surviving blocks and out of growing shadows. Falling anvils shatter on impact and hit anyone in their lane, even mid-jump or mid-roll. Swipe up over gaps and lava streams. Swipe down under arrows. Only a roll clears the volley. Each glowing orb gives one XP. Fill the green bar to gain a level and run faster for the rest of the race. The first level takes seven orbs. Each new level takes two more orbs than the last. The Genie starts faster. Strength increases the distance at which any runner can collect XP.
 
-A fall or arrow hit stops that cat for 0.7 seconds. Keep your XP and resume automatically. The first finish locks the result before the cat eats the fish and the floor collapses. If both sides arrive at exactly the same time, each side has an equal chance to win.
+A fall, burn, arrow or anvil hit stops that cat for 0.7 seconds. Keep your XP and resume automatically. The first finish locks the result before the cat eats the fish and the floor collapses. If both sides arrive at exactly the same time, each side has an equal chance to win.
 
 ### Thing-Thing Arena Classic
 

@@ -1,3 +1,4 @@
+import { drawAnvils } from './anvil'
 import { drawCat, loadCat, type CatPose } from './cat'
 import { finish, type Course } from './course'
 import { drawWorld } from './world'
@@ -116,11 +117,7 @@ function trail(c: Context, project: Project, course: Course, f: Frame, time: num
     const { z, lane } = course.orbs[i]
     const ahead = z - f.distance
     if (ahead <= 0) break
-    const lift = !course.floorAt(z, 0)
-      ? 1.13
-      : !course.floorAt(z - 1, 0) || !course.floorAt(z + 1, 0)
-        ? 0.55
-        : 0
+    const lift = course.jumpAt(z) ? 1.13 : course.jumpAt(z - 1) || course.jumpAt(z + 1) ? 0.55 : 0
     const p = project(lane, ahead, 0.68 + lift + 0.08 * Math.sin(i * 2 + time * 6))
     const size = p.scale * 0.47
     const color = Math.floor(i * 1.72 + time * 2.1) % 3
@@ -143,10 +140,10 @@ function arrows(c: Context, project: Project, course: Course, f: Frame, time: nu
     if (ahead < -2 || ahead > 13 || near !== inFront) continue
     // Alternating shots crossing at head height make the whole row dangerous.
     c.globalAlpha = clamp((13 - ahead) / 4) * clamp((ahead + 2) / 1.2)
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 9; i++) {
       const sign = i % 2 ? 1 : -1
-      const lane = sign * (2.85 - ((time * 5 + i * 1.9) % 5.7))
-      const p = project(lane, ahead, 2.06 + (i % 2) * 0.47 + 0.14 * Math.sin(i * 4 + z))
+      const lane = sign * (2.85 - ((time * 5 + i * 1.37) % 5.7))
+      const p = project(lane, ahead, 2.06 + (i % 3) * 0.84 + 0.14 * Math.sin(i * 4 + z))
       const size = p.scale * 1.75
       c.save()
       c.translate(p.x, p.y)
@@ -170,7 +167,7 @@ function cat(c: Context, project: Project, f: Frame, time: number, ending: numbe
   const p = project(f.x * (1 - clamp(ending * 2)), 0)
   let pose: CatPose = 'run',
     phase = (time * 2.6) % 1
-  const x = p.x
+  let x = p.x
   let y = p.y,
     size = 298
   if (entry < 1) {
@@ -189,10 +186,18 @@ function cat(c: Context, project: Project, f: Frame, time: number, ending: numbe
     }
   } else if (f.recovering) {
     phase = 1 - f.recovering / recoveryTicks
-    pose = f.hit === 'lava' ? 'fall' : 'roll'
-    if (!reduced && pose === 'fall') {
-      size *= 1 - 0.7 * Math.sin(Math.PI * phase)
-      y += 50 * Math.sin(Math.PI * phase)
+    pose = f.hit === 'lava' ? 'fall' : 'jump'
+    if (!reduced) {
+      if (pose === 'fall') {
+        size *= 1 - 0.7 * Math.sin(Math.PI * phase)
+        y += 50 * Math.sin(Math.PI * phase)
+      } else {
+        // Recoil, bounce back onto the deck, then regain footing.
+        const recoil = Math.sin(Math.min(1, phase * 1.4) * Math.PI)
+        x += 25 * Math.sin(phase * Math.PI * 5) * (1 - phase)
+        y -= 70 * recoil
+        size *= 1 - 0.34 * Math.max(0, 1 - phase * 5)
+      }
     }
   } else if (f.jump) {
     pose = 'jump'
@@ -236,7 +241,7 @@ export function describe(f: Frame) {
       : f.recovering
         ? f.hit === 'lava'
           ? 'Fell'
-          : 'Hit'
+          : 'Hit by ' + f.hit
         : f.jump
           ? 'Jumping'
           : f.roll
@@ -290,9 +295,25 @@ export function draw(
     treasure(c, project, f.distance, time, ending)
     trail(c, project, course, f, time)
     arrows(c, project, course, f, time, false)
+    drawAnvils(c, project, course, f, reduced, false)
     cat(c, project, f, time, ending, reduced)
+    drawAnvils(c, project, course, f, reduced, true)
     arrows(c, project, course, f, time, true)
     if (f.recovering) {
+      const p = project(f.x, 0)
+      const age = 1 - f.recovering / recoveryTicks
+      c.save()
+      c.globalAlpha = 1 - age * age
+      c.translate(p.x, p.y - 205)
+      for (let i = 0; i < 8; i++) {
+        c.rotate(Math.PI / 4)
+        const r = reduced ? 72 : 58 + age * 102
+        c.fillStyle = '#ff5420'
+        c.fillRect(-7, r, 14, 32)
+        c.fillStyle = '#fff5bf'
+        c.fillRect(-4, r, 8, 25)
+      }
+      c.restore()
       c.fillStyle = 'rgba(196,34,0,' + (0.35 * f.recovering) / recoveryTicks + ')'
       c.fillRect(0, 0, 480, 854)
     }

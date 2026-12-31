@@ -29,7 +29,7 @@ function advance(race: Race, ticks: number) {
   for (let i = 0; i < ticks; i++) race.step()
 }
 
-it('shares a reproducible route and keeps all narrow sections passable down the middle', () => {
+it('shares a reproducible course with broken centers, marked safe lanes and full-width streams', () => {
   const round = setup(8)
   const race = createRace(round)
   const course = race.course
@@ -39,15 +39,28 @@ it('shares a reproducible route and keeps all narrow sections passable down the 
     expect(state).not.toHaveProperty('seats')
     const copy = createCourse(state.seed)
     expect(copy.orbs).toEqual(course.orbs)
+    expect(copy.anvils).toEqual(course.anvils)
     expect(copy.gaps).toEqual(course.gaps)
     expect(copy.volleys).toEqual(course.volleys)
   }
   expect(createCourse(10).orbs).not.toEqual(createCourse(42).orbs)
   for (let seed = 0; seed < 128; seed++) {
     const map = createCourse(seed)
-    for (let row = 0; row <= finish; row++) {
-      const gap = map.gaps.some((g) => row === g || row === g + 1)
-      if (map.floorAt(row, 0) === gap) throw Error('Center lane mismatch at ' + seed + '/' + row)
+    expect(map.gaps.filter(map.streamAt)).toHaveLength(7)
+    expect(map.anvils).toHaveLength(5)
+    let broken = 0
+    for (const { z, lane } of map.orbs) {
+      if (map.jumpAt(z)) {
+        if ([-1, 0, 1].some((x) => map.floorAt(z, x))) throw Error('Partial jump row')
+      } else {
+        if (!map.floorAt(z, Math.round(lane))) throw Error('Trail leads off edge')
+        if (!map.floorAt(z, 0)) broken++
+      }
+    }
+    expect(broken).toBeGreaterThanOrEqual(45)
+    for (const { z, lane } of map.anvils) {
+      expect(map.floorAt(z, lane)).toBe(true)
+      expect(map.orbs[z - 1].lane).not.toBe(lane)
     }
     for (const lane of [-1, 0, 1]) expect(map.floorAt(finish - 4, lane)).toBe(true)
     map.gaps.forEach((z, i) => {
@@ -79,6 +92,10 @@ it.each(['minimum', 'default', 'maximum'])('can clear every obstacle at %s speed
       } else if (race.course.volleys[volley] <= p.distance + p.speed * 0.26) {
         race.input(seat.id, { epoch: 0, seq, swipe: 'down' })
         volley++
+      } else {
+        const next = race.course.orbs[Math.floor(p.distance + p.speed * 0.1)]
+        const lane = Math.round(next?.lane ?? 0)
+        if (lane !== p.lane) race.input(seat.id, { epoch: 0, seq, swipe: lane < p.lane ? 'left' : 'right' })
       }
       race.step()
       if (p.recovering) throw Error('Unexpected ' + p.hit + ' at ' + seed + '/' + p.distance)
@@ -86,7 +103,12 @@ it.each(['minimum', 'default', 'maximum'])('can clear every obstacle at %s speed
     expect(race.first).toBe(seat)
     expect(p.distance).toBe(finish)
     if (mode === 'maximum') expect(p.speed).toBe(maxSpeed)
-    if (mode === 'default') expect((race.tick - introTicks) / hz).toBeCloseTo(45, -1)
+    if (mode === 'default') {
+      // An error-free run beats the roughly 45-second demo pace.
+      const seconds = (race.tick - introTicks) / hz
+      expect(seconds).toBeGreaterThan(38)
+      expect(seconds).toBeLessThan(45)
+    }
   }
 })
 
@@ -123,7 +145,7 @@ it('fills the meter one orb at a time and changes speed only at a new level', ()
   const { speedPerLevel, blocksPerSecond } = round.options.minigames.templeRun
   const p = race.seats[1].runner
   advance(race, introTicks)
-  for (let i = 0; p.xp < 27 && i < hz * 20; i++) {
+  for (let i = 0; p.xp < 27 && i < hz * 40; i++) {
     race.step()
     const level = p.xp < 7 ? 0 : p.xp < 16 ? 1 : p.xp < 27 ? 2 : 3
     expect(p.speed).toBeCloseTo(blocksPerSecond + level * speedPerLevel)
@@ -211,4 +233,58 @@ it('compares precise arrival times inside a tick, even when the last seat wins',
   expect(race.ending).toBe(0)
   advance(race, endTicks - 1)
   expect(race.ending).toBe(endTicks - 1)
+})
+
+it('requires a roll at every volley, even while airborne or just after falling', () => {
+  const race = createRace(setup())
+  advance(race, introTicks)
+  const [, jump, roll, stumble] = race.seats
+  for (const seat of [jump, roll, stumble]) seat.runner.distance = 4.95
+  race.input(jump.id, { seq: 1, epoch: 0, swipe: 'up' })
+  race.input(roll.id, { seq: 1, epoch: 0, swipe: 'down' })
+  stumble.fallen = true
+  race.step()
+  expect(jump.runner.hit).toBe('arrow')
+  expect(roll.runner.hit).toBeNull()
+  expect(stumble.runner.hit).toBe('arrow')
+})
+
+it('shatters each anvil for all runners but strikes only its lane, including rolls and jumps', () => {
+  const race = createRace(setup())
+  advance(race, introTicks)
+  const { lane, z } = race.course.anvils[0]
+  const [, jump, roll, evade] = race.seats
+  for (const seat of [jump, roll, evade]) {
+    seat.nextVolley = race.course.volleys.filter((v) => v < z).length
+    seat.runner.distance = z - 0.04
+    seat.runner.x = seat.runner.lane = seat === evade ? (lane === 0 ? 1 : 0) : lane
+  }
+  race.input(jump.id, { seq: 1, epoch: 0, swipe: 'up' })
+  race.input(roll.id, { seq: 1, epoch: 0, swipe: 'down' })
+  race.step()
+  for (const seat of [jump, roll, evade]) expect(race.frame(seat).shatter).toBeGreaterThan(0)
+  expect(evade.runner.hit).toBeNull()
+  for (const seat of [jump, roll])
+    expect(seat.runner).toMatchObject({ hit: 'anvil', recovering: recoveryTicks })
+  advance(race, recoveryTicks + 1)
+  expect(jump.runner).toMatchObject({ shatter: 0, recovering: 0 })
+})
+
+it('requires a jump across a lava stream and charges only once for the crossing', () => {
+  const race = createRace(setup())
+  advance(race, introTicks)
+  const z = race.course.gaps.find(race.course.streamAt)!
+  const [, jump, roll] = race.seats
+  for (const seat of [jump, roll]) {
+    seat.nextVolley = race.course.volleys.filter((v) => v < z).length
+    seat.runner.distance = z - 0.55
+  }
+  race.input(jump.id, { seq: 1, epoch: 0, swipe: 'up' })
+  race.input(roll.id, { seq: 1, epoch: 0, swipe: 'down' })
+  advance(race, 23)
+  expect(jump.runner.hit).toBeNull()
+  expect(roll.runner.hit).toBe('stream')
+  advance(race, recoveryTicks)
+  expect(roll.runner.distance).toBeGreaterThan(z + 1.5)
+  expect(roll.runner.recovering).toBe(0)
 })

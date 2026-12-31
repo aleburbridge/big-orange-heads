@@ -352,7 +352,27 @@ function bridge({ c, scene, lens, step, time, tex, flame, cube }: View) {
         )
       }
     }
-    if (trap) {
+    if (scene.course.streamAt(row)) {
+      // A two-block river crosses the road at paw height and spills off both
+      // edges. Sample in world coordinates so it flows sideways as we run.
+      for (let y = y0; y < y1; y += step) {
+        const s = (y + step * 0.5 - horizon) / altitude
+        const depth = clamp((nearEdge.y - y) / (nearEdge.y - farEdge.y))
+        const u = 96 + Math.sin(time * 0.65) * 64
+        const v = ((row % 8) + depth) * 12
+        c.drawImage(tex.lava, u, v, half * 24, 1, centre - (half + eye) * s, y, 2 * half * s, step)
+      }
+      for (const side of [-1, 1]) {
+        const edge = point(side * half, z)
+        const w = edge.scale * 0.24
+        c.drawImage(tex.lava, 12, 80 - ((time * 38) % 64), 5, 96, edge.x - w / 2, edge.y, w, edge.scale * 6)
+        flame(edge.x, edge.y, edge.scale * 1.25, 0.62)
+      }
+      if (!scene.course.streamAt(row - 1)) {
+        c.fillStyle = '#ffd148'
+        c.fillRect(nearEdge.x - half * nearEdge.scale, nearEdge.y - 2, 2 * half * nearEdge.scale, 3)
+      }
+    } else if (trap) {
       road(-half, -2.1)
       road(2.1, half)
       for (let k = -2; k <= 2; k++) {

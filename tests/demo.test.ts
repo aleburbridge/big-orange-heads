@@ -10,7 +10,7 @@ import type { Snapshot } from '../src/messages'
 import { createArena } from '../src/arcade/thing/match'
 import { cards } from '../src/arcade/thing/world'
 import { arenaMove } from '../src/demo/thingBot'
-import { createRace, hz } from '../src/arcade/temple/match'
+import { createRace, hz, introTicks } from '../src/arcade/temple/match'
 import { templeMove } from '../src/demo/templeBot'
 
 it.each(cards.map((_, i) => i))(
@@ -64,6 +64,7 @@ it.each([
   }
   expect(swipes).toEqual(new Set(['left', 'right', 'up', 'down']))
   expect(race.first).toBe(runner)
+  expect((race.tick - introTicks) / hz).toBeCloseTo(45, -1)
   expect(race.frame(runner).xp).toBeGreaterThan(race.course.orbs.length / 2)
   expect(templeMove(race.frame(runner), index, race.tick + 1)).toBeUndefined()
 })

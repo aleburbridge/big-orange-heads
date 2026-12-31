@@ -134,7 +134,7 @@ export const templeRun: Game = {
   wheelLabel: 'Temple',
   bestOf: 1,
   instructions:
-    'First to the fish wins. Follow XP to level up and run faster. Swipe sideways, up to jump, down to roll.',
+    'Race to the fish. Follow XP for speed. Swipe sideways around shadows, up over lava, down under arrows.',
   readyCue: ({ minigames: { templeRun: c } }) =>
     c.extraSpeedPerHuman
       ? 'Genie starts faster' + (c.pickupRangePerStrength ? ' · Strength attracts XP' : '')
