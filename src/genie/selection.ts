@@ -10,7 +10,7 @@ export const masks = {
   plague: 'Plague Doctor',
   cat: 'Cat',
   majora: 'Majora’s Mask',
-  bat: 'Night Bat',
+  bat: 'Batman',
 }
 export type Mask = keyof typeof masks
 export const defaultMask: Mask = 'bejeweled'
