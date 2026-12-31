@@ -263,7 +263,7 @@ async function checkTempleRelics(page, { send, inputs }) {
 }
 
 async function checkPachinko(page, { send, inputs }) {
-  const match = { ...state, phase: 'showdown', roundId: 'crown', humanity: 12 }
+  const match = { ...state, phase: 'showdown', roundId: 'showdown', humanity: 12 }
   const board = { remaining: 46, tokens: 1, balls: [], last: '', closed: false }
   function update(changes = {}) {
     send({
@@ -290,7 +290,7 @@ async function checkPachinko(page, { send, inputs }) {
   update()
   const strip = page.getByRole('button', { name: 'Drop a ball' })
   const canvas = page.getByLabel('Pachinko drop board')
-  const toggle = page.locator('.crown-pad .action')
+  const toggle = page.locator('.showdown-pad .action')
   const drops = () => inputs.filter((m) => m.data?.kind === 'drop').map((m) => m.data.x)
   await strip.waitFor()
   for (const [width, height] of sizes) {
@@ -321,10 +321,10 @@ async function checkPachinko(page, { send, inputs }) {
   await strip.press('ArrowLeft')
   await strip.press('Space')
   send({ ...match, paused: true })
-  await page.locator('.crown-drop:disabled').waitFor()
+  await page.locator('.showdown-drop:disabled').waitFor()
   assert.deepEqual(drops().slice(sizes.length), [0.05, 0.95])
   send(match)
-  await page.locator('.crown-drop:enabled').waitFor()
+  await page.locator('.showdown-drop:enabled').waitFor()
   update({ remaining: 0 })
   assert.ok(await page.getByRole('button', { name: 'No balls left' }).isDisabled())
   update({ closed: true })

@@ -4,7 +4,7 @@ import { checkGenieTiming } from './genie.mjs'
 // A blue ocean fills the corners in 3D. The overhead fallback leaves them transparent.
 export function waitForIsland(page) {
   return page.waitForFunction(() => {
-    const canvas = document.querySelector('.crown-arena')
+    const canvas = document.querySelector('.showdown-arena')
     if (!canvas) return false
     const [r, g, b, a] = canvas.getContext('2d').getImageData(10, 10, 1, 1).data
     return a === 255 && b > g && b > r
@@ -69,6 +69,7 @@ export async function checkDemo(host, shot) {
     await shot(demo, 'demo-ready')
     await play()
     await demo.locator('.ar-lane:not(.ar-genie) .ar-distance').first().filter({ hasNotText: /^0$/ }).waitFor()
+    assert.equal(await demo.locator('.ar-genie .ar-badge').innerText(), '◆')
     await shot(demo, 'demo-race')
     // Alternate between two fixed points, without waiting for fresh layout frames on every stride.
     const steps = await pad.locator('.ar-meter').evaluate(({ max, value }) => max - value)
@@ -79,6 +80,7 @@ export async function checkDemo(host, shot) {
       await demo.mouse.click(x + width / 2, y + height / 2)
     }
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
+    await demo.locator('.cue-result .lucide-gem').waitFor()
     const hoist = await demo.locator('[data-flight="return"] .jumbotron').evaluate((board) => {
       const rope = board.querySelector('.forum-rope')
       const field = board.closest('.match').getBoundingClientRect()
@@ -223,7 +225,7 @@ export async function checkDemo(host, shot) {
     await shot(demo, 'showdown-ready')
     await checkGenieTiming(pad.locator('.spirit-palace :is(.genie-portrait, .genie-orbit)'), 2)
     await play()
-    const board = pad.locator('.crown-pad canvas')
+    const board = pad.locator('.showdown-pad canvas')
     await board.waitFor()
     await waitForIsland(demo)
     await pad.getByRole('button', { name: 'Drop a ball' }).click({ position: { x: 100, y: 12 } })

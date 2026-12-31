@@ -552,14 +552,14 @@
     grid-area: 4 / 2;
   }
 }
-.crown-pad:not([hidden]) {
+.showdown-pad:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 12px;
   text-align: center;
 }
-.crown-pad strong {
+.showdown-pad strong {
   background: var(--dark) center/cover;
   padding: 0.32em 0.82em;
   clip-path: var(--rag);
@@ -567,7 +567,7 @@
   color: var(--sun);
   font: 400 clamp(20px, 4dvh, 32px)/1 var(--display);
 }
-.crown-field {
+.showdown-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
@@ -576,18 +576,18 @@
   aspect-ratio: 1;
   filter: drop-shadow(0 5px 5px #10122282);
 }
-.crown-field canvas {
+.showdown-field canvas {
   display: block;
   width: 100%;
   touch-action: none;
   user-select: none;
   cursor: crosshair;
 }
-.crown-pad:has(.action:not([hidden])) .crown-field {
+.showdown-pad:has(.action:not([hidden])) .showdown-field {
   outline: 2px solid var(--sun);
   outline-offset: 2px;
 }
-.crown-drop {
+.showdown-drop {
   position: relative;
   isolation: isolate;
   cursor: crosshair;
@@ -597,7 +597,7 @@
   font: 400 18px/1 var(--display);
   text-transform: uppercase;
 }
-.crown-drop::before {
+.showdown-drop::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -605,7 +605,7 @@
   background: var(--sun) var(--gilt) center/cover;
   clip-path: var(--rag);
 }
-.crown-drop:enabled::after {
+.showdown-drop:enabled::after {
   content: '';
   position: absolute;
   bottom: 1px;
@@ -614,36 +614,36 @@
   border-width: 9px 7px 0;
   border-top-color: currentColor;
 }
-.crown-drop:disabled {
+.showdown-drop:disabled {
   color: var(--ivory);
   cursor: default;
 }
-.crown-drop:disabled::before {
+.showdown-drop:disabled::before {
   background-image: var(--dark);
 }
-.crown-drop:not([hidden]) + canvas {
+.showdown-drop:not([hidden]) + canvas {
   cursor: default;
 }
-.crown-pad p {
+.showdown-pad p {
   font-weight: 700;
   font-size: 15px;
 }
-.crown-pad .action {
+.showdown-pad .action {
   width: 100%;
   font-size: 18px;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .crown-pad:not([hidden]) {
+  .showdown-pad:not([hidden]) {
     grid-template-columns: 1fr 1fr;
     align-items: center;
     gap: 6px 15px;
   }
-  .crown-field {
+  .showdown-field {
     grid-area: 1/1/4/2;
     width: min(100%, 100dvh - 85px);
   }
-  .crown-pad .action {
+  .showdown-pad .action {
     font-size: 16px;
   }
 }

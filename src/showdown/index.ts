@@ -16,7 +16,7 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
   const arena = createArena(s.players, s.genieId, s.random)
   const board = createBoard(s.humanity, s.random)
   const canvas = s.screen.ownerDocument.createElement('canvas')
-  canvas.className = 'crown-arena'
+  canvas.className = 'showdown-arena'
   canvas.width = canvas.height = 1100
   canvas.setAttribute('aria-label', showdownTitle + ' · last ball standing')
   s.screen.append(canvas)

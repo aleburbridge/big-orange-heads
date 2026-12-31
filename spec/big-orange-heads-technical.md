@@ -637,7 +637,7 @@ Browser runs exercised the full wheel, eight simulated seats, direct WebRTC, mid
 
 ### Next playtest
 
-Start with four people. Record first laugh, first intentional loss, first lull, game duration, side wins, crown changes, wish combinations, individual IQ trajectories and simultaneous heads. Check whether players recognize the Genie’s advantage and can still act during overlapping relics. Then compare small and large rooms. Adjust IQ penalties, bonuses and wish interactions before adding games. Test microphone noise, denial and interrupted capture, orientation, backgrounding, lock-screen recovery and simultaneous touch and sensor traffic.
+Start with four people. Record first laugh, first intentional loss, first lull, game duration, side wins, Genie handoffs, wish combinations, individual IQ trajectories and simultaneous heads. Check whether players recognize the Genie’s advantage and can still act during overlapping relics. Then compare small and large rooms. Adjust IQ penalties, bonuses and wish interactions before adding games. Test microphone noise, denial and interrupted capture, orientation, backgrounding, lock-screen recovery and simultaneous touch and sensor traffic.
 
 ## Deferred decisions
 

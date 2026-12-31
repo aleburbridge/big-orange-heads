@@ -217,7 +217,7 @@ export function display(canvas: HTMLCanvasElement) {
           )
       }
       const top = project(p.x, p.y, p.genie ? 3.35 : 2)[1]
-      const tag = me ? (p.genie ? '♛ Genie' : me.genie ? p.name : 'Ally') : (p.genie ? '♛ ' : '') + p.name
+      const tag = me ? (p.genie ? '◆ Genie' : me.genie ? p.name : 'Ally') : (p.genie ? '◆ ' : '') + p.name
       const font = me ? size * 0.86 : Math.min(size, 1.12 * k)
       const short = tag.length > 12 ? tag.slice(0, 11) + '…' : tag
       const margin = font * (short.length * 0.3 + 0.55)

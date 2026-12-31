@@ -44,8 +44,11 @@ function start(r: Round) {
       const line = element(path, 'div', 'ar-line')
       const horse = element(line, 'div', 'ar-horse')
       photo(horse, 'horse', 'ar-steed')
-      if (genie) photo(label, 'saturn', 'ar-crown')
-      else if (player.hasOrangeHead) photo(label, 'orange', 'ar-crown')
+      if (genie) {
+        const diamond = element(label, 'span', 'ar-badge', '◆')
+        diamond.role = 'img'
+        diamond.ariaLabel = 'Genie'
+      } else if (player.hasOrangeHead) photo(label, 'orange', 'ar-badge')
       const score = element(lane, 'strong', 'ar-distance')
       function update(resync = false) {
         score.textContent = String(state.distance)

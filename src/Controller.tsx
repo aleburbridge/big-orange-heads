@@ -1,6 +1,6 @@
 import { maskStyle, moodOf, defaultMask, masks, portrait, type Mask } from './genie/selection'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Backpack, Check, Crown } from 'lucide-react'
+import { ArrowRight, Backpack, Check, Gem } from 'lucide-react'
 import { createPhone, savedName, type PhoneLink } from './net'
 import { games } from './catalog'
 import { BonusPanel } from './extras'
@@ -290,7 +290,7 @@ export function Controller({ room, connect }: ControllerProps) {
             <span className="role">
               {isGenie ? (
                 <>
-                  <Crown size={17} /> Genie
+                  <Gem size={17} /> Genie
                 </>
               ) : view.player.hasOrangeHead ? (
                 'Orange head'

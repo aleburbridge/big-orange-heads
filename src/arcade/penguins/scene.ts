@@ -41,7 +41,7 @@ export async function scene(signal: AbortSignal) {
     })
     return gltf
   }
-  const [model, korora, ice, drifts, rock, wall, water, snow, gold, skins] = await Promise.all([
+  const [model, korora, ice, drifts, rock, wall, water, snow, jewel, skins] = await Promise.all([
     modelFrom('penguin.glb'),
     modelFrom('korora.glb'),
     texture('snow1.jpg'),
@@ -50,7 +50,7 @@ export async function scene(signal: AbortSignal) {
     texture('glace02.jpg'),
     texture('blue_water.png'),
     texture('neige.jpg'),
-    texture('couronne.jpg'),
+    modelFrom('jewel.glb'),
     Promise.all(
       ['player2', 'player3', 'player4'].map((name) =>
         Promise.all([texture(name + '.png'), texture(name + '-hit.png')]),
@@ -103,25 +103,7 @@ export async function scene(signal: AbortSignal) {
   const ball = new T.Mesh(mesh('projectile'), new T.MeshLambertMaterial({ map: snow, side: T.DoubleSide }))
   ball.scale.setScalar(0.19 / 0.35)
   const shots: T.Mesh[] = []
-  // The Torque mount tilts the band. Centre and level its rim before
-  // attaching it to the kororā's head so the crown travels with each pose.
-  const rim = mesh('couronne')
-    .translate(0, 0.168, 0.165)
-    .rotateX(-Math.PI / 2 - 0.255)
-  const crown = new T.Mesh(
-    rim,
-    new T.MeshStandardMaterial({
-      map: gold,
-      side: T.DoubleSide,
-      emissiveMap: gold,
-      emissive: 0x898989,
-      roughness: 0.43,
-    }),
-  )
-  crown.scale.setScalar(0.67)
-  crown.position.set(0, 0.393, -0.073)
-  crown.rotation.z = -0.12
-  korora.scene.getObjectByName('Head')!.add(crown)
+  korora.scene.getObjectByName('Head')!.add(jewel.scene)
   korora.scene.scale.setScalar(1.23)
   const genie = { body: korora.scene, animate: animateKorora(korora.scene) }
 

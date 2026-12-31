@@ -255,7 +255,8 @@
 .ar-lane.ar-genie .ar-lane-id {
   background: var(--gilt) center/cover;
 }
-.ar-crown {
+.ar-badge {
+  text-align: center;
   width: 1.8em;
   flex-shrink: 0;
 }

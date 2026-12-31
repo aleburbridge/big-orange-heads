@@ -14,6 +14,6 @@ The user supplied a Penguins Arena installation. Paths below start at its `start
 
 ## Characters and effects
 
-`penguin.glb` packages the human penguin from `data/shapes/player/player.dts`, its skin weights and the idle, run, fire, hit, fall and dance sequences from the corresponding `sp_*.dsq` files. The conversion expands triangle strips, inverts Torque joint rotations and uses the original key times. The file also contains the crossbow projectile, crown and four glacier meshes. The scene attaches the crown to the kororā’s head. The three human skins and hit expressions come from the player2–4 directories.
+`penguin.glb` packages the human penguin from `data/shapes/player/player.dts`, its skin weights and the idle, run, fire, hit, fall and dance sequences from the corresponding `sp_*.dsq` files. The conversion expands triangle strips, inverts Torque joint rotations and uses the original key times. The file also contains the crossbow projectile and four glacier meshes. The kororā wears the [Genie’s forehead jewel](korora/README.md). The three human skins and hit expressions come from the player2–4 directories.
 
 The phone uses the original portraits and crosshair from `client/ui`. The host plays `fire_bdn`, `impact_bdn` and `GuiPenguinDeath` for a throw, impact and elimination. The arena uses the supplied snow, rock, ice and blue water textures. Its radar, controls and third-person victory shot were made for this adaptation.
