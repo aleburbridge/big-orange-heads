@@ -14,7 +14,6 @@ type Display = {
 
 // These paths are drawn for the left panel. Only the metalwork flips on the return.
 const outline = 'M6 44 H17 C89 5 357 -10 475 35 V305 H64 L6 44Z'
-const skirt = 'M100 305 H475 V353 H100Z'
 
 function Team({
   x,
@@ -77,10 +76,10 @@ function Readout({ format, status, round, genieWins, humanWins, humanity, genieo
       />
       {round !== undefined && (
         <g className="round-panel" transform="translate(246 0)">
-          <DotType y={128} height={55} width={112}>
+          <DotType y={151} height={78} width={115}>
             {round}
           </DotType>
-          <text y="211">Round</text>
+          <text y="266">Round</text>
         </g>
       )}
     </>
@@ -93,73 +92,74 @@ export function Jumbotron(props: Display) {
   const id = useId()
   return (
     <header className="jumbotron">
-      <div className="forum-face">
-        <svg viewBox="0 0 480 360" className="cabinet" aria-hidden="true">
-          <defs>
-            <pattern id={id + '-holes'} width="6" height="6" patternUnits="userSpaceOnUse">
-              <circle cx="3" cy="3" r="1.85" fill="#000" opacity=".55" />
-            </pattern>
-          </defs>
-          <g id={id + '-case'}>
-            <path d={skirt} fill="#1c1c1d" stroke="#111" strokeWidth="10" />
-            <path d={outline} fill="#222224" stroke="#101011" strokeWidth="12" />
-            <path d="M30 48H465V118H46Z M58 123H464V294H91Z" fill="#181819" />
-            <path d="M30 48H465V118H46Z M58 123H464V294H91Z" fill={'url(#' + id + '-holes)'} />
-          </g>
-        </svg>
-        <svg viewBox="0 0 480 360" className="fascia" aria-hidden="true">
-          <g id={id + '-paint'}>
-            <text className="forum-name" x="240" y="40">
-              THE FORUM
-            </text>
-            <path d="M54 226H458 M58 253H458 M177 123V290 M315 123V290" stroke="#5d5b57" strokeWidth="2" />
-            {props.round !== undefined && <path d="M191 218H301V223H191Z" fill="#e0ddcf" />}
-            <g transform={props.round === undefined ? 'translate(246 190) scale(1.4)' : 'translate(246 259)'}>
-              <path d="M-48 0Q0 -43 48 0Q0 43 -48 0Z" fill="#dfded5" />
-              <circle r="20" fill="#161616" stroke="#aaa" strokeWidth="2" />
-              <circle r="12" fill="#0a0a0a" stroke="#888" strokeWidth="3" />
-              <circle cx="-6" cy="-6" r="4" fill="#eee" />
+      <div className="forum-rig">
+        <div className="forum-rope" aria-hidden="true" />
+        <div className="forum-face">
+          <svg viewBox="0 0 480 360" className="forum-marquee" aria-hidden="true">
+            <g id={id + '-sign'}>
+              <path d="M130 288H481V358H130Z" fill="#19191b" stroke="#101012" strokeWidth="8" />
+              <path d="M134 295V354H478V295" fill="none" stroke="#bbb9b3" strokeWidth="6" />
+              <path d="M136 298H476V316H136Z" fill="#050505" />
+              <text className="forum-sign" x="306" y="344">
+                BIG ORANGE HEADS
+              </text>
+            </g>
+          </svg>
+          <svg viewBox="0 0 480 360" className="cabinet" aria-hidden="true">
+            <defs>
+              <pattern id={id + '-holes'} width="6" height="6" patternUnits="userSpaceOnUse">
+                <circle cx="3" cy="3" r="1.85" fill="#000" opacity=".55" />
+              </pattern>
+            </defs>
+            <g id={id + '-case'}>
+              <path d={outline} fill="#222224" stroke="#101011" strokeWidth="12" />
+              <path d="M30 48H465V118H46Z M58 123H464V294H91Z" fill="#181819" />
+              <path d="M30 48H465V118H46Z M58 123H464V294H91Z" fill={'url(#' + id + '-holes)'} />
+            </g>
+          </svg>
+          <svg viewBox="0 0 480 360" className="fascia" aria-hidden="true">
+            <g id={id + '-paint'}>
+              <text className="forum-name" x="240" y="40">
+                THE FORUM
+              </text>
               <path
-                d="M-30 -21l-8 -8 M-16 -26l-4 -9 M0 -28v-9 M16 -26l4 -9 M30 -21l8 -8 M-30 21l-8 8 M-16 26l-4 9 M0 28v9 M16 26l4 9 M30 21l8 8"
-                fill="none"
-                stroke="#c3bdaf"
-                strokeWidth="3"
+                d="M54 226H177 M315 226H458 M58 253H177 M315 253H458 M177 123V290 M315 123V290"
+                stroke="#5d5b57"
+                strokeWidth="2"
               />
             </g>
-          </g>
-        </svg>
-        <svg viewBox="0 0 480 360" className="readout">
-          <g id={id + '-lights'}>
-            <Readout {...props} />
-          </g>
-        </svg>
-        <svg viewBox="0 0 480 360" className="rim" aria-hidden="true">
-          <g id={id + '-trim'}>
-            <path d={skirt} fill="none" stroke="#bdbcb9" strokeWidth="6" />
-            <path d={outline} fill="none" stroke="#868685" strokeWidth="9" />
-            <path d={outline} fill="none" stroke="#d8d7d2" strokeWidth="2" />
-            <path d="M63 304H476" stroke="#e7e5dc" strokeWidth="7" />
-            <path d="M19 44H466 M76 298H466" stroke="#aaa" strokeWidth="3" strokeDasharray="3 24" />
-          </g>
-          <text id={id + '-sign'} className="forum-sign" x="288" y="343">
-            BIG ORANGE HEADS
-          </text>
-        </svg>
-      </div>
-      <div className="forum-face return" aria-hidden="true">
-        <svg viewBox="0 0 480 360" className="cabinet">
-          <use href={'#' + id + '-case'} transform="translate(480) scale(-1 1)" />
-        </svg>
-        <svg viewBox="0 0 480 360" className="fascia">
-          <use href={'#' + id + '-paint'} transform="translate(-12)" />
-        </svg>
-        <svg viewBox="0 0 480 360" className="readout">
-          <use href={'#' + id + '-lights'} transform="translate(-12)" />
-        </svg>
-        <svg viewBox="0 0 480 360" className="rim">
-          <use href={'#' + id + '-trim'} transform="translate(480) scale(-1 1)" />
-          <use href={'#' + id + '-sign'} transform="translate(-96)" />
-        </svg>
+          </svg>
+          <svg viewBox="0 0 480 360" className="readout">
+            <g id={id + '-lights'}>
+              <Readout {...props} />
+            </g>
+          </svg>
+          <svg viewBox="0 0 480 360" className="rim" aria-hidden="true">
+            <g id={id + '-trim'}>
+              <path d={outline} fill="none" stroke="#868685" strokeWidth="9" />
+              <path d={outline} fill="none" stroke="#d8d7d2" strokeWidth="2" />
+              <path d="M63 304H476" stroke="#e7e5dc" strokeWidth="7" />
+              <path d="M19 44H466 M76 298H466" stroke="#aaa" strokeWidth="3" strokeDasharray="3 24" />
+            </g>
+          </svg>
+        </div>
+        <div className="forum-face return" aria-hidden="true">
+          <svg viewBox="0 0 480 360" className="forum-marquee">
+            <use href={'#' + id + '-sign'} transform="translate(-132)" />
+          </svg>
+          <svg viewBox="0 0 480 360" className="cabinet">
+            <use href={'#' + id + '-case'} transform="translate(480) scale(-1 1)" />
+          </svg>
+          <svg viewBox="0 0 480 360" className="fascia">
+            <use href={'#' + id + '-paint'} transform="translate(-12)" />
+          </svg>
+          <svg viewBox="0 0 480 360" className="readout">
+            <use href={'#' + id + '-lights'} transform="translate(-12)" />
+          </svg>
+          <svg viewBox="0 0 480 360" className="rim">
+            <use href={'#' + id + '-trim'} transform="translate(480) scale(-1 1)" />
+          </svg>
+        </div>
       </div>
     </header>
   )

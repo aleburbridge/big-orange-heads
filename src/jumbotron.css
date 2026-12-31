@@ -8,6 +8,37 @@
   text-transform: uppercase;
   font: 23px var(--display);
 }
+.forum-rig {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 50% -100%;
+}
+/* A single flat print. Undo the cabinet tilt so the rope hangs plumb. */
+.forum-rope {
+  position: absolute;
+  bottom: 86%;
+  left: 49%;
+  width: 2.6%;
+  height: calc(100cqh + 160px);
+  background: url('./forum-rope.svg') center bottom / 100% auto repeat-y;
+  transform-origin: center bottom;
+  transform: translateZ(-10cqw) rotate(4deg);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .forum-rig {
+    animation: forum-sway 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  }
+}
+@keyframes forum-sway {
+  from {
+    rotate: -0.45deg;
+  }
+  to {
+    rotate: 0.45deg;
+  }
+}
 .forum-face {
   --edge: 1;
   position: absolute;
@@ -38,6 +69,9 @@
 .return > svg {
   filter: brightness(0.68);
 }
+.forum-marquee {
+  --lift: -1.4cqw;
+}
 .cabinet {
   --lift: 0px;
   scale: 1.026 1;
@@ -60,7 +94,7 @@
   letter-spacing: 1.8px;
 }
 .forum-sign {
-  font-size: 36px;
+  font-size: 32px;
   letter-spacing: 3px;
 }
 .team-panel text {

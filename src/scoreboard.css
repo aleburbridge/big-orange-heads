@@ -1,6 +1,6 @@
 .scores {
   display: grid;
-  grid-template-columns: min(36cqw, 65cqh) minmax(0, 1fr);
+  grid-template-columns: min(40cqw, 74cqh) minmax(0, 1fr);
   align-items: center;
   gap: 3cqw;
   padding: 0 3.6cqw 2.3cqw 2.5cqw;
@@ -199,7 +199,7 @@
 }
 @container match (width < 760px) {
   .scores {
-    grid-template-columns: 34% minmax(0, 1fr);
+    grid-template-columns: 37% minmax(0, 1fr);
     padding-bottom: 3cqw;
   }
   .scores .roster {
@@ -222,7 +222,7 @@
     padding: 0 4cqw 2.5cqw;
   }
   .jumbotron {
-    width: min(65cqw, 39cqh);
+    width: min(70cqw, 42cqh);
     justify-self: center;
   }
   .forum-face.return {

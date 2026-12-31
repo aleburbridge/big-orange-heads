@@ -86,6 +86,10 @@
   overflow: clip;
   position: relative;
 }
+.match .stage-camera:has(.jumbotron) {
+  overflow: visible;
+  clip-path: inset(-120px 0 0);
+}
 .match .stage-camera .layers {
   display: grid;
   height: 100%;

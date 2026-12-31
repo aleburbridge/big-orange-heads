@@ -42,9 +42,23 @@ try {
     const depths = await face
       .locator(':scope > svg')
       .evaluateAll((layers) => layers.map((layer) => new DOMMatrix(getComputedStyle(layer).transform).m43))
-    assert.equal(depths.length, 4)
+    assert.equal(depths.length, 5)
+    assert.ok(depths[0] < 0 && depths[1] === 0)
     assert.ok(depths.every((z, i) => i === 0 || z > depths[i - 1]))
   }
+  const rig = display.locator('.forum-rig')
+  await rig.locator('.forum-rope').waitFor()
+  const swing = await rig.evaluate((node) => {
+    const motion = node.getAnimations()[0]
+    motion.pause()
+    const duration = motion.effect.getTiming().duration
+    return [0, duration].map((time) => {
+      motion.currentTime = time
+      const { left, right } = node.getBoundingClientRect()
+      return { left, right }
+    })
+  })
+  assert.ok(swing[0].left > swing[1].left && swing[0].right < cards.x)
   const palace = page.locator('.cloud-palace')
   await palace.waitFor()
   // Compare the projected centers, not just the declared translateZ values.
@@ -69,6 +83,7 @@ try {
     travel.join(', '),
   )
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await rig.evaluate((node) => node.getAnimations().length), 0)
   await page.mouse.move(scene.x + scene.width - 1, scene.y + scene.height / 2)
   assert.deepEqual(await centers(), before)
   const viewport = page.viewportSize()
