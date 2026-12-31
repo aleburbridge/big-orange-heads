@@ -210,19 +210,9 @@ export class Progression {
   private resolve(decision: Decision) {
     switch (decision.phase) {
       case 'wish': {
-        const picks = this.winners.map((p) => ({
-          player: p,
-          offer: this.wishes.pending(p.id)!,
-          slots: decision.prompts.get(p.id)!.draft,
-        }))
-        this.reveal = picks.map(({ player, offer, slots }) => ({
-          name: player.name,
-          cards: slots.map((i) => offer.cards[i].name),
-        }))
-        for (const { offer, slots } of picks) {
-          this.wishes.resolve(offer, slots, this.victory)
-          if (this.phase === 'victory') return
-        }
+        const reveal = this.wishes.resolveAll(decision.prompts, this.victory)
+        if (this.phase === 'victory') return
+        this.reveal = reveal
         if (this.wishes.partnerChoices().length) {
           this.decision({ phase: 'partner', choices: [] })
           return

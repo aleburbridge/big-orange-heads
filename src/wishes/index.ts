@@ -276,6 +276,32 @@ export function createWishes(
     return true
   }
 
+  function resolveAll(
+    choices: ReadonlyMap<string, { locked: boolean; draft: readonly number[] }>,
+    checkVictory: () => boolean,
+  ) {
+    const reveal = players
+      .filter((p) => active.has(p.id))
+      .map(({ id, name }) => {
+        const choice = choices.get(id)
+        if (!choice?.locked) throw Error('Missing locked wish for ' + id)
+        const { cards } = active.get(id)!.offer
+        return { name, cards: choice.draft.map((slot) => cards[slot].name) }
+      })
+
+    // Shuffle once, from a stable order independent of seating and confirmation time.
+    const order = [...active.keys()].sort()
+    for (let i = 0; i < order.length - 1; i++) {
+      const j = i + Math.floor(rng() * (order.length - i))
+      ;[order[i], order[j]] = [order[j], order[i]]
+    }
+    for (const id of order) {
+      resolve(active.get(id)!.offer, choices.get(id)!.draft, checkVictory)
+      if (ended) break
+    }
+    return reveal
+  }
+
   function dispose() {
     if (ended) return
     ended = true
@@ -291,6 +317,7 @@ export function createWishes(
     pending: (id: string) => active.get(id)?.offer,
     offers: () => Array.from(active.values(), (entry) => entry.offer),
     resolve,
+    resolveAll,
     partnerChoices,
     choosePartner,
     grant,
