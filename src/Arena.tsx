@@ -9,6 +9,7 @@ import type { MatchView } from './views'
 import { isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
 import './arena.css'
+import './sky/palace.css'
 
 const cues: Record<string, { label: string; genie: string }> = {
   asyncChess: { label: 'Chess', genie: 'White has a full army against eight pawns.' },
@@ -230,7 +231,17 @@ export function Arena({
   return (
     <>
       {!isLive(g.phase) && (
-        <DepthScene movable={isReady(g.phase) && !g.paused}>
+        <DepthScene
+          movable={isReady(g.phase) && !g.paused}
+          backdrop={
+            <div className="cloud-palace">
+              <div className="sky-print" />
+              <div className="copper-moon" />
+              <div className="far-clouds" />
+              <div className="near-clouds" />
+            </div>
+          }
+        >
           <Stage key={g.phase} game={g} />
           {(isReady(g.phase) || g.locks.size > 0) && <Scoreboard game={g} readySeats={readySeats} />}
         </DepthScene>

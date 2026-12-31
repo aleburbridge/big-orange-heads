@@ -39,7 +39,36 @@ try {
   const center = await message.boundingBox()
   assert.ok(left.x < center.x && center.x < right.x)
   assert.equal(await display.locator('.score-emblem:visible').count(), 2)
+  const palace = page.locator('.cloud-palace')
+  await palace.waitFor()
+  // Compare the projected centers, not just the declared translateZ values.
+  // Flattening the layers makes the two cloud banks travel together.
+  const centers = () =>
+    palace.locator(':scope > div').evaluateAll((sheets) =>
+      sheets.map((sheet) => {
+        const box = sheet.getBoundingClientRect()
+        return box.left + box.width / 2
+      }),
+    )
+  const before = await centers()
+  assert.equal(before.length, 4)
+  const scene = await page.locator('.match .depth-scene').boundingBox()
+  await page.mouse.move(scene.x + 1, scene.y + scene.height / 2)
+  await page.locator('.match .layers').evaluateAll(async (layers) => {
+    await Promise.all(layers.flatMap((layer) => layer.getAnimations().map((animation) => animation.finished)))
+  })
+  const travel = (await centers()).map((x, i) => x - before[i])
+  assert.ok(
+    travel.every((dx, i) => dx > 0 && (i === 0 || dx < travel[i - 1])),
+    travel.join(', '),
+  )
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.mouse.move(scene.x + scene.width - 1, scene.y + scene.height / 2)
+  assert.deepEqual(await centers(), before)
+  const viewport = page.viewportSize()
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+  await page.setViewportSize(viewport)
   const sky = page.locator('.match .night-sky')
   assert.equal(await sky.evaluate((el) => el.getAnimations({ subtree: true }).length), 0)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -61,7 +90,7 @@ try {
     assert.equal(await message.locator('.dot-type').first().textContent(), format)
     await ready.click()
     await page.locator('.game-screen:visible').waitFor()
-    assert.equal(await page.locator('.scores, .night-sky').count(), 0)
+    assert.equal(await page.locator('.scores, .night-sky, .cloud-palace').count(), 0)
     await page.waitForLoadState('networkidle')
     assert.deepEqual(errors, [])
     console.log('Passed · static demo', title)

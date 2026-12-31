@@ -1,5 +1,24 @@
-.depth-scene {
+.stage-camera,
+.backdrop-camera {
   perspective: max(700px, 172cqw);
+}
+/* Project both views from the same pose without letting the foreground
+   cut through the backdrop. Leave room for the sky behind the toolbar. */
+.match .stage-camera,
+.match .backdrop-camera {
+  perspective: 172cqw;
+}
+.backdrop-camera,
+.backdrop-camera .layers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.match .backdrop-camera {
+  overflow-x: clip;
+  clip-path: inset(-120px 0 0);
+}
+.depth-scene {
   position: relative;
 }
 .layers,

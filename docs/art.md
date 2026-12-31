@@ -31,6 +31,12 @@ See the [face layers](../src/LobbyFace.tsx) for the cuts and the [lobby styleshe
 
 Check each pose at phone and TV sizes. Watch the loop for stray corners, gaps and shifting paper edges. With reduced motion enabled, the expression should still read clearly. Keep controls and scores steady throughout.
 
+## Cloud Palace
+
+The host uses [Cloud Palace, cut 1](backgrounds.html#clouds-1) between minigames. The star field, moon and two banks of clouds each have their own depth. The film grain stays fixed to the screen. The foreground and sky follow the same tilt, with separate projections to keep the scenery behind the game.
+
+The four WebP files in [src/sky](../src/sky/) come from the [paper sky study](backdrops.js). To reprint them after changing the study, run `node scripts/print-cloud-palace.mjs` with Playwright Chromium installed. The script uses the local clippings and keeps the extra paper around the edges for tilt. The regular build uses the checked-in prints.
+
 ## How to trace a cut
 
 The [clipping register](clippings.json) maps each WebP in `public/art/` to a list of zero-based indices into `clippings`. Each clipping records the scan filename, the bounding rectangle in percentages of that scan (left, top, width, height), and a CSS clipping path or `null` for a rectangular cut. Paths are relative to the crop except on the individually clipped `title-` scans, whose paths use the original scan. Coordinates are rounded to four decimal places. The finished WebP files preserve the assembled layouts, including repeated, mirrored and rotated fragments.

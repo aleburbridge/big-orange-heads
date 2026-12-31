@@ -2,7 +2,15 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import './depth.css'
 
 // Only the scene moves. Controls, timing and game input stay outside this camera.
-export function DepthScene({ children, movable }: { children: ReactNode; movable: boolean }) {
+export function DepthScene({
+  children,
+  movable,
+  backdrop,
+}: {
+  children: ReactNode
+  movable: boolean
+  backdrop?: ReactNode
+}) {
   const scene = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!scene.current || !movable) return
@@ -61,16 +69,21 @@ export function DepthScene({ children, movable }: { children: ReactNode; movable
   }, [movable])
   return (
     <div className="depth-scene" ref={scene}>
-      <div className="layers">
-        <div className="night-sky" aria-hidden="true">
-          {Array.from({ length: 12 }, (_, i) => (
-            <i key={i} />
-          ))}
-          <span className="butterfly" />
-          <span className="butterfly" />
-          <span className="butterfly" />
+      <div className="backdrop-camera" aria-hidden="true">
+        <div className="layers">
+          {backdrop}
+          <div className="night-sky">
+            {Array.from({ length: 12 }, (_, i) => (
+              <i key={i} />
+            ))}
+            <span className="butterfly" />
+            <span className="butterfly" />
+            <span className="butterfly" />
+          </div>
         </div>
-        {children}
+      </div>
+      <div className="stage-camera">
+        <div className="layers">{children}</div>
       </div>
     </div>
   )
