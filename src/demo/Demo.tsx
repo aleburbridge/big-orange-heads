@@ -32,6 +32,11 @@ export default function Demo() {
     setTable(new DemoTable(screen.current, state, () => render((n) => n + 1)))
   }
 
+  // A standalone showdown has a placeholder wheel game. Replay the preset after the handoff.
+  useEffect(() => {
+    if (options && table?.standaloneShowdown && game?.phase === 'spin') start(showdownScenario(options))
+  }, [options, table, game?.phase])
+
   useEffect(() => {
     document.title = 'Demo · Big Orange Heads'
     void readOptions()

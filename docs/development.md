@@ -37,7 +37,7 @@ After installing Playwright Chromium, run `node tests/pages.mjs` for the solo ga
 Use [the solo controls](../README.md#solo-demo) for a quick check. The default route is `/?demo`. The actual Genie can change each match. For a requested role, read the label in **Play as** after the spin.
 
 1. Check that the opener reaches Horse Race with all four seats. Switch players at Ready and verify the name on the embedded controller follows the selection.
-2. In a disposable demo, press **I’m ready** and alternate the left and right hooves. Confirm that bots advance. Complete any offered choices and check that the next round replays Horse Race with the losing side’s chosen modifier. The wheel spins again after the set and any showdown.
+2. In a disposable demo, press **I’m ready** and alternate the left and right hooves. Confirm that bots advance. Complete any offered choices and check that the next round replays Horse Race with the losing side’s chosen modifier. Check that the wheel lands on Horse Race again after the set and any showdown.
 3. Try **New demo** and choose another opener. Check that the old board disappears, scores reset and the new controls respond. Close the demo and confirm the original multiplayer room and its seats are unchanged.
 4. If browser access is unavailable, check the host page, referenced JavaScript and `/big-orange-heads-options.json` over HTTP. This only establishes that the assets are served. The browser selects the demo using the query string.
 

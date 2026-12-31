@@ -18,7 +18,7 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
 2. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right. No phone is needed.
-3. Use **New demo** to reset the players and start with any of the six regular games or Bumper Balls 64. The default opener is a 24-step Horse Race. The demo shortens spins, races and timed games. Later rounds use the regular wheel, scoring and wishes.
+3. Use **New demo** to reset the players and choose any of the six regular games or Bumper Balls 64. The default is a 24-step Horse Race. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins, races and timed games.
 
 Try **Thing-Thing Arena Classic** at `/?demo=thing`. Grant starts as the Genie. Drag the left stick sideways to run or up to jump. Hold the right stick in the direction you want to fire. On desktop, click inside the controller, then use A/D to run and W to jump while aiming with the mouse on the right stick. Choose another seat to play a zombie and deal damage by touching the Genie.
 

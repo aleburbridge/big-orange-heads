@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
 import { createGame } from '../src/gameState'
@@ -40,6 +40,31 @@ it('keeps scenario tuning local to a fresh match', () => {
   expect(state.players).toHaveLength(4)
   expect(state.options.wheel.spinSeconds).toBe(1.5)
   expect(defaults).toEqual(original)
+})
+
+it('repeats the chosen one-off in the next set even when the wheel would pick Chess', async () => {
+  const state = scenario(defaults, 'punching')
+  state.options.choices.timeoutSeconds = 1
+  state.options.popups.chancePerPlayerPercent = 0
+  const screen = { replaceChildren() {} } as unknown as HTMLElement
+  vi.useFakeTimers()
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  vi.spyOn(games.punching, 'start').mockImplementation(({ finish }) => {
+    finish('genie')
+    return {}
+  })
+  const table = new DemoTable(screen, state, () => {})
+  const link = table.connect(() => {})
+  try {
+    await vi.advanceTimersByTimeAsync(1500)
+    link.send({ type: 'ready', roundId: table.game.roundId })
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(table.game).toMatchObject({ phase: 'ready', set: 2, game: 'punching' })
+  } finally {
+    link.close()
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  }
 })
 
 it('starts round seven with active wishes and scheduled relics', () => {

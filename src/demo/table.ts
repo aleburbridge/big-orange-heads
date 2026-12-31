@@ -7,6 +7,7 @@ import { Session } from '../session'
 
 // Switching the local controller is independent of the multiplayer reconnect protocol.
 export class DemoTable {
+  readonly standaloneShowdown: boolean
   private readonly session: Session
   private readonly options: GameState['options']
   private readonly now: () => number
@@ -23,12 +24,13 @@ export class DemoTable {
     state: GameState,
     private changed: () => void,
   ) {
+    this.standaloneShowdown = state.phase === 'showdownReady'
     this.seats = new Map(state.players.map(({ id }, i) => [id, new DemoBot(i)]))
     const available = isReady(state.phase) && state.players.find((p) => !state.ready.includes(p.id))
     this.current = (available || state.players[0]).id
     this.options = structuredClone(state.options)
     this.session = new Session(state, {
-      games,
+      games: { [state.game]: games[state.game] },
       screen,
       changed,
       send: (id, packet) => {
