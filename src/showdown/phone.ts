@@ -19,14 +19,21 @@ export const showdownController: Game['controller'] = (phone) => {
   panel.hidden = true
   root.append(panel)
   const status = doc.createElement('strong'),
+    field = doc.createElement('div'),
+    drop = doc.createElement('button'),
     canvas = doc.createElement('canvas'),
     hint = doc.createElement('p')
+  field.className = 'crown-field'
+  drop.className = 'crown-drop'
+  drop.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight Home End Enter Space')
+  field.append(drop, canvas)
   const toggle = doc.createElement('button')
   toggle.className = 'action'
   const pen = canvas.getContext('2d')!
-  panel.append(status, canvas, toggle, hint)
+  panel.append(status, field, toggle, hint)
   let last: Frame | undefined,
     targeting = false,
+    aim = 0.5,
     seq = 0,
     paused = false
   let stick: { id: number; x: number; y: number; dx: number; dy: number } | undefined
@@ -41,9 +48,13 @@ export const showdownController: Game['controller'] = (phone) => {
     }
     if (board && !targeting) drawBoard(pen, board)
     else drawArena(pen, arena, phone.playerId)
+    drop.hidden = !boardOpen
+    drop.disabled = !boardOpen || !board.remaining || board.closed || paused || !!arena.winner
     toggle.hidden = !board
     toggle.disabled = !!arena.winner
     if (board) {
+      const label = board.closed ? 'Drops closed' : board.remaining ? 'Drop a ball' : 'No balls left'
+      if (drop.textContent !== label) drop.textContent = label
       status.textContent = board.remaining + ' balls' + (targeting ? '  ·  ' + board.tokens + ' tokens' : '')
       toggle.textContent = targeting ? 'Back to Pachinko' : 'Terrorize the Game  ·  ' + board.tokens
       hint.textContent = targeting
@@ -85,6 +96,36 @@ export const showdownController: Game['controller'] = (phone) => {
         kind === 'steer' && (x || y) ? 'fast' : 'reliable',
       )
   }
+  function setAim(x: number) {
+    aim = Math.max(0, Math.min(1, x))
+    drop.style.setProperty('--aim', aim * 100 + '%')
+    drop.setAttribute('aria-description', 'Aim ' + Math.round(aim * 100) + '%. Use left and right arrows.')
+  }
+  setAim(aim)
+  drop.onkeydown = (e) => {
+    if (e.key === 'ArrowLeft') setAim(aim - 0.05)
+    else if (e.key === 'ArrowRight') setAim(aim + 0.05)
+    else if (e.key === 'Home') setAim(0)
+    else if (e.key === 'End') setAim(1)
+    else {
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault()
+      return
+    }
+    e.preventDefault()
+  }
+  drop.onpointerdown = (e) => {
+    if (drop.disabled || e.button !== 0) return
+    // Touch browsers can retarget a nearby tap on the board to the button.
+    const rect = drop.getBoundingClientRect()
+    if (e.clientY < rect.top || e.clientY >= rect.bottom || e.clientX < rect.left || e.clientX >= rect.right)
+      return
+    setAim((e.clientX - rect.left) / rect.width)
+    send('drop', aim)
+  }
+  drop.onclick = (e) => {
+    // Keyboard and assistive activation have no preceding pointer press.
+    if (e.detail === 0) send('drop', aim)
+  }
   canvas.onpointerdown = (e) => {
     if (!last || paused || last.arena.winner || e.button !== 0) return
     const rect = canvas.getBoundingClientRect(),
@@ -97,7 +138,6 @@ export const showdownController: Game['controller'] = (phone) => {
           ((x / rect.width) * 1000 - center) / scale,
           ((y / rect.height) * 1000 - center) / scale,
         )
-      else if (y / rect.height <= 62 / HEIGHT) send('drop', x / rect.width)
     } else if (!stick) {
       canvas.setPointerCapture(e.pointerId)
       stick = { id: e.pointerId, x, y, dx: 0, dy: 0 }
@@ -136,6 +176,7 @@ export const showdownController: Game['controller'] = (phone) => {
     paused(value) {
       paused = value
       if (value) stick = undefined
+      paint()
     },
     stop() {
       panel.remove()

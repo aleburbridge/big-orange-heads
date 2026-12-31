@@ -432,6 +432,7 @@
 }
 .crown-pad:not([hidden]) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 12px;
   text-align: center;
@@ -444,18 +445,62 @@
   color: var(--sun);
   font: 400 clamp(20px, 4dvh, 32px)/1 var(--display);
 }
-.crown-pad canvas {
+.crown-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  align-content: center;
+  width: min(100%, 55dvh);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 5px 5px #10122282);
+}
+.crown-field canvas {
   display: block;
+  width: 100%;
   touch-action: none;
   user-select: none;
   cursor: crosshair;
-
-  width: min(100%, 55dvh);
-  filter: drop-shadow(0 5px 5px #10122282);
 }
-.crown-pad:has(.action:not([hidden])) canvas {
+.crown-pad:has(.action:not([hidden])) .crown-field {
   outline: 2px solid var(--sun);
   outline-offset: 2px;
+}
+.crown-drop {
+  position: relative;
+  isolation: isolate;
+  cursor: crosshair;
+  min-height: 44px;
+  padding-bottom: 8px;
+  color: var(--ink);
+  font: 400 18px/1 var(--display);
+  text-transform: uppercase;
+}
+.crown-drop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sun) var(--gilt) center/cover;
+  clip-path: var(--rag);
+}
+.crown-drop:enabled::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: clamp(0%, var(--aim) - 7px, 100% - 14px);
+  border: solid transparent;
+  border-width: 9px 7px 0;
+  border-top-color: currentColor;
+}
+.crown-drop:disabled {
+  color: var(--ivory);
+  cursor: default;
+}
+.crown-drop:disabled::before {
+  background-image: var(--dark);
+}
+.crown-drop:not([hidden]) + canvas {
+  cursor: default;
 }
 .crown-pad p {
   font-weight: 700;
@@ -472,7 +517,7 @@
     align-items: center;
     gap: 6px 15px;
   }
-  .crown-pad canvas {
+  .crown-field {
     grid-area: 1/1/4/2;
     width: min(100%, 100dvh - 85px);
   }

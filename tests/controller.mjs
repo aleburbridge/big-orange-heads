@@ -113,6 +113,66 @@ async function checkMotion(page, { send }) {
   }
 }
 
+async function checkPachinko(page, { send, inputs }) {
+  const match = { ...state, phase: 'showdown', roundId: 'crown', humanity: 12 }
+  const board = { remaining: 46, tokens: 1, balls: [], last: '', closed: false }
+  function update(changes = {}) {
+    send({
+      type: 'control',
+      roundId: match.roundId,
+      data: {
+        epoch: 0,
+        time: 0,
+        arena: { players: [], metal: [], radius: 1 },
+        board: { ...board, ...changes },
+      },
+    })
+  }
+  send(match)
+  update()
+  const strip = page.getByRole('button', { name: 'Drop a ball' })
+  const canvas = page.getByLabel('Pachinko drop board')
+  const toggle = page.locator('.crown-pad .action')
+  const drops = () => inputs.filter((m) => m.data?.kind === 'drop').map((m) => m.data.x)
+  await strip.waitFor()
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const hit = await strip.boundingBox()
+    const field = await canvas.boundingBox()
+    assert.ok(hit.height >= 44 && hit.y >= 0 && field.y + field.height <= height)
+    assert.equal(hit.x, field.x)
+    assert.equal(hit.width, field.width)
+    await strip.tap({ position: { x: hit.width * 0.25, y: 41 } })
+    await canvas.tap({ position: { x: 10, y: 2 } })
+    await toggle.click()
+    assert.equal(await strip.isVisible(), false)
+    await toggle.click()
+    await strip.waitFor()
+  }
+  assert.equal(drops().length, sizes.length)
+  for (const x of drops()) assert.ok(Math.abs(x - 0.25) < 0.01)
+
+  await strip.press('Home')
+  await strip.press('ArrowLeft')
+  await strip.press('ArrowRight')
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await strip.press('End')
+  await strip.press('ArrowRight')
+  await strip.press('ArrowLeft')
+  await strip.press('Space')
+  send({ ...match, paused: true })
+  await page.locator('.crown-drop:disabled').waitFor()
+  assert.deepEqual(drops().slice(sizes.length), [0.05, 0.95])
+  send(match)
+  await page.locator('.crown-drop:enabled').waitFor()
+  update({ remaining: 0 })
+  assert.ok(await page.getByRole('button', { name: 'No balls left' }).isDisabled())
+  update({ closed: true })
+  assert.ok(await page.getByRole('button', { name: 'Drops closed' }).isDisabled())
+}
+
 const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
 let browser
 try {
@@ -124,8 +184,9 @@ try {
   page.on('pageerror', (error) => errors.push(error))
   const phone = await connect(page, server.resolvedUrls.local[0])
   await checkMotion(page, phone)
+  await checkPachinko(page, phone)
   assert.deepEqual(errors, [])
-  console.log('Passed · stable motion controls during overlapping relic tasks')
+  console.log('Passed · stable motion controls and touch and keyboard Pachinko drops')
 } finally {
   await browser?.close()
   await server.close()

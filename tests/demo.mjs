@@ -103,7 +103,7 @@ export async function checkDemo(host, shot) {
     await play()
     const board = pad.locator('.crown-pad canvas')
     await board.waitFor()
-    await board.click({ position: { x: 100, y: 12 } })
+    await pad.getByRole('button', { name: 'Drop a ball' }).click({ position: { x: 100, y: 12 } })
     await pad.getByText(/45 balls/).waitFor()
     await pad.getByRole('button', { name: /Terrorize the Game/ }).click()
     await shot(demo, 'showdown-target')

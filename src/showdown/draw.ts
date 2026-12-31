@@ -110,10 +110,6 @@ export function drawBoard(c: Pen, b: BoardView) {
   c.fillStyle = '#132737'
   c.fillRect(0, 0, WIDTH, HEIGHT)
   cut(c, 'meteor', 0, 0, WIDTH, HEIGHT)
-  c.fillStyle = b.closed ? '#334' : '#ffc55c'
-  c.fillRect(0, 0, WIDTH, 62)
-  if (!b.closed) cut(c, 'gold', 0, 0, WIDTH, 62)
-  label(c, b.closed ? 'Drops closed' : '▼   TAP TO DROP   ▼', WIDTH / 2, 32, 25, b.closed ? white : ink)
   for (const { x, y } of field.pins) {
     circle(c, x, y + 3, field.pegRadius, '#0009')
     circle(c, x, y, field.pegRadius, '#efbd75', '#fff0c6', 1)
