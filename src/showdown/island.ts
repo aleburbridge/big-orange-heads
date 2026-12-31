@@ -1,11 +1,11 @@
 import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
+import { ocean } from './water'
+import { makeRider } from './rider'
 import digits from './countdown.png'
 import source from './bumper.glb?url'
 import { fallSeconds, shrinkSeconds, type ArenaView } from './arena'
 
-const cast = ['Mario', 'Luigi', 'Peach', 'Yoshi', 'Wario', 'DK', 'Toad']
-const skins = ['Ball', 'Ball1', 'Ball2', 'Ball3', 'Ball4', 'Ball5', 'Ball']
 let clockImage: HTMLImageElement
 let models: Promise<GLTF> | undefined
 export function loadModels() {
@@ -43,71 +43,6 @@ export function arenaCamera() {
   return { camera, frame, target }
 }
 
-function lit(model: T.Object3D) {
-  model.traverse((part) => {
-    if (part instanceof T.Mesh) {
-      part.material = new T.MeshLambertMaterial({
-        map: part.material.map,
-        alphaTest: 0.45,
-        side: T.DoubleSide,
-      })
-    }
-  })
-  return model
-}
-
-function makeRider(gltf: GLTF, index: number) {
-  const name = cast[index]
-  const rider = lit(gltf.scene.getObjectByName(name)!.clone())
-  const bounds = new T.Box3().setFromObject(rider)
-  const size = (name === 'Toad' ? 0.19 : 0.235) / (bounds.max.y - bounds.min.y)
-  rider.scale.setScalar(size)
-  rider.position.y = -bounds.min.y * size - 0.009
-  const mixer = new T.AnimationMixer(rider)
-  const walk = mixer.clipAction(T.AnimationClip.findByName(gltf.animations, name)!)
-  walk.play()
-  const body = new T.Group()
-  body.add(rider)
-  const ball = lit(gltf.scene.getObjectByName(skins[index])!.clone())
-  ball.rotation.set(-0.35, index * 0.57, 0.31)
-  const group = new T.Group()
-  group.add(body, ball)
-  let previous: { x: number; y: number } | undefined
-  let lastSeen = 0
-  function fall(time: number, radius: number) {
-    const t = time - lastSeen
-    group.visible = !!previous && t < 0.59
-    if (!group.visible || !previous) return
-    const angle = Math.atan2(previous.x, previous.y)
-    const distance = Math.max(radius, Math.hypot(previous.x, previous.y)) + 0.77 * t
-    group.position.set(Math.sin(angle) * distance, -2.9 * t * t, Math.cos(angle) * distance)
-    body.rotation.x = t * 2.5
-  }
-  function move(x: number, y: number, r: number, time: number) {
-    group.visible = true
-    if (previous && time === lastSeen) return
-    const dt = time - lastSeen
-    lastSeen = time
-    group.position.set(x, 0, y)
-    ball.position.y = r
-    ball.scale.setScalar(r / 65.5)
-    body.position.y = 2 * r
-    const dx = x - (previous?.x ?? x),
-      dy = y - (previous?.y ?? y)
-    const distance = Math.hypot(dx, dy)
-    if (!previous) body.rotation.y = Math.atan2(-x, -y)
-    if (distance > 0) {
-      ball.rotateOnWorldAxis(new T.Vector3(dy, 0, -dx).normalize(), distance / r)
-      const turn = Math.atan2(dx, dy) - body.rotation.y
-      body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 14)
-    }
-    walk.weight = Math.min(1, distance / Math.max(0.0001, dt * 0.44))
-    mixer.update(distance * 1.75)
-    previous = { x, y }
-  }
-  return { group, move, fall }
-}
-
 export function createIsland(gltf: GLTF, self?: string) {
   const renderer = new T.WebGLRenderer({ antialias: false, alpha: false })
   const scene = new T.Scene()
@@ -120,22 +55,8 @@ export function createIsland(gltf: GLTF, self?: string) {
   const island = gltf.scene.getObjectByName('Island')!.clone()
   island.position.y = -120 / 500
   scene.add(island)
-  function water(name: string, height: number, tiles: number) {
-    const mesh = gltf.scene.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>
-    const material = mesh.material.clone()
-    if (name === 'Foam') material.opacity = 0.045
-    else material.color.setRGB(0.52, 0.48, 0.68)
-    const map = mesh.material.map!.clone()
-    material.map = map
-    map.repeat.set(tiles, tiles)
-    const layer = new T.Mesh(new T.PlaneGeometry(18, 18), material)
-    layer.rotation.x = -Math.PI / 2
-    layer.position.y = height
-    scene.add(layer)
-    return map
-  }
-  const sea = water('Sea', -0.24, 25)
-  const foam = water('Foam', -0.239, 23)
+  const sea = ocean(gltf.scene)
+  scene.add(sea.group)
   const riders = new Map<number, ReturnType<typeof makeRider>>()
   const effects = new T.Group()
   scene.add(effects)
@@ -156,9 +77,6 @@ export function createIsland(gltf: GLTF, self?: string) {
     m.scale.setScalar(r)
     effects.add(m)
   }
-  const squid = lit(gltf.scene.getObjectByName('Blooper')!.clone())
-  squid.scale.setScalar(0.0011)
-  scene.add(squid)
   function draw(c: CanvasRenderingContext2D, a: ArenaView, time: number, genieSeat: number) {
     if (renderer.getContext().isContextLost()) return false
     const canvas = c.canvas
@@ -170,18 +88,12 @@ export function createIsland(gltf: GLTF, self?: string) {
     if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
     frame(aspect, a.radius)
     island.scale.set(a.radius / 500, 1 / 500, a.radius / 500)
-    sea.offset.x = reduced.matches ? 0 : time * 0.037
-    foam.offset.y = reduced.matches ? 0 : time * 0.069
+    sea.update(reduced.matches ? 0 : time)
     effects.clear()
-    // A Blooper surfaces beyond the ledge, outside the collision field.
-    const phase = time * 0.41
-    squid.visible = !reduced.matches && Math.sin(phase) > 0
-    squid.position.set(1.32 * Math.cos(phase), -0.26 + 0.064 * Math.sin(time * 5), 1.32 * Math.sin(phase))
-    squid.rotation.z = 0.13 * Math.sin(time * 4)
     for (const [seat, rider] of riders) {
       if (!a.players.some((p) => p.seat === seat)) {
         if (reduced.matches) rider.group.visible = false
-        else rider.fall(time, a.radius)
+        else rider.fall(time, a.radius, sea.height)
       }
     }
     // Skip the Genie in seat order, even after a reconnect or elimination.
