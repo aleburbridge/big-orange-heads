@@ -9,33 +9,14 @@
   font-family: 'Race Gothic', monospace;
   image-rendering: pixelated;
 }
-.ar-race {
-  position: relative;
-  display: block;
-  isolation: isolate;
-  background: #166434;
+.ar.ar-race {
+  place-items: center;
+  background: black;
 }
-.ar-race::before,
-.ar-track::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: url('/race/turf.png') 0 0 / 20cqh 20cqh repeat;
-}
-.ar-race::before {
-  bottom: auto;
-  height: 21.56cqh;
-  background-image: url('/race/rail.png');
-  background-size: 20cqh 21.56cqh;
-  z-index: 0;
-}
-.ar-track {
-  position: absolute;
-  inset: 21.55% 0 0;
-  display: grid;
-  grid-auto-rows: minmax(0, 1fr);
-  padding: 1cqh 0;
+.ar-broadcast {
+  width: min(100cqw, 133.333cqh);
+  height: min(75cqw, 100cqh);
+  image-rendering: pixelated;
 }
 .ar-bib {
   display: block;
@@ -43,60 +24,7 @@
   width: 1em;
   height: 1em;
   background: url('/race/numbers.png') 0 0 / 100% 800% no-repeat;
-  filter: brightness(200%);
   image-rendering: pixelated;
-}
-.ar-ribbon {
-  position: absolute;
-  inset: 1.2cqh 7cqw auto;
-  height: 6cqh;
-  font-size: min(5.6cqh, 8cqw);
-  display: flex;
-  align-items: center;
-}
-.ar-ribbon::before {
-  content: '';
-  position: absolute;
-  inset: 0 -3.5cqw;
-  background: #000e;
-  clip-path: polygon(0 50%, 2% 0, 100% 0, 98% 50%, 100% 100%, 2% 100%);
-}
-.ar-ribbon .ar-bib {
-  position: absolute;
-}
-.ar-finish {
-  position: absolute;
-  top: -3cqh;
-  left: 6%;
-  bottom: 0;
-  width: 1.5cqh;
-  background: repeating-conic-gradient(#fff 0 25%, #101117 0 50%) 0 0 / 100% 1.5cqh;
-  box-shadow: 0 0 0 1px #0e2e23;
-}
-.ar-finish b {
-  position: absolute;
-  left: 50%;
-  translate: -50% -100%;
-  padding: 0 0.4em 0.1em;
-  font:
-    bold min(2.7cqh, 3.3cqw) 'Race Gothic',
-    monospace;
-  background: #b11313;
-  color: white;
-  box-shadow:
-    0 0 0 0.12em white,
-    0 0 0 0.2em #000;
-}
-.ar-lane {
-  position: relative;
-  margin: 0 42% 0 6%;
-}
-.ar-horse {
-  position: absolute;
-  height: 100%;
-  width: 42cqw;
-  display: flex;
-  align-items: center;
 }
 .ar-steed {
   display: block;
@@ -106,63 +34,13 @@
   background: url('/race/runners.png') 0 0 / 400% 800% no-repeat;
   image-rendering: pixelated;
 }
-.ar-genie .ar-steed,
+
 .phone[data-genie] .ar-race-pad .ar-steed {
   background-image: url('/race/genie.webp');
   background-size: 2400% 100%;
   aspect-ratio: 4 / 3;
   filter: drop-shadow(0 0.5cqh 0 #001a17a8);
 }
-.ar-genie .ar-steed::after {
-  content: '';
-  position: absolute;
-  inset: 86% 16% 4%;
-  z-index: -1;
-  background: #0324199e;
-  clip-path: polygon(0 52%, 18% 0, 80% 0, 100% 50%, 77% 100%, 19% 100%);
-}
-.ar-genie .ar-steed {
-  position: relative;
-  height: min(116%, 24cqh, 15.5cqw);
-  margin-inline: -1cqw 1cqw;
-}
-.ar-lane-id {
-  display: flex;
-  align-items: center;
-  font-size: min(3.8cqh, 2.42cqw);
-  gap: 0.24em;
-  padding: 0.04em 0.45em 0.16em 0.18em;
-  color: #fff;
-  background: #00170cd9;
-  min-width: 0;
-  max-width: 20cqw;
-  white-space: nowrap;
-}
-.ar-lane-id .ar-bib {
-  font-size: 1.4em;
-}
-.ar-lane-id .ar-head {
-  width: 1em;
-  flex: none;
-}
-.ar-lane-id strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ar-lane-id .ar-distance {
-  color: #ffff69;
-  font: inherit;
-  font-weight: bold;
-  min-width: 2ch;
-  text-align: right;
-}
-.ar-genie .ar-lane-id {
-  color: #fff774;
-  background: linear-gradient(#412389, #140b36 65%);
-  border: 0.1em outset #aa8fff;
-  box-shadow: 0.12em 0.12em #10052c;
-}
-
 /* The existing player bar and relic tray stay above the controls. */
 .phone:has(.ar-race-pad:not([hidden])) {
   background: #8a4c0f url('/race/wall.png') 0 0 / 132px;
@@ -223,7 +101,6 @@
 }
 .ar-entry .ar-bib {
   font-size: 1.25em;
-  filter: brightness(160%);
 }
 .ar-entry strong {
   font-size: 0.78em;
@@ -447,31 +324,16 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ar-track::before,
-  .ar-race::before {
-    animation: race-track 0.68s steps(64) infinite;
-  }
   .ar-steed {
     animation: race-run 0.48s steps(4) infinite;
   }
-  .ar-genie .ar-steed,
+
   .phone[data-genie] .ar-race-pad .ar-steed {
     animation: race-poly 1.44s steps(24) infinite;
   }
-  .ar-horse,
-  .ar-ribbon .ar-bib {
-    transition: left 105ms steps(4);
-  }
-  .ar-frozen::before,
-  .ar-frozen .ar-track::before,
   .ar-frozen .ar-steed,
   .phone-root[inert] .ar-steed {
     animation-play-state: paused;
-  }
-}
-@keyframes race-track {
-  to {
-    background-position-x: 20cqh;
   }
 }
 /* Each strip advances by one cell per step. A full CSS background shift spans N–1 cells. */

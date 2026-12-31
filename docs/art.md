@@ -8,9 +8,9 @@ The [black stat icons](../public/art/stats/) use rounded outlines. [Lucide](http
 
 ## Horse Race
 
-The [track and phone artwork](../public/race/) comes from the earlier Horse Race prototype and the user-supplied Japanese *Winning Post 2* cartridge image. The rail and turf repeat across the live field. Each row of `runners.png` has four 48 × 32 poses in the same silk order as `numbers.png`. The phone uses the wood menu, wallpaper, notebook and paddock. [DotGothic16](../public/race/OFL.txt) supplies the race lettering.
+The [track and phone artwork](../public/race/) comes from the Horse Race prototype and the user-supplied Japanese *Winning Post 2* cartridge image. The TV rebuilds the 256 × 224 course from `course.png` and `course.bin`. The latter is the prototype’s tile map compressed with gzip. Each sample contains 32 × 28 little-endian 16-bit indices into a sheet of 8 × 8 tiles, taken every fifth video frame starting at frame 550. Live progress drives the camera through the bends. The pack uses five views from `field.png` and their reflections. The phone keeps the side view, wood menu, wallpaper, notebook and paddock. [DotGothic16](../public/race/OFL.txt) supplies its lettering. Both screens use the same eight number discs with the turf-colored fringe removed and a light numeral on the dark second disc.
 
-The [Genie gallop](../public/race/genie.webp) uses the supplied `model.glb`. Three.js rendered the 24 step poses of `gHorseIngoGallopingAnim` from a fixed orthographic camera, with the model’s textures, flat shading and nearest-neighbor sampling. Each cell is 192 × 144 pixels. The TV and phone play the same strip at 60 ms per pose. Reduced motion holds a still pose. The race needs neither a live 3D renderer nor the full model download.
+The supplied `model.glb` provides the 24 poses of `gHorseIngoGallopingAnim`. Three.js rendered them with the model’s textures, flat shading and nearest-neighbor sampling. The [phone strip](../public/race/genie.webp) has 192 × 144 cells. The [TV sheet](../public/race/turns.webp) uses eight orthographic views in 96 × 80 cells, from left through up, right and down. Reduced motion holds the camera on the straight and uses still poses.
 
 These game assets are for the local adaptation. Check distribution rights before publishing. Neither the original cartridge nor the GLB ships with the build.
 

@@ -1,6 +1,7 @@
 import './race.css'
 import type { Game, Round, Phone, Options } from '../types'
-import { element, photo, side, bonus, requireValue, validateLoss, record } from './shared'
+import { element, side, bonus, requireValue, validateLoss, record } from './shared'
+import { broadcast } from './raceBroadcast'
 import { penalty } from '../roundEffects'
 
 type Foot = 'left' | 'right'
@@ -25,12 +26,7 @@ function validate(o: Options) {
 function start(r: Round) {
   const c = r.options.minigames.horseRace
   const screen = element(r.screen, 'div', 'ar ar-host ar-race')
-  const ribbon = element(screen, 'div', 'ar-ribbon')
-  const track = element(screen, 'div', 'ar-track')
-  const finish = element(track, 'div', 'ar-finish')
-  element(finish, 'b', '', 'GOAL')
-
-  const lanes = new Map(
+  const field = new Map(
     r.players.map((player, index) => {
       const genie = player.id === r.genieId
       const advantage = bonus(r, player)
@@ -41,23 +37,7 @@ function start(r: Round) {
         (advantage === 'flying-start' ? 12.5 : 0)
       const distance = Math.round(c.trackUnits * Math.min(0.4, lead / 100))
       const state: Stride = { distance, taps: 0 }
-      const lane = element(track, 'div', genie ? 'ar-lane ar-genie' : 'ar-lane')
-      const marker = element(ribbon, 'span', 'ar-bib')
-      marker.style.backgroundPositionY = row(index)
-      const horse = element(lane, 'div', 'ar-horse')
-      const sprite = element(horse, 'span', 'ar-steed')
-      if (!genie) sprite.style.backgroundPositionY = row(index)
-      sprite.style.animationDelay = -index * 0.09 + 's'
-      const label = element(horse, 'div', 'ar-lane-id')
-      const bib = element(label, 'span', 'ar-bib')
-      bib.style.backgroundPositionY = row(index)
-      bib.ariaLabel = 'Horse ' + (index + 1)
-      if (!genie && player.hasOrangeHead) photo(label, 'orange', 'ar-head').ariaLabel = 'Orange head'
-      element(label, 'strong', '', player.name)
-      const score = element(label, 'span', 'ar-distance')
       function update(resync = false) {
-        score.textContent = String(state.distance)
-        horse.style.left = (1 - state.distance / c.trackUnits) * 100 + '%'
         r.send(player.id, {
           ...state,
           resync,
@@ -67,36 +47,28 @@ function start(r: Round) {
         })
       }
       update()
-      return [player.id, { player, state, update, advantage, marker }] as const
+      return [player.id, { player, state, update, advantage }] as const
     }),
   )
 
-  // Rank left to right. Reserve one marker width for each horse, including ties.
-  function standings() {
-    const order = Array.from(lanes.values()).sort((a, b) => b.state.distance - a.state.distance)
-    order.forEach(({ marker, state }, place) => {
-      const remaining = 1 - state.distance / c.trackUnits
-      marker.style.left = `calc(${100 * remaining}% + ${place - remaining * order.length}em)`
-    })
-  }
-  standings()
+  const tv = broadcast(screen, Array.from(field.values()), r.genieId, c.trackUnits, r.now)
 
   let closed = false,
     paused = false
 
   return {
     reconnect(id: string) {
-      lanes.get(id)?.update(true)
+      field.get(id)?.update(true)
     },
     paused(value: boolean) {
       paused = value
-      screen.classList.toggle('ar-frozen', paused || closed)
-      if (!value) for (const lane of lanes.values()) lane.update(true)
+      tv?.pause(paused || closed)
+      if (!value) for (const entry of field.values()) entry.update(true)
     },
     input(id: string, message: unknown) {
-      const lane = lanes.get(id)
-      if (paused || closed || !lane || !record(message)) return
-      const { state, player, update, advantage } = lane
+      const entry = field.get(id)
+      if (paused || closed || !entry || !record(message)) return
+      const { state, player, update, advantage } = entry
       const { foot, tap } = message
       if ((foot !== 'left' && foot !== 'right') || foot === state.foot || tap !== state.taps + 1) return
       state.foot = foot
@@ -104,15 +76,15 @@ function start(r: Round) {
       const extra = advantage === 'gallop' && state.taps % 6 === 0
       state.distance = Math.min(c.trackUnits, state.distance + c.unitsPerValidTap * (extra ? 2 : 1))
       update()
-      standings()
+      tv?.update()
       if (state.distance < c.trackUnits) return
       closed = true
-      screen.classList.toggle('ar-frozen', true)
       r.result?.(player.name + ' crossed first in ' + (r.now() / 1000).toFixed(1) + 's')
       r.finish(side(r, player), penalty(r, c))
     },
     stop() {
       closed = true
+      tv?.stop()
       screen.remove()
     },
   }

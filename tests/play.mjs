@@ -155,9 +155,14 @@ try {
   }
   await play()
   await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
-  assert.equal(await host.locator('.ar-lane .ar-steed').count(), 4)
+  const race = host.locator('.ar-broadcast')
+  assert.equal((await race.getAttribute('aria-label')).split('/6').length - 1, 4)
+  await host.waitForFunction(() => {
+    const screen = document.querySelector('.ar-broadcast')
+    return screen?.getContext('2d').getImageData(120, 40, 1, 1).data[3] === 255
+  })
+  const gate = await race.evaluate((el) => el.getContext('2d').getImageData(120, 40, 1, 1).data[2])
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
-  assert.match(await background(host.locator('.ar-genie .ar-steed')), /race\/genie\.webp/)
   assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
   assert.match(await background(human.locator('.ar-steed')), /race\/runners\.png/)
   await shot(human, 'mobile-horse')
@@ -166,6 +171,10 @@ try {
   await human.setViewportSize({ width: 390, height: 844 })
   await human.locator('.ar-hoof').first().click()
   await human.waitForSelector('.ar-tag:text("1 / 6")')
+  await host.waitForFunction((blue) => {
+    const tv = document.querySelector('.ar-broadcast')
+    return tv.getContext('2d').getImageData(120, 40, 1, 1).data[2] !== blue
+  }, gate)
   await human.reload()
   await human.waitForSelector('.ar-tag:text("1 / 6")')
   assert.equal(

@@ -72,7 +72,12 @@ export async function checkDemo(host, shot) {
     assert.equal(await pad.locator('.phone-title p').count(), 0)
     await shot(demo, 'demo-ready')
     await play()
-    await demo.locator('.ar-lane:not(.ar-genie) .ar-distance').first().filter({ hasNotText: /^0$/ }).waitFor()
+    const bot = names.find((_, i) => i !== rider && !roles[i].includes('Genie'))
+    await demo.locator('.ar-broadcast[aria-label]').filter({ visible: true }).waitFor()
+    await demo.waitForFunction((name) => {
+      const field = document.querySelector('.ar-broadcast')?.ariaLabel
+      return field?.includes(name + ' ') && !field.includes(name + ' 0/')
+    }, bot)
     await shot(demo, 'demo-race')
     // Alternate between two fixed points, without waiting for fresh layout frames on every stride.
     const steps = await pad.locator('.ar-meter').evaluate(({ max, value }) => max - value)
