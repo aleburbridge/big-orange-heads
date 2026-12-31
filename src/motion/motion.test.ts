@@ -334,6 +334,32 @@ it('cancels an unfinished swipe on pause and keeps the throw deadline on match t
   }
 })
 
+it('keeps a drag on its original scale and never spills the same elapsed time twice', () => {
+  function drag(resize: boolean, rewind: boolean) {
+    const { game, elements, send, setTime, tick } = controllerRig(dontSpill)
+    const pad = elements.get('mo-pad')!
+    const point = (clientX: number) => ({ pointerId: 1, clientX, clientY: 100 }) as PointerEvent
+    try {
+      game.receive!({ type: 'begin', score: 100, rate: 0.5, tolerance: 8 })
+      pad.onpointerdown!.call(pad, point(100))
+      if (resize) Object.assign(pad, { clientHeight: 270 })
+      pad.onpointermove!.call(pad, point(150))
+      for (const ms of rewind ? [500, 300, 600] : [500, 600]) {
+        setTime(ms)
+        tick()
+      }
+      expect(send).toHaveBeenCalledTimes(2)
+      return send.mock.calls
+    } finally {
+      game.stop!()
+    }
+  }
+  const steady = drag(false, false)
+  expect(steady[1][0].score).toBeLessThan(100)
+  expect(drag(true, false)).toEqual(steady)
+  expect(drag(false, true)).toEqual(steady)
+})
+
 it('rewards quick full swipes without maxing every brisk swipe', () => {
   const swing = (speed: number, travel = 0.8) => swipePower(speed, travel, 1700)
   expect(swing(3000)).toBeGreaterThan(swing(1500))

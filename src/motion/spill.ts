@@ -99,7 +99,7 @@ export const dontSpill: Game = {
       sent = 0
     let offsetX = 0,
       offsetY = 0,
-      drag: { id: number; x: number; y: number } | undefined
+      drag: { id: number; x: number; y: number; scale: number } | undefined
     const ui = controls(phone, {
       type: 'tilt',
       read(e) {
@@ -122,13 +122,15 @@ export const dontSpill: Game = {
       )
     ui.pad.onpointerdown = (e) => {
       if (drag || paused || !started || done || ui.live()) return
+      const size = scale()
+      if (!size) return
       ui.pad.setPointerCapture(e.pointerId)
-      drag = { id: e.pointerId, x: e.clientX - offsetX * scale(), y: e.clientY - offsetY * scale() }
+      drag = { id: e.pointerId, x: e.clientX - offsetX * size, y: e.clientY - offsetY * size, scale: size }
     }
     ui.pad.onpointermove = (e) => {
-      if (drag?.id !== e.pointerId || paused || done || ui.live() || !scale()) return
-      offsetX = clamp((e.clientX - drag.x) / scale(), -span(), span())
-      offsetY = clamp((e.clientY - drag.y) / scale(), -span(), span())
+      if (drag?.id !== e.pointerId || paused || done || ui.live()) return
+      offsetX = clamp((e.clientX - drag.x) / drag.scale, -span(), span())
+      offsetY = clamp((e.clientY - drag.y) / drag.scale, -span(), span())
     }
     ui.pad.onlostpointercapture = (e) => {
       if (drag?.id === e.pointerId) drag = undefined
@@ -144,7 +146,8 @@ export const dontSpill: Game = {
     }
     const cancel = frame(() => {
       if (paused || done || !started) return
-      const now = Math.min(end, phone.now())
+      // A delayed host snapshot can move the phone's clock estimate backwards.
+      const now = Math.min(end, Math.max(last, phone.now()))
       const t = (2 * Math.PI * now) / 1000 / c.touchDriftPeriodSeconds
       const x = ui.live() ? reading.x : offsetX + c.touchDriftDegrees * Math.sin(t)
       const y = ui.live() ? reading.y : offsetY + c.touchDriftDegrees * Math.sin(t * 0.65)
@@ -158,7 +161,7 @@ export const dontSpill: Game = {
         clamp(y * size, -ui.pad.clientHeight * 0.58, ui.pad.clientHeight * 0.18) +
         'px)'
       ui.pad.classList.toggle('mo-danger', degrees > tolerance)
-      amount = liquid(amount, degrees, tolerance, rate, Math.max(0, now - last))
+      amount = liquid(amount, degrees, tolerance, rate, now - last)
       last = now
       draw(amount, x)
       letter(ui.time, clock((end - now) / 1000))
@@ -192,7 +195,7 @@ export const dontSpill: Game = {
         tolerance = m.tolerance
         started = true
         done = m.final === true
-        last = phone.now()
+        last = Math.min(end, phone.now())
         draw(amount)
         letter(ui.value, amount.toFixed(1) + '%')
       },
