@@ -1,6 +1,35 @@
-# Big Orange Heads · Collage sources
+# Big Orange Heads · Collage style and sources
 
 The cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV use the same cutouts. The controls and scores stay in fixed positions as the pieces move.
+
+## Collage and animation principles
+
+Aim for a vintage paper collage that feels playful and a little uncanny. The lobby Genie gets much of that character from a halftone eye, a color eye and a toothy grin cut from an advertisement.
+
+### Cutting and composing
+
+- **Follow the silhouette.** Cut around the brow, the corners of the eye and the lower lid. Leave a narrow, uneven rim of paper. Use a few angled cuts, as in the Genie's smile. Trim away any leftover corners of the rectangular crop.
+- **Keep the print visible.** Preserve the grain, halftone dots, worn edges and original colors. Try a small turn or a mirrored clipping to change the gaze. Let differences in scale, tilt and printing technique give the face its expression.
+- **Borrow color from the clipping.** For the shadow inside the open mouth, sample a dark mark in the original grin. Its warm brown belongs to the same print as the teeth. Pure black would stand out.
+- **Keep details sparse.** Give each scene one thing to watch. In the open-mouth pose, a dropped lip and a sliver of shadow tell the whole story. Leave the tongue out to keep the grin clear at small sizes.
+
+### Moving the paper
+
+- **Give each moving feature its own layer.** Keep the paper around each eye steady as the lid drops. Anchor the smile at its corners and move the lower lip. Squashing a whole clipping makes its border and grain move with the expression.
+- **Use distinct poses for expressions.** Switch between a few readable frames with a hard cut. A half-closed lid on the way down and back up gives the blink its stop-motion feel. The whole character can still bob gently.
+- **Vary the timing.** Offset paired movements slightly so they feel alive. Keep the pause between blinks long enough for the viewer to take in the face.
+
+### The lobby Genie
+
+See the [face layers](../src/LobbyFace.tsx) for the cuts and the [lobby stylesheet](../src/host.css) for the timing.
+
+| Feature | Poses and timing |
+| --- | --- |
+| Eyes | Open → half-closed → closed → half-closed → open every 5 seconds. The color eye follows the halftone eye by 45 ms. |
+| Mouth | Hold the original grin for 500 ms and the open mouth for 500 ms. The shadow is `#2D1307`, sampled at pixel `(326, 379)` in `palace.webp`. |
+| Reduced motion | Hold the open eyes and original grin. |
+
+Check each pose at phone and TV sizes. Watch the loop for stray corners, gaps and shifting paper edges. With reduced motion enabled, the expression should still read clearly. Keep controls and scores steady throughout.
 
 ## How to trace a cut
 

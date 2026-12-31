@@ -10,6 +10,8 @@ Big Orange Heads is a party game for 2–8 people. The first Genie is chosen at 
 
 ## Art direction
 
+See the [collage and animation principles](../docs/art.md#collage-and-animation-principles) for how the lobby Genie's mismatched eyes and grin move.
+
 **More Genie, less circus.** Build a playful world out of real public-domain clippings. A brass lamp breathes smoke cut from a painting. A winged tiger floats over a wish book. A blinking eye wears Saturn as a crown. Give each scene one impossible thing to watch and space around it. Let paper layers lift, bounce and settle when a player acts.
 
 Use fragments of photographs, paintings, engravings, maps and printed type for every scene, control, mockup and placeholder. All color comes from those fragments. No generated graphics, artificial recoloring or whole pictures used as backgrounds. If a piece is missing, recut the composition or use a label.
