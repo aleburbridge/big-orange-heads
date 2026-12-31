@@ -277,9 +277,9 @@ Keep one in-memory event bus per game session. Its entire public interface is `o
 * Calling `on` returns an unsubscribe function. The session supplies each wish with an `on` function that retains its unsubscribe callbacks. At game end, release all subscriptions and discard the bus. Round cleanup leaves persistent wishes intact.
 * Keep controller traffic separate from events. For example, `phone.send("round.ended")` is input for the active game. It cannot end the round or pay out a wish.
 
-### How the 13 playtest wishes connect
+### How the playtest wishes connect
 
-These names and payloads are working examples for the current cards. Keep each emission beside the action it describes. The table is a reference for authors. The bus accepts any string, including names absent from this table.
+These names and payloads are working examples for the [current wishes](../src/wishes/catalog.ts). Keep each emission beside the action it describes. The table is a reference for authors. The bus accepts any string, including names absent from this table.
 
 | Producer and event | Useful data | Listeners |
 | --- | --- | --- |
@@ -384,9 +384,9 @@ Keep each player’s stats, wish copies, relics and current head status across r
 
 ### Wish deck
 
-* **Catalog.** Every card definition has a rarity. Use the general spec’s provisional assignments of eight distinct Commons, two Uncommons, one Rare and two Legendaries.
-* **Starting deck.** Use 12 Common copies covering seven Common designs, plus four cards drawn at random from the larger pool. Add extra Common copies when needed. Use `max(startingCommonCopies + randomAdditions, humanOfferSize × humanCount)` total copies. For 4–6, 7 and 8 players this produces 16, 18 and 21 cards respectively.
-* **Rarity draws.** Start with one of each Common. Fill extra Common slots from shuffled passes through those eight cards. For each random addition, choose a non-Common tier by relative weight, then a card uniformly within it. Sample Legendaries without replacement and allow separate copies of other rarities. For the Genie’s five options, use the remaining eligible catalog, choose distinct designs for the offer and renormalize weights after a tier runs out. Weights start at 60, 27, 10 and 3 in increasing rarity order. These are catalog draws. Human hands still come from the physical deck.
+* **Catalog.** The [wish settings](big-orange-heads-options.json) assign a rarity to each [playtest design](big-orange-heads-game.md#wishes-to-playtest). The defaults include seven Commons, one Uncommon, one Rare and two Legendaries.
+* **Starting deck.** Use 12 Common copies covering every Common design, plus four random non-Common cards. Add extra Common copies when needed. Use `max(startingCommonCopies + randomAdditions, humanOfferSize × humanCount)` total copies. For 4–6, 7 and 8 players this produces 16, 18 and 21 cards respectively.
+* **Rarity draws.** Start with one of each Common. Fill extra Common slots from shuffled passes through the Common designs. For each random addition, choose a non-Common tier by relative weight, then a card uniformly within it. Sample Legendaries without replacement and allow separate copies of other rarities. For the Genie’s five options, use the remaining eligible catalog, choose distinct designs for the offer and renormalize weights after a tier runs out. Weights start at 60, 27, 10 and 3 in increasing rarity order. These are catalog draws. Human hands still come from the physical deck.
 * **Human offers.** Give each deck copy a unique identity separate from the card definition. Deal three per human without replacement. Keep dealt copies reserved until the offers resolve. A single copy can occupy only one slot. Separate copies of the same wish can appear simultaneously.
 * **Discard.** Discard every drawn card except claimed Legendaries. If the draw pile empties mid-deal, shuffle only discarded copies into a fresh draw pile and continue. Never include reserved cards. Acquired effects remain with players after discard.
 * **Legendary claims.** The [deck](../src/wishes/deck.ts) records each claimed design and its physical copy ID if present. Retire the physical card from draw or discard and exclude the design from Genie offers, even if there was no physical card. When removal leaves too few cards to deal all human hands, add one random Common to discard. Require enough weighted repeatable designs to offer a full Genie hand after all Legendaries are gone.
@@ -396,7 +396,7 @@ Keep each player’s stats, wish copies, relics and current head status across r
 
 Keep the identity of an offered wish separate from the text shown on the phone. Associate each selection with the player and offer that produced it, even when multiple options display identical text. Apply a resolved choice only once if a phone repeats its submission.
 
-Track eight stats per player. Random challenge rewards draw uniformly from currently unlocked stats. While a human has a head, remove IQ from that pool before drawing.
+The [player module](../src/players.ts) defines the seven personal stats and validates their [starting values](big-orange-heads-options.json). Random challenge rewards draw uniformly from currently unlocked stats. While a human has a head, remove IQ from that pool before drawing. Genieousness and Humanity belong to the match.
 
 **Private projection.** Keep undealt cards, other players’ drafts and original scrambled text on the host. Send only the recipient’s visible slots and draft. Convert Wingdings to bundled Unicode symbols before transmission, including on reconnect. Use the same slot order in rows and stacks. The top slot is index 0. Only odd offer sizes have a middle. Reveal confirmed picks together.
 

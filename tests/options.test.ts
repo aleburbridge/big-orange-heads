@@ -1,7 +1,8 @@
 import { it, expect } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games, validateOptions } from '../src/catalog'
-import { createPlayer } from '../src/wishes'
+import { createCatalog } from '../src/wishes'
+import { createPlayer, rewardStats } from '../src/players'
 import { createBonuses } from '../src/extras'
 import { applyResult, penalty } from '../src/roundEffects'
 import type { Options } from '../src/types'
@@ -29,6 +30,13 @@ it('accepts all five wheel game defaults and reports active feature keys', () =>
   rejects('popups.simonSays.responseSeconds', (o) => (o.popups.simonSays.responseSeconds = -1))
   rejects('relics.battleCry.holdMs', (o) => (o.relics.battleCry.holdMs = 8000))
   rejects('testing.tapToScreenP95Ms', (o) => (o.testing.tapToScreenP95Ms = 0))
+})
+
+it('matches the playtest wish catalog and personal reward pool to their settings', () => {
+  const catalog = createCatalog(defaults.wishes)
+  expect(catalog.map((card) => card.id).sort()).toEqual(Object.keys(defaults.wishes).sort())
+  const player = createPlayer('p', 'Chris', defaults.startingStats)
+  expect(rewardStats(player).sort()).toEqual(Object.keys(defaults.startingStats).sort())
 })
 
 it('keeps short wheel labels with the games and suppresses disabled Ready advantages', () => {
