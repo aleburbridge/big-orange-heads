@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Big Orange Heads · UI design guidebook</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0b2947 url(../public/art/midnight.webp) center/670px;
+        color: #26161e;
+        font:
+          clamp(16px, 1.55vw, 19px)/1.56 system-ui,
+          sans-serif;
+      }
+      article {
+        max-width: 1100px;
+        width: 96%;
+        margin: 2% auto;
+        background: #f7e9d9 url(../public/art/cream.webp) center/cover;
+        padding: 4% 0 7%;
+        clip-path: polygon(
+          0.5% 0.18%,
+          15% 0.07%,
+          48% 0.16%,
+          56% 0.02%,
+          86% 0.12%,
+          99.7% 0,
+          99.45% 14%,
+          99.8% 36%,
+          99.3% 51%,
+          99.7% 77%,
+          99.4% 99.88%,
+          76% 99.95%,
+          35% 99.8%,
+          0.4% 100%,
+          0.15% 79%,
+          0.55% 69%,
+          0.1% 48%,
+          0.38% 18%
+        );
+      }
+      article > * {
+        margin-inline: auto;
+        width: min(85%, 740px);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 5%;
+        margin-bottom: 2.4em;
+      }
+      header img {
+        width: 27%;
+        transform: rotate(-9deg);
+        filter: drop-shadow(1px 6px 2px #4b1e212a);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Georgia, serif;
+        line-height: 1.02;
+        letter-spacing: -0.04em;
+      }
+      h1 {
+        font-size: clamp(36px, 6.5vw, 80px);
+        margin: 0.08em 0 0.24em;
+      }
+      header b {
+        color: #732621;
+        letter-spacing: 0.09em;
+        font-size: 0.85em;
+        text-transform: uppercase;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 1em;
+      }
+      a {
+        color: #682321;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.18em;
+      }
+      nav a {
+        padding: 0.55em 0;
+        font-weight: 600;
+        font-size: 0.92em;
+      }
+      h2 {
+        margin-top: 1.8em;
+        margin-bottom: 0.55em;
+        font-size: clamp(32px, 4.1vw, 54px);
+        scroll-margin-top: 1em;
+      }
+      h2:before {
+        content: '';
+        display: block;
+        margin-bottom: 0.5em;
+        width: 1.65em;
+        height: 0.22em;
+        background: url(../public/art/ruby.webp) center/cover;
+        clip-path: polygon(0 10%, 48% 0, 94% 7%, 100% 84%, 57% 89%, 4% 100%);
+        rotate: -3deg;
+      }
+      h3 {
+        margin-top: 1.3em;
+        margin-bottom: 0.3em;
+        font-size: clamp(24px, 2.6vw, 32px);
+        color: #682321;
+      }
+      p {
+        margin-block: 0.8em;
+      }
+      li {
+        margin-bottom: 0.72em;
+      }
+      ol,
+      ul {
+        padding-left: 1.3em;
+      }
+      li::marker {
+        color: #782520;
+        font-weight: 700;
+      }
+      code {
+        font:
+          0.94em/1.3 Consolas,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      iframe {
+        display: block;
+        width: 97%;
+        height: clamp(418px, 60vw, 670px);
+        border: 0;
+        margin-top: 1.35em;
+        clip-path: polygon(
+          0.35% 1%,
+          12% 0.2%,
+          30% 1%,
+          48% 0,
+          79% 0.9%,
+          99.9% 0.1%,
+          99.48% 60%,
+          99.99% 99.8%,
+          55% 99.1%,
+          39% 99.8%,
+          0.3% 99%,
+          0 18%
+        );
+      }
+      iframe.motion {
+        width: min(93%, 820px);
+        height: 500px;
+      }
+      @media (max-width: 600px) {
+        article {
+          width: 100%;
+          padding-top: 9%;
+        }
+        header img {
+          width: 23%;
+        }
+        header {
+          gap: 3%;
+          margin-bottom: 1em;
+        }
+        header b {
+          font-size: 11px;
+        }
+        iframe {
+          height: clamp(580px, 175vw, 900px);
+        }
+        iframe.motion {
+          height: 600px;
+        }
+        nav {
+          column-gap: 12px;
+        }
+        nav a {
+          font-size: 13px;
+          padding: 0.8em 0;
+        }
+      }
+      @media (max-width: 600px) {
+        header div {
+          display: contents;
+        }
+        header {
+          display: grid;
+          grid-template-columns: 25% auto;
+          column-gap: 5%;
+          row-gap: 0;
+        }
+        header img {
+          width: 100%;
+          grid-row: 1/3;
+        }
+        nav {
+          grid-column: 1/-1;
+          justify-content: space-between;
+          column-gap: 6px;
+        }
+        nav a {
+          min-height: 44px;
+          display: flex;
+          align-items: center;
+        }
+        h1 {
+          font-size: clamp(31px, 9vw, 44px);
+        }
+      }
+      @media (min-width: 542px) and (max-width: 600px) {
+        iframe {
+          height: 420px;
+        }
+      }
+      @media (min-width: 601px) and (max-width: 810px) {
+        iframe.motion {
+          height: 560px;
+        }
+      }
+      @media print {
+        article {
+          width: 100%;
+          background: white;
+          clip-path: none;
+        }
+        iframe,
+        nav {
+          display: none;
+        }
+        h2,
+        h3 {
+          break-after: avoid;
+        }
+        li {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <article>
+      <header>
+        <img alt="" src="../public/art/palace.webp" />
+        <div>
+          <b>Big Orange Heads</b>
+          <h1>UI design<br />guidebook</h1>
+          <nav aria-label="Chapters">
+            <a href="#book">Construction</a><a href="#timing">Motion</a><a href="#phone">Layout</a
+            ><a href="#copy">Copy</a><a href="#test">Playtest</a>
+          </nav>
+        </div>
+      </header>
+      <p>
+        <strong>Make the thing the player touches part of the world.</strong> Pick up a wish by its torn edge.
+        Press a hoof into the track. Spend a token by pointing at the place it should land. If a screen needs
+        a paragraph to explain the next move, change the object first.
+      </p>
+      <p>
+        Tap the Oracle to tilt the <a href="wish-book.html">Wish Book</a>. Pick a slip, change your mind, then
+        press the ribbon.
+      </p>
+      <iframe title="Interactive 3D Wish Book" src="wish-book.html"></iframe>
+      <h2 id="book">Build one physical object</h2>
+      <p>
+        Start with a side view. Draw what carries the weight, what sits loose and where the hinge would go.
+        The Wish Book has a cloth cover, a block of page edges, two leaves joined at the spine, loose wishes
+        and an Oracle standing clear of the page. From an angle the near edges hide the far ones. If every
+        piece tilts by the same amount in a single flat picture, the illusion breaks.
+      </p>
+      <p>
+        <strong>Give each control a material and a way to move.</strong> A raised hoof sinks. A stitched
+        ribbon pulls taut. A dial turns on a pin. A loose ticket lifts at one corner. Every visible control
+        should belong to the object, including Back, Close and secondary actions. Use a folded bookmark to
+        return to the board or a sewn tab to open the collection. Keep a familiar verb on the piece when the
+        gesture is ambiguous.
+      </p>
+      <p>
+        <strong>Paper never has four perfect edges.</strong> Cut a small bite from one side, leave a torn
+        fibre on another, or let a corner fold over the sheet below. Change the cut between neighboring
+        scraps. Start with a lean of 1–2° and a sliver of overlap at the margins. Keep the words clear.
+        Rotation alone leaves the edge machine-straight. Avoid a repeated zigzag mask or fresh random angles
+        on every render.
+      </p>
+      <p>
+        <strong>Use depth sparingly.</strong> In the book study one unit is a hundredth of the wide book's
+        width. The page block is 2.8 units thick. Smoke sits 4 units above the page, the Oracle 6 and its
+        orbiting scraps 9. Tilt the assembly with one perspective camera. Keep the shadow tight where the
+        paper touches the page and softer under the lifted edge. Light everything from the same upper corner.
+        Reserve steep angles for inspection. During a timed choice, lock the camera.
+      </p>
+      <p>
+        <strong>Keep the Genie in charge.</strong> Give the room one impossible sight at a time. The Moon
+        Oracle can blink above a lamp, a winged tiger can lean out of the Wish Book, or the Cloud Palace Genie
+        can watch players arrive. Keep the surrounding scraps still while someone reads. Use the timing of a
+        circus reveal without adding a circus set.
+      </p>
+      <p>
+        Use real public-domain fragments in their original colors. Crop, cut and layer them. Keep a record of
+        the creator, scan, rights basis and mask. Use a plain word if a suitable clipping is missing. Leave
+        generated illustrations, whole-picture backdrops, synthetic artwork fills and recolored scans out of
+        mockups and final scenes.
+      </p>
+      <p>
+        Mix printed alphabets within short headings. Choose the cuts once per phrase. A changing score must
+        never rearrange its neighbors. Keep digits steady, effects in readable type and the whole assembled
+        phrase under one accessible name. Preserve deliberately scrambled wishes in that name.
+      </p>
+      <h2 id="timing">Give each movement its own timing</h2>
+      <p>
+        Pick a curve by asking what stops the piece. A hoof hits the ground. Paper flexes past its resting
+        place. Smoke runs out of pressure. Use the following timings as playtest starting points. The grant
+        and wheel keep the game's existing curves.
+      </p>
+      <p>Choose a <a href="motion.html">movement</a>. Drag the time slider to see where it gathers speed.</p>
+      <iframe class="motion" title="Replay animation curves" src="motion.html"></iframe>
+      <h3>The Oracle blinks twice</h3>
+      <p>
+        Close in <strong>72 ms</strong>, reopen in <strong>106 ms</strong>, hold open for
+        <strong>100 ms</strong>, then give a shallower blink in <strong>52 ms</strong> and reopen in
+        <strong>124 ms</strong>. The second blink travels 76% as far. Close with
+        <code>cubic-bezier(.65,0,.91,.44)</code> and open with <code>cubic-bezier(.1,.75,.27,1)</code>.
+        Compress only the eye clipping. Leave Saturn, the orange and the hands still. Play it once when the
+        wish lands.
+      </p>
+      <h3>Smoke leaves the lamp</h3>
+      <p>
+        Anchor the plume at the spout, <strong>32.95% across and 78.45% down</strong> the existing mist cut.
+        Extend for <strong>1,560 ms</strong> with <code>cubic-bezier(.18,.05,.32,1)</code>. Let it drain back
+        over <strong>2,640 ms</strong> with <code>cubic-bezier(.56,0,.85,.7)</code>. Skew from +6° to −8° as
+        the plume rises. Move the lamp and its attachment point together. Let this be the only idle movement
+        in the scene.
+      </p>
+      <h3>A hoof strikes</h3>
+      <p>
+        On a valid step, pivot the rider at <strong>90% across, 100% down</strong>. Lift 6% and rotate 4° in
+        <strong>40 ms</strong> with <code>cubic-bezier(.13,.82,.27,1)</code>. Fall back over
+        <strong>92 ms</strong> with <code>cubic-bezier(.62,0,.86,.37)</code>. The quick departure and hard
+        landing give the step weight. A faster tap starts from the current pose. Never queue a backlog of
+        kicks.
+      </p>
+      <h3>A wish lifts, then lands</h3>
+      <p>
+        On selection, raise the loose edge <strong>6 px</strong> over <strong>210 ms</strong> with
+        <code>cubic-bezier(.16,1.55,.32,1)</code>. Let it overshoot once. Mark the selected slip immediately
+        and keep its place in the list. If the player switches, return the old slip in
+        <strong>155 ms</strong> with <code>cubic-bezier(.3,0,.38,1)</code>.
+      </p>
+      <p>
+        On confirmation, reveal the granted wish from <strong>12% below</strong> at
+        <strong>92% scale</strong> over <strong>320 ms</strong> with <code>cubic-bezier(.2,1.35,.4,1)</code>.
+        The softer overshoot distinguishes a settled choice from a tentative one. Keep the ribbon's hit area
+        still throughout.
+      </p>
+      <h3>The wheel comes to rest</h3>
+      <p>
+        For elapsed fraction <code>t</code> from 0 to 1, travel <code>1 − (1 − t)^3.5</code> of the planned
+        turn. At halfway the wheel has covered about 91% of the distance. Let the pointer decide the result at
+        a glance. No bounce across the neighboring wedge.
+      </p>
+      <h3>Know when to stop animating</h3>
+      <p>
+        Follow a dragging thumb directly. Give the joystick no easing. Let the game simulation move Pachinko
+        balls, rolling players and the metal ball. Never ease a collision, deadline or score. A tap gets
+        immediate local feedback. Show a prize only when awarded. A reconnect restores the settled pose
+        without replaying a payout.
+      </p>
+      <p>
+        With reduced motion, hold the camera still, stop idle loops, skip spins and put the selected slip
+        straight into its marked position. Preserve focus, direction, numbers and choice. Keep essential
+        gameplay motion legible without added wobble, zoom or screen shake.
+      </p>
+      <h2 id="phone">Give the phone one job</h2>
+      <p>
+        <strong>Keep the consequence above the thumb.</strong> Put a deadline, the next hoof or a landing
+        point where a hand cannot hide it. Set the main control low and within reach. On the Genie's board,
+        the top strip is the input because its horizontal position sets the drop. Keep the view switch below
+        the board in both views.
+      </p>
+      <p>
+        <strong>Cut the visible scrap, keep the hit area whole.</strong> Use a real semantic control with a
+        fixed, invisible target. Put the mask and animation on the artwork inside. Start at 44 × 44 CSS pixels
+        for independent phone controls and leave space between them. This is a web playtest target adapted
+        from Apple's 44 × 44 point example. Check it on a device at the steepest allowed angle. Even the tip
+        of a torn corner should respond.
+      </p>
+      <p>
+        <strong>Change the composition when the phone turns.</strong> In portrait, put the Oracle above the
+        wishes. On a short wide screen, move it to the facing page. Keep choice order, selection, focus and
+        the position of the confirmation ribbon relative to the slips. Cut scenery before shrinking text. Keep
+        relic tasks and optional spending clear of the main gesture.
+      </p>
+      <p>
+        <strong>Let the TV carry the room.</strong> Keep names, the finish line, standings, set score and
+        winner legible from the sofa. In Horse Race the riders move across the meteor chart. On the phone the
+        two hooves stay planted. In Crownfall the TV shows the shrinking arena. Only the outgoing Genie gets
+        the private Pachinko board. Keep wishes, bets and unrevealed picks off the shared screen.
+      </p>
+      <h2 id="copy">Cut the copy down to the action</h2>
+      <p>
+        Start with no words. Add the shortest instruction that makes the next move clear. Put it on the thing
+        being used. Once the gesture works, let the object answer. If removing a read-only label changes no
+        decision, hides no consequence and costs no essential orientation, remove it.
+      </p>
+      <ul>
+        <li>
+          <strong>Join.</strong> Put <strong>Scan to join</strong> beside the code. On the phone use
+          <strong>Join game</strong> or <strong>Rejoin as Olive</strong>. A tap makes that player's cutout
+          wave. Drop connection badges, transport names and instructions about the host process.
+        </li>
+        <li>
+          <strong>Race.</strong> Start with <strong>Tap either hoof</strong>. Then lift the next hoof. Keep
+          <strong>Left</strong> and <strong>Right</strong> on the controls if needed. Drop the second
+          explanation of alternation and the running list of active bonuses.
+        </li>
+        <li>
+          <strong>Wish.</strong> Use <strong>Make a wish</strong> once. Print the name and the consequence on
+          each slip. Keep <strong>Take this wish</strong> on the ribbon. Skip “Selection phase”, a count of
+          selected wishes and a confirmation paragraph.
+        </li>
+        <li>
+          <strong>Crownfall.</strong> Give humans <strong>Drag to steer</strong>. Give the Genie
+          <strong>Tap the gold strip</strong>. Keep the remaining balls beside the strip and put the token
+          count on <strong>Terrorize the Game</strong>. On the arena,
+          <strong>Tap to drop · 1 token</strong> makes the cost clear before the tap. Use
+          <strong>Back to Pachinko</strong> on the same tab.
+        </li>
+        <li>
+          <strong>Safety and recovery.</strong> Keep <strong>Hold on to your phone</strong> where a throw
+          could be misunderstood. Offer <strong>Use touch</strong> when sensors fail. Show
+          <strong>Rejoin as Olive</strong> if a player needs to reconnect. When nobody needs to act, leave the
+          scene quiet.
+        </li>
+      </ul>
+      <p>
+        Keep a name when it tells someone which horse is theirs. Keep a price, deadline, outcome or wish
+        effect when taking it away would make the choice blind. Hide decorative fragments from assistive
+        technology. Give each real control a clear name, pressed state and visible keyboard focus. Never use
+        color alone to identify a selection.
+      </p>
+      <p>
+        Reject generic dashboard grids, pill badges, stock software buttons, glowing outlines, decorative
+        gradients, repeated section titles and subtitles that describe what the screen already shows. Never
+        print internal terms such as “controller”, “input mode”, “phase” or “reward pipeline” to fill space.
+        An empty margin is useful.
+      </p>
+      <h2 id="test">Check it at the table</h2>
+      <ol>
+        <li>
+          Hand a new player the phone without explaining it. Watch the first tap. If they hesitate, change the
+          silhouette, position or verb before adding a sentence.
+        </li>
+        <li>
+          Try 320 × 568, 390 × 844 and 568 × 320. Switch choices during the lift, rotate with a choice pending
+          and tap near each torn corner. The same slip must stay selected and the ribbon must remain
+          reachable.
+        </li>
+        <li>
+          With eight seats on a 720p TV, ask a player across the room to find their rider, the leader and the
+          finish. Remove any decoration that competes with those answers.
+        </li>
+        <li>
+          Replay at quarter speed. Look for sliding hinges, detached smoke, shadows on the wrong side and
+          controls that travel under the finger. Repeat with motion reduced and the sound off. Every decision
+          must still be possible.
+        </li>
+      </ol>
+      <h2 id="references">References</h2>
+      <p>
+        Use the <a href="../spec/big-orange-heads-game.md#art-direction">game art direction</a>,
+        <a href="../spec/big-orange-heads-technical.md#art-direction-and-assets">technical art guidance</a>,
+        <a href="art.md">collage credits</a> and <a href="clippings.json">clipping register</a> for the source
+        material. Treat the book and its depth measurements as one possible layout.
+      </p>
+      <p>
+        Apple, <em>iOS Human Interface Guidelines</em>, 23 March 2011. See pp. 21–23 for direct manipulation
+        and feedback, pp. 47–50 and 55 for hierarchy and wording, and pp. 58–62 for rotation, fingertip
+        targets, animation and gestures.
+      </p>
+    </article>
+  </body>
+</html>

@@ -11,6 +11,10 @@ Work from the repository root containing `package.json` and `server/Cargo.toml`.
 - Treat behavior that callers rely on as part of the interface, even when the types stay the same. Before changing it, identify affected callers, weigh the benefit against the cost of adapting them, and test the promises they depend on.
 - Give additions and changes to game state the same scrutiny as interface changes. Identify the rule that needs the information, which module owns it and how long it matters. Prefer deriving a value from existing state when that preserves the same outcome. Consider how the change affects live play, validation and restoration.
 
+## Interface design
+
+Use the [UI design guidebook](docs/ui-design.html) for game screens and mockups. Give every visible control a physical form. Cut irregular paper edges and keep the invisible touch targets stable. Limit on-screen instructions to the next action. Retain read-only information only when players need it to act, understand a consequence or stay oriented. Keep the artwork accessible and test reduced motion. The [3D Wish Book](docs/wish-book.html) and [motion studies](docs/motion.html) are isolated design experiments.
+
 ## When to clarify game design
 
 **Ask the user before filling a substantial design gap.** Check the user's instructions, [game rules](spec/big-orange-heads-game.md) and [technical spec](spec/big-orange-heads-technical.md) first. If they leave a decision open or conflict, ask when the answer would introduce a mechanic or materially change player choices, strategy, balance or how someone wins. For example, if a new team minigame only specifies individual scores, ask how those scores determine the winning side.

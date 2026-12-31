@@ -79,6 +79,7 @@ The Rust process uses Axum and Tokio to serve static files, isolate rooms and ne
 - [Gameplay](spec/big-orange-heads-game.md) covers the five regular games, Crownfall, eleven active wishes, modifiers, relics and scoring.
 - [Playtest settings](spec/big-orange-heads-options.json) apply to the next game. Rejoining keeps the running game’s original values.
 - [Technical specification](spec/big-orange-heads-technical.md) explains game modules, event ordering, restore behavior and the physical playtest checklist.
+- [UI design guidebook](docs/ui-design.html) includes a [3D Wish Book](docs/wish-book.html) and [replayable animation curves](docs/motion.html). Open the HTML studies locally in a browser.
 - [Collage and animation principles](docs/art.md#collage-and-animation-principles) cover hand-cut edges, print textures and stop-motion expressions. The [source credits](docs/art.md#how-to-trace-a-cut) and [clipping register](docs/clippings.json) trace each piece.
 
 Browser tests use simulated players. Start real-device testing with four people. Record the first laugh, the first deliberate loss and the first lull. Test permission denial, room noise and a mid-game disconnect. Measure touch-to-screen delay separately from network round trips.
