@@ -92,18 +92,18 @@ Use **Bejeweled, Batman and Japanese Oni** as the style references. Check the si
 | Japanese Oni | 54 | Vermilion |
 | Tiki | 74 | Chestnut |
 | Drama | 68 | Porcelain |
-| Plague Doctor | 90 | Plum |
+| Plague Doctor | 76 | Plum |
 | Cat | 88 | Rose |
 | Majora’s Mask | 72 | Violet |
 
 The supplied `captainfalcon.glb` shows Polygon Captain Falcon. Its spherical and linear texture mapping meshes have 180 and 12 triangles respectively. Use their combined **192 triangles** as the target for each alternate shell, each hand, the glove and the lamp. Each alternate shell has a separate 58-triangle jewel and setting, giving 250 triangles when assembled. Preserve the original Bejeweled mask with its 162 panels (294 triangles), violet Opal finish, fine outlines and glowing eyes. Draw the same fine lines along every visible facet on all eight masks, including both Drama expressions. The canvas renderer applies pale lines in Opal and warm gold lines in Amber. The [model tests](../src/genie/genie.test.ts) allow a 5% difference. The small crystal spray has 100 triangles. The reference’s 32 × 32 texture informed the stepped reflection, pale pink highlights and plum shadows. The game calculates its own colors from the turning facets and retains each mask’s identifying accents. No Captain Falcon mesh, pixels or animation clips ship with the game.
 
-Two masks draw on [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) models from Mint. Tiki, Drama, Japanese Oni, Majora’s Mask and Batman use supplied references as detailed below.
+Cat draws on a [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) model from Mint. The other alternate masks use the supplied references below.
 
 - **Tiki** adapts the supplied `Aku Aku.fbx` from `aku-aku.zip`. The Blender model follows the four feather outlines and the tapered wooden face. Keep the raised orange brows above green-rimmed yellow eyes, the ochre nose, red lips and leaf beard. Fit the jewel below the feather roots. Match the hands and gloves to the chestnut wood. The archive includes no author or license file.
 - **Drama** adapts Bejeweled’s open shell construction to the supplied theater mask image. Its [porcelain face](../src/genie/drama.ts) shares one mesh across comedy and tragedy. The brow, cheeks and mouth move with the round result. Keep both eyes and the mouth open through the mesh in both expressions.
 - **Japanese Oni** adapts the supplied `onimask.obj` from `oni-mask.zip`. The 192-triangle shell follows the sculpt’s curved horns, brow, flared nose, cheekbones and sweeping tusks. Keep the eyes and mouth open. Use red lacquer, gold horns and ivory teeth. The archive contains no credit or license file.
-- **Plague Doctor** gives the [plague doctor mask](https://mint.gg/free-3d-models/plague-doctor-mask) concentric brass rims, teal lenses and a three-quarter resting pose to show the beak.
+- **Plague Doctor** adapts `mask_with_glasses_final.obj` from the supplied `plague-mask-sculpting.zip`. The hooked beak follows cross-sections of the sculpt, shortened in depth to fit the canvas on turns. A copper strip follows the stitched seam. Keep the raised goggles, brass rims, teal lenses and plum shell. Omit the rear straps and individual rivets. The archive contains no author credit or license file.
 - **Cat** uses rose cheek stripes, raised ear folds and open eye slits inspired by the [kitsune mask](https://mint.gg/free-3d-models/kitsune-fox-mask).
 - **Majora’s Mask** adapts the supplied `model.glb`. The 90-triangle file included a flat back. The rebuilt heart-shaped shell follows the original silhouette, with concentric octagonal eye rings and ten tapered spikes. The supplied model is separate from the CC0 collection.
 - **Batman** adapts the supplied [The Dark Knight Rises Batman Cowl](https://www.thingiverse.com/thing:2479517) by Killonious ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). The mask follows the printed cowl’s surface with a new 192-triangle front shell, slate facets, white eyes and an open jaw.

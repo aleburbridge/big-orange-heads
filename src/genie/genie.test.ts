@@ -81,6 +81,7 @@ test('each mask colors both hands and the glove without recoloring the trim or o
       const shell = props[part].mesh.findIndex((f) => f.surface === 'shell')
       const color = mesh[shell].surface
       if (id === 'oni') expect(color).toBe(0xd22215)
+      if (id === 'plague') expect(color).toBe(0x532446)
       expect(props[part].mesh[shell].surface).toBe('shell')
       expect(mesh.filter((f) => f.surface === 'gold')).toEqual(
         props[part].mesh.filter((f) => f.surface === 'gold'),
