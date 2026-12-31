@@ -48,6 +48,8 @@ export function GenieArt({
   useEffect(() => {
     const element = canvas.current!
     const ctx = element.getContext('2d')!
+    // Paint the lamp once at full resolution. Its crystal spray has its own canvas.
+    if (part === 'lamp') return paintProp(ctx, finish, 0, part)
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let disposed = false
     let frame = 0

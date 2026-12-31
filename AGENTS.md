@@ -19,7 +19,7 @@ Use the [UI design guidebook](docs/ui-design.html) for game screens and mockups.
 
 Sketch the main action, supporting objects and background at the intended viewing distance. Keep the host field clear during play. Compare the [Forum board](docs/host.html#forum) and [Cloud Palace](docs/host.html#palace) with the [phone study](docs/wish-book.html) and [motion curves](docs/motion.html). Use a reference for its construction and movement. Give each new screen its own composition. When the Ready scene markup changes, [refresh and check the studies](docs/development.md#ui-studies) with the same change.
 
-Keep all Genie animations at **20 fps** on the host and phones, including mouse tracking, hands, jewels, trails and lamp. Use [the shared timing helpers](src/genie/timing.ts) for canvas and CSS motion. Respect reduced motion and leave gameplay timing independent.
+Keep all Genie animations at **20 fps** on the host and phones, including mouse tracking, hands, jewels and trails. Keep the lamp still while the crystals move above its spout. Use [the shared timing helpers](src/genie/timing.ts) for canvas and CSS motion. Respect reduced motion and leave gameplay timing independent.
 
 ## 3D models
 

@@ -27,8 +27,9 @@ export async function checkGenieTiming(parts, count) {
 export async function checkMaskMotion(page) {
   const face = page.locator('.hero .genie-face')
   await checkMask(face)
-  const parts = page.locator('.hero canvas')
-  assert.equal(await parts.count(), 6)
+  const lamp = page.locator('.hero canvas.genie-lamp')
+  const parts = page.locator('.hero canvas:not(.genie-lamp)')
+  assert.equal(await parts.count(), 5)
   const poses = () =>
     parts.evaluateAll((canvases) =>
       canvases.map((canvas) => {
@@ -64,13 +65,17 @@ export async function checkMaskMotion(page) {
   await page.mouse.move(10, 10)
   await page.waitForTimeout(400)
   const [left, up] = await jewel()
+  const lampPose = () => lamp.evaluate((canvas) => canvas.toDataURL())
+  await checkMask(lamp)
+  const brass = await lampPose()
   const initial = await poses()
   await page.mouse.move(width - 10, height - 10)
   await page.waitForTimeout(350)
   const moving = await poses()
+  assert.equal(await lampPose(), brass, 'The brass lamp should stay still')
   assert.ok(
     moving.every((frame, i) => frame !== initial[i]),
-    'The mask, hands, lamp and crystals should all move',
+    'The mask, hands and crystals should all move',
   )
   await checkGenieTiming(page.locator('.hero :is(.genie-point, .genie-palm, .genie-orbit)'), 3)
   const [right, down] = await jewel()
