@@ -51,7 +51,7 @@ export function GenieTrails({ seats }: { seats: number }) {
           route = `C ${x + reach * 0.35} ${y + bend}, ${tip - reach * 0.42} ${cy + bend * 0.72}, ${tip} ${cy}`
         }
         path.setAttribute('d', `M ${x} ${y} ${route}`)
-        paintTrail(ctx, path, step, amber, seconds)
+        paintTrail(ctx, path, step, amber, seconds + index * 0.7)
       })
     }
     function draw(now: number) {

@@ -300,6 +300,9 @@ function paintDiamond(
   drawMesh(ctx, gold ? fleck : crystal, project, amber, phase, { width: 0.45 })
 }
 
+// Alternate large stones with smaller cuts so their tips have room to swing.
+const jewelSizes = [1.05, 0.62, 1.55, 0.5, 1.16, 0.76, 1.38, 0.56]
+
 // Sample by distance so longer reaches add diamonds without stretching the facets.
 export function paintTrail(
   ctx: CanvasRenderingContext2D,
@@ -309,14 +312,18 @@ export function paintTrail(
   seconds: number,
 ) {
   const length = path.getTotalLength()
-  const turn = Math.PI * sway(seconds, 8)
+  const turn = Math.PI * sway(seconds, 4)
   for (let i = 0, d = step * 0.42; d < length; i++, d += step) {
     const p = path.getPointAtLength(d)
     const q = path.getPointAtLength(Math.min(length, d + 1))
     const angle = Math.atan2(q.y - p.y, q.x - p.x)
     const phase = turn + i * 2.4
-    const size = step * (0.92 + 0.16 * Math.cos(i * 2.3))
-    const ripple = step * Math.sin(i * 0.72 + turn * 0.3) * 0.24
+    // Send the wave from the mask toward the cuff, fading it at both ends.
+    const lift = Math.sin((Math.PI * d) / length)
+    const wave = (Math.PI * seconds) / 1.4 + i * 0.64
+    const rock = sway(seconds + i * 0.37, 3.2)
+    const size = step * jewelSizes[i % jewelSizes.length] * (1 + 0.12 * rock)
+    const ripple = step * lift * (0.86 * Math.sin(wave) + 0.22 * rock)
     const nx = -Math.sin(angle)
     const ny = Math.cos(angle)
     paintDiamond(
@@ -325,19 +332,22 @@ export function paintTrail(
       phase,
       p.x + nx * ripple,
       p.y + ny * ripple,
-      angle + 0.32 * Math.sin(phase),
+      angle + 0.44 * Math.cos(wave) * lift + 0.38 * rock,
       size,
       false,
     )
-    const offset = ripple + step * (i % 2 ? 0.72 : -0.63)
+    // The little stones drift on opposite sides of the larger ones.
+    const spin = Math.PI * seconds + i * 2.4
+    const drift = step * lift * 0.48 * Math.cos(spin)
+    const offset = ripple + step * (i % 2 ? 1 : -1) * (0.7 + 0.53 * lift * Math.sin(spin))
     paintDiamond(
       ctx,
       amber,
       phase,
-      p.x + nx * offset,
-      p.y + ny * offset,
-      angle + 0.65,
-      size * 0.36,
+      p.x + nx * offset + ny * drift,
+      p.y + ny * offset - nx * drift,
+      angle + 0.65 + 0.8 * Math.sin(spin),
+      step * (0.42 + 0.18 * Math.cos(phase)),
       i % 3 === 1,
     )
   }

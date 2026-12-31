@@ -526,9 +526,10 @@
       </p>
       <p>
         Model the hands, cuffs, gloves and every wish lamp in the same style. Match the hands to the face. Use
-        jeweled gold cuffs and a brass lamp with a long spout and curled handle. Keep short sprays of polygon
-        crystals attached to the cuffs and spout. Leave out painted smoke and connecting trails. Leave the QR
-        code, names and controls clear.
+        jeweled gold cuffs and a brass lamp with a long spout and curled handle. Keep a short crystal spray at
+        the spout. In the lobby, connect each cuff to the mask with a wave of large and small jewels. Let the
+        smaller stones drift around the larger ones. Keep both ends anchored. Leave out painted smoke and keep
+        the QR code, names and controls clear.
       </p>
       <p>
         On the homepage, turn the mask toward the mouse and hold its position when the cursor stops. Center it
@@ -698,11 +699,13 @@
       </p>
       <h3>Use a spring for every Genie movement</h3>
       <p>
-        Use the same <a href="../src/genie/spring.ts">spring response</a> for the entrance, turn, nod,
-        expression, blink, reflections, hands, lamp and crystals. Start at rest, ease just past the target and
-        settle. Allow <strong>590 ms</strong> for a reaction. Stretch the same curve for idle poses and
-        shorten it for a blink. Keep the crystal spray anchored at the spout, 32% across and 79.5% down the
-        portrait. Reduced motion goes straight to the final pose.
+        Run all Genie animations at <strong>20 fps</strong> on the host and phones. Use the
+        <a href="../src/genie/timing.ts">shared timing helpers</a> for canvas and CSS, including mouse
+        tracking. Use the same <a href="../src/genie/spring.ts">spring response</a> for the entrance, turn,
+        nod, expression, blink, reflections, hands, lamp and crystals. Start at rest, ease just past the
+        target and settle. Allow <strong>590 ms</strong> for a reaction. Stretch the same curve for idle poses
+        and shorten it for a blink. Keep the crystal spray anchored at the spout, 32% across and 79.5% down
+        the portrait. Reduced motion goes straight to the final pose.
       </p>
       <h3>A hoof strikes</h3>
       <p>
