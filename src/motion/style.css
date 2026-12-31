@@ -417,17 +417,6 @@
   font-size: clamp(14px, 1.8dvh, 18px);
   min-height: 2.65em;
 }
-/* Relic ownership is fixed during a round. Leave room for both tasks and a
-   reward notice so their arrival never moves a gesture in progress. */
-.phone[data-phase='playing']:has(.mo-controls) .phone-bonus[data-relics] {
-  display: block;
-  height: 94px;
-}
-@media (max-width: 365px) {
-  .phone[data-phase='playing']:has(.mo-controls) .phone-bonus[data-relics] {
-    height: 110px;
-  }
-}
 @media (orientation: landscape) and (max-height: 500px) {
   .phone[data-phase='playing']:has(.mo-controls) {
     height: 100dvh;

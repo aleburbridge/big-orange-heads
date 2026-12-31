@@ -491,6 +491,14 @@
 .ar-chess-pad {
   grid-template-columns: minmax(0, 1fr);
 }
+.ar-chess-pad .ar-note {
+  min-height: 2.7em;
+}
+@media (max-height: 690px) {
+  .ar-chess-pad {
+    gap: 8px;
+  }
+}
 .ar-chess-pad .ar-board {
   width: min(100%, 64svh);
   justify-self: center;

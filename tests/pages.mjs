@@ -143,7 +143,7 @@ try {
     ]) {
       await sizePhone(width, height)
       const fits = await phone
-        .locator('.phone-root')
+        .locator(title === 'Async Chess' ? '.ar-board' : '.phone-root')
         .evaluate(
           (node) =>
             document.documentElement.scrollWidth <= innerWidth &&

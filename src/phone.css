@@ -207,6 +207,17 @@
 .phone-bonus:empty {
   display: none;
 }
+/* Relic ownership is fixed during a round. Leave room for both tasks and a
+   reward notice so their arrival never moves a gesture in progress. */
+.phone[data-phase='playing'] .phone-bonus[data-relics] {
+  display: block;
+  height: 94px;
+}
+@media (max-width: 365px) {
+  .phone[data-phase='playing'] .phone-bonus[data-relics] {
+    height: 110px;
+  }
+}
 .balances {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -419,15 +430,43 @@
     font-size: 14px;
     max-width: none;
   }
+  /* The board takes the entire left column. Tasks fit between the timer
+     and the play instructions on the right. */
+  .phone[data-phase='playing']:has(.ar-chess-pad) {
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 276px));
+    grid-template-rows: auto 1fr auto 1fr;
+    justify-content: center;
+    justify-items: center;
+  }
+  .phone:has(.ar-chess-pad) .phone-bar {
+    grid-column: 1/-1;
+  }
+  .phone[data-phase='playing']:has(.ar-chess-pad) .phone-bonus {
+    grid-area: 3/2;
+    height: auto;
+  }
+  .phone-root:has(.ar-chess-pad),
   .phone .ar-chess-pad {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    align-items: center;
+    display: contents;
   }
   .phone .ar-chess-pad .ar-board {
-    grid-column: 1;
-    grid-row: 1/-1;
-    width: min(100%, calc(100dvh - 80px));
+    grid-area: 2/1/-1/2;
+    width: min(100%, 100dvh - 80px);
+  }
+  .phone .ar-chess-pad .ar-heading {
+    grid-area: 2/2;
+    justify-self: stretch;
+  }
+  .phone .ar-chess-pad .ar-heading > b {
+    font-size: 19px;
+  }
+  .phone .ar-chess-pad .ar-tag {
+    font-size: 17px;
+  }
+  .phone .ar-chess-pad .ar-note {
+    grid-area: 4/2;
   }
 }
 .crown-pad:not([hidden]) {

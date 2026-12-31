@@ -80,34 +80,60 @@ async function connect(page, origin) {
   return { send, inputs }
 }
 
-async function checkMotion(page, { send }) {
-  send(state)
-  send({
-    type: 'control',
-    roundId: state.roundId,
-    data: { type: 'begin', attempts: 1, max: 30, deadline: 30000, used: 0, height: 0, armed: true },
-  })
-  const pad = page.locator('.mo-pad')
+async function checkPlaying(page, phone) {
+  const games = {
+    phoneThrow: { type: 'begin', attempts: 1, max: 30, deadline: 30000, used: 0, height: 0, armed: true },
+    punching: { type: 'begin', score: 0, sensitivity: 1, gap: 150 },
+    dontSpill: { type: 'begin', score: 100, tolerance: 8, rate: 1 },
+    horseRace: { taps: 0, distance: 0 },
+    asyncChess: {
+      board: Array.from('........pppppppp' + '.'.repeat(32) + 'PPPPPPPPRNBQKBNR', (piece) =>
+        piece === '.' ? null : { piece, ready: 0 },
+      ),
+      side: 'humans',
+      deadline: 60000,
+      until: 0,
+      last: [],
+    },
+  }
+  for (const [game, data] of Object.entries(games)) {
+    const match = { ...state, game, roundId: game, genie: 'grant', genieName: 'Grant' }
+    phone.send(match)
+    phone.send({ type: 'control', roundId: game, data })
+    await checkTaskSpace(page, phone, match)
+  }
+}
+
+async function checkTaskSpace(page, { send }, match) {
+  const pad = page.locator('.mo-pad, .ar-hooves, .ar-board')
   await pad.waitFor()
   await page.evaluate(() => document.fonts.ready)
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     const initial = await pad.boundingBox()
     for (const extras of [{ tasks: [cry], gold: 100 }, bonus]) {
-      send({ ...state, bonus: extras })
+      send({ ...match, bonus: extras })
       await page
         .locator('.extra-task')
         .nth(extras.tasks.length - 1)
         .waitFor()
       assert.deepEqual(await pad.boundingBox(), initial)
-      const controls = await page.locator('.mo-controls').boundingBox()
+      const controls = await page.locator('.mo-controls, .ar-hooves, .ar-board').boundingBox()
       const tasks = await page.locator('.extra-tasks').boundingBox()
-      assert.ok(tasks.y + tasks.height <= controls.y)
+      assert.ok(tasks.y + tasks.height <= controls.y || tasks.x >= controls.x + controls.width)
       assert.ok(controls.y + controls.height <= height)
-      assert.ok(initial.height >= 130 && initial.y + initial.height <= height)
-      if (extras === bonus) await page.screenshot({ path: 'test-results/motion-tasks-' + width + '.png' })
+      assert.ok(initial.height >= (match.game === 'horseRace' ? 44 : 130))
+      if (extras === bonus)
+        await page.screenshot({ path: 'test-results/' + match.game + '-tasks-' + width + '.png' })
     }
-    send(state)
+    if (match.game === 'asyncChess') {
+      await page.getByRole('button', { name: 'a7 Black pawn' }).tap()
+      assert.deepEqual(await pad.boundingBox(), initial)
+      assert.ok(initial.width >= Math.min(240, width - 28))
+      const note = await page.locator('.ar-note').boundingBox()
+      assert.ok(note.y + note.height <= height)
+    }
+    send(match)
     await page.locator('.extra-task').first().waitFor({ state: 'hidden' })
     assert.deepEqual(await pad.boundingBox(), initial)
   }
@@ -334,12 +360,14 @@ try {
   const errors = []
   page.on('pageerror', (error) => errors.push(error))
   const phone = await connect(page, server.resolvedUrls.local[0])
-  await checkMotion(page, phone)
+  await checkPlaying(page, phone)
   await checkPachinko(page, phone)
   await checkWishSlips(page, phone)
   await checkBubbles(page, phone)
   assert.deepEqual(errors, [])
-  console.log('Passed · stable motion controls, Pachinko aiming, wish selections and fixed bubble targets')
+  console.log(
+    'Passed · stable controls in five games, Pachinko aiming, wish selections and fixed bubble targets',
+  )
 } finally {
   await browser?.close()
   await server.close()
