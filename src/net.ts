@@ -514,7 +514,8 @@ export function createPhone(room: string, name: string, events: PhoneEvents, res
     ws = connectLobby({ op: 'join', room, name, token: saved?.token }, receive, again)
   }
   function receive(msg: Wire) {
-    if (closed || retry !== undefined) return
+    // The peer can close before the lobby tells this tab its seat was replaced.
+    if (closed || (retry !== undefined && msg.op !== 'error')) return
     if (msg.op === 'error') {
       close()
       if (saved?.token === identity(room)?.token) {
