@@ -20,6 +20,9 @@ try {
     const print = await page.locator('.match .depth-scene').evaluate((scene) => {
       const copy = scene.cloneNode(true)
       copy.removeAttribute('style')
+      for (const icon of copy.querySelectorAll('img.stat-icon')) {
+        icon.src = '../public/art/stats/' + icon.src.split('/').pop()
+      }
       return copy.outerHTML
     })
     const area = /<!-- begin host print -->[\s\S]*?<!-- end host print -->/

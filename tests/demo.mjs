@@ -33,7 +33,7 @@ export async function checkDemo(host, shot) {
     await pad.locator('.ready-cta').waitFor({ state: 'detached' })
     assert.equal(await demo.locator('.scores').count(), 0)
     assert.equal(await pad.locator('.phone-title').count(), 0)
-    assert.doesNotMatch(await pad.locator('.phone-bar .role').innerText(), /\bIQ\b/)
+    assert.equal(await pad.locator('.phone-bar .role .stat-icon').count(), 0)
   }
   const fresh = async (title) => {
     await demo.getByRole('button', { name: 'New demo' }).click()

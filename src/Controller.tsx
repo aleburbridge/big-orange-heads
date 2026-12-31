@@ -6,6 +6,7 @@ import { games } from './catalog'
 import { BonusPanel } from './extras'
 import type { Game, Options } from './types'
 import { GenieName } from './GenieName'
+import { StatIcon } from './StatIcon'
 import { DepthScene } from './DepthScene'
 import { RoundPanel } from './RoundPanel'
 import { showdownController, showdownTitle, instructions } from './showdown'
@@ -300,7 +301,7 @@ export function Controller({ room, connect }: ControllerProps) {
               {!isLive(view.phase) && (
                 <>
                   {' '}
-                  · {view.player.stats.iq} IQ
+                  · <StatIcon stat="iq" /> {view.player.stats.iq}
                   {view.iqChange !== undefined && view.iqChange !== 0 && (
                     <b className="iq-shift">
                       {' '}
@@ -394,11 +395,15 @@ export function Controller({ room, connect }: ControllerProps) {
             <Modal title="Your collection" close={() => setBag(false)}>
               <dl className="balances">
                 <div>
-                  <dt>Gold</dt>
+                  <dt>
+                    <StatIcon stat="gold" />
+                  </dt>
                   <dd>{view.player.stats.gold}</dd>
                 </div>
                 <div>
-                  <dt>Strength</dt>
+                  <dt>
+                    <StatIcon stat="strength" />
+                  </dt>
                   <dd>{view.player.stats.strength}</dd>
                 </div>
                 <div>
