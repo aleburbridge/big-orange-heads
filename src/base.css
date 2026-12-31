@@ -35,6 +35,48 @@
     0 62%,
     1% 50%
   );
+  --deckle: polygon(
+    0.4% 1.8%,
+    13% 0.4%,
+    15% 1%,
+    35% 0.2%,
+    39% 1%,
+    76% 0.4%,
+    98.8% 1.2%,
+    99.7% 18%,
+    99.2% 19%,
+    99.6% 43%,
+    99% 71%,
+    99.8% 73%,
+    99% 98%,
+    80% 99.8%,
+    63% 99%,
+    62% 99.7%,
+    39% 99.3%,
+    15% 98.7%,
+    1% 99.6%,
+    0.2% 84%,
+    0.9% 59%,
+    0 57%,
+    0.8% 23%
+  );
+  --ribbon: polygon(
+    0 3%,
+    15% 5%,
+    16% 2%,
+    45% 4%,
+    71% 0,
+    73% 3%,
+    100% 5%,
+    96% 51%,
+    99% 98%,
+    78% 94%,
+    61% 99%,
+    28% 96%,
+    27% 100%,
+    0 97%,
+    4% 48%
+  );
   --news: url('/art/clouds.webp');
   --night: url('/art/midnight.webp');
   --gilt: url('/art/gold.webp');
@@ -118,7 +160,6 @@ p {
   background: var(--paper) var(--grain) center/cover;
 }
 .stamp {
-  border: 3px solid;
   padding: 24px;
 }
 .poster-bg {
@@ -129,10 +170,8 @@ p {
 .icon {
   display: inline-grid;
   place-items: center;
-  border: 2px solid var(--ink);
   width: 44px;
   height: 44px;
-  background: var(--paper) var(--grain) center/cover;
 }
 .icon svg {
   width: 21px;
@@ -151,49 +190,124 @@ p {
   gap: 0.6em;
   align-items: center;
 }
-.action {
+
+/* The paper moves inside the control. The clickable area stays put. */
+.action,
+.icon,
+.topline button,
+.mo-mode,
+.extra-action,
+.extra-x {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  --stock: var(--grain);
+  --slant: -1.2deg;
+}
+.action::before,
+.icon::before,
+.topline button::before,
+.mo-mode::before,
+.extra-action::before,
+.extra-x::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: var(--stock) center/cover;
+  clip-path: var(--edge, var(--rag));
+  rotate: var(--slant);
+  box-shadow: inset 0 -0.13em 0.12em #2c100c36;
+  pointer-events: none;
+}
+.action,
+.extra-action {
+  --stock: var(--gilt);
+  --edge: var(--ribbon);
   display: inline-flex;
-  gap: 0.6em;
+  gap: 0.5em;
   align-items: center;
   justify-content: center;
-  min-height: 58px;
+  min-height: 56px;
   width: 100%;
-  padding: 0.5em 0.8em;
-  border: 3px solid var(--ink);
-  background: var(--sun) var(--gilt) center/cover;
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s;
+  padding: 0.55em 1.25em;
+  font-size: 1.32rem;
+  filter: drop-shadow(0 3px 2px #0b0c1640);
 }
-.action.secondary {
-  background: var(--paper) var(--grain) center/cover;
+.action.secondary,
+.action:disabled,
+.extra-action:disabled {
+  --stock: var(--grain);
+  --slant: 1deg;
 }
-.action:disabled {
-  background: #dfdace;
-  color: #746f65;
-  border-color: #756f65;
-  box-shadow: 3px 4px #756f65;
+.action:disabled,
+.extra-action:disabled {
+  color: #584942;
+  filter: grayscale(0.8);
+  opacity: 0.84;
 }
-@media (hover: hover) {
-  .action:enabled:hover,
-  .icon:hover {
-    transform: translateY(-2px);
-    box-shadow: 3px 5px var(--ink);
+.icon,
+.extra-x {
+  --stock: var(--gilt);
+  --slant: 4deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.action, .icon, .topline button, .mo-mode, .extra-action, .extra-x)::before {
+    transition:
+      translate 180ms cubic-bezier(0.14, 0.78, 0.24, 1.38),
+      rotate 200ms ease-out;
+  }
+  @media (hover: hover) {
+    :is(.action, .icon, .topline button, .mo-mode, .extra-action, .extra-x):enabled:hover::before {
+      translate: 0 -2px;
+      rotate: calc(var(--slant) * 1.6);
+    }
   }
 }
-.action:enabled:active,
-.icon:active {
-  transform: translate(2px, 3px);
-  box-shadow: none;
+:is(.action, .icon, .topline button, .mo-mode, .extra-action, .extra-x):enabled:active::before {
+  translate: 0 2px;
+  rotate: 0deg;
+  transition-duration: 55ms;
 }
 dialog {
   padding: 0;
-  border: 3px solid var(--ink);
-  background: var(--paper) var(--grain) center/cover;
+  border: 0;
   color: var(--ink);
-  width: min(520px, 92vw);
-  max-height: 88dvh;
+  background: transparent;
+  width: min(520px, 94vw);
+  max-height: 90dvh;
   overscroll-behavior: contain;
+  filter: drop-shadow(0 12px 13px #0b071659);
+}
+.sheet,
+.paused .stamp,
+.phone-join .stamp {
+  position: relative;
+  isolation: isolate;
+  background: none;
+}
+.sheet:before,
+.paused .stamp:before,
+.phone-join .stamp:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: var(--deckle);
+  background:
+    var(--trim) top/auto 10px repeat-x,
+    var(--grain) center/cover;
+  z-index: -1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] .sheet,
+  .paused .stamp {
+    animation: open-sheet 320ms cubic-bezier(0.17, 0.8, 0.22, 1.13);
+  }
+  @keyframes open-sheet {
+    from {
+      transform: perspective(800px) translateY(14px) rotateX(-10deg) rotateZ(-2deg);
+    }
+  }
 }
 dialog::backdrop,
 .paused {
@@ -201,7 +315,7 @@ dialog::backdrop,
   backdrop-filter: blur(5px);
 }
 .sheet {
-  padding: clamp(18px, 4vw, 35px);
+  padding: clamp(23px, 5vw, 35px);
   display: flex;
   flex-direction: column;
   gap: 17px;
@@ -229,11 +343,11 @@ dialog::backdrop,
   align-items: center;
   justify-content: center;
   gap: 1em;
-  background: #ffe1db;
+  background: var(--grain) center/cover;
   color: #782217;
-  border: 2px solid currentColor;
+  clip-path: var(--rag);
   padding: 14px;
-  border-radius: 12px;
+  text-align: center;
   font-weight: 750;
   margin: 12px;
   position: relative;
@@ -258,39 +372,20 @@ dialog::backdrop,
   font: 400 1.5em/1 var(--display);
   font-variant-numeric: tabular-nums;
 }
-.time.urgent {
-  color: #c82e0e;
-}
+
 .perk {
-  background: var(--sun) var(--gilt) center/cover;
+  background: var(--gilt) center/cover;
   font-weight: 850;
-  border-radius: 9px;
-  border: 2px solid;
+  clip-path: var(--rag);
   padding: 10px 14px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .action,
-  .icon {
-    transition: none;
-  }
-}
-
-.action {
-  font-size: 1.35rem;
-  color: var(--ink);
-  box-shadow: 2px 4px var(--ink);
-}
-.icon {
-  color: var(--ink);
-}
 .time.urgent {
+  clip-path: var(--rag);
   background: var(--red) center/cover;
   color: var(--paper);
   padding: 0.1em 0.25em;
 }
-dialog {
-  border-color: var(--sun);
-}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before,

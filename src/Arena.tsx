@@ -2,7 +2,7 @@ import { showdownTitle } from './showdown'
 import { useEffect, useRef } from 'react'
 import { CloudPalace } from './sky/CloudPalace'
 import { Scoreboard } from './Scoreboard'
-import { Crown, Flame, RotateCcw, House, Medal } from 'lucide-react'
+import { Crown, Flame, RotateCcw, House } from 'lucide-react'
 import { CutType } from './Lettering'
 import { Scrap, Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
@@ -11,11 +11,14 @@ import { games } from './catalog'
 import './arena.css'
 
 const cues: Record<string, { label: string; genie: string }> = {
-  asyncChess: { label: 'Chess', genie: 'White has a full army against eight pawns.' },
+  asyncChess: {
+    label: 'Chess',
+    genie: 'Black wins by taking the king or reaching the bottom.',
+  },
   horseRace: { label: 'Horse Race', genie: '' },
-  phoneThrow: { label: 'Throw', genie: 'The Genie launches higher.' },
-  dontSpill: { label: 'Liquid', genie: 'The Genie can tilt further before spilling.' },
-  punching: { label: 'Punch', genie: 'The Genie recovers faster and can jab more lightly.' },
+  phoneThrow: { label: 'Throw', genie: 'The Genie gets extra height.' },
+  dontSpill: { label: 'Liquid', genie: 'The Genie can tilt farther.' },
+  punching: { label: 'Punch', genie: 'The Genie can land quicker, lighter jabs.' },
 }
 function Wheel({ game: g }: { game: MatchView }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -26,17 +29,22 @@ function Wheel({ game: g }: { game: MatchView }) {
     let frame: number
     const ms = g.spinSeconds * 1000
     const end = 360 * 5 - step * (ids.indexOf(g.game) + 0.5)
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      if (ref.current) ref.current.style.transform = 'rotate(' + end + 'deg)'
-      return
-    }
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)')
     function draw() {
-      const t = Math.max(0, Math.min(1, 1 - (g.until - g.now()) / ms))
+      const t = still.matches ? 1 : Math.max(0, Math.min(1, 1 - (g.until - g.now()) / ms))
       if (ref.current) ref.current.style.transform = 'rotate(' + end * (1 - (1 - t) ** 3.5) + 'deg)'
       if (t < 1) frame = requestAnimationFrame(draw)
     }
+    function turn() {
+      cancelAnimationFrame(frame)
+      draw()
+    }
+    still.addEventListener('change', turn)
     draw()
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      still.removeEventListener('change', turn)
+      cancelAnimationFrame(frame)
+    }
   }, [g])
   return (
     <div className="wheel-rig">
@@ -98,13 +106,13 @@ function Stage({ game: g }: { game: MatchView }) {
               <CutType stock="sky">{title}</CutType>
             </h1>
             {isShowdown(g.phase) ? (
-              <p>Stay on the platform to become Genie.</p>
+              <p>Last one standing becomes Genie.</p>
             ) : (
               games[g.game].instructions && <p>{games[g.game].instructions}</p>
             )}
             {isShowdown(g.phase) ? (
               <div className="advantage">
-                <Crown /> {person} plays Pachinko and drops metal balls.
+                <Crown /> {person} can drop metal balls.
               </div>
             ) : (
               cues[g.game]?.genie && (
@@ -149,7 +157,7 @@ function Stage({ game: g }: { game: MatchView }) {
                       : 'Make a wish'}
               </CutType>
             </h1>
-            {g.phase === 'partner' && <p>Your choice lasts the whole match.</p>}
+            {g.phase === 'partner' && <p>Partners stay together all game.</p>}
             {g.phase === 'wish' && g.summary && <p>{g.summary}</p>}
           </div>
         </>
@@ -180,10 +188,9 @@ function Stage({ game: g }: { game: MatchView }) {
           <Mascot kind="palace" />
           <div className="announcement">
             <span className="tag">
-              <Crown /> Crownfall champion
+              <Crown /> New Genie
             </span>
             <h1>{person}</h1>
-            <p>Takes over as Genie</p>
           </div>
         </>
       )}
@@ -210,13 +217,10 @@ export function Arena({
         <div className="victory">
           <Mascot kind="palace" />
           <div>
-            <span className="tag">
-              <Medal /> Winning Genie
-            </span>
             <h1>
               {g.genieName} <CutType stock="sky">wins!</CutType>
             </h1>
-            <p>Every human has a big orange head.</p>
+
             <div className="replay">
               <button className="action" disabled={!canStart} onClick={start}>
                 <RotateCcw /> Rematch
@@ -243,8 +247,8 @@ export function Arena({
             <h2>
               <CutType>Game paused</CutType>
             </h2>
-            <p>Waiting for {g.waiting.map((p) => p.name).join(', ')} to reconnect.</p>
-            <p>Reopen the original tab or scan again from Connections to rejoin.</p>
+            <p>Waiting for {g.waiting.map((p) => p.name).join(', ')}</p>
+            <p>Reopen your tab or scan the code in Connections.</p>
           </div>
         </div>
       )}

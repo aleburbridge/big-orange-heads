@@ -7,8 +7,8 @@ import { allowance } from './board'
 export const showdownTitle = 'Crownfall'
 export function instructions(isGenie: boolean, humanity: number) {
   return isGenie
-    ? 'Tap to drop your ' + allowance(humanity) + ' Pachinko balls. Use tokens to strike the arena.'
-    : 'Drag to steer. Knock the others off the shrinking platform to become Genie.'
+    ? 'Tap the gold strip to drop a ball. You have ' + allowance(humanity) + ' balls.'
+    : 'Drag to steer. Knock the others off the platform.'
 }
 
 export const showdownController: Game['controller'] = (phone) => {

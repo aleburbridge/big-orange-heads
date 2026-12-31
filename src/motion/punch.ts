@@ -74,8 +74,7 @@ function hit(node: HTMLElement) {
 export const punching: Game = {
   bestOf: 1,
   title: 'Punching',
-  instructions:
-    'Tap Punch or hold your phone securely and make small forward jabs. The higher team average wins.',
+  instructions: 'Tap Punch or grip your phone and jab gently.',
   modifierOptions: () => [
     { id: 'speed', label: 'Quick hands · shorter recovery' },
     { id: 'power', label: 'Featherweight · easier jabs and taps' },

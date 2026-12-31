@@ -32,41 +32,6 @@
 .live .topline {
   padding: clamp(8px, 1.3vh, 20px) 2vw;
 }
-.live .topline button,
-.replay .action {
-  position: relative;
-  isolation: isolate;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  color: var(--ink);
-  background: none;
-}
-.live .topline button::before,
-.replay .action::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--grain) center/cover;
-  clip-path: var(--rag);
-  rotate: -1.5deg;
-}
-.live .topline button:nth-child(even)::before,
-.replay .secondary::before {
-  rotate: 2deg;
-}
-.live .topline button:is(:hover, :focus-visible)::before,
-.replay .action:first-child::before {
-  background-image: var(--gilt);
-}
-.replay .action:is(:hover, :active) {
-  transform: none;
-  box-shadow: none;
-}
-.replay .action:active::before {
-  translate: 0 3px;
-}
 .match {
   position: relative;
   flex: 1;
@@ -259,14 +224,49 @@
 .timed-head {
   display: flex;
   align-items: center;
-  gap: 1.5em;
+  gap: 0.5em;
 }
+/* The clock stays put while the digits change. */
 .timed-head .time {
   font-size: clamp(22px, min(3cqw, 7cqh), 72px);
   font-variant-numeric: tabular-nums;
+  min-width: 2em;
+  text-align: center;
+  rotate: 3deg;
+  clip-path: var(--rag);
+  background: var(--dark) center/cover;
+  color: var(--ivory);
+  padding: 0.2em 0.35em;
 }
-.timed-head .urgent {
-  color: var(--sun);
+.timed-head .time.urgent {
+  background-image: var(--red);
+}
+.stage-relic .mascot::before,
+.stage-relic .mascot::after {
+  content: '';
+  position: absolute;
+  width: 25%;
+  aspect-ratio: 1;
+  background: url('/art/coin.webp') center/contain no-repeat;
+  left: 0;
+  bottom: 21%;
+  rotate: -18deg;
+  transform: translateZ(4cqw) rotateY(-31deg);
+  filter: drop-shadow(0.1em 0.4em 0.35em #100a2266);
+}
+.stage-relic .mascot::after {
+  left: 75%;
+  bottom: 5%;
+  width: 19%;
+  rotate: 16deg;
+  transform: translateZ(6cqw) rotateY(18deg);
+}
+.stage-partner .mascot::before {
+  content: '';
+  position: absolute;
+  inset: 0 45% 36% -24%;
+  background: url('/art/tiger.webp') center/contain no-repeat;
+  transform: translateZ(-3cqw) rotate(-16deg);
 }
 .draw {
   display: flex;
@@ -377,7 +377,43 @@
   container-type: size;
 }
 .victory > .mascot {
+  transform-style: preserve-3d;
   width: min(45%, 82cqh);
+}
+.victory > .mascot::before,
+.stage-handoff .mascot::before {
+  content: '';
+  position: absolute;
+  inset: -8%;
+  background: url('/art/chart.webp') center/contain no-repeat;
+  transform: translateZ(-5cqw) rotate(-19deg);
+}
+.victory .genie-scene,
+.stage-handoff .genie-scene {
+  transform: translateZ(3cqw);
+  filter: drop-shadow(0.3cqw 0.85cqw 0.65cqw #09182785);
+}
+.victory h1 {
+  font-size: min(7cqw, 12cqh);
+  text-transform: none;
+}
+.victory .replay {
+  flex-wrap: wrap;
+}
+.replay .action {
+  width: auto;
+  font-size: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .victory .genie-scene,
+  .stage-handoff .genie-scene {
+    animation: rise-from-chart 0.68s cubic-bezier(0.16, 0.8, 0.25, 1.12) both;
+  }
+  @keyframes rise-from-chart {
+    from {
+      transform: translate3d(0, 10%, -2cqw) rotateZ(-9deg) scale(0.74);
+    }
+  }
 }
 .victory > div:last-child {
   max-width: 54%;
@@ -444,6 +480,11 @@
 }
 .reveal div:nth-child(odd) {
   background-position: top;
+  rotate: -0.7deg;
+}
+.reveal div:nth-child(even) {
+  rotate: 0.6deg;
+  margin-left: 2%;
 }
 .reveal b {
   max-width: 31%;
@@ -563,12 +604,6 @@
   }
   .reveal div {
     animation: grant 0.36s cubic-bezier(0.21, 0.9, 0.29, 1.2) both;
-  }
-  .live .topline button::before {
-    transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.22, 1.36);
-  }
-  .live .topline button:hover::before {
-    transform: translateY(-2px) rotate(3deg);
   }
 }
 @keyframes unfold {

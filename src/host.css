@@ -71,14 +71,12 @@
   justify-content: center;
   font-size: clamp(13px, 1vw, 24px);
   font-weight: 780;
-  height: 2.8em;
+  height: max(44px, 2.8em);
   padding: 0 1em;
-  color: var(--ivory);
-  background: transparent;
-  border: 1px solid var(--ivory);
+  filter: drop-shadow(0 2px 2px #08172740);
 }
 .topline button.icon {
-  width: 2.8em;
+  width: max(44px, 2.8em);
   padding: 0;
 }
 .topline button svg {
@@ -86,10 +84,12 @@
   height: 1.35em;
   stroke-width: 2;
 }
-.topline button:hover,
-.topline button:focus-visible {
-  color: var(--ink);
-  background: var(--parchment) center/cover;
+
+.topline button:nth-child(even) {
+  --slant: 1.7deg;
+}
+.topline button:is(:hover, :focus-visible) {
+  --stock: var(--gilt);
 }
 .host > .error {
   position: absolute;
@@ -318,13 +318,27 @@
   flex-direction: column;
   text-align: center;
   color: var(--ink);
-  background: var(--parchment) center/cover;
+  isolation: isolate;
   font-size: clamp(13px, min(1.2vw, 2vh), 27px);
   position: relative;
   gap: 0.6em;
   width: 100%;
   padding: 1.8em 1em 1.65em;
-  box-shadow: 0.28em 0.35em 0 var(--ink);
+  filter: drop-shadow(0.12em 0.4em 0.42em #08132285);
+}
+.host :is(.seats, .invitation)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--deckle);
+  background:
+    var(--trim) top/auto 0.84em repeat-x,
+    var(--trim) bottom/auto 0.93em repeat-x,
+    var(--parchment) center/cover;
+}
+.host .seats::before {
+  transform: scaleX(-1);
 }
 .host .hero .seats,
 .host .hero .invitation {
@@ -333,26 +347,11 @@
   justify-content: space-between;
 }
 .host .seats {
-  rotate: 1.8deg;
+  rotate: 2.2deg;
 }
 .hero .invitation {
   z-index: 2;
   rotate: -1.8deg;
-}
-.seats::before,
-.seats::after,
-.invitation::before,
-.invitation::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1em;
-  background: url('/art/binding.webp') center/cover;
-}
-.seats::after,
-.invitation::after {
-  top: auto;
-  bottom: 0;
 }
 .host .seats h2,
 .host .invitation h2 {
@@ -392,8 +391,9 @@
 }
 .copy {
   font-size: 0.94em;
-  border-bottom: 1px solid;
-  padding: 0.08em 0 0.18em;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  padding: 0.22em 0.5em;
 }
 .copy:hover {
   color: var(--seal);
@@ -439,6 +439,7 @@
 }
 .lineup .seated .seat-no {
   background: var(--brass) center/cover;
+  clip-path: var(--rag);
 }
 .seated b {
   text-align: left;
@@ -521,15 +522,15 @@
   min-height: unset;
   white-space: nowrap;
   font-size: 1.92em;
-  background: var(--brass) center/cover;
-  color: var(--ink);
-  border: 0.085em solid var(--ivory);
-  box-shadow: 0.12em 0.14em var(--ink);
-  rotate: -1deg;
+
+  --slant: -1.8deg;
+  padding-inline: 1.15em;
 }
 .host .start:disabled {
   color: var(--ivory);
-  background: var(--velvet) center/cover;
+  --stock: var(--velvet);
+  opacity: 1;
+  filter: drop-shadow(0 4px 3px #07121c55);
 }
 .start svg {
   width: 1em;

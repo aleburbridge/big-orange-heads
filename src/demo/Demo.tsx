@@ -109,7 +109,7 @@ export default function Demo() {
               ))}
             </select>
           </label>
-          <p>Three bots play the other seats.</p>
+
           <iframe
             title="Demo controller"
             srcDoc="<!doctype html><html lang='en'><head></head><body></body></html>"
@@ -127,9 +127,7 @@ export default function Demo() {
       </div>
       {picker && options && (
         <Modal title="New demo" close={() => setPicker(false)}>
-          <p>
-            Pick the first game. This resets all four players and their scores. The wheel picks later sets.
-          </p>
+          <p>Choose a game to reset all four seats.</p>
           <div className="demo-games">
             <button className="action" onClick={() => start(showdownScenario(options))}>
               {showdownTitle}

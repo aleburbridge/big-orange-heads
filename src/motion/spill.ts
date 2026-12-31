@@ -30,8 +30,7 @@ function glass(root: HTMLElement) {
 export const dontSpill: Game = {
   bestOf: 1,
   title: 'Don’t Spill',
-  instructions:
-    'Hold the phone flat and level with motion enabled, or drag to keep the planet in the ring. The fullest glass wins.',
+  instructions: 'Drag to keep the planet in the ring, or tilt with your phone flat.',
   modifierOptions: () => [
     { id: 'lip', label: 'Taller rim · more tilt allowed' },
     { id: 'syrup', label: 'Thick juice · slower spills' },

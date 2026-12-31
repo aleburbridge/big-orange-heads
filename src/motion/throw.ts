@@ -45,8 +45,7 @@ export type ThrowState = {
 export const phoneThrow: Game = {
   bestOf: 1,
   title: 'Phone Throw',
-  instructions:
-    'Keep a firm grip. Never release your phone! Tap Start, then swipe up or lift gently. Highest simulated throw wins.',
+  instructions: 'Never release your phone. Tap Start, then swipe up or lift gently.',
   modifierOptions: () => [
     { id: 'wind', label: 'Tailwind · extra height' },
     { id: 'retry', label: 'Do-over · one extra attempt' },
