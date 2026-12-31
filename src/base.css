@@ -147,6 +147,12 @@ h2 {
 h3 {
   font-size: 1.5rem;
 }
+.stat-icon {
+  width: 1.3em;
+  height: 1.3em;
+  flex: none;
+  vertical-align: middle;
+}
 svg {
   flex-shrink: 0;
   vertical-align: middle;

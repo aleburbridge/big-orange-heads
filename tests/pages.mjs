@@ -40,6 +40,16 @@ try {
   }
   await ready.waitFor()
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
+  const stats = page.locator('.statblock').first().locator('.stats')
+  const names = ['IQ', 'Strength', 'Gold', 'Piousness', 'Love', 'Respect', 'Luck']
+  assert.deepEqual(await stats.getByRole('img').evaluateAll((icons) => icons.map((icon) => icon.alt)), names)
+  await stats.locator('img').evaluateAll((icons) => Promise.all(icons.map((icon) => icon.decode())))
+  assert.equal(await stats.locator('b').count(), names.length)
+  await phone.locator('.phone-bar').getByRole('img', { name: 'IQ' }).waitFor()
+  await phone.getByLabel('My wishes and relics').click()
+  for (const name of ['Strength', 'Gold'])
+    await phone.locator('.balances').getByRole('img', { name }).waitFor()
+  await phone.getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('button', { name: 'Lobby' }).waitFor()
   const display = page.locator('.scores header')
   const sides = display.locator('.score-side')

@@ -2,6 +2,7 @@ import { GOAL, WIDTH, HEIGHT } from './pinball'
 import { field, pockets, type BoardView } from './board'
 import { flightSeconds, type ArenaView } from './arena'
 import { colors } from '../colors'
+import { statIconUrl } from '../StatIcon'
 
 type Pen = CanvasRenderingContext2D
 const gold = '#f1b93d',
@@ -9,14 +10,19 @@ const gold = '#f1b93d',
   white = '#fff3d9'
 const scraps = new Map<string, HTMLImageElement>()
 function cut(c: Pen, id: string, x: number, y: number, w: number, h = w) {
+  drawImage(c, import.meta.env.BASE_URL + 'art/' + id + '.webp', x, y, w, h)
+}
+function drawImage(c: Pen, src: string, x: number, y: number, w: number, h = w) {
   if (typeof Image === 'undefined') return
-  let image = scraps.get(id)
+  let image = scraps.get(src)
   if (!image) {
     image = new Image()
-    image.src = import.meta.env.BASE_URL + 'art/' + id + '.webp'
-    scraps.set(id, image)
+    image.src = src
+    scraps.set(src, image)
   }
-  if (image.complete && image.naturalWidth) c.drawImage(image, x, y, w, h)
+  if (!image.complete || !image.naturalWidth) return false
+  c.drawImage(image, x, y, w, h)
+  return true
 }
 function circle(c: Pen, x: number, y: number, r: number, fill: string, stroke?: string, width = 2) {
   c.beginPath()
@@ -130,7 +136,8 @@ export function drawBoard(c: Pen, b: BoardView) {
     if (p === 'token') label(c, '✦', mid, GOAL + 28, 36)
     else {
       label(c, '+' + p.amount, mid, GOAL + 14, 19, ink)
-      label(c, short[p.stat], mid, GOAL + 36, 19, ink)
+      if (!drawImage(c, statIconUrl(p.stat), mid - 13, GOAL + 22, 26))
+        label(c, short[p.stat], mid, GOAL + 36, 19, ink)
     }
   })
   for (const ball of b.balls) marble(c, ball.x, ball.y, field.radius, 'coin')
