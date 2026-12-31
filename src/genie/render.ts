@@ -139,6 +139,7 @@ export function paint(
   if (withLamp) {
     glow(0, 0, 440, amber ? '#ff9b3199' : '#bf94ffbb')
   }
+  const edges = { width: 3, color: amber ? '#ffd98370' : '#fff3ff70' }
   if (id === 'drama') {
     const t = seconds % 8
     const target = mood === 'tragedy' ? 1 : 0
@@ -147,14 +148,14 @@ export function paint(
       : mood === 'preview'
         ? spring((t - 2) / settle) - spring((t - 6) / settle)
         : 0.5 + (target - 0.5) * spring(seconds / settle)
-    drawMesh(ctx, drama(sorrow), project, amber, phase, 2)
+    drawMesh(ctx, drama(sorrow), project, amber, phase, edges)
     return
   }
   if (model) {
-    drawMesh(ctx, model, project, amber, phase, 2)
+    drawMesh(ctx, model, project, amber, phase, edges)
     return
   }
-  drawMesh(ctx, mask(blink, smile), project, amber, phase, 3, true)
+  drawMesh(ctx, mask(blink, smile), project, amber, phase, edges, true)
   ctx.globalCompositeOperation = 'lighter'
   const [noseX, noseY] = project([0, 537, 302])
   glow(noseX, noseY, amber ? 150 : 300, amber ? '#ffd47744' : '#ffdbb760')
@@ -184,7 +185,7 @@ function drawMesh(
   project: (p: Point) => Point,
   amber: boolean,
   phase: number,
-  outline: number,
+  edges: { width: number; color?: string },
   bejeweled = false,
 ) {
   const facets = model.map(({ points, surface }) => {
@@ -203,8 +204,8 @@ function drawMesh(
     ctx.closePath()
     ctx.fillStyle = color
     ctx.fill()
-    ctx.lineWidth = outline
-    ctx.strokeStyle = bejeweled ? (amber ? '#ffd98370' : '#fff3ff70') : color
+    ctx.lineWidth = edges.width
+    ctx.strokeStyle = edges.color ?? color
     ctx.stroke()
   }
 }
@@ -235,8 +236,8 @@ export function paintProp(ctx: CanvasRenderingContext2D, finish: Finish, seconds
       const offset = y - 280
       return [x + offset * dx + z * sin, y + offset * dy, z * cos - (x - cx) * sin]
     }
-    drawMesh(ctx, mesh, drift, finish === 'amber', phase, 0.8)
+    drawMesh(ctx, mesh, drift, finish === 'amber', phase, { width: 0.8 })
     return
   }
-  drawMesh(ctx, mesh, project, finish === 'amber', phase, prop === 'lamp' ? 1.1 : 1.6)
+  drawMesh(ctx, mesh, project, finish === 'amber', phase, { width: prop === 'lamp' ? 1.1 : 1.6 })
 }
