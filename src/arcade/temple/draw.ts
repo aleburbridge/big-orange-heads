@@ -2,6 +2,7 @@ import { loadArt, orbSheet, ready, texture } from './art'
 import { drawAnvils } from './anvil'
 import { drawCat, loadCat, type CatPose } from './cat'
 import { finish, type Course } from './course'
+import { respawn } from './respawn'
 import { drawWorld } from './world'
 import { experience, hz, introTicks, jumpTicks, rollTicks, trailBehind, type Frame } from './match'
 
@@ -135,9 +136,9 @@ function arrows(c: Context, project: Project, course: Course, f: Frame, time: nu
   for (const z of course.volleys) {
     const ahead = z - f.distance
     const inFront = ahead <= 0.65
-    if (ahead < -2 || ahead > 13 || near !== inFront) continue
+    if (ahead < -0.5 || ahead > 13 || near !== inFront) continue
     // Alternating shots crossing at head height make the whole row dangerous.
-    c.globalAlpha = clamp((13 - ahead) / 4) * clamp((ahead + 2) / 1.2)
+    c.globalAlpha = clamp((13 - ahead) / 4) * clamp((ahead + 0.5) / 0.5)
     for (let i = 0; i < 9; i++) {
       const sign = i % 2 ? 1 : -1
       const lane = sign * (2.85 - ((time * 5 + i * 1.37) % 5.7))
@@ -157,9 +158,19 @@ function arrows(c: Context, project: Project, course: Course, f: Frame, time: nu
   }
 }
 
-function cat(c: Context, project: Project, f: Frame, time: number, ending: number, reduced: boolean) {
+function cat(
+  c: Context,
+  project: Project,
+  f: Frame,
+  time: number,
+  ending: number,
+  reduced: boolean,
+  drop: ReturnType<typeof respawn>,
+) {
   const entry = clamp(f.tick / introTicks)
-  const p = project(f.x * (1 - clamp(ending * 2)), 0)
+  const lane = (drop?.x ?? f.x) * (1 - clamp(ending * 2))
+  const ahead = drop ? drop.distance - drop.camera.distance : 0
+  const p = project(lane, ahead)
   let pose: CatPose = 'run',
     phase = (time * 2.6) % 1
   const x = p.x
@@ -179,6 +190,11 @@ function cat(c: Context, project: Project, f: Frame, time: number, ending: numbe
         size *= 1 - phase ** 2
       }
     }
+  } else if (drop) {
+    y = project(lane, ahead, drop.height).y
+    size *= p.scale / project(0, 0).scale
+    if (drop.hurt) pose = 'hurt'
+    else if (drop.height > 0) phase = 0.6 - drop.height * 0.06
   } else if (f.recovering) {
     pose = 'hurt'
   } else if (f.jump) {
@@ -192,8 +208,10 @@ function cat(c: Context, project: Project, f: Frame, time: number, ending: numbe
     pose = f.lane < f.x ? 'left' : 'right'
     phase = 1 - Math.min(1, Math.abs(f.lane - f.x))
   }
-  if (ending < 3.25 && Math.abs(y - p.y) < 50) {
+  const shadow = drop?.shadow ?? (Math.abs(y - p.y) < 50 ? 1 : 0)
+  if (ending < 3.25 && shadow > 0) {
     c.save()
+    c.globalAlpha = shadow
     c.translate(x, p.y - 72)
     c.scale(0.84, 1.14)
     const shade = c.createRadialGradient(0, 0, 18, 0, 0, 108)
@@ -204,6 +222,13 @@ function cat(c: Context, project: Project, f: Frame, time: number, ending: numbe
     c.fillRect(-108, -108, 216, 216)
     c.restore()
   }
+  if (drop) {
+    c.save()
+    c.globalAlpha = drop.alpha
+    c.translate(x, y)
+    c.scale(1 + drop.compression * 0.5, 1 - drop.compression)
+    c.translate(-x, -y)
+  }
   if (size > 0 && !drawCat(c, x, y, size, pose, reduced ? 0.4 : phase)) {
     c.fillStyle = '#fff5cf'
     c.strokeStyle = '#6b301c'
@@ -213,6 +238,7 @@ function cat(c: Context, project: Project, f: Frame, time: number, ending: numbe
     c.fill()
     c.stroke()
   }
+  if (drop) c.restore()
 }
 
 export function describe(f: Frame) {
@@ -266,6 +292,8 @@ export function draw(
       drawXp(c, f.xp)
     }
   } else {
+    const drop = respawn(f, reduced)
+    if (drop) f = { ...f, ...drop.camera }
     const project = drawWorld(c, {
       course,
       distance: f.distance,
@@ -282,7 +310,7 @@ export function draw(
     arrows(c, project, course, f, time, false)
     drawAnvils(c, project, course, f, reduced, false)
     c.imageSmoothingEnabled = true
-    cat(c, project, f, time, ending, reduced)
+    cat(c, project, f, time, ending, reduced, drop)
     c.imageSmoothingEnabled = false
     drawAnvils(c, project, course, f, reduced, true)
     arrows(c, project, course, f, time, true)

@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import defaults from '../../../spec/big-orange-heads-options.json'
 import { createCourse, finish } from './course'
+import { respawn } from './respawn'
 import {
   createRace,
   endTicks,
@@ -9,6 +10,7 @@ import {
   introTicks,
   jumpTicks,
   maxSpeed,
+  move,
   recoveryTicks,
   rollTicks,
 } from './match'
@@ -330,6 +332,74 @@ it.each([true, false])(
     advance(race, wait)
     expect(p.distance).toBeCloseTo(start + ((1 + wait - recoveryTicks) * p.speed) / hz)
     expect(p).toMatchObject({ xp: 0, recovering: 0 })
+  },
+)
+
+it.each(['bridge', 'gap', 'stream'])(
+  'animates a missed %s from its exact impact through a grounded landing',
+  (kind) => {
+    const race = createRace(setup())
+    const seat = race.seats[1]
+    const p = seat.runner
+    const course = race.course
+    const z =
+      kind === 'bridge'
+        ? course.orbs.find((o) => !course.jumpAt(o.z) && !course.floorAt(o.z, 0))!.z
+        : course.gaps.find((row) => course.streamAt(row) === (kind === 'stream'))!
+    advance(race, introTicks)
+    p.x = p.lane = kind === 'bridge' ? -course.orbs[z - 1].lane : 0
+    p.distance = z - 0.55
+    const origin = { x: p.x, distance: p.distance + p.speed / hz }
+    seat.nextVolley = course.volleys.filter((v) => v < z).length
+    seat.nextOrb = z - 1
+    race.step()
+    const impact = race.frame(seat)
+    expect(respawn(impact, false)).toMatchObject({ camera: origin, hurt: true, alpha: 1 })
+    expect(respawn(impact, true)).toBeUndefined()
+    const target = { x: p.x, distance: p.distance }
+    let last = origin
+    let height = Infinity
+    let shadow = 0
+    let airborne = false
+    let landed = false
+    for (let i = 0; i < impact.recovering; i++) {
+      const frame = race.frame(seat)
+      const pose = respawn(frame, false)!
+      // A phone predicting between packets and one reconnecting mid-drop
+      // must see the same pose as the host.
+      if (i === 18) {
+        race.reset(seat)
+        expect(respawn(JSON.parse(JSON.stringify(race.frame(seat))), false)).toEqual(pose)
+      }
+      expect(Math.abs(pose.camera.x - last.x)).toBeLessThan(0.13)
+      expect(pose.camera.distance - last.distance).toBeGreaterThanOrEqual(-1e-8)
+      expect(pose.camera.distance - last.distance).toBeLessThanOrEqual(p.speed / hz + 1e-8)
+      last = pose.camera
+      if (!pose.hurt) {
+        if (!airborne) expect(pose.height).toBeGreaterThan(7)
+        airborne = true
+        expect(pose.height).toBeLessThanOrEqual(height)
+        expect(pose.height).toBeGreaterThanOrEqual(0)
+        expect(pose.shadow).toBeGreaterThanOrEqual(shadow)
+        expect(pose).toMatchObject(target)
+        height = pose.height
+        shadow = pose.shadow
+        if (height === 0) {
+          landed = true
+          expect(pose.camera).toEqual(target)
+          expect(pose.shadow).toBe(1)
+        }
+      }
+      frame.tick++
+      move(frame)
+      race.step()
+      expect(respawn(frame, false)).toEqual(respawn(race.frame(seat), false))
+    }
+    expect(landed).toBe(true)
+    expect(p.fall).toBeUndefined()
+    expect(p).toMatchObject({ ...target, recovering: 0 })
+    race.input(seat.id, { epoch: p.epoch, seq: 1, swipe: 'up' })
+    expect(p.jump).toBe(jumpTicks)
   },
 )
 

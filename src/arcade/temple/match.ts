@@ -31,6 +31,7 @@ type Runner = {
   roll: number
   shatter: number
   recovering: number
+  fall?: { tick: number; x: number; distance: number }
   hit: 'arrow' | 'lava' | 'stream' | 'anvil' | null
   epoch: number
 }
@@ -52,7 +53,7 @@ export type Frame = Runner & {
 export function move(p: Runner) {
   if (p.shatter) p.shatter--
   if (p.recovering) {
-    p.recovering--
+    if (--p.recovering === 0) p.fall = undefined
     return
   }
   p.x += Math.max(-1 / laneTicks, Math.min(1 / laneTicks, p.lane - p.x))
@@ -104,6 +105,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
   function frame(seat: Seat): Frame {
     return {
       ...seat.runner,
+      fall: seat.runner.fall && { ...seat.runner.fall },
       collected: seat.collected.slice(),
       seed,
       tick,
@@ -136,6 +138,8 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
       hit(seat, course.streamAt(row) ? 'stream' : 'lava')
       // Place the paws on the first solid row. Charge the skipped travel
       // at the runner's own pace so falling never shortens the race.
+      // A late snapshot must be able to draw the journey as well as its end.
+      p.fall = { tick, x: p.x, distance: p.distance }
       const landing = course.respawn(row, lane)
       if (landing.row > row) {
         const ticks = Math.ceil(((landing.row - 0.25 - p.distance) * hz) / p.speed)
