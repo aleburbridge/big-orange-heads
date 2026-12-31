@@ -546,6 +546,25 @@ async function checkBubbles(page, { send, inputs }) {
     )
     send(wish)
     await first.waitFor({ state: 'hidden' })
+
+    // Deal the first bubble into every cell with both tasks present. A grid
+    // inside the viewport can still be clipped or covered by another control.
+    const positions = new Set()
+    for (const cell of challenge.cells) {
+      const cells = [cell, ...challenge.cells.filter((n) => n !== cell)]
+      const deal = { ...offer, id: width + 1 + cell, challenge: { ...challenge, cells } }
+      send({ ...wish, bonus: { tasks: [cry, baby], gold: 100, offer: deal } })
+      const position = await first.evaluate((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect()
+        const target = document.elementFromPoint(x + width / 2, y + height / 2)
+        return width >= 44 && height >= 44 && button.contains(target) ? [x, y].join(',') : null
+      })
+      assert.ok(position, 'Unreachable bubble cell ' + cell + ' at width ' + width)
+      positions.add(position)
+      send(wish)
+      await first.waitFor({ state: 'hidden' })
+    }
+    assert.equal(positions.size, challenge.cells.length)
   }
 }
 
