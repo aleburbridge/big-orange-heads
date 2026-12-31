@@ -48,6 +48,8 @@ export async function checkDemo(host, shot) {
       await ready.waitFor()
     }
     await demo.locator('.stage-ready .tag').filter({ hasText: '3/4' }).waitFor()
+    assert.equal(await demo.locator('.stage-ready p').count(), 0)
+    assert.equal(await pad.locator('.phone-title p').count(), 0)
     await shot(demo, 'demo-ready')
     await play()
     await demo.locator('.ar-lane:not(.ar-genie) .ar-distance').first().filter({ hasNotText: /^0$/ }).waitFor()

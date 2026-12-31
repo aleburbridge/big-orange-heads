@@ -312,11 +312,11 @@ export function Controller({ room, connect }: ControllerProps) {
               </h2>
               {isReady(view.phase) && (
                 <>
-                  <p>
-                    {isShowdown(view.phase)
-                      ? instructions(!!isGenie, view.humanity)
-                      : games[view.game].instructions}
-                  </p>
+                  {isShowdown(view.phase) ? (
+                    <p>{instructions(!!isGenie, view.humanity)}</p>
+                  ) : (
+                    games[view.game].instructions && <p>{games[view.game].instructions}</p>
+                  )}
                   {view.modifier && (
                     <div className="perk">
                       {sideName(view.modifier.side)} · {view.modifier.label}

@@ -171,7 +171,7 @@ function controller(phone: Phone) {
 
 export const horseRace: Game = {
   title: 'Horse Race',
-  instructions: 'Tap left and right in turn. Start on either hoof. First horse across the line wins.',
+  instructions: '',
   modifierOptions: () => [
     { id: 'flying-start', label: 'Start ⅛ of a track ahead' },
     { id: 'gallop', label: 'Double every sixth step' },

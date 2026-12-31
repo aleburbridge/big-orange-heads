@@ -10,7 +10,7 @@ import './arena.css'
 
 const cues: Record<string, { label: string; genie: string }> = {
   asyncChess: { label: 'Chess', genie: 'White has a full army against eight pawns.' },
-  horseRace: { label: 'Horse Race', genie: 'The Genie starts ahead of the field.' },
+  horseRace: { label: 'Horse Race', genie: '' },
   phoneThrow: { label: 'Throw', genie: 'The Genie launches higher.' },
   dontSpill: { label: 'Liquid', genie: 'The Genie can tilt further before spilling.' },
   punching: { label: 'Punch', genie: 'The Genie recovers faster and can jab more lightly.' },
@@ -98,17 +98,17 @@ function Stage({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlyS
             <h1>
               <CutType stock="sky">{title}</CutType>
             </h1>
-            <p>
-              {isShowdown(g.phase)
-                ? 'Stay on the shrinking platform. The last human standing becomes Genie.'
-                : games[g.game].instructions}
-            </p>
+            {isShowdown(g.phase) ? (
+              <p>Stay on the platform to become Genie.</p>
+            ) : (
+              games[g.game].instructions && <p>{games[g.game].instructions}</p>
+            )}
             {isShowdown(g.phase) ? (
               <div className="advantage">
                 <Crown /> {person} plays Pachinko and drops metal balls.
               </div>
             ) : (
-              cues[g.game] && (
+              cues[g.game]?.genie && (
                 <div className="advantage">
                   <Crown /> {cues[g.game].genie}
                 </div>
