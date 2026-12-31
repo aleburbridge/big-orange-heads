@@ -1,0 +1,251 @@
+import type { Round, Side } from '../../types'
+import { record } from '../shared'
+import { createCourse, finish } from './course'
+
+export const hz = 60
+export const introTicks = 144
+export const endTicks = 288
+export const jumpTicks = 48
+export const rollTicks = 39
+export const recoveryTicks = 42
+export const shatterTicks = 28
+export const maxSpeed = 10.5
+const laneTicks = 9
+
+// Level 1 costs 7 orbs, then 9, 11, ... . Reaching level n costs n² + 6n in total.
+// Even a perfect 329-orb run only reaches level 15.
+export function experience(xp: number) {
+  const level = Math.floor(Math.sqrt(xp + 9) - 3)
+  const earned = xp - level * (level + 6)
+  return { level, progress: earned / (7 + 2 * level) }
+}
+
+export type Swipe = 'left' | 'right' | 'up' | 'down'
+type Runner = {
+  lane: number
+  x: number
+  distance: number
+  speed: number
+  xp: number
+  jump: number
+  roll: number
+  shatter: number
+  recovering: number
+  fall?: { tick: number; x: number; distance: number }
+  hit: 'arrow' | 'lava' | 'stream' | 'anvil' | null
+  epoch: number
+}
+// Keep missed orbs visible as they pass the camera. Only the last three
+// rows can still be in view behind the cat.
+export const trailBehind = 3
+export type Frame = Runner & {
+  collected: number[]
+  seed: number
+  tick: number
+  winner?: Side
+  first?: string
+  won: boolean
+  ending: number
+}
+
+// A phone may interpolate a few display ticks between snapshots. Only the host
+// tests collisions, awards pickups and decides when the race has finished.
+export function move(p: Runner) {
+  if (p.shatter) p.shatter--
+  if (p.recovering) {
+    if (--p.recovering === 0) p.fall = undefined
+    return
+  }
+  p.x += Math.max(-1 / laneTicks, Math.min(1 / laneTicks, p.lane - p.x))
+  p.distance += p.speed / hz
+  if (p.jump) p.jump--
+  if (p.roll) p.roll--
+}
+
+export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' | 'random'>) {
+  const seed = Math.floor(round.random() * 2 ** 32)
+  const course = createCourse(seed)
+  const c = round.options.minigames.templeRun
+  const seats = round.players.map(({ id, name, stats }) => {
+    const genie = id === round.genieId
+    const strength = Math.max(0, stats.strength - round.options.startingStats.strength)
+    const base = c.blocksPerSecond + (genie ? c.extraSpeedPerHuman * (round.players.length - 1) : 0)
+    const runner: Runner = {
+      lane: 0,
+      x: 0,
+      xp: 0,
+      speed: base,
+      distance: 0,
+      jump: 0,
+      roll: 0,
+      hit: null,
+      shatter: 0,
+      recovering: 0,
+      epoch: 0,
+    }
+    return {
+      id,
+      name,
+      genie,
+      base,
+      runner,
+      reach: Math.min(0.45, 0.3 + strength * c.pickupRangePerStrength),
+      nextOrb: 0,
+      collected: [] as number[],
+      nextVolley: 0,
+      seq: -1,
+    }
+  })
+  type Seat = (typeof seats)[number]
+  let tick = 0,
+    ending = 0
+  let leaders: Seat[] = []
+  let winner: Side | undefined
+
+  function frame(seat: Seat): Frame {
+    return {
+      ...seat.runner,
+      fall: seat.runner.fall && { ...seat.runner.fall },
+      collected: seat.collected.slice(),
+      seed,
+      tick,
+      winner,
+      ending,
+      first: leaders.length > 1 ? 'Humans' : leaders[0]?.name,
+      won: leaders.includes(seat),
+    }
+  }
+
+  function hit(seat: Seat, kind: Runner['hit']) {
+    const p = seat.runner
+    p.hit = kind
+    p.recovering = recoveryTicks
+    p.jump = p.roll = 0
+  }
+
+  function run(seat: Seat) {
+    const p = seat.runner
+    const before = p.distance
+    move(p)
+    if (p.distance === before) return
+    const row = Math.round(p.distance)
+    const lane = Math.round(p.x)
+    if (p.distance >= course.volleys[seat.nextVolley]) {
+      seat.nextVolley++
+      if (!p.roll) hit(seat, 'arrow')
+    }
+    if (!course.floorAt(row, lane) && !p.jump) {
+      hit(seat, course.streamAt(row) ? 'stream' : 'lava')
+      // Place the paws on the first solid row. Charge the skipped travel
+      // at the runner's own pace so falling never shortens the race.
+      // A late snapshot must be able to draw the journey as well as its end.
+      p.fall = { tick, x: p.x, distance: p.distance }
+      const landing = course.respawn(row, lane)
+      if (landing.row > row) {
+        const ticks = Math.ceil(((landing.row - 0.25 - p.distance) * hz) / p.speed)
+        p.distance += (ticks * p.speed) / hz
+        p.recovering += ticks
+      }
+      p.lane = p.x = landing.lane
+      while (course.orbs[seat.nextOrb]?.z <= p.distance) seat.nextOrb++
+      return
+    }
+    const drop = course.anvils.find((a) => before < a.z && p.distance >= a.z)
+    if (drop) {
+      p.shatter = shatterTicks
+      if (lane === drop.lane) hit(seat, 'anvil')
+    }
+    const orb = course.orbs[seat.nextOrb]
+    if (orb && p.distance >= orb.z) {
+      seat.nextOrb++
+      if (!p.recovering && Math.abs(orb.lane - p.x) <= seat.reach) {
+        seat.collected.push(orb.z)
+        if (seat.collected.length > trailBehind) seat.collected.shift()
+        p.xp++
+        p.speed = Math.min(maxSpeed, seat.base + experience(p.xp).level * c.speedPerLevel)
+      }
+    }
+    if (p.distance >= finish) {
+      const fraction = (finish - before) / (p.distance - before)
+      p.distance = finish
+      return fraction
+    }
+  }
+
+  function step() {
+    if (winner) {
+      if (ending < endTicks) ending++
+      return
+    }
+    if (++tick <= introTicks) return
+    // Resolve everyone on this tick before locking the side. Compare the actual
+    // crossing fraction so roster order cannot decide a close finish.
+    let best = Infinity
+    const arrivals: Seat[] = []
+    for (const seat of seats) {
+      const fraction = run(seat)
+      if (fraction === undefined || fraction > best) continue
+      if (fraction < best) arrivals.length = 0
+      best = fraction
+      arrivals.push(seat)
+    }
+    if (!arrivals.length) return
+    const genie = arrivals.find((p) => p.genie)
+    const humans = arrivals.filter((p) => !p.genie)
+    // Teammates crossing together share the finish. Only a tie between sides needs a draw.
+    if (genie && (!humans.length || round.random() < 0.5)) {
+      leaders = [genie]
+      winner = 'genie'
+    } else {
+      leaders = humans
+      winner = 'humans'
+    }
+  }
+
+  function input(id: string, message: unknown) {
+    if (winner || tick < introTicks || !record(message)) return
+    const seat = seats.find((p) => p.id === id)
+    if (!seat) return
+    const p = seat.runner
+    const { epoch, seq, swipe } = message
+    if (epoch !== p.epoch || typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq <= seat.seq) return
+    if (swipe !== 'left' && swipe !== 'right' && swipe !== 'up' && swipe !== 'down') return
+    seat.seq = seq
+    if (p.recovering) return
+    if (swipe === 'left' || swipe === 'right') {
+      p.lane = Math.max(-1, Math.min(1, p.lane + (swipe === 'left' ? -1 : 1)))
+    } else if (swipe === 'up' && !p.jump && !p.roll) p.jump = jumpTicks
+    else if (swipe === 'down' && !p.roll) {
+      p.jump = 0
+      p.roll = rollTicks
+    }
+  }
+
+  function reset(seat: Seat) {
+    seat.runner.epoch++
+    seat.seq = -1
+  }
+  return {
+    course,
+    seats,
+    frame,
+    step,
+    input,
+    reset,
+    get tick() {
+      return tick
+    },
+    get first() {
+      return leaders[0]
+    },
+    get tied() {
+      return leaders.length > 1
+    },
+    get winner() {
+      return winner
+    },
+    get ending() {
+      return ending
+    },
+  }
+}

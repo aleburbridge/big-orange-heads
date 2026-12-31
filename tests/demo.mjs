@@ -120,6 +120,19 @@ export async function checkDemo(host, shot) {
       /forum-settle/,
     )
     await demo.getByText(/Pip crossed first/).waitFor()
+    // Countdown and bot lock updates must leave the Oracle's motion running.
+    await demo.setViewportSize({ width: 947, height: 867 })
+    const portrait = demo.locator('.stage-wish .genie-portrait')
+    await portrait.waitFor()
+    await demo.waitForFunction(
+      () => {
+        const float = document.querySelector('.stage-wish .genie-portrait')?.getAnimations()[0]
+        return float?.currentTime > 1500
+      },
+      null,
+      { timeout: 5000 },
+    )
+    await demo.setViewportSize({ width: 1280, height: 720 })
     await pad.locator('.pick:not(.legendary)').first().click()
     await pad.locator('.choices .action').click()
     await demo.locator('.stage-reveal').waitFor()
@@ -168,6 +181,43 @@ export async function checkDemo(host, shot) {
     await play()
     await pad.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()
     assert.equal(await pad.locator('.tt-base:visible').count(), 1)
+    await fresh('Penguin’s Arena')
+    await play()
+    await demo.locator('.penguin-field[data-view="overhead-3d"]').waitFor()
+    await pad.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
+    await pad.getByLabel('Aim & throw').click()
+    await pad.getByText('Reloading…').waitFor()
+    await shot(demo, 'demo-penguins')
+    await demo.goto(new URL('/?demo=penguins', demo.url()).href)
+    await ready.waitFor()
+    await select.selectOption({ index: 1 })
+    await play()
+    await pad.locator('.phone-bar .role').filter({ hasText: 'Human' }).waitFor()
+    await pad.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
+    await shot(demo, 'demo-penguins-human')
+    await fresh('Temple Run')
+    await pad.locator('.phone-bar .role').filter({ hasText: 'Genie' }).waitFor()
+    await play()
+    const runner = pad.locator('.temple-pad')
+    await pad.locator('.temple-pad[aria-label*="Running"]').waitFor()
+    const lane = await runner.boundingBox()
+    const x = lane.x + lane.width / 2
+    const y = lane.y + lane.height / 2
+    await demo.mouse.move(x, y)
+    await demo.mouse.down()
+    await demo.mouse.move(x + 90, y, { steps: 4 })
+    await demo.mouse.up()
+    await demo.locator('.temple-seat[aria-label*="Grant"][aria-label*="Right"]').waitFor()
+    assert.equal(await demo.locator('.temple-seat').count(), 4)
+    await shot(demo, 'demo-temple')
+    await demo.goto(new URL('/?demo=temple', demo.url()).href)
+    await ready.waitFor()
+    await select.selectOption({ index: 1 })
+    await pad.locator('.phone-bar .role').filter({ hasText: 'Human' }).waitFor()
+    await play()
+    await runner.waitFor()
+    await demo.getByLabel(/Grant.*Genie.*(Left|Right).* [1-9]\d* XP/).waitFor()
+    console.log('Passed · Temple Run demo, both roles and bot steering')
     await demo.goto(new URL('/?demo=showdown', demo.url()).href)
     await ready.waitFor()
     await shot(demo, 'showdown-ready')

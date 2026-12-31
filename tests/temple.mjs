@@ -1,0 +1,88 @@
+import { strict as assert } from 'node:assert'
+
+// Exercise touch movement and pointer capture in Chromium, including a long drag
+// that crosses the gesture threshold several times but must only move one lane.
+async function swipe(phone, dx, dy) {
+  const pad = phone.locator('.temple-pad')
+  const box = await pad.boundingBox()
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  const session = await phone.context().newCDPSession(phone)
+  try {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    for (let n = 1; n <= 4; n++) {
+      const point = { x: x + (n * dx) / 4, y: y + (n * dy) / 4 }
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] })
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  } finally {
+    await session.detach()
+  }
+}
+
+export async function checkTemple(host, phones, shot) {
+  const human = phones[0]
+  const genie = phones.at(-1)
+  await human.setViewportSize({ width: 320, height: 568 })
+  await human.emulateMedia({ reducedMotion: 'reduce' })
+  await Promise.all(phones.map((phone) => phone.locator('.temple-pad').waitFor()))
+  const seats = host.locator('.temple-seat')
+  assert.equal(await seats.count(), phones.length)
+  for (const seat of await seats.all()) {
+    const field = await seat.locator('.temple-view').boundingBox()
+    assert.ok(field.width > 0 && field.height > 0 && field.y >= 0 && field.x >= 0)
+    assert.ok(field.y + field.height <= host.viewportSize().height + 1)
+    assert.ok(field.x + field.width <= host.viewportSize().width + 1)
+  }
+  // Miss the opening volley deliberately. Swipe after both cats regain control
+  // so the slower of the eight browsers cannot send a move during recovery.
+  await Promise.all(
+    [human, genie].map(async (p) => {
+      await p.locator('.temple-pad[aria-label*="Hit"]').waitFor()
+      await p.locator('.temple-pad[aria-label*="Running"]').waitFor()
+    }),
+  )
+  await Promise.all([swipe(human, -90, 0), swipe(genie, 90, 0)])
+  await host.locator('.temple-seat[aria-label*="Peaches"][aria-label*="Left"]').waitFor()
+  await host
+    .locator('.temple-seat[aria-label*="Player 8"][aria-label*="Genie"][aria-label*="Right"]')
+    .waitFor()
+  await human.locator('.temple-pad[aria-label*="Left"]').waitFor()
+  await genie.locator('.temple-pad[aria-label*="Right"]').waitFor()
+  await Promise.all([shot(host, 'temple-eight'), shot(human, 'temple-small'), shot(genie, 'temple-genie')])
+  const url = human.url()
+  await human.goto('about:blank')
+  await host.locator('.paused').waitFor()
+  await genie.locator('.paused').waitFor()
+  await human.goto(url)
+  await host.locator('.paused').waitFor({ state: 'hidden' })
+  await human.locator('.paused').waitFor({ state: 'hidden' })
+  await human.locator('.temple-pad[aria-label*="Left"]').waitFor()
+  // Reconnection can finish just before impact. Wait for the runner to
+  // recover from a missed obstacle before making the next swipe.
+  await human.locator('.temple-pad:is([aria-label*="Hit"], [aria-label*="Fell"])').waitFor()
+  await human.locator('.temple-pad[aria-label*="Running"]').waitFor()
+  await swipe(human, 100, 0)
+  await host.locator('.temple-seat[aria-label*="Peaches"][aria-label*="Center"]').waitFor()
+  await human.locator('.temple-pad[aria-label*="Center"]').waitFor()
+  await swipe(human, 0, -90)
+  await host.locator('.temple-seat[aria-label*="Peaches"][aria-label*="Jumping"]').waitFor()
+  await swipe(human, 0, 90)
+  await human.locator('.temple-pad[aria-label*="Rolling"]').waitFor()
+  await human.setViewportSize({ width: 568, height: 320 })
+  await shot(human, 'temple-landscape')
+  await host.locator('.temple-seat[aria-label*="Peaches"][aria-label*="Level 1 ·"]').waitFor()
+  const meters = host.locator('.temple-xp')
+  assert.equal(await meters.count(), phones.length)
+  assert.ok(await meters.evaluateAll((nodes) => nodes.every((c) => c.clientWidth && c.clientHeight)))
+  await shot(host, 'temple-levels')
+  await host.locator('.temple-seat[aria-label*="reached the fish"]').first().waitFor({ timeout: 85000 })
+  await human.locator('.temple-pad[aria-label*="reached the fish"]').waitFor()
+  await shot(host, 'temple-finish')
+  await host.locator('.stage-wish').waitFor()
+  await human.locator('.temple-pad').waitFor({ state: 'detached' })
+  assert.equal(await seats.count(), 0)
+  await human.emulateMedia({ reducedMotion: 'no-preference' })
+  await human.setViewportSize({ width: 390, height: 844 })
+  console.log('Passed · Temple Run, eight runners, opposite swipes, pause, reconnect and wishes')
+}

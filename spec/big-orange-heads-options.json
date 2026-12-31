@@ -89,6 +89,21 @@
     "spinSeconds": 3
   },
   "minigames": {
+    "penguins": {
+      "baseIqLoss": 4,
+      "iqLossGrowthPercentPerRound": 10,
+      "durationSeconds": 90,
+      "reloadSeconds": 1.2,
+      "knockbackPercentPerStrength": 1
+    },
+    "templeRun": {
+      "baseIqLoss": 4,
+      "iqLossGrowthPercentPerRound": 10,
+      "blocksPerSecond": 6,
+      "extraSpeedPerHuman": 0.065,
+      "speedPerLevel": 0.24,
+      "pickupRangePerStrength": 0.04
+    },
     "thingThing": {
       "baseIqLoss": 4,
       "iqLossGrowthPercentPerRound": 10,

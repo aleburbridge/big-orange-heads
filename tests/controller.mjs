@@ -209,6 +209,59 @@ async function checkTaskSpace(page, { send }, match) {
   }
 }
 
+async function checkTempleRelics(page, { send, inputs }) {
+  const match = { ...state, game: 'templeRun', roundId: 'temple' }
+  const data = {
+    tick: 180,
+    seed: 42,
+    epoch: 0,
+    lane: 0,
+    x: 0,
+    distance: 4,
+    speed: 6,
+    xp: 2,
+    collected: [],
+    recovering: 0,
+    jump: 0,
+    roll: 0,
+    ending: 0,
+  }
+  send(match)
+  send({ type: 'control', roundId: match.roundId, data })
+  const pad = page.locator('.temple-pad')
+  const cheer = page.locator('.extra-touch').first()
+  await pad.waitFor()
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const bounds = await pad.boundingBox()
+    send({ ...match, bonus })
+    await cheer.waitFor()
+    assert.deepEqual(await pad.boundingBox(), bounds)
+    // Rock the Baby consumes its own arrow presses before the runner sees them.
+    await page.locator('.extra-touch').nth(1).press('ArrowRight')
+    const button = await cheer.boundingBox()
+    await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2)
+    await page.mouse.down()
+    try {
+      await cheer.getByText('Keep holding…').waitFor()
+    } finally {
+      await page.mouse.up()
+    }
+    send(match)
+    await cheer.waitFor({ state: 'hidden' })
+    // The player still owns two relics. Their empty tray must pass swipes through.
+    assert.ok(await pad.evaluate((el) => document.elementFromPoint(innerWidth / 2, 42) === el))
+    assert.deepEqual(await pad.boundingBox(), bounds)
+  }
+  await pad.press('ArrowLeft')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  const moves = inputs.filter((m) => m.type === 'control' && m.roundId === match.roundId)
+  assert.deepEqual(
+    moves.map((m) => m.data.swipe),
+    ['left'],
+  )
+}
+
 async function checkPachinko(page, { send, inputs }) {
   const match = { ...state, phase: 'showdown', roundId: 'crown', humanity: 12 }
   const board = { remaining: 46, tokens: 1, balls: [], last: '', closed: false }
@@ -579,13 +632,14 @@ try {
   page.on('pageerror', (error) => errors.push(error))
   const phone = await connect(page, server.resolvedUrls.local[0])
   await checkPlaying(page, phone)
+  await checkTempleRelics(page, phone)
   await checkPachinko(page, phone)
   await checkWishSlips(page, phone)
   await checkHandoff(page, phone)
   await checkTimedBonuses(page, phone)
   assert.deepEqual(errors, [])
   console.log(
-    'Passed · stable controls in five games, Pachinko aiming, wish selections, Genie confetti and fixed bubble targets',
+    'Passed · stable controls in six games, Pachinko aiming, wish selections, Genie confetti and fixed bubble targets',
   )
 } finally {
   await browser?.close()

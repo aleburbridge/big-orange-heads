@@ -37,11 +37,15 @@ After installing Playwright Chromium, run `node tests/pages.mjs` for the solo ga
 Use [the solo controls](../README.md#solo-demo) for a quick check. The default route is `/?demo`. The actual Genie can change each match. For a requested role, read the label in **Play as** after the spin.
 
 1. Check that the opener reaches Horse Race with all four seats. Switch players at Ready and verify the name on the embedded controller follows the selection.
-2. In a disposable demo, press **I’m ready** and alternate the left and right hooves. Confirm that bots advance. Complete any offered choices and check that the next round replays Horse Race with the losing side’s chosen modifier. The wheel spins again after the set and any showdown.
+2. In a disposable demo, press **I’m ready** and alternate the left and right hooves. Confirm that bots advance. Complete any offered choices and check that the next round replays Horse Race with the losing side’s chosen modifier. Check that the wheel lands on Horse Race again after the set and any showdown.
 3. Try **New demo** and choose another opener. Check that the old board disappears, scores reset and the new controls respond. Close the demo and confirm the original multiplayer room and its seats are unchanged.
 4. If browser access is unavailable, check the host page, referenced JavaScript and `/big-orange-heads-options.json` over HTTP. This only establishes that the assets are served. The browser selects the demo using the query string.
 
-[The demo browser check](../tests/demo.mjs) runs inside [the full game test](../tests/play.mjs). It exercises all six wheel games and Bumper Balls 64. Running `node tests/demo.mjs` alone only loads its exported helper.
+Open `/?demo=penguins` to play Penguin’s Arena. Try Grant and a human seat. Compare the overhead field to the phone’s first-person view and radar. Test sustained throws while turning, a missed throw, walking off the ice and the winner’s celebration. The [multiplayer check](../tests/penguins.mjs) exercises two thumbs, reduced motion, rotation, reconnect and a decisive fall.
+
+Open `/?demo=temple` for the full Temple Run course. Check that each seat sees the same bends, that the green bar on each screen fills with XP and each new level speeds up only that runner, and that jumping into arrows causes a hit while rolling clears them. Follow the XP trail across a side bridge, jump a lava stream and sidestep a growing anvil shadow. Watch for the anvil breaking whether it hits or misses. Check that lava pours from overhead and spills off the opposite edge. Miss a bridge and a jump. The cat should turn red, then drop from above onto the surviving stone. Pause midway and check that the drop continues on resume. With reduced motion the red cat stays on the landing block. Stay beside an XP trail to check that missed orbs pass by without filling the bar. The [Temple Run browser check](../tests/temple.mjs) uses eight seats, real browser touch events, a missed obstacle and a reconnect. Allow time for the race to finish.
+
+[The demo browser check](../tests/demo.mjs) runs inside [the full game test](../tests/play.mjs). It exercises all eight wheel games and Bumper Balls 64. Running `node tests/demo.mjs` alone only loads its exported helper.
 
 ## Verification
 
