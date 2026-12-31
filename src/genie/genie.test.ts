@@ -37,10 +37,10 @@ test('other Genie models stay within five percent of Polygon Captain Falcon', as
   }
 })
 
-test('the brass lamp keeps front-facing panels, a spout opening and a faceted stone', () => {
+test('the brass lamp keeps front-facing panels, a spout opening and a plain bowl', () => {
   const lamp = props.lamp.mesh
   expect(lamp.filter((f) => f.points.length === 4).length).toBeGreaterThanOrEqual(50)
-  expect(lamp.filter((f) => f.surface === 'stone')).toHaveLength(6)
+  expect(lamp.some((f) => f.surface === 'stone' || f.surface === 'jewel')).toBe(false)
   const opening = lamp.find((f) => f.surface === 'shadow')
   expect(opening?.points.every(([x, y]) => x < 80 && y < 100)).toBe(true)
   // The renderer culls reversed panels. The open shell faces the viewer in canvas coordinates.
