@@ -224,6 +224,71 @@
           height: 560px;
         }
       }
+      table {
+        border-collapse: collapse;
+        line-height: 1.4;
+        font-size: 0.92em;
+        margin-block: 1.4em;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.65em 0.8em 0.65em 0;
+        vertical-align: top;
+        border-bottom: 1px solid #67292550;
+      }
+      thead th {
+        font:
+          bold 1.14em Georgia,
+          serif;
+        color: #682321;
+        border-bottom: 2px solid;
+      }
+      tbody th {
+        width: 22%;
+      }
+      td:last-child {
+        padding-right: 0;
+      }
+      @media (max-width: 640px) {
+        table {
+          display: block;
+        }
+        thead {
+          position: absolute;
+          clip-path: inset(50%);
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+        tbody,
+        tr,
+        td,
+        tbody th {
+          display: block;
+          width: 100%;
+          border: none;
+          padding: 0;
+        }
+        tr {
+          border-top: 1px solid #67292550;
+          padding-block: 0.7em;
+        }
+        tbody th {
+          font:
+            bold 1.2em Georgia,
+            serif;
+          color: #682321;
+        }
+        td {
+          margin-top: 0.28em;
+        }
+        td::before {
+          content: attr(data-label) '  ';
+          font-weight: bold;
+          white-space: pre;
+        }
+      }
       @media print {
         article {
           width: 100%;
@@ -238,7 +303,8 @@
         h3 {
           break-after: avoid;
         }
-        li {
+        li,
+        tr {
           break-inside: avoid;
         }
       }
@@ -252,8 +318,15 @@
           <b>Big Orange Heads</b>
           <h1>UI design<br />guidebook</h1>
           <nav aria-label="Chapters">
-            <a href="#book">Construction</a><a href="#timing">Motion</a><a href="#phone">Layout</a
-            ><a href="#copy">Copy</a><a href="#test">Playtest</a>
+            <a href="#composition">Composition</a>
+            <a href="#book">Construction</a>
+            <a href="#materials">Materials</a>
+            <a href="#history">Period research</a>
+            <a href="#timing">Motion</a>
+            <a href="#screens">Screens</a>
+            <a href="#copy">Copy</a>
+            <a href="#restraint">Restraint</a>
+            <a href="#test">Playtest</a>
           </nav>
         </div>
       </header>
@@ -262,18 +335,118 @@
         Press a hoof into the track. Spend a token by pointing at the place it should land. If a screen needs
         a paragraph to explain the next move, change the object first.
       </p>
+      <h2 id="composition">Stage the scene</h2>
+      <p>
+        Think of the screen as a small theatre. Sketch the first thing someone across the room should see,
+        then draw what holds it up. A book rests on a desk. A scoreboard hangs from a rope. The Oracle floats.
+        Each has a place in space, even when gravity takes the night off. Leave air between unrelated pieces.
+        There is no need for a common frame or surface.
+      </p>
+      <p>
+        <strong>Start with three silhouettes.</strong> At Ready, the horse and title announce the game. The
+        angled board carries the score at the lower left. A loose group of tickets at the right lets players
+        find their own numbers. Squint until the lettering disappears. If the tickets read as eight equally
+        loud headlines, change the scale and grouping before choosing a font.
+      </p>
+      <p>
+        <strong>Change the composition when the job changes.</strong> On the first stride, clear the sky,
+        rope, board and tickets. Let the track fill the TV. When the race ends, put the Oracle where the horse
+        was and bring back the board with the result. A player can look back up from a phone and find the
+        score in the same place.
+      </p>
+      <h2 id="book">Build with flat cutouts</h2>
+      <p>
+        Draw the front and side before adding detail. Use the fewest flat pieces that give the object its
+        silhouette and let the right surfaces hide one another. Split a piece when a gap, attachment or change
+        in angle should become visible. One painted shadow can describe a crease. A ticket that lifts away
+        from its backing needs a separate plane.
+      </p>
+      <h3>Find the corner of the Forum</h3>
+      <ol>
+        <li>
+          <strong>Cut the profile.</strong> Keep the curved crown and tapered base. Turn two faces around a
+          shared vertical edge until the near face reads easily and the second face falls away.
+        </li>
+        <li>
+          <strong>Stack the surfaces.</strong> From back to front, place the narrow nameplate, the dark
+          cabinet, its painted divisions, the live display and the raised metal rim. In the side view, check
+          that the lower sign tucks under the lip and the corner stays closed.
+        </li>
+        <li>
+          <strong>Hang the assembly.</strong> A straight rope disappears behind the crown. Swing the faces and
+          sign from one pivot. Keep the tickets independent. Both faces repeat the same score, with a single
+          reading for assistive technology.
+        </li>
+        <li>
+          <strong>Check the light.</strong> Use a thin contact shadow under the rim and a broader, softer one
+          under a lifted ticket. Darken the receding face. Turn off the shadows briefly. The taper, overlap
+          and change in angle should still convey the shape.
+        </li>
+      </ol>
+      <h3>Find the hinge of the Wish Book</h3>
       <p>
         Tilt your phone to rock the <a href="wish-book.html">Wish Book</a>. Tap the Oracle to allow motion or
         inspect the book from the side. Pick a slip, change your mind, then press the ribbon.
       </p>
       <iframe title="Interactive 3D Wish Book" src="wish-book.html" allow="accelerometer; gyroscope"></iframe>
-      <h2 id="book">Build one physical object</h2>
       <p>
-        Start with a side view. Draw what carries the weight, what sits loose and where the hinge would go.
-        The Wish Book has a cloth cover, a block of page edges, two leaves joined at the spine, loose wishes
-        and an Oracle standing clear of the page. From an angle the near edges hide the far ones. If every
-        piece tilts by the same amount in a single flat picture, the illusion breaks.
+        Follow the weight from the loose slips back to the spine. The Wish Book has a cloth cover, a block of
+        page edges, two leaves joined at the spine, loose wishes and an Oracle standing clear of the page.
+        From an angle the near edges hide the far ones. If every piece tilts by the same amount in a single
+        flat picture, the illusion breaks.
       </p>
+      <h2 id="materials">Let the material set the rules</h2>
+      <p>
+        A machinist lines up the bulbs. A player drops a handful of paper tickets. Make the difference
+        visible. Put irregularity where a hand, a worn edge or the weight of the object would leave it.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Material</th>
+            <th scope="col">Look for</th>
+            <th scope="col">Movement</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Paper</th>
+            <td data-label="Look for">Uneven cut, visible fibres, a little overlap at the edges.</td>
+            <td data-label="Movement">Flex the free corner. Keep the attached edge down.</td>
+          </tr>
+          <tr>
+            <th scope="row">Metal</th>
+            <td data-label="Look for">Rigid profile, recessed display, thin highlight along the rim.</td>
+            <td data-label="Movement">Swing or rotate the assembly as one piece.</td>
+          </tr>
+          <tr>
+            <th scope="row">Rope</th>
+            <td data-label="Look for">One continuous strand under tension, with a visible twist.</td>
+            <td data-label="Movement">Keep it straight between the support and the load.</td>
+          </tr>
+          <tr>
+            <th scope="row">Printed type</th>
+            <td data-label="Look for">
+              Different alphabets and small shifts in alignment. Keep each chosen cut stable.
+            </td>
+            <td data-label="Movement">Move the letters with the paper they are printed on.</td>
+          </tr>
+          <tr>
+            <th scope="row">Lit type</th>
+            <td data-label="Look for">Regular bulb spacing and steady columns for changing values.</td>
+            <td data-label="Movement">Switch lamps immediately. Hold the labels and spacing still.</td>
+          </tr>
+          <tr>
+            <th scope="row">Sky</th>
+            <td data-label="Look for">
+              Separate prints of stars, moon and clouds. Leave extra paper outside the frame.
+            </td>
+            <td data-label="Movement">
+              Let distance determine the shift as the camera turns. Keep film grain fixed.
+            </td>
+          </tr>
+        </tbody>
+      </table>
       <p>
         <strong>Give each control a material and a way to move.</strong> A raised hoof sinks. A stitched
         ribbon pulls taut. A dial turns on a pin. A loose ticket lifts at one corner. Every visible control
@@ -288,6 +461,7 @@
         Rotation alone leaves the edge machine-straight. Avoid a repeated zigzag mask or fresh random angles
         on every render.
       </p>
+      <h3>Depth in the book study</h3>
       <p>
         <strong>Use depth sparingly.</strong> In the book study one unit is a hundredth of the wide book's
         width. The page block is 2.8 units thick. Smoke sits 4 units above the page, the Oracle 6 and its
@@ -304,17 +478,118 @@
         circus reveal without adding a circus set.
       </p>
       <p>
-        Use real public-domain fragments in their original colors. Crop, cut and layer them. Keep a record of
-        the creator, scan, rights basis and mask. Use a plain word if a suitable clipping is missing. Leave
-        generated illustrations, whole-picture backdrops, synthetic artwork fills and recolored scans out of
-        mockups and final scenes.
+        <strong>Source the illustration. Build the mechanism.</strong> Cut characters, scenery and decorative
+        lettering from documented public-domain prints. Preserve the original marks and color. Draw the
+        supporting geometry, masks, rope and fixtures as needed. Code may assemble the cuts, drive a lamp
+        matrix and shade materials. A monochrome ticket can quiet the score area while leaving the original
+        scan intact. Record the reason for the treatment in
+        <a href="art.md#artwork-and-construction">the art notes</a>. Avoid generated illustrations, arbitrary
+        tints, synthetic substitutes for prints and whole photographs pasted behind the UI. The same rules
+        apply to mockups. If a clipping is missing, simplify or use a word.
       </p>
       <p>
         Mix printed alphabets within short headings. Choose the cuts once per phrase. A changing score must
         never rearrange its neighbors. Keep digits steady, effects in readable type and the whole assembled
         phrase under one accessible name. Preserve deliberately scrambled wishes in that name.
       </p>
-      <h2 id="timing">Give each movement its own timing</h2>
+      <h2 id="history">Study the real object first</h2>
+      <p>
+        Before drawing a recognizable period object, find a photograph of it in use and a second view that
+        explains its construction. Check the era and venue. A sponsor panel might have changed between
+        photographs. Distinguish what you can see from what you are inferring. A diagram can clarify spacing.
+        A sketch can show where the object belongs on screen.
+      </p>
+      <ol>
+        <li>Trace the silhouette, support and seams. Mark which parts repeat around a corner.</li>
+        <li>
+          Circle what an operator could change during play. Underline permanent lettering. Read the largest
+          item first and check what remains legible from the back row.
+        </li>
+        <li>
+          Map each useful part to a game need. Remove anything without a job. Record the source or
+          description, the observation and the choices you made in
+          <a href="art.md#reference-notes">the art notes</a>. Permission to study a photograph does not
+          establish permission to ship it.
+        </li>
+      </ol>
+      <p>
+        <strong>Example from the Forum.</strong> The arena photograph supplied for this design shows a
+        suspended cabinet with a flared crown, repeating faces and a smaller sign below. The front elevation
+        separates team plates from lamps. Keep that distinction. Paint “Genie” and “Humans”, light the
+        changing numbers and use the lower advertising space for the game name. The sponsor logos and penalty
+        lists can stay in the photograph.
+      </p>
+      <h2 id="timing">Decide what moves first</h2>
+      <p>
+        <strong>Give one movement the room’s attention.</strong> Cover the foreground and watch the sky for
+        five seconds. Uncover it. If the first thing you follow is still a butterfly, reduce its travel,
+        contrast or frequency. When a wish lands, let the landing own that beat.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Motion</th>
+            <th scope="col">Purpose</th>
+            <th scope="col">Timing</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Direct manipulation</th>
+            <td data-label="Purpose">Keep the thumb in control.</td>
+            <td data-label="Timing">
+              Follow the joystick immediately. Never smooth the input or delay the result.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Mechanical</th>
+            <td data-label="Purpose">Show weight and attachment.</td>
+            <td data-label="Timing">
+              A hanging sign slows at each end and passes fastest through the centre.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Expressive</th>
+            <td data-label="Purpose">Give the Genie a reaction.</td>
+            <td data-label="Timing">Close the eye quickly. Reopen more slowly. Leave a long quiet gap.</td>
+          </tr>
+          <tr>
+            <th scope="row">Environmental</th>
+            <td data-label="Purpose">Give distance and life to the sky.</td>
+            <td data-label="Timing">
+              Stagger glints and wingbeats. Keep their paths clear of words and numbers.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Camera</th>
+            <td data-label="Purpose">Reveal the air between pieces.</td>
+            <td data-label="Timing">
+              Follow the pointer gently. Settle on exit. Hold still while a choice is being timed.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Dramatic</th>
+            <td data-label="Purpose">Announce a result.</td>
+            <td data-label="Timing">
+              Stage one decisive arrival, then leave time to read. A wheel cannot bounce into another result.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <h3>The board swings through centre</h3>
+      <p>
+        Hang the whole cabinet, both faces and the recessed nameplate from the same pivot. The live board
+        travels from −0.45° to +0.45° in <strong>3.6 seconds</strong> with
+        <code>cubic-bezier(.37,0,.63,1)</code>, then reverses for a 7.2-second cycle. Let the score change
+        instantly at any point in the swing. Do not restart the swing on a score change.
+      </p>
+      <p>
+        At Ready, the host pointer can turn the scene up to 6.4° horizontally and 3.5° vertically. The phone
+        sensor stays within 2.5° per axis. Keep the foreground and sky in separate projections with the same
+        viewing angle so a cloud cannot cut through a score. Reserve exaggerated angles for looking at the
+        construction. With reduced motion, stop the swing and the camera.
+      </p>
+      <h3>Choose a curve by the landing</h3>
       <p>
         Pick a curve by asking what stops the piece. A hoof hits the ground. Paper flexes past its resting
         place. Smoke runs out of pressure. Use the following timings as playtest starting points. The grant
@@ -336,8 +611,8 @@
         Anchor the plume at the spout, <strong>32.95% across and 78.45% down</strong> the existing mist cut.
         Extend for <strong>1,560 ms</strong> with <code>cubic-bezier(.18,.05,.32,1)</code>. Let it drain back
         over <strong>2,640 ms</strong> with <code>cubic-bezier(.56,0,.85,.7)</code>. Skew from +6° to −8° as
-        the plume rises. Move the lamp and its attachment point together. Let this be the only idle movement
-        in the scene.
+        the plume rises. Move the lamp and its attachment point together. In this study the plume gets the
+        idle movement. Let the other pieces rest.
       </p>
       <h3>A hoof strikes</h3>
       <p>
@@ -378,7 +653,93 @@
         straight into its marked position. Preserve focus, direction, numbers and choice. Keep essential
         gameplay motion legible without added wobble, zoom or screen shake.
       </p>
-      <h2 id="phone">Give the phone one job</h2>
+      <h2 id="screens">Compose for two distances</h2>
+      <p>
+        The TV answers “What is happening to us?” The phone answers “What can I do?” Place the shared event
+        first. Then decide which detail only the person holding the phone should see.
+      </p>
+      <h3>Across the room</h3>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Screen</th>
+            <th scope="col">Look here first</th>
+            <th scope="col">Keep nearby</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Lobby</th>
+            <td data-label="Look here first">The Genie and the invitation to join.</td>
+            <td data-label="Keep nearby">Room code, stationary QR, seats and Start game. No scores yet.</td>
+          </tr>
+          <tr>
+            <th scope="row">Wheel</th>
+            <td data-label="Look here first">The moving wheel and fixed pointer.</td>
+            <td data-label="Keep nearby">The current Genie. Clear the board and tickets.</td>
+          </tr>
+          <tr>
+            <th scope="row">Ready</th>
+            <td data-label="Look here first">The upcoming game and the ready action.</td>
+            <td data-label="Keep nearby">Board and tickets below. Show readiness against the seat count.</td>
+          </tr>
+          <tr>
+            <th scope="row">Gameplay</th>
+            <td data-label="Look here first">The whole field, including Crownfall’s shrinking arena.</td>
+            <td data-label="Keep nearby">
+              Only what play requires, such as riders, standings and the finish.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Wish selection</th>
+            <td data-label="Look here first">The Oracle, result and deadline.</td>
+            <td data-label="Keep nearby">
+              Show the score, tickets and how many choices are locked. Keep the picks private.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Partner, perk or relic</th>
+            <td data-label="Look here first">Who chooses and what to do.</td>
+            <td data-label="Keep nearby">Keep the board and tickets in place through the decision.</td>
+          </tr>
+          <tr>
+            <th scope="row">Wish reveal</th>
+            <td data-label="Look here first">The granted wishes.</td>
+            <td data-label="Keep nearby">
+              Pair each grant with its recipient. Clear the board for long lists.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Genie handoff</th>
+            <td data-label="Look here first">The new Genie.</td>
+            <td data-label="Keep nearby">
+              Name the champion. Leave room for the change of role to register.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Victory</th>
+            <td data-label="Look here first">The winning Genie.</td>
+            <td data-label="Keep nearby">Keep Rematch and Lobby still and reachable. Retire the board.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Pair the Genie with Humanity on the left of the display and Humans with Genieousness on its right.
+        Repeat both teams on the angled face. Place the tickets loosely to the right of the cabinet. On narrow
+        screens put them below. Let edges overlap without covering names or numbers.
+      </p>
+      <p>
+        In <a href="backgrounds.html#clouds-1">Cloud Palace</a>, put the stars farthest away, then the moon,
+        far clouds and near clouds. Keep the film grain still. Hinge the butterfly wings. In the lobby, move
+        the sky behind the stationary code. Hold the camera still during choices and on the victory screen.
+        Remove the scenery when play begins.
+      </p>
+      <h3 id="phone">In the hand</h3>
+      <p>
+        Keep private information here, including bets, unrevealed picks and the outgoing Genie’s Pachinko
+        board. During Crownfall, humans steer and the Genie switches between dropping balls and spending
+        tokens. Give each view a single dominant gesture.
+      </p>
       <p>
         <strong>Keep the consequence above the thumb.</strong> Put a deadline, the next hoof or a landing
         point where a hand cannot hide it. Set the main control low and within reach. On the Genie's board,
@@ -393,35 +754,10 @@
         of a torn corner should respond.
       </p>
       <p>
-        <strong>Change the composition when the phone turns.</strong> In portrait, put the Oracle above the
-        wishes. On a short wide screen, move it to the facing page. Keep choice order, selection, focus and
-        the position of the confirmation ribbon relative to the slips. Cut scenery before shrinking text. Keep
-        relic tasks and optional spending clear of the main gesture.
-      </p>
-      <p>
-        <strong>Give the whole TV to the game.</strong> During play, keep names, the finish line and live
-        standings legible from the sofa. Leave player stats and set scores off the field. At Ready and during
-        wish selection, keep the current action above the scoreboard and player tickets. In Crownfall the TV
-        shows the shrinking arena. Only the outgoing Genie gets the private Pachinko board. Keep bets and
-        unrevealed picks off the shared screen.
-      </p>
-      <p>
-        <strong>Float the pieces at different depths.</strong> In
-        <a href="backgrounds.html#clouds-1">Cloud Palace</a>, put the star field farthest away. Bring the moon
-        and each bank of clouds successively closer. Keep the film grain still as the paper moves. Hinge the
-        butterfly wings and float the game cutout and lettering in front of the sky. In the lobby, let the sky
-        move behind the stationary QR code and controls. Hold the camera still during choices and on the
-        victory screen. Remove the scenery when play begins.
-      </p>
-      <p>
-        <strong>Build the Forum scoreboard from flat artwork.</strong> Hang it on the left and turn it just
-        enough to see a second face. Suspend the whole board from one straight rope and let it sway by less
-        than half a degree each way. Hold it still for reduced motion. Tuck a slightly narrower nameplate
-        behind the lower edge. Layer the dark gray cabinet, painted panels, live readout and metal rim at
-        different depths on each face. Repeat the same five-by-seven bulb display on both faces. Pair the
-        Genie with Humanity on the left and Humans with Genieousness on the right. Group the paper tickets
-        loosely on the right, below the board on narrow screens. Let the torn edges overlap without covering
-        names or numbers.
+        <strong>Change the composition when the phone turns.</strong> In the Wish Book study, put the Oracle
+        above the wishes. On a short wide screen, move it to the facing page. Keep choice order, selection,
+        focus and the position of the confirmation ribbon relative to the slips. Cut scenery before shrinking
+        text. Keep relic tasks and optional spending clear of the main gesture.
       </p>
       <h2 id="copy">Cut the copy down to the action</h2>
       <p>
@@ -442,9 +778,9 @@
           bonuses.
         </li>
         <li>
-          <strong>Wish.</strong> Use <strong>Make a wish</strong> once. Print the name and the consequence on
-          each slip. Keep <strong>Take this wish</strong> on the ribbon. Skip “Selection phase”, a count of
-          selected wishes and a confirmation paragraph.
+          <strong>Wish on the phone.</strong> Use <strong>Make a wish</strong> once. Print the name and the
+          consequence on each slip. Keep <strong>Take this wish</strong> on the ribbon. Skip “Selection
+          phase”, a count of selected wishes and a confirmation paragraph.
         </li>
         <li>
           <strong>Crownfall.</strong> Give humans <strong>Drag to steer</strong>. Give the Genie
@@ -472,6 +808,30 @@
         print internal terms such as “controller”, “input mode”, “phase” or “reward pipeline” to fill space.
         An empty margin is useful.
       </p>
+      <h2 id="restraint">Try taking it away</h2>
+      <p>
+        Cover the detail. Did anything become harder to read? Did the material change? Did the object lose its
+        support or its personality? If the scene reads just as well without it, leave it out. Apply the same
+        test to motion, shadows and extra words.
+      </p>
+      <ul>
+        <li>
+          <strong>Keep the eye on the character.</strong> Removing the eye from the board gave the round
+          number a clear centre. A recurring motif need not appear on every surface.
+        </li>
+        <li>
+          <strong>Keep one rope.</strong> A straight line to the top of the frame explains the load. A fan of
+          cables crosses the horse and competes with the title.
+        </li>
+        <li>
+          <strong>Leave a quiet margin.</strong> Keep the scoreboard gray and the sky in color. A dark seam
+          under the lip is enough. Heavy outlines on every panel make the metal look inflated.
+        </li>
+        <li>
+          <strong>Read through a full loop.</strong> If a glint looks like a notification, move it. If a
+          butterfly steals the first glance from the timer, slow it down or remove it.
+        </li>
+      </ul>
       <h2 id="test">Check it at the table</h2>
       <ol>
         <li>
@@ -491,6 +851,12 @@
         <li>
           With eight seats on a 720p TV, ask a player across the room to find their rider, the leader and the
           finish. Remove any decoration that competes with those answers.
+        </li>
+        <li>
+          Compare four and eight seats. Find the Genie, both meters and your own ticket from the sofa. Check
+          long names and a change from 9 to 10. Look along the edge at both limits of the tilt. The sign must
+          stay behind the rim and the board must clear the tickets. Scan the QR code while someone moves the
+          pointer. Play a round and check that the entire field is clear.
         </li>
         <li>
           Replay at quarter speed. Look for sliding hinges, detached smoke, shadows on the wrong side and

@@ -14,9 +14,9 @@ See the [collage and animation principles](../docs/art.md#collage-and-animation-
 
 **More Genie, less circus.** Build a playful world out of real public-domain clippings. A brass lamp breathes smoke cut from a painting. A winged tiger floats over a wish book. A blinking eye wears Saturn as a crown. Give each scene one impossible thing to watch and space around it. Let paper layers lift, bounce and settle when a player acts.
 
-Use fragments of photographs, paintings, engravings, maps and printed type for every scene, control, mockup and placeholder. All color comes from those fragments. No generated graphics, artificial recoloring or whole pictures used as backgrounds. If a piece is missing, recut the composition or use a label.
+Use public-domain fragments for illustration in scenes, controls, mockups and placeholders. Keep their print character and original colors. Draw mechanical parts and masks with simple vector shapes. Code may arrange the fragments and light the scoreboard. Use local shading and deliberate grayscale for materials such as the Forum tickets. Leave generated illustration, arbitrary recoloring and uncut full-picture backdrops out of the game. If a piece is missing, recut the composition or use a label. See [artwork and construction](../docs/art.md#artwork-and-construction).
 
-Mix letters from different printed alphabets across the app, including within a title. Keep scores steady and instructions easy to read. The shared screen stages the spectacle. The phone gives the thumb one clear job. Wish Book, Moon Oracle and Cloud Palace are three studies of this direction. The choice of a final layout is open.
+Mix letters from different printed alphabets across the app, including within a title. Keep scores steady and instructions easy to read. The shared screen stages the spectacle. The phone gives the thumb one clear job. On the host, Cloud Palace frames the lobby, intermissions and victory. The Forum board and player tickets appear at Ready and during choices. Keep the field clear during gameplay. The Wish Book remains a phone layout study.
 
 ## Joining and playing
 

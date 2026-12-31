@@ -6,6 +6,22 @@ The cast, lettering and scenery use fragments of public-domain scans and photogr
 
 Aim for a vintage paper collage that feels playful and a little uncanny. The lobby Genie gets much of that character from a halftone eye, a color eye and a toothy grin cut from an advertisement.
 
+### Artwork and construction
+
+Use the same rules in studies, placeholders and shipped screens.
+
+- **Illustration.** Build characters, scenery, decorative marks and cut lettering from public-domain fragments. Keep the original scans and colors. Record the creator, source URL, rights basis and cuts. If no suitable fragment exists, recompose or use readable type. Avoid generated illustrations, synthetic imitations of paper, arbitrary tints and complete pictures used as backdrops.
+- **Construction.** Draw the shapes needed to hold, join, mask or operate the pieces. Authored vector paths can form a cabinet, rim, rope or indicator. Code can arrange sourced fragments, repeat a motif, clip a sheet and drive a mechanical display. Keep one accessible reading of repeated information.
+- **Finish.** Shade contact surfaces, dim a receding plane or use grayscale on a deliberately monochrome material. Keep the treatment local and reversible. Record the affected piece, purpose and method. Keep the original color outside that material. When sampling a printed color, record the source pixel and value as for the Genie's grin.
+
+### Reference notes
+
+For recognizable objects, collect a period view in use and a different angle or construction detail. Record the source or supplied description, what the evidence shows, what the design borrows and what it leaves out. Check the source separately before incorporating any pixels.
+
+**Forum scoreboard.** The supplied black-and-white arena photograph shows the suspension, flared silhouette, shared corner and recessed lower sign. The supplied front elevation distinguishes permanent team plates from lit fields. The layout sketch places the board left of the tickets. These are visual references only. The two views need not depict the same installation or date.
+
+The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](../src/forum-rope.svg) is a repeating drawing and [DotType](../src/DotType.tsx) lights five-by-seven cells. The [side face](../src/jumbotron.css) uses 68% brightness to turn the corner away from the light. The [ticket group](../src/scoreboard.css) uses a grayscale filter to keep it visually quieter than the Genie. The sky retains its color. One rope replaces the cable assembly, the round occupies the centre and the game name replaces advertising. No photograph, sponsor artwork or team logo is reproduced.
+
 ### Cutting and composing
 
 - **Follow the silhouette.** Cut around the brow, the corners of the eye and the lower lid. Leave a narrow, uneven rim of paper. Use a few angled cuts, as in the Genie's smile. Trim away any leftover corners of the rectangular crop.
@@ -29,7 +45,7 @@ See the [face layers](../src/LobbyFace.tsx) for the cuts and the [lobby styleshe
 | Mouth | Hold the original grin for 500 ms and the open mouth for 500 ms. The shadow is `#2D1307`, sampled at pixel `(326, 379)` in `palace.webp`. |
 | Reduced motion | Hold the open eyes and original grin. |
 
-Check each pose at phone and TV sizes. Watch the loop for stray corners, gaps and shifting paper edges. With reduced motion enabled, the expression should still read clearly. Keep controls and scores steady throughout.
+Check each pose at phone and TV sizes. Watch the loop for stray corners, gaps and shifting paper edges. With reduced motion enabled, the expression should still read clearly. Keep controls still and every score legible throughout.
 
 ## Cloud Palace
 
