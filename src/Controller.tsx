@@ -291,7 +291,7 @@ export function Controller({ room, connect }: ControllerProps) {
               <Backpack />
             </button>
           </header>
-          <div className="phone-bonus">
+          <div className="phone-bonus" data-relics={view.player.relicIds.length > 0 || undefined}>
             <BonusPanel
               key={view.session}
               value={view.bonus}

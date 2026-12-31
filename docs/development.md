@@ -57,6 +57,8 @@ Choose checks for the affected paths. [Package scripts](../package.json) and [CI
 
 For browser checks, install Chromium once with `npx playwright install chromium`. Run the tests against disposable rooms. The network suite defaults to port 18544 (`TEST_PORT`) and game checks to 19545 (`GAME_TEST_PORT`). For fallback coverage, set `BOH_LOCAL_ONLY=1` for `node server/test-network.mjs` after the debug build. This uses loopback HTTP with WebRTC disabled.
 
+For a quick check of the built phone UI, run `node tests/controller.mjs` after `npm run build`. The [controller checks](../tests/controller.mjs) serve `dist/` on loopback and send simulated lobby and game packets at three phone sizes. The full `npm run e2e` command runs these before the multiplayer checks.
+
 Browser tests simulate players. Use the [physical device checklist](../spec/big-orange-heads-technical.md#real-device-networking-checks) for motion, microphone, real Wi-Fi latency and device recovery. Report device checks separately.
 
 ## UI studies

@@ -1,0 +1,132 @@
+// Exercise the built controller with deterministic host packets, including combinations
+// that are hard to arrange in a live room. tests/play.mjs covers real multiplayer.
+import { strict as assert } from 'node:assert'
+import { readFile, mkdir } from 'node:fs/promises'
+import { chromium } from 'playwright'
+import { preview } from 'vite'
+
+const options = JSON.parse(await readFile('spec/big-orange-heads-options.json', 'utf8'))
+const sizes = [
+  [320, 568],
+  [390, 844],
+  [568, 320],
+]
+const player = {
+  id: 'pip',
+  name: 'Pip',
+  stats: options.startingStats,
+  hasOrangeHead: false,
+  wishIds: [],
+  relicIds: ['battleCry', 'rockTheBaby'],
+}
+const state = {
+  type: 'state',
+  session: 'test',
+  phase: 'playing',
+  game: 'phoneThrow',
+  roundId: 'throw',
+  number: 1,
+  genie: 'pip',
+  genieName: 'Pip',
+  genieousness: 0,
+  humanity: 0,
+  now: 0,
+  roundStart: 0,
+  until: 0,
+  ready: true,
+  paused: false,
+  player,
+  wishes: [],
+  relics: [],
+}
+const cry = { id: 1, kind: 'battleCry', start: 0, until: 6000 }
+const baby = { id: 2, kind: 'rockTheBaby', start: 0, until: 8000 }
+const bonus = {
+  tasks: [cry, baby],
+  gold: 100,
+  boostUntil: 15000,
+  notice: { text: 'Battle Cry · +8 strength', until: 2600 },
+}
+
+async function connect(page, origin) {
+  let socket
+  const inputs = []
+  await page.addInitScript(() => {
+    window.RTCPeerConnection = undefined
+  })
+  await page.routeWebSocket('**/ws', (ws) => {
+    socket = ws
+    ws.onMessage((raw) => {
+      const { op, data } = JSON.parse(raw)
+      if (op === 'join')
+        ws.send(JSON.stringify({ op: 'seat', id: player.id, name: player.name, token: 'a'.repeat(32) }))
+      if (data?.local === 'ready') {
+        ws.send(JSON.stringify({ op: 'signal', data: { local: 'ready' } }))
+        send({ type: 'lobby', index: 0, count: 4 })
+      }
+      if (data?.packet?.[0] === 'message') inputs.push(data.packet[1])
+    })
+  })
+  function send(message) {
+    socket.send(
+      JSON.stringify({ op: 'signal', data: { local: 'packet', packet: ['message', message, 'reliable'] } }),
+    )
+  }
+  await page.goto(new URL('/join/TEST', origin).href)
+  await page.locator('#name').fill(player.name)
+  await page.locator('form button:not(.secondary)').click()
+  await page.locator('.buzz').waitFor()
+  send({ type: 'init', session: state.session, options })
+  return { send, inputs }
+}
+
+async function checkMotion(page, { send }) {
+  send(state)
+  send({
+    type: 'control',
+    roundId: state.roundId,
+    data: { type: 'begin', attempts: 1, max: 30, deadline: 30000, used: 0, height: 0, armed: true },
+  })
+  const pad = page.locator('.mo-pad')
+  await pad.waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const initial = await pad.boundingBox()
+    for (const extras of [{ tasks: [cry], gold: 100 }, bonus]) {
+      send({ ...state, bonus: extras })
+      await page
+        .locator('.extra-task')
+        .nth(extras.tasks.length - 1)
+        .waitFor()
+      assert.deepEqual(await pad.boundingBox(), initial)
+      const controls = await page.locator('.mo-controls').boundingBox()
+      const tasks = await page.locator('.extra-tasks').boundingBox()
+      assert.ok(tasks.y + tasks.height <= controls.y)
+      assert.ok(controls.y + controls.height <= height)
+      assert.ok(initial.height >= 130 && initial.y + initial.height <= height)
+      if (extras === bonus) await page.screenshot({ path: 'test-results/motion-tasks-' + width + '.png' })
+    }
+    send(state)
+    await page.locator('.extra-task').first().waitFor({ state: 'hidden' })
+    assert.deepEqual(await pad.boundingBox(), initial)
+  }
+}
+
+const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
+let browser
+try {
+  await mkdir('test-results', { recursive: true })
+  browser = await chromium.launch()
+  const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true })
+  page.setDefaultTimeout(6000)
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error))
+  const phone = await connect(page, server.resolvedUrls.local[0])
+  await checkMotion(page, phone)
+  assert.deepEqual(errors, [])
+  console.log('Passed · stable motion controls during overlapping relic tasks')
+} finally {
+  await browser?.close()
+  await server.close()
+}
