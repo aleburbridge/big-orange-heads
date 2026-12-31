@@ -78,7 +78,8 @@ export function scoreboard(r: Round, kind: 'throw' | 'spill' | 'punch', label: s
     const tag = el(lane, 'div', 'tag')
     const portrait = el(tag, 'i', 'portrait')
     const icons = ['slice', 'moon', 'planet', 'mars', 'saturn', 'eye', 'orange', 'lamp']
-    portrait.style.backgroundImage = `url(${import.meta.env.BASE_URL}art/${icons[index]}.webp)`
+    const icon = p.id === r.genieId ? 'genie' : icons[index]
+    portrait.style.backgroundImage = `url(${import.meta.env.BASE_URL}art/${icon}.webp)`
     const name = el(tag, 'span', 'name')
     if (p.name.length <= 10 && /^[A-Za-z0-9 ]+$/.test(p.name)) {
       letter(name, p.name)

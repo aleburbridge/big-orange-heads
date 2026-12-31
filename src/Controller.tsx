@@ -181,19 +181,23 @@ export function Controller({ room, connect }: ControllerProps) {
       void lock?.release()
     }
   }, [view?.session, view?.phase === 'victory'])
-  const isGenie = view?.genie === view?.player.id
+  const isGenie = view && view.genie === view.player.id
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
   const sendBonus = useCallback(
     (data: unknown) => link.current?.send({ type: 'bonus', session: snapshot.current?.session, data }),
     [],
   )
   return (
-    <main className="phone" data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}>
+    <main
+      className="phone"
+      data-genie={isGenie || undefined}
+      data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}
+    >
       {room && !view && !lobby && (
         <div className="phone-join">
           <div className="cover">
             <DepthScene movable>
-              <Mascot />
+              <Mascot kind="palace" />
             </DepthScene>
             <Masthead />
           </div>
@@ -262,7 +266,7 @@ export function Controller({ room, connect }: ControllerProps) {
       {view && (
         <>
           <header className="phone-bar">
-            <Scrap kind={isGenie ? 'lamp' : view.player.hasOrangeHead ? 'orange' : 'slice'} />
+            <Scrap kind={isGenie ? 'genie' : view.player.hasOrangeHead ? 'orange' : 'slice'} />
             <strong>{view.player.name}</strong>
             <span className="role">
               {isGenie ? (

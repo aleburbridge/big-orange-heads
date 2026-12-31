@@ -18,7 +18,7 @@ Thing-Thing Arena Classic uses the supplied game artwork for its arena, characte
 
 ## Collage and animation principles
 
-Aim for a vintage paper collage that feels playful and a little uncanny. The lobby Genie gets much of that character from a halftone eye, a color eye and a toothy grin cut from an advertisement.
+Aim for a vintage paper collage that feels playful and a little uncanny. The Genie gets much of that character from a halftone eye, a color eye and a toothy grin cut from an advertisement.
 
 ### Artwork and construction
 
@@ -49,9 +49,9 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](.
 - **Use distinct poses for expressions.** Switch between a few readable frames with a hard cut. A half-closed lid on the way down and back up gives the blink its stop-motion feel. The whole character can still bob gently.
 - **Vary the timing.** Offset paired movements slightly so they feel alive. Keep the pause between blinks long enough for the viewer to take in the face.
 
-### The lobby Genie
+### The Cloud Palace Genie
 
-See the [face layers](../src/LobbyFace.tsx) for the cuts and the [lobby stylesheet](../src/host.css) for the timing.
+The lobby, shared screen and phone use the same [face layers](../src/GenieFace.tsx) and [animation timing](../src/genieFace.css). The jeweled turban and color eye come from `palace.webp`. Both mouth poses use `grin.webp` so the lower lip moves without bringing the orange peel along. The brown egg identifies the Genie. Humans who receive an orange head keep the orange marker.
 
 | Feature | Poses and timing |
 | --- | --- |
@@ -71,6 +71,17 @@ The four WebP files in [src/sky](../src/sky/) come from the [paper sky study](ba
 
 Inspect the [Forum layers](host.html#forum) and [Cloud Palace planes](host.html#palace) in the [Ready composition](host.html). The study uses the game’s stylesheets and artwork with a fixed public scene. [Refresh the study](development.md#ui-studies) when the scene changes.
 
+### Small portraits and minigames
+
+The still portrait in `genie.webp` uses the reduced-motion pose. Take the rectangle at (214, 0), 352 × 464, from the 780 × 688 face. Keep the background transparent. The roster, phone seat mark and motion game scores use this cut at small sizes.
+
+For the two action poses, center the same portrait on the coordinates below. The body and wings use the original clippings in the register. The masks trim the old heads from the assembled figures in [the previous artwork](https://github.com/aleburbridge/big-orange-heads/tree/2b6faeb69dc88e17cd94b2fc8a211b8d785c6a05/public/art).
+
+| Figure | Base and retained area in pixels | Portrait center, scale and clockwise rotation |
+| --- | --- | --- |
+| Punching | `boxer.webp` · `M0 165 L91 165 110 172 126 182 155 195 185 195 206 185 221 174 236 166 250 162 420 150 V435 H0 Z` | (164, 103), 42.8%, −6° |
+| Genie rider | `horse.webp` · `M0 0 H172 L176 80 185 109 210 133 240 138 275 118 289 90 291 0 H456 V270 H0 Z` | (231, 81), 34.2%, 7° |
+
 ## How to trace a cut
 
 The [clipping register](clippings.json) maps each WebP in `public/art/` to a list of zero-based indices into `clippings`. Each clipping records the scan filename, the bounding rectangle in percentages of that scan (left, top, width, height), and a CSS clipping path or `null` for a rectangular cut. Paths are relative to the crop except on the individually clipped `title-` scans, whose paths use the original scan. Coordinates are rounded to four decimal places. The finished WebP files preserve the assembled layouts, including repeated, mirrored and rotated fragments.
@@ -84,6 +95,12 @@ The original star chart crop remains in `hercules.webp`. Both hand engravings ar
 - `stars.jpg` · [Star Cluster in Hercules, plate XIV, Étienne Léopold Trouvelot, 1882](https://commons.wikimedia.org/wiki/File:Trouvelot_-_Star_Cluster_in_Hercules.jpg). Public domain. [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Trouvelot_-_Star_Cluster_in_Hercules.jpg/1280px-Trouvelot_-_Star_Cluster_in_Hercules.jpg)
 - `index.svg` · [Index 435, John Polhemus Printing Co., 1895](https://commons.wikimedia.org/wiki/File:Polhemus_Index_435.svg). Public domain. [Printer’s pointing hand](https://upload.wikimedia.org/wikipedia/commons/4/42/Polhemus_Index_435.svg)
 - `fig11.png` · [Sleight of Hand, Edwin Thomas Sachs, 1885, figure 11](https://www.gutenberg.org/files/50903/50903-h/50903-h.htm#fig11). Public domain in the United States. [Open palm on the left](https://www.gutenberg.org/files/50903/50903-h/images/fig11.png)
+
+## [Brown chicken egg, Garitzko, February 2006](https://commons.wikimedia.org/wiki/File:Brown_chicken_egg.jpg)
+
+Garitzko released the photograph into the public domain worldwide. The silhouette in `egg.webp` uses the original 585 × 806 pixel coordinates and shell colors.
+
+- `Brown_chicken_egg.jpg` · [Photograph](https://upload.wikimedia.org/wikipedia/commons/8/81/Brown_chicken_egg.jpg)
 
 ## [Genie Lamps 1, Vicki Nunn](https://commons.wikimedia.org/wiki/File:Genie_Lamps_1.JPG)
 

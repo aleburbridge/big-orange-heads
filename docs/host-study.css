@@ -28,6 +28,9 @@
 .playbill::before {
   background-image: url(../public/art/chart.webp);
 }
+.scrap-genie {
+  background-image: url(../public/art/genie.webp);
+}
 .scrap-hand {
   background-image: url(../public/art/hand.webp);
 }

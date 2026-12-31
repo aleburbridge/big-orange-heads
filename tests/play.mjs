@@ -1,6 +1,7 @@
 // Integrated browser checks against the real Rust server, HTTPS and WebRTC.
 // The only test overrides are the host's RNG and its fetched playtest settings.
 import { chromium } from 'playwright'
+import { checkEgg } from './genie.mjs'
 import { checkDemo, waitForIsland } from './demo.mjs'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
@@ -155,6 +156,10 @@ try {
   await play()
   await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
   assert.equal(await host.locator('.ar-steed.scrap-horse').count(), 4)
+  const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
+  assert.match(await background(host.locator('.ar-genie .ar-steed')), /genieHorse\.webp/)
+  assert.match(await background(genie.locator('.ar-steed')), /genieHorse\.webp/)
+  assert.match(await background(human.locator('.ar-steed')), /horse\.webp/)
   await shot(human, 'mobile-horse')
   await human.setViewportSize({ width: 568, height: 320 })
   await shot(human, 'short-horse')
@@ -198,6 +203,11 @@ try {
   await Promise.all(humans.slice(1).map((p) => choose(p)))
   await host.waitForSelector('.victory')
   assert.match(await host.locator('.victory h1').innerText(), /grant\s+wins/i)
+  for (const page of [host, human, genie]) {
+    await checkEgg(page.locator('.genie-face'))
+    assert.equal(await page.locator('.genie-face .eyelid').count(), 2)
+  }
+  await shot(genie, 'winner-phone')
   await palace.waitFor()
   assert.equal(await jumbotron.count(), 0)
   await shot(host, 'winner')
@@ -225,6 +235,7 @@ try {
     if (n === 1) await vote()
   }
   await human.waitForSelector('.pick')
+  await host.locator('.stage-relic .genie-face').waitFor()
   await shot(human, 'relics')
   await Promise.all(humans.map((p) => choose(p)))
   await host.waitForSelector('.stage-ready')
@@ -364,7 +375,8 @@ try {
   await pip.getByLabel('Choose impact point').click()
   await pip.getByText(/9 balls.*0 tokens/).waitFor()
   await shot(host, 'showdown-impact')
-  await host.waitForSelector('.stage-handoff', { timeout: 45000 })
+  await host.waitForSelector('.stage-handoff .genie-face', { timeout: 45000 })
+  await human.waitForSelector('.idle .genie-face')
   await waitReady()
   assert.match(await host.locator('.scores header').textContent(), /0\/100/)
   assert.match(await pip.locator('.phone-bar').innerText(), /Human/)

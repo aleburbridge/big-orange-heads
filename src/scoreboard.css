@@ -119,6 +119,10 @@
   font-size: 0.7em;
   font-weight: 900;
 }
+.royal .scrap {
+  width: 1.4em;
+  height: 1.65em;
+}
 .check {
   color: var(--ocean);
   stroke-width: 3;
@@ -166,14 +170,14 @@
 .roster:has(> :nth-child(5)) .royal {
   font-size: 0;
 }
-.roster:has(> :nth-child(5)) .royal svg {
+.roster:has(> :nth-child(5)) .royal .scrap {
   font-size: 1.3cqw;
 }
 @container match (width < 970px) {
   .royal {
     font-size: 0;
   }
-  .roster .statblock .royal svg {
+  .roster .statblock .royal .scrap {
     font-size: 14px;
   }
   .statblock {
