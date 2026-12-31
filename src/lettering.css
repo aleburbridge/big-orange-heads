@@ -87,7 +87,7 @@
 .spirit-tiger .genie-portrait {
   background-image: url('/art/tiger.webp');
 }
-.spirit-palace .genie-portrait {
+.spirit-palace .genie-portrait:has(> i) {
   background-image: url('/art/palace.webp');
 }
 .spirit-oracle .genie-portrait {

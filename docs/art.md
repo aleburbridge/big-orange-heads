@@ -21,7 +21,7 @@ Aim for a vintage paper collage that feels playful and a little uncanny. The lob
 
 ### The lobby Genie
 
-See the [face layers](../src/LobbyFace.tsx) for the cuts and the [lobby stylesheet](../src/host.css) for the timing.
+The lobby Genie wears the jeweled turban from `palace.webp` over a brown egg. Both mouth poses use `grin.webp` so the lower lip moves without bringing the orange peel along. The Genie keeps the original orange portrait during play. See the [face layers](../src/LobbyFace.tsx) for the cuts and the [lobby stylesheet](../src/host.css) for the timing.
 
 | Feature | Poses and timing |
 | --- | --- |
@@ -44,6 +44,12 @@ The lobby uses a borderless crop of the star chart with a translucent blue tint.
 - `stars.jpg` · [Star Cluster in Hercules, plate XIV, Étienne Léopold Trouvelot, 1882](https://commons.wikimedia.org/wiki/File:Trouvelot_-_Star_Cluster_in_Hercules.jpg). Public domain. [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Trouvelot_-_Star_Cluster_in_Hercules.jpg/1280px-Trouvelot_-_Star_Cluster_in_Hercules.jpg)
 - `index.svg` · [Index 435, John Polhemus Printing Co., 1895](https://commons.wikimedia.org/wiki/File:Polhemus_Index_435.svg). Public domain. [Printer’s pointing hand](https://upload.wikimedia.org/wikipedia/commons/4/42/Polhemus_Index_435.svg)
 - `fig11.png` · [Sleight of Hand, Edwin Thomas Sachs, 1885, figure 11](https://www.gutenberg.org/files/50903/50903-h/50903-h.htm#fig11). Public domain in the United States. [Open palm on the left](https://www.gutenberg.org/files/50903/50903-h/images/fig11.png)
+
+## [Brown chicken egg, Garitzko, February 2006](https://commons.wikimedia.org/wiki/File:Brown_chicken_egg.jpg)
+
+Garitzko released the photograph into the public domain worldwide. The silhouette in `egg.webp` uses the original 585 × 806 pixel coordinates and shell colors.
+
+- `Brown_chicken_egg.jpg` · [Photograph](https://upload.wikimedia.org/wikipedia/commons/8/81/Brown_chicken_egg.jpg)
 
 ## [Genie Lamps 1, Vicki Nunn](https://commons.wikimedia.org/wiki/File:Genie_Lamps_1.JPG)
 

@@ -36,6 +36,14 @@ try {
   assert.ok(finger.x < card.x + card.width && finger.y + finger.height < qr.y)
   const resting = await palm.boundingBox()
   const face = host.locator('.hero .lobby-face')
+  await face.locator('image[href$="/egg.webp"]').evaluate((egg) => egg.decode())
+  assert.equal(
+    await host
+      .locator('.hero .genie-portrait')
+      .evaluate((portrait) => getComputedStyle(portrait).backgroundImage),
+    'none',
+    'The orange portrait should not show behind the egg',
+  )
   const timing = await face
     .locator('.eyelid')
     .evaluateAll((lids) => lids.map((lid) => lid.getAnimations()[0].effect.getTiming()))
