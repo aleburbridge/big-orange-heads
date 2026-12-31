@@ -8,9 +8,34 @@
   background: currentColor;
   rotate: 12deg;
 }
-.playing-title {
-  font-size: min(2vw, 3.5vh);
-  text-align: center;
+.host.on-air {
+  min-height: 0;
+}
+/* The top edge reveals the controls without resizing the running game. */
+.host.on-air .topline {
+  position: absolute;
+  inset: 0 0 auto;
+  background: var(--dark) center/cover;
+  z-index: 101;
+  opacity: 0;
+  pointer-events: none;
+}
+.on-air .topline::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 12px;
+  pointer-events: auto;
+}
+.on-air .topline:is(:hover, :has(:focus-visible)),
+.on-air:has(.paused) .topline {
+  opacity: 1;
+  pointer-events: auto;
+}
+.host .match:has(> .game-screen:not([hidden])) {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 0;
+  gap: 0;
 }
 .match {
   position: relative;
@@ -447,13 +472,9 @@
     font-size: 11px;
     gap: 5px;
   }
-  .playing-title {
-    font-size: 2vw;
-  }
 }
 @media (max-width: 600px) {
-  .live .room-mark,
-  .playing-title {
+  .live .room-mark {
     display: none;
   }
   .live .topline {
@@ -525,16 +546,6 @@
     opacity: 1;
   }
 }
-.round-note {
-  font-size: clamp(14px, min(4cqw, 2.8cqh), 30px);
-  display: grid;
-  gap: 0.5em;
-}
-.round-note svg {
-  width: 1.15em;
-  height: 1.15em;
-  color: var(--sun);
-}
 @media (min-aspect-ratio: 6/5) {
   .roster:not(:has(> :nth-child(4))) {
     grid-auto-rows: minmax(0, 1fr);
@@ -559,14 +570,8 @@
   .roster:not(:has(> :nth-child(3))) .who {
     font-size: clamp(20px, 7cqw, 56px);
   }
-  .scores:has(.round-note) .roster:has(> :nth-child(4)) {
-    grid-auto-rows: minmax(0, 1fr);
-  }
 }
 @media (max-aspect-ratio: 6/5) {
-  .round-note {
-    display: none;
-  }
   .wishing-lamp {
     width: min(34cqw, 28cqh);
   }

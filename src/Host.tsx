@@ -216,7 +216,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   }
   const actions = { restart: () => setPanel('restart'), lobby: () => setPanel('lobby') }
   return (
-    <main className={'host ' + (active ? 'live' : 'lobby-show')}>
+    <main className={'host ' + (!active ? 'lobby-show' : isLive(active.phase) ? 'live on-air' : 'live')}>
       <header className="topline">
         <div className="room-mark">
           <Star className="live-dot" />
@@ -232,13 +232,6 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             'Opening room…'
           )}
         </div>
-        {active && isLive(active.phase) && (
-          <h1 className="playing-title">
-            <CutType stock="sky">
-              {isShowdown(active.phase) ? showdownTitle : games[active.game].title}
-            </CutType>
-          </h1>
-        )}
         <nav>
           {!active && lobbyActions}
           {active?.phase === 'victory' ? null : !active ? (
@@ -366,7 +359,13 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         {active && (
           <Arena game={active} readySeats={active.ready} start={start} lobby={lobby} canStart={canStart} />
         )}
-        <div className="game-screen" ref={screen} hidden={!isLive(active?.phase)} />
+        <div
+          className="game-screen"
+          role="region"
+          aria-label={active && (isShowdown(active.phase) ? showdownTitle : games[active.game].title)}
+          ref={screen}
+          hidden={!isLive(active?.phase)}
+        />
       </div>
       {panel && (
         <Modal

@@ -258,20 +258,6 @@ function Scores({ game: g, readySeats }: { game: MatchView; readySeats: Readonly
           )
         })}
       </div>
-      {g.phase === 'playing' && g.players.length <= 4 && (
-        <div className="round-note">
-          {cues[g.game] && (
-            <p>
-              <Crown /> {cues[g.game].genie}
-            </p>
-          )}
-          {g.modifier && (
-            <p>
-              <Flame /> {sideName(g.modifier.side)} · {g.modifier.label}
-            </p>
-          )}
-        </div>
-      )}
     </aside>
   )
 }
@@ -314,8 +300,12 @@ export function Arena({
     )
   return (
     <>
-      {!isLive(g.phase) && <Stage game={g} readySeats={readySeats} />}
-      <Scores game={g} readySeats={readySeats} />
+      {!isLive(g.phase) && (
+        <>
+          <Stage game={g} readySeats={readySeats} />
+          <Scores game={g} readySeats={readySeats} />
+        </>
+      )}
       {g.paused && (
         <div className="paused">
           <div className="paper stamp">

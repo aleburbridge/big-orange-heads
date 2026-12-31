@@ -109,17 +109,8 @@
 }
 
 /* Horse Race */
-.ar-race {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.ar-field {
-  display: flex;
-  overflow: hidden;
-  border: 3px solid var(--ink);
-}
 .ar-track {
   display: grid;
-  flex: 1;
   grid-auto-rows: minmax(0, 1fr);
   position: relative;
   background: url('/art/meteor.webp') center/cover;
@@ -135,7 +126,7 @@
   isolation: isolate;
 }
 .ar-lane + .ar-lane {
-  border-top: 2px solid var(--ink);
+  border-top: 2px dashed var(--paper);
 }
 
 .ar-lane-id {
@@ -147,8 +138,12 @@
   clip-path: var(--rag);
   padding: 0.45em 0.5em;
   margin-left: 0.5em;
-  transform: rotate(-2deg);
+  rotate: -1.6deg;
   font-weight: 900;
+  min-width: 0;
+}
+.ar-lane:nth-child(odd) .ar-lane-id {
+  rotate: 1.4deg;
 }
 .ar-number {
   display: grid;
@@ -157,6 +152,8 @@
   aspect-ratio: 1;
   flex-shrink: 0;
   background: var(--lime);
+  clip-path: var(--rag);
+  rotate: -4deg;
   border: 0;
   border-radius: 0;
   font-family: 'Alfa Slab One', var(--display);
@@ -178,7 +175,7 @@
 .ar-line {
   height: 100%;
   position: relative;
-  transition: width 90ms linear;
+  transition: width 120ms cubic-bezier(0.18, 0.69, 0.32, 1);
 }
 .ar-horse {
   position: absolute;
@@ -217,8 +214,17 @@
   position: absolute;
   z-index: 1;
   inset: 0 9% 0 auto;
-  width: 6px;
+  width: clamp(10px, 1.4cqw, 28px);
   background: var(--grain) center/cover;
+  box-shadow: 3px 0 6px #15131870;
+}
+.ar-finish::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--dark) center/cover;
+  mask: conic-gradient(black 25%, transparent 0 50%, black 0 75%, transparent 0) 0 0 / 100%
+    clamp(10px, 1.4cqw, 28px);
 }
 .ar-goal {
   position: absolute;
@@ -228,7 +234,8 @@
   background: var(--gilt) center/cover;
   text-transform: uppercase;
   font: 400 clamp(12px, 1.2cqw, 25px) var(--display);
-  padding: 0 5px;
+  padding: 0.2em 0.65em;
+  clip-path: var(--rag);
   rotate: 3deg;
 }
 .ar-lane:nth-child(4n + 2):not(.ar-genie) .ar-steed {
@@ -508,9 +515,6 @@
   padding: 0.22em 0.32em;
 }
 .ar-pad .ar-board {
-  border-color: var(--sun);
-}
-.ar-field {
   border-color: var(--sun);
 }
 .ar-chess .ar-cutout {

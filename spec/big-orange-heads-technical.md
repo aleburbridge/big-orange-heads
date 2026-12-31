@@ -216,6 +216,8 @@ type Game = {
 
 **Output.** The host game draws into `round.screen`. Calling `round.send(id, message)` delivers a private update to that phone’s `receive`. The controller owns everything inside `phone.root`, including buttons, board layout, touch gestures and sensor handling. A game can send role-specific setup, a single value or its own view of the board.
 
+**Host layout.** The current minigame or Showdown fills the viewport. Keep player stats, set scores and progress meters off the field. Moving to the top edge, tabbing into a control or pausing reveals the host toolbar over the game without resizing it.
+
 **Phone layout.** The phone application gives the minigame, relic tasks, popups and between-round choices separate containers. Only the minigame gets `phone.root`. Each feature draws its own controls and cleans up its own listeners. Ending a round clears its controller and leaves recurring tasks intact. The phone can also show its owner’s wishes and relics. Show everyone’s stats on the shared screen.
 
 **Starting conditions.** Each game receives its own roster snapshot, settings and modifier. Bonuses can change a player’s live stats while play continues. The game chooses any rewards or penalties and passes them to `finish` as deltas so those live changes survive.

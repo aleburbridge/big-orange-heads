@@ -21,11 +21,7 @@ function validate(o: Options) {
 function start(r: Round) {
   const c = r.options.minigames.horseRace
   const screen = element(r.screen, 'div', 'ar ar-host ar-race')
-  const banner = element(screen, 'div', 'ar-heading')
-  element(banner, 'b', '', 'First to ' + c.trackUnits + ' wins')
-  const watch = element(banner, 'span', 'ar-tag', '0.0 s')
-  const field = element(screen, 'div', 'ar-field')
-  const track = element(field, 'div', 'ar-track')
+  const track = element(screen, 'div', 'ar-track')
   const finish = element(track, 'div', 'ar-finish')
   element(finish, 'b', 'ar-goal', 'Finish')
 
@@ -63,14 +59,7 @@ function start(r: Round) {
   )
 
   let closed = false,
-    paused = false,
-    frame = 0
-  function tick() {
-    if (closed) return
-    if (!paused) watch.textContent = (r.now() / 1000).toFixed(1) + ' s'
-    frame = requestAnimationFrame(tick)
-  }
-  tick()
+    paused = false
 
   return {
     reconnect(id: string) {
@@ -98,7 +87,6 @@ function start(r: Round) {
     },
     stop() {
       closed = true
-      cancelAnimationFrame(frame)
       screen.remove()
     },
   }

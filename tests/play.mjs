@@ -111,10 +111,15 @@ try {
   assert(await host.locator('.start').isEnabled())
   await host.locator('.start').click()
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
+  async function checkField() {
+    assert.equal(await host.locator('.scores, .statblock').count(), 0)
+    assert.deepEqual(await host.locator('.game-screen').boundingBox(), { x: 0, y: 0, ...host.viewportSize() })
+  }
   const play = async () => {
     await waitReady()
     await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))
     await host.waitForSelector('.game-screen:not([hidden])')
+    await checkField()
   }
   const choose = async (p, index = 0) => {
     await p.locator('.pick').nth(index).click()
@@ -268,6 +273,7 @@ try {
   const pip = phones[3]
   const board = pip.getByLabel('Pachinko drop board')
   await board.waitFor()
+  await checkField()
   await human.getByLabel('Drag to steer').waitFor()
   assert.equal(await human.getByLabel('Pachinko drop board').count(), 0)
   const drop = await board.boundingBox()
