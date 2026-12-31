@@ -84,7 +84,7 @@ export const penguins: Game = {
   wheelLabel: 'Penguins',
   bestOf: 1,
   instructions:
-    'Knock the other side off the ice. Move with your left thumb. Drag with your right to aim and throw.',
+    'Turn sideways. Move with your left thumb. Aim and throw with your right to knock opponents off the ice.',
   readyCue: ({ minigames: { penguins: c } }) =>
     c.durationSeconds +
     's · Genie reloads 2× faster · +' +

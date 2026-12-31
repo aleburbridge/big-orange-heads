@@ -1,6 +1,7 @@
 import type { Phone } from '../../types'
 import { element } from '../shared'
 import { hz, type Frame } from './match'
+import { fullscreen } from './fullscreen'
 import { display } from './view'
 
 export function controller(phone: Phone) {
@@ -8,11 +9,13 @@ export function controller(phone: Phone) {
   panel.hidden = true
   const canvas = element(panel, 'canvas', 'penguin-eyes')
   const view = display(canvas)
-  const status = element(panel, 'strong', 'penguin-status')
+  const status = element(panel, 'span', 'read-title')
   status.setAttribute('role', 'status')
   const controls = element(panel, 'div', 'penguin-controls')
   const win = phone.root.ownerDocument.defaultView!
   const events = new AbortController()
+  const onReadyPress = fullscreen(panel, events.signal)
+  const portrait = win.matchMedia('(orientation: portrait)')
   const keys = new Set<string>()
   let frame: Frame | undefined,
     paused = false,
@@ -39,11 +42,9 @@ export function controller(phone: Phone) {
   function stick(turn: boolean) {
     const pad = element(controls, 'button', 'penguin-stick')
     pad.type = 'button'
-    const name = turn ? 'Aim & throw' : 'Move'
-    pad.setAttribute('aria-label', name)
+    pad.setAttribute('aria-label', turn ? 'Aim & throw' : 'Move')
     element(pad, 'span', 'penguin-ice')
     const cap = element(pad, 'span', 'penguin-grip')
-    element(pad, 'b', '', name)
     const s = { x: 0, y: 0, id: -1, reset }
     function reset() {
       s.id = -1
@@ -53,8 +54,10 @@ export function controller(phone: Phone) {
     function drag(e: PointerEvent) {
       if (e.pointerId !== s.id) return
       const b = pad.getBoundingClientRect()
-      const dx = e.clientX - b.left - b.width / 2,
-        dy = e.clientY - b.top - b.height / 2
+      // Undo the clockwise quarter-turn used by portrait-only browsers.
+      const x = e.clientX - b.left - b.width / 2
+      const y = e.clientY - b.top - b.height / 2
+      const [dx, dy] = portrait.matches ? [y, -x] : [x, y]
       const d = Math.hypot(dx, dy),
         r = b.width * 0.32
       s.x = Math.abs(dx) < r * 0.12 ? 0 : dx / Math.max(d, r)
@@ -97,19 +100,21 @@ export function controller(phone: Phone) {
   }
   win.addEventListener('keydown', key, { signal: events.signal })
   win.addEventListener('keyup', key, { signal: events.signal })
-  win.addEventListener(
-    'blur',
-    () => {
-      clear()
-      transmit()
-    },
-    { signal: events.signal },
-  )
+  function release() {
+    clear()
+    transmit()
+  }
+  win.addEventListener('blur', release, { signal: events.signal })
+  portrait.addEventListener('change', release, { signal: events.signal })
   function loop(t: number) {
     raf = win.requestAnimationFrame(loop)
     const dt = Math.min(80, t - previous) / 1000
     previous = t
-    if (!frame || paused) return
+    if (!frame) return
+    if (paused) {
+      if (frame.tick === 0) view.draw(frame, yaw)
+      return
+    }
     const turn = Number(keys.has('arrowright')) - Number(keys.has('arrowleft')) || aim.x
     if (active() && turn) {
       const angle = yaw + turn * Math.abs(turn) * dt * 3.8
@@ -121,6 +126,7 @@ export function controller(phone: Phone) {
   }
   raf = win.requestAnimationFrame(loop)
   return {
+    onReadyPress,
     receive(data: unknown) {
       const f = data as Frame
       if (frame && (frame.epoch > f.epoch || frame.tick > f.tick || (frame.winner && !f.winner))) return

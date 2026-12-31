@@ -379,7 +379,10 @@ export function Controller({ room, connect }: ControllerProps) {
             <button
               className="action ready-cta"
               disabled={!setup || view.ready || view.paused}
-              onClick={() => link.current?.send({ type: 'ready', roundId: view.roundId })}
+              onClick={() => {
+                active.current?.handle.onReadyPress?.()
+                link.current?.send({ type: 'ready', roundId: view.roundId })
+              }}
             >
               {view.ready ? (
                 <>

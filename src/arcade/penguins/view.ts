@@ -1,5 +1,5 @@
-import { hz, knockback, type Frame, type Penguin } from './match'
-import { coast, halfDepth, halfWidth, reach } from './ice'
+import { hz, knockback, type Frame } from './match'
+import { coast, halfDepth, halfWidth } from './ice'
 import { asset } from './audio'
 import type { scene } from './scene'
 
@@ -83,42 +83,6 @@ function fallback(c: Pen, cam: Camera) {
   c.fillStyle = '#c5f1ff'
   c.fill()
 }
-function radar(c: Pen, f: Frame, me: Penguin, yaw: number, r: number) {
-  c.save()
-  c.translate(r * 1.23, r * 1.25)
-  disk(c, 0, 0, r + 3, 'white')
-  disk(c, 0, 0, r, '#183858d9')
-  c.rotate(-yaw)
-  const scale = (r * 0.92) / reach
-  c.beginPath()
-  for (const p of coast) c.lineTo(p.x * scale, p.y * scale)
-  c.closePath()
-  c.fillStyle = '#4286ab'
-  c.fill()
-  c.lineWidth = 1.6
-  c.strokeStyle = '#aff3ff'
-  c.stroke()
-  for (const p of f.players) {
-    if (p.out) continue
-    const x = p.x * scale,
-      y = p.y * scale
-    disk(c, x, y, r * 0.093, p === me ? '#fff06b' : p.genie !== me.genie ? '#ff604d' : '#87def6')
-    if (p === me) {
-      c.save()
-      c.translate(x, y)
-      c.rotate(yaw)
-      c.fillStyle = '#fff06b'
-      c.beginPath()
-      c.moveTo(-0.11 * r, 0)
-      c.lineTo(0, -0.29 * r)
-      c.lineTo(0.11 * r, 0)
-      c.fill()
-      c.restore()
-    }
-  }
-  c.restore()
-}
-
 export function display(canvas: HTMLCanvasElement) {
   const c = canvas.getContext('2d', { alpha: false })!
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -129,6 +93,7 @@ export function display(canvas: HTMLCanvasElement) {
     'pingouinJaune.png',
     'pingouinVert.png',
     'pingouinMort.png',
+    'crossHair.png',
   ].map((name) => {
     const image = new Image()
     image.src = asset(name)
@@ -142,6 +107,7 @@ export function display(canvas: HTMLCanvasElement) {
         if (!abort.signal.aborted) render = draw
       })
       .catch(() => abort.abort())
+  let firstFrame: Frame | undefined
   function draw(f: Frame, yaw = 0) {
     if (!canvas.clientWidth || !canvas.clientHeight) return
     const ratio = Math.min(
@@ -155,7 +121,9 @@ export function display(canvas: HTMLCanvasElement) {
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w
       canvas.height = h
-    }
+    } else if (f === firstFrame) return
+    // The countdown holds a single snapshot. Draw it once after the 3D scene loads.
+    firstFrame = f.tick === 0 && render ? f : undefined
     const cam = camera(w, h, f, yaw)
     const { me, project } = cam
     if (render)
@@ -254,16 +222,16 @@ export function display(canvas: HTMLCanvasElement) {
         c.strokeStyle = '#f85445'
         c.strokeRect(0, 0, w, h)
       }
-      radar(c, f, me, yaw, size * 2.05)
-      const ready = Math.min(1, (f.tick - me.shot) / f.reload)
-      c.beginPath()
-      c.arc(w / 2, cam.cy, size * 0.72, -Math.PI / 2, Math.PI * (2 * ready - 0.5))
-      c.lineWidth = size * 0.108
-      c.strokeStyle = ready === 1 ? '#00456d' : '#e25514'
-      c.stroke()
-      disk(c, w / 2, cam.cy, size * 0.108, '#152943')
-      label(c, seconds + 's · ' + push + ' push', w - size * 4.7, size * 1.2, size)
-    } else {
+      const sight = icons[5]
+      if (!f.winner && sight.naturalWidth) {
+        const r = size * 0.7
+        c.save()
+        c.filter = 'brightness(0.38) drop-shadow(0 0 1px white)'
+        if (f.tick - me.shot < f.reload) c.globalAlpha = 0.45
+        c.drawImage(sight, w / 2 - r, cam.cy - r, 2 * r, 2 * r)
+        c.restore()
+      }
+    } else if (f.self === undefined) {
       label(
         c,
         seconds + 's     ' + push + ' push     ' + alive + ' human' + (alive === 1 ? '' : 's'),
@@ -283,14 +251,9 @@ export function display(canvas: HTMLCanvasElement) {
       ? outcome
       : out
         ? 'You fell in'
-        : (me ? 'First person' : 'Overhead') +
-          ' · ' +
-          alive +
-          ' humans · ' +
-          seconds +
-          's · ' +
-          push +
-          ' push'
+        : me
+          ? 'First person'
+          : 'Overhead · ' + alive + ' humans · ' + seconds + 's · ' + push + ' push'
     if (canvas.getAttribute('aria-label') !== description) canvas.setAttribute('aria-label', description)
   }
   return {

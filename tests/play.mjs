@@ -181,7 +181,10 @@ try {
     await waitReady()
     await checkScoreboard()
     await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))
-    await host.waitForSelector('.match:not(:has([data-flight], .round-panel)) > .game-screen:not([hidden])')
+    // Allow for the entrance and countdown while all five views initialize 3D on one machine.
+    await host.waitForSelector('.match:not(:has([data-flight], .round-panel)) > .game-screen:not([hidden])', {
+      timeout: 25000,
+    })
     await checkField()
   }
   const choose = async (p, index = 0) => {
