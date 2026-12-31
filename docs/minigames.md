@@ -18,7 +18,7 @@ Follow [when to clarify game design](../AGENTS.md#when-to-clarify-game-design) f
 | Game | What players recognize | What the multiplayer brief adds |
 | --- | --- | --- |
 | Arena | The Boiler map, weapons and hit effects | The Genie must find a keycard and escape while human players control respawning zombies. |
-| Bumper Balls 64 | Riders balancing on patterned balls and knocking each other into the sea | Three to seven humans compete on a shrinking island. The outgoing Genie earns tokens on a private Pachinko board and spends them to drop metal balls. |
+| Bumper Balls 64 | Riders balancing on patterned balls and knocking each other into the sea | Three to seven humans compete on a shrinking island. The outgoing Genie earns tokens on a private Pachinko board and spends them to throw metal balls. |
 
 ## Connect the game to the match
 

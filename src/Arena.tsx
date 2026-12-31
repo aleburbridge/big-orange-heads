@@ -106,7 +106,7 @@ function Stage({ game: g }: { game: MatchView }) {
             )}
             {isShowdown(g.phase) ? (
               <div className="advantage">
-                <Crown /> {person} can drop metal balls.
+                <Crown /> {person} can throw metal balls.
               </div>
             ) : (
               g.readyCue && (

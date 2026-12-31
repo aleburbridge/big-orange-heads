@@ -5,7 +5,7 @@ import { nameLabelSeconds } from './draw'
 import { makeRider } from './rider'
 import digits from './countdown.png'
 import source from './bumper.glb?url'
-import { fallSeconds, shrinkSeconds, type ArenaView } from './arena'
+import { flightSeconds, shrinkSeconds, type ArenaView } from './arena'
 
 let clockImage: HTMLImageElement
 let models: Promise<GLTF> | undefined
@@ -41,14 +41,28 @@ export function arenaCamera() {
     const hit = ray.ray.intersectPlane(ground, new T.Vector3())
     return hit && { x: hit.x, y: hit.z }
   }
-  return { camera, frame, target }
+  function placeMetal(position: T.Vector3, ball: ArenaView['metal'][number]) {
+    const { x, y, r, age } = ball
+    const t = Math.min(1, age / flightSeconds)
+    if (t === 1) return position.set(x, r, y)
+    // Find the bottom of this view at launch height, then move toward the
+    // camera by enough to hide the entire sphere below the frame.
+    ray.setFromCamera(new T.Vector2(0, -1), camera)
+    const direction = ray.ray.direction
+    ray.ray.at((camera.position.y - 2 * r) / -direction.y, position)
+    position.z += r / -direction.y
+    position.lerp(new T.Vector3(x, r, y), t)
+    position.y += 4 * t * (1 - t) * (0.65 + 0.12 * y) * (camera.position.length() / 4.6)
+    return position
+  }
+  return { camera, frame, target, placeMetal }
 }
 
 export function createIsland(gltf: GLTF, self?: string) {
   const renderer = new T.WebGLRenderer({ antialias: false, alpha: false })
   const scene = new T.Scene()
   scene.background = new T.Color(oceanBackground)
-  const { camera, frame, target } = arenaCamera()
+  const { camera, frame, target, placeMetal } = arenaCamera()
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const light = new T.DirectionalLight(0xfff5df, 2.75)
   light.position.set(-3, 7, 4)
@@ -110,12 +124,13 @@ export function createIsland(gltf: GLTF, self?: string) {
       disc(shadow, p.x, p.y, p.r * 0.92)
     }
     for (const b of a.metal) {
-      const t = Math.min(1, b.age / fallSeconds)
-      disc(t < 1 ? warning : shadow, b.x, b.y, b.r)
-      const wave = (b.age - fallSeconds) / 0.36
+      const flying = b.age < flightSeconds
+      disc(flying ? warning : shadow, b.x, b.y, b.r)
+      if (flying && reduced.matches) continue
+      const wave = (b.age - flightSeconds) / 0.36
       if (wave > 0 && wave < 1) disc(ripple, b.x, b.y, wave * 0.68)
       const ball = iron.clone()
-      ball.position.set(b.x, b.r + (1 - t * t) * 0.85, b.y)
+      placeMetal(ball.position, b)
       ball.scale.setScalar(b.r)
       effects.add(ball)
     }

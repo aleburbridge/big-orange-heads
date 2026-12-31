@@ -120,7 +120,7 @@ All 3–7 humans, including those with heads, compete for the crown. Touch anywh
 
 Only the outgoing Genie plays Pachinko with **10 free balls plus 3 per Humanity**. Four Genie set wins earn 12 Humanity for 46 balls. Tap the gold strip to drop one ball at that position. With a keyboard, focus the strip, aim with the left and right arrows or Home and End, then press Enter or Space to drop. Holding and dragging never release extra balls. The eleven pockets from left to right are +25 gold, +1 strength, ✦, +10 love, +1 IQ, ✦, +1 luck, +10 respect, ✦, +100 piousness and +25 gold.
 
-Each ✦ earns one **Terrorize the Game** token. Switch between Pachinko and the live arena at any time. Tap a spot on the platform to spend one token. A heavy metal ball falls there, sends out a shockwave and rolls until it falls off or play ends.
+Each ✦ earns one **Terrorize the Game** token. Switch between Pachinko and the live arena at any time. Tap a spot on the platform to spend one token. A metal ball arcs up from below the screen and lands on the marked spot. It sends out a shockwave and rolls until it falls off or play ends.
 
 The showdown pauses relic tasks. It gives no ordinary round or set rewards and never advances the IQ penalty. When a winner emerges, controls close and unused balls and tokens expire. Finish falling Pachinko balls and pay stat prizes to the outgoing Genie, including separate gains for each hit. Late tokens expire. Settle bets, change roles and reset both meters.
 

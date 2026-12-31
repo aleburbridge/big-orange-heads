@@ -1,6 +1,6 @@
 import { it, expect, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
-import { createArena, massFor, fallSeconds } from '../src/showdown/arena'
+import { createArena, massFor, flightSeconds } from '../src/showdown/arena'
 import { createBoard, field, pockets } from '../src/showdown/board'
 import { STEP, GOAL, launch, step } from '../src/showdown/pinball'
 import { startShowdown, type Frame } from '../src/showdown'
@@ -59,7 +59,19 @@ it('gives heavier balls more momentum with diminishing returns and clears steeri
   a.clear()
   expect(b.steer).toEqual({ x: 0, y: 0 })
 })
-it('awards all 11 pockets, accepts only valid token spends, then drops, hits and rolls', () => {
+it('transfers momentum according to the lighter metal ball mass after landing', () => {
+  const arena = createArena(roster.slice(0, 4), '0', () => 0)
+  const rider = arena.view.players[0]
+  Object.assign(rider, { x: 0.22, y: 0, mass: massFor(0) })
+  arena.target({ x: 0, y: 0 })
+  const ball = arena.view.metal[0]
+  ball.age = flightSeconds
+  const speed = ball.vx
+  arena.step(STEP)
+  expect(rider.vx).toBeGreaterThan(0)
+  expect(rider.vx).toBeCloseTo(2.5 * (speed - ball.vx))
+})
+it('awards all 11 pockets, accepts only valid token spends, then throws, hits and rolls', () => {
   const a = createArena(roster.slice(0, 4), '0', () => 0)
   const b = createBoard(12, () => 0)
   expect(b.state.remaining).toBe(46)
@@ -76,7 +88,7 @@ it('awards all 11 pockets, accepts only valid token spends, then drops, hits and
   const victim = a.view.players[0]
   b.spend(() => a.target({ x: victim.x - 0.34, y: victim.y }))
   expect(b.state.tokens).toBe(2)
-  for (let i = 0; i < Math.floor(fallSeconds / STEP); i++) a.step(STEP)
+  for (let i = 0; i < Math.floor(flightSeconds / STEP); i++) a.step(STEP)
   expect(victim.vx).toBe(0)
   const before = a.view.metal[0].x
   a.step(STEP)
