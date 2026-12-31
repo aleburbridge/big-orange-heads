@@ -71,6 +71,8 @@ For a group using real phones, use [multiplayer setup](docs/network.md). The nor
 
 ## Working agreements
 
+- **Commit changes locally as you work.** Group each change by purpose, keeping its implementation, tests and documentation together. Split independent changes when they can be reviewed or reverted separately. A small, focused task needs only one commit.
+- Before each commit, run the relevant checks and review the staged diff. Include only your work on the task and preserve unrelated edits, including anything already staged. Use a concise message that describes the change. Push only when the user asks.
 - Follow the existing strict TypeScript, React and Rust patterns. Keep per-frame work inside the game modules. Use [Prettier settings](.prettierrc) on touched web files and Rust formatting for Rust changes.
 - Keep changes in source. Rebuild generated files as needed. Exclude `dist/`, `node_modules/`, Cargo targets, test output, release bundles, certificates and keys from changesets.
 - Update affected instructions, settings validation and regression tests when behavior changes. Check the implementation against the relevant spec and flag unresolved discrepancies.
