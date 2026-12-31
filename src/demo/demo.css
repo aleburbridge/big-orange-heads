@@ -57,12 +57,6 @@
   width: 100%;
   background: var(--midnight);
 }
-.demo-controller .phone-title .eyebrow {
-  display: none;
-}
-.demo-controller .phone-title h2 {
-  margin-inline: 0;
-}
 .demo-games {
   display: grid;
   gap: 10px;

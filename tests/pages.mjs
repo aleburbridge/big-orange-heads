@@ -20,7 +20,21 @@ try {
       errors.push(response.url())
   })
   await page.goto(server.resolvedUrls.local[0] + '?demo')
-  const ready = page.frameLocator('iframe').locator('.ready-cta:enabled')
+  const phone = page.frameLocator('iframe')
+  const ready = phone.locator('.ready-cta:enabled')
+  // Give the real controller the smallest supported viewport in both orientations.
+  async function sizePhone(width, height) {
+    await page.locator('iframe').evaluate(
+      (frame, [w, h]) => {
+        frame.style.flex = 'none'
+        frame.style.width = w + 'px'
+        frame.style.height = h + 'px'
+        frame.style.boxSizing = 'content-box'
+      },
+      [width, height],
+    )
+    await phone.locator('body').evaluate(() => document.fonts.ready.then(() => true))
+  }
   await ready.waitFor()
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
   await page.getByRole('button', { name: 'Lobby' }).waitFor()
@@ -109,10 +123,35 @@ try {
           ? 'Best of 3'
           : 'Single round'
     assert.equal(await message.locator('.dot-type').first().textContent(), format)
+
+    await ready.waitFor()
+    await sizePhone(320, 568)
+    assert.ok(
+      await ready.evaluate((node) => node.getBoundingClientRect().bottom <= innerHeight),
+      title + ' Ready clipped',
+    )
     await ready.click()
     await page.locator('.game-screen:visible').waitFor()
     assert.equal(await page.locator('.scores, .night-sky, .cloud-palace').count(), 0)
     await page.waitForLoadState('networkidle')
+
+    await phone.locator('.phone-root > :visible').first().waitFor()
+    await phone.getByRole('heading', { name: title, exact: true }).waitFor()
+    for (const [width, height] of [
+      [320, 568],
+      [568, 320],
+    ]) {
+      await sizePhone(width, height)
+      const fits = await phone
+        .locator('.phone-root')
+        .evaluate(
+          (node) =>
+            document.documentElement.scrollWidth <= innerWidth &&
+            node.getBoundingClientRect().bottom <= innerHeight + 1,
+        )
+      assert.ok(fits, title + ' controls overflow at ' + width)
+    }
+    await page.locator('iframe').evaluate((frame) => frame.removeAttribute('style'))
     assert.deepEqual(errors, [])
     console.log('Passed · static demo', title)
   }

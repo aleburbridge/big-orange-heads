@@ -81,8 +81,9 @@
   font-size: clamp(16px, 2.6cqw, 26px);
   flex-shrink: 0;
   color: var(--paper);
-  background: var(--ink);
-  border-radius: 3px;
+  background: var(--dark) center/cover;
+  clip-path: var(--rag);
+  rotate: -1.6deg;
   padding: 0.35em 0.55em;
   white-space: nowrap;
 }
@@ -126,7 +127,7 @@
   isolation: isolate;
 }
 .ar-lane + .ar-lane {
-  border-top: 2px dashed var(--paper);
+  border-top: 2px dashed #f8ecd1a1;
 }
 
 .ar-lane-id {
@@ -195,7 +196,7 @@
 .ar-steed {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(1px 2px 0 var(--paper)) drop-shadow(-2px -1px 0 var(--paper));
+  filter: drop-shadow(0 2px 1px #20171b80) drop-shadow(2px 5px 4px #0f121d7a);
 }
 .ar-distance {
   font-size: clamp(16px, min(4cqw, 7cqh), 48px);
@@ -376,6 +377,7 @@
 /* Async Chess */
 .ar-chess {
   grid-template-columns: minmax(0, 1fr) 32%;
+  background: var(--dark) center/cover;
   grid-template-rows: minmax(0, 1fr);
 }
 .ar-rack {
@@ -388,9 +390,13 @@
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
   aspect-ratio: 1;
-  width: min(100cqh, 100cqw);
+  width: min(94cqh, 94cqw);
   container-type: inline-size;
-  border: 3px solid var(--ink);
+  border: 5px solid;
+  border-image: var(--trim) 20 round;
+  box-shadow:
+    0 0 0 2px #20131d,
+    0 5px 8px #0d0a1866;
   overflow: hidden;
   border-radius: 0;
 }
@@ -410,7 +416,7 @@
   -webkit-text-stroke: 0.25cqw var(--ink);
 }
 .ar .ar-dark {
-  background-color: var(--plum, #764d5d);
+  background-color: #72475a;
 }
 .ar .ar-white {
   color: #fff;
@@ -532,6 +538,31 @@
   background-position: center;
   background-size: 90% 90%;
   background-repeat: no-repeat;
+}
+
+/* The squares keep their exact grid. The paper sits under the playing pieces. */
+.ar-square:not(.ar-source, .ar-last)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--grain) center/cover;
+  mix-blend-mode: multiply;
+  opacity: 0.18;
+}
+.ar-strip .ar-rule {
+  font-family: Georgia, serif;
+  color: var(--ivory);
+  font-weight: 700;
+}
+.ar-strip .ar-countdown {
+  font-variant-numeric: tabular-nums;
+  color: var(--sun);
+  rotate: -2deg;
+}
+.ar-host .ar-tag {
+  background: var(--grain) center/cover;
+  color: var(--ink);
 }
 .ar .ar-square.ar-source {
   box-shadow: inset 0 0 0 4px var(--ink);

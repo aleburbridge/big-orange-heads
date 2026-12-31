@@ -44,20 +44,18 @@ export const showdownController: Game['controller'] = (phone) => {
     toggle.hidden = !board
     toggle.disabled = !!arena.winner
     if (board) {
-      status.textContent = board.remaining + ' balls  ·  ' + board.tokens + ' tokens'
+      status.textContent = board.remaining + ' balls' + (targeting ? '  ·  ' + board.tokens + ' tokens' : '')
       toggle.textContent = targeting ? 'Back to Pachinko' : 'Terrorize the Game  ·  ' + board.tokens
       hint.textContent = targeting
         ? board.tokens
-          ? 'Tap the platform to drop a metal ball.'
-          : 'Earn a ✦ token in Pachinko first.'
-        : '✦ Terrorize token  ·  ' + (board.last || 'Tap the gold strip to drop.')
+          ? 'Tap to drop · 1 token'
+          : 'Land on ✦ in Pachinko first.'
+        : board.last || 'Land on ✦ to earn a token.'
       canvas.setAttribute('aria-label', targeting ? 'Choose impact point' : 'Pachinko drop board')
     } else {
       const me = arena.players.find((p) => p.id === phone.playerId)
       status.textContent = me ? 'You’re ball ' + me.seat : 'You rolled out!'
-      hint.textContent = me
-        ? 'Drag anywhere on the arena to steer. Lift to coast.'
-        : 'Watch the last players battle for the crown.'
+      hint.textContent = me ? 'Drag to steer.' : 'Watch the arena.'
       canvas.setAttribute('aria-label', 'Drag to steer')
       if (stick && me) {
         const n = 1000 / canvas.getBoundingClientRect().width

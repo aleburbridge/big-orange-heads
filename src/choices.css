@@ -1,0 +1,272 @@
+/* Timed actions never follow the pointer or gyro. */
+.phone:has(.choices) {
+  height: 100dvh;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.3dvh, 14px);
+  flex: 1;
+  min-height: 245px;
+}
+.choices header {
+  display: grid;
+  grid-template-columns: minmax(54px, 1fr) 3.6fr auto;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  text-align: center;
+}
+.choices header :is(.mascot, .sticker, .scrap) {
+  width: 100%;
+  rotate: -5deg;
+}
+.choices header * {
+  animation: none;
+}
+.choices h2 {
+  font-size: clamp(18px, 5.4vw, 30px);
+  text-wrap: balance;
+  rotate: -1.5deg;
+}
+.choices header span:not([class]) {
+  font: 16px var(--typewriter);
+}
+.choices p {
+  text-align: center;
+  font-size: 14px;
+  text-wrap: balance;
+}
+.phone .time {
+  background: var(--dark) center/cover;
+  padding: 0.24em 0.42em;
+  font-size: clamp(19px, 5.6vw, 28px);
+  text-align: center;
+  min-width: 2.2em;
+  rotate: 3deg;
+  clip-path: var(--rag);
+  color: var(--ivory);
+}
+.phone .time.urgent {
+  background-image: var(--red);
+}
+/* Scroll the loose tickets separately from the prompt and the ribbon. */
+.cards {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: clamp(5px, 1.3dvh, 15px);
+  min-height: 92px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 6px 14px;
+  scroll-padding: 12px;
+  scrollbar-color: var(--sun) transparent;
+}
+.pick {
+  --curl: -1.15deg;
+  position: relative;
+  min-width: 0;
+  text-align: left;
+  color: var(--ink);
+  perspective: 750px;
+  scroll-margin: 6px;
+}
+.pick:nth-child(2n) {
+  --curl: 1.15deg;
+}
+.pick:nth-child(3n) {
+  --curl: -0.48deg;
+}
+.pick:nth-child(5n) {
+  --curl: 1.7deg;
+}
+.ticket {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 3.5%;
+  padding: clamp(13px, 2.2dvh, 21px) 5.5% clamp(13px, 2.2dvh, 21px) 4%;
+  min-height: 68px;
+  position: relative;
+  isolation: isolate;
+  transform: rotateZ(var(--curl)) rotateX(-2deg);
+  transform-origin: 45% 55%;
+  filter: drop-shadow(0 2px 1px #140c185e) drop-shadow(2px 5px 4px #11101c4d);
+}
+.ticket::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--grain) center/cover;
+  clip-path: var(--rag);
+}
+.pick:nth-child(even) .ticket::before {
+  transform: scale(-1, -1);
+  background-position: bottom;
+}
+.pick:nth-child(3n) .ticket::before {
+  transform: scaleX(-1);
+}
+.slot i {
+  position: absolute;
+  bottom: -6%;
+  right: -9%;
+  font: normal 15px/1 var(--display);
+  min-width: 1.3em;
+  padding: 0.17em;
+  clip-path: var(--rag);
+  background: var(--dark) center/cover;
+  color: var(--ivory);
+  text-align: center;
+  rotate: 5deg;
+}
+.slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 15%;
+  aspect-ratio: 1;
+}
+.slot .scrap {
+  width: 100%;
+  rotate: -9deg;
+  filter: drop-shadow(0 2px 1px #311b2252);
+}
+.description {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  font-size: clamp(14px, 3.72vw, 17px);
+  line-height: 1.25;
+}
+.pick b {
+  font:
+    bold clamp(18px, 4.8vw, 23px)/1.12 Georgia,
+    serif;
+}
+.pick small {
+  font:
+    850 11px/1.15 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+  color: #7d2024;
+}
+.pick.symbols :is(.description, b) {
+  font-family: 'Noto Sans Symbols 2', sans-serif;
+  line-height: 1.36;
+}
+.pick.head {
+  color: var(--ivory);
+}
+.pick.head .ticket::before {
+  background-image: var(--red);
+}
+.pick[aria-pressed='true'] .ticket {
+  transform: translate3d(0, -3px, 9px) rotateZ(-0.4deg) rotateX(3deg);
+  color: var(--ink);
+}
+.pick[aria-pressed='true'] .ticket::before {
+  background-image: var(--gilt);
+}
+.pick[aria-pressed='true'] .slot {
+  background: url('/art/plum.webp') center/cover;
+  clip-path: var(--rag);
+  color: var(--ivory);
+  rotate: 5deg;
+}
+.pick[aria-pressed='true'] .slot svg {
+  width: 70%;
+  height: 70%;
+  stroke-width: 3.2;
+}
+.pick:focus-visible {
+  outline: 3px solid var(--ivory);
+  outline-offset: 1px;
+}
+.choices .action {
+  flex: none;
+  margin-top: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ticket {
+    transition: transform 0.31s cubic-bezier(0.18, 0.83, 0.28, 1.34);
+  }
+  .pick:active .ticket {
+    transform: translateZ(-8px) rotateZ(var(--curl));
+    transition-duration: 55ms;
+  }
+  .pick[aria-pressed='true'] svg {
+    animation: stamp-choice 0.2s cubic-bezier(0.25, 0.78, 0.4, 1.26);
+  }
+  @keyframes stamp-choice {
+    from {
+      scale: 1.38;
+      opacity: 0.1;
+    }
+    65% {
+      scale: 0.94;
+    }
+  }
+}
+@media (max-height: 680px) {
+  .choices {
+    gap: 6px;
+  }
+  .choices p {
+    font-size: 13px;
+  }
+  .choices header {
+    grid-template-columns: 46px 1fr auto;
+  }
+  .ticket {
+    padding-block: 10px;
+    min-height: 56px;
+  }
+  .description {
+    font-size: 14px;
+  }
+  .slot {
+    width: 13%;
+  }
+}
+@media (max-height: 450px) {
+  .choices {
+    min-height: 196px;
+    gap: 4px;
+  }
+  .choices header {
+    grid-template-columns: 1fr auto;
+    gap: 0;
+  }
+  .choices header div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .choices header > :first-child {
+    display: none;
+  }
+  .choices h2 {
+    font-size: 18px;
+  }
+  .choices .time {
+    font-size: 18px;
+  }
+  .choices p {
+    font-size: 12px;
+  }
+  .phone .choices .action {
+    min-height: 44px;
+    padding: 6px;
+  }
+  .cards {
+    padding-block: 6px;
+  }
+  .slot {
+    width: 36px;
+  }
+}

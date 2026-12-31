@@ -76,9 +76,23 @@ export function drawArena(c: Pen, a: ArenaView, self?: string) {
     circle(c, x, y, 22, colors[p.seat - 1], ink, 2)
     label(c, String(p.seat), x, y + 2, 40, ink)
     const tx = Math.min(407, Math.max(-407, x))
-    c.fillStyle = '#101a2be8'
-    c.fillRect(tx - 89, y + 43, 178, 37)
-    label(c, p.id === self ? 'YOU' : p.name, tx, y + 63, 29, white, 165)
+
+    c.save()
+    c.translate(tx, y + 62)
+    c.rotate(p.seat % 2 ? -0.033 : 0.025)
+    c.beginPath()
+    c.moveTo(-90, -18)
+    c.lineTo(-14, -19)
+    c.lineTo(-11, -16)
+    c.lineTo(87, -18)
+    c.lineTo(90, 17)
+    c.lineTo(10, 19)
+    c.lineTo(-87, 17)
+    c.closePath()
+    c.fillStyle = ink
+    c.fill()
+    label(c, p.id === self ? 'YOU' : p.name, 0, 1, 29, white, 165)
+    c.restore()
   }
   c.restore()
 }
@@ -99,7 +113,7 @@ export function drawBoard(c: Pen, b: BoardView) {
   c.fillStyle = b.closed ? '#334' : '#ffc55c'
   c.fillRect(0, 0, WIDTH, 62)
   if (!b.closed) cut(c, 'gold', 0, 0, WIDTH, 62)
-  label(c, b.closed ? 'Drops closed' : '▼   TAP HERE TO DROP   ▼', WIDTH / 2, 32, 25, b.closed ? white : ink)
+  label(c, b.closed ? 'Drops closed' : '▼   TAP TO DROP   ▼', WIDTH / 2, 32, 25, b.closed ? white : ink)
   for (const { x, y } of field.pins) {
     circle(c, x, y + 3, field.pegRadius, '#0009')
     circle(c, x, y, field.pegRadius, '#efbd75', '#fff0c6', 1)
