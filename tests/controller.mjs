@@ -395,10 +395,69 @@ async function checkHandoff(page, { send }) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 }
 
-async function checkBubbles(page, { send, inputs }) {
+async function checkSuspendedTasks(page, { send, inputs }) {
+  const tasks = [
+    { ...cry, id: 71 },
+    { ...baby, id: 72 },
+  ]
+  const before = { ...state, phase: 'relic', genie: 'grant', now: 3000, bonus: { tasks, gold: 90 } }
+  send(before)
+  const cheer = page.locator('.extra-touch').first()
+  const rock = page.locator('.extra-touch').last()
+  const completed = () => inputs.filter((m) => m.data?.op === 'complete').map((m) => m.data.id)
+  await page.locator('.extra-task').nth(1).waitFor()
+  for (const direction of ['Left', 'Right', 'Left', 'Right']) await rock.press('Arrow' + direction)
+  await page.clock.fastForward(2000)
+  const press = async () => {
+    const b = await cheer.boundingBox()
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await page.mouse.down()
+  }
+  await press()
+  await page.clock.runFor(500)
+  send({ ...state, phase: 'showdownReady', roundId: 'suspend', now: 5500, genie: 'grant' })
+  await cheer.waitFor({ state: 'hidden' })
+  await page.mouse.up()
+  await page.clock.fastForward(10000)
+  const shifted = tasks.map((t) => ({ ...t, start: t.start + 10000, until: t.until + 10000 }))
+  send({ ...before, phase: 'handoff', now: 15500, bonus: { tasks: shifted, gold: 90 } })
+  await cheer.waitFor()
+  await rock.press('ArrowLeft')
+  await rock.press('ArrowRight')
+  await page.clock.runFor(50)
+  assert.deepEqual(completed(), [])
+  await press()
+  await page.clock.runFor(410)
+  await page.mouse.up()
+  assert.deepEqual(completed(), [71])
+  await page.clock.runFor(100)
+  await rock.press('ArrowLeft')
+  await page.clock.runFor(50)
+  assert.deepEqual(completed(), [71, 72])
+
+  // New task IDs never inherit the previous hold or rocking cycles.
+  send({ ...before, now: 4000, bonus: { tasks: [cry, baby], gold: 90 } })
+  await page.locator('.extra-touch:enabled').nth(1).waitFor()
+  await rock.press('ArrowRight')
+  await press()
+  await page.clock.runFor(500)
+  await page.mouse.up()
+  await press()
+  await page.clock.runFor(500)
+  await page.mouse.up()
+  assert.deepEqual(completed(), [71, 72])
+}
+
+async function checkTimedBonuses(page, phone) {
   await page.clock.install({ time: new Date(0) })
   await page.clock.pauseAt(new Date(10000))
   await page.setViewportSize({ width: 390, height: 844 })
+  await checkSuspendedTasks(page, phone)
+  await checkBubbles(page, phone)
+  await page.clock.resume()
+}
+
+async function checkBubbles(page, { send, inputs }) {
   const kind = 'popAllTheBubbles'
   const { count, lifetimeSeconds, spawnIntervalMs } = options.popups[kind]
   const lifetime = lifetimeSeconds * 1000
@@ -479,7 +538,6 @@ async function checkBubbles(page, { send, inputs }) {
     send(wish)
     await first.waitFor({ state: 'hidden' })
   }
-  await page.clock.resume()
 }
 
 const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
@@ -496,7 +554,7 @@ try {
   await checkPachinko(page, phone)
   await checkWishSlips(page, phone)
   await checkHandoff(page, phone)
-  await checkBubbles(page, phone)
+  await checkTimedBonuses(page, phone)
   assert.deepEqual(errors, [])
   console.log(
     'Passed · stable controls in five games, Pachinko aiming, wish selections, Genie confetti and fixed bubble targets',

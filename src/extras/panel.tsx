@@ -21,11 +21,17 @@ const titles: Record<Offer['kind'], string> = {
 }
 const seconds = (ms: number) => Math.max(0, Math.ceil(ms / 1000)) + 's'
 
+// The panel stays mounted for this session while a showdown hides the feed.
+// Keep at most one attempt per relic. Never retain a pointer or a live sensor.
+type Attempt = { id: number; heldMs: number; swing: ReturnType<typeof rocking> }
+type Attempts = Map<ActiveTask['kind'], Attempt>
+
 export function BonusPanel(props: BonusProps) {
+  const [attempts] = useState<Attempts>(() => new Map())
   if (!props.value) return null
-  return <Feed {...props} view={props.value as BonusView} />
+  return <Feed {...props} view={props.value as BonusView} attempts={attempts} />
 }
-function Feed(props: BonusProps & { view: BonusView }) {
+function Feed(props: BonusProps & { view: BonusView; attempts: Attempts }) {
   const { view, paused } = props
   const { tasks, offer, notice, boostUntil } = view
   const [, redraw] = useState(0)
@@ -60,15 +66,27 @@ function Feed(props: BonusProps & { view: BonusView }) {
   )
 }
 
-function SensorTask({ task, paused, now, send, options }: BonusProps & { task: ActiveTask }) {
+function SensorTask({
+  task,
+  paused,
+  now,
+  send,
+  options,
+  attempts,
+}: BonusProps & { task: ActiveTask; attempts: Attempts }) {
   const baby = task.kind === 'rockTheBaby'
   const { rockTheBaby: rock, battleCry: cry } = options.relics
   const holdMs = cry.ambientSampleMs + cry.holdMs
   const stop = useRef<(() => void) | undefined>(undefined)
   const touch = useRef<number | undefined>(undefined)
   const completed = useRef(false)
-  const [swing] = useState(() => rocking(rock))
-  const [meter, setMeter] = useState({ status: '', progress: 0 })
+  const [attempt] = useState(() => {
+    const saved = attempts.get(task.kind)
+    return saved?.id === task.id ? saved : { id: task.id, heldMs: 0, swing: rocking(rock) }
+  })
+  // The host shifts task.start by the time spent in the showdown.
+  const elapsed = () => now() - task.start
+  const [meter, setMeter] = useState({ status: '', progress: attempt.heldMs / holdMs })
   const fallback = baby ? 'Drag left & right' : 'Hold to cheer'
   function release() {
     stop.current?.()
@@ -76,7 +94,8 @@ function SensorTask({ task, paused, now, send, options }: BonusProps & { task: A
     touch.current = undefined
   }
   useEffect(() => {
-    if (paused && !completed.current) setMeter({ status: '', progress: 0 })
+    attempts.set(task.kind, attempt)
+    if (paused && !completed.current) setMeter({ status: '', progress: attempt.heldMs / holdMs })
     if (!paused && completed.current) send({ op: 'complete', id: task.id })
     return release
   }, [paused])
@@ -93,8 +112,10 @@ function SensorTask({ task, paused, now, send, options }: BonusProps & { task: A
   }
   function sensor() {
     release()
+    // A microphone attempt needs a fresh room sample and continuous sound.
+    attempt.heldMs = 0
     setMeter({ status: 'Connecting…', progress: 0 })
-    stop.current = baby ? startRock(rock, now, report, swing) : startCry(cry, now, report)
+    stop.current = baby ? startRock(rock, elapsed, report, attempt.swing) : startCry(cry, now, report)
   }
   // A touch never opens a permission prompt. It also cancels a stale or
   // unusable sensor, so switching input doesn't need a page reload.
@@ -103,10 +124,11 @@ function SensorTask({ task, paused, now, send, options }: BonusProps & { task: A
     release()
     touch.current = id
     if (baby) return
-    const start = now()
+    const start = elapsed() - attempt.heldMs
     let frame = 0
     function holding() {
-      const progress = Math.min(1, (now() - start) / holdMs)
+      attempt.heldMs = Math.max(attempt.heldMs, elapsed() - start)
+      const progress = Math.min(1, attempt.heldMs / holdMs)
       report({ progress, complete: progress >= 1, status: 'Keep holding…' })
       if (touch.current === id) frame = requestAnimationFrame(holding)
     }
@@ -114,7 +136,7 @@ function SensorTask({ task, paused, now, send, options }: BonusProps & { task: A
     holding()
   }
   function rockTouch(side: number) {
-    report(swing(side * rock.minimumTiltDegrees, now(), 'touch'))
+    report(attempt.swing(side * rock.minimumTiltDegrees, elapsed(), 'touch'))
   }
   function slide(e: PointerEvent<HTMLButtonElement>) {
     if (!baby || e.pointerId !== touch.current) return
@@ -125,7 +147,10 @@ function SensorTask({ task, paused, now, send, options }: BonusProps & { task: A
   function endTouch(id: number) {
     if (touch.current !== id) return
     release()
-    if (!baby && !completed.current) setMeter({ status: '', progress: 0 })
+    if (!baby && !completed.current) {
+      attempt.heldMs = 0
+      setMeter({ status: '', progress: 0 })
+    }
   }
   return (
     <div className="extra-task">
