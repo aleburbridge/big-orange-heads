@@ -1,4 +1,4 @@
-import type { Emit, Options, Player, PlayerState, Random, Stat } from './types'
+import type { Emit, Options, Player, PlayerState, Stat } from './types'
 import { check } from './checkpoint'
 
 export function validatePlayer(player: PlayerState, stats: Options['startingStats']) {
@@ -7,7 +7,8 @@ export function validatePlayer(player: PlayerState, stats: Options['startingStat
     'player identity',
   )
   check(
-    Object.keys(stats).every((key) => Number.isFinite(player.stats[key as Stat])),
+    Object.keys(stats).length === Object.keys(player.stats).length &&
+      Object.keys(stats).every((key) => Number.isFinite(player.stats[key as Stat])),
     'stats for ' + player.id,
   )
   check(
@@ -79,15 +80,4 @@ export function restorePlayer(saved: PlayerState): Player {
   player.wishIds = [...saved.wishIds]
   player.relicIds = [...saved.relicIds]
   return player
-}
-
-/** Compare the current roster before removing any head or granting Severance Pay. */
-export function chooseGenie(players: readonly Player[], rng: Random): string {
-  let leaders = players
-  for (const stat of ['genieousness', 'iq', 'strength', 'piousness'] as const) {
-    if (leaders.length === 1) break
-    const best = Math.max(...leaders.map((player) => player.stats[stat]))
-    leaders = leaders.filter((player) => player.stats[stat] === best)
-  }
-  return leaders[leaders.length === 1 ? 0 : Math.floor(rng() * leaders.length)].id
 }

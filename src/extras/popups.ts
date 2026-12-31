@@ -46,6 +46,7 @@ export function validatePopups(
   options: Options,
   ended: boolean,
   attempt: CheckAttempt,
+  genie: string,
 ) {
   const { popup } = saved
   check(
@@ -62,6 +63,7 @@ export function validatePopups(
     ids,
     options,
     ended,
+    genie,
     popup?.offer.kind === 'betNow' ? popup.offer.prediction : undefined,
   )
   if (popup?.offer.kind === 'betNow') check(popup.offer.prediction, 'bet prediction')

@@ -1,3 +1,4 @@
+import { showdownTitle } from '../showdown'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Gamepad2, House, RotateCcw } from 'lucide-react'
@@ -6,7 +7,8 @@ import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
 import { Modal } from '../common'
 import { DemoTable } from './table'
-import { players, scenario, nakamaScenario } from './scenario'
+import { isReady, isLive, isShowdown } from '../messages'
+import { showdownScenario, players, scenario, nakamaScenario } from './scenario'
 import { midgame } from './midgame'
 import type { GameState } from '../gameState'
 import type { Options } from '../types'
@@ -37,11 +39,13 @@ export default function Demo() {
         setOptions(settings)
         const preset = new URLSearchParams(location.search).get('demo')
         start(
-          preset === 'nakama'
-            ? nakamaScenario(settings)
-            : preset === 'midgame'
-              ? midgame(settings)
-              : scenario(settings, 'horseRace'),
+          preset === 'showdown'
+            ? showdownScenario(settings)
+            : preset === 'nakama'
+              ? nakamaScenario(settings)
+              : preset === 'midgame'
+                ? midgame(settings)
+                : scenario(settings, 'horseRace'),
         )
       })
       .catch((e) => setError(String(e)))
@@ -54,7 +58,7 @@ export default function Demo() {
           <Gamepad2 /> Demo
           {game && (
             <small>
-              Set {game.set} · Round {game.number}
+              Set {game.set} · {isShowdown(game.phase) ? 'Showdown' : 'Round ' + game.number}
             </small>
           )}
         </div>
@@ -83,18 +87,22 @@ export default function Demo() {
               lobby={lobby}
             />
           )}
-          <div hidden={game?.phase !== 'playing'} ref={screen} className="game-screen" />
+          <div hidden={!isLive(game?.phase)} ref={screen} className="game-screen" />
         </div>
         <aside className="demo-phone">
           <label>
             Play as
             <select
               value={table?.selected ?? players[0].id}
-              disabled={game?.phase !== 'ready'}
+              disabled={!isReady(game?.phase)}
               onChange={(e) => table?.select(e.target.value)}
             >
               {(game?.players ?? players).map((p) => (
-                <option key={p.id} value={p.id} disabled={game?.phase === 'ready' && game.ready.has(p.id)}>
+                <option
+                  key={p.id}
+                  value={p.id}
+                  disabled={!!game && isReady(game.phase) && game.ready.has(p.id)}
+                >
                   {p.name}
                   {game?.genie === p.id ? ' · Genie' : ''}
                 </option>
@@ -120,9 +128,12 @@ export default function Demo() {
       {picker && options && (
         <Modal title="New demo" close={() => setPicker(false)}>
           <p>
-            Pick the first game. This resets all four players and their scores. The wheel picks later rounds.
+            Pick the first game. This resets all four players and their scores. The wheel picks later sets.
           </p>
           <div className="demo-games">
+            <button className="action" onClick={() => start(showdownScenario(options))}>
+              {showdownTitle}
+            </button>
             {Object.entries(games).map(([id, game]) => (
               <button className="action" key={id} onClick={() => start(scenario(options, id))}>
                 {game.title}

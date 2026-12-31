@@ -64,7 +64,6 @@
 .ar-heading > b,
 .ar-tag,
 .ar-countdown,
-.ar-points,
 .ar-distance {
   font-family: var(--display);
   text-transform: uppercase;
@@ -165,8 +164,7 @@
 .ar-genie .ar-number {
   background: var(--orange);
 }
-.ar-lane-id strong,
-.ar-owner strong {
+.ar-lane-id strong {
   display: block;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -345,13 +343,11 @@
   }
 }
 /* Async Chess */
-.ar-chess,
-.ar-pachinko {
+.ar-chess {
   grid-template-columns: minmax(0, 1fr) 32%;
   grid-template-rows: minmax(0, 1fr);
 }
-.ar-rack,
-.ar-cabinet {
+.ar-rack {
   container-type: size;
   display: grid;
   place-items: center;
@@ -463,160 +459,9 @@
   justify-self: center;
 }
 
-/* Pachinko */
-.ar-machine {
-  width: min(100cqw, 114.812cqh);
-  position: relative;
-  border: 3px solid var(--ink);
-  overflow: hidden;
-  container-type: inline-size;
-  background: var(--night) center/cover;
-}
-.ar-peg,
-.ar-falling,
-.ar-cursor {
-  position: absolute;
-  transform: translate(-50%, -50%);
-}
-.ar-peg {
-  background: var(--ink);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  box-shadow: 0.18cqw 0.45cqw 0 #b32f09;
-}
-.ar-ball {
-  display: inline-grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 1.65em;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 2px solid var(--ink);
-  font: 400 1em/1 var(--display);
-}
-.ar-falling,
-.ar-cursor {
-  font-size: 3.1cqw;
-  box-shadow:
-    0 0 0 0.3cqw var(--paper),
-    0.3cqw 0.6cqw 0 var(--ink);
-}
-.ar-cursor[hidden] {
-  display: none;
-}
-.ar-cursor {
-  opacity: 0.7;
-}
-.ar-pockets {
-  display: flex;
-  width: 100%;
-  background: var(--grain) center/cover;
-  color: var(--ink);
-  border: 2px solid var(--ink);
-}
-.ar-pockets b {
-  display: grid;
-  place-items: center;
-  flex: 1;
-  font: 400 clamp(13px, 4cqw, 24px)/1 var(--display);
-  padding: 0.45em 0;
-}
-.ar-pockets b + b {
-  border-left: 2px solid var(--ink);
-}
-.ar-pockets b:is(:first-child, :last-child) {
-  background: var(--lime);
-}
-.ar-machine .ar-pockets {
-  position: absolute;
-  bottom: 0;
-  border-width: 3px 0 0;
-}
-.ar-machine .ar-pockets b {
-  font-size: 4cqw;
-  padding: 0;
-}
-.ar-ladder {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.ar-ladder .ar-heading {
-  margin-bottom: 2cqh;
-}
-.ar-ladder .ar-heading > b {
-  font: 400 min(2.85cqw, 5.1cqh)/1.1 var(--display);
-}
-.ar-ladder .ar-tag {
-  font-size: min(2.2cqw, 4cqh);
-}
-.ar-score {
-  display: flex;
-  align-items: center;
-  gap: 0.45em;
-  padding: min(0.55em, 1cqh) 0;
-  border-top: 2px solid var(--ink);
-  font-size: min(2.3cqw, 4.3cqh);
-}
-.ar-owner {
-  min-width: 0;
-  flex: 1;
-}
-.ar-owner small {
-  font-size: 0.7em;
-  display: block;
-  white-space: nowrap;
-  font-weight: 650;
-}
-.ar-points {
-  font-size: 1.4em;
-}
-.ar .ar-touch {
-  background: var(--lime);
-  display: grid;
-  position: relative;
-  align-items: end;
-  justify-content: center;
-  height: clamp(160px, 31svh, 300px);
-  border: 3px solid var(--ink);
-  overflow: hidden;
-  touch-action: none;
-  background: var(--news) center/cover;
-}
-.ar-touch:disabled {
-  background: var(--paper);
-}
-.ar-guide {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 0;
-  left: 50%;
-  border-left: 3px dashed var(--ink);
-}
-.ar-aim {
-  position: absolute;
-  left: 0;
-  top: 37%;
-  width: min(29cqw, 15svh);
-  transform: translate(-50%, -50%);
-  max-width: none;
-}
-.ar-hint {
-  font: 400 clamp(20px, 6cqw, 32px)/1 var(--display);
-  text-transform: uppercase;
-  margin-bottom: 14px;
-  padding: 0.35em 0.7em;
-  z-index: 1;
-  background: var(--ink);
-  color: var(--paper);
-}
 @container arcade (max-height: 300px) {
   .ar-cutout {
     display: none;
-  }
-  .ar-score {
-    border-top-width: 1px;
   }
 }
 @container arcade (max-aspect-ratio: 1/1) {
@@ -637,12 +482,6 @@
   }
 }
 
-.ar-peg {
-  background: url('/art/slice.webp') center/contain;
-  box-shadow: 0 2px var(--ink);
-}
-.ar-ball,
-.ar-pockets,
 .ar-lane-id,
 .ar-goal {
   color: var(--ink);
@@ -652,7 +491,6 @@
 }
 .ar-strip .ar-note,
 .ar-rule,
-.ar-score,
 .ar-countdown,
 .ar-heading > b {
   color: inherit;
@@ -672,7 +510,6 @@
 .ar-pad .ar-board {
   border-color: var(--sun);
 }
-.ar-machine,
 .ar-field {
   border-color: var(--sun);
 }
@@ -696,16 +533,10 @@
   color: var(--ink);
   rotate: 2deg;
 }
-.ar-pad .ar-touch {
-  border-color: var(--sun);
-}
 .ar-note {
   color: var(--paper);
 }
 @media (max-height: 500px) {
-  .ar .ar-touch {
-    height: 32svh;
-  }
   .ar-pad .ar-note {
     font-size: 13px;
   }

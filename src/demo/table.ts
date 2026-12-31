@@ -1,7 +1,7 @@
 import { games } from '../catalog'
 import { DemoBot } from './bots'
 import type { HostPacket, Snapshot } from '../messages'
-import { record } from '../messages'
+import { isReady, record } from '../messages'
 import type { GameState } from '../gameState'
 import { Session } from '../session'
 
@@ -24,7 +24,7 @@ export class DemoTable {
     private changed: () => void,
   ) {
     this.seats = new Map(state.players.map(({ id }, i) => [id, new DemoBot(i)]))
-    const available = state.phase === 'ready' && state.players.find((p) => !state.ready.includes(p.id))
+    const available = isReady(state.phase) && state.players.find((p) => !state.ready.includes(p.id))
     this.current = (available || state.players[0]).id
     this.options = structuredClone(state.options)
     this.session = new Session(state, {
@@ -67,12 +67,12 @@ export class DemoTable {
         const id = this.current
         queueMicrotask(() => {
           if (!this.receive || id !== this.current) return
-          // Ready closes a seat's shop. Commit all seats only when the user starts.
+          // Keep seats selectable until the user starts the round.
           if (
             record(packet) &&
             packet.type === 'ready' &&
             packet.roundId === this.views.get(id)?.roundId &&
-            this.views.get(id)?.phase === 'ready'
+            isReady(this.views.get(id)?.phase)
           ) {
             for (const bot of this.botSeats) this.session.input(bot, packet)
           }
@@ -89,7 +89,7 @@ export class DemoTable {
 
   select(id: string) {
     const view = this.views.get(id)
-    if (!this.receive || view?.phase !== 'ready' || view.ready || id === this.current) return
+    if (!this.receive || !view || !isReady(view.phase) || view.ready || id === this.current) return
     this.current = id
     this.receive({ type: 'init', session: view.session, options: structuredClone(this.options) })
     this.receive({ ...view, now: this.now() })

@@ -1,3 +1,4 @@
+import { showdownTitle } from './showdown'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
@@ -16,7 +17,8 @@ import { createHost, type Seat, type HostLink } from './net'
 import { readOptions } from './catalog'
 import { record } from './messages'
 import { Session } from './session'
-import { createGame } from './gameState'
+import { isLive, isShowdown } from './messages'
+import { validSize, createGame } from './gameState'
 import { games } from './catalog'
 import { Mascot, Modal, Star } from './common'
 import { LobbySmoke } from './LobbySmoke'
@@ -101,7 +103,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const screen = useRef<HTMLDivElement>(null)
   const active = session.current?.view()
   const seats = peers.current
-  const canStart = seats.length >= 2 && seats.length <= 8 && seats.every((p) => p.connected) && !starting
+  const canStart = validSize(seats.length) && seats.every((p) => p.connected) && !starting
 
   function lobbyUpdate() {
     const current = peers.current
@@ -181,7 +183,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
       const options = await readOptions()
       if (attempt !== generation.current) return
       const roster = peers.current
-      if (roster.length < 2 || (!active && roster.some((p) => !p.connected)))
+      if (!validSize(roster.length) || (!active && roster.some((p) => !p.connected)))
         throw Error('Waiting for all phones to connect.')
       const game = new Session(createGame(roster, options, { games }), {
         screen: screen.current!,
@@ -222,7 +224,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             <>
               <strong>Set {active.set}</strong>
               <i />
-              Round {active.number}
+              {isShowdown(active.phase) ? 'Showdown' : 'Round ' + active.number}
             </>
           ) : room ? (
             'Room ' + room
@@ -230,9 +232,11 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             'Opening room…'
           )}
         </div>
-        {active?.phase === 'playing' && (
+        {active && isLive(active.phase) && (
           <h1 className="playing-title">
-            <CutType stock="sky">{games[active.game].title}</CutType>
+            <CutType stock="sky">
+              {isShowdown(active.phase) ? showdownTitle : games[active.game].title}
+            </CutType>
           </h1>
         )}
         <nav>
@@ -348,9 +352,9 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             </button>
             <span role="status">
               {seats.length === 0
-                ? '2–8 players · One phone each'
-                : seats.length === 1
-                  ? 'One more player needed'
+                ? '4–8 players · One phone each'
+                : seats.length < 4
+                  ? 4 - seats.length + ' more ' + (seats.length === 3 ? 'player' : 'players') + ' needed'
                   : seats.some((s) => !s.connected)
                     ? 'Waiting for disconnected phones'
                     : 'Everyone is connected'}
@@ -362,7 +366,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         {active && (
           <Arena game={active} readySeats={active.ready} start={start} lobby={lobby} canStart={canStart} />
         )}
-        <div className="game-screen" ref={screen} hidden={active?.phase !== 'playing'} />
+        <div className="game-screen" ref={screen} hidden={!isLive(active?.phase)} />
       </div>
       {panel && (
         <Modal
@@ -397,10 +401,10 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           ) : panel === 'rules' ? (
             <div className="rules">
               <h3>One Genie. Everyone else is human.</h3>
-              <p>Join on 2–8 phones. The wheel picks a game. Play on your phones and watch the big screen.</p>
+              <p>Join on 4–8 phones. The wheel picks a game. Play on your phones and watch the big screen.</p>
               <p>
-                <b>Win a round</b> to choose a wish. Lose and you get a perk for the next round. The first
-                side to win three rounds takes the set. Each winner picks an unowned relic if any remain.
+                <b>Win a round</b> to choose a wish. The losing side picks a perk for a rematch. Win a
+                best-of-three set to earn a relic. One-off games skip perks and relics.
               </p>
               <p>
                 <b>Protect your IQ.</b> The less you have, the harder wishes are to read. At zero, a human’s
@@ -408,7 +412,8 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               </p>
               <p>
                 <b>Only the Genie can win.</b> Turn every human into an orange head. Humans can steal the role
-                by leading in Genieousness after a set.
+                by reaching 100 shared Genieousness and winning the showdown. Each set win earns humans 25
+                Genieousness or the Genie 3 Humanity for Pachinko.
               </p>
               <p>Keep hold of your phone. Every throw is virtual.</p>
               <button className="action" onClick={() => setPanel(undefined)}>

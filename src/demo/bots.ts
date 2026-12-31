@@ -1,9 +1,9 @@
+import type { Frame } from '../showdown'
 import type { GameId } from '../catalog'
 import type { Snapshot } from '../messages'
 import type { Options } from '../types'
 import { legal, type ChessState } from '../arcade/chess'
 import type { Stride } from '../arcade/race'
-import type { Score } from '../arcade/pachinko'
 import type { ThrowState } from '../motion/throw'
 
 // A demo move uses the game's own controller data and returns the delay until its next action.
@@ -43,13 +43,6 @@ const raceBot: BotMove = ({ data, index, send }) => {
   return 315 + index * 45 + Math.random() * 95
 }
 
-const pachinkoBot: BotMove = ({ data, index, options, send }) => {
-  const { sent } = data as Score
-  if (sent >= options.minigames.pachinko.ballsPerPlayer) return
-  send({ kind: 'drop', launchId: sent + 1, x: Math.random() })
-  return 800 + index * 110
-}
-
 const throwBot: BotMove = ({ data, step, send }) => {
   const { attempts, max, used } = data as ThrowState
   const attempt = Math.max(used, step)
@@ -77,7 +70,6 @@ const spillBot: BotMove = ({ options, elapsed, index, send }) => {
 const moves: Record<GameId, BotMove> = {
   asyncChess: chessBot,
   horseRace: raceBot,
-  pachinko: pachinkoBot,
   phoneThrow: throwBot,
   punching: punchBot,
   dontSpill: spillBot,
@@ -111,7 +103,27 @@ export class DemoBot {
       send({ type: 'choice', id: prompt.id, slots, confirm: true })
       return
     }
-    if (view.phase !== 'playing' || this.control?.roundId !== roundId) return
+    if (this.control?.roundId !== roundId) return
+    if (view.phase === 'showdown') {
+      const { arena, board, epoch } = this.control.data as Frame
+      const act = (kind: string, x: number, y = 0) =>
+        send({ type: 'control', roundId, data: { kind, x, y, epoch, seq: ++this.step } })
+      if (board) {
+        const target = arena.players[0]
+        if (board.tokens && target) act('target', target.x, target.y)
+        else if (board.remaining) act('drop', Math.random())
+        this.next = now + 380
+      } else {
+        const me = arena.players.find((p) => p.id === view.player.id)
+        if (!me) return
+        const others = arena.players.filter((p) => p !== me)
+        const target = others[Math.floor(Math.random() * others.length)]
+        if (target) act('steer', Math.tanh(2 * target.x - 3 * me.x), Math.tanh(2 * target.y - 3 * me.y))
+        this.next = now + 480
+      }
+      return
+    }
+    if (view.phase !== 'playing') return
     const delay = moves[view.game as GameId]({
       data: this.control.data,
       elapsed: now - view.roundStart,

@@ -12,7 +12,23 @@ import type { BonusView } from '../src/extras/host'
 const screen = { replaceChildren() {} } as unknown as HTMLElement
 
 const invalid: [string, (state: GameState) => void][] = [
-  ['completed set score', (s) => (s.genieWins = 3)],
+  ['progress meters', (s) => (s.humanity = -1)],
+  ['progress meters', (s) => (s.genieousness = 0.5)],
+  [
+    'showdown threshold',
+    (s) => {
+      s.phase = 'showdownReady'
+      s.winner = 'humans'
+      s.humanWins = 2
+    },
+  ],
+  ['modifier outside rematch', (s) => (s.modifier = { id: 'gallop', label: 'Gallop', side: 'humans' })],
+  [
+    'wager',
+    (s) =>
+      s.bonuses.wagers.push({ owner: s.genie, target: s.genie, event: 'genie', amount: 10, multiplier: 3 }),
+  ],
+  ['completed set score', (s) => (s.genieWins = 2)],
   ['round and set score', (s) => (s.humanWins = s.genieWins = 3)],
   ['victory condition', (s) => (s.phase = 'victory')],
   [
@@ -29,6 +45,9 @@ const invalid: [string, (state: GameState) => void][] = [
     'unfinished set score',
     (s) => {
       s.phase = 'handoff'
+      s.winner = 'humans'
+      s.genieousness = 0
+      s.previousGenie = s.players[0].id
       s.until = 3000
     },
   ],
@@ -36,7 +55,7 @@ const invalid: [string, (state: GameState) => void][] = [
   ['ready seats', (s) => s.ready.push('gone')],
   ['phase deadline', (s) => (s.until = -1)],
   ['IQ or gold', (s) => (s.players[0].hasOrangeHead = true)],
-  ['shop still open', (s) => s.ready.push(s.players[0].id)],
+  ['all seats already ready', (s) => (s.ready = s.players.map((p) => p.id))],
   ['wish activation', (s) => s.wishes.activations.pop()],
   ['wish deck copies', (s) => (s.wishes.deck.draw[0] = s.wishes.deck.draw[1])],
   ['relic schedule', (s) => s.bonuses.tasks.pop()],
@@ -54,7 +73,7 @@ it.each(invalid)('rejects inconsistent %s before startup (case %#)', (problem, c
   expect(send).not.toHaveBeenCalled()
 })
 
-it('rejects a stale purchase across host reloads and keeps previously delivered packets independent', async () => {
+it('rejects a stale Ready message across host reloads and keeps previously delivered packets independent', async () => {
   const state = midgame(defaults)
   const [grant] = state.players
   const packets: Snapshot[] = []
@@ -75,14 +94,16 @@ it('rejects a stale purchase across host reloads and keeps previously delivered 
   }
   const first = await reload()
   const original = packets[0]
-  const purchase = { type: 'copy', id: original.copyOffer!.id, wishId: grant.wishIds[0] }
-  first.input(grant.id, purchase)
-  expect(packets.at(-1)!.player.stats.gold).toBe(grant.stats.gold - original.copyOffer!.price)
+  const ready = { type: 'ready', roundId: original.roundId }
+  first.input(grant.id, ready)
+  expect(packets.at(-1)!.ready).toBe(true)
+  expect(original.ready).toBe(false)
   expect(original.player).toEqual(grant)
   first.dispose()
   expect(original.player).toEqual(grant)
   const second = await reload()
-  second.input(grant.id, purchase)
+  second.input(grant.id, ready)
+  expect(second.checkpoint().ready).toEqual([])
   expect(second.checkpoint().players[0]).toEqual(grant)
   second.dispose()
 })

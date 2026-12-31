@@ -26,16 +26,17 @@ export function validateWagers(
   ids: string[],
   options: Options,
   ended: boolean,
+  genie: string,
   prediction?: Prediction,
 ) {
+  const valid = (p: Prediction) => validPrediction(p, ids) && (p.event !== 'genie' || p.target !== genie)
   if (ended) check(!wagers.length, 'outstanding wagers after victory')
-  if (prediction) check(validPrediction(prediction, ids), 'bet prediction')
-  for (const w of wagers)
-    check(ids.includes(w.owner) && validPrediction(w, ids) && validAmount(w.amount, options), 'wager')
+  if (prediction) check(valid(prediction), 'bet prediction')
+  for (const w of wagers) check(ids.includes(w.owner) && valid(w) && validAmount(w.amount, options), 'wager')
 }
 
 export function createWagers(
-  { options, players, player, emit, random, notify }: Services,
+  { options, players, genie, player, emit, random, notify }: Services,
   saved: WagerState,
 ) {
   const wagers = new Set<Wager>(saved.wagers.map((w) => ({ ...w, owner: player(w.owner) })))
@@ -43,10 +44,13 @@ export function createWagers(
   function predict(owner: Player): { label: string; prediction: Prediction } {
     const { doubleWeight, tripleWeight } = options.popups.betNow
     const multiplier = random() * (doubleWeight + tripleWeight) < doubleWeight ? 2 : 3
-    const target = players[Math.floor(random() * players.length)]
+    const roll = random()
     const event = random() < 0.5 ? 'loss' : 'genie'
+    const eligible = event === 'genie' ? players.filter((p) => p.id !== genie()) : players
+    const target = eligible[Math.floor(roll * eligible.length)]
     const who = target === owner ? 'You' : target.name
-    const label = who + (event === 'loss' ? ' will lose the next minigame.' : ' will be Genie next set.')
+    const label =
+      who + (event === 'loss' ? ' will lose the next minigame.' : ' will win the next Genie Showdown.')
     return { label, prediction: { event, target: target.id, multiplier } }
   }
 

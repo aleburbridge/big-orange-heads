@@ -2,7 +2,6 @@ import { it, expect } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { createWishes, createBus, validateWishState, validateWishes } from '../src/wishes'
 import { adjustStat, createPlayer, restorePlayer } from '../src/players'
-import { openCopyShop } from '../src/wishes/copyShop'
 import { nakamaScenario } from '../src/demo/scenario'
 import { games } from '../src/catalog'
 import { validateGameState } from '../src/gameState'
@@ -98,20 +97,6 @@ it.each([true, false])('blocks future Genie draws with a physical copy present =
   expect(saved.deck.draw).toEqual(before.filter((c) => c.wishId !== id))
   const restored = createWishes(defaults, players, createBus(), high, saved)
   expect(restored.offer(genie, 'genie').cards.some((c) => c.id === id)).toBe(false)
-})
-
-it('refuses Legendary purchases even on a valid mixed inventory offer', () => {
-  const { a, wishes } = setup()
-  const shop = openCopyShop('round', defaults.balance, wishes)
-  a.stats.gold = 500
-  wishes.grant(a, 'fluentInWingdings')
-  expect(shop.offer(a)).toBeUndefined()
-  wishes.grant(a, 'leftmostWish')
-  const offer = shop.offer(a)!
-  expect(shop.buy(a, offer.id, 'fluentInWingdings')).toBe(false)
-  expect(a.stats.gold).toBe(500)
-  expect(shop.buy(a, offer.id, 'leftmostWish')).toBe(true)
-  expect(a.stats.gold).toBe(0)
 })
 
 it('rejects duplicate claims, invalid partners and impossible saved progress', () => {

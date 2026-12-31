@@ -151,10 +151,6 @@
 .sticker-punching .prop {
   background-image: url('/art/boxer.webp');
 }
-.sticker-pachinko .prop {
-  background-image: url('/art/coin.webp');
-  inset: 13%;
-}
 @media (prefers-reduced-motion: no-preference) {
   .genie-portrait,
   .sticker .prop {

@@ -4,7 +4,8 @@ import { createPhone, savedName, type PhoneLink } from './net'
 import { games } from './catalog'
 import { BonusPanel } from './extras'
 import type { Game, Options } from './types'
-import type { HostPacket, Snapshot } from './messages'
+import { showdownController, showdownTitle, instructions } from './showdown'
+import { isLive, isReady, isShowdown, type HostPacket, type Snapshot } from './messages'
 import { Sticker, Mascot, Countdown, Modal, sideName } from './common'
 import { Masthead, CutType } from './Lettering'
 import './phone.css'
@@ -68,21 +69,25 @@ export function Controller({ room, connect }: ControllerProps) {
         root.current?.ownerDocument.defaultView?.scrollTo(0, 0)
       }
       setView(packet)
-      if (phase !== 'playing' && phase !== 'ready') {
+      if (!isLive(phase) && !isReady(phase)) {
         if (active.current) stop()
         return
       }
       if (active.current?.id !== roundId) {
         stop()
-        const handle = games[packet.game].controller({
+        const controller = isShowdown(phase) ? showdownController : games[packet.game].controller
+        const handle = controller({
           root: root.current!,
           playerId: packet.player.id,
           options: options.current,
           now: () =>
-            snapshot.current?.phase === 'playing' ? Math.max(0, now() - snapshot.current.roundStart) : 0,
+            snapshot.current && isLive(snapshot.current.phase)
+              ? Math.max(0, now() - snapshot.current.roundStart)
+              : 0,
           send: (data, delivery) => {
             if (
-              snapshot.current?.phase === 'playing' &&
+              snapshot.current &&
+              isLive(snapshot.current.phase) &&
               !snapshot.current.paused &&
               active.current?.id === roundId
             )
@@ -94,7 +99,8 @@ export function Controller({ room, connect }: ControllerProps) {
           .then(() => {
             if (active.current?.handle !== handle) return
             setSetup(true)
-            if (snapshot.current?.phase === 'playing') link.current?.send({ type: 'ready', roundId })
+            if (snapshot.current && isLive(snapshot.current.phase))
+              link.current?.send({ type: 'ready', roundId })
           })
           .catch(() => setError('Controller setup failed. Reload this tab to try again.'))
       }
@@ -173,9 +179,7 @@ export function Controller({ room, connect }: ControllerProps) {
     }
   }, [view?.session, view?.phase === 'victory'])
   const isGenie = view?.genie === view?.player.id
-  const offer = view?.copyOffer
-  const [buy, setBuy] = useState<{ offerId: string; wishId: string }>()
-  const controlled = view && (view.phase === 'playing' || view.phase === 'ready')
+  const controlled = view && (isLive(view.phase) || isReady(view.phase))
   const sendBonus = useCallback(
     (data: unknown) => link.current?.send({ type: 'bonus', session: snapshot.current?.session, data }),
     [],
@@ -276,14 +280,7 @@ export function Controller({ room, connect }: ControllerProps) {
                 </b>
               )}
             </span>
-            <button
-              className="icon"
-              onClick={() => {
-                setBuy(undefined)
-                setBag(true)
-              }}
-              aria-label="My wishes and relics"
-            >
+            <button className="icon" onClick={() => setBag(true)} aria-label="My wishes and relics">
               <Backpack />
             </button>
           </header>
@@ -300,13 +297,21 @@ export function Controller({ room, connect }: ControllerProps) {
           {controlled && (
             <div className={'phone-title ' + view.game}>
               {view.phase === 'ready' && <Sticker game={view.game} />}
-              <span className="eyebrow">Round {view.number}</span>
+              <span className="eyebrow">
+                {isShowdown(view.phase) ? 'Genie Showdown' : 'Round ' + view.number}
+              </span>
               <h2>
-                <CutType stock="sky">{games[view.game].title}</CutType>
+                <CutType stock="sky">
+                  {isShowdown(view.phase) ? showdownTitle : games[view.game].title}
+                </CutType>
               </h2>
-              {view.phase === 'ready' && (
+              {isReady(view.phase) && (
                 <>
-                  <p>{games[view.game].instructions}</p>
+                  <p>
+                    {isShowdown(view.phase)
+                      ? instructions(!!isGenie, view.humanity)
+                      : games[view.game].instructions}
+                  </p>
                   {view.modifier && (
                     <div className="perk">
                       {sideName(view.modifier.side)} · {view.modifier.label}
@@ -321,7 +326,7 @@ export function Controller({ room, connect }: ControllerProps) {
       <div className="phone-root" hidden={!controlled} ref={root} />
       {view && (
         <>
-          {view.phase === 'ready' && (
+          {isReady(view.phase) && (
             <button
               className="action ready-cta"
               disabled={!setup || view.ready || view.paused}
@@ -336,17 +341,6 @@ export function Controller({ room, connect }: ControllerProps) {
               ) : (
                 'Setting up…'
               )}
-            </button>
-          )}
-          {offer && !view.ready && !bag && view.player.stats.gold >= offer.price && (
-            <button
-              className="shop-link"
-              onClick={() => {
-                setBuy(undefined)
-                setBag(true)
-              }}
-            >
-              Copy a wish · {offer.price} gold
             </button>
           )}
           {view.prompt ? (
@@ -364,16 +358,10 @@ export function Controller({ room, connect }: ControllerProps) {
           {bag && (
             <Modal title="Your collection" close={() => setBag(false)}>
               <p aria-live="polite">
-                {view.player.stats.gold} gold · {view.player.stats.strength} strength ·{' '}
-                {view.player.stats.genieousness} Genieousness
+                {view.player.stats.gold} gold · {view.player.stats.strength} strength · {view.genieousness}
+                /100 Genieousness · {view.humanity} Humanity
               </p>
               <h3>Wishes</h3>
-              {offer && (
-                <p className="shop-note">
-                  Before Ready, add a copy for {offer.price} gold. {offer.remaining} left this round. Your
-                  progress carries over.
-                </p>
-              )}
               {!view.wishes.length && <p>Win a round to pick a wish.</p>}
               {view.wishes.map((w) => (
                 <div className={view.player.hasOrangeHead ? 'cipher' : ''} key={w.id}>
@@ -383,26 +371,6 @@ export function Controller({ room, connect }: ControllerProps) {
                   <br />
                   {w.text}
                   {w.rarity === 'legendary' && <small> · Legendary · One per match</small>}
-                  {offer && w.rarity !== 'legendary' && (
-                    <button
-                      className="action copy-wish"
-                      disabled={view.paused || view.player.stats.gold < offer.price}
-                      onClick={() => {
-                        if (buy?.offerId !== offer.id || buy.wishId !== w.id) {
-                          setBuy({ offerId: offer.id, wishId: w.id })
-                          return
-                        }
-                        link.current?.send({ type: 'copy', id: offer.id, wishId: w.id })
-                        setBuy(undefined)
-                      }}
-                    >
-                      {view.player.stats.gold < offer.price
-                        ? 'Need ' + (offer.price - view.player.stats.gold) + ' more gold'
-                        : buy?.offerId === offer.id && buy.wishId === w.id
-                          ? 'Confirm · ' + offer.price + ' gold'
-                          : 'Add a copy'}
-                    </button>
-                  )}
                 </div>
               ))}
               <h3>Relics</h3>
@@ -442,6 +410,8 @@ function Idle({ view: v }: { view: Snapshot }) {
     relic: 'Choosing relics',
     handoff: v.genieName + ' is the Genie',
     victory: v.genieName + ' wins!',
+    showdownReady: '',
+    showdown: '',
     playing: '',
     ready: '',
   }[v.phase]

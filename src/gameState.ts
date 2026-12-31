@@ -3,7 +3,6 @@ import type { Prompt } from './prompts'
 import type { Relic } from './bonus'
 import { createPlayer, validatePlayer } from './players'
 import { initialWishes, validateWishState, type WishState } from './wishes'
-import type { ShopState } from './wishes/copyShop'
 import { initialBonuses, type BonusState } from './extras/host'
 
 import { validateProgression } from './progressionRules'
@@ -14,8 +13,7 @@ import { validateBonusState } from './extras/validate'
 type Drafts = [string, Pick<Prompt, 'draft' | 'locked'>][]
 type Ballot = { id: string; label: string }
 export type Intermission =
-  | { phase: 'spin' | 'reveal' | 'handoff' | 'victory' }
-  | { phase: 'ready'; shop: ShopState }
+  | { phase: 'spin' | 'ready' | 'showdownReady' | 'reveal' | 'handoff' | 'victory' }
   | { phase: 'wish'; choices: Drafts; iqChanges: [string, number][] }
   | { phase: 'partner'; choices: Drafts }
   | { phase: 'vote'; choices: Drafts; ballots: Ballot[] }
@@ -36,6 +34,8 @@ export type GameState = Intermission & {
   set: number
   genie: string
   previousGenie: string
+  genieousness: number
+  humanity: number
   genieWins: number
   humanWins: number
   winner?: Side
@@ -46,9 +46,11 @@ export type GameState = Intermission & {
 
 type Seat = Pick<PlayerState, 'id' | 'name'>
 
+export const validSize = (n: number) => n >= 4 && n <= 8
+
 export function checkRoster(roster: readonly Seat[]) {
-  if (roster.length < 2 || roster.length > 8 || new Set(roster.map((p) => p.id)).size !== roster.length)
-    throw Error('Need 2–8 different players')
+  if (!validSize(roster.length) || new Set(roster.map((p) => p.id)).size !== roster.length)
+    throw Error('Need 4–8 different players')
 }
 
 export function createGame(
@@ -77,6 +79,8 @@ export function createGame(
     set: 1,
     genie,
     previousGenie: '',
+    genieousness: 0,
+    humanity: 0,
     genieWins: 0,
     humanWins: 0,
     summary: '',
@@ -106,5 +110,5 @@ export function validateGameState(state: GameState, games: Record<string, Game>)
     state.phase === 'partner' ? state.choices.map(([id]) => id) : [],
     phase === 'victory',
   )
-  validateBonusState(state.bonuses, players, options, phase === 'victory')
+  validateBonusState(state.bonuses, players, options, phase === 'victory', genie)
 }

@@ -95,16 +95,6 @@ function run(initial: GameState, restore: boolean, seed?: number) {
         }
         for (const { id } of roster) {
           const view = views.get(id)!
-          if (
-            view.copyOffer &&
-            view.player.stats.gold >= view.copyOffer.price &&
-            (!generate || input() < 0.7)
-          )
-            match.input(id, {
-              type: 'copy',
-              id: view.copyOffer.id,
-              wishId: view.wishes[generate ? Math.floor(input() * view.wishes.length) : 0].id,
-            })
           match.input(id, { type: 'ready', roundId: view.roundId })
           if (id === 'red') boundary()
         }
@@ -148,14 +138,13 @@ function run(initial: GameState, restore: boolean, seed?: number) {
   }
   expect(history.at(-1)!.saved.set).toBe(3)
   phases.delete('partner') // Only dealt in runs that pick a partnership wish.
-  expect(phases).toEqual(new Set(['spin', 'ready', 'wish', 'reveal', 'vote', 'relic', 'handoff']))
+  expect(phases).toEqual(new Set(['spin', 'ready', 'wish', 'reveal', 'vote', 'relic']))
   match.dispose()
   return history
 }
 
 it('restored and uninterrupted play produce the same decisions, payouts and future draws over two sets', () => {
   const options = structuredClone(defaults)
-  options.startingStats.gold = 1200
   options.popups.chancePerPlayerPercent = 100
   const initial = createGame(roster, options, { games: { left: {} as Game }, random: () => 0.33 })
   const uninterrupted = run(initial, false)
@@ -169,7 +158,6 @@ it.each([1, 17, 83, 221, 705, 1073])(
   'matches uninterrupted play with generated decisions and reconnects (seed %i)',
   (seed) => {
     const options = structuredClone(defaults)
-    options.startingStats.gold = 1500
     options.popups.chancePerPlayerPercent = 75
     const initial = createGame(roster, options, { games: { left: {} as Game }, random: generator(seed) })
     const expected = run(initial, false, seed)

@@ -1,6 +1,6 @@
 # Big Orange Heads
 
-A party game for one shared screen and **2–8 phones on the same Wi-Fi**. One player is the Genie. Everyone else works together until it’s time to decide who gets the crown.
+A party game for one shared screen and **4–8 phones on the same Wi-Fi**. One player is the Genie. Everyone else works together until it’s time to decide who gets the crown.
 
 **Only the current Genie can win.** When every human has an orange head, the Genie wins immediately. Humans at zero IQ get a head the next time they make a wish. Sometimes the Genie’s best move is to lose on purpose.
 
@@ -12,13 +12,15 @@ Use the same Wi-Fi for the fastest controls. The website uses Firebase for pairi
 
 ## Solo demo
 
-You can ask a coding agent working in this checkout to “Launch the solo demo and leave it ready for me” or “Start a Pachinko demo as Peaches with three bots.”
+You can ask a coding agent working in this checkout to “Launch the solo demo and leave it ready for me” or “Start Crownfall as the Genie so I can play Pachinko.”
 
 With the server running, click **Play demo** in the lobby or open `/?demo` on the host. The demo opens separately and leaves the original room running. It uses four temporary players and never stores credentials or joins a multiplayer room.
 
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
 2. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right. No phone is needed.
-3. Use **New demo** to reset the players and start with any of the six games. The default opener is a 24-step Horse Race. The demo shortens spins, races, Pachinko and timed games. Later rounds use the regular wheel, scoring and wishes.
+3. Use **New demo** to reset the players and start with any of the five regular games or Crownfall. The default opener is a 24-step Horse Race. The demo shortens spins, races and timed games. Later rounds use the regular wheel, scoring and wishes.
+
+Try **Crownfall** at `/?demo=showdown` or select it under **New demo**. Grant starts as the outgoing Genie with 46 Pachinko balls. Tap the gold strip to drop one ball. A ✦ pocket earns a token. Switch to **Terrorize the Game** and tap the platform to spend one. To play as a human, choose Peaches, Olive or Pip before pressing Ready.
 
 Try **My Nakama** at `/?demo=nakama`. As Grant, choose a partner. At Ready, switch to that partner and hold **Battle Cry** twice when it appears. Watch Grant gain two permanent strength and lose one IQ. Each of the other players has Battle Cry on a short timer.
 
@@ -35,14 +37,15 @@ Touch works in every game. The default launcher uses unencrypted HTTP on a trust
 
 If a phone drops, play pauses. Reopen its tab or rescan in the same browser to reclaim the seat. Refreshing the shared screen ends the room. A rematch keeps the players and resets all progress.
 
-## One round
+## How a set works
 
-- **Play.** Race horses, share a pawn army, drop Pachinko balls, throw a virtual phone, balance a drink or count punches. The Genie gets different advantages as the team grows.
-- **Wish.** Winners choose in private. Humans pick from three cards each. The Genie picks from five and adds a copy to the deck. Lower IQ makes text harder to read. A head locks IQ at zero and grants two picks on future offers.
-- **Spin and modify.** The wheel selects the next game. The losing Genie chooses a perk. Losing humans vote and one ballot is drawn at random. The perk follows that side, even after the crown changes hands.
-- **First to three wins the set.** Each winner takes an unowned relic if one is available. The highest Genieousness takes the crown. IQ, strength, piousness and finally a random draw break ties. Becoming Genie removes your head and unlocks IQ.
+- **Play.** Race horses, share a pawn army, throw a virtual phone, balance a drink or count punches. The Genie gets different advantages as the team grows.
+- **Wish.** Winners choose in private. Humans pick from three cards each. The Genie picks from five and adds a copy of any repeatable pick to the deck. Lower IQ makes text harder to read. A head locks IQ at zero and grants two picks on future offers.
+- **Rematch.** One wheel spin picks a game for the entire set. Chess and Horse Race are best of three. If another round remains, the losing Genie picks a perk or the losing humans vote and one ballot is drawn at random. The perk lasts one round.
+- **Set rewards.** Winners of a multi-round set pick an unowned relic if available. Phone Throw, Punching and Don’t Spill are one-offs with no relic. Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.
+- **Genie Showdown.** At 100 shared Genieousness, finish the set and its rewards. All humans steer balls on a shrinking platform. Last one standing takes the crown, loses any orange head and unlocks IQ. The outgoing Genie plays Pachinko with 10 balls plus 3 per Humanity. Keep stat prizes and spend tokens to drop heavy metal balls into the arena. Both meters reset after the showdown.
 
-Use the backpack to inspect stacked wishes and recurring relics. Before Ready, spend 500 gold to copy one owned Common, Uncommon or Rare wish. Each Legendary wish can be claimed once across the entire match. Bets, challenges and a dragon offer can appear between games. Keep an eye on the timer. Required choices fill missing picks at expiry. Optional purchases need confirmation.
+Use the backpack to inspect stacked wishes and recurring relics. Pick the same Common, Uncommon or Rare wish again to stack its effect. Each Legendary wish can be claimed once across the entire match. Bets, challenges and a dragon offer can appear between games. Keep an eye on the timer. Required choices fill missing picks at expiry. Bets and dragon purchases need confirmation.
 
 ## Build a native server package
 
@@ -73,7 +76,7 @@ npm run check
 
 The Rust process uses Axum and Tokio to serve static files, isolate rooms and negotiate a private WebRTC connection for each seat. If negotiation fails, it relays messages over local WebSockets. The shared browser runs the TypeScript match. Phones supply inputs and local sensor results. The microphone stays on the device. This local build runs independently of Firebase.
 
-- [Gameplay](spec/big-orange-heads-game.md) covers the six games, thirteen active wishes, modifiers, relics and scoring.
+- [Gameplay](spec/big-orange-heads-game.md) covers the five regular games, Crownfall, eleven active wishes, modifiers, relics and scoring.
 - [Playtest settings](spec/big-orange-heads-options.json) apply to the next game. Rejoining keeps the running game’s original values.
 - [Technical specification](spec/big-orange-heads-technical.md) explains game modules, event ordering, restore behavior and the physical playtest checklist.
 - [Collage and animation principles](docs/art.md#collage-and-animation-principles) cover hand-cut edges, print textures and stop-motion expressions. The [source credits](docs/art.md#how-to-trace-a-cut) and [clipping register](docs/clippings.json) trace each piece.

@@ -2,9 +2,8 @@ import { createPlayer } from '../players'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Game, Options, Player, Round, Side } from '../types'
 import defaults from '../../spec/big-orange-heads-options.json'
-import { asyncChess, horseRace, pachinko } from './index'
+import { asyncChess, horseRace } from './index'
 import { legal, setup } from './chess'
-import { layout, launch, step } from './pinball'
 import { applyResult } from '../roundEffects'
 
 // Drive the actual host instances without a browser, using a manually stepped clock.
@@ -153,65 +152,6 @@ describe('Horse Race', () => {
   })
 })
 
-describe('Pachinko', () => {
-  it('bounces off a peg, breaks a dead-center bounce and settles', () => {
-    const field = layout(9)
-    const body = launch(0.5, 0.5, 0.5)
-    let bounced = false,
-      pocket
-    for (let tick = 0; tick < 1900 && pocket === undefined; tick++) {
-      pocket = step(body, field)
-      if (body.vy < 0) bounced = true
-    }
-    expect(bounced).toBe(true)
-    expect(pocket).toBeGreaterThanOrEqual(0)
-    expect(pocket).toBeLessThan(9)
-  })
-  it.each([
-    [0.499, 'genie'],
-    [0.5, 'humans'],
-  ])('draws between tied sides with seven human leaders at %f', (roll, expected) => {
-    const { r, players, advance, winners } = fixture(8)
-    r.random = () => roll
-    Object.assign(r.options.minigames.pachinko, {
-      ballsPerPlayer: 1,
-      pocketPointsLeftToRight: [50],
-      geniePointsPerHuman: 0,
-    })
-    const game = pachinko.start(r)
-    for (const p of players) game.input!(p.id, { launchId: 1, kind: 'drop', x: 0.5 })
-    advance(9000)
-    advance(1000)
-    expect(winners).toEqual([expected])
-  })
-  it('scores simultaneous drops once and rejects late aim and forged landings', () => {
-    const { r, states, winners, advance, players } = fixture(8)
-    Object.assign(r.options.minigames.pachinko, {
-      ballsPerPlayer: 2,
-      pocketPointsLeftToRight: [50],
-      geniePointsPerHuman: 0,
-    })
-    r.modifier = { id: 'first', side: 'humans' }
-    const game = pachinko.start(r)
-    for (const p of players) {
-      for (const launchId of [1, 1, 2, 3]) {
-        game.input!(p.id, { launchId, kind: 'drop', x: 0.5 })
-        game.input!(p.id, { launchId, kind: 'aim', x: 0.7, at: 90 })
-        game.input!(p.id, { launchId, kind: 'land', points: 1e5 })
-      }
-      expect(states[p.id].sent).toBe(2)
-    }
-    advance(9000)
-    game.reconnect!('1')
-    expect(states[1]).toMatchObject({ landed: 2, points: 150 })
-    expect(states[0]).toMatchObject({ landed: 2, points: 100 })
-    advance(1000)
-    advance(1000)
-    expect(winners).toEqual(['humans'])
-    expect(players[0].stats.iq).toBe(92)
-  })
-})
-
 it.each([2, 3, 4, 5, 6, 7, 8])('adjusts each Genie benefit and strength for %i players', (count) => {
   const { r, states, players } = fixture(count)
   players[0].stats.strength += 10
@@ -219,8 +159,6 @@ it.each([2, 3, 4, 5, 6, 7, 8])('adjusts each Genie benefit and strength for %i p
   expect(states[0].deadline).toBe((60 - (count - 2) * 2 - 5) * 1000)
   horseRace.start(r).stop!()
   expect(states[0].lead).toBe(Math.round((count - 1 + 5) * 0.8))
-  pachinko.start(r).stop!()
-  expect(states[0].points).toBe((count - 1) * 5 + 10)
 })
 
 it('reports the exact invalid key before play', () => {
@@ -236,9 +174,4 @@ it('reports the exact invalid key before play', () => {
     (o) => (o.minigames.asyncChess.moveCooldownSeconds = -1),
   )
   check(horseRace, 'horseRace.trackUnits', (o) => (o.minigames.horseRace.trackUnits = 0))
-  check(
-    pachinko,
-    'pachinko.pocketPointsLeftToRight[1]',
-    (o) => (o.minigames.pachinko.pocketPointsLeftToRight[1] = -1),
-  )
 })

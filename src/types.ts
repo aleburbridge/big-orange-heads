@@ -45,6 +45,7 @@ export type Phone = {
   now: () => number
 }
 export type Game = {
+  bestOf?: 1 | 3 | 5
   title: string
   instructions: string
   validate: (o: Options) => void

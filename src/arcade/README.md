@@ -1,6 +1,6 @@
 # Arcade rules for playtesting
 
-The three games read the host’s per-game settings from [the options file](../../spec/big-orange-heads-options.json). They sample strength at the start of the round, including active temporary boosts. Modifiers benefit whoever belongs to the chosen side when play begins. Each game applies IQ only inside its accepted finish callback.
+Both games read the host’s per-game settings from [the options file](../../spec/big-orange-heads-options.json). They sample strength at the start of the round, including active temporary boosts. Modifiers benefit whoever belongs to the chosen side when play begins. Each game applies IQ only inside its accepted finish callback.
 
 ## Async Chess
 
@@ -15,12 +15,6 @@ The clock starts at 60 seconds. Each additional human beyond the first takes two
 Begin with either hoof, then alternate. Each reliable message carries the foot and the next tap number. Repeated feet, gaps and replays have no effect. The first horse to reach 80 units wins for its side. The host resolves simultaneous finishes in arrival order.
 
 The Genie gets 1% of the track per human. Every rider gets 0.5% per strength point above starting strength. Flying Start adds ⅛ of a track. The total lead is capped at 40% then rounded to whole units. Gallop doubles every sixth valid step.
-
-## Pachinko
-
-Slide horizontally and lift to drop. With a keyboard, use the arrow keys to aim and Space to release. The numbered balls match player badges. Aim previews can be dropped. Each release travels reliably with an increasing launch ID. The host tracks each ball separately, steps gravity and peg collisions at 240 Hz and credits the first pocket it reaches. A trapped ball drains into the pocket below it after eight seconds. Balls can overlap and do not knock one another aside. Players can release the next ball while an earlier one falls.
-
-Every player gets five balls. The Genie starts with five points per human. Everyone gets one extra starting point per strength above starting strength. The highest individual score wins for that player’s side, with a fair coin flip if the two sides tie. One modifier doubles the first ball released, even if another lands before it. The other guarantees at least a quarter of the highest pocket value on every ball, rounded to the nearest point.
 
 ## Checking the games
 

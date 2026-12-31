@@ -55,7 +55,10 @@ it('leaves a restored boost and challenge untouched when play advances', () => {
   bonuses.serial = 1
   bonuses.popup = { owner: owner.id, offer: { id: 1, kind: 'bopIt', until: 5000, challenge } }
   const before = structuredClone(bonuses)
-  const live = createBonuses({ options, players, random, emit: () => {}, now: () => 500 }, bonuses)
+  const live = createBonuses(
+    { options, players, genie: () => state.genie, random, emit: () => {}, now: () => 500 },
+    bonuses,
+  )
   live.input(owner, { op: 'answer', id: 1, step: 0, value: challenge.actions[0] })
   live.tick(false)
   expect(live.checkpoint().boosts).toEqual([])

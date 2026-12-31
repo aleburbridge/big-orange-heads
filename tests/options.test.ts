@@ -6,8 +6,10 @@ import { createBonuses } from '../src/extras'
 import { applyResult, penalty } from '../src/roundEffects'
 import type { Options } from '../src/types'
 
-it('accepts all six game defaults and reports active feature keys', () => {
-  expect(Object.keys(games)).toHaveLength(6)
+it('accepts all five wheel game defaults and reports active feature keys', () => {
+  expect(Object.keys(games)).toHaveLength(5)
+  expect(games).not.toHaveProperty('pachinko')
+  expect(Object.keys(defaults.minigames).sort()).toEqual(Object.keys(games).sort())
   expect(() => validateOptions(defaults)).not.toThrow()
   expect(() => validateOptions(defaults, {})).toThrow('wheel')
   const rejects = (key: string, change: (o: Options) => void) => {
@@ -15,11 +17,9 @@ it('accepts all six game defaults and reports active feature keys', () => {
     change(o)
     expect(() => validateOptions(o)).toThrow(key)
   }
-  rejects('balance.wishCopyPriceGold', (o) => (o.balance.wishCopyPriceGold = 0))
-  rejects('balance.wishCopiesPerRound', (o) => (o.balance.wishCopiesPerRound = 1.5))
+  rejects('balance.dragonPriceGold', (o) => (o.balance.dragonPriceGold = 0))
   rejects('choices.timeoutSeconds', (o) => (o.choices.timeoutSeconds = -1))
   rejects('minigames.punching.resetAccelerationMps2', (o) => (o.minigames.punching.resetAccelerationMps2 = 6))
-  rejects('minigames.pachinko.ballsPerPlayer', (o) => (o.minigames.pachinko.ballsPerPlayer = 0))
   rejects('minigames.horseRace.trackUnits', (o) => (o.minigames.horseRace.trackUnits = 1.5))
   rejects('popups.simonSays.responseSeconds', (o) => (o.popups.simonSays.responseSeconds = -1))
   rejects('relics.battleCry.holdMs', (o) => (o.relics.battleCry.holdMs = 8000))
@@ -43,6 +43,7 @@ it('does not accumulate multiple copies of a relic when reacquired', () => {
   const p = createPlayer('p', 'Chris', defaults.startingStats)
   const rewards = createBonuses({
     players: [p],
+    genie: () => p.id,
     options: defaults,
     now: () => 0,
     random: () => 0,

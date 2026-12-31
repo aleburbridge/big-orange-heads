@@ -6,7 +6,7 @@ import type { Bus } from '../events'
 import { validateWishes, wingdingsChance } from './options'
 
 export { createBus, type Bus } from '../events'
-export { createPlayer, chooseGenie } from '../players'
+export { createPlayer } from '../players'
 export { validateWishes, wingdingsChance } from './options'
 export { createCatalog, type Card, type Wish, type Rarity } from './catalog'
 
@@ -294,7 +294,6 @@ export function createWishes(
     partnerChoices,
     choosePartner,
     grant,
-    canCopy: (id: string) => byId.has(id) && byId.get(id)?.rarity !== 'legendary',
     describe,
     checkpoint,
     dispose,

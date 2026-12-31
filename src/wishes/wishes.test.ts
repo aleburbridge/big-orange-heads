@@ -1,14 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import defaults from '../../spec/big-orange-heads-options.json'
-import {
-  chooseGenie,
-  createBus,
-  createCatalog,
-  createPlayer,
-  createWishes,
-  validateWishes,
-  wingdingsChance,
-} from '.'
+import { createBus, createCatalog, createPlayer, createWishes, validateWishes, wingdingsChance } from '.'
 import { createDeck } from './deck'
 import type { PickEvent } from './catalog'
 
@@ -23,7 +15,7 @@ function setup(count = 3, rng = () => 0, options = defaults) {
   return { players, bus, ...wishes }
 }
 
-describe('player records and Genie succession', () => {
+describe('player records', () => {
   it('keeps live, serializable stats isolated and clamps direct writes', () => {
     const [a, b] = roster(2)
     a.stats.gold -= 200
@@ -40,32 +32,6 @@ describe('player records and Genie succession', () => {
     a.stats.iq += 1
     expect(a.stats.iq).toBe(1)
     expect(b.stats).toEqual(defaults.startingStats)
-  })
-
-  it('filters the remaining leaders at each step, draws once only for a full tie', () => {
-    const players = roster(6)
-    const rng = vi.fn(() => 0.5)
-    const [a, b, c, d, e, f] = players
-    a.stats.iq = 1000
-    a.stats.genieousness = -1
-    b.stats.iq = 90
-    b.stats.strength = 100
-    c.stats.strength = 0
-    c.stats.piousness = 100
-    d.stats.piousness = -5
-    expect(chooseGenie(players, () => 0.49999)).toBe(e.id)
-    expect(chooseGenie(players, rng)).toBe(f.id)
-    f.stats.piousness++
-    expect(chooseGenie(players, rng)).toBe(f.id)
-    e.stats.strength++
-    expect(chooseGenie(players, rng)).toBe(e.id)
-    c.stats.iq++
-    expect(chooseGenie(players, rng)).toBe(c.id)
-    b.hasOrangeHead = true
-    b.stats.genieousness++
-    expect(chooseGenie(players, rng)).toBe(b.id)
-    expect(b.hasOrangeHead).toBe(true)
-    expect(rng).toHaveBeenCalledOnce()
   })
 })
 
@@ -116,7 +82,7 @@ describe('physical deck and independent catalog draws', () => {
       catalog.some((card) => card.id === copy.wishId && card.rarity === 'common'),
     )
     expect(common).toHaveLength(count - 4)
-    expect(new Set(common.map((copy) => copy.wishId))).toHaveLength(8)
+    expect(new Set(common.map((copy) => copy.wishId))).toHaveLength(7)
     const hands = Array.from({ length: humans }, deck.deal)
     expect(new Set(hands.flat().map((copy) => copy.copyId))).toHaveLength(3 * humans)
     hands.forEach(deck.release)
@@ -163,8 +129,8 @@ describe('physical deck and independent catalog draws', () => {
     const empty = build(7)
     const hands = Array.from({ length: 7 }, empty.deal)
     empty.release(hands[0])
-    empty.insert('suddenWealth')
-    expect(empty.draw).toEqual([{ copyId: 22, wishId: 'suddenWealth' }])
+    empty.insert('leftmostWish')
+    expect(empty.draw).toEqual([{ copyId: 22, wishId: 'leftmostWish' }])
     expect(empty.discard).toHaveLength(3)
   })
 
@@ -218,7 +184,10 @@ describe('readability and selection', () => {
       grant,
       offer,
       resolve,
+      bus,
     } = setup(2, rng)
+    const reward = vi.fn()
+    bus.on('wish.progress', reward)
     grant(a, 'fluentInWingdings')
     rng.mockReturnValueOnce(0.99).mockReturnValueOnce(0.04).mockReturnValueOnce(0.05)
     const first = offer(a, 'humans')
@@ -230,7 +199,7 @@ describe('readability and selection', () => {
       expect(resolve(first, slots, () => false)).toBe(false)
     expect(resolve(first, [1], () => false)).toBe(true)
     expect(resolve(first, [1], () => false)).toBe(false)
-    expect(a.stats.genieousness).toBe(1)
+    expect(reward).toHaveBeenCalledExactlyOnceWith({ playerId: a.id, copies: 1 })
     expect(a.wishIds).toHaveLength(2)
   })
 
@@ -245,6 +214,8 @@ describe('readability and selection', () => {
     grant(a, 'leftmostWish')
     grant(a, 'fluentInWingdings')
     grant(b, 'freshlySqueezed')
+    const reward = vi.fn()
+    bus.on('wish.progress', reward)
     a.stats.iq = 0
     const check = vi.fn(() => false)
     const first = offer(a, 'humans')
@@ -258,7 +229,7 @@ describe('readability and selection', () => {
     expect(check).toHaveBeenCalledOnce()
     expect(a.hasOrangeHead).toBe(true)
     expect(a.stats.iq).toBe(0)
-    expect(a.stats.genieousness).toBe(0)
+    expect(reward).not.toHaveBeenCalled()
     expect(b.stats.gold).toBe(140)
     expect(a.wishIds).toHaveLength(2)
 
@@ -271,7 +242,7 @@ describe('readability and selection', () => {
     expect(resolve(second, [2, 0], check)).toBe(true)
     expect(order).toEqual([0, 2])
     expect(a.wishIds).toHaveLength(4)
-    expect(a.stats.genieousness).toBeGreaterThanOrEqual(2)
+    expect(reward).toHaveBeenCalledTimes(2)
     expect(gain).not.toHaveBeenCalled()
     a.hasOrangeHead = false
     const genie = offer(a, 'genie')
@@ -380,31 +351,26 @@ describe('persistent copies and counters', () => {
     result('horse', true)
     result('throw', true)
     result('spill', false)
-    result('pachinko', false)
+    result('chess', false)
     bus.emit('genie.changed', { previousId: b.id, nextId: a.id })
     result('punch', true)
     expect(a.stats).toMatchObject({ strength: 9, piousness: 100, gold: 200, luck: 3 })
     expect(b.stats).toEqual(defaults.startingStats)
   })
 
-  it('ignores non-voters, winning votes, non-sweeps and winning teams', () => {
+  it('ignores non-voters and winning votes', () => {
     const {
       players: [a, b],
       grant,
       bus,
     } = setup()
     grant(a, 'iVotedForTheOtherOne')
-    grant(a, 'sweptUnderTheRug')
-    grant(a, 'suddenWealth')
+    const reward = vi.fn()
+    bus.on('wish.progress', reward)
     for (const votesByPlayer of [{ [b.id]: 'x' }, { [a.id]: 'y' }, { [a.id]: 'x' }]) {
       bus.emit('modifier.drawn', { selectedId: 'y', votesByPlayer })
     }
-    bus.emit('set.scored', { genieWins: 1, humanWins: 1 })
-    bus.emit('set.scored', { genieWins: 2, humanWins: 2 })
-    bus.emit('set.ended', { genieWins: 2, humanWins: 3, losers: [a.id] })
-    bus.emit('set.ended', { genieWins: 3, humanWins: 0, losers: [b.id] })
-    bus.emit('set.ended', { genieWins: 0, humanWins: 3, losers: [a.id] })
-    expect(a.stats).toMatchObject({ genieousness: 1, luck: 6, gold: 175 })
+    expect(reward).toHaveBeenCalledExactlyOnceWith({ playerId: a.id, copies: 1 })
   })
 
   it('pays once for all copies after adding a second at two tasks and removes every listener on rematch', () => {
@@ -418,20 +384,20 @@ describe('persistent copies and counters', () => {
     } = setup()
     const complete = (playerId = a.id) => bus.emit('relic.completed', { playerId, relicId: 'rockTheBaby' })
     const payout = vi.fn()
-    bus.on('genieousness.gained', payout)
+    bus.on('wish.progress', payout)
     grant(a, 'employeeOfTheMonth')
     complete()
     complete(b.id)
     complete()
     grant(a, 'employeeOfTheMonth')
-    expect(a.stats.genieousness).toBe(0)
+    expect(payout).not.toHaveBeenCalled()
     complete()
-    expect(a.stats.genieousness).toBe(2)
-    expect(payout).toHaveBeenCalledExactlyOnceWith({ playerId: a.id, gain: 2 })
+    expect(payout).toHaveBeenCalledOnce()
+    expect(payout).toHaveBeenCalledExactlyOnceWith({ playerId: a.id, copies: 2 })
     complete()
     complete()
     complete()
-    expect(a.stats.genieousness).toBe(4)
+    expect(payout).toHaveBeenCalledTimes(2)
     const pending = offer(a, 'genie')
     dispose()
     expect(a.wishIds).toEqual([])
@@ -444,26 +410,28 @@ describe('persistent copies and counters', () => {
     complete()
     complete()
     complete()
-    expect(a.stats.genieousness).toBe(4)
+    expect(payout).toHaveBeenCalledTimes(2)
   })
 
   it('uses the game settings for displayed rewards, triggers and thresholds', () => {
     const options = structuredClone(defaults)
     options.wishes.leftmostWish.iq = 15
     options.wishes.employeeOfTheMonth.tasksRequired = 1
-    options.wishes.employeeOfTheMonth.genieousness = 4
+    const reward = vi.fn()
     const {
       players: [a],
       grant,
       describe,
       bus,
     } = setup(2, () => 0, options)
+    bus.on('wish.progress', reward)
     grant(a, 'employeeOfTheMonth')
     grant(a, 'leftmostWish')
     expect(describe('leftmostWish').text).toContain('15 IQ')
     bus.emit('relic.completed', { playerId: a.id })
     bus.emit('wish.chosen', { playerId: a.id, slot: 0 })
-    expect(a.stats).toMatchObject({ iq: 115, genieousness: 4 })
+    expect(a.stats).toMatchObject({ iq: 115 })
+    expect(reward).toHaveBeenCalledOnce()
   })
 })
 
@@ -476,7 +444,7 @@ describe('settings errors identify the failing field', () => {
     ['deck.genieOfferSize', 14],
     ['deck.rarityWeights.legendary', -1],
     ['deck.randomAdditions', 1.5],
-    ['deck.startingCommonCopies', 7],
+    ['deck.startingCommonCopies', 6],
     ['wishes.leftmostWish.iq', '2'],
     ['wishes.freshlySqueezed.rarity', 'extra'],
     ['wishes.thoughtsAndPrayers.lossesRequired', 0],

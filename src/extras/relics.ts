@@ -74,11 +74,23 @@ export function createRelics(
   const tasks: Task[] = structuredClone(saved.tasks).map((t) => ({ ...t, owner: player(t.owner) }))
   const boosts = new Map(saved.boosts.map(([id, ends]) => [player(id), [...ends]]))
 
-  function checkpoint(): RelicState {
-    return structuredClone<RelicState>({
+  // Shift both ends of a task window so elapsed progress survives a showdown or restore.
+  function delay(tasks: RelicState['tasks'] | Task[], ms: number) {
+    for (const task of tasks) {
+      task.due += ms
+      if (task.active) {
+        task.active.start += ms
+        task.active.until += ms
+      }
+    }
+  }
+  function checkpoint(frozenMs = 0): RelicState {
+    const state = structuredClone<RelicState>({
       tasks: tasks.map((t) => ({ ...t, owner: t.owner.id })),
       boosts: Array.from(boosts, ([p, ends]) => [p.id, ends]),
     })
+    delay(state.tasks, frozenMs)
+    return state
   }
   function schedule(kind: RelicKind) {
     const [min, max] = settings[kind].intervalSeconds
@@ -157,5 +169,14 @@ export function createRelics(
     const task = tasks.find((t) => t.owner === owner && t.active?.id === id)
     if (task) complete(task)
   }
-  return { relics, acquire, submit, tick: updateTasks, view, checkpoint, dispose }
+  return {
+    resume: (ms: number) => delay(tasks, ms),
+    relics,
+    acquire,
+    submit,
+    tick: updateTasks,
+    view,
+    checkpoint,
+    dispose,
+  }
 }

@@ -17,7 +17,7 @@ it('keeps scenario tuning local to a fresh match', () => {
   expect(defaults).toEqual(original)
 })
 
-it('starts round seven with active wishes, scheduled relics and a working copy shop', () => {
+it('starts round seven with active wishes and scheduled relics', () => {
   const state = midgame(defaults)
   const screen = { replaceChildren() {} } as unknown as HTMLElement
   const table = new DemoTable(screen, JSON.parse(JSON.stringify(state)), () => {})
@@ -36,7 +36,7 @@ it('starts round seven with active wishes, scheduled relics and a working copy s
     })
     expect(view.wishes).toHaveLength(6)
     expect(view.relics.map((r) => r.id)).toEqual(expect.arrayContaining(['battleCry', 'rockTheBaby']))
-    expect(view.player.stats.gold).toBeGreaterThanOrEqual(view.copyOffer!.price)
+    expect(view.player.stats.gold).toBe(defaults.startingStats.gold)
     expect(state.bonuses.tasks.filter((t) => t.owner === table.selected)).toHaveLength(2)
     expect(table.game.players[0]).not.toHaveProperty('wishIds')
     expect(table.game).not.toHaveProperty('bus')
@@ -47,7 +47,7 @@ it('starts round seven with active wishes, scheduled relics and a working copy s
 
 it('can play an ordinary Ready checkpoint with different seats and a disconnected player', () => {
   const screen = { replaceChildren() {} } as unknown as HTMLElement
-  const roster = ['red', 'blue', 'green'].map((id) => ({ id, name: id }))
+  const roster = ['red', 'blue', 'green', 'orange'].map((id) => ({ id, name: id }))
   let clock = 0
   const runtime = { games, screen, clock: () => clock, changed() {}, send() {} }
   const state = createGame(roster, defaults, runtime)
@@ -56,7 +56,7 @@ it('can play an ordinary Ready checkpoint with different seats and a disconnecte
   clock = original.view().until
   original.tick()
   original.input('red', { type: 'ready', roundId: original.view().roundId })
-  original.connections(new Set(['red', 'green']))
+  original.connections(new Set(['red', 'green', 'orange']))
   const saved = original.checkpoint()
   original.dispose()
 
@@ -74,7 +74,7 @@ it('can play an ordinary Ready checkpoint with different seats and a disconnecte
     expect(table.selected).toBe('blue')
     table.select('green')
     expect(views.at(-1)?.player.id).toBe('green')
-    expect(table.botSeats).toEqual(new Set(['red', 'blue']))
+    expect(table.botSeats).toEqual(new Set(['red', 'blue', 'orange']))
     expect(saved.disconnected).toEqual(['blue'])
   } finally {
     link.close()
@@ -93,6 +93,7 @@ it('builds a named Ready scenario without relying on roster order or modifier in
       Red: { hasOrangeHead: true, wishes: ['leftmostWish', 'leftmostWish'] },
       Blue: { relics: ['battleCry'] },
       Green: {},
+      Orange: {},
     },
   })
   expect(state.genie).toBe(state.players[1].id)
@@ -110,8 +111,8 @@ it('rejects a Ready scenario for an already won set', () => {
       set: 1,
       genie: 'Pip',
       previousWinner: 'genie',
-      score: { genie: 3, humans: 0 },
-      players: { Grant: {}, Pip: {} },
+      score: { genie: 2, humans: 0 },
+      players: { Grant: {}, Pip: {}, Olive: {}, Peaches: {} },
     }),
   ).toThrow(/completed set score/)
 })

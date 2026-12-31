@@ -15,7 +15,7 @@ function fixture(kind: (typeof randomKinds)[number] = 'betNow', rng = () => 0) {
   const players: Player[] = ['one', 'two'].map((id) => createPlayer(id, id, options.startingStats))
   const [a, b] = players
   const emit = vi.fn()
-  const game = createBonuses({ players, now: () => now, options, random: rng, emit })
+  const game = createBonuses({ players, genie: () => a.id, now: () => now, options, random: rng, emit })
   const tick = (time: number, playing = false) => {
     now = time
     return game.tick(playing)
@@ -155,6 +155,18 @@ describe('One private offer at a time', () => {
     game.roundEnded([a.id])
     game.roundEnded([a.id])
     expect(a.stats.gold).toBe(75 + 25 * multiplier)
+  })
+  it('can only predict a human and keeps that bet across ordinary rounds', () => {
+    const { game, tick, view, a, b } = fixture('betNow', () => 0.6)
+    tick(5000)
+    const offer = view(b)!.offer!
+    expect(offer).toMatchObject({ prediction: { event: 'genie', target: b.id } })
+    game.input(b, { op: 'bet', id: offer.id, value: 10 })
+    for (let i = 0; i < 5; i++) game.roundEnded([a.id])
+    expect(b.stats.gold).toBe(90)
+    game.nextGenie(b.id)
+    game.nextGenie(b.id)
+    expect(b.stats.gold).toBe(110)
   })
   it('settles next-Genie losses and refunds open bets on dispose', () => {
     const { game, tick, view, a, b } = fixture('betNow', () => 0.6)
@@ -327,7 +339,7 @@ it('preserves the attempt sequence and dragon order across simultaneous tasks an
   expect(saved.waitingForDragon).toEqual([b.id])
   game.dispose()
   const restored = createBonuses(
-    { players: [a, b], options, emit: vi.fn(), random: () => 0, now: () => 100 },
+    { players: [a, b], genie: () => a.id, options, emit: vi.fn(), random: () => 0, now: () => 100 },
     saved,
   )
   restored.tick(true)

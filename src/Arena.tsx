@@ -1,15 +1,16 @@
+import { showdownTitle } from './showdown'
 import { useEffect, useRef } from 'react'
 import { Check, Clock3, Crown, Flame, RotateCcw, House, Medal } from 'lucide-react'
 import { CutType } from './Lettering'
 import { Scrap, Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
+import { isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
 import './arena.css'
 
 const cues: Record<string, { label: string; genie: string }> = {
   asyncChess: { label: 'Chess', genie: 'White has a full army against eight pawns.' },
   horseRace: { label: 'Horse Race', genie: 'The Genie starts ahead of the field.' },
-  pachinko: { label: 'Pachinko', genie: 'The Genie starts with bonus points.' },
   phoneThrow: { label: 'Throw', genie: 'The Genie launches higher.' },
   dontSpill: { label: 'Liquid', genie: 'The Genie can tilt further before spilling.' },
   punching: { label: 'Punch', genie: 'The Genie recovers faster and can jab more lightly.' },
@@ -60,7 +61,7 @@ function Wheel({ game: g }: { game: MatchView }) {
   )
 }
 function Stage({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlySet<string> }) {
-  const title = games[g.game].title
+  const title = isShowdown(g.phase) ? showdownTitle : games[g.game].title
   const won = sideName(g.winner)
   const person = g.genieName
   const choice = g.locks.size > 0
@@ -74,32 +75,39 @@ function Stage({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlyS
             <h1>
               <CutType stock="sky">Spin the wheel!</CutType>
             </h1>
-            <p>
-              {g.winner
-                ? sideName(g.losingSide) +
-                  ' ' +
-                  (g.losingSide === 'genie' ? 'picks' : 'vote on') +
-                  ' the next perk.'
-                : person + ' is the first Genie.'}
-            </p>
+            <p>{person + (g.set === 1 ? ' is the first Genie.' : ' is the Genie.')}</p>
           </div>
           <Wheel game={g} />
         </>
       )}
-      {g.phase === 'ready' && (
+      {isReady(g.phase) && (
         <>
-          <Sticker game={g.game} />
+          {isShowdown(g.phase) ? (
+            <span className="tag">
+              <Crown /> Genie Showdown
+            </span>
+          ) : (
+            <Sticker game={g.game} />
+          )}
           <span className="tag">
             {readySeats.size}/{g.players.length} players ready
           </span>
           <h1>
             <CutType stock="sky">{title}</CutType>
           </h1>
-          <p>{games[g.game].instructions}</p>
-          {cues[g.game] && (
-            <div className="advantage">
-              <Crown /> {cues[g.game].genie}
-            </div>
+          <p>
+            {isShowdown(g.phase)
+              ? 'Stay on the shrinking platform. The last human standing becomes Genie.'
+              : games[g.game].instructions}
+          </p>
+          {isShowdown(g.phase) ? (
+            <div className="advantage">{person} plays Pachinko and drops metal balls.</div>
+          ) : (
+            cues[g.game] && (
+              <div className="advantage">
+                <Crown /> {cues[g.game].genie}
+              </div>
+            )
           )}
           {g.modifier && (
             <b className="perk">
@@ -175,14 +183,10 @@ function Stage({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlyS
       )}
       {g.phase === 'handoff' && (
         <>
-          <span className="tag">
-            {won} won set {g.set}
-          </span>
+          <span className="tag">Crownfall champion</span>
           <Mascot kind="palace" />
           <h1>{person}</h1>
-          <p>
-            {g.previousGenie === g.genie ? 'Keeps the crown' : 'Takes over as Genie'} · Next up, {title}
-          </p>
+          <p>Takes over as Genie</p>
         </>
       )}
     </div>
@@ -192,18 +196,33 @@ function Stage({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlyS
 function Scores({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlySet<string> }) {
   return (
     <aside className="scores">
-      <header>
+      {isShowdown(g.phase) ? (
+        <header>
+          <span>Genie Showdown</span>
+          <Crown />
+        </header>
+      ) : (
+        <header>
+          <span>
+            Genie <b>{g.genieWins}</b>
+          </span>
+          <i>{g.phase === 'spin' ? 'New set' : g.target === 1 ? 'One round' : 'First to ' + g.target}</i>
+          <span>
+            <b>{g.humanWins}</b> Humans
+          </span>
+        </header>
+      )}
+      <div className="progress-meters">
         <span>
-          Genie <b>{g.genieWins}</b>
+          Humanity <b>{g.humanity}</b>
         </span>
-        <i>First to 3</i>
         <span>
-          <b>{g.humanWins}</b> Humans
+          Genieousness <b>{g.genieousness}/100</b>
         </span>
-      </header>
+      </div>
       <div className="roster">
         {g.players.map((p, i) => {
-          const ready = g.phase === 'ready' ? readySeats.has(p.id) : g.locks.get(p.id)
+          const ready = isReady(g.phase) ? readySeats.has(p.id) : g.locks.get(p.id)
           return (
             <div className={'statblock' + (p.id === g.genie ? ' genie' : '')} key={p.id}>
               <div className="who">
@@ -222,7 +241,6 @@ function Scores({ game: g, readySeats }: { game: MatchView; readySeats: Readonly
                 {(
                   [
                     ['IQ', 'iq'],
-                    ['Genieousness', 'genieousness'],
                     ['STR', 'strength'],
                     ['Gold', 'gold'],
                     ['Pious', 'piousness'],
@@ -296,7 +314,7 @@ export function Arena({
     )
   return (
     <>
-      {g.phase !== 'playing' && <Stage game={g} readySeats={readySeats} />}
+      {!isLive(g.phase) && <Stage game={g} readySeats={readySeats} />}
       <Scores game={g} readySeats={readySeats} />
       {g.paused && (
         <div className="paused">

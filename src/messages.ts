@@ -4,7 +4,21 @@ import type { Relic } from './bonus'
 import type { Prompt } from './prompts'
 
 export type Phase =
-  'spin' | 'ready' | 'playing' | 'wish' | 'partner' | 'reveal' | 'vote' | 'relic' | 'handoff' | 'victory'
+  | 'spin'
+  | 'ready'
+  | 'showdownReady'
+  | 'showdown'
+  | 'playing'
+  | 'wish'
+  | 'partner'
+  | 'reveal'
+  | 'vote'
+  | 'relic'
+  | 'handoff'
+  | 'victory'
+export const isShowdown = (phase?: Phase) => phase === 'showdownReady' || phase === 'showdown'
+export const isLive = (phase?: Phase) => phase === 'playing' || phase === 'showdown'
+export const isReady = (phase?: Phase) => phase === 'ready' || phase === 'showdownReady'
 export type Snapshot = {
   type: 'state'
   session: string
@@ -15,11 +29,12 @@ export type Snapshot = {
   modifier?: { id: string; side: Side; label: string }
   genie: string
   genieName: string
+  humanity: number
+  genieousness: number
   winner?: Side
   iqChange?: number
   player: PlayerState
   wishes: WishView[]
-  copyOffer?: { id: string; price: number; remaining: number }
   relics: Relic[]
   prompt?: Prompt
   bonus?: unknown

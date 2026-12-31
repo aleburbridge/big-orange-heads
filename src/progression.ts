@@ -1,11 +1,22 @@
-import { canReceiveRelic, isVictory, losingSide, setWinner, sideOf } from './progressionRules'
+import { isShowdown, isReady } from './messages'
+import type { ShowdownResult } from './showdown/types'
+import {
+  showdownThreshold,
+  winsRequired,
+  canReceiveRelic,
+  isVictory,
+  losingSide,
+  setWinner,
+  sideOf,
+} from './progressionRules'
 import type { GameState, Intermission } from './gameState'
 import type { Game, Player, Options, Random, Side } from './types'
 import type { Relic } from './bonus'
 import { createBus } from './events'
 import { createWishes } from './wishes'
 import { createBonuses } from './extras/host'
-import { chooseGenie, restorePlayer } from './players'
+import { wishReward, type ProgressReward } from './wishes/catalog'
+import { adjustStat, restorePlayer } from './players'
 import { drawVote, fill, relicOffer, updateDraft, type Prompt } from './prompts'
 import { enterPhase, savePhase, type Decision, type Stage } from './phases'
 
@@ -29,12 +40,16 @@ export class Progression {
   readonly options: Options
   readonly players: Player[]
   private stage: Stage
+  private frozenAt = 0
   until: number
   game: string
   number: number
   set: number
   genie: string
   previousGenie: string
+  genieousness: number
+  humanity: number
+  private stopRewards: () => void
   genieWins: number
   humanWins: number
   winner?: Side
@@ -50,6 +65,12 @@ export class Progression {
     this.players = saved.players.map(restorePlayer)
     this.genie = saved.genie
     this.previousGenie = saved.previousGenie
+    this.genieousness = saved.genieousness
+    this.humanity = saved.humanity
+    this.stopRewards = this.bus.on<ProgressReward>('wish.progress', ({ playerId, copies }) => {
+      if (playerId === this.genie) this.humanity += wishReward.humanity * copies
+      else this.genieousness += wishReward.genieousness * copies
+    })
     this.genieWins = saved.genieWins
     this.humanWins = saved.humanWins
     this.number = saved.number
@@ -64,6 +85,7 @@ export class Progression {
     this.bonus = createBonuses(
       {
         players: this.players,
+        genie: () => this.genie,
         options: this.options,
         random: deps.random,
         now: deps.now,
@@ -72,17 +94,19 @@ export class Progression {
       saved.bonuses,
     )
     this.stage = enterPhase(this, saved, saved.ready)
+    if (saved.phase === 'showdownReady') this.frozenAt = saved.elapsed
     if (saved.phase === 'victory') this.dispose()
   }
 
   checkpoint(disconnected: readonly string[]): GameState {
+    const elapsed = this.deps.now()
     return {
       ...structuredClone(savePhase(this.stage)),
       options: structuredClone(this.options),
       players: this.players.map((p) => p.checkpoint()),
       wishes: this.wishes.checkpoint(),
-      bonuses: this.bonus.checkpoint(),
-      elapsed: this.deps.now(),
+      bonuses: this.bonus.checkpoint(isShowdown(this.phase) ? elapsed - this.frozenAt : 0),
+      elapsed,
       until: this.until,
       disconnected: [...disconnected],
       ready: [...this.ready],
@@ -91,6 +115,8 @@ export class Progression {
       set: this.set,
       genie: this.genie,
       previousGenie: this.previousGenie,
+      genieousness: this.genieousness,
+      humanity: this.humanity,
       genieWins: this.genieWins,
       humanWins: this.humanWins,
       winner: this.winner,
@@ -103,10 +129,10 @@ export class Progression {
     return this.stage.phase
   }
   get roundId() {
-    return this.deps.id + '/' + this.number
+    return this.deps.id + '/' + this.number + (isShowdown(this.stage?.phase) ? '/showdown' : '')
   }
   get roundStart() {
-    return this.stage.phase === 'playing' ? this.stage.started : 0
+    return 'started' in this.stage ? this.stage.started : 0
   }
   get leader() {
     return this.players.find((p) => p.id === this.genie)!
@@ -126,15 +152,6 @@ export class Progression {
   get prompts() {
     return 'prompts' in this.stage ? this.stage.prompts : noPrompts
   }
-  private get shop() {
-    return this.stage.phase === 'ready' ? this.stage.shop : undefined
-  }
-  offer(p: Player) {
-    return this.shop?.offer(p)
-  }
-  buy(p: Player, id: unknown, wish: unknown) {
-    return this.shop?.buy(p, id, wish) ?? false
-  }
   iqChange(id: string) {
     return this.stage.phase === 'wish' ? this.stage.iqChanges.get(id) : undefined
   }
@@ -146,12 +163,11 @@ export class Progression {
     this.enter(state, this.options.choices.timeoutSeconds * 1000)
   }
   private prepare() {
-    this.enter({ phase: 'ready', shop: [] })
+    this.enter({ phase: 'ready' })
   }
   markReady(id: string) {
     if (!('ready' in this.stage) || this.stage.ready.has(id)) return false
     this.stage.ready.add(id)
-    this.shop?.close(id)
     return true
   }
   disconnect(id: string) {
@@ -159,13 +175,18 @@ export class Progression {
   }
 
   begin() {
-    if (this.stage.phase !== 'ready' || this.ready.size !== this.players.length) return false
-    this.stage = { phase: 'playing', started: this.deps.now(), ready: this.stage.ready }
+    if (!isReady(this.stage.phase) || this.ready.size !== this.players.length) return false
+    this.stage = {
+      phase: this.phase === 'showdownReady' ? 'showdown' : 'playing',
+      started: this.deps.now(),
+      ready: new Set(this.ready),
+    }
     this.summary = ''
-    this.bonus.tick(true)
+    if (this.phase === 'playing') this.bonus.tick(true)
     return true
   }
   finish(winner: Side, apply: () => void) {
+    this.modifier = undefined
     this.winner = winner
     const before = this.players.map((p) => p.stats.iq)
     apply()
@@ -221,7 +242,7 @@ export class Progression {
           this.losingSide === 'genie' ? votesByPlayer[this.genie] : drawVote(votesByPlayer, this.deps.random)
         this.modifier = { ...ballots.find((b) => b.id === selectedId)!, side: this.losingSide }
         this.bus.emit('modifier.drawn', { selectedId, votesByPlayer })
-        this.score()
+        this.prepare()
         return
       }
       case 'relic':
@@ -243,8 +264,17 @@ export class Progression {
     const score = { genieWins: this.genieWins, humanWins: this.humanWins }
     this.bus.emit('set.scored', score)
     this.number++
-    if (!setWinner(this)) return this.prepare()
+    const game = this.deps.games[this.game]
+    if (!setWinner(this, game)) {
+      const ballots = [...(game.modifierOptions?.(this.losingSide) ?? [])]
+      if (ballots.length) this.decision({ phase: 'vote', choices: [], ballots })
+      else this.prepare()
+      return
+    }
+    if (this.winner === 'humans') this.genieousness += 25
+    else this.humanity += 3
     this.bus.emit('set.ended', { ...score, losers: ids(this.losers) })
+    if (winsRequired(game) === 1) return this.succession()
     const rewards: [string, Relic[]][] = []
     for (const p of this.winners) {
       if (!canReceiveRelic(p, this.options)) continue
@@ -254,16 +284,37 @@ export class Progression {
     if (rewards.length) this.decision({ phase: 'relic', choices: [], rewards })
     else this.succession()
   }
+  get target() {
+    return winsRequired(this.deps.games[this.game])
+  }
+  private spin() {
+    this.set++
+    this.genieWins = this.humanWins = 0
+    this.winner = undefined
+    const wheel = Object.keys(this.deps.games)
+    this.game = wheel[Math.floor(this.deps.random() * wheel.length)]
+    this.enter({ phase: 'spin' }, this.options.wheel.spinSeconds * 1000)
+  }
   private succession() {
+    if (this.genieousness < showdownThreshold) return this.spin()
     this.bonus.tick(false)
+    this.frozenAt = this.deps.now()
+    this.enter({ phase: 'showdownReady' })
+  }
+  finishShowdown({ winner, prizes }: ShowdownResult) {
+    if (this.phase !== 'showdown' || winner === this.genie || !this.players.some((p) => p.id === winner))
+      return false
+    this.deps.stopRound()
+    this.bonus.resumeTasks(this.deps.now() - this.frozenAt)
+    for (const { stat, amount } of prizes) adjustStat(this.leader, this.bus.emit, stat, amount)
+    this.bonus.nextGenie(winner)
     this.previousGenie = this.genie
-    this.genie = chooseGenie(this.players, this.deps.random)
+    this.genie = winner
     this.leader.hasOrangeHead = false
-    if (this.victory()) return
-    if (this.previousGenie !== this.genie)
-      this.bus.emit('genie.changed', { previousId: this.previousGenie, nextId: this.genie })
-    this.bonus.nextGenie(this.genie)
+    this.genieousness = this.humanity = 0
+    this.bus.emit('genie.changed', { previousId: this.previousGenie, nextId: winner })
     this.enter({ phase: 'handoff' }, 3600)
+    return true
   }
   choose(id: string, promptId: unknown, slots: unknown, confirm: unknown) {
     if (!('prompts' in this.stage)) return false
@@ -279,33 +330,20 @@ export class Progression {
     return true
   }
   tick() {
-    if (this.phase === 'victory') return false
+    if (this.phase === 'victory' || isShowdown(this.phase)) return false
     if (this.victory()) return true
     const changed = this.bonus.tick(this.phase === 'playing')
     if (!this.until || this.deps.now() < this.until) return changed
-    const { games, random } = this.deps
+    const { random } = this.deps
     switch (this.stage.phase) {
-      case 'spin': {
-        if (!this.winner) {
-          this.prepare()
-          break
-        }
-        const ballots = [...(games[this.game].modifierOptions?.(this.losingSide) ?? [])]
-        if (ballots.length) this.decision({ phase: 'vote', choices: [], ballots })
-        else this.score()
-        break
-      }
-      case 'reveal': {
-        const wheel = Object.keys(games)
-        this.game = wheel[Math.floor(random() * wheel.length)]
-        this.modifier = undefined
-        this.enter({ phase: 'spin' }, this.options.wheel.spinSeconds * 1000)
-        break
-      }
-      case 'handoff':
-        this.set++
-        this.genieWins = this.humanWins = 0
+      case 'spin':
         this.prepare()
+        break
+      case 'reveal':
+        this.score()
+        break
+      case 'handoff':
+        this.spin()
         break
       case 'wish':
       case 'partner':
@@ -317,6 +355,7 @@ export class Progression {
     return true
   }
   dispose() {
+    this.stopRewards()
     this.wishes.dispose()
     this.bonus.dispose()
     if ('prompts' in this.stage) this.stage.prompts.clear()

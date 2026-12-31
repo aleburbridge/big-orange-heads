@@ -4,6 +4,7 @@ export type Relic = { id: string; name: string; text: string }
 export type BonusContext = {
   options: Options
   players: Player[]
+  genie: () => string
   random: Random
   emit: Emit
   now: () => number

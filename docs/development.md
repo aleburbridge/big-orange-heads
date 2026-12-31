@@ -35,11 +35,11 @@ After installing Playwright Chromium, run `node tests/pages.mjs` for the solo ga
 Use [the solo controls](../README.md#solo-demo) for a quick check. The default route is `/?demo`. The actual Genie can change each match. For a requested role, read the label in **Play as** after the spin.
 
 1. Check that the opener reaches Horse Race with all four seats. Switch players at Ready and verify the name on the embedded controller follows the selection.
-2. In a disposable demo, press **I’m ready** and alternate the left and right hooves. Confirm that bots advance. Complete any offered choices and check that the wheel leads to the next round.
+2. In a disposable demo, press **I’m ready** and alternate the left and right hooves. Confirm that bots advance. Complete any offered choices and check that the next round replays Horse Race with the losing side’s chosen modifier. The wheel spins again after the set and any showdown.
 3. Try **New demo** and choose another opener. Check that the old board disappears, scores reset and the new controls respond. Close the demo and confirm the original multiplayer room and its seats are unchanged.
 4. If browser access is unavailable, check the host page, referenced JavaScript and `/big-orange-heads-options.json` over HTTP. This only establishes that the assets are served. The browser selects the demo using the query string.
 
-[The demo browser check](../tests/demo.mjs) runs inside [the full game test](../tests/play.mjs). It exercises all six games. Running `node tests/demo.mjs` alone only loads its exported helper.
+[The demo browser check](../tests/demo.mjs) runs inside [the full game test](../tests/play.mjs). It exercises all five wheel games and Crownfall. Running `node tests/demo.mjs` alone only loads its exported helper.
 
 ## Verification
 
@@ -86,11 +86,13 @@ Bind incoming controller messages and ticks to the new session. Supply the curre
 
 Checkpoints are trusted host data for the same game version. They can round-trip through JSON. The app keeps matches in memory and provides no automatic disk save or recovery after a host refresh. A phone reconnect during play uses the existing live session. Calling `checkpoint()` during play, during result settlement or after disposal throws.
 
-The [equivalence test](../tests/equivalence.test.ts) runs two sets with the same decisions, time increments and random stream. One run stays live. The other restores from JSON at every intermission and several partially completed decisions. It compares checkpoints and draw counts after each step. Seeded runs also vary choices, timeouts, disconnects, winners and purchases. The [dependency check](../tests/architecture.test.ts) scans regular app modules for imports of demo code. For focused coverage run `npm test -- tests/checkpoint.test.ts tests/equivalence.test.ts tests/boundaries.test.ts tests/ownership.test.ts tests/legendary.test.ts tests/architecture.test.ts tests/demo.test.ts`.
+The [equivalence test](../tests/equivalence.test.ts) runs two sets with the same decisions, time increments and random stream. One run stays live. The other restores from JSON at every intermission and several partially completed decisions. It compares checkpoints and draw counts after each step. Seeded runs also vary choices, timeouts, disconnects and winners. The [dependency check](../tests/architecture.test.ts) scans regular app modules for imports of demo code. For focused coverage run `npm test -- tests/checkpoint.test.ts tests/equivalence.test.ts tests/boundaries.test.ts tests/ownership.test.ts tests/legendary.test.ts tests/architecture.test.ts tests/demo.test.ts`.
 
 ## Building a Ready scenario
 
 Use [readyScenario](../src/demo/scenario.ts) for a named starting position. It resolves seats and modifiers by name or ID, grants inventory through the ordinary award paths, schedules relics and validates the resulting checkpoint. The [Round 7 preset](../src/demo/midgame.ts) is available at `/?demo=midgame`.
+
+Use `/?demo=showdown` for a settled `showdownReady` checkpoint. Play as Grant to test Pachinko or switch to a human before Ready to steer. The scenario uses regular session inputs. `npm test -- tests/succession.test.ts tests/showdown.test.ts` checks the match handoff and the live activity separately. The browser run plays four one-offs through the showdown and reconnects the Genie. Only settled states can be saved. Checkpoints are local to the build that created them.
 
 ```ts
 const position = readyScenario(options, {
@@ -103,6 +105,7 @@ const position = readyScenario(options, {
     Grant: { wishes: ['leftmostWish'], relics: ['battleCry'], stats: { gold: 600 } },
     Olive: { hasOrangeHead: true },
     Pip: {},
+    Peaches: {},
   },
 })
 ```
@@ -113,11 +116,10 @@ Pass the position to `new DemoTable(screen, position, changed)`. A scenario spec
 
 - The Rust process serves assets and brokers connections. The host browser owns match state. [Session](../src/session.ts) routes actions and coordinates the active minigame, [progression](../src/progression.ts) advances the match, and the [clock](../src/matchClock.ts) handles pause and restoration.
 - Render the [shared view](../src/views.ts) returned by `session.view()`. It contains public scores and lock status. Only its `now()` function reads live time. Player snapshots carry their own seat’s choices and inventory. Treat these values as read-only. Live players own stat setters and create independent `PlayerState` records for serialization.
-- [DemoTable](../src/demo/table.ts) accepts a normal match state and connects the session to a local controller. It keeps each seat’s latest private snapshot. Switching seats at Ready changes the displayed snapshot. All available seats commit together when the player presses **I’m ready**, so browsing another seat leaves purchases available.
+- [DemoTable](../src/demo/table.ts) accepts a normal match state and connects the session to a local controller. It keeps each seat’s latest private snapshot. Switching seats at Ready changes the displayed snapshot. All available seats commit together when the player presses **I’m ready**.
 - [Demo bots](../src/demo/bots.ts) handle timing, voting and each game's controller messages. Add bot strategies here. The game and its minigames have no dependency on the demo. The [entry point](../src/main.tsx) supplies the lobby link and loads the demo screen on demand.
 - The [bonus coordinator](../src/extras/host.ts) shares one attempt sequence and a notice per seat. [Relics](../src/extras/relics.ts) schedule tasks and expire boosts. [Popups](../src/extras/popups.ts) arbitrate the single offer and delegate purchases to [dragons](../src/extras/dragons.ts), bets to [wagers](../src/extras/wagers.ts) and timed play to [challenges](../src/extras/challenges.ts). Each subsystem validates its saved progress.
 - Minigames read a snapshot of the roster. A call to `round.emit('hit', data)` reaches listeners as `minigame.hit`. Apply stat changes through the callback passed to `round.finish`. [Round effects](../src/roundEffects.ts) apply accepted changes to live stats. Wishes and bonuses use [adjustStat](../src/players.ts) for rewards so listeners receive the amount actually gained.
 - [Wish behaviors](../src/wishes/behavior.ts) initialize and validate their own progress. Partner choices use the normal private decision path. A [Legendary claim](../src/wishes/deck.ts) removes the physical copy if present and excludes the design from all future draws in that match. See [Legendary tests](../tests/legendary.test.ts).
-- The [copy shop](../src/wishes/copyShop.ts) owns prices, per-seat limits and offer validation. A new Ready phase opens a fresh shop. A reconnect after Ready keeps that seat’s shop closed.
-- When adding a game, implement the [game interface](../src/types.ts), register it in [the catalog](../src/catalog.ts), and check wheel labels, controller instructions, settings validation and bot support. Test cleanup on restart and reconnect.
+- When adding a game, implement the [game interface](../src/types.ts), choose its `bestOf` (1, 3 by default, or 5), register it in [the catalog](../src/catalog.ts), and check wheel labels, controller instructions, settings validation and bot support. Test cleanup on restart and reconnect.
 - Keep runtime assets local. When changing collages, update [credits](art.md) and the [clipping register](clippings.json).

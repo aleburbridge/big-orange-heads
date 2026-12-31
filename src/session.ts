@@ -4,7 +4,8 @@ import { MatchClock } from './matchClock'
 import { controllerView, matchView } from './views'
 import { Progression } from './progression'
 import { applyResult, roundRoster } from './roundEffects'
-import { record, type HostPacket } from './messages'
+import { startShowdown } from './showdown'
+import { isLive, isReady, isShowdown, record, type HostPacket } from './messages'
 
 export type Runtime = {
   screen: HTMLElement
@@ -59,7 +60,7 @@ export class Session {
   }
   private get waiting() {
     return this.match.players.filter(
-      (p) => this.disconnected.has(p.id) || (this.match.phase === 'playing' && !this.match.ready.has(p.id)),
+      (p) => this.disconnected.has(p.id) || (isLive(this.match.phase) && !this.match.ready.has(p.id)),
     )
   }
 
@@ -101,6 +102,24 @@ export class Session {
     if (this.paused || !m.begin()) return
     this.publish()
     const { roundId, roundStart } = m
+    if (m.phase === 'showdown') {
+      const open = () => this.running && this.match.phase === 'showdown' && this.match.roundId === roundId
+      this.current = startShowdown({
+        screen: this.io.screen,
+        players: roundRoster(m.players),
+        genieId: m.genie,
+        humanity: m.humanity,
+        random: this.random,
+        now: () => this.now() - roundStart,
+        send: (to, data, delivery) => {
+          if (open()) this.io.send(to, { type: 'control', roundId, data }, delivery)
+        },
+        finish: (result) => {
+          if (open() && !this.paused && this.settle(() => m.finishShowdown(result))) this.publish()
+        },
+      })
+      return
+    }
     let closed = false
     const open = () => !closed && this.running && m.phase === 'playing' && roundId === m.roundId
     let accepting = false
@@ -184,22 +203,20 @@ export class Session {
     const p = m.players.find((p) => p.id === id)
     if (!p) return
     if (msg.type === 'ready' && msg.roundId === m.roundId && m.markReady(id)) {
-      if (m.phase === 'playing') this.current?.reconnect?.(id)
+      if (isLive(m.phase)) this.current?.reconnect?.(id)
       this.syncPause()
-      if (m.phase === 'ready' && m.ready.size === m.players.length) this.begin()
+      if (isReady(m.phase) && m.ready.size === m.players.length) this.begin()
       else this.publish()
       return
     }
     if (this.paused) return
     if (m.until && this.now() >= m.until) this.tick()
     if (!this.running || this.match.phase === 'victory') return
-    if (msg.type === 'copy') {
-      if (m.buy(p, msg.id, msg.wishId)) this.publish()
-    } else if (msg.type === 'control' && m.phase === 'playing' && msg.roundId === m.roundId) {
+    if (msg.type === 'control' && isLive(m.phase) && msg.roundId === m.roundId) {
       this.current?.input?.(id, msg.data)
     } else if (msg.type === 'choice') {
       if (this.settle(() => m.choose(id, msg.id, msg.slots, msg.confirm))) this.publish()
-    } else if (msg.type === 'bonus' && msg.session === this.id) {
+    } else if (msg.type === 'bonus' && !isShowdown(m.phase) && msg.session === this.id) {
       this.settle(() => m.bonus.input(p, msg.data))
       this.publish()
     }

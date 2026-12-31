@@ -24,7 +24,7 @@ export function initialBonuses(options: Options, time = 0): BonusState {
 export function createBonuses(
   context: BonusContext,
   saved = initialBonuses(context.options, context.now()),
-): Bonuses & { checkpoint(): BonusState } {
+): Bonuses & { checkpoint(frozenMs?: number): BonusState; resumeTasks(ms: number): void } {
   const { players, now } = context
   let { serial } = saved
   let done = false
@@ -42,9 +42,9 @@ export function createBonuses(
   const tasks = createRelics(services, saved)
   const popups = createPopups(services, saved)
 
-  function checkpoint(): BonusState {
+  function checkpoint(frozenMs = 0): BonusState {
     return {
-      ...tasks.checkpoint(),
+      ...tasks.checkpoint(frozenMs),
       ...popups.checkpoint(),
       serial,
       notices: Array.from(notices, ([p, n]) => [p.id, { ...n }]),
@@ -84,6 +84,7 @@ export function createBonuses(
     notices.clear()
   }
   return {
+    resumeTasks: tasks.resume,
     relics: tasks.relics,
     checkpoint,
     view,

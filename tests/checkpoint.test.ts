@@ -8,7 +8,7 @@ import type { Snapshot } from '../src/messages'
 import type { BonusView } from '../src/extras/host'
 import { randomKinds } from '../src/extras/challenges'
 
-const roster = ['a', 'b', 'c'].map((id) => ({ id, name: id }))
+const roster = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id }))
 const json = (state: GameState): GameState => JSON.parse(JSON.stringify(state))
 
 function match(tune?: (options: Options) => void) {
@@ -98,7 +98,7 @@ it('continues through every intermission, reclaiming the same hands and resolvin
   const m = match()
   m.advance(125)
   m.resume('spin')
-  for (let n = 1; n <= 3; n++) {
+  for (let n = 1; n <= 2; n++) {
     if (n === 1) m.expire()
     m.ready('a')
     expect(m.resume('ready').view().ready.has('a')).toBe(true)
@@ -109,11 +109,12 @@ it('continues through every intermission, reclaiming the same hands and resolvin
       adjust('b', 'iq', -3)
     })
     m.choose('b')
+    m.choose('d')
     m.choose('c', [1], false)
     const old = m.views.get('c')!.prompt!
     const saved = m.s.checkpoint()
     const drawn = saved.wishes.pending.flatMap((entry) => entry.hand ?? [])
-    expect(drawn.length).toBe(2 * defaults.deck.humanOfferSize)
+    expect(drawn.length).toBe(3 * defaults.deck.humanOfferSize)
     m.resume('wish')
     expect(m.views.get('b')).toMatchObject({ iqChange: -3, prompt: { locked: true } })
     expect(m.views.get('c')!.prompt).toEqual({ ...old, id: expect.any(String) })
@@ -123,8 +124,7 @@ it('continues through every intermission, reclaiming the same hands and resolvin
     expect(m.s.checkpoint().wishes.deck.discard.slice(-drawn.length)).toEqual(drawn)
     m.resume('reveal')
     m.expire()
-    m.resume('spin')
-    m.expire()
+    if (n === 2) break
     m.choose('a', [1], false)
     m.resume('vote')
     m.choose('a', [1])
@@ -133,11 +133,12 @@ it('continues through every intermission, reclaiming the same hands and resolvin
   }
   m.choose('b')
   m.resume('relic')
+  m.choose('d')
   m.choose('c')
-  expect(m.s.players.slice(1).map((p) => p.relicIds.length)).toEqual([1, 1])
-  m.resume('handoff')
+  expect(m.s.players.slice(1).map((p) => p.relicIds.length)).toEqual([1, 1, 1])
+  m.resume('spin')
   m.expire()
-  expect(m.s.view()).toMatchObject({ set: 2, number: 4, humanWins: 0, genieWins: 0, phase: 'ready' })
+  expect(m.s.view()).toMatchObject({ set: 2, number: 3, humanWins: 0, genieWins: 0, phase: 'ready' })
   for (const p of m.s.players) if (p.id !== m.s.view().genie) p.hasOrangeHead = true
   m.s.tick()
   m.resume('victory')
@@ -157,13 +158,12 @@ it('preserves a paused deadline, a two-card draft and a Genie offer without draw
   m.resume('wish')
   m.advance(60000)
   expect(m.s.view().until - m.s.view().now()).toBe(remaining)
-  m.s.connections(new Set(['a', 'b', 'c']))
+  m.s.connections(new Set(['a', 'b', 'c', 'd']))
   expect(m.views.get('b')?.prompt).toMatchObject({ draft: [1], picks: 2 })
   m.advance(remaining - 1)
   expect(m.s.view().phase).toBe('wish')
   m.advance(1)
   expect(m.s.players[1].wishIds).toHaveLength(2)
-  m.expire()
   m.expire()
   m.expire()
   m.begin().finish('genie')
@@ -173,11 +173,8 @@ it('preserves a paused deadline, a two-card draft and a Genie offer without draw
   expect(m.s.checkpoint().wishes.deck.draw).toHaveLength(before + 1)
 })
 
-it('preserves listener progress and purchase limits across restore and rejects stale purchases', () => {
-  const m = match((o) => {
-    o.startingStats.gold = 1500
-    o.balance.wishCopiesPerRound = 2
-  })
+it('preserves stacked wish progress across restore and reconnect', () => {
+  const m = match()
   const p = m.s.players[0]
   for (const id of ['employeeOfTheMonth', 'theComebackKid', 'thoughtsAndPrayers']) m.s.wishes.grant(p, id)
   const lost = { winners: ['b', 'c'], losers: ['a'] }
@@ -186,23 +183,18 @@ it('preserves listener progress and purchase limits across restore and rejects s
     m.s.bus.emit('round.ended', lost)
   }
   m.expire()
-  const purchase = (id: string) => m.s.input('a', { type: 'copy', id, wishId: 'employeeOfTheMonth' })
-  purchase(m.views.get('a')!.copyOffer!.id)
-  const stale = m.views.get('a')!.copyOffer!.id
+  m.s.wishes.grant(p, 'employeeOfTheMonth')
   m.resume('ready')
-  purchase(stale)
-  expect(m.views.get('a')!.copyOffer!.remaining).toBe(1)
-  expect(m.s.players[0].stats.gold).toBe(1000)
   m.ready('a')
   m.s.connections(new Set(['b', 'c']))
   m.resume('ready')
-  m.s.connections(new Set(['a', 'b', 'c']))
-  expect(m.views.get('a')!.copyOffer).toBeUndefined()
+  m.s.connections(new Set(['a', 'b', 'c', 'd']))
+  expect(m.views.get('a')!.ready).toBe(false)
   m.s.bus.emit('relic.completed', { playerId: 'a' })
   m.s.bus.emit('round.ended', lost)
   m.s.bus.emit('round.ended', { winners: ['a'], losers: ['b', 'c'] })
+  expect(m.s.view().humanity).toBe(2)
   expect(m.s.players[0].stats).toMatchObject({
-    genieousness: defaults.startingStats.genieousness + 2 * defaults.wishes.employeeOfTheMonth.genieousness,
     strength: defaults.startingStats.strength + defaults.wishes.theComebackKid.strength,
     piousness: defaults.startingStats.piousness + defaults.wishes.thoughtsAndPrayers.piousness,
   })
@@ -252,7 +244,8 @@ it('continues a partially answered private popup and only pays it once', () => {
   expect(offer()).toMatchObject({ challenge: { step: 1 } })
   for (let i = 1; i < actions.length; i++) answer(i)
   answer(actions.length - 1)
-  expect(m.s.players[0].stats.genieousness).toBe(defaults.popups.bopIt.randomStatBonus)
+  expect(m.s.players[0].stats.iq).toBe(100 + defaults.popups.bopIt.randomStatBonus)
+  expect(m.s.view()).toMatchObject({ genieousness: 0, humanity: 0 })
 })
 
 it('can start independent scenarios from plain data without sharing a live roster or options', () => {
@@ -312,7 +305,7 @@ it('restores a private partner draft and keeps exactly one permanent point per B
   m.choose('a', [slot])
   expect(m.s.view().phase).toBe('partner')
   expect(m.views.get('b')!.prompt).toBeUndefined()
-  expect(m.views.get('a')!.prompt?.items.map((i) => i.name)).toEqual(['b', 'c'])
+  expect(m.views.get('a')!.prompt?.items.map((i) => i.name)).toEqual(['b', 'c', 'd'])
   m.choose('a', [0], false)
   const old = m.views.get('a')!.prompt!.id
   const pending = m.s.checkpoint()
@@ -333,7 +326,7 @@ it('restores a private partner draft and keeps exactly one permanent point per B
   cry()
   expect(m.s.players[1].stats.strength).toBe(9)
   expect(m.s.players[0].stats).toMatchObject({ strength: 2, iq: 100 })
-  m.resume('spin')
+  m.resume('vote')
   m.advance(15001)
   expect(m.s.players[1].stats.strength).toBe(1)
   expect(m.s.players[0].stats.strength).toBe(2)

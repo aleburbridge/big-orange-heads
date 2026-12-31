@@ -3,7 +3,7 @@ import type { MatchClock } from './matchClock'
 import { roundRoster } from './roundEffects'
 import type { RoundPlayer } from './types'
 import type { Player } from './types'
-import type { Snapshot } from './messages'
+import { isShowdown, type Snapshot } from './messages'
 import { displayWish } from './wishes'
 
 // A transport can retain this packet indefinitely. No live objects or other seats' choices escape.
@@ -23,6 +23,8 @@ export function controllerView(
     modifier: match.modifier,
     genie: match.genie,
     genieName: match.leader.name,
+    genieousness: match.genieousness,
+    humanity: match.humanity,
     winner: match.winner,
     iqChange: match.iqChange(player.id),
     player: player.checkpoint(),
@@ -30,10 +32,9 @@ export function controllerView(
       id,
       ...displayWish(match.wishes.describe(id, player.id), player.hasOrangeHead),
     })),
-    copyOffer: match.offer(player),
     relics: match.bonus.relics.filter((r) => player.relicIds.includes(r.id)),
     prompt: match.prompts.get(player.id),
-    bonus: match.phase === 'victory' ? undefined : match.bonus.view(player),
+    bonus: match.phase === 'victory' || isShowdown(match.phase) ? undefined : match.bonus.view(player),
     now: clock.now(),
     until: match.until,
     roundStart: match.roundStart,
@@ -52,7 +53,10 @@ export type MatchView = Readonly<{
   set: number
   genie: string
   genieName: string
+  humanity: number
+  genieousness: number
   previousGenie: string
+  target: number
   genieWins: number
   humanWins: number
   winner: Snapshot['winner']
@@ -85,7 +89,10 @@ export function matchView(
     set: m.set,
     genie: m.genie,
     genieName: m.leader.name,
+    humanity: m.humanity,
+    genieousness: m.genieousness,
     previousGenie: m.previousGenie,
+    target: m.target,
     genieWins: m.genieWins,
     humanWins: m.humanWins,
     winner: m.winner,

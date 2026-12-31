@@ -60,13 +60,11 @@ try {
   await host.route('**/big-orange-heads-options.json', async (route) => {
     const config = structuredClone(defaults)
     config.startingStats.iq = iq
-    config.startingStats.gold = 500
     config.wheel.spinSeconds = 0.18
     config.popups.chancePerPlayerPercent = 0
     config.minigames.asyncChess.durationSeconds = 2
     config.minigames.punching.durationSeconds = 1.5
     config.minigames.dontSpill.durationSeconds = 1.8
-    config.minigames.pachinko.ballsPerPlayer = 1
     config.minigames.horseRace.trackUnits = 6
     if (popup === 'dragon') config.startingStats.gold = config.balance.dragonPriceGold
     else if (popup) {
@@ -105,7 +103,11 @@ try {
     return p
   }
   const human = await join('Peaches')
+  await join('Olive')
   const genie = await join('Grant')
+  assert(await host.locator('.start').isDisabled())
+  await join('Pip')
+  const humans = phones.filter((p) => p !== genie)
   assert(await host.locator('.start').isEnabled())
   await host.locator('.start').click()
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
@@ -120,7 +122,7 @@ try {
   }
   await play()
   await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
-  assert.equal(await host.locator('.ar-steed.scrap-horse').count(), 2)
+  assert.equal(await host.locator('.ar-steed.scrap-horse').count(), 4)
   await shot(human, 'mobile-horse')
   await human.setViewportSize({ width: 568, height: 320 })
   await shot(human, 'short-horse')
@@ -152,6 +154,7 @@ try {
   await shot(human, 'short-head')
   await human.setViewportSize({ width: 390, height: 844 })
   await human.locator('.choices .action').click()
+  await Promise.all(humans.slice(1).map((p) => choose(p)))
   await host.waitForSelector('.victory')
   assert.match(await host.locator('.victory h1').innerText(), /grant\s+wins/i)
   await shot(host, 'winner')
@@ -162,12 +165,10 @@ try {
   assert.match(await genie.locator('.phone-bar').innerText(), /100 IQ/)
   const vote = async () => {
     await host.waitForSelector('.stage-vote')
-    for (const p of phones) {
-      await p.waitForSelector('.choices, .idle')
-      if (await p.locator('.choices').count()) await choose(p)
-    }
+    // The losing Genie picks directly. Other seats leave the vote immediately.
+    await choose(genie)
   }
-  for (let n = 1; n <= 3; n++) {
+  for (let n = 1; n <= 2; n++) {
     await play()
     for (let j = 0; j < 6; j++)
       await human
@@ -176,24 +177,21 @@ try {
         .click()
     await human.waitForSelector('.pick')
     if (n === 1) await shot(human, 'wishes')
-    await choose(human)
+    await Promise.all(humans.map((p) => choose(p)))
     await host.waitForSelector('.stage-reveal')
-    await vote()
+    if (n === 1) await vote()
   }
   await human.waitForSelector('.pick')
   await shot(human, 'relics')
-  await choose(human)
-  await host.waitForSelector('.stage-handoff')
+  await Promise.all(humans.map((p) => choose(p)))
   await host.waitForSelector('.stage-ready')
   assert.match(await host.locator('.room-mark').innerText(), /Set 2/i)
   await human.getByLabel('My wishes and relics').click()
   assert.match(await human.locator('dialog').innerText(), /Rock the Baby|Battle Cry/i)
-  await human.locator('.copy-wish').first().click()
-  await human.getByRole('button', { name: /Confirm · 500 gold/ }).click()
-  await human.waitForSelector('.copy-wish', { state: 'detached' })
-  assert.match(await human.locator('dialog').innerText(), /0 gold/)
+  assert.match(await human.locator('dialog').innerText(), /[1-3]× /)
+  assert.equal(await human.getByRole('dialog').getByRole('button').count(), 1)
   await human.getByLabel('Close', { exact: true }).click()
-  console.log('Passed · rematch, 3–0 set, votes, relics, handoff')
+  console.log('Passed · rematch, 2–0 set, votes, relics, next spin')
   async function toLobby() {
     await host.getByRole('button', { name: 'Lobby', exact: true }).click()
     await host.locator('dialog .action').click()
@@ -202,8 +200,7 @@ try {
   await toLobby()
   for (const [name, roll] of [
     ['chess', 0.11],
-    ['pachinko', 0.22],
-    ['throw', 0.42],
+    ['throw', 0.32],
     ['liquid', 0.74],
     ['punch', 0.94],
   ]) {
@@ -222,10 +219,8 @@ try {
     }
     await play()
     if (name === 'chess') {
-      await genie.locator('.ar-square').nth(8).click()
-      await genie.locator('.ar-square').nth(16).click()
-    } else if (name === 'pachinko') {
-      await Promise.all(phones.map((p) => p.locator('.ar-touch').click()))
+      await human.locator('.ar-square').nth(8).click()
+      await human.locator('.ar-square').nth(16).click()
     } else if (name === 'throw') {
       for (const p of phones) {
         const pad = p.locator('.mo-launch')
@@ -255,6 +250,41 @@ try {
     console.log('Passed · ' + name + ' and wish transition')
     await toLobby()
   }
+  // A fixed wheel roll selects one-off Punching, with Pip as the Genie.
+  await host.locator('.start').click()
+  for (let n = 0; n < 4; n++) {
+    await play()
+    await human.locator('.mo-punchpad').click()
+    await Promise.all(
+      phones.slice(0, 3).map(async (p) => {
+        await p.locator('.pick:not(.legendary)').first().click()
+        await p.locator('.choices .action').click()
+      }),
+    )
+    await host.waitForSelector('.stage-reveal')
+  }
+  await host.waitForSelector('.stage-showdownReady')
+  await play()
+  const pip = phones[3]
+  const board = pip.getByLabel('Pachinko drop board')
+  await board.waitFor()
+  await human.getByLabel('Drag to steer').waitFor()
+  assert.equal(await human.getByLabel('Pachinko drop board').count(), 0)
+  const drop = await board.boundingBox()
+  await board.click({ position: { x: drop.width * 0.01, y: 12 } })
+  await pip.getByText(/9 balls/).waitFor()
+  await pip.reload()
+  await pip.getByText(/9 balls/).waitFor()
+  await pip.getByRole('button', { name: /Terrorize the Game.*1/i }).click()
+  await pip.getByLabel('Choose impact point').click()
+  await pip.getByText(/9 balls.*0 tokens/).waitFor()
+  await shot(host, 'showdown-impact')
+  await host.waitForSelector('.stage-handoff', { timeout: 45000 })
+  await waitReady()
+  assert.match(await host.locator('.progress-meters').innerText(), /0\/100/)
+  assert.match(await pip.locator('.phone-bar').innerText(), /Human/)
+  console.log('Passed · four one-offs, private board, reconnect, metal ball, role change and reset')
+  await toLobby()
   // Exercise the optional economy on real phone views while both players
   // are waiting at Ready. The fixed random draw gives the colour game to Peaches.
   await host.evaluate(() => {
@@ -283,7 +313,7 @@ try {
   }
   popup = undefined
   console.log('Passed · dragon purchase, four distinct color swatches, challenge payout and bet')
-  for (let i = 3; i <= 8; i++) await join('Player ' + i)
+  for (let i = 5; i <= 8; i++) await join('Player ' + i)
   await host.evaluate(() => {
     window.roll = 0.57
   })

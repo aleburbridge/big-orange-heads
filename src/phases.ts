@@ -1,9 +1,8 @@
 import type { GameState, Intermission } from './gameState'
-import type { Player, Options } from './types'
+import type { Player } from './types'
 import { updateDraft, type Prompt, type Choice } from './prompts'
 import type { Relic } from './bonus'
 import { type createWishes, displayWish } from './wishes'
-import { openCopyShop } from './wishes/copyShop'
 
 type Prompts = Map<string, Prompt>
 type Ballot = { id: string; label: string }
@@ -15,24 +14,23 @@ export type Decision =
 
 export type Stage =
   | { phase: 'spin' | 'reveal' | 'handoff' | 'victory' }
-  | { phase: 'ready'; ready: Set<string>; shop: ReturnType<typeof openCopyShop> }
-  | { phase: 'playing'; ready: Set<string>; started: number }
+  | { phase: 'ready' | 'showdownReady'; ready: Set<string> }
+  | { phase: 'playing' | 'showdown'; ready: Set<string>; started: number }
   | Decision
 
 type Context = {
   roundId: string
-  options: Options
   wishes: ReturnType<typeof createWishes>
   losers: readonly Player[]
 }
 
 // A live deal and a restored deal share exactly the same private display and routing rules.
 export function enterPhase(context: Context, state: Intermission, ready: string[] = []): Stage {
-  const { roundId, options, wishes } = context
+  const { wishes } = context
   const prompts: Prompts = new Map()
   function prompt(id: string, items: Choice[], picks = 1, title?: string) {
     prompts.set(id, {
-      id: roundId + '/' + state.phase + '/' + id,
+      id: context.roundId + '/' + state.phase + '/' + id,
       items,
       picks,
       title,
@@ -48,12 +46,9 @@ export function enterPhase(context: Context, state: Intermission, ready: string[
     case 'reveal':
     case 'victory':
       return { phase: state.phase }
+    case 'showdownReady':
     case 'ready':
-      return {
-        phase: 'ready',
-        ready: new Set(ready),
-        shop: openCopyShop(roundId, options.balance, wishes, state.shop),
-      }
+      return { phase: state.phase, ready: new Set(ready) }
     case 'wish':
       for (const offer of wishes.offers())
         prompt(
@@ -108,10 +103,9 @@ function drafts(prompts: Prompts): Extract<GameState, { phase: 'wish' }>['choice
 
 export function savePhase(stage: Stage): Intermission {
   switch (stage.phase) {
+    case 'showdown':
     case 'playing':
       throw Error('Cannot checkpoint a running minigame')
-    case 'ready':
-      return { phase: 'ready', shop: stage.shop.checkpoint() }
     case 'wish':
       return { phase: 'wish', choices: drafts(stage.prompts), iqChanges: [...stage.iqChanges] }
     case 'partner':

@@ -155,7 +155,7 @@ try {
     [
       'Big Orange Heads',
       '',
-      '1. Extract the full folder. Connect the host and 2–8 phones to trusted private Wi-Fi.',
+      '1. Extract the full folder. Connect the host and 4–8 phones to trusted private Wi-Fi.',
       '2. Run ' + launcher + ' and keep its window open. Allow local connections on your private network.',
       '3. Open the printed address if the browser does not start. Scan the QR code on each phone.',
       '4. Stop the server with Ctrl+C. Reloading the shared screen ends the room.',

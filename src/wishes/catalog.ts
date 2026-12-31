@@ -15,7 +15,8 @@ export type PickEvent = {
   wingdings: boolean
 }
 type Result = { winners: string[]; losers: string[] }
-type Score = { genieWins: number; humanWins: number }
+export type ProgressReward = { playerId: string; copies: number }
+export const wishReward = { genieousness: 5, humanity: 1 }
 type Vote = { selectedId: string; votesByPlayer: Record<string, string> }
 
 export function createCatalog(w: Options['wishes']): Card[] {
@@ -68,15 +69,14 @@ export function createCatalog(w: Options['wishes']): Card[] {
     },
   )
 
-  const fluent = w.fluentInWingdings
   add(
     'fluentInWingdings',
     'Fluent in Wingdings',
-    `Whenever you choose a wish written in Wingdings, gain ${fluent.genieousness} Genieousness.`,
+    `Whenever you choose a wish written in Wingdings, gain ${wishReward.genieousness} shared Genieousness or ${wishReward.humanity} Humanity as Genie.`,
     (owner, on, emit, copies) => {
       on<PickEvent>('wish.chosen', (pick) => {
         if (pick.playerId === owner.id && pick.wingdings) {
-          gain(owner, emit, 'genieousness', fluent.genieousness * copies())
+          emit('wish.progress', { playerId: owner.id, copies: copies() } satisfies ProgressReward)
         }
       })
     },
@@ -126,46 +126,15 @@ export function createCatalog(w: Options['wishes']): Card[] {
     ),
   )
 
-  const voted = w.iVotedForTheOtherOne
   add(
     'iVotedForTheOtherOne',
     'I Voted for the Other One',
-    `Whenever you vote for one modifier and your side draws another, gain ${voted.genieousness} Genieousness.`,
+    `Whenever you vote for one modifier and your side draws another, gain ${wishReward.genieousness} shared Genieousness.`,
     (owner, on, emit, copies) => {
       on<Vote>('modifier.drawn', ({ selectedId, votesByPlayer }) => {
         if (Object.hasOwn(votesByPlayer, owner.id) && votesByPlayer[owner.id] !== selectedId) {
-          gain(owner, emit, 'genieousness', voted.genieousness * copies())
+          emit('wish.progress', { playerId: owner.id, copies: copies() } satisfies ProgressReward)
         }
-      })
-    },
-  )
-
-  const swept = w.sweptUnderTheRug
-  add(
-    'sweptUnderTheRug',
-    'Swept Under the Rug',
-    `Whenever your side loses a set 0–3, gain ${swept.luck} luck.`,
-    (owner, on, emit, copies) => {
-      on<Score & { losers: string[] }>('set.ended', ({ genieWins, humanWins, losers }) => {
-        if (
-          losers.includes(owner.id) &&
-          Math.min(genieWins, humanWins) === 0 &&
-          Math.max(genieWins, humanWins) === 3
-        ) {
-          gain(owner, emit, 'luck', swept.luck * copies())
-        }
-      })
-    },
-  )
-
-  const wealth = w.suddenWealth
-  add(
-    'suddenWealth',
-    'Sudden Wealth',
-    `Whenever a set reaches 2–2, collect ${wealth.gold} gold before the deciding minigame.`,
-    (owner, on, emit, copies) => {
-      on<Score>('set.scored', ({ genieWins, humanWins }) => {
-        if (genieWins === 2 && humanWins === 2) gain(owner, emit, 'gold', wealth.gold * copies())
       })
     },
   )
@@ -174,7 +143,7 @@ export function createCatalog(w: Options['wishes']): Card[] {
   add(
     'thoughtsAndPrayers',
     'Thoughts and Prayers',
-    `Every ${prayers.lossesRequired} minigame losses, gain ${prayers.piousness} piousness. It might just break a tie for Genie.`,
+    `Every ${prayers.lossesRequired} minigame losses, gain ${prayers.piousness} piousness.`,
     stateful(
       () => ({ losses: 0 }),
       (s) => count(s.losses) && s.losses < prayers.lossesRequired,
@@ -194,7 +163,7 @@ export function createCatalog(w: Options['wishes']): Card[] {
   add(
     'employeeOfTheMonth',
     'Employee of the Month',
-    `Complete ${employee.tasksRequired} relic tasks to earn ${employee.genieousness} Genieousness. Repeat for more!`,
+    `Complete ${employee.tasksRequired} relic tasks to earn ${wishReward.genieousness} shared Genieousness or ${wishReward.humanity} Humanity as Genie. Repeat for more!`,
     stateful(
       () => ({ tasks: 0 }),
       (s) => count(s.tasks) && s.tasks < employee.tasksRequired,
@@ -204,7 +173,7 @@ export function createCatalog(w: Options['wishes']): Card[] {
           progress.tasks++
           if (progress.tasks < employee.tasksRequired) return
           progress.tasks = 0
-          gain(owner, emit, 'genieousness', employee.genieousness * copies())
+          emit('wish.progress', { playerId: owner.id, copies: copies() } satisfies ProgressReward)
         })
       },
     ),

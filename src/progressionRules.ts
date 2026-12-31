@@ -1,13 +1,14 @@
+import { isReady, isLive } from './messages'
 import type { GameState } from './gameState'
 import type { Side, Game } from './types'
 import { check, checkIds, count, time } from './checkpoint'
-import { validateShop } from './wishes/copyShop'
 
-const winsRequired = 3
+export const showdownThreshold = 100
+export const winsRequired = (game: Game) => Math.ceil((game.bestOf ?? 3) / 2)
 type Score = Pick<GameState, 'genieWins' | 'humanWins'>
-export function setWinner({ genieWins, humanWins }: Score): Side | undefined {
-  if (genieWins >= winsRequired) return 'genie'
-  if (humanWins >= winsRequired) return 'humans'
+export function setWinner({ genieWins, humanWins }: Score, game: Game): Side | undefined {
+  if (genieWins >= winsRequired(game)) return 'genie'
+  if (humanWins >= winsRequired(game)) return 'humans'
 }
 export function isVictory(players: readonly { id: string; hasOrangeHead: boolean }[], genie: string) {
   return players.every((p) => p.id === genie || p.hasOrangeHead)
@@ -26,12 +27,24 @@ export function canReceiveRelic(player: { relicIds: string[] }, options: GameSta
 export function validateProgression(state: GameState, games: Record<string, Game>) {
   const { players, genie, options, winner, phase, ready } = state
   const ids = players.map((p) => p.id)
-  if ((phase as string) === 'playing') throw Error('A running minigame cannot be restored')
+  if (isLive(phase)) throw Error('A running minigame cannot be restored')
   check(
-    ['spin', 'ready', 'wish', 'partner', 'reveal', 'vote', 'relic', 'handoff', 'victory'].includes(phase),
+    [
+      'showdownReady',
+      'spin',
+      'ready',
+      'wish',
+      'partner',
+      'reveal',
+      'vote',
+      'relic',
+      'handoff',
+      'victory',
+    ].includes(phase),
     'unknown phase',
   )
   check(Object.hasOwn(games, state.game), 'unknown minigame')
+  const needed = winsRequired(games[state.game])
   check(
     players.some((p) => p.id === genie && !p.hasOrangeHead) &&
       (!state.previousGenie || ids.includes(state.previousGenie)),
@@ -40,7 +53,7 @@ export function validateProgression(state: GameState, games: Record<string, Game
   check(
     time(state.elapsed) &&
       time(state.until) &&
-      (phase === 'ready' || phase === 'victory') === (state.until === 0),
+      (isReady(phase) || phase === 'victory') === (state.until === 0),
     'phase deadline',
   )
   check(
@@ -48,8 +61,8 @@ export function validateProgression(state: GameState, games: Record<string, Game
       state.number > 0 &&
       count(state.set) &&
       state.set > 0 &&
-      [state.genieWins, state.humanWins].every((n) => count(n) && n <= winsRequired) &&
-      Math.min(state.genieWins, state.humanWins) < winsRequired,
+      [state.genieWins, state.humanWins].every((n) => count(n) && n <= needed) &&
+      Math.min(state.genieWins, state.humanWins) < needed,
     'round and set score',
   )
   const validSide = (side: unknown) => side === 'genie' || side === 'humans'
@@ -58,25 +71,31 @@ export function validateProgression(state: GameState, games: Record<string, Game
     'round winner',
   )
 
-  const completed = setWinner(state)
+  check(count(state.genieousness) && count(state.humanity), 'progress meters')
+  if (phase === 'showdownReady') check(state.genieousness >= showdownThreshold, 'showdown threshold')
+  if (phase === 'handoff') check(state.previousGenie && state.previousGenie !== genie, 'handoff')
+  const completed = setWinner(state, games[state.game])
   if (completed)
     check(
-      (phase === 'relic' || phase === 'handoff' || phase === 'victory') && winner === completed,
+      (phase === 'showdownReady' || phase === 'relic' || phase === 'handoff' || phase === 'victory') &&
+        winner === completed,
       'completed set score',
     )
-  else check(phase !== 'relic' && phase !== 'handoff', 'unfinished set score')
+  else check(phase !== 'showdownReady' && phase !== 'relic' && phase !== 'handoff', 'unfinished set score')
   check(isVictory(players, genie) === (phase === 'victory'), 'victory condition')
-  check(phase === 'ready' || ready.length === 0, 'ready seats outside Ready')
+  check(isReady(phase) || ready.length === 0, 'ready seats outside Ready')
   const winners = ids.filter((id) => sideOf(id, genie) === winner)
   const losers = ids.filter((id) => sideOf(id, genie) === losingSide(winner))
+  const played = state.genieWins + state.humanWins
+  if (phase === 'spin') check(!played && !winner, 'spin during a set')
+  if (phase === 'vote') check(played && !completed, 'vote outside rematch')
+  if (phase === 'relic') check(needed > 1, 'one-off relic')
   if (state.modifier) {
+    check(played && (phase === 'ready' || phase === 'victory'), 'modifier outside rematch')
     const { id, side } = state.modifier
     check(validSide(side) && games[state.game].modifierOptions?.(side).some((m) => m.id === id), 'modifier')
   }
-  if (phase === 'ready') {
-    check(ready.length < ids.length, 'all seats already ready')
-    validateShop(state.shop, ids, ready, options.balance.wishCopiesPerRound)
-  }
+  if (isReady(phase)) check(ready.length < ids.length, 'all seats already ready')
   if (phase === 'wish') {
     checkIds(
       'IQ changes',

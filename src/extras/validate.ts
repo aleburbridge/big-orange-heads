@@ -10,6 +10,7 @@ export function validateBonusState(
   players: PlayerState[],
   options: Options,
   ended: boolean,
+  genie: string,
 ) {
   const ids = players.map((p) => p.id)
 
@@ -27,7 +28,7 @@ export function validateBonusState(
   for (const [, notice] of saved.notices) check(time(notice.until), 'notice deadline')
 
   validateRelics(saved, players, options, ended, attempt)
-  validatePopups(saved, ids, options, ended, attempt)
+  validatePopups(saved, ids, options, ended, attempt, genie)
 }
 
 export function validateBonuses(o: Options) {

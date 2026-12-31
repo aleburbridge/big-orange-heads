@@ -2,22 +2,20 @@ import type { Options, Stat } from '../types'
 import type { Rarity } from './catalog'
 
 export const tiers: Rarity[] = ['common', 'uncommon', 'rare', 'legendary']
-const stats: Stat[] = ['genieousness', 'iq', 'strength', 'piousness', 'love', 'respect', 'luck', 'gold']
+const stats: Stat[] = ['iq', 'strength', 'piousness', 'love', 'respect', 'luck', 'gold']
 
 type WishFields = { [K in keyof Options['wishes']]: (keyof Options['wishes'][K])[] }
 const fields: WishFields = {
   leftmostWish: ['iq'],
   middleManagement: ['gold'],
   illHaveWhatTheyreHaving: ['respect'],
-  fluentInWingdings: ['genieousness'],
+  fluentInWingdings: [],
   freshlySqueezed: ['gold'],
   severancePay: ['gold', 'luck'],
   theComebackKid: ['strength'],
-  iVotedForTheOtherOne: ['genieousness'],
-  sweptUnderTheRug: ['luck'],
-  suddenWealth: ['gold'],
+  iVotedForTheOtherOne: [],
   thoughtsAndPrayers: ['lossesRequired', 'piousness'],
-  employeeOfTheMonth: ['tasksRequired', 'genieousness'],
+  employeeOfTheMonth: ['tasksRequired'],
   myNakama: ['strength', 'strengthPerIqLoss'],
 }
 
@@ -33,9 +31,6 @@ export function validateWishes(options: Options) {
     if (stat === 'iq' || stat === 'gold') check(value >= 0, key, 'nonnegative')
   }
 
-  const { wishCopyPriceGold: price, wishCopiesPerRound: limit } = options.balance ?? {}
-  check(Number.isSafeInteger(price) && price > 0, 'balance.wishCopyPriceGold', 'a positive integer')
-  check(Number.isSafeInteger(limit) && limit >= 0, 'balance.wishCopiesPerRound', 'a nonnegative integer')
   const curve = options.iq?.wingdingsPercentByIQ
   check(curve?.['0'] === 100, 'iq.wingdingsPercentByIQ.0', '100')
   const seen = new Set<number>()

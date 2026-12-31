@@ -14,7 +14,6 @@ export function scenario(base: Options, opener: string, roster = players) {
   const m = settings.minigames
   settings.wheel.spinSeconds = Math.min(1.5, settings.wheel.spinSeconds)
   m.horseRace.trackUnits = Math.min(24, m.horseRace.trackUnits)
-  m.pachinko.ballsPerPlayer = Math.min(3, m.pachinko.ballsPerPlayer)
   m.asyncChess.durationSeconds = Math.min(25, m.asyncChess.durationSeconds)
   m.dontSpill.durationSeconds = Math.min(10, m.dontSpill.durationSeconds)
   m.punching.durationSeconds = Math.min(10, m.punching.durationSeconds)
@@ -34,6 +33,8 @@ type Position = {
   round: number
   set: number
   genie: string
+  genieousness?: number
+  humanity?: number
   previousGenie?: string
   previousWinner?: Side
   score?: Record<Side, number>
@@ -56,7 +57,8 @@ export function nakamaScenario(options: Options): GameState {
     settings,
     {
       game: 'horseRace',
-      round: 4,
+      round: 3,
+      genieousness: 25,
       set: 2,
       genie: 'Grant',
       previousWinner: 'genie',
@@ -66,6 +68,24 @@ export function nakamaScenario(options: Options): GameState {
   )
 }
 
+// Four Genie wins and four human wins, ending with a one-off.
+export function showdownScenario(options: Options): GameState {
+  const state = scenario(options, 'phoneThrow')
+  const result: GameState = {
+    ...state,
+    phase: 'showdownReady',
+    until: 0,
+    genie: players[0].id,
+    genieousness: 100,
+    humanity: 12,
+    set: 8,
+    number: 9,
+    humanWins: 1,
+    winner: 'humans',
+  }
+  validateGameState(result, games)
+  return result
+}
 function buildPosition(options: Options, position: Position, phase: 'ready' | 'partner'): GameState {
   const roster = seats(Object.keys(position.players))
   const state = scenario(options, position.game, roster)
@@ -78,7 +98,14 @@ function buildPosition(options: Options, position: Position, phase: 'ready' | 'p
   const bus = createBus()
   const wishes = createWishes(state.options, live, bus, Math.random, state.wishes)
   const bonuses = createBonuses(
-    { options: state.options, players: live, emit: bus.emit, now: () => state.elapsed, random: Math.random },
+    {
+      options: state.options,
+      players: live,
+      genie: () => idFor(position.genie),
+      emit: bus.emit,
+      now: () => state.elapsed,
+      random: Math.random,
+    },
     state.bonuses,
   )
   for (const player of live) {
@@ -98,7 +125,7 @@ function buildPosition(options: Options, position: Position, phase: 'ready' | 'p
     ...state,
     players: live.map((p) => p.checkpoint()),
     ...(phase === 'ready'
-      ? { phase, shop: [], until: 0 }
+      ? { phase, until: 0 }
       : {
           phase,
           choices: wishes
@@ -112,6 +139,8 @@ function buildPosition(options: Options, position: Position, phase: 'ready' | 'p
             .map((c) => ({ name: live.find((p) => p.id === c.playerId)!.name, cards: [c.wish] })),
           until: state.options.choices.timeoutSeconds * 1000,
         }),
+    genieousness: position.genieousness ?? 0,
+    humanity: position.humanity ?? 0,
     number: position.round,
     set: position.set,
     winner: position.previousWinner,
