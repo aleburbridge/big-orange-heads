@@ -46,8 +46,9 @@ export function drawStream(view: View, row: number, half: number, river: number)
       const scale = edge.scale + (end.scale - edge.scale) * t
       const y = edge.y + (end.y - edge.y) * t
       const u = (t * end.scale * depth * texels) / scale
-      c.drawImage(fall, u, v, 1, h * texels, x, y, step, h * scale + 1)
-      c.fillRect(x, y, step, h * scale + 1)
+      const height = sign < 0 ? top - level(-half, z + u / texels) : h
+      c.drawImage(fall, u, v, 1, height * texels, x, y, step, height * scale + 1)
+      c.fillRect(x, y, step, height * scale + 1)
     }
     const x = edge.x - (sign < 0 ? edge.scale : 0)
     c.drawImage(fall, 0, v, texels, h * texels, x, edge.y, edge.scale, h * edge.scale + 1)
@@ -59,8 +60,8 @@ export function drawStream(view: View, row: number, half: number, river: number)
   // shallow sheet where it pours over the other side.
   const slope = 0.39 / lip
   const depth = (x: number) => 0.5 - x * slope
+  const level = (x: number, z: number) => depth(x) * Math.min(1, 0.12 + (far - z) * 0.8)
   const a = point(-lip, near, 0)
-  const span = 2 * lip
   cascade(1, near, 2, depth(half), river)
   // Cut the front face from one tile strip so the sides stay pixel sharp
   // without drawing each column of texels separately.
@@ -77,27 +78,23 @@ export function drawStream(view: View, row: number, half: number, river: number)
   c.fillRect(a.x, a.y - a.scale, w, a.scale)
   c.restore()
 
-  // Shear the scanlines so the surface meets the sloped face exactly.
-  // Each strip covers one source texel in depth, projected at both ends.
-  c.save()
-  c.transform(1, slope, 0, 1, 0, 0)
-  const altitude = lens.altitude - depth(eye)
+  // The flow thins against the far bank. Draw from back to front, using
+  // the slope and depth of each row to project a single strip of pixels.
+  let left = point(-lip, far, level(-lip, far))
+  let right = point(lip, far, level(lip, far))
   for (let i = 0; i < 2 * texels; i++) {
-    const s = lens.point(0, far - i / texels).scale
-    const next = lens.point(0, far - (i + 1) / texels).scale
-    c.drawImage(
-      across,
-      0,
-      i,
-      span * texels,
-      1,
-      -(lip + eye) * s,
-      lens.horizon + altitude * s,
-      span * s,
-      altitude * (next - s) + step,
-    )
+    const z = far - (i + 1) / texels
+    const nextLeft = point(-lip, z, level(-lip, z))
+    const nextRight = point(lip, z, level(lip, z))
+    const span = right.x - left.x
+    const h = Math.max(0, nextLeft.y - left.y, nextRight.y - right.y)
+    c.save()
+    c.transform(1, (right.y - left.y) / span, 0, 1, left.x, left.y)
+    c.drawImage(across, 0, i, 2 * lip * texels, 1, 0, 0, span, h + step)
+    c.restore()
+    left = nextLeft
+    right = nextRight
   }
-  c.restore()
 
   const inlet = point(-half - 0.5, near + 0.5, depth(-half))
   const outlet = point(half + 0.5, near, depth(half))
@@ -121,7 +118,8 @@ export function drawStream(view: View, row: number, half: number, river: number)
       const t = (cycle % 1) * 2.4
       if (t > 1) continue
       const x = 1.95 * Math.sin(row + i * 3.8 + Math.floor(cycle) * 9)
-      const p = point(x + 0.24 * t, near + 0.65 + 0.3 * i, depth(x) + 3.6 * t * (1 - t))
+      const z = near + 0.65 + 0.3 * i
+      const p = point(x + 0.24 * t, z, level(x, z) + 3.6 * t * (1 - t))
       const size = p.scale * 0.26 * (1 - t * t)
       c.drawImage(texture('lava'), p.x - size / 2, p.y - size / 2, size, size)
     }
