@@ -145,7 +145,7 @@ try {
     await waitReady()
     await checkScoreboard()
     await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))
-    await host.waitForSelector('.game-screen:not([hidden])')
+    await host.waitForSelector('.match:not(:has([data-flight], .round-panel)) > .game-screen:not([hidden])')
     await checkField()
   }
   const choose = async (p, index = 0) => {
@@ -175,7 +175,7 @@ try {
       .locator('.ar-hoof')
       .nth(i % 2)
       .click()
-  await host.waitForSelector('.stage-wish')
+  await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
   await checkScoreboard()
   assert.equal(
     await host.locator('.score-message .dot-type').last().textContent(),
@@ -304,7 +304,7 @@ try {
       }
       await host.locator('.thing-canvas').waitFor()
     }
-    await host.waitForSelector('.stage-wish', { timeout: 16000 })
+    await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish', { timeout: 23000 })
     if (name === 'chess') {
       await human.setViewportSize({ width: 375, height: 667 })
       await human.waitForSelector('.choices')
@@ -364,7 +364,7 @@ try {
   await pip.getByLabel('Choose impact point').click()
   await pip.getByText(/9 balls.*0 tokens/).waitFor()
   await shot(host, 'showdown-impact')
-  await host.waitForSelector('.stage-handoff', { timeout: 45000 })
+  await host.waitForSelector('.stage-handoff', { timeout: 55000 })
   await waitReady()
   assert.match(await host.locator('.scores header').textContent(), /0\/100/)
   assert.match(await pip.locator('.phone-bar').innerText(), /Human/)

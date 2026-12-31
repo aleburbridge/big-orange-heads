@@ -83,6 +83,7 @@
   min-width: 0;
 }
 .game-screen {
+  isolation: isolate;
   color: var(--ivory);
   background: var(--midnight) var(--night) center/cover;
 }
@@ -598,7 +599,7 @@
     animation: unfold 0.54s cubic-bezier(0.13, 0.78, 0.21, 1.16) both;
   }
   .playbill,
-  .stage > .mascot {
+  .stage:not(.stage-wish, .stage-handoff) > .mascot {
     animation: swing-in 0.7s cubic-bezier(0.2, 0.88, 0.22, 1.12) both;
     transform-origin: 50% 95%;
   }

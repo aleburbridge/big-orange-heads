@@ -1,5 +1,6 @@
 import { prepareShowdown, showdownTitle } from './showdown'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
+import { RoundPanel } from './RoundPanel'
 import { CloudPalace } from './sky/CloudPalace'
 import { GenieName } from './GenieName'
 import { Scoreboard } from './Scoreboard'
@@ -7,9 +8,10 @@ import { Crown, Flame, RotateCcw, House } from 'lucide-react'
 import { CutType } from './Lettering'
 import { Scrap, Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
-import { isLive, isShowdown, isReady } from './messages'
+import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
 import './arena.css'
+import './flight.css'
 
 function Wheel({ game: g }: { game: MatchView }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -227,14 +229,28 @@ export function Arena({
         </div>
       </CloudPalace>
     )
+  const flight = g.cue?.kind === 'enter' || g.cue?.kind === 'return' ? g.cue.kind : undefined
+  // Keep the Ready artwork mounted while the field appears behind it.
+  const scene: MatchView =
+    flight === 'enter' ? { ...g, phase: isShowdown(g.phase) ? 'showdownReady' : 'ready' } : g
+  const palace = flight || (!g.cue && !isLive(g.phase))
   return (
     <>
-      {!isLive(g.phase) && (
-        <CloudPalace movable={isReady(g.phase) && !g.paused}>
-          <Stage key={g.phase} game={g} />
-          {(isReady(g.phase) || g.locks.size > 0) && <Scoreboard game={g} />}
-        </CloudPalace>
+      {palace && (
+        <div
+          className="round-palace"
+          data-flight={flight}
+          data-paused={g.paused || undefined}
+          inert={!!flight}
+          style={{ '--flight': flightMs + 'ms' } as CSSProperties}
+        >
+          <CloudPalace movable={!flight && isReady(g.phase) && !g.paused}>
+            <Stage key={scene.phase} game={scene} />
+            {(isReady(scene.phase) || scene.locks.size > 0) && <Scoreboard game={scene} />}
+          </CloudPalace>
+        </div>
       )}
+      {g.cue && <RoundPanel cue={g.cue} />}
       {g.paused && (
         <div className="paused">
           <div className="paper stamp">

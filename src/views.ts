@@ -12,9 +12,11 @@ export function controllerView(
   player: Player,
   session: string,
   clock: MatchClock,
+  cue?: Snapshot['cue'],
 ): Snapshot {
   return structuredClone<Snapshot>({
     type: 'state',
+    cue,
     session,
     phase: match.phase,
     roundId: match.roundId,
@@ -45,6 +47,7 @@ export function controllerView(
 
 // The shared display sees who locked in, never the draft, offer or hidden cards.
 export type MatchView = Readonly<{
+  cue?: Snapshot['cue']
   id: string
   phase: Snapshot['phase']
   roundId: string
@@ -80,13 +83,18 @@ export function matchView(
   id: string,
   clock: MatchClock,
   waiting: readonly Player[],
+  cue?: Snapshot['cue'],
 ): MatchView {
   return {
+    cue: cue && { ...cue },
     id,
     phase: m.phase,
     roundId: m.roundId,
     game: m.game,
-    readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options) : undefined,
+    readyCue:
+      m.phase === 'ready' || (m.phase === 'playing' && cue?.kind === 'enter')
+        ? m.currentGame.readyCue?.(m.options)
+        : undefined,
     number: m.number,
     set: m.set,
     genie: m.genie,

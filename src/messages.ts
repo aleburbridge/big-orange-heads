@@ -19,7 +19,11 @@ export type Phase =
 export const isShowdown = (phase?: Phase) => phase === 'showdownReady' || phase === 'showdown'
 export const isLive = (phase?: Phase) => phase === 'playing' || phase === 'showdown'
 export const isReady = (phase?: Phase) => phase === 'ready' || phase === 'showdownReady'
+export type RoundCue =
+  { kind: 'enter' } | { kind: 'countdown'; count: number } | { kind: 'result' | 'return'; winner: string }
+export const flightMs = 1800
 export type Snapshot = {
+  cue?: RoundCue
   type: 'state'
   session: string
   phase: Phase

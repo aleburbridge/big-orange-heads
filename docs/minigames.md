@@ -29,6 +29,8 @@ Every minigame round, including rematches and showdowns, must start with a count
 
 Use the host’s pausable clock to keep the shared screen and phones in sync. Preserve the remaining time across pauses and reconnects.
 
+The shared [session](../src/session.ts) runs both screens for the host and phones. The Cloud Palace flies away before the countdown and returns after the victory screen. Draw the opening frame at game time zero and keep the final frame available until `stop()`. Use the round clock for simulation and call `finish` once the outcome and ending animation are complete. The session holds the next choice timer until the return flight ends.
+
 ## Connect the game to the match
 
 Follow these steps for a regular wheel game.

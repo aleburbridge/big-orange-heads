@@ -24,6 +24,10 @@ export async function checkDemo(host, shot) {
   const ready = pad.locator('.ready-cta:enabled')
   const play = async () => {
     await ready.click()
+    await demo.locator('[data-flight="enter"]').waitFor()
+    await demo.locator('.cue-countdown').waitFor()
+    await pad.locator('.phone-root[inert]').waitFor({ state: 'attached' })
+    await demo.locator('.cue-countdown').waitFor({ state: 'detached' })
     await demo.locator('.game-screen:visible').waitFor()
     await pad.locator('.ready-cta').waitFor({ state: 'detached' })
     assert.equal(await demo.locator('.scores').count(), 0)
@@ -73,6 +77,9 @@ export async function checkDemo(host, shot) {
       const { x, y, width, height } = hooves[n % 2]
       await demo.mouse.click(x + width / 2, y + height / 2)
     }
+    await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
+    await demo.locator('[data-flight="return"]').waitFor()
+    await demo.locator('.cue-return').waitFor({ state: 'detached' })
     await demo.getByText(/Pip crossed first/).waitFor()
     await pad.locator('.pick:not(.legendary)').first().click()
     await pad.locator('.choices .action').click()
@@ -107,7 +114,7 @@ export async function checkDemo(host, shot) {
         await pad.locator(title === 'Punching' ? '.mo-punchpad' : '.mo-balance').click()
       }
       await shot(demo, 'demo-' + title.replace(/[^a-z]/gi, ''))
-      await demo.locator('.stage-wish, .stage-reveal').waitFor({ timeout: 32000 })
+      await demo.locator('.stage-wish, .stage-reveal').waitFor({ timeout: 40000 })
       console.log('Passed · demo ' + title)
     }
     await fresh('Thing-Thing Arena Classic')

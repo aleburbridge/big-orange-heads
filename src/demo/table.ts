@@ -28,6 +28,7 @@ export class DemoTable {
     this.current = (available || state.players[0]).id
     this.options = structuredClone(state.options)
     this.session = new Session(state, {
+      roundScreens: true,
       games,
       screen,
       changed,

@@ -6,6 +6,7 @@ import { BonusPanel } from './extras'
 import type { Game, Options } from './types'
 import { GenieName } from './GenieName'
 import { DepthScene } from './DepthScene'
+import { RoundPanel } from './RoundPanel'
 import { showdownController, showdownTitle, instructions } from './showdown'
 import { isLive, isReady, isShowdown, type HostPacket, type Snapshot } from './messages'
 import { Sticker, Mascot, Countdown, Modal, sideName, Scrap } from './common'
@@ -37,7 +38,7 @@ export function Controller({ room, connect }: ControllerProps) {
   const synchronized = useRef(0)
   const now = useCallback(() => {
     const state = snapshot.current
-    return state ? state.now + (state.paused ? 0 : performance.now() - synchronized.current) : 0
+    return state ? state.now + (state.paused || state.cue ? 0 : performance.now() - synchronized.current) : 0
   }, [])
   function stop() {
     active.current?.handle.stop?.()
@@ -91,6 +92,7 @@ export function Controller({ room, connect }: ControllerProps) {
             if (
               snapshot.current &&
               isLive(snapshot.current.phase) &&
+              !snapshot.current.cue &&
               !snapshot.current.paused &&
               active.current?.id === roundId
             )
@@ -107,9 +109,10 @@ export function Controller({ room, connect }: ControllerProps) {
           })
           .catch(() => setError('Controller setup failed. Reload this tab to try again.'))
       }
-      if (active.current.paused !== paused) {
-        active.current.paused = paused
-        active.current.handle.paused?.(paused)
+      const held = paused || !!packet.cue
+      if (active.current.paused !== held) {
+        active.current.paused = held
+        active.current.handle.paused?.(held)
       }
     }
   }
@@ -298,7 +301,7 @@ export function Controller({ room, connect }: ControllerProps) {
               value={view.bonus}
               options={options.current!}
               now={now}
-              paused={view.paused}
+              paused={view.paused || !!view.cue}
               send={sendBonus}
             />
           </div>
@@ -333,7 +336,7 @@ export function Controller({ room, connect }: ControllerProps) {
           )}
         </>
       )}
-      <div className="phone-root" hidden={!controlled} ref={root} />
+      <div className="phone-root" hidden={!controlled} inert={!!view?.cue} ref={root} />
       {view && (
         <>
           {isReady(view.phase) && (
@@ -353,7 +356,9 @@ export function Controller({ room, connect }: ControllerProps) {
               )}
             </button>
           )}
-          {view.prompt ? (
+          {view.cue ? (
+            <RoundPanel cue={view.cue} phone />
+          ) : view.prompt ? (
             <Choose
               key={view.prompt.id + (view.paused ? '/paused' : '/live')}
               view={view}

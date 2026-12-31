@@ -86,7 +86,7 @@ export default function Demo() {
               lobby={lobby}
             />
           )}
-          <div hidden={!isLive(game?.phase)} ref={screen} className="game-screen" />
+          <div hidden={!isLive(game?.phase) && !game?.cue} ref={screen} className="game-screen" />
         </div>
         <aside className="demo-phone">
           <label>

@@ -150,9 +150,19 @@ try {
         )
       }
     }
+    const reduce = title === 'Horse Race'
+    if (reduce) await page.emulateMedia({ reducedMotion: 'reduce' })
     await ready.click()
-    await page.locator('.game-screen:visible').waitFor()
+    const flight = page.locator('.round-palace[data-flight="enter"]')
+    const animations = await flight.evaluate((el) =>
+      el.getAnimations({ subtree: true }).map((a) => a.animationName),
+    )
+    assert.ok(animations.includes('sky-dissolve'))
+    for (const name of ['forum-fall', 'pass-camera', 'sky-push', 'bank-near', 'bank-far'])
+      assert.equal(animations.includes(name), !reduce, title + ' ' + name)
+    await page.locator('.match:not(:has([data-flight], .round-panel)) > .game-screen:visible').waitFor()
     assert.equal(await page.locator('.scores, .night-sky, .cloud-palace').count(), 0)
+    if (reduce) await page.emulateMedia({ reducedMotion: 'no-preference' })
     if (title === 'Bumper Balls 64') await waitForIsland(page)
     await page.waitForLoadState('networkidle')
 

@@ -187,6 +187,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
       if (!validSize(roster.length) || (!active && roster.some((p) => !p.connected)))
         throw Error('Waiting for all phones to connect.')
       const game = new Session(createGame(roster, options, { games }), {
+        roundScreens: true,
         screen: screen.current!,
         games,
         send: (...args) => net.current?.send(...args),
@@ -217,7 +218,11 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   }
   const actions = { restart: () => setPanel('restart'), lobby: () => setPanel('lobby') }
   return (
-    <main className={'host ' + (!active ? 'lobby-show' : isLive(active.phase) ? 'live on-air' : 'live')}>
+    <main
+      className={
+        'host ' + (!active ? 'lobby-show' : isLive(active.phase) || active.cue ? 'live on-air' : 'live')
+      }
+    >
       <header className="topline">
         <div className="room-mark">
           <Star className="live-dot" />
@@ -363,7 +368,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           role="region"
           aria-label={active && (isShowdown(active.phase) ? showdownTitle : games[active.game].title)}
           ref={screen}
-          hidden={!isLive(active?.phase)}
+          hidden={!isLive(active?.phase) && !active?.cue}
         />
       </div>
       {panel && (
