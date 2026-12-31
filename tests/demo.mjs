@@ -63,18 +63,22 @@ export async function checkDemo(host, shot) {
       await pad.locator('.phone-bar strong').filter({ hasText: name }).waitFor()
       await ready.waitFor()
     }
-    // The opener deals the Genie at random. This path needs a human win and a wish.
-    const rider = (await pad.locator('.phone[data-genie]').count()) ? 2 : 3
-    if (rider !== 3) {
-      await select.selectOption({ index: rider })
-      await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
-    }
+    // The opener chooses a random Genie. Drive the human win and its wish from the same seat.
+    const roles = await select.locator('option').allTextContents()
+    const rider = roles.findLastIndex((seat) => !seat.includes('Genie'))
+    await select.selectOption({ index: rider })
+    await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
     await demo.locator('.score-message').filter({ hasText: '3/4' }).waitFor()
     assert.equal(await demo.locator('.stage-ready p').count(), 0)
     assert.equal(await pad.locator('.phone-title p').count(), 0)
     await shot(demo, 'demo-ready')
     await play()
-    await demo.locator('.ar-lane:not(.ar-genie) .ar-distance').first().filter({ hasNotText: /^0$/ }).waitFor()
+    const bot = names.find((_, i) => i !== rider && !roles[i].includes('Genie'))
+    await demo.locator('.ar-broadcast[aria-label]').filter({ visible: true }).waitFor()
+    await demo.waitForFunction((name) => {
+      const field = document.querySelector('.ar-broadcast')?.ariaLabel
+      return field?.includes(name + ' ') && !field.includes(name + ' 0/')
+    }, bot)
     await shot(demo, 'demo-race')
     // Alternate between two fixed points, without waiting for fresh layout frames on every stride.
     const steps = await pad.locator('.ar-meter').evaluate(({ max, value }) => max - value)

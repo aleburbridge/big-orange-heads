@@ -13,7 +13,6 @@ export function scenario(base: Options, opener: string, roster = players) {
   const settings = structuredClone(base)
   const m = settings.minigames
   settings.wheel.spinSeconds = Math.min(1.5, settings.wheel.spinSeconds)
-  m.horseRace.trackUnits = Math.min(24, m.horseRace.trackUnits)
   m.asyncChess.durationSeconds = Math.min(25, m.asyncChess.durationSeconds)
   m.dontSpill.durationSeconds = Math.min(10, m.dontSpill.durationSeconds)
   m.punching.durationSeconds = Math.min(10, m.punching.durationSeconds)

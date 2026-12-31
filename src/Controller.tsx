@@ -204,6 +204,7 @@ export function Controller({ room, connect }: ControllerProps) {
       className="phone"
       style={maskStyle(view?.genieMask, moodOf(view))}
       data-genie={isGenie || undefined}
+      data-game={view?.game}
       data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}
     >
       <Orrery />
