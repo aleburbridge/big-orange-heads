@@ -44,8 +44,26 @@ test('Blender shape keys move the eyes, mouth and Drama expression independently
   expect(feature(blink, 'lip')).toEqual(feature(rest, 'lip'))
   expect(feature(smile, 'lip')).not.toEqual(feature(rest, 'lip'))
   expect(feature(smile, 'eye')).toEqual(feature(rest, 'eye'))
-  expect(feature(drama(1), 'hollow')).not.toEqual(feature(drama(0), 'hollow'))
+  expect(drama(1)).not.toEqual(drama(0))
   expect(mask(0, 0)).toEqual(rest)
+})
+
+test('Drama leaves both eyes and the mouth open throughout the expression change', () => {
+  for (const sorrow of [0, 0.5, 1]) {
+    const mesh = drama(sorrow)
+    // A point is inside a projected triangle when it lies on the same side of all three edges.
+    const covered = (x: number, y: number) =>
+      mesh.some(({ points }) => {
+        const sides = points.map(([ax, ay], i) => {
+          const [bx, by] = points[(i + 1) % points.length]
+          return (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+        })
+        return sides.every((s) => s >= 0) || sides.every((s) => s <= 0)
+      })
+    expect(covered(0, 500)).toBe(true)
+    for (const x of [-140, 140]) expect(covered(x, 400 + 16 * sorrow)).toBe(false)
+    expect(covered(0, 725 - 45 * sorrow)).toBe(false)
+  }
 })
 
 test('Drama follows the round result and resets for a new Genie or victory', () => {

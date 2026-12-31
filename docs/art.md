@@ -83,7 +83,7 @@ The supplied `captainfalcon.glb` shows Polygon Captain Falcon. Its spherical and
 Five masks adapt [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) models from Mint. Drama and Majora’s Mask use supplied references as detailed below.
 
 - **Tiki** uses the face of [Quaternius’s tribal mask monster](https://mint.gg/free-3d-models/low-poly-tiki-monster) with a shorter crest and a jade, gold and berry finish.
-- **Drama** adapts Bejeweled’s open shell construction to the supplied theater mask image. Its [porcelain face](../src/genie/drama.ts) shares one mesh across comedy and tragedy. The brow, cheeks and mouth move with the round result.
+- **Drama** adapts Bejeweled’s open shell construction to the supplied theater mask image. Its [porcelain face](../src/genie/drama.ts) shares one mesh across comedy and tragedy. The brow, cheeks and mouth move with the round result. Keep both eyes and the mouth open through the mesh in both expressions.
 - **Japanese Oni** trims the cords of the [Japanese oni mask](https://mint.gg/free-3d-models/japanese-oni-mask) around the red face and gold horns.
 - **Plague Doctor** gives the [plague doctor mask](https://mint.gg/free-3d-models/plague-doctor-mask) teal lenses, brass rims and a three-quarter resting pose to show the beak.
 - **Cat** broadens the cheeks and shortens the ears and muzzle of the [kitsune mask](https://mint.gg/free-3d-models/kitsune-fox-mask).

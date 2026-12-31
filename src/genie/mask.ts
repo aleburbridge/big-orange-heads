@@ -5,7 +5,6 @@ type Surface =
   | number
   | 'crystal'
   | 'porcelain'
-  | 'hollow'
   | 'shell'
   | 'opal'
   | 'jewel'

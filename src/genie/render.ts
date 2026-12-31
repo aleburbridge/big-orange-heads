@@ -51,8 +51,6 @@ function lacquer({ points, surface }: Facet, amber: boolean, phase: number, beje
   const gleam = 0.5 + 0.5 * Math.cos(9 * y + 4 * x + phase)
   const value = 38 + 36 * light + 15 * gleam + 30 * shine + 28 * rim
   switch (surface) {
-    case 'hollow':
-      return '#090914'
     case 'porcelain':
       return metal(0xebc8dc)
     case 'crystal':
