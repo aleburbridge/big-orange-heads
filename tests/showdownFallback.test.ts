@@ -3,17 +3,16 @@ import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
 import { showdownScenario } from '../src/demo/scenario'
 import { Session } from '../src/session'
-import type { Frame } from '../src/showdown'
+import { prepareShowdown, type Frame } from '../src/showdown'
 import { arenaDisplay } from '../src/showdown/view'
 
 const draw = vi.fn((): boolean => {
   throw Error('failed frame')
 })
 const dispose = vi.fn()
-vi.mock('../src/showdown/island', () => ({
-  loadModels: async () => ({}),
-  createIsland: () => ({ draw, dispose, target: () => ({ x: 1, y: 1 }) }),
-}))
+const loadModels = vi.fn(async () => ({}))
+const createIsland = vi.fn(() => ({ draw, dispose, target: () => ({ x: 1, y: 1 }) }))
+vi.mock('../src/showdown/island', () => ({ loadModels, createIsland }))
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -31,6 +30,14 @@ function context() {
     },
   ) as unknown as CanvasRenderingContext2D
 }
+
+it('prepares the showdown at Ready without creating a renderer', async () => {
+  context()
+  prepareShowdown()
+  await vi.dynamicImportSettled()
+  expect(loadModels).toHaveBeenCalledOnce()
+  expect(createIsland).not.toHaveBeenCalled()
+})
 
 it('switches painting and targeting together and retires a broken renderer once', async () => {
   const pen = context()

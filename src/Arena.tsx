@@ -1,5 +1,4 @@
-import { prepareIsland } from './showdown/view'
-import { showdownTitle } from './showdown'
+import { prepareShowdown, showdownTitle } from './showdown'
 import { useEffect, useRef } from 'react'
 import { CloudPalace } from './sky/CloudPalace'
 import { GenieName } from './GenieName'
@@ -64,7 +63,7 @@ function Wheel({ game: g }: { game: MatchView }) {
 }
 function Stage({ game: g }: { game: MatchView }) {
   useEffect(() => {
-    if (g.phase === 'showdownReady') prepareIsland()
+    if (g.phase === 'showdownReady') prepareShowdown()
   }, [g.phase])
   const title = isShowdown(g.phase) ? showdownTitle : games[g.game].title
   const won = sideName(g.winner)

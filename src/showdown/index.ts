@@ -8,6 +8,7 @@ import { showdownTitle } from './phone'
 import type { Showdown } from './types'
 
 export { showdownTitle, showdownController, instructions } from './phone'
+export { prepareShowdown } from './view'
 export type Frame = { arena: ArenaView; board?: BoardView; time: number; epoch: number; genieSeat: number }
 const coordinate = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1

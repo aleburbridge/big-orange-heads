@@ -2,7 +2,11 @@ import { center, drawArena, scale } from './draw'
 import type { ArenaView } from './arena'
 import type { createIsland } from './island'
 
-export async function prepareIsland() {
+export function prepareShowdown() {
+  void prepareIsland()
+}
+
+async function prepareIsland() {
   if (typeof WebGL2RenderingContext === 'undefined') return
   try {
     const { loadModels, createIsland } = await import('./island')
