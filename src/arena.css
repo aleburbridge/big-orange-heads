@@ -73,8 +73,36 @@
   display: grid;
   min-height: 0;
   min-width: 0;
-  grid-template: minmax(0, 1fr) auto/minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   container: match / size;
+}
+.match .depth-scene {
+  grid-area: 1/1;
+  min-height: 0;
+  min-width: 0;
+  overflow: clip;
+  box-shadow: inset 0 -3cqw 8cqw -4cqw #080d20ae;
+}
+.match .layers {
+  display: grid;
+  height: 100%;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.stage,
+.announcement,
+.stage .genie-scene,
+.stage > .mascot {
+  transform-style: preserve-3d;
+}
+.stage .genie-portrait {
+  translate: 0 0 3cqw;
+}
+.stage .genie-orbit {
+  translate: 0 0 6cqw;
+}
+.stage .genie-lamp {
+  translate: 0 0 4cqw;
+  filter: drop-shadow(0.3cqw 0.8cqw 0.72cqw #100a2261);
 }
 .stage,
 .game-screen {
@@ -95,13 +123,13 @@
   gap: 4%;
 }
 .announcement {
-  width: min(53cqw, 124cqh);
+  width: min(49cqw, 124cqh);
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
   gap: 3cqh;
-  perspective: 1100px;
+  transform: translateZ(1.1cqw) rotateY(-3deg);
 }
 .stage .announcement:has(.perk) {
   gap: 2cqh;
@@ -114,7 +142,8 @@
   overflow-wrap: anywhere;
   max-width: 100%;
   rotate: -1.6deg;
-  filter: drop-shadow(2px 5px 1px #110c1c8a);
+  translate: 0 0 3cqw;
+  filter: drop-shadow(0 0.38cqw 0.55cqw #030a175e);
 }
 .stage p,
 .victory p {
@@ -152,6 +181,11 @@
   background-image: var(--parchment);
   rotate: 1.4deg;
 }
+.stage strong,
+.stage .tag,
+.stage .perk {
+  translate: 0 0 1.6cqw;
+}
 .stage .perk {
   background-image: var(--velvet);
   color: var(--ivory);
@@ -171,11 +205,11 @@
   width: min(43cqw, 91cqh);
 }
 .playbill {
-  width: min(30cqw, 72cqh);
+  width: min(27cqw, 65cqh);
   aspect-ratio: 1;
   position: relative;
-  margin-inline: 3cqw;
-  transform: perspective(1050px) rotateY(9deg) rotateZ(-6deg);
+  margin-inline: 7cqw 3cqw;
+  transform: rotateY(12deg) rotateZ(-6deg);
   transform-style: preserve-3d;
 }
 .playbill::before,
@@ -184,36 +218,36 @@
   position: absolute;
   inset: 0;
   background: url('/art/chart.webp') center/contain no-repeat;
-  filter: drop-shadow(0 5px 0 #4e3528) drop-shadow(6px 16px 9px #0c0d20a8);
+  filter: drop-shadow(0.2cqw 1cqw 1.2cqw #060d1d63);
 }
 .playbill .sticker {
-  transform: translateZ(32px);
-  filter: drop-shadow(-2px -2px var(--paper)) drop-shadow(5px 11px 2px #170c13a1);
+  transform: translateZ(4.5cqw);
+  filter: drop-shadow(0.15cqw 0.65cqw 0.6cqw #110e1b6b);
 }
 .playbill .sticker-horseRace {
-  scale: 1.23;
+  scale: 1.16;
 }
 .playbill .scrap-hand {
   position: absolute;
   width: 72%;
   right: -11%;
   bottom: -21%;
-  transform: translateZ(52px) rotate(9deg);
-  filter: drop-shadow(0 8px 2px #15131888);
+  transform: translateZ(6cqw) rotate(9deg);
+  filter: drop-shadow(0 0.55cqw 0.64cqw #15131866);
 }
 .playbill .scrap-planet {
   width: 64%;
   position: absolute;
   left: 18%;
   top: 9%;
-  transform: translateZ(25px);
+  transform: translateZ(3cqw);
 }
 .playbill .scrap-saturn {
   width: 60%;
   position: absolute;
   left: -6%;
   bottom: 1%;
-  transform: translateZ(50px);
+  transform: translateZ(5cqw);
 }
 .timed-head {
   display: flex;
@@ -324,187 +358,6 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-
-.scores {
-  grid-area: 2/1;
-  padding: 0 1.65cqw min(2cqh, 1.4cqw);
-  filter: drop-shadow(1px 5px 2px #15131895);
-}
-.scores header,
-.scores header strong {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.7em;
-}
-.scores header {
-  font-size: clamp(12px, min(1.35cqw, 2.65cqh), 30px);
-  gap: 1.25em;
-  font-weight: 750;
-  margin-bottom: 0.72em;
-}
-.scores header::before,
-.scores header::after {
-  content: '';
-  flex: 1;
-  height: 0.46em;
-  background: var(--trim) center/cover;
-  clip-path: var(--rag);
-}
-.scores header strong {
-  background: var(--dark) center/cover;
-  clip-path: var(--rag);
-  padding: 0.35em 1.25em;
-  font: 400 1.13em/1.15 var(--display);
-  text-transform: uppercase;
-}
-.scores header b {
-  color: var(--ochre);
-  font-size: 1.2em;
-}
-.scores header i {
-  font:
-    750 0.72em 'DM Sans Variable',
-    sans-serif;
-}
-.roster {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1cqh 0.65cqw;
-}
-.statblock {
-  display: grid;
-  gap: 0.42em;
-  background: var(--parchment) center/cover;
-  color: var(--ink);
-  clip-path: var(--rag);
-  padding: 0.74em 0.95em 0.85em;
-  font-size: clamp(11px, min(1.12cqw, 2.45cqh), 32px);
-  rotate: -0.72deg;
-}
-.statblock:nth-child(even) {
-  rotate: 0.54deg;
-  background-position: bottom;
-}
-.statblock:nth-child(3n) {
-  rotate: -0.25deg;
-  background-position: top;
-}
-.statblock.genie {
-  background-image: var(--brass);
-}
-.who {
-  display: flex;
-  gap: 0.38em;
-  align-items: center;
-  font-size: 1.48em;
-  min-width: 0;
-  padding-bottom: 0.2em;
-  border-bottom: 1px dashed #1513188f;
-}
-.who b {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 900;
-}
-.who svg,
-.who .scrap {
-  width: 1em;
-  height: 1em;
-  flex: none;
-}
-.royal {
-  display: flex;
-  align-items: center;
-  gap: 0.25em;
-  font-size: 0.7em;
-  font-weight: 900;
-}
-.check {
-  color: var(--ocean);
-  stroke-width: 3;
-}
-.player-num {
-  min-width: 1.45em;
-  background: var(--dark) center/cover;
-  color: var(--ivory);
-  font: 400 0.84em/1.5 var(--display);
-  rotate: -4deg;
-  clip-path: var(--rag);
-  text-align: center;
-}
-.statblock:nth-child(even) .player-num {
-  rotate: 4deg;
-}
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  justify-content: space-between;
-  gap: 0.15em 0.32em;
-  line-height: 1.24;
-  font-variant-numeric: tabular-nums;
-}
-.stats b {
-  font-weight: 900;
-}
-.roster:has(> :nth-child(5)) .statblock {
-  padding-block: 0.55em;
-  gap: 0.25em;
-}
-@container match (width < 970px) {
-  .roster {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
-  }
-  .statblock {
-    font-size: clamp(11px, 1.6cqw, 15px);
-    padding: 0.48em 0.8em;
-    gap: 0.25em;
-  }
-  .who {
-    font-size: 1.22em;
-  }
-  .roster:has(> :nth-child(5)) {
-    max-height: 49cqh;
-    overflow: auto;
-  }
-}
-@container match (width < 640px) {
-  .scores header {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.25em;
-    text-align: center;
-  }
-  .scores header strong {
-    grid-row: 1;
-    grid-column: span 2;
-    justify-self: center;
-  }
-  .scores header::before,
-  .scores header::after {
-    display: none;
-  }
-  .stats {
-    grid-template-columns: repeat(3, auto);
-  }
-  .statblock {
-    padding-inline: 0.52em;
-  }
-  .royal {
-    font-size: 0;
-  }
-  .royal svg {
-    font-size: 14px;
-  }
-}
-@container match (width < 420px) {
-  .stats {
-    grid-template-columns: repeat(2, auto);
-  }
 }
 
 .victory {
@@ -649,6 +502,29 @@
   }
   .stage .tag {
     font-size: 11px;
+  }
+}
+@container stage (width < 620px) and (height > 300px) {
+  .playbill,
+  .stage > .mascot {
+    display: block;
+    position: absolute;
+    width: min(45cqw, 40cqh);
+    top: 5cqh;
+    margin: 0;
+  }
+  .stage:has(.playbill, .mascot) .announcement {
+    margin-top: 44cqh;
+    max-height: 55cqh;
+  }
+}
+/* Avoid intersections between the scrollable announcement and the backdrop on a narrow stage. */
+@container match (width < 620px) {
+  .match .layers,
+  .stage,
+  .night-sky {
+    transform-style: flat;
+    perspective: 170cqw;
   }
 }
 @media (max-width: 600px) {

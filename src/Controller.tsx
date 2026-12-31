@@ -4,6 +4,7 @@ import { createPhone, savedName, type PhoneLink } from './net'
 import { games } from './catalog'
 import { BonusPanel } from './extras'
 import type { Game, Options } from './types'
+import { DepthScene } from './DepthScene'
 import { showdownController, showdownTitle, instructions } from './showdown'
 import { isLive, isReady, isShowdown, type HostPacket, type Snapshot } from './messages'
 import { Sticker, Mascot, Countdown, Modal, sideName } from './common'
@@ -301,7 +302,11 @@ export function Controller({ room, connect }: ControllerProps) {
           </div>
           {controlled && (
             <div className={'phone-title ' + view.game}>
-              {view.phase === 'ready' && <Sticker game={view.game} />}
+              {view.phase === 'ready' && (
+                <DepthScene movable={!view.paused}>
+                  <Sticker game={view.game} />
+                </DepthScene>
+              )}
               <span className="eyebrow">
                 {isShowdown(view.phase) ? 'Genie Showdown' : 'Round ' + view.number}
               </span>

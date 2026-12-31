@@ -24,6 +24,14 @@ try {
   await ready.waitFor()
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
   await page.getByRole('button', { name: 'Lobby' }).waitFor()
+  const display = page.locator('.scores header')
+  assert.equal(await display.locator('.dot-type svg path').count(), 8)
+  assert.match(await display.innerText(), /Genieousness\s+0\/100/)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const sky = page.locator('.match .night-sky')
+  assert.equal(await sky.evaluate((el) => el.getAnimations({ subtree: true }).length), 0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  assert.ok((await sky.evaluate((el) => el.getAnimations({ subtree: true }).length)) > 0)
   for (const title of ['Horse Race', 'Phone Throw', 'Don’t Spill', 'Punching', 'Async Chess', 'Crownfall']) {
     if (title !== 'Horse Race') {
       await page.getByRole('button', { name: 'New demo' }).click()
@@ -32,6 +40,7 @@ try {
     await page.getByRole('heading', { name: title, exact: true }).waitFor()
     await ready.click()
     await page.locator('.game-screen:visible').waitFor()
+    assert.equal(await page.locator('.scores, .night-sky').count(), 0)
     await page.waitForLoadState('networkidle')
     assert.deepEqual(errors, [])
     console.log('Passed · static demo', title)

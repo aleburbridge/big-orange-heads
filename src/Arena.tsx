@@ -1,6 +1,8 @@
 import { showdownTitle } from './showdown'
 import { useEffect, useRef } from 'react'
-import { Check, Clock3, Crown, Flame, RotateCcw, House, Medal } from 'lucide-react'
+import { DepthScene } from './DepthScene'
+import { Scoreboard } from './Scoreboard'
+import { Crown, Flame, RotateCcw, House, Medal } from 'lucide-react'
 import { CutType } from './Lettering'
 import { Scrap, Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
@@ -94,6 +96,7 @@ function Stage({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlyS
           <div className="announcement">
             <span className="tag">
               {readySeats.size}/{g.players.length} ready
+              {!isShowdown(g.phase) && g.target > 1 && ' · Best of ' + (2 * g.target - 1)}
             </span>
             <h1>
               <CutType stock="sky">{title}</CutType>
@@ -192,68 +195,6 @@ function Stage({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlyS
   )
 }
 
-function Scores({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlySet<string> }) {
-  return (
-    <aside className="scores">
-      <header>
-        <span>
-          Humanity <b>{g.humanity}</b>
-        </span>
-        {isShowdown(g.phase) ? (
-          <strong>Genie Showdown</strong>
-        ) : (
-          <strong>
-            Genie <b>{g.genieWins}</b>
-            <i>{g.target === 1 ? 'One round' : 'First to ' + g.target}</i>
-            <b>{g.humanWins}</b> Humans
-          </strong>
-        )}
-        <span>
-          Genieousness <b>{g.genieousness}/100</b>
-        </span>
-      </header>
-      <div className="roster">
-        {g.players.map((p, i) => {
-          const ready = isReady(g.phase) ? readySeats.has(p.id) : g.locks.get(p.id)
-          return (
-            <div className={'statblock' + (p.id === g.genie ? ' genie' : '')} key={p.id}>
-              <div className="who">
-                <span className="player-num">{i + 1}</span>
-                <b>{p.name}</b>
-                {p.id === g.genie ? (
-                  <span className="royal">
-                    <Crown /> Genie
-                  </span>
-                ) : p.hasOrangeHead ? (
-                  <Scrap kind="orange" label="Orange head" />
-                ) : null}
-                {ready ? <Check className="check" /> : ready === false && <Clock3 />}
-              </div>
-              <div className="stats">
-                {(
-                  [
-                    ['IQ', 'iq'],
-                    ['STR', 'strength'],
-                    ['Gold', 'gold'],
-                    ['Pious', 'piousness'],
-                    ['Love', 'love'],
-                    ['Respect', 'respect'],
-                    ['Luck', 'luck'],
-                  ] as const
-                ).map(([label, key]) => (
-                  <span key={key} title={key}>
-                    {label} <b>{p.stats[key]}</b>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </aside>
-  )
-}
-
 export function Arena({
   game: g,
   readySeats,
@@ -293,10 +234,10 @@ export function Arena({
   return (
     <>
       {!isLive(g.phase) && (
-        <>
+        <DepthScene movable={isReady(g.phase) && !g.paused}>
           <Stage key={g.phase} game={g} readySeats={readySeats} />
-          {(isReady(g.phase) || g.locks.size > 0) && <Scores game={g} readySeats={readySeats} />}
-        </>
+          {(isReady(g.phase) || g.locks.size > 0) && <Scoreboard game={g} readySeats={readySeats} />}
+        </DepthScene>
       )}
       {g.paused && (
         <div className="paused">
