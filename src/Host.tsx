@@ -1,5 +1,6 @@
 import { isMask, maskStyle, moodOf, defaultMask, type Mask } from './genie/selection'
 import { GenieArt } from './GenieArt'
+import { GenieTrails } from './genie/GenieTrails'
 import { showdownTitle } from './showdown'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -51,7 +52,7 @@ function QR({ link, point }: { link: string; point?: boolean }) {
         {point && (
           <span aria-hidden="true" className="lobby-hand pointer-hand">
             <GenieArt part="point" />
-            <GenieArt part="prisms" />
+            <span className="cuff" />
           </span>
         )}
       </h2>
@@ -319,6 +320,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         <CloudPalace movable>
           <Masthead />
           <div className="hero">
+            <GenieTrails seats={seats.length} />
             <QR link={link} point />
             <div className="composition">
               <Mascot kind="palace" followMouse mask={preview ? choices.current.get(preview) : undefined} />
@@ -338,7 +340,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   style={{ top: `calc(var(--seat-height) * ${seats.length})` }}
                 >
                   <GenieArt part="palm" />
-                  <GenieArt part="prisms" />
+                  <span className="cuff" />
                 </span>
                 {Array.from({ length: 8 }, (_, i) => {
                   const seat = seats[i]

@@ -239,3 +239,76 @@ export function paintProp(ctx: CanvasRenderingContext2D, finish: Finish, seconds
   }
   drawMesh(ctx, mesh, project, finish === 'amber', phase, { width: prop === 'lamp' ? 1.1 : 1.6 })
 }
+
+// Instance the large crystal at the base of the Blender spray along each arm.
+// Its first ten facets share two tips. Use the tip axis as the local X axis.
+const crystal = props.prisms.mesh.slice(0, 10)
+const [ax, ay] = crystal[0].points[1]
+const [bx, by] = crystal[1].points[1]
+const axis = Math.atan2(by - ay, bx - ax)
+const span = Math.hypot(bx - ax, by - ay)
+const fleck = crystal.map(({ points }): Facet => ({ points, surface: 'gold' }))
+
+function paintDiamond(
+  ctx: CanvasRenderingContext2D,
+  amber: boolean,
+  phase: number,
+  x: number,
+  y: number,
+  angle: number,
+  length: number,
+  gold: boolean,
+) {
+  const scale = length / span
+  const cos = scale * Math.cos(angle - axis)
+  const sin = scale * Math.sin(angle - axis)
+  function project([u, v, z]: Point): Point {
+    u -= (ax + bx) / 2
+    v -= (ay + by) / 2
+    return [x + u * cos - v * sin, y + u * sin + v * cos, z * scale]
+  }
+  drawMesh(ctx, gold ? fleck : crystal, project, amber, phase, { width: 0.45 })
+}
+
+// Sample by distance so longer reaches add diamonds without stretching the facets.
+export function paintTrail(
+  ctx: CanvasRenderingContext2D,
+  path: SVGPathElement,
+  step: number,
+  amber: boolean,
+  seconds: number,
+) {
+  const length = path.getTotalLength()
+  const turn = Math.PI * sway(seconds, 8)
+  for (let i = 0, d = step * 0.42; d < length; i++, d += step) {
+    const p = path.getPointAtLength(d)
+    const q = path.getPointAtLength(Math.min(length, d + 1))
+    const angle = Math.atan2(q.y - p.y, q.x - p.x)
+    const phase = turn + i * 2.4
+    const size = step * (0.92 + 0.16 * Math.cos(i * 2.3))
+    const ripple = step * Math.sin(i * 0.72 + turn * 0.3) * 0.24
+    const nx = -Math.sin(angle)
+    const ny = Math.cos(angle)
+    paintDiamond(
+      ctx,
+      amber,
+      phase,
+      p.x + nx * ripple,
+      p.y + ny * ripple,
+      angle + 0.32 * Math.sin(phase),
+      size,
+      false,
+    )
+    const offset = ripple + step * (i % 2 ? 0.72 : -0.63)
+    paintDiamond(
+      ctx,
+      amber,
+      phase,
+      p.x + nx * offset,
+      p.y + ny * offset,
+      angle + 0.65,
+      size * 0.36,
+      i % 3 === 1,
+    )
+  }
+}

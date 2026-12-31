@@ -15,7 +15,7 @@ export async function checkMaskMotion(page) {
   const face = page.locator('.hero .genie-face')
   await checkMask(face)
   const parts = page.locator('.hero canvas')
-  assert.equal(await parts.count(), 7)
+  assert.equal(await parts.count(), 6)
   const poses = () =>
     parts.evaluateAll((canvases) =>
       canvases.map((canvas) => {
@@ -73,6 +73,27 @@ export async function checkMaskMotion(page) {
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
   )
+  // At desktop size, both arms run horizontally from the cuffs into the mask.
+  // Check successive strips across each reach so a short spray cannot pass.
+  const covered = await page.locator('.genie-trails').evaluate((canvas) => {
+    const box = canvas.getBoundingClientRect()
+    const mask = document.querySelector('.hero .genie-face').getBoundingClientRect()
+    const ctx = canvas.getContext('2d')
+    const scale = canvas.width / box.width
+    return Array.from(document.querySelectorAll('.hero .cuff'), (cuff) => {
+      const start = cuff.getBoundingClientRect().left
+      const side = Math.sign(start - mask.left - mask.width / 2)
+      const end = mask.left + mask.width * (0.5 + side * 0.16)
+      const step = (end - start) / 8
+      for (let i = 0; i < 8; i++) {
+        const x = (start + step * i - box.left) * scale
+        const strip = ctx.getImageData(x, 0, step * scale, canvas.height)
+        if (!strip.data.some((value, index) => index % 4 === 3 && value > 128)) return false
+      }
+      return true
+    })
+  })
+  assert.deepEqual(covered, [true, true], 'Diamonds should span both arms from cuff to mask')
   const still = await poses()
   await page.mouse.move(20, 20)
   await page.waitForTimeout(300)
