@@ -50,7 +50,7 @@
 }
 .orrery .planets::before {
   left: 6.5%;
-  top: calc(var(--axis) + 49.6vw);
+  top: calc(var(--axis) + 125.47vw);
   width: 9vw;
   aspect-ratio: 1;
   background-image: url('/art/planet.webp');
@@ -74,11 +74,45 @@
 }
 /* The player stub takes the top edge once the match starts. */
 @media (orientation: portrait) {
+  /* Continue the engraved plate at the same depth. The pivot is at the
+     left edge of the bleed, and the radii grow in steps of 15vw. */
+  .orrery .orbits::after {
+    content: '';
+    position: absolute;
+    top: calc(5vw + var(--axis));
+    width: 110vw;
+    aspect-ratio: 110/248;
+    mask: url('./outer-orbits.svg') center/contain no-repeat;
+    background: var(--gilt) center/cover;
+    opacity: 0.64;
+  }
+  .orrery .planets::before {
+    /* Jupiter is 11.5vw right of the pivot. Resolve the vertical leg
+       on the lowest ring that clears the ribbon or name slip. */
+    top: calc(var(--axis) + sqrt(pow(var(--radius-pct), 2) - 132.25) * 1vw);
+    --radius-pct: 111;
+  }
+  .phone[data-phase='join'] .planets::before {
+    --radius-pct: 96;
+  }
   .phone:has(.phone-bar) .orrery {
     --axis: min(20dvh, 34vw);
   }
   .phone[data-phase='lobby'] .orrery {
     --axis: min(13dvh, 34vw);
+  }
+}
+@media (max-aspect-ratio: 1/2) {
+  .orrery .planets::before {
+    --radius-pct: 141;
+  }
+}
+@media (min-aspect-ratio: 3/5) and (orientation: portrait) {
+  .orrery .planets::before {
+    --radius-pct: 81;
+  }
+  .phone[data-phase='join'] .planets::before {
+    --radius-pct: 66;
   }
 }
 @media (orientation: landscape) {
@@ -99,6 +133,9 @@
 }
 @media (orientation: landscape) and (max-height: 450px) {
   /* At Ready the left column carries the name and any bonus tasks. */
+  .phone:has(.ready-cta):has(.phone-bonus:empty) .planets::after {
+    display: none;
+  }
   .phone:has(.ready-cta) .planets::after {
     top: 51%;
     left: 25%;

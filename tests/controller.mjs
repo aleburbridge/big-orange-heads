@@ -96,6 +96,14 @@ async function checkOrrery(page) {
     await page.setViewportSize({ width, height })
     assert.deepEqual(await sky.boundingBox(), { x: 0, y: 0, width, height })
     assert.ok(await sky.locator('.planets').isVisible())
+    if (height > width) {
+      const center = await sky
+        .locator('.planets')
+        .evaluate((el) => parseFloat(getComputedStyle(el, '::before').top))
+      assert.ok(center > height * 0.65 && center < height * 0.88)
+      const rings = await sky.locator('.orbits').evaluate((el) => getComputedStyle(el, '::after').maskImage)
+      assert.notEqual(rings, 'none')
+    }
     await page.screenshot({ path: 'test-results/orrery-' + width + '.png' })
   }
   const still = await pose()
