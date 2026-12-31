@@ -1,6 +1,8 @@
 # Arcade rules for playtesting
 
-Both games read the host’s per-game settings from [the options file](../../spec/big-orange-heads-options.json). They sample strength at the start of the round, including active temporary boosts. Modifiers benefit whoever belongs to the chosen side when play begins. Each game applies IQ only inside its accepted finish callback.
+For new games and adaptations, see [Implementing a minigame](../../docs/minigames.md).
+
+Arcade games read the host’s per-game settings from [the options file](../../spec/big-orange-heads-options.json). They sample strength at the start of the round, including active temporary boosts. Modifiers benefit whoever belongs to the chosen side when play begins. Each game applies IQ only inside its accepted finish callback.
 
 ## Async Chess
 
@@ -15,6 +17,12 @@ The clock starts at 60 seconds. Each additional human beyond the first takes two
 Begin with either hoof, then alternate. Each reliable message carries the foot and the next tap number. Repeated feet, gaps and replays have no effect. The first horse to reach 80 units wins for its side. The host resolves simultaneous finishes in arrival order.
 
 The Genie gets 1% of the track per human. Every rider gets 0.5% per strength point above starting strength. Flying Start adds ⅛ of a track. The total lead is capped at 40% then rounded to whole units. Gallop doubles every sixth valid step.
+
+## Thing-Thing Arena Classic
+
+Open `/?demo=thing` on the local server. Grant starts as the Genie. Use the left stick to move and jump and the right stick to aim and fire. Find the keycard and reach the fixed exit within 90 seconds. Switch seats at Ready to try a zombie. Check contact damage, individual respawns and returning ahead of the Genie after leaving the screen.
+
+Compare the [rules](../../spec/big-orange-heads-game.md#thing-thing-arena-classic) with the [simulation](thing/match.ts) and [source artwork notes](../../assets/thing/README.md). Check escape, death and timeout separately. The result should stay visible on both screens before the match advances.
 
 ## Checking the games
 

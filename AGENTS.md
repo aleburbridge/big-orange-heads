@@ -24,6 +24,15 @@ Sketch the main action, supporting objects and background at the intended viewin
 - Explain the missing decision and how the options would affect play. Offer a recommendation when useful. Wait for the user's answer before implementing the affected rule or writing it into the spec. Continue independent work in the meantime.
 - For minor implementation details, choose the simplest fair behavior without asking. For example, nearly simultaneous effects can resolve in the order the game already processes them, provided joining earlier gives no advantage. Players may notice or learn that order. That alone doesn't justify a new rule, extra state or special handling.
 
+## Implementing minigames
+
+Use the [minigame implementation guide](docs/minigames.md) when adding or adapting a game. Apply the checks relevant to the change.
+
+- Build a playable path from Ready through the next match phase. Exercise both roles with ordinary controller messages. Keep the simulation, per-player timers, rendering and cleanup inside the game.
+- For a supplied game, inspect the original HUD, controls, animation events and sounds alongside its rules. Reuse available artwork and cues. Adapt the same assets for new multiplayer elements. Keep the shared interface conventions around the game and scope visual overrides to its screens.
+- Check the complete action on both screens, including missed input, impact, recovery and the final result. Test sustained input and listen for clipped or mistimed sounds. Lock the outcome before playing out the ending, then settle the round once.
+- Check the smallest and largest supported rosters, a small phone, pause and reconnect. Verify wheel selection, demo bots and the transition out of play. Separate browser evidence from physical-device checks in the handoff.
+
 ## Match state and demo isolation
 
 **A match can start from any settled state between minigames.** Fresh games, resumed games and demo scenarios all pass a [GameState](src/gameState.ts) to the same [Session](src/session.ts). A running minigame owns its simulation until it finishes. Leave mid-game simulation checkpoints out of scope.
@@ -67,7 +76,7 @@ For a group using real phones, use [multiplayer setup](docs/network.md). The nor
 | Match rules and choices | [Progression](src/progression.ts), [phases](src/phases.ts), [prompts](src/prompts.ts), [wishes](src/wishes/), [bonus coordinator](src/extras/host.ts), [relics](src/extras/relics.ts), [popups](src/extras/popups.ts), [dragons](src/extras/dragons.ts), [wagers](src/extras/wagers.ts) |
 | Shared and private views | [View builders](src/views.ts), [messages](src/messages.ts) |
 | Player stats and round results | [Players](src/players.ts), [events](src/events.ts), [round effects](src/roundEffects.ts) |
-| Minigames and tuning | [Contracts](src/types.ts), [catalog](src/catalog.ts), [arcade](src/arcade/), [motion](src/motion/), [settings](spec/big-orange-heads-options.json) |
+| Minigames and tuning | [Implementation guide](docs/minigames.md), [contracts](src/types.ts), [catalog](src/catalog.ts), [arcade](src/arcade/), [motion](src/motion/), [settings](spec/big-orange-heads-options.json) |
 | Pairing, reconnect and serving | [Browser transport](src/net.ts), [Rust lobby](server/src/lobby.rs), [HTTP server](server/src/main.rs) |
 | Rules, visual assets and distribution | [Gameplay](spec/big-orange-heads-game.md), [technical spec](spec/big-orange-heads-technical.md), [art credits](docs/art.md), [packaging](docs/packaging.md) |
 

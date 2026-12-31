@@ -2,6 +2,8 @@
 
 These commands run from the source checkout. For an extracted release, use its [platform launcher](packaging.md) and skip the build steps.
 
+For a new game or adaptation, follow [Implementing a minigame](minigames.md) from the first playable round through multiplayer verification.
+
 ## Local startup
 
 Use Node.js 26 with npm, stable Rust with Cargo, and the [native build prerequisites](packaging.md). Check `node --version`, `npm --version`, `cargo --version` and `rustc --version`. From a clean checkout run the following.

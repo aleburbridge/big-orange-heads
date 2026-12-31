@@ -208,7 +208,7 @@ type Game = {
 
 **Ready and start.** Mount `game.controller(phone)` once on each phone. A controller is ready when it returns, or when its optional `ready` promise resolves after setup such as a permission prompt. The phone application reports readiness for that round. The host waits for every player, then calls `game.start(round)` once and enables play. Never wait for a message from `start` to resolve `ready`. Each controller handles its own setup failures. The host can restart or return to the lobby.
 
-**Genie balance.** Each minigame uses `round.players` and `round.genieId` to decide how its cheats work against one to seven humans. It also decides how strength helps a player. The framework supplies the roster and raw stats. It never calculates an advantage or adjusts the result. If a game needs a tuning value, give it a name specific to that mechanic under `minigames.<id>` in the options file. Other games need no matching field.
+**Genie balance.** Each minigame uses `round.players` and `round.genieId` to decide how its cheats work against three to seven humans in a 4–8 player room. It also decides how strength helps a player. The framework supplies the roster and raw stats. It never calculates an advantage or adjusts the result. If a game needs a tuning value, give it a name specific to that mechanic under `minigames.<id>` in the options file. Other games need no matching field.
 
 **Routing.** Bind each connection to a player and each controller instance to a round. Use a fresh round ID even for back-to-back rounds of the same game. Keep that routing information outside the game’s payload. Deliver initial updates once the controller has mounted. Use the existing connection for choices, popups and relic tasks. Route replies to the originating prompt or task so a late answer cannot become a move.
 
@@ -307,7 +307,7 @@ Unless immediate victory has ended play, use the accepted result’s player IDs 
 
 ### Adding content
 
-1. **New minigame.** Add a game entry with its own host and phone functions. Keep its art, state, rules, controls, score conversion and cleanup together. Add its key to the selection list.
+1. **New minigame.** Follow the [implementation guide](../docs/minigames.md). Add a game entry with its own host and phone functions. Keep its art, state, rules, controls, score conversion and cleanup together. Register its key in the catalog and settings.
 2. **New wish.** Add the card text, rarity and one function. Subscribe to an existing fact or emit a new fact at its source. Test it across several games. The shared transport and round code should rarely change.
 3. **New relic, popup or modifier.** Write the specific task, prompt or rule where it runs. Reuse phone delivery and event subscriptions only as needed. Do not require every content type to implement the minigame interface.
 
