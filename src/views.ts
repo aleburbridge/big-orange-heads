@@ -49,6 +49,7 @@ export type MatchView = Readonly<{
   phase: Snapshot['phase']
   roundId: string
   game: string
+  readyCue?: string
   number: number
   set: number
   genie: string
@@ -85,6 +86,7 @@ export function matchView(
     phase: m.phase,
     roundId: m.roundId,
     game: m.game,
+    readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options) : undefined,
     number: m.number,
     set: m.set,
     genie: m.genie,

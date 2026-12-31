@@ -30,6 +30,9 @@ function glass(root: HTMLElement) {
 export const dontSpill: Game = {
   bestOf: 1,
   title: 'Don’t Spill',
+  wheelLabel: 'Liquid',
+  readyCue: ({ minigames }) =>
+    minigames.dontSpill.genieDegreesPerHuman > 0 ? 'The Genie can tilt farther.' : undefined,
   instructions: 'Drag to keep the planet in the ring, or tilt with your phone flat.',
   modifierOptions: () => [
     { id: 'lip', label: 'Taller rim · more tilt allowed' },

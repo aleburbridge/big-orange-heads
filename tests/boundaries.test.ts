@@ -98,6 +98,20 @@ it.each(['genie', undefined] as const)(
   },
 )
 
+it('shows only the Ready cue from the current match settings on the shared display', () => {
+  const saved = midgame(defaults)
+  saved.game = 'phoneThrow'
+  const runtime = { games, screen, send() {}, changed() {} }
+  const boosted = new Session(saved, runtime)
+  saved.options.minigames.phoneThrow.genieBoostPercentPerHuman = 0
+  const plain = new Session(saved, runtime)
+  expect(boosted.view().readyCue).toContain('height')
+  expect(plain.view().readyCue).toBeUndefined()
+  expect(plain.view()).not.toHaveProperty('options')
+  boosted.dispose()
+  plain.dispose()
+})
+
 function dealtWishes() {
   const match = new Progression(midgame(defaults), {
     id: 'test',

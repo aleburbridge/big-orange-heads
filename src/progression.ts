@@ -79,7 +79,7 @@ export class Progression {
     this.until = saved.until
     this.summary = saved.summary
     this.winner = saved.winner
-    this.modifier = resolveModifier(deps.games[this.game], saved.modifier)
+    this.modifier = resolveModifier(this.currentGame, saved.modifier)
     this.reveal = structuredClone(saved.reveal)
     this.wishes = createWishes(this.options, this.players, this.bus, deps.random, saved.wishes)
     this.bonus = createBonuses(
@@ -254,7 +254,7 @@ export class Progression {
     const score = { genieWins: this.genieWins, humanWins: this.humanWins }
     this.bus.emit('set.scored', score)
     this.number++
-    const game = this.deps.games[this.game]
+    const game = this.currentGame
     if (!setWinner(this, game)) {
       const ballots = [...(game.modifierOptions?.(this.losingSide) ?? [])]
       if (ballots.length) this.decision({ phase: 'vote', choices: [], ballots })
@@ -274,8 +274,11 @@ export class Progression {
     if (rewards.length) this.decision({ phase: 'relic', choices: [], rewards })
     else this.succession()
   }
+  get currentGame() {
+    return this.deps.games[this.game]
+  }
   get target() {
-    return winsRequired(this.deps.games[this.game])
+    return winsRequired(this.currentGame)
   }
   private spin() {
     this.set++

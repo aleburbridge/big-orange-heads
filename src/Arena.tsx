@@ -10,16 +10,6 @@ import { isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
 import './arena.css'
 
-const cues: Record<string, { label: string; genie: string }> = {
-  asyncChess: {
-    label: 'Chess',
-    genie: 'Black wins by taking the king or reaching the bottom.',
-  },
-  horseRace: { label: 'Horse Race', genie: '' },
-  phoneThrow: { label: 'Throw', genie: 'The Genie gets extra height.' },
-  dontSpill: { label: 'Liquid', genie: 'The Genie can tilt farther.' },
-  punching: { label: 'Punch', genie: 'The Genie can land quicker, lighter jabs.' },
-}
 function Wheel({ game: g }: { game: MatchView }) {
   const ref = useRef<HTMLDivElement>(null)
   const ids = Object.keys(games)
@@ -60,7 +50,7 @@ function Wheel({ game: g }: { game: MatchView }) {
             }}
           >
             <b>
-              <CutType>{cues[key]?.label ?? games[key].title}</CutType>
+              <CutType>{games[key].wheelLabel ?? games[key].title}</CutType>
             </b>
             <Sticker game={key} />
           </div>
@@ -115,9 +105,9 @@ function Stage({ game: g }: { game: MatchView }) {
                 <Crown /> {person} can drop metal balls.
               </div>
             ) : (
-              cues[g.game]?.genie && (
+              g.readyCue && (
                 <div className="advantage">
-                  <Crown /> {cues[g.game].genie}
+                  <Crown /> {g.readyCue}
                 </div>
               )
             )}

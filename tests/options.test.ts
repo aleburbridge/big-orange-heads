@@ -31,6 +31,24 @@ it('accepts all five wheel game defaults and reports active feature keys', () =>
   rejects('testing.tapToScreenP95Ms', (o) => (o.testing.tapToScreenP95Ms = 0))
 })
 
+it('keeps short wheel labels with the games and suppresses disabled Ready advantages', () => {
+  const options = structuredClone(defaults)
+  const { phoneThrow, punching, dontSpill } = options.minigames
+  expect(games.asyncChess.wheelLabel).toBe('Chess')
+  expect(games.phoneThrow.wheelLabel).toBe('Throw')
+  expect(games.horseRace.readyCue?.(options)).toBeUndefined()
+  expect(games.horseRace.instructions).toBe('')
+  const motion = [games.phoneThrow, games.punching, games.dontSpill]
+  for (const game of motion) expect(game.readyCue?.(options)).toBeTruthy()
+  phoneThrow.genieBoostPercentPerHuman = 0
+  punching.genieAssistPercentPerHuman = 0
+  dontSpill.genieDegreesPerHuman = 0
+  for (const game of motion) expect(game.readyCue?.(options)).toBeUndefined()
+  punching.genieAssistPercentPerHuman = 5
+  punching.maxAssistPercent = 0
+  expect(games.punching.readyCue?.(options)).toBeUndefined()
+})
+
 it('tunes a single motion game without moving its neighbors', () => {
   const options = structuredClone(defaults)
   options.minigames.punching.iqLossGrowthPercentPerRound = 20

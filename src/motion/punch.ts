@@ -74,6 +74,11 @@ function hit(node: HTMLElement) {
 export const punching: Game = {
   bestOf: 1,
   title: 'Punching',
+  wheelLabel: 'Punch',
+  readyCue({ minigames: { punching } }) {
+    if (punching.genieAssistPercentPerHuman > 0 && punching.maxAssistPercent > 0)
+      return 'The Genie can land quicker, lighter jabs.'
+  },
   instructions: 'Tap Punch or grip your phone and jab gently.',
   modifierOptions: () => [
     { id: 'speed', label: 'Quick hands · shorter recovery' },

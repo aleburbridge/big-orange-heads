@@ -48,6 +48,8 @@ export type Game = {
   bestOf?: 1 | 3 | 5
   title: string
   instructions: string
+  wheelLabel?: string
+  readyCue?: (options: Options) => string | undefined
   validate: (o: Options) => void
   modifierOptions?: (side: Side) => readonly { id: string; label: string }[]
   start(round: Round): {
