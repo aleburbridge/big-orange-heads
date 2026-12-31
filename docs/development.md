@@ -2,6 +2,8 @@
 
 These commands run from the source checkout. For an extracted release, use its [platform launcher](packaging.md) and skip the build steps.
 
+For a new game or adaptation, follow [Implementing a minigame](minigames.md) from the first playable round through multiplayer verification.
+
 ## Local startup
 
 Use Node.js 26 with npm, stable Rust with Cargo, and the [native build prerequisites](packaging.md). Check `node --version`, `npm --version`, `cargo --version` and `rustc --version`. From a clean checkout run the following.
@@ -39,7 +41,7 @@ Use [the solo controls](../README.md#solo-demo) for a quick check. The default r
 3. Try **New demo** and choose another opener. Check that the old board disappears, scores reset and the new controls respond. Close the demo and confirm the original multiplayer room and its seats are unchanged.
 4. If browser access is unavailable, check the host page, referenced JavaScript and `/big-orange-heads-options.json` over HTTP. This only establishes that the assets are served. The browser selects the demo using the query string.
 
-[The demo browser check](../tests/demo.mjs) runs inside [the full game test](../tests/play.mjs). It exercises all five wheel games and Bumper Balls 64. Running `node tests/demo.mjs` alone only loads its exported helper.
+[The demo browser check](../tests/demo.mjs) runs inside [the full game test](../tests/play.mjs). It exercises all six wheel games and Bumper Balls 64. Running `node tests/demo.mjs` alone only loads its exported helper.
 
 ## Verification
 

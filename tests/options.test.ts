@@ -7,8 +7,8 @@ import { createBonuses } from '../src/extras'
 import { applyResult, penalty } from '../src/roundEffects'
 import type { Options } from '../src/types'
 
-it('accepts all five wheel game defaults and reports active feature keys', () => {
-  expect(Object.keys(games)).toHaveLength(5)
+it('accepts all six wheel game defaults and reports active feature keys', () => {
+  expect(Object.keys(games)).toHaveLength(6)
   expect(games).not.toHaveProperty('pachinko')
   expect(Object.keys(defaults.minigames).sort()).toEqual(Object.keys(games).sort())
   expect(() => validateOptions(defaults)).not.toThrow()
@@ -20,6 +20,7 @@ it('accepts all five wheel game defaults and reports active feature keys', () =>
   }
   rejects('balance.dragonPriceGold', (o) => (o.balance.dragonPriceGold = 0))
   rejects('startingStats.gold', (o) => (o.startingStats.gold = -1))
+  rejects('thingThing.contactSeconds', (o) => (o.minigames.thingThing.contactSeconds = 0))
   rejects('startingStats.iq', (o) => (o.startingStats.iq = -1))
   rejects('startingStats.strength', (o) => (o.startingStats.strength = 0.5))
   for (const key of ['strenght', 'genieousness', 'humanity'])

@@ -64,6 +64,7 @@ try {
     config.wheel.spinSeconds = 0.18
     config.popups.chancePerPlayerPercent = 0
     config.minigames.asyncChess.durationSeconds = 2
+    config.minigames.thingThing.durationSeconds = 5
     config.minigames.punching.durationSeconds = 1.5
     config.minigames.dontSpill.durationSeconds = 1.8
     config.minigames.horseRace.trackUnits = 6
@@ -243,6 +244,7 @@ try {
   for (const [name, roll] of [
     ['chess', 0.11],
     ['throw', 0.32],
+    ['arena', 0.4],
     ['liquid', 0.74],
     ['punch', 0.94],
   ]) {
@@ -273,6 +275,20 @@ try {
         await p.mouse.move(b.x + 50, b.y + 15, { steps: 3 })
         await p.mouse.up()
       }
+    } else if (name === 'arena') {
+      await host.locator('.thing-canvas').waitFor()
+      const shooter = phones[1]
+      await shooter.locator('.tt-base').nth(1).waitFor()
+      await shooter.locator('.tt-health').filter({ hasText: 'Health: 100/100' }).waitFor()
+      assert(await host.evaluate(async () => (await document.fonts.load('18px "Arena HUD"')).length > 0))
+      await human.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()
+      assert.equal(await human.locator('.tt-health').isVisible(), false)
+      await shot(shooter, 'mobile-arena-genie')
+      await human.reload()
+      await human.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()
+      await shooter.keyboard.down('a')
+      await shooter.locator('.tt-status').filter({ hasText: 'SMG' }).waitFor()
+      await shooter.keyboard.up('a')
     } else if (name === 'liquid') {
       await human.locator('.mo-balance').click()
     } else {
@@ -280,6 +296,14 @@ try {
     }
     await shot(host, 'game-' + name)
     await shot(human, 'mobile-' + name)
+    if (name === 'arena') {
+      for (const phone of [human, phones[1]]) {
+        await phone.locator('.tt-status').filter({ hasText: 'Humans win' }).waitFor()
+        assert.equal(await phone.locator('.tt-hint').textContent(), 'Time ran out')
+        assert.equal(await phone.locator('.tt-sticks').isVisible(), false)
+      }
+      await host.locator('.thing-canvas').waitFor()
+    }
     await host.waitForSelector('.stage-wish', { timeout: 16000 })
     if (name === 'chess') {
       await human.setViewportSize({ width: 375, height: 667 })

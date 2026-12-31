@@ -12,6 +12,10 @@ The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 
 - The [reference frame](https://mario.wiki.gallery/images/4/40/Bumper_Balls1.png) informed camera pitch, lighting and composition. The phone camera looks down more steeply for aiming. Player names, contact shadows, metal drops and impact rings are rendered locally. The clock shows seconds until the platform closes.
 - Format references include PartyPlanner64’s [compression notes](https://github.com/PartyPlanner64/PartyPlanner64/wiki/Compression) and [model and motion formats](https://github.com/PartyPlanner64/PartyPlanner64/tree/master/packages/lib/models).
 
+## Thing-Thing Arena Classic
+
+Thing-Thing Arena Classic uses the supplied game artwork for its arena, character animations, pickups and zombie sticker. See the [source asset notes](../assets/thing/README.md) for provenance, conversion details and distribution considerations.
+
 ## Collage and animation principles
 
 Aim for a vintage paper collage that feels playful and a little uncanny. The lobby Genie gets much of that character from a halftone eye, a color eye and a toothy grin cut from an advertisement.

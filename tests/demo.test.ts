@@ -7,6 +7,31 @@ import { DemoTable } from '../src/demo/table'
 import { scenario, readyScenario } from '../src/demo/scenario'
 import { midgame } from '../src/demo/midgame'
 import type { Snapshot } from '../src/messages'
+import { createArena } from '../src/arcade/thing/match'
+import { cards } from '../src/arcade/thing/world'
+import { arenaMove } from '../src/demo/thingBot'
+
+it.each(cards.map((_, i) => i))(
+  'escapes The Boiler via keycard location %i using ordinary demo inputs',
+  (index) => {
+    const state = scenario(defaults, 'thingThing')
+    const arena = createArena({
+      players: state.players,
+      genieId: state.genie,
+      options: state.options,
+      random: () => (index + 0.5) / cards.length,
+    })
+    const { hero, key } = arena.state
+    expect(key).toEqual(cards[index])
+    let frame = arena.frame(hero)
+    for (let i = 0; i < 5400 && !arena.state.winner; i++) {
+      if (i % 4 === 0) frame = arena.frame(hero)
+      if (i % 3 === 0) arena.input(hero.id, arenaMove(frame, i))
+      arena.step()
+    }
+    expect(arena.state.winner).toBe('genie')
+  },
+)
 
 it('keeps scenario tuning local to a fresh match', () => {
   const original = structuredClone(defaults)
