@@ -16,9 +16,7 @@
   font-weight: 850;
   line-height: 1.1;
 }
-.extra-feed button:active:enabled {
-  translate: 1px 1px;
-}
+
 .extra-tasks,
 .extra-notice {
   display: flex;
@@ -26,8 +24,8 @@
   align-items: stretch;
 }
 .extra-notice {
-  background: var(--ink);
-  border-radius: 10px;
+  background: var(--dark) center/cover;
+  clip-path: var(--rag);
   color: var(--lime);
   padding: 5px 12px;
   font-size: 13px;
@@ -40,17 +38,13 @@
 }
 .extra-task {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: stretch;
+  min-width: 0;
   justify-content: center;
   flex: 1;
-  border: 2px solid;
-  border-radius: 10px;
   position: relative;
-  overflow: hidden;
+  isolation: isolate;
   min-height: 48px;
-  padding: 6px 4px;
-  background: var(--sky);
   font-size: 13px;
   text-align: left;
 }
@@ -75,12 +69,50 @@
 .extra-banner {
   display: flex;
   align-items: center;
-  border: 2px solid;
-  border-radius: 14px;
-  padding: 3px;
-  background: var(--sun);
-  box-shadow: 2px 2px var(--ink);
+  position: relative;
+  isolation: isolate;
+  padding: 4px 8px;
 }
+.extra-task::before,
+.extra-banner::before,
+.extra-card::before,
+.extra-gesture::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--rag);
+  background: var(--grain) center/cover;
+  pointer-events: none;
+}
+.extra-banner::before,
+.extra-gesture::before {
+  background-image: var(--gilt);
+  rotate: -0.65deg;
+}
+.extra-task:nth-child(even)::before {
+  transform: scaleX(-1);
+}
+.extra-card::before {
+  clip-path: var(--deckle);
+  background:
+    var(--trim) bottom/auto 12px repeat-x,
+    var(--grain) center/cover;
+  rotate: 0.75deg;
+}
+.extra-card .extra-clock {
+  margin-inline: 0;
+  clip-path: var(--rag);
+}
+.extra-banner .extra-x,
+.extra-betNow .extra-x {
+  --stock: var(--grain);
+}
+
+.extra-invite:active .extra-tag {
+  rotate: -3deg;
+}
+
 .extra-invite {
   flex: 1;
   padding: 5px 2px 5px 9px;
@@ -113,18 +145,15 @@
   color: var(--paper);
   padding: 6px 9px;
   font-size: 1rem;
-  border-radius: 8px;
+  clip-path: var(--rag);
   flex: none;
 }
-.extra-banner.extra-dragon,
-.extra-banner.extra-betNow {
-  background: var(--lime);
-}
+
 .extra-x {
   display: grid;
   place-items: center;
   flex: none;
-  width: 42px;
+  width: 44px;
   height: 44px;
 }
 .extra-x svg {
@@ -152,11 +181,10 @@
   justify-items: stretch;
   text-align: center;
   gap: clamp(8px, 2.5dvh, 20px);
-  padding: 0 18px 20px;
-  border: 3px solid;
-  background: var(--paper);
-  border-radius: 22px;
-  box-shadow: 4px 5px var(--ink);
+  padding: 15px 22px 28px;
+  position: relative;
+  isolation: isolate;
+  filter: drop-shadow(0 10px 10px #16112657);
 }
 .extra-card header {
   display: flex;
@@ -192,13 +220,7 @@
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
-.extra-action {
-  background: var(--lime);
-  border: 2px solid;
-  border-radius: 12px;
-  min-height: 54px;
-  box-shadow: 3px 3px var(--ink);
-}
+
 .extra-card .extra-action {
   font-weight: 400;
 }
@@ -206,15 +228,37 @@
   opacity: 0.52;
 }
 .extra-skip {
-  display: block;
-  min-height: 42px;
-  text-decoration: underline;
+  position: relative;
+  isolation: isolate;
+  min-height: 44px;
+  justify-self: center;
+  padding: 6px 1.65em;
+  color: var(--paper);
 }
-.extra-betNow .extra-card {
-  background: var(--lime);
+.extra-skip::before,
+.extra-sensor::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: var(--gilt) center/cover;
+  clip-path: var(--rag);
+}
+.extra-skip::before {
+  background-image: var(--dark);
+  inset: 2px 0;
+  rotate: 1.8deg;
+}
+.extra-skip:active::before,
+.extra-sensor:active::before {
+  translate: 0 2px;
+}
+.extra-betNow .extra-card::before {
+  background-image: var(--trim), var(--gilt);
 }
 .extra-betNow .extra-action {
-  background: var(--paper);
+  --stock: var(--grain);
 }
 .extra-betNow h2 {
   transform: rotate(-4deg);
@@ -237,16 +281,15 @@
   accent-color: var(--ink);
   touch-action: none;
 }
+
 @media (prefers-reduced-motion: no-preference) {
-  .extra-banner.extra-betNow,
-  .extra-betNow .extra-card {
-    animation: extra-bet 1.8s ease-in-out infinite alternate;
+  .extra-card::before {
+    animation: slip-in 0.26s cubic-bezier(0.14, 0.73, 0.2, 1.12);
   }
-  @keyframes extra-bet {
-    to {
-      box-shadow:
-        4px 5px var(--ink),
-        0 0 0 6px var(--orange);
+  @keyframes slip-in {
+    from {
+      translate: 0 -9px;
+      rotate: -2deg;
     }
   }
 }
@@ -255,11 +298,10 @@
   margin: auto;
 }
 .extra-gesture {
-  border: 2px solid;
-  border-radius: 20px;
+  position: relative;
+  isolation: isolate;
   display: grid;
   justify-items: center;
-  background: var(--sky);
   place-content: center;
   gap: 0.65rem;
   min-height: clamp(140px, 36dvh, 340px);
@@ -291,9 +333,8 @@
 .extra-word {
   font-size: clamp(2.8rem, 13vw, 4.5rem);
   color: var(--swatch);
-  background: white;
   padding: 0.3em 0;
-  border-radius: 14px;
+
   -webkit-text-stroke: 1.5px var(--ink);
 }
 .extra-swatches {
@@ -305,11 +346,31 @@
   height: clamp(70px, 15dvh, 155px);
   font-size: 1.1rem;
   color: white;
-  background: var(--swatch) var(--tile) center/cover;
+  position: relative;
+  isolation: isolate;
   text-shadow: 0 1px 2px var(--ink);
-  border: 3px solid var(--ink);
-  border-radius: 12px;
-  box-shadow: 2px 3px var(--ink);
+}
+.extra-swatches button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--swatch) var(--tile) center/cover;
+  clip-path: var(--rag);
+  rotate: -1deg;
+}
+.extra-swatches button:nth-child(even)::before {
+  transform: scaleX(-1);
+  rotate: 1.5deg;
+}
+.extra-swatches button:focus-visible,
+.extra-swatches .lit {
+  outline: 4px solid white;
+  outline-offset: -10px;
+}
+.extra-swatches button:active::before {
+  box-shadow: inset 0 6px 10px #14101e70;
 }
 .extra-swatches .extra-c3 {
   text-shadow: none;
@@ -317,13 +378,9 @@
 }
 .extra-swatches[data-watch='true'] button:not(.lit) {
   opacity: 0.55;
-
   transform: scale(0.9);
 }
-.extra-swatches .lit {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
-}
+
 .extra-bubbles {
   display: grid;
   grid-template: repeat(4, 1fr) / repeat(3, 1fr);
@@ -332,18 +389,29 @@
   width: min(100%, 44dvh);
   aspect-ratio: 3/4;
   background: var(--night) center/cover;
-  border: 2px solid;
-  border-radius: 20px;
+  clip-path: var(--deckle);
 }
 .extra-bubbles button {
   grid-area: var(--normal);
-  width: min(90%, 90px);
+  width: min(100%, 90px);
+  min-height: 44px;
   aspect-ratio: 1;
-  border: 2px solid;
-  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.extra-bubbles button span {
+  width: 91%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
   background: url('/art/moon.webp') center/contain no-repeat;
-  box-shadow: 0 2px 3px var(--ink);
-  border-color: var(--sun);
+  filter: drop-shadow(0 1px 2px #ffe3a982);
+  scale: var(--size);
+}
+@media (prefers-reduced-motion: reduce) {
+  .extra-bubbles button span {
+    scale: none;
+  }
 }
 @media (max-width: 365px) {
   .extra-task {
@@ -358,8 +426,8 @@
     width: min(100%, 640px);
   }
   .extra-card {
-    gap: 7px;
-    padding-bottom: 10px;
+    gap: 5px;
+    padding-block: 6px 10px;
   }
   .extra-swatches {
     grid-template-columns: repeat(4, 1fr);
@@ -400,23 +468,11 @@
     width: 23dvh;
   }
   .extra-card .extra-claim {
-    font-size: 1.15rem;
+    font-size: 1.05rem;
   }
   .extra-action {
     font-size: 1.2rem;
   }
-}
-.extra-card,
-.extra-bubbles,
-.extra-gesture,
-.extra-swatches button,
-.extra-invite,
-.extra-action,
-.extra-word {
-  border-radius: 0;
-}
-.extra-gesture {
-  background: var(--gilt) center/cover;
 }
 .extra-gesture b,
 .extra-action {
@@ -431,14 +487,7 @@
     font-size: 1.25rem;
   }
 }
-.extra-task {
-  background: var(--grain) center/cover;
-  align-items: stretch;
-  padding: 0;
-  gap: 0;
-  min-width: 0;
-  border-radius: 1px;
-}
+
 .extra-task i {
   pointer-events: none;
 }
@@ -456,28 +505,42 @@
   gap: 2px;
   min-width: 44px;
   font-size: 12px;
-  background: var(--gilt) center/cover;
+  position: relative;
+  isolation: isolate;
+}
+.extra-sensor:focus-visible {
+  outline-offset: -5px;
 }
 .extra-sensor:disabled {
   opacity: 0.55;
 }
-.extra-banner {
-  border-radius: 0;
-  background: var(--gilt) center/cover;
-}
-.extra-card {
-  background: var(--grain) center/cover;
-  color: var(--ink);
-}
 .extra-card h2 {
   font-size: clamp(18px, 5.7vw, 26px);
 }
-.extra-card .extra-action {
-  background: var(--gilt) center/cover;
+
+.extra-range input {
+  appearance: none;
+  background: transparent;
+  height: 44px;
 }
-.extra-betNow .extra-action {
-  background: var(--grain) center/cover;
+.extra-range input::-webkit-slider-runnable-track {
+  background: var(--dark) center/cover;
+  height: 6px;
 }
-.extra-word {
-  background: var(--grain) center/cover;
+.extra-range input::-moz-range-track {
+  background: var(--dark) center/cover;
+  height: 6px;
+}
+.extra-range input::-webkit-slider-thumb {
+  appearance: none;
+  background: url('/art/coin.webp') center/contain no-repeat;
+  width: 38px;
+  height: 38px;
+  margin-top: -16px;
+}
+.extra-range input::-moz-range-thumb {
+  background: url('/art/coin.webp') center/contain no-repeat;
+  width: 38px;
+  height: 38px;
+  border: none;
 }

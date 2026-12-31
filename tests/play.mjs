@@ -284,7 +284,17 @@ try {
       await human.setViewportSize({ width: 375, height: 667 })
       await human.waitForSelector('.choices')
       await shot(human, 'five')
-      await human.locator('.pick').last().click()
+      const last = human.locator('.pick').last()
+      const beforePick = await last.boundingBox()
+      await last.click()
+      const afterPick = await last.boundingBox()
+      assert.equal(afterPick.width, beforePick.width)
+      assert.equal(afterPick.height, beforePick.height)
+      assert.equal(await last.getAttribute('aria-pressed'), 'true')
+      const take = human.getByRole('button', { name: 'Take this wish' })
+      assert.ok(await take.isEnabled())
+      const ribbon = await take.boundingBox()
+      assert.ok(ribbon.y + ribbon.height <= human.viewportSize().height)
       await shot(human, 'five-selected')
       await human.setViewportSize({ width: 390, height: 844 })
     }
@@ -341,7 +351,7 @@ try {
     if (popup === 'confusingColorTap') {
       const swatches = human.locator('.extra-swatches button')
       const colors = await swatches.evaluateAll((nodes) =>
-        nodes.map((el) => getComputedStyle(el).backgroundImage),
+        nodes.map((el) => getComputedStyle(el, '::before').backgroundImage),
       )
       assert.equal(new Set(colors).size, 4)
       const word = await human.locator('.extra-word').textContent()

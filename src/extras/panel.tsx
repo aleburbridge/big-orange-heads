@@ -13,10 +13,10 @@ type Offer = NonNullable<BonusView['offer']>
 type Play = (op: string, value?: number | Gesture, step?: number) => void
 const titles: Record<Offer['kind'], string> = {
   dragon: 'Buy the dragon',
-  betNow: 'Bet now bet now',
+  betNow: 'Place a bet',
   simonSays: 'Simon Says',
   bopIt: 'Bop It',
-  confusingColorTap: 'Confusing Color Tap',
+  confusingColorTap: 'Match the word',
   popAllTheBubbles: 'Pop All the Bubbles',
 }
 const seconds = (ms: number) => Math.max(0, Math.ceil(ms / 1000)) + 's'
@@ -194,7 +194,7 @@ function blurb(offer: Offer, o: Options) {
     case 'bopIt':
       return `${p.bopIt.actionCount} taps or swipes · ${p.bopIt.secondsPerAction}s each`
     case 'confusingColorTap':
-      return `Read the word, ignore the ink · ${p.confusingColorTap.responseSeconds}s`
+      return `Ignore the ink · ${p.confusingColorTap.responseSeconds}s`
     case 'popAllTheBubbles':
       return `Pop ${p.popAllTheBubbles.count} bubbles · ${p.popAllTheBubbles.lifetimeSeconds}s each`
     case 'simonSays':
@@ -255,9 +255,7 @@ function Popup({
     <section className={'extra-open extra-' + kind} aria-label={title}>
       <div className="extra-card">
         <header>
-          <span>
-            {payout ? 'Bonus · +' + payout + ' to one stat' : view.gold.toLocaleString() + ' gold available'}
-          </span>
+          <span>{payout ? '+' + payout + ' to one stat' : view.gold.toLocaleString() + ' gold'}</span>
           <strong>{seconds(until - time)}</strong>
           {dismiss}
         </header>
@@ -279,8 +277,8 @@ function Popup({
               <Scrap kind="dragon" />
             </div>
             <p>
-              One dragon per game. Keep <b>+{options.balance.dragonStrengthBonus} strength</b> for every
-              round.
+              <b>+{options.balance.dragonStrengthBonus} strength</b> for the rest of the game. One dragon per
+              game.
             </p>
             <button
               className="extra-action"
@@ -319,7 +317,7 @@ function Bet({
     <>
       <p className="extra-claim">{offer.label}</p>
       <label className="extra-range">
-        Bet {amount} gold <span>Win {amount * offer.prediction.multiplier} gold</span>
+        Bet {amount} gold <span>Return {amount * offer.prediction.multiplier} gold</span>
         <input
           aria-label="Gold wager"
           type="range"
@@ -331,7 +329,9 @@ function Bet({
           onChange={(e) => setStake(Number(e.target.value))}
         />
       </label>
-      <p>{offer.prediction.multiplier}× payout includes your stake. Lose the bet and you lose the stake.</p>
+      <p>
+        {offer.prediction.multiplier}× includes your stake. A loss costs {amount} gold.
+      </p>
       <button className="extra-action" onClick={() => play('bet', amount)} disabled={!amount}>
         {amount ? 'Wager ' + amount + ' gold' : 'Not enough gold'}
       </button>
@@ -340,11 +340,11 @@ function Bet({
 }
 
 const gestureText = {
-  tap: ['Squash it!', 'Tap once', Touch],
-  up: ['Launch it!', 'Swipe up', ArrowUp],
-  down: ['Slam it!', 'Swipe down', ArrowDown],
-  left: ['Back it up!', 'Swipe left', ArrowLeft],
-  right: ['Send it!', 'Swipe right', ArrowRight],
+  tap: ['Tap once', Touch],
+  up: ['Swipe up', ArrowUp],
+  down: ['Swipe down', ArrowDown],
+  left: ['Swipe left', ArrowLeft],
+  right: ['Swipe right', ArrowRight],
 } as const
 
 function GesturePad({
@@ -358,7 +358,7 @@ function GesturePad({
   distance: number
   step: number
 }) {
-  const [text, hint, Icon] = gestureText[target]
+  const [text, Icon] = gestureText[target]
   const down = useRef<{ id: number; x: number; y: number } | undefined>(undefined)
   function release(e: PointerEvent<HTMLButtonElement>) {
     const origin = down.current
@@ -408,7 +408,6 @@ function GesturePad({
     >
       <Icon size={60} />
       <b>{text}</b>
-      {hint}
     </button>
   )
 }
@@ -437,7 +436,7 @@ function ChallengeBoard({
     return (
       <>
         <p>
-          Action {game.step + 1} / {game.actions.length}
+          {game.step + 1} / {game.actions.length}
         </p>
         <GesturePad
           key={game.step}
@@ -453,7 +452,7 @@ function ChallengeBoard({
     return (
       <>
         <p>
-          Pop them all! · {game.popped.filter(Boolean).length} / {game.popped.length}
+          {game.popped.filter(Boolean).length} / {game.popped.length}
         </p>
         <div className="extra-bubbles">
           {game.popped.map((hit, i) => {
@@ -468,12 +467,12 @@ function ChallengeBoard({
                   {
                     '--normal': 1 + Math.floor(cell / 3) + ' / ' + (1 + (cell % 3)),
                     '--wide': 1 + Math.floor(cell / 6) + ' / ' + (1 + (cell % 6)),
-                    transform: 'scale(' + (1 - age * 0.22) + ')',
+                    '--size': 1 - age * 0.22,
                   } as CSSProperties
                 }
                 onClick={() => play('answer', i)}
               >
-                <span>{i + 1}</span>
+                <span aria-hidden="true" />
               </button>
             )
           })}
@@ -492,7 +491,6 @@ function ChallengeBoard({
     <>
       {game.kind === 'confusingColorTap' ? (
         <>
-          <p>Read the word. Ignore the ink.</p>
           <div className={'extra-word extra-c' + game.ink}>{colors[game.word]}</div>
         </>
       ) : (
