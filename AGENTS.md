@@ -51,7 +51,7 @@ Treat requests such as “Launch demo mode”, “Let me play with test accounts
 
 For a demo with wishes and relics already acquired, open `/?demo=midgame`. This [scenario](src/demo/midgame.ts) starts at Set 4, Round 7 with Grant ready for Horse Race against Pip. Grant has six wishes and both relics. Reload the link to reset this scenario.
 
-For a Genie Showdown or Pachinko demo, open `/?demo=showdown` or choose **Crownfall** in **New demo**. Only the outgoing Genie plays Pachinko. For Pachinko, leave Grant selected with 46 balls. For the arena, select Peaches, Olive or Pip. Check the Genie label and selected seat before handing it over.
+For a Genie Showdown or Pachinko demo, open `/?demo=showdown` or choose **Bumper Balls 64** in **New demo**. Only the outgoing Genie plays Pachinko. For Pachinko, leave Grant selected with 46 balls. For the arena, select Peaches, Olive or Pip. Check the Genie label and selected seat before handing it over.
 
 For a My Nakama demo, open `/?demo=nakama`. Grant chooses one other seat. After the reveal and vote, switch to that seat at Ready and use Battle Cry. Each completion gives Grant one permanent strength. Two completions cost Grant one IQ.
 

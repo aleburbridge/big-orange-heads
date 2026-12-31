@@ -97,7 +97,7 @@ export function createPopups(services: Services, saved: PopupState) {
     owner: player(saved.popup.owner),
   }
 
-  // Both the next check and any outstanding cooldown count only time outside Crownfall.
+  // Both the next check and any outstanding cooldown count only time outside Bumper Balls 64.
   function shiftedClock(ms: number) {
     return { lastTime: lastTime + ms, cooldown: cooldown > lastTime ? cooldown + ms : cooldown }
   }

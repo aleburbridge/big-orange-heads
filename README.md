@@ -12,15 +12,15 @@ Use the same Wi-Fi for the fastest controls. The website uses Firebase for pairi
 
 ## Solo demo
 
-You can ask a coding agent working in this checkout to “Launch the solo demo and leave it ready for me” or “Start Crownfall as the Genie so I can play Pachinko.”
+You can ask a coding agent working in this checkout to “Launch the solo demo and leave it ready for me” or “Start Bumper Balls 64 as the Genie so I can play Pachinko.”
 
 With the server running, click **Play demo** in the lobby or open `/?demo` on the host. The demo opens separately and leaves the original room running. It uses four temporary players and never stores credentials or joins a multiplayer room.
 
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
 2. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right. No phone is needed.
-3. Use **New demo** to reset the players and start with any of the five regular games or Crownfall. The default opener is a 24-step Horse Race. The demo shortens spins, races and timed games. Later rounds use the regular wheel, scoring and wishes.
+3. Use **New demo** to reset the players and start with any of the five regular games or Bumper Balls 64. The default opener is a 24-step Horse Race. The demo shortens spins, races and timed games. Later rounds use the regular wheel, scoring and wishes.
 
-Try **Crownfall** at `/?demo=showdown` or select it under **New demo**. Grant starts as the outgoing Genie with 46 Pachinko balls. Tap the gold strip to drop one ball. A ✦ pocket earns a token. Switch to **Terrorize the Game** and tap the platform to spend one. To play as a human, choose Peaches, Olive or Pip before pressing Ready.
+Try **Bumper Balls 64** at `/?demo=showdown` or select it under **New demo**. Grant starts as the outgoing Genie with 46 Pachinko balls. Tap the gold strip to drop one ball. A ✦ pocket earns a token. Switch to **Terrorize the Game** and tap the platform to spend one. To play as a human, choose Peaches, Olive or Pip before pressing Ready.
 
 Try **My Nakama** at `/?demo=nakama`. As Grant, choose a partner. At Ready, switch to that partner and hold **Battle Cry** twice when it appears. Watch Grant gain two permanent strength and lose one IQ. Each of the other players has Battle Cry on a short timer.
 
@@ -76,7 +76,7 @@ npm run check
 
 The Rust process uses Axum and Tokio to serve static files, isolate rooms and negotiate a private WebRTC connection for each seat. If negotiation fails, it relays messages over local WebSockets. The shared browser runs the TypeScript match. Phones supply inputs and local sensor results. The microphone stays on the device. This local build runs independently of Firebase.
 
-- [Gameplay](spec/big-orange-heads-game.md) covers the five regular games, Crownfall, eleven active wishes, modifiers, relics and scoring.
+- [Gameplay](spec/big-orange-heads-game.md) covers the five regular games, Bumper Balls 64, eleven active wishes, modifiers, relics and scoring.
 - [Playtest settings](spec/big-orange-heads-options.json) apply to the next game. Rejoining keeps the running game’s original values.
 - [Technical specification](spec/big-orange-heads-technical.md) explains game modules, event ordering, restore behavior and the physical playtest checklist.
 - [UI design guidebook](docs/ui-design.html) includes the [Forum scoreboard](docs/host.html#forum), [Cloud Palace](docs/host.html#palace), [Wish Book](docs/wish-book.html) and [motion curves](docs/motion.html). Open the HTML files locally to turn the scene, separate its layers and compare motion with still poses.

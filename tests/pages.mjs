@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { waitForIsland } from './demo.mjs'
 import { preview } from 'vite'
 
 const base = '/big-orange-heads/'
@@ -16,8 +17,10 @@ try {
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('websocket', (socket) => errors.push(socket.url()))
   page.on('response', (response) => {
-    if (response.status() >= 400 || !new URL(response.url()).pathname.startsWith(base))
-      errors.push(response.url())
+    const url = new URL(response.url())
+    // GLTFLoader decodes embedded island textures with same-origin object URLs.
+    const embedded = url.protocol === 'blob:' && url.origin === new URL(server.resolvedUrls.local[0]).origin
+    if (response.status() >= 400 || (!embedded && !url.pathname.startsWith(base))) errors.push(response.url())
   })
   await page.goto(server.resolvedUrls.local[0] + '?demo')
   const phone = page.frameLocator('iframe')
@@ -108,16 +111,23 @@ try {
   assert.equal(await sky.evaluate((el) => el.getAnimations({ subtree: true }).length), 0)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   assert.ok((await sky.evaluate((el) => el.getAnimations({ subtree: true }).length)) > 0)
-  for (const title of ['Horse Race', 'Phone Throw', 'Don’t Spill', 'Punching', 'Async Chess', 'Crownfall']) {
+  for (const title of [
+    'Horse Race',
+    'Phone Throw',
+    'Don’t Spill',
+    'Punching',
+    'Async Chess',
+    'Bumper Balls 64',
+  ]) {
     if (title !== 'Horse Race') {
       await page.getByRole('button', { name: 'New demo' }).click()
       await page.locator('dialog').getByRole('button', { name: title, exact: true }).click()
     }
     await page.getByRole('heading', { name: title, exact: true }).waitFor()
-    assert.equal(await sides.locator('.team-panel .dot-type').count(), title === 'Crownfall' ? 0 : 2)
+    assert.equal(await sides.locator('.team-panel .dot-type').count(), title === 'Bumper Balls 64' ? 0 : 2)
     assert.equal(await sides.locator('.meter-panel .dot-type').count(), 2)
     const format =
-      title === 'Crownfall'
+      title === 'Bumper Balls 64'
         ? 'Genie showdown'
         : ['Horse Race', 'Async Chess'].includes(title)
           ? 'Best of 3'
@@ -133,6 +143,7 @@ try {
     await ready.click()
     await page.locator('.game-screen:visible').waitFor()
     assert.equal(await page.locator('.scores, .night-sky, .cloud-palace').count(), 0)
+    if (title === 'Bumper Balls 64') await waitForIsland(page)
     await page.waitForLoadState('networkidle')
 
     await phone.locator('.phone-root > :visible').first().waitFor()

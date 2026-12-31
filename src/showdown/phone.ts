@@ -1,10 +1,11 @@
 import type { Game } from '../types'
 import type { Frame } from './index'
-import { drawArena, drawBoard, center, scale } from './draw'
+import { drawBoard } from './draw'
+import { arenaDisplay } from './view'
 import { HEIGHT, WIDTH } from './pinball'
 import { allowance } from './board'
 
-export const showdownTitle = 'Crownfall'
+export const showdownTitle = 'Bumper Balls 64'
 export function instructions(isGenie: boolean, humanity: number) {
   return isGenie
     ? 'Tap the gold strip to drop a ball. You have ' + allowance(humanity) + ' balls.'
@@ -30,6 +31,7 @@ export const showdownController: Game['controller'] = (phone) => {
   const toggle = doc.createElement('button')
   toggle.className = 'action'
   const pen = canvas.getContext('2d')!
+  const display = arenaDisplay(pen, phone.playerId)
   panel.append(status, field, toggle, hint)
   let last: Frame | undefined,
     targeting = false,
@@ -47,7 +49,7 @@ export const showdownController: Game['controller'] = (phone) => {
       canvas.height = boardOpen ? HEIGHT * 2 : width
     }
     if (board && !targeting) drawBoard(pen, board)
-    else drawArena(pen, arena, phone.playerId)
+    else display.draw(arena, last.time, last.genieSeat)
     drop.hidden = !boardOpen
     drop.disabled = !boardOpen || !board.remaining || board.closed || paused || !!arena.winner
     toggle.hidden = !board
@@ -132,12 +134,10 @@ export const showdownController: Game['controller'] = (phone) => {
       x = e.clientX - rect.left,
       y = e.clientY - rect.top
     if (last.board) {
-      if (targeting)
-        send(
-          'target',
-          ((x / rect.width) * 1000 - center) / scale,
-          ((y / rect.height) * 1000 - center) / scale,
-        )
+      if (targeting) {
+        const point = display.target(x / rect.width, y / rect.height)
+        if (point && Math.hypot(point.x, point.y) <= last.arena.radius) send('target', point.x, point.y)
+      }
     } else if (!stick) {
       canvas.setPointerCapture(e.pointerId)
       stick = { id: e.pointerId, x, y, dx: 0, dy: 0 }
@@ -179,6 +179,7 @@ export const showdownController: Game['controller'] = (phone) => {
       paint()
     },
     stop() {
+      display.stop()
       panel.remove()
     },
   }

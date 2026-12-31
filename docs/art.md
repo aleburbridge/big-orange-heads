@@ -2,6 +2,15 @@
 
 The cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV use the same cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
+## Bumper Balls 64
+
+The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 cartridge image (Nintendo and Hudson Soft). This is an exception to the collage sources below. The assets are for this local adaptation. They are not public-domain art. Review rights before distributing a build with these assets. The game does not load or distribute the cartridge image.
+
+- [Island and cast](../src/showdown/bumper.glb) contains converted, textured meshes. MainFS directory 49 supplies the island (0), ball (1), five alternate ball patterns (2) and Blooper (3). Directory 56 supplies the two water materials (2 and 3). The grass is leveled to the collision plane. The sea tiles extend to fill wide screens.
+- Directories 1–6 supply the riders (158) and walking motions (1). Toad from directory 7 (0 and 1) rides a second red ball when seven humans play. The original six riders are assigned in seat order, skipping the Genie. The [countdown digits](../src/showdown/countdown.png) come from directory 0, file 124.
+- The [reference frame](https://mario.wiki.gallery/images/4/40/Bumper_Balls1.png) informed camera pitch, lighting and composition. The phone camera looks down more steeply for aiming. Player names, contact shadows, metal drops and impact rings are rendered locally. The clock shows seconds until the platform closes.
+- Format references include PartyPlanner64’s [compression notes](https://github.com/PartyPlanner64/PartyPlanner64/wiki/Compression) and [model and motion formats](https://github.com/PartyPlanner64/PartyPlanner64/tree/master/packages/lib/models).
+
 ## Collage and animation principles
 
 Aim for a vintage paper collage that feels playful and a little uncanny. The lobby Genie gets much of that character from a halftone eye, a color eye and a toothy grin cut from an advertisement.

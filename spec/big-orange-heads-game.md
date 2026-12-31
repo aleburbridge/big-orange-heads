@@ -103,7 +103,7 @@ Start on either hoof and alternate left and right. Repeating a hoof does nothing
 
 The humans share one Genieousness meter. The current Genie builds Humanity. Both start at zero. Four human set wins trigger a showdown on their own. If a wish reaches 100 during a set, finish it and pay all rewards, even if the Genie wins that set. Immediate Genie victory still takes priority.
 
-### Crownfall
+### Bumper Balls 64
 
 All 3–7 humans, including those with heads, compete for the crown. Touch anywhere on the phone arena and drag to steer. Lift to coast and touch again to recenter. Knock other players off the platform as it shrinks. Strength adds mass and helps resist knockback with diminishing returns. The last player on the platform becomes Genie. If all finalists fall together, pick uniformly among just those finalists.
 
@@ -189,7 +189,7 @@ Each relic gives you a recurring task. Earn its bonus every time you complete th
 | **Rock the Baby** | Rock gently or drag back and forth to lull a virtual baby to sleep while you keep playing the minigame. | Gain 3 IQ after three seconds of rocking, subject to the IQ lock. |
 | **Battle Cry** | Cheer into the microphone or hold the touch control when prompted. | Gain 8 strength for 15 seconds. |
 
-For the first playtest, Rock the Baby returns every 35–55 seconds and Battle Cry every 40–60 seconds. You have eight seconds to rock and six seconds to cheer. Missing a task costs nothing. Each boost expires separately. Active strength counts at a game’s start and at the start of Crownfall. A boost earned mid-game can help at the next start if it is still active.
+For the first playtest, Rock the Baby returns every 35–55 seconds and Battle Cry every 40–60 seconds. You have eight seconds to rock and six seconds to cheer. Missing a task costs nothing. Each boost expires separately. Active strength counts at a game’s start and at the start of Bumper Balls 64. A boost earned mid-game can help at the next start if it is still active.
 
 ## Player stats
 
@@ -198,7 +198,7 @@ Everyone starts with the same stats, including the first Genie. Wishes, relic ta
 | Stat | Start | What it does |
 | --- | --- | --- |
 | **IQ** | 100 | Affects wish text and choices. |
-| **Strength** | 1 | Gives you an advantage in every minigame. Adds mass in Crownfall. |
+| **Strength** | 1 | Gives you an advantage in every minigame. Adds mass in Bumper Balls 64. |
 | **Piousness** | 0 | Purely for laughs. It has no effect on play. |
 | **Love** | 0 | Its effect is undecided. |
 | **Respect** | 0 | Its effect is undecided. |

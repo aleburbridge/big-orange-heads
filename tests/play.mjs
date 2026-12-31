@@ -1,7 +1,7 @@
 // Integrated browser checks against the real Rust server, HTTPS and WebRTC.
 // The only test overrides are the host's RNG and its fetched playtest settings.
 import { chromium } from 'playwright'
-import { checkDemo } from './demo.mjs'
+import { checkDemo, waitForIsland } from './demo.mjs'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 import { strict as assert } from 'node:assert'
@@ -55,6 +55,7 @@ try {
   const host = await tab(1280, 720)
   await host.addInitScript(() => {
     window.roll = 0.57
+    window.browserRandom = Math.random
     Math.random = () => window.roll
   })
   await host.route('**/big-orange-heads-options.json', async (route) => {
@@ -314,8 +315,14 @@ try {
     )
     await host.waitForSelector('.stage-reveal')
   }
+  // Session already captured the fixed roll. Three.js needs distinct random
+  // IDs for the materials and textures it loads during showdown Ready.
+  await host.evaluate(() => {
+    Math.random = window.browserRandom
+  })
   await host.waitForSelector('.stage-showdownReady')
   await play()
+  await waitForIsland(host)
   const pip = phones[3]
   const board = pip.getByLabel('Pachinko drop board')
   await board.waitFor()
@@ -343,6 +350,7 @@ try {
   // are waiting at Ready. The fixed random draw gives the colour game to Peaches.
   await host.evaluate(() => {
     window.roll = 0.22
+    Math.random = () => window.roll
   })
   for (popup of ['dragon', 'confusingColorTap', 'betNow']) {
     await host.locator('.start').click()

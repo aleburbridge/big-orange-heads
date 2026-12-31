@@ -1,5 +1,15 @@
 import { strict as assert } from 'node:assert'
 
+// A blue ocean fills the corners in 3D. The overhead fallback leaves them transparent.
+export function waitForIsland(page) {
+  return page.waitForFunction(() => {
+    const canvas = document.querySelector('.crown-arena')
+    if (!canvas) return false
+    const [r, g, b, a] = canvas.getContext('2d').getImageData(10, 10, 1, 1).data
+    return a === 255 && b > g && b > r
+  })
+}
+
 export async function checkDemo(host, shot) {
   const room = await host.locator('.join-address').textContent()
   const [demo] = await Promise.all([
@@ -106,13 +116,14 @@ export async function checkDemo(host, shot) {
     await play()
     const board = pad.locator('.crown-pad canvas')
     await board.waitFor()
+    await waitForIsland(demo)
     await pad.getByRole('button', { name: 'Drop a ball' }).click({ position: { x: 100, y: 12 } })
     await pad.getByText(/45 balls/).waitFor()
     await pad.getByRole('button', { name: /Terrorize the Game/ }).click()
     await shot(demo, 'showdown-target')
     await pad.getByRole('button', { name: /Back to Pachinko/ }).click()
     await shot(demo, 'showdown-pachinko')
-    await fresh('Crownfall')
+    await fresh('Bumper Balls 64')
     await select.selectOption({ index: 1 })
     await play()
     await pad.getByText(/You’re ball/).waitFor()
