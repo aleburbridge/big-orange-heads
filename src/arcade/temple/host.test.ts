@@ -71,7 +71,7 @@ function host(stride: number, roundNumber: number) {
   handle.input!('H1', { epoch: paused.epoch, seq: 2, swipe: 'right' })
   expect(last().lane).toBe(0)
   expect(last().epoch).toBeGreaterThan(paused.epoch)
-  for (let i = 0; i < 90 * hz && !last().winner; i += stride) advance(stride)
+  for (let i = 0; i < 180 * hz && !last().winner; i += stride) advance(stride)
   const final = last()
   expect(final.winner).toBe('genie')
   expect(finish).not.toHaveBeenCalled()

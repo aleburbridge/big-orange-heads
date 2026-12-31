@@ -237,7 +237,7 @@ it.each([0.49, 0.51])('breaks exact ties between sides once with roll %f and fre
   const round = setup(8, roll)
   round.options.minigames.templeRun.extraSpeedPerHuman = 0
   const race = createRace(round)
-  advance(race, hz * 90)
+  advance(race, hz * 180)
   expect(race.winner).toBe(roll < 0.5 ? 'genie' : 'humans')
   expect(round.random).toHaveBeenCalledTimes(2)
   expect(race.ending).toBe(endTicks)
@@ -307,6 +307,7 @@ it('returns a fallen cat to the surviving bridge instead of running above missin
   seat.nextOrb = bridge.z - 1
   p.distance = bridge.z - 0.55
   race.step()
+  expect(respawnTicks / hz).toBe(3.9)
   expect(p).toMatchObject({ recovering: respawnTicks, lane: bridge.lane, x: bridge.lane, hit: 'lava' })
   advance(race, respawnTicks + 10)
   expect(p.recovering).toBe(0)
@@ -404,7 +405,7 @@ it.each(['bridge', 'gap', 'stream'])(
   },
 )
 
-it('tracks the landing lane and fills the marker to the visible edge of each screen', () => {
+it('keeps a small marker over the landing lane until the cat enters each screen', () => {
   const race = createRace(setup())
   const seat = race.seats[1]
   advance(race, introTicks)
@@ -414,9 +415,8 @@ it('tracks the landing lane and fills the marker to the visible edge of each scr
   seat.runner.distance = 12.45
   race.step()
   const ground = { x: 240, y: 635, scale: 96 }
-  let progress = 0
+  let marked = 0
   let size = 0
-  let full = false
   let hostOnly = false
   while (seat.runner.recovering) {
     const pose = respawn(race.frame(seat), false)!
@@ -424,13 +424,12 @@ it('tracks the landing lane and fills the marker to the visible edge of each scr
     const host = markerPose(pose, ground, 260, 0)
     if (phone) {
       expect(phone.x).toBe(ground.x)
-      expect(phone.progress).toBeGreaterThanOrEqual(progress)
+      marked++
       expect(phone.radius).toBeGreaterThanOrEqual(size)
-      expect(host!.progress).toBeLessThanOrEqual(phone.progress)
+      expect(host!.radius).toBeLessThanOrEqual(phone.radius)
       expect(host!.y - host!.radius).toBeGreaterThan(260)
-      progress = phone.progress
       size = phone.radius
-      if (progress === 1) full = true
+      expect(size).toBeLessThanOrEqual(31)
       for (const x of [65, 415]) {
         const side = markerPose(pose, { ...ground, x }, 72, 100)!
         expect(side.x - side.radius).toBeGreaterThan(100)
@@ -441,7 +440,9 @@ it('tracks the landing lane and fills the marker to the visible edge of each scr
     if (pose.shadow === 1) expect(host).toBeUndefined()
     race.step()
   }
-  expect(full && hostOnly).toBe(true)
+  expect(marked).toBeGreaterThan(3 * hz)
+  expect(size).toBeGreaterThan(28)
+  expect(hostOnly).toBe(true)
 })
 
 it('requires a jump across a lava stream and charges only once for the crossing', () => {

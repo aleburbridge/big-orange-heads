@@ -76,7 +76,7 @@ Strength and the Genie’s advantage take effect at the start of each minigame. 
 
 Follow the XP trail when the center of the bridge drops away. Swipe sideways onto the surviving blocks and out of growing shadows. Falling anvils shatter on impact and hit anyone in their lane, even mid-jump or mid-roll. Swipe up over gaps and lava streams. Swipe down under arrows. Only a roll clears the volley. Each glowing orb gives one XP. Fill the green bar to gain a level and run faster for the rest of the race. The first level takes seven orbs. Each new level takes two more orbs than the last. The Genie starts faster. Strength gives you more room to collect XP during a lane change. You still need to move into the orb’s lane.
 
-A hit turns the cat red. Arrows and anvils cost 0.7 seconds. Falling off the bridge or into lava costs 0.9 seconds. Watch the cat portrait above your landing lane. The gold ring fills as you return to view. You keep your XP and miss any orbs you skipped. The first finish locks the result before the cat eats the fish and the floor collapses. If both sides arrive at exactly the same time, each side has an equal chance to win.
+A hit turns the cat red. Arrows and anvils cost 0.7 seconds. Falling off the bridge or into lava costs 3.9 seconds. A small cat portrait above your landing lane grows as you return to view. You keep your XP and miss any orbs you skipped. The first finish locks the result before the cat eats the fish and the floor collapses. If both sides arrive at exactly the same time, each side has an equal chance to win.
 
 ### Penguin’s Arena
 

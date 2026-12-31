@@ -17,47 +17,23 @@ export function drawMarker(c: CanvasRenderingContext2D, drop: Drop, landing: Lan
   c.imageSmoothingEnabled = true
   c.globalAlpha = marker.alpha
   c.translate(marker.x, marker.y)
-  c.scale(marker.radius / 50, marker.radius / 50)
-  const ink = '#201013'
-  const gold = '#ffcf37'
-  const cream = '#fff5cd'
-  const start = -Math.PI / 2
-  const turn = Math.PI * 2
-
-  // A gold pointer and a dark keyline stay visible over both stone and lava.
+  c.scale(marker.radius / 35, marker.radius / 35)
+  // A single light rim and a small tip keep the face readable over lava.
+  c.fillStyle = '#fff8e6'
+  c.strokeStyle = '#201013'
   c.lineJoin = 'round'
-  c.lineWidth = 5
-  c.strokeStyle = ink
-  c.fillStyle = gold
-  c.beginPath()
-  c.moveTo(-21, 41)
-  c.lineTo(0, 70)
-  c.lineTo(21, 41)
-  c.closePath()
-  c.fill()
-  c.stroke()
-  c.beginPath()
-  c.arc(0, 0, 48, 0, turn)
-  c.fillStyle = ink
-  c.fill()
-  c.stroke()
-  c.strokeStyle = cream
   c.lineWidth = 3
-  c.stroke()
   c.beginPath()
-  c.arc(0, 0, 41, start, start + marker.progress * turn)
-  c.lineWidth = 7
-  c.lineCap = 'round'
-  c.strokeStyle = gold
+  c.arc(0, 0, 35, Math.PI * 0.6, Math.PI * 2.4)
+  c.lineTo(0, 47)
+  c.closePath()
   c.stroke()
-
-  // Use the face from the supplied jump, framed tightly enough to read
-  // even in the small host panels.
+  c.fill()
   c.beginPath()
-  c.arc(0, 0, 35, 0, turn)
+  c.arc(0, 0, 31, 0, Math.PI * 2)
   c.clip()
-  c.fillStyle = '#237c85'
-  c.fillRect(-35, -35, 70, 70)
-  drawCat(c, 0, 115, 151, 'jump', 0.5)
+  c.fillStyle = '#30231f'
+  c.fillRect(-31, -31, 62, 62)
+  drawCat(c, 0, 103, 135, 'jump', 0.5)
   c.restore()
 }

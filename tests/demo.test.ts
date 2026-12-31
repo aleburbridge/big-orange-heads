@@ -79,6 +79,7 @@ it.each([
   const runner = race.seats[index]
   const swipes = new Set()
   let frame = race.frame(runner)
+  let falls = 0
   // Sample at 15 Hz and make bot decisions every 100 ms.
   for (let tick = 0; tick < 60 * hz && !race.winner; tick++) {
     if (tick % 4 === 0) frame = race.frame(runner)
@@ -90,7 +91,9 @@ it.each([
       }
     }
     race.step()
+    if (runner.runner.fall?.tick === race.tick) falls++
   }
+  expect(falls).toBe(1)
   expect(swipes).toEqual(new Set(['left', 'right', 'up', 'down']))
   expect(race.first).toBe(runner)
   expect((race.tick - introTicks) / hz).toBeCloseTo(45, -1)

@@ -1,6 +1,7 @@
 import { respawnTicks, type Frame } from './match'
 
-const ceiling = 8.6
+// Start high enough for a long approach and a short, accelerating drop into view.
+const ceiling = 26
 const clamp = (t: number) => Math.min(1, Math.max(0, t))
 function smooth(t: number) {
   const u = clamp(t)
@@ -21,7 +22,8 @@ export function respawn(f: Frame, reduced: boolean) {
   // A sideways rescue stays on the same row and needs only the pan.
   const travel = duration - respawnTicks
   const glide = travel ? 1 - (1 - clamp(elapsed / (travel * 2))) ** 2 : 0
-  const pan = smooth(elapsed / (duration - settleTicks - 9))
+  // Establish the new lane early, before the return becomes visible.
+  const pan = smooth(elapsed / 40)
   const camera = {
     distance: from.distance + (f.distance - from.distance) * glide,
     x: from.x + (f.x - from.x) * pan,
@@ -55,7 +57,7 @@ export function respawn(f: Frame, reduced: boolean) {
     incoming: height,
     alpha: 1,
     hurt: false,
-    shadow: smooth(drop) * 0.5 + 0.5 * (1 - height / ceiling),
+    shadow: smooth(1 - height / 9),
     compression: 0.14 * Math.sin(contact * Math.PI) * (1 - contact),
   }
 }
@@ -64,15 +66,15 @@ export type Landing = { x: number; y: number; scale: number }
 export type Drop = NonNullable<ReturnType<typeof respawn>>
 
 // The top of the visible course can be well below the top of the canvas
-// on a wide host panel. Fill the ring as the paws approach that edge.
+// on a wide host panel. Fade the pointer as the paws cross that edge.
 export function markerPose(drop: Drop, landing: Landing, top: number, inset: number) {
   const entry = (landing.y - top) / landing.scale
   const progress = clamp((ceiling + 1 - drop.incoming) / (ceiling + 1 - entry))
   const visible = (entry - drop.incoming) * landing.scale
-  const alpha = smooth(progress * 6) * (1 - smooth(visible / 82))
+  const alpha = smooth(progress * 25) * (1 - smooth(visible / 82))
   if (!alpha) return
-  const radius = 39 + 13 * progress
+  const radius = 21 + 10 * progress
   const margin = inset + radius + 6
   const x = Math.max(margin, Math.min(480 - margin, landing.x))
-  return { x, y: top + radius + 6, radius, progress, alpha }
+  return { x, y: top + radius + 6, radius, alpha }
 }
