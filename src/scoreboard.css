@@ -1,29 +1,59 @@
 /* The cabinet continues behind the loose tickets and off the bottom of the screen. */
 .scores {
-  --rail: max(1px, 0.16cqw) solid #bcbcbc;
+  --rail: max(1px, 0.2cqw) solid #aaa;
   position: relative;
   margin: 0 1.6cqw;
   color: #eee;
-  transform: rotateX(3deg);
-  filter: grayscale(1);
+  transform-style: preserve-3d;
+  transform: rotateZ(-1.15deg) rotateY(-1deg) rotateX(5deg);
 }
 .scores::before {
   content: '';
   position: absolute;
-  z-index: -1;
   inset: 0 0 -15cqw;
+  transform: translateZ(-0.28cqw);
   background: #373737;
   border-inline: var(--rail);
+  box-shadow:
+    0.5cqw 1cqw 2.5cqw #03091499,
+    inset 0.18cqw 0 0.4cqw #0007;
+}
+/* Hinge the top of the casing back so its visible depth follows the camera. */
+.scores::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(100% - 1px);
+  height: 2.3cqw;
+  transform-origin: bottom;
+  transform: rotateX(68deg);
+  background: #929292 var(--grain) center/cover;
+  background-blend-mode: multiply;
+  filter: grayscale(1);
+  box-shadow:
+    inset 0 0.18cqw #ddd,
+    inset 0 -0.22cqw #666;
 }
 .scores header {
+  position: relative;
   display: grid;
   grid-template-columns: 11fr 21fr 37fr 21fr 10fr;
   border: var(--rail);
   border-block-width: max(3px, 0.43cqw);
+  border-top-color: #d4d4d4;
+  border-bottom-color: #909090;
   background: #272727;
+  box-shadow:
+    0 0.18cqw #151515,
+    0.12cqw 0.44cqw 0.56cqw #0009;
   text-transform: uppercase;
   font: 400 min(1.83cqw, 3.9cqh)/1 var(--display);
   letter-spacing: 0.055em;
+}
+.scores header > * {
+  box-shadow:
+    inset 0.2cqw 0.32cqw 0.18cqw #0008,
+    inset 0.32cqw 0.58cqw 1cqw #0009,
+    inset -0.14cqw -0.16cqw 0.08cqw #ffffff42;
 }
 .scores header > * + * {
   border-left: var(--rail);
@@ -31,6 +61,7 @@
 .score-side {
   display: grid;
   grid-template-rows: 1fr 1fr;
+  text-shadow: 0.06em 0.08em 0.09em #000b;
   padding: 0.32em 0.61em;
 }
 .team-panel,
@@ -66,9 +97,11 @@
 .dot-type svg {
   display: block;
   height: 1em;
+  filter: drop-shadow(0 0 0.065em #fff5);
 }
 .score-emblem {
   position: relative;
+  filter: grayscale(1);
   background: #555 var(--grain) center/cover;
   background-blend-mode: multiply;
 }
@@ -102,7 +135,9 @@
     url('/art/slice.webp') center/contain no-repeat;
 }
 .roster {
-  padding: 0.52cqw 1.8cqw max(1.7cqw, 14px);
+  transform: translateZ(0.7cqw);
+  filter: grayscale(1);
+  padding: 0.52cqw 1.8cqw max(2.8cqw, 14px);
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -119,7 +154,7 @@
   margin-inline: -0.52em;
   font-size: clamp(11px, min(1.1cqw, 2.4cqh), 32px);
   transform: translate3d(0, 0.18em, 0.5cqw) rotateZ(-4.3deg) rotateY(1deg);
-  filter: drop-shadow(0.06em 0.12em 0.16em #0005);
+  filter: drop-shadow(0.04em 0.1em 0.08em #0007) drop-shadow(0.16em 0.35em 0.38em #0006);
 }
 .statblock::before {
   content: '';
