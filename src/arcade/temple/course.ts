@@ -55,6 +55,12 @@ export function createCourse(seed: number) {
     gaps,
     anvils,
     orbs,
+    respawn(row: number, lane: number) {
+      // A narrow bridge can begin on the far bank or within two rows of it.
+      // Face down its surviving lane so the first steps cannot drop us again.
+      while (pits.has(row)) row++
+      return { row, lane: bridges.get(row) ?? bridges.get(row + 1) ?? bridges.get(row + 2) ?? lane }
+    },
     jumpAt: (row: number) => pits.has(row),
     streamAt: (row: number) => streams.has(row),
     floorAt: (row: number, lane: number) => !pits.has(row) && (bridges.get(row) ?? lane) === lane,

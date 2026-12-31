@@ -64,6 +64,13 @@ it('shares a reproducible course with broken centers, marked safe lanes and full
     }
     for (const lane of [-1, 0, 1]) expect(map.floorAt(finish - 4, lane)).toBe(true)
     map.gaps.forEach((z, i) => {
+      for (const lane of [-1, 0, 1]) {
+        const landing = map.respawn(z, lane)
+        if (landing.row !== z + 2) throw Error('Wrong bank')
+        for (let n = 0; n <= 2; n++) {
+          if (!map.floorAt(landing.row + n, landing.lane)) throw Error('Unsafe respawn')
+        }
+      }
       expect(z - map.volleys[i]).toBeGreaterThanOrEqual(i ? 9 : 8)
       if (i + 1 < map.volleys.length) expect(map.volleys[i + 1] - z).toBeGreaterThanOrEqual(9)
     })
@@ -130,6 +137,8 @@ it('applies the Genie speed bonus and Strength pickup range independently', () =
     advance(race, 14)
     for (const seat of [ordinary, strong]) race.input(seat.id, { seq: 2, epoch: 0, swipe: 'left' })
     advance(race, 6)
+    expect(race.frame(strong).collected).toEqual([2])
+    expect(race.frame(ordinary).collected).toEqual([])
     expect(strong.runner.xp).toBe(1)
     expect(ordinary.runner.xp).toBe(0)
   }
@@ -251,14 +260,13 @@ it('compares precise arrival times inside a tick, even when the last seat wins',
   expect(race.ending).toBe(endTicks - 1)
 })
 
-it('requires a roll at every volley, even while airborne or just after falling', () => {
+it('requires a roll at every volley, even while airborne', () => {
   const race = createRace(setup())
   advance(race, introTicks)
   const [, jump, roll, stumble] = race.seats
   for (const seat of [jump, roll, stumble]) seat.runner.distance = 4.95
   race.input(jump.id, { seq: 1, epoch: 0, swipe: 'up' })
   race.input(roll.id, { seq: 1, epoch: 0, swipe: 'down' })
-  stumble.fallen = true
   race.step()
   expect(jump.runner.hit).toBe('arrow')
   expect(roll.runner.hit).toBeNull()
@@ -285,6 +293,45 @@ it('shatters each anvil for all runners but strikes only its lane, including rol
   advance(race, recoveryTicks + 1)
   expect(jump.runner).toMatchObject({ shatter: 0, recovering: 0 })
 })
+
+it('returns a fallen cat to the surviving bridge instead of running above missing blocks', () => {
+  const race = createRace(setup())
+  advance(race, introTicks)
+  const seat = race.seats[1]
+  const p = seat.runner
+  const bridge = race.course.orbs.find(({ z }) => !race.course.jumpAt(z) && !race.course.floorAt(z, 0))!
+  seat.nextVolley = race.course.volleys.filter((v) => v < bridge.z).length
+  seat.nextOrb = bridge.z - 1
+  p.distance = bridge.z - 0.55
+  race.step()
+  expect(p).toMatchObject({ recovering: recoveryTicks, lane: bridge.lane, x: bridge.lane, hit: 'lava' })
+  advance(race, recoveryTicks + 10)
+  expect(p.recovering).toBe(0)
+  expect(race.course.floorAt(Math.round(p.distance), p.x)).toBe(true)
+})
+
+it.each([true, false])(
+  'lands on stone without free distance or XP after a missed jump (stream %s)',
+  (stream) => {
+    const race = createRace(setup())
+    advance(race, introTicks)
+    const seat = race.seats[1]
+    const p = seat.runner
+    const z = race.course.gaps.find((row) => race.course.streamAt(row) === stream)!
+    seat.nextVolley = race.course.volleys.filter((v) => v < z).length
+    seat.nextOrb = z - 1
+    const start = z - 0.55
+    p.distance = start
+    race.step()
+    expect(p.hit).toBe(stream ? 'stream' : 'lava')
+    expect(race.course.floorAt(Math.round(p.distance), p.x)).toBe(true)
+    expect(seat.nextOrb).toBe(z + 1)
+    const wait = p.recovering
+    advance(race, wait)
+    expect(p.distance).toBeCloseTo(start + ((1 + wait - recoveryTicks) * p.speed) / hz)
+    expect(p).toMatchObject({ xp: 0, recovering: 0 })
+  },
+)
 
 it('requires a jump across a lava stream and charges only once for the crossing', () => {
   const race = createRace(setup())

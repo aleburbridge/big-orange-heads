@@ -336,25 +336,60 @@ function bridge({ c, scene, lens, step, time, tex, flame, cube }: View) {
     }
     if (scene.course.streamAt(row)) {
       const stream = tex.stream(time)
-      // A two-block river crosses the road at paw height and spills off both
-      // edges. Sample in world coordinates so it flows sideways as we run.
+      const first = !scene.course.streamAt(row - 1)
+      const start = first ? row : row - 1
+      const source = Math.floor(start / 44) % 2 ? 1 : -1
+      // Each stream has one inlet outside the jump lanes. Scroll the same
+      // tiled material down both falls and across the deck toward the outlet.
+      const v = 32 - ((time * 32) % 32)
+      const u = 64 + source * ((time * 20) % 32)
+      const lip = half + 1.14
+      c.save()
+      c.imageSmoothingEnabled = false
       for (let y = y0; y < y1; y += step) {
         const s = (y + step * 0.5 - horizon) / altitude
         const depth = clamp((nearEdge.y - y) / (nearEdge.y - farEdge.y))
-        const u = 96 + Math.sin(time * 0.65) * 64
-        const v = ((row % 8) + depth) * 12
-        c.drawImage(stream, u, v, half * 24, 1, centre - (half + eye) * s, y, 2 * half * s, step)
+        c.drawImage(
+          stream,
+          u,
+          (8 - (row % 8) - depth) * 12,
+          lip * 24,
+          1,
+          centre - (lip + eye) * s,
+          y,
+          2 * lip * s,
+          step,
+        )
       }
-      for (const side of [-1, 1]) {
-        const edge = point(side * half, z)
-        const w = edge.scale * 0.24
-        c.drawImage(stream, 12, 80 - ((time * 38) % 64), 5, 96, edge.x - w / 2, edge.y, w, edge.scale * 6)
-        flame(edge.x, edge.y, edge.scale * 1.25, 0.62)
+      // The outside edge drops into the river, with a shaded inner face
+      // visible along both rows of the crossing.
+      const edge = point(-source * half, z - 0.5)
+      const far = point(-source * half, z + 0.5)
+      const w = edge.scale * (lip - half)
+      for (let dx = 0; dx < Math.abs(edge.x - far.x); dx += step) {
+        const t = dx / Math.abs(edge.x - far.x)
+        const x = edge.x + source * dx - (source < 0 ? step : 0)
+        const y = edge.y + (far.y - edge.y) * t
+        const h = (edge.scale + (far.scale - edge.scale) * t) * -lava
+        c.drawImage(stream, (first ? 0 : 12) + t * 12, v, 1, 72, x, y - 1, step, h)
+        c.fillStyle = '#8b160044'
+        c.fillRect(x, y, step, h)
       }
-      if (!scene.course.streamAt(row - 1)) {
+      c.drawImage(stream, 24, v, 14, 72, edge.x - (source > 0 ? w : 0), edge.y - 1, w, edge.scale * -lava)
+      if (first) {
+        const inlet = point(source * (half + 0.95), z + 0.5)
+        const size = inlet.scale * 0.94
+        const left = inlet.x - (source > 0 ? size : 0)
+        for (let y = inlet.y; y > 0; y -= 8 * inlet.scale) {
+          c.drawImage(stream, 0, v, 12, 96, left, y - 8 * inlet.scale, size, 8 * inlet.scale + 1)
+        }
+        c.fillStyle = '#8b160048'
+        c.fillRect(left + (source > 0 ? 0 : size * 0.76), 0, size * 0.24, inlet.y)
+        flame(left + size / 2, inlet.y, size * 2, 0.7)
         c.fillStyle = '#ffd148'
-        c.fillRect(nearEdge.x - half * nearEdge.scale, nearEdge.y - 2, 2 * half * nearEdge.scale, 3)
+        c.fillRect(nearEdge.x - lip * nearEdge.scale, nearEdge.y - 2, 2 * lip * nearEdge.scale, 3)
       }
+      c.restore()
     } else if (trap) {
       road(-half, -2.1)
       road(2.1, half)
@@ -368,6 +403,7 @@ function bridge({ c, scene, lens, step, time, tex, flame, cube }: View) {
     } else {
       for (const k of [-1, 0, 1]) if (occupied(k)) road((k - 0.5) * laneWidth, (k + 0.5) * laneWidth)
     }
+    if (scene.course.streamAt(row + 1) || scene.course.streamAt(row - 1)) continue
     if (landing ? Math.abs(row - finish) === 3 : row % 3 === 0 && !wide) {
       for (const sign of [-1, 1])
         if (occupied(sign)) post(sign * (half + 0.03), z, landing || row % 6 === 0, landing)

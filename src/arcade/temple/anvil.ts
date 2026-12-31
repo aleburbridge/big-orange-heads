@@ -79,21 +79,12 @@ export function drawAnvils(
     }
     const approach = 1 - seconds / 1.5
     if (!front) {
-      const radius = p.scale * (0.15 + approach * 0.55)
+      const radius = p.scale * (0.32 + approach * 0.54)
       c.save()
       c.translate(p.x, p.y)
       c.scale(radius, radius * 0.46)
-      c.beginPath()
-      c.arc(0, 0, 1, 0, 2 * Math.PI)
-      c.fillStyle = 'rgba(14, 8, 22, ' + (0.55 + approach * 0.4) + ')'
-      c.fill()
-      c.strokeStyle = '#ffad30'
-      c.lineWidth = 0.075
-      c.stroke()
-      c.rotate(Math.PI / 4)
-      c.fillStyle = '#ff6731'
-      c.fillRect(-0.6, -0.1, 1.2, 0.2)
-      c.fillRect(-0.1, -0.6, 0.2, 1.2)
+      c.globalAlpha = 0.55 + approach * 0.4
+      c.drawImage(texture('shadow'), -1, -1, 2, 2)
       c.restore()
     }
     const foreground = seconds < 0.25

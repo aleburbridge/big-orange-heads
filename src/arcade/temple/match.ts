@@ -34,7 +34,11 @@ type Runner = {
   hit: 'arrow' | 'lava' | 'stream' | 'anvil' | null
   epoch: number
 }
+// Keep missed orbs visible as they pass the camera. Only the last three
+// rows can still be in view behind the cat.
+export const trailBehind = 3
 export type Frame = Runner & {
+  collected: number[]
   seed: number
   tick: number
   winner?: Side
@@ -86,8 +90,8 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
       runner,
       reach: Math.min(0.45, 0.3 + strength * c.pickupRangePerStrength),
       nextOrb: 0,
+      collected: [] as number[],
       nextVolley: 0,
-      fallen: false,
       seq: -1,
     }
   })
@@ -100,6 +104,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
   function frame(seat: Seat): Frame {
     return {
       ...seat.runner,
+      collected: seat.collected.slice(),
       seed,
       tick,
       winner,
@@ -127,12 +132,19 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
       seat.nextVolley++
       if (!p.roll) hit(seat, 'arrow')
     }
-    // Only the continuous hole that caused a fall gets a free exit. A fresh
-    // volley or falling anvil always checks the runner at its crossing.
-    if (course.floorAt(row, lane)) seat.fallen = false
-    else if (!seat.fallen && !p.jump) {
-      seat.fallen = true
+    if (!course.floorAt(row, lane) && !p.jump) {
       hit(seat, course.streamAt(row) ? 'stream' : 'lava')
+      // Place the paws on the first solid row. Charge the skipped travel
+      // at the runner's own pace so falling never shortens the race.
+      const landing = course.respawn(row, lane)
+      if (landing.row > row) {
+        const ticks = Math.ceil(((landing.row - 0.25 - p.distance) * hz) / p.speed)
+        p.distance += (ticks * p.speed) / hz
+        p.recovering += ticks
+      }
+      p.lane = p.x = landing.lane
+      while (course.orbs[seat.nextOrb]?.z <= p.distance) seat.nextOrb++
+      return
     }
     const drop = course.anvils.find((a) => before < a.z && p.distance >= a.z)
     if (drop) {
@@ -143,6 +155,8 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     if (orb && p.distance >= orb.z) {
       seat.nextOrb++
       if (!p.recovering && Math.abs(orb.lane - p.x) <= seat.reach) {
+        seat.collected.push(orb.z)
+        if (seat.collected.length > trailBehind) seat.collected.shift()
         p.xp++
         p.speed = Math.min(maxSpeed, seat.base + experience(p.xp).level * c.speedPerLevel)
       }

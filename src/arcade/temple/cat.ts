@@ -8,7 +8,10 @@ const poses = {
   fall: [50, 8],
   fish: [58, 6],
 } as const
-export type CatPose = keyof typeof poses
+export type CatPose = keyof typeof poses | 'hurt'
+
+const cell = 272
+let hurt: HTMLCanvasElement | undefined
 
 let sheet: HTMLImageElement | undefined
 
@@ -29,21 +32,26 @@ export function drawCat(
 ) {
   if (!sheet) loadCat()
   if (!sheet?.complete || !sheet.naturalWidth) return false
-  const [first, count] = poses[pose]
-  const frame = first + Math.max(0, Math.min(count - 1, Math.floor(phase * count)))
-  const cell = 272
   const scale = height / 248
   const size = cell * scale
-  ctx.drawImage(
-    sheet,
-    (frame % 8) * cell,
-    Math.floor(frame / 8) * cell,
-    cell,
-    cell,
-    x - size / 2,
-    y - 259 * scale,
-    size,
-    size,
-  )
+  const left = x - size / 2
+  const top = y - 259 * scale
+  if (pose === 'hurt') {
+    // Tint only the opaque pixels of a planted run frame, once for all seats.
+    if (!hurt) {
+      hurt = document.createElement('canvas')
+      hurt.width = hurt.height = cell
+      const c = hurt.getContext('2d')!
+      c.drawImage(sheet, 3 * cell, 0, cell, cell, 0, 0, cell, cell)
+      c.globalCompositeOperation = 'source-atop'
+      c.fillStyle = 'rgba(255, 12, 12, 0.58)'
+      c.fillRect(0, 0, cell, cell)
+    }
+    ctx.drawImage(hurt, left, top, size, size)
+  } else {
+    const [first, count] = poses[pose]
+    const frame = first + Math.max(0, Math.min(count - 1, Math.floor(phase * count)))
+    ctx.drawImage(sheet, (frame % 8) * cell, Math.floor(frame / 8) * cell, cell, cell, left, top, size, size)
+  }
   return true
 }

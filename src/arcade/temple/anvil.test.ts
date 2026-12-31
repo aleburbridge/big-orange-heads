@@ -16,10 +16,6 @@ it('grows the warning, textures all four anvil parts and replaces the model with
       translate() {},
       rotate() {},
       transform() {},
-      beginPath() {},
-      arc() {},
-      fill() {},
-      stroke() {},
       fillRect() {},
       drawImage: vi.fn(),
       scale: vi.fn(),
@@ -32,6 +28,8 @@ it('grows the warning, textures all four anvil parts and replaces the model with
   }
   const warning = sample(10)
   const close = sample(1)
+  expect(warning.drawImage.mock.calls[0][0]).toBe('shadow')
+  expect(close.drawImage.mock.calls[0][0]).toBe('shadow')
   expect(close.scale.mock.calls[0][0]).toBeGreaterThan(warning.scale.mock.calls[0][0])
   const materials = close.drawImage.mock.calls.map(([name]) => name)
   // West and south faces on each part, plus two exposed steps and the top.
