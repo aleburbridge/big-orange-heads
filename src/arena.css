@@ -88,7 +88,7 @@
 .game-screen {
   isolation: isolate;
   color: var(--ivory);
-  background: var(--midnight) var(--night) center/cover;
+  background: var(--ocean);
 }
 .stage {
   position: relative;
