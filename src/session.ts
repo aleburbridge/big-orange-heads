@@ -5,7 +5,7 @@ import { controllerView, matchView } from './views'
 import { Progression } from './progression'
 import { applyResult, roundRoster } from './roundEffects'
 import { startShowdown } from './showdown'
-import { isLive, isReady, isShowdown, record, type HostPacket } from './messages'
+import { isLive, isReady, record, type HostPacket } from './messages'
 
 export type Runtime = {
   screen: HTMLElement
@@ -221,9 +221,8 @@ export class Session {
       this.current?.input?.(id, msg.data)
     } else if (msg.type === 'choice') {
       if (this.settle(() => m.choose(id, msg.id, msg.slots, msg.confirm))) this.publish()
-    } else if (msg.type === 'bonus' && !isShowdown(m.phase) && msg.session === this.id) {
-      this.settle(() => m.bonus.input(p, msg.data))
-      this.publish()
+    } else if (msg.type === 'bonus' && msg.session === this.id) {
+      if (this.settle(() => m.bonus.input(p, msg.data))) this.publish()
     }
   }
   dispose() {

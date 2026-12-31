@@ -80,9 +80,8 @@ export function createBonuses(
     return (showdownAt === undefined && popups.tick(inPlay, time)) || changed
   }
   function input(owner: Player, message: unknown) {
-    if (done || showdownAt !== undefined || !record(message) || typeof message.id !== 'number') return
-    if (message.op === 'complete') tasks.submit(owner, message.id)
-    else popups.input(owner, message)
+    if (done || showdownAt !== undefined || !record(message) || typeof message.id !== 'number') return false
+    return message.op === 'complete' ? tasks.submit(owner, message.id) : popups.input(owner, message)
   }
   function view(owner: Player): BonusView | undefined {
     if (done || showdownAt !== undefined) return

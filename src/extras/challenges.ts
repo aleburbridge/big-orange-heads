@@ -100,6 +100,7 @@ export function answer(game: Challenge, opts: Settings, now: number, step: unkno
       if (!game.popped.includes(false)) return 'won'
     }
   }
+  return 'progress'
 }
 
 export function validateChallenge(c: Challenge, kind: GameKind, options: Settings) {

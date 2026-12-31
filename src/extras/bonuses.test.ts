@@ -260,8 +260,8 @@ describe('Challenges', () => {
     answer(c, opts, 4209, 0, 0)
     expect(c.step).toBe(0)
     for (let i = 0; i < 6; i++) {
-      answer(c, opts, 4210, i, 0)
-      answer(c, opts, 4210, i, 0)
+      expect(answer(c, opts, 4210, i, 0)).toBe('progress')
+      expect(answer(c, opts, 4210, i, 0)).toBeUndefined()
       expect(c.step).toBe(i + 1)
     }
     expect(answer(c, opts, 5000, 6, 0)).toBe('won')
@@ -272,7 +272,7 @@ describe('Challenges', () => {
     expect(new Set(c.actions).size).toBe(5)
     c.actions.forEach((v, i) => {
       expect(c.until).toBe(2000 + i * 1500)
-      expect(answer(c, opts, 1500 + i * 1500, i, v)).toBe(i === 4 ? 'won' : undefined)
+      expect(answer(c, opts, 1500 + i * 1500, i, v)).toBe(i === 4 ? 'won' : 'progress')
     })
   })
   it('ignores premature and duplicate bubble taps, and expires individual bubbles', () => {
@@ -284,7 +284,7 @@ describe('Challenges', () => {
     expect(c.popped.filter(Boolean)).toHaveLength(1)
     expect(expired(c, opts, 2449)).toBe(false)
     expect(expired(c, opts, 2450)).toBe(true)
-    for (let i = 1; i < 10; i++) expect(answer(c, opts, i * 450, 0, i)).toBe(i === 9 ? 'won' : undefined)
+    for (let i = 1; i < 10; i++) expect(answer(c, opts, i * 450, 0, i)).toBe(i === 9 ? 'won' : 'progress')
   })
 })
 

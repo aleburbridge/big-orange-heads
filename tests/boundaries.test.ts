@@ -144,6 +144,37 @@ it.each(['genie', 'humans'] as const)('allows %s as the last winner of a tied se
   session.dispose()
 })
 
+it('broadcasts accepted bonus progress once and ignores rejected packets', () => {
+  const saved = midgame(defaults)
+  const [owner, other] = saved.players
+  saved.bonuses.serial = 1
+  saved.bonuses.popup = { owner: owner.id, offer: { id: 1, kind: 'popAllTheBubbles', until: 5000 } }
+  const send = vi.fn()
+  const changed = vi.fn()
+  const game = new Session(saved, { games, screen, send, changed, clock: () => 0 })
+  game.start()
+  send.mockClear()
+  changed.mockClear()
+  const input = (data: unknown, player = owner.id) =>
+    game.input(player, { type: 'bonus', session: game.view().id, data })
+  const start = { id: 1, op: 'start' }
+  const tap = { id: 1, op: 'answer', value: 0 }
+  input(null)
+  input({ ...start, id: 2 })
+  input(start, other.id)
+  input(tap)
+  expect(send).not.toHaveBeenCalled()
+  input(start)
+  input(start)
+  input({ ...tap, value: 1 })
+  expect(changed).toHaveBeenCalledOnce()
+  input(tap)
+  input(tap)
+  expect(changed).toHaveBeenCalledTimes(2)
+  expect(send).toHaveBeenCalledTimes(2 * saved.players.length)
+  game.dispose()
+})
+
 it('rejects a pending showdown offer before startup but preserves accepted bets', () => {
   const saved = showdownScenario(defaults)
   const io = { games, screen, send: vi.fn(), changed() {} }

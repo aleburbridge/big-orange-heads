@@ -17,7 +17,7 @@ export interface Bonuses {
   enterShowdown(): void
   leaveShowdown(): void
   tick(inPlay: boolean): boolean
-  input(player: Player, message: unknown): void
+  input(player: Player, message: unknown): boolean
   view(player: Player): unknown
   roundEnded(losers: string[]): void
   nextGenie(id: string): void

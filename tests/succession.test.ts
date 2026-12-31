@@ -129,7 +129,9 @@ it.each([0, 13000, 18000])(
     advance(1000)
     advance(cry.ambientSampleMs + cry.holdMs)
     const attempt = m.checkpoint([]).bonuses.tasks[0].active!
-    m.bonus.input(ally, { op: 'complete', id: attempt.id })
+    const complete = { op: 'complete', id: attempt.id }
+    expect(m.bonus.input(ally, complete)).toBe(true)
+    expect(m.bonus.input(ally, complete)).toBe(false)
     expect(ally.stats.strength).toBe(9)
     old.stats.gold = defaults.balance.dragonPriceGold
     advance(1000)
@@ -145,8 +147,11 @@ it.each([0, 13000, 18000])(
     expect(restored.checkpoint([])).toEqual(saved)
     elapse(wait / 2) // Last player can ready before the next host tick.
     for (const game of [m, restored]) {
+      const suspended = { op: 'complete', id: before.bonuses.tasks[0].active!.id }
+      expect(game.bonus.input(game.players[2], suspended)).toBe(false)
       for (const p of roster) game.markReady(p.id)
       expect(game.begin()).toBe(true)
+      expect(game.bonus.input(game.players[2], suspended)).toBe(false)
       expect(game.players[2].stats.strength).toBe(wait >= 14000 ? 1 : 9)
     }
     elapse(2000)
