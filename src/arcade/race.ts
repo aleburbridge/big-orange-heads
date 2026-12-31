@@ -105,7 +105,6 @@ function controller(phone: Phone) {
   const mount = element(panel, 'div', 'ar-mount')
   photo(mount, 'horse', 'ar-steed')
   const buttons = element(panel, 'div', 'ar-hooves')
-  const info = element(panel, 'p', 'ar-note')
   let last: Foot | undefined,
     taps = 0,
     started = false,
@@ -152,7 +151,7 @@ function controller(phone: Phone) {
     },
     receive(message: unknown) {
       if (!record(message) || stopped) return
-      const state = message as Stride & { lead: number; gallop: boolean; resync: boolean }
+      const state = message as Stride & { resync: boolean }
       panel.hidden = false
       started = true
       if (taps <= state.taps || paused || state.resync) {
@@ -161,13 +160,6 @@ function controller(phone: Phone) {
       }
       count.textContent = state.distance + ' / ' + c.trackUnits
       progress.value = state.distance
-      info.textContent = [
-        'Alternate hooves.',
-        state.lead ? 'Head start +' + state.lead + '.' : '',
-        state.gallop ? 'Every sixth tap counts twice.' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')
       paint()
     },
     stop() {

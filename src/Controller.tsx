@@ -270,14 +270,19 @@ export function Controller({ room, connect }: ControllerProps) {
                 'Orange head'
               ) : (
                 'Human'
-              )}{' '}
-              · {view.player.stats.iq} IQ
-              {view.iqChange !== undefined && view.iqChange !== 0 && (
-                <b className="iq-shift">
+              )}
+              {!isLive(view.phase) && (
+                <>
                   {' '}
-                  ({view.iqChange > 0 ? '+' : ''}
-                  {view.iqChange})
-                </b>
+                  · {view.player.stats.iq} IQ
+                  {view.iqChange !== undefined && view.iqChange !== 0 && (
+                    <b className="iq-shift">
+                      {' '}
+                      ({view.iqChange > 0 ? '+' : ''}
+                      {view.iqChange})
+                    </b>
+                  )}
+                </>
               )}
             </span>
             <button className="icon" onClick={() => setBag(true)} aria-label="My wishes and relics">

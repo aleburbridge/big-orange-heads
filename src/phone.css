@@ -417,8 +417,6 @@
 .phone-bar .icon {
   width: 44px;
   height: 44px;
-  background: var(--gilt) center/cover;
-  rotate: 3deg;
 }
 .phone-title {
   text-align: center;
@@ -449,6 +447,48 @@
 }
 .phone .sheet h2 {
   font-size: clamp(17px, 4.7vw, 24px);
+}
+.phone .ready-cta.action:is(:enabled, :disabled),
+.phone .phone-bar .icon {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: none;
+  transform: none;
+  box-shadow: none;
+}
+.phone .ready-cta::before,
+.phone-bar .icon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--gilt) center/cover;
+  clip-path: var(--rag);
+  rotate: -1.2deg;
+}
+.phone-bar .icon::before {
+  rotate: 4deg;
+}
+.phone .ready-cta:disabled::before {
+  background-image: var(--grain);
+}
+.phone .ready-cta:enabled:active::before,
+.phone-bar .icon:active::before {
+  translate: 0 3px;
+}
+.phone-title .sticker::before {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  background: url('/art/chart.webp') center/contain no-repeat;
+  filter: drop-shadow(0 4px 0 #4e3528);
+}
+.phone-title .sticker .prop {
+  filter: drop-shadow(0 4px 2px #15131899);
+}
+.phone-title .sticker-horseRace .prop {
+  inset: -10%;
 }
 .phone-title .perk {
   font-size: 14px;
