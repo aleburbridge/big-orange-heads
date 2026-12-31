@@ -1,0 +1,238 @@
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { clone } from 'three/addons/utils/SkeletonUtils.js'
+import { animateKorora } from './korora'
+import { asset } from './audio'
+import { hz, radius, type Frame } from './match'
+import type { Camera } from './view'
+
+export async function scene(signal: AbortSignal) {
+  const bytes = async (name: string) => (await fetch(asset(name), { signal })).arrayBuffer()
+  const texture = async (name: string) => {
+    const bitmap = await createImageBitmap(new Blob([await bytes(name)]))
+    if (signal.aborted) {
+      bitmap.close()
+      throw Error('Stopped')
+    }
+    const map = new T.Texture(bitmap)
+    map.colorSpace = T.SRGBColorSpace
+    map.wrapS = map.wrapT = T.RepeatWrapping
+    map.needsUpdate = true
+    signal.addEventListener('abort', () => {
+      map.dispose()
+      bitmap.close()
+    })
+    return map
+  }
+  const modelFrom = async (name: string) => {
+    const gltf = await new GLTFLoader().parseAsync(await bytes(name), '')
+    gltf.scene.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return
+      const map = o.material.map as T.Texture | undefined
+      if (!map) return
+      const release = () => {
+        map.dispose()
+        map.image?.close?.()
+      }
+      if (signal.aborted) release()
+      else signal.addEventListener('abort', release, { once: true })
+    })
+    return gltf
+  }
+  const [model, korora, ice, wall, water, snow, gold, skins] = await Promise.all([
+    modelFrom('penguin.glb'),
+    modelFrom('korora.glb'),
+    texture('snow1.jpg'),
+    texture('glace02.jpg'),
+    texture('blue_water.png'),
+    texture('neige.jpg'),
+    texture('couronne.jpg'),
+    Promise.all(
+      ['player2', 'player3', 'player4'].map((name) =>
+        Promise.all([texture(name + '.png'), texture(name + '-hit.png')]),
+      ),
+    ),
+  ])
+  signal.throwIfAborted()
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: false })
+  const world = new T.Scene()
+  const overhead = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
+  const eyes = new T.PerspectiveCamera(65, 1, 0.06, 140)
+  world.background = new T.Color(0x94dafa)
+  world.fog = new T.Fog(0xdaf6ff, 22, 78)
+  const sun = new T.DirectionalLight(0xfff3da, 2)
+  sun.position.set(-4, 8, 5)
+  world.add(sun, new T.AmbientLight(0xeafaff, 2.22))
+  const ground = new T.Mesh(new T.CylinderGeometry(radius, radius - 0.45, 1.35, 80), [
+    new T.MeshBasicMaterial({ map: wall }),
+    new T.MeshBasicMaterial({ map: ice }),
+    new T.MeshBasicMaterial({ color: 0x326283 }),
+  ])
+  ice.repeat.set(2.5, 2.5)
+  wall.repeat.set(9, 1)
+  ground.position.y = -0.675
+  world.add(ground)
+  const sea = new T.Mesh(
+    new T.PlaneGeometry(180, 180),
+    new T.MeshBasicMaterial({ map: water, color: 0x89bfe9 }),
+  )
+  water.repeat.set(19, 19)
+  sea.rotation.x = -Math.PI / 2
+  sea.position.y = -1.15
+  world.add(sea)
+  // A distant ring of faceted icebergs gives the turning camera a horizon.
+  const mesh = (name: string) => (model.scene.getObjectByName(name) as T.Mesh).geometry
+  const glaciers = [mesh('glacierb'), mesh('glacierc')]
+  const cliff = new T.MeshLambertMaterial({ map: wall, side: T.DoubleSide })
+  for (let i = 0; i < 32; i++) {
+    const angle = (i * 2 * Math.PI) / 32,
+      d = 38 + 10 * Math.cos(i * 4)
+    const peak = new T.Mesh(glaciers[i % 2], cliff)
+    peak.position.set(Math.sin(angle) * d, -2, Math.cos(angle) * d)
+    peak.scale.set(0.27, 0.24, 0.19 + 0.08 * Math.cos(i * 8))
+    peak.rotation.set(-Math.PI / 2, 0, -angle)
+    world.add(peak)
+  }
+  const shadow = new T.Mesh(
+    new T.CircleGeometry(0.78, 24),
+    new T.MeshBasicMaterial({ color: 0x114577, opacity: 0.28, transparent: true, depthWrite: false }),
+  )
+  shadow.rotation.x = -Math.PI / 2
+  const ball = new T.Mesh(mesh('projectile'), new T.MeshLambertMaterial({ map: snow, side: T.DoubleSide }))
+  ball.scale.setScalar(0.19 / 0.35)
+  const shots: T.Mesh[] = []
+  // The Torque mount tilts the band. Centre and level its rim before
+  // attaching it to the kororā's head so the crown travels with each pose.
+  const rim = mesh('couronne')
+    .translate(0, 0.168, 0.165)
+    .rotateX(-Math.PI / 2 - 0.255)
+  const crown = new T.Mesh(
+    rim,
+    new T.MeshStandardMaterial({
+      map: gold,
+      side: T.DoubleSide,
+      emissiveMap: gold,
+      emissive: 0x898989,
+      roughness: 0.43,
+    }),
+  )
+  crown.scale.setScalar(0.67)
+  crown.position.set(0, 0.393, -0.073)
+  crown.rotation.z = -0.12
+  korora.scene.getObjectByName('Head')!.add(crown)
+  korora.scene.scale.setScalar(1.23)
+  const genie = { body: korora.scene, animate: animateKorora(korora.scene) }
+
+  function human(skin: number) {
+    const body = clone(model.scene.getObjectByName('Penguin')!)
+    const maps = skins[skin - 1]
+    const material = new T.MeshLambertMaterial({ map: maps[0], side: T.DoubleSide })
+    body.traverse((o) => {
+      if (o instanceof T.Mesh) {
+        o.material = material
+        o.frustumCulled = false
+      }
+    })
+    body.rotation.x = -Math.PI / 2
+    body.scale.setScalar(0.72)
+    const mixer = new T.AnimationMixer(body)
+    const actions = new Map(model.animations.map((a) => [a.name, mixer.clipAction(a)]))
+    let previous = ''
+    const animate: typeof genie.animate = (pose, seconds, reduced) => {
+      material.map = maps[Number(pose === 'hit')]
+      if (previous !== pose) {
+        mixer.stopAllAction()
+        actions.get(pose)!.play()
+        previous = pose
+      }
+      mixer.setTime(reduced ? 0 : seconds)
+    }
+    return { body, animate }
+  }
+  function actor(p: Frame['players'][number]) {
+    const { body, animate } = p.genie ? genie : human(p.skin)
+    const group = new T.Group()
+    group.add(body)
+    const shade = shadow.clone()
+    world.add(group, shade)
+    return { group, shade, animate }
+  }
+  const actors: ReturnType<typeof actor>[] = []
+  signal.addEventListener('abort', () => {
+    world.traverse((o) => {
+      if (o instanceof T.Mesh) {
+        o.geometry.dispose()
+        for (const m of [o.material].flat()) m.dispose()
+        if (o instanceof T.SkinnedMesh) {
+          o.skeleton.dispose()
+        }
+      }
+    })
+    renderer.dispose()
+    renderer.forceContextLoss()
+  })
+  return (c: CanvasRenderingContext2D, f: Frame, cam: Camera, reduced: boolean) => {
+    if (renderer.getContext().isContextLost()) throw Error('Lost WebGL')
+    const { width: w, height: h } = c.canvas
+    if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
+    const { me, yaw, scale, tilt, champion } = cam
+    if (champion) {
+      const angle = champion.yaw - 0.35
+      const dz = 5.5
+      eyes.position.set(champion.x + dz * Math.sin(angle), 1.65, champion.y - dz * Math.cos(angle))
+      eyes.lookAt(champion.x, 1.4, champion.y)
+      eyes.fov = T.MathUtils.radToDeg(2 * Math.atan(Math.max(2.35, (1.56 * h) / w) / dz))
+      eyes.setViewOffset(w, h, 0, -0.1 * h, w, h)
+      eyes.updateProjectionMatrix()
+    } else if (me) {
+      eyes.position.set(me.x, 1.1, me.y)
+      eyes.rotation.y = -yaw
+      eyes.aspect = w / h
+      eyes.fov = (2 * Math.atan(h / (scale * 2)) * 180) / Math.PI
+      eyes.setViewOffset(w, h, 0, h / 2 - cam.cy, w, h)
+      eyes.updateProjectionMatrix()
+    } else {
+      const dx = w / (2 * scale),
+        dy = h / (2 * scale)
+      Object.assign(overhead, { left: -dx, right: dx, top: dy, bottom: -dy })
+      overhead.position.set(0, 26 * Math.sin(tilt), 26 * Math.cos(tilt))
+      overhead.lookAt(0, 0, 0)
+      overhead.setViewOffset(w, h, 0, h / 2 - cam.cy, w, h)
+      overhead.updateProjectionMatrix()
+    }
+    const time = f.tick + f.ending
+    water.offset.x = reduced ? 0 : time / 2600
+    water.offset.y = reduced ? 0 : time / 4500
+    for (const p of f.players) {
+      const a = (actors[p.index] ??= actor(p))
+      const fall = p.out ? (time - p.out) / hz : 0
+      a.shade.visible = !p.out && p !== me && (!champion || p === champion)
+      a.shade.position.set(p.x, 0.018, p.y)
+      a.group.visible = p !== me && (!champion || p === champion) && (!p.out || (!reduced && fall < 0.62))
+      if (!a.group.visible) continue
+      const drift = fall * 2.8
+      a.group.position.set(p.x * (1 + drift / radius), -10 * fall * fall, p.y * (1 + drift / radius))
+      a.group.rotation.y = -p.yaw
+      // Sample the pose on the match clock. Never quantize steering or the camera.
+      const won = f.winner === (p.genie ? 'genie' : 'humans')
+      if (p.out) a.animate('fall', fall, reduced)
+      else if (won) a.animate('danse', f.ending / hz, reduced)
+      else if (time - p.hit < 22 && p.hit >= p.shot) a.animate('hit', (time - p.hit) / hz, reduced)
+      else if (p.shot > p.hit && time - p.shot < (p.genie ? 24 : 10))
+        a.animate('fire', (time - p.shot) / hz, reduced)
+      else a.animate(p.moving && !f.winner ? 'run' : 'idle', time / hz, reduced)
+    }
+    for (const shot of shots) shot.visible = false
+    if (!champion)
+      for (const [i, b] of f.balls.entries()) {
+        if (!shots[i]) {
+          shots[i] = ball.clone()
+          world.add(shots[i])
+        }
+        shots[i].visible = !me || Math.hypot(b.x - me.x, b.y - me.y) > 0.6
+        shots[i].position.set(b.x, 1.1, b.y)
+      }
+    renderer.render(world, me || champion ? eyes : overhead)
+    c.drawImage(renderer.domElement, 0, 0)
+  }
+}

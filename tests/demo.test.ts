@@ -12,6 +12,35 @@ import { cards } from '../src/arcade/thing/world'
 import { arenaMove } from '../src/demo/thingBot'
 import { createRace, hz, introTicks } from '../src/arcade/temple/match'
 import { templeMove } from '../src/demo/templeBot'
+import { createMatch } from '../src/arcade/penguins/match'
+import { penguinMove } from '../src/demo/penguinBot'
+
+it.each([4, 8])('plays a snowball fight with %i seats using only phone controls', (count) => {
+  const roster = Array.from({ length: count }, (_, i) => ({ name: 'Seat ' + i, id: '' + i }))
+  const state = scenario(defaults, 'penguins', roster)
+  expect(state.genie).toBe(roster[0].id)
+  const game = createMatch({
+    players: state.players,
+    genieId: state.genie,
+    options: state.options,
+    random: () => 0.5,
+  })
+  const { seats } = game.state
+  for (let tick = 0; tick < 90 * 60 && !game.state.winner; tick++) {
+    if (tick % 6 === 0) {
+      for (const seat of seats) {
+        const move = penguinMove(game.frame(seat), tick / 6)
+        if (move) game.input(seat.id, move)
+      }
+    }
+    game.step()
+  }
+  expect(seats.every((p) => p.shot >= 0)).toBe(true)
+  expect(seats.some((p) => p.hit > 0)).toBe(true)
+  expect(seats.some((p) => p.out > 0)).toBe(true)
+  expect(game.state.winner).toBeDefined()
+  expect(penguinMove(game.frame(seats[0]), 1000)).toBeUndefined()
+})
 
 it.each(cards.map((_, i) => i))(
   'escapes The Boiler via keycard location %i using ordinary demo inputs',

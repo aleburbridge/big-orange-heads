@@ -19,7 +19,7 @@ export function scenario(base: Options, opener: string, roster = players) {
   m.punching.durationSeconds = Math.min(10, m.punching.durationSeconds)
   const state = createGame(roster, settings, { games })
   state.game = opener
-  if (opener === 'thingThing' || opener === 'templeRun') state.genie = roster[0].id
+  if (opener === 'penguins' || opener === 'thingThing' || opener === 'templeRun') state.genie = roster[0].id
   return state
 }
 

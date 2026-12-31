@@ -30,7 +30,7 @@ A disconnected phone pauses play for everyone. Reopen the room in the same brows
 
 ## How a set works
 
-Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill, Temple Run and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
+Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill, Temple Run, Penguin’s Arena and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
 
 1. **Play the selected minigame.** Each minigame gives the Genie cheats and adjusts them to the number of players. Apply the minigame’s IQ change before offering wishes.
 2. **The winners choose wishes.** Each winning human draws three cards from the deck. A winning Genie gets five eligible options from the catalog. Repeatable picks also enter the deck. Choose one card, or two different cards if you already had a big orange head when the offer appeared. There’s no need to rank your picks. Two separate copies of the same wish are valid picks. Once all winners confirm or time out, resolve their picks. If a wish needs a partner, its owner chooses privately before the shared reveal.
@@ -56,6 +56,7 @@ For the first playtest, add 10% of the starting penalty for each round after the
 | Async Chess | +1 | +1 |
 | Don’t Spill the Liquid | −3 | −6 |
 | Temple Run | −4 | −8 |
+| Penguin’s Arena | −4 | −8 |
 | Thing-Thing Arena Classic | −4 | −8 |
 | Horse Race | −5 | −10 |
 | Punching | −6 | −12 |
@@ -65,7 +66,7 @@ For the first playtest, add 10% of the starting penalty for each round after the
 
 The best human result represents the team in Throw and Liquid. Punching uses the team average. In all three, an exact tie between sides gives each side a 50% chance, even if several humans tied the Genie. Chess and Horse Race use the first decisive action the host accepts.
 
-Strength and the Genie’s advantage take effect at the start of each minigame. The Genie gets more help against a larger team. Show the advantage before play so everyone knows what the Genie can get away with.
+Strength and the Genie’s advantage take effect at the start of each minigame. The Genie gets more help against a larger team except in Penguin’s Arena, where the reload bonus is fixed. Show the advantage before play so everyone knows what the Genie can get away with.
 
 ### Temple Run
 
@@ -74,6 +75,12 @@ Strength and the Genie’s advantage take effect at the start of each minigame. 
 Follow the XP trail when the center of the bridge drops away. Swipe sideways onto the surviving blocks and out of growing shadows. Falling anvils shatter on impact and hit anyone in their lane, even mid-jump or mid-roll. Swipe up over gaps and lava streams. Swipe down under arrows. Only a roll clears the volley. Each glowing orb gives one XP. Fill the green bar to gain a level and run faster for the rest of the race. The first level takes seven orbs. Each new level takes two more orbs than the last. The Genie starts faster. Strength gives you more room to collect XP during a lane change. You still need to move into the orb’s lane.
 
 A fall, burn, arrow or anvil hit turns the cat red and costs 0.7 seconds. After a fall you restart on solid ground. You keep your XP and miss any orbs you skipped. The first finish locks the result before the cat eats the fish and the floor collapses. If both sides arrive at exactly the same time, each side has an equal chance to win.
+
+### Penguin’s Arena
+
+**One-off.** The Genie wins by knocking every human off the ice. Humans win when the Genie falls. Falling ends your turn and switches your phone to the overhead view. Snowballs pass through teammates. If both sides fall together or both survive 90 seconds, a coin toss decides the round. Falls on the last tick count before the coin toss.
+
+Move with the left thumb. Hold the right stick to throw repeatedly and drag it sideways to turn. Each point of starting Strength adds 1% to your snowballs’ knockback. The Genie reloads in 0.6 seconds, twice as fast as a human, at every team size. Knockback rises continuously to 2× at 15 seconds, 3× at 30 seconds and 11× at 60 seconds. It stays at 11× for the rest of the round.
 
 ### Thing-Thing Arena Classic
 

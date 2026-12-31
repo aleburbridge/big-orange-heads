@@ -21,6 +21,7 @@ function initialDemo(settings: Options) {
   if (preset === 'showdown') return showdownScenario(settings)
   if (preset === 'nakama') return nakamaScenario(settings)
   if (preset === 'midgame') return midgame(settings)
+  if (preset === 'penguins') return scenario(settings, 'penguins')
   if (preset === 'thing') return scenario(settings, 'thingThing')
   if (preset === 'temple') return scenario(settings, 'templeRun')
   return scenario(settings, 'horseRace')

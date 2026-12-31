@@ -7,6 +7,8 @@ import type { Stride } from '../arcade/race'
 import type { ThrowState } from '../motion/throw'
 import { arenaMove } from './thingBot'
 import type { Frame as ArenaFrame } from '../arcade/thing/match'
+import { penguinMove } from './penguinBot'
+import type { Frame as PenguinFrame } from '../arcade/penguins/match'
 import { templeMove } from './templeBot'
 import type { Frame as TempleFrame } from '../arcade/temple/match'
 
@@ -72,6 +74,11 @@ const spillBot: BotMove = ({ options, elapsed, index, send }) => {
 }
 
 const moves: Record<GameId, BotMove> = {
+  penguins: ({ data, send, step }) => {
+    const move = penguinMove(data as PenguinFrame, step)
+    if (move) send(move)
+    return 100
+  },
   thingThing: ({ data, send, step }) => {
     send(arenaMove(data as ArenaFrame, step))
     return 50

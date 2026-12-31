@@ -3,6 +3,7 @@
 import { chromium } from 'playwright'
 import { checkEgg } from './genie.mjs'
 import { checkDemo, waitForIsland } from './demo.mjs'
+import { checkPenguins } from './penguins.mjs'
 import { checkTemple } from './temple.mjs'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
@@ -255,8 +256,9 @@ try {
   await toLobby()
   for (const [name, roll] of [
     ['chess', 0.11],
-    ['throw', 0.26],
-    ['arena', 0.4],
+    ['throw', 0.21],
+    ['arena', 0.34],
+    ['penguins', 0.41],
     ['liquid', 0.65],
     ['punch', 0.81],
   ]) {
@@ -301,6 +303,8 @@ try {
       await shooter.keyboard.down('a')
       await shooter.locator('.tt-status').filter({ hasText: 'SMG' }).waitFor()
       await shooter.keyboard.up('a')
+    } else if (name === 'penguins') {
+      await checkPenguins(host, phones, shot)
     } else if (name === 'liquid') {
       await human.locator('.mo-balance').click()
     } else {
