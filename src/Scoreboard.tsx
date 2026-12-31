@@ -5,29 +5,48 @@ import type { MatchView } from './views'
 import { DotType } from './DotType'
 import './scoreboard.css'
 
+function Side({
+  team,
+  wins,
+  meter,
+  value,
+}: {
+  team: string
+  wins?: number
+  meter: string
+  value: string | number
+}) {
+  return (
+    <div className="score-side">
+      <div className="team-panel">
+        <span>{team}</span>
+        {wins !== undefined && <DotType>{wins}</DotType>}
+      </div>
+      <div className="meter-panel">
+        <span>{meter}</span>
+        <DotType>{value}</DotType>
+      </div>
+    </div>
+  )
+}
+
 export function Scoreboard({ game: g, readySeats }: { game: MatchView; readySeats: ReadonlySet<string> }) {
   return (
     <aside className="scores">
       <header>
-        {isShowdown(g.phase) ? (
-          <div className="showdown-sign">
-            <DotType>Genie</DotType>
-            <DotType>Showdown</DotType>
-          </div>
-        ) : (
-          <div className="line-score">
-            <DotType>Genie</DotType>
-            <DotType>{g.genieWins}</DotType>
-            <DotType>Humans</DotType>
-            <DotType>{g.humanWins}</DotType>
-          </div>
-        )}
-        <div className="meters">
-          <DotType>Humanity</DotType>
-          <DotType>{g.humanity}</DotType>
-          <DotType>Genieousness</DotType>
-          <DotType>{g.genieousness + '/100'}</DotType>
-        </div>
+        <Side
+          team="Genie"
+          wins={isShowdown(g.phase) ? undefined : g.genieWins}
+          meter="Humanity"
+          value={g.humanity}
+        />
+        <div className="score-emblem" aria-hidden="true" />
+        <Side
+          team="Humans"
+          wins={isShowdown(g.phase) ? undefined : g.humanWins}
+          meter="Genieousness"
+          value={g.genieousness + '/100'}
+        />
       </header>
       <div className="roster">
         {g.players.map((p, i) => {

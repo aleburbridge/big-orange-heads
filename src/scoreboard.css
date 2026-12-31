@@ -1,65 +1,109 @@
-/* The lamp grid continues behind the loose paper, past the edge of the screen. */
+/* Painted steel continues past the bottom of the screen, under the loose tickets. */
 .scores {
   position: relative;
   margin: 0 1.6cqw;
-  padding: 1.75cqw 1.8cqw max(1.7cqw, 14px);
+  padding: 1.6cqw 1.8cqw max(1.7cqw, 14px);
   color: #eee;
   transform: rotateX(3deg);
   filter: grayscale(1);
 }
-.scores::before,
-.scores::after {
+.scores::before {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 0 0 -15cqw;
-}
-.scores::before {
-  background: #191919 var(--dark) center/30% auto;
-  border: 0.6cqw ridge #777;
-  box-shadow: inset 0 0 0 0.2cqw #222;
-}
-.scores::after {
-  inset: 0.7cqw 0.7cqw -12cqw;
   background:
-    linear-gradient(105deg, #fff1, transparent 45%),
-    radial-gradient(circle, #9993 29%, transparent 38%) 0 0 / 0.39cqw 0.39cqw;
+    linear-gradient(108deg, #fff2, transparent 53%, #0002),
+    repeating-linear-gradient(90deg, #fff1 0 1px, transparent 1px calc(50% - 1px), #0003 calc(50% - 1px) 50%)
+      center/84% 100%,
+    #555 var(--grain) center/cover;
+  background-blend-mode: normal, normal, multiply;
+  border: 0.38cqw solid #bcbcbc;
+  outline: 1px solid #222;
+  box-shadow: inset 0 0 0 0.18cqw #262626;
 }
 .scores header {
   display: grid;
-  grid-template-columns: 36fr 64fr;
-  font-size: min(2.52cqw, 4.95cqh);
-  line-height: 1;
-  padding: 0.28em 1.55em 0.7em;
-}
-.scores header > div {
-  display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: 1fr 16% 1fr;
   align-items: center;
-  justify-content: space-between;
-  row-gap: 0.45em;
+  font: 400 max(13px, min(1.85cqw, 3.55cqh))/1 var(--display);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 0.05em 1.3em 1.1em;
 }
-.scores .line-score {
-  padding-right: 2.15em;
+.score-side {
+  display: flex;
+  align-items: center;
+  gap: 10%;
 }
-.scores .showdown-sign {
-  grid-template-columns: auto;
+.score-side:last-child {
+  flex-direction: row-reverse;
 }
-.scores .meters {
-  border-left: 1px solid #aaa8;
-  padding-left: 2em;
+.team-panel,
+.meter-panel {
+  text-align: center;
+  width: 45%;
+}
+.team-panel {
+  border: 0.14em solid #c9c9c9;
+  border-radius: 0.18em;
+  background: #1c1c1c;
+  box-shadow:
+    0 0 0 1px #222,
+    0 0.06em 0.15em #0004;
+  overflow: hidden;
+}
+.team-panel > span:first-child {
+  display: block;
+  padding: 0.27em 0;
+  background: #262626 var(--dark) center/cover;
+}
+.meter-panel > span:first-child {
+  display: block;
+  font-size: 0.93em;
+  margin-bottom: 0.37em;
 }
 .dot-type {
   position: relative;
-  display: block;
-  line-height: 1;
+  display: grid;
+  place-items: center;
+  padding: 0.28em 0;
+  background:
+    radial-gradient(circle, #aaa3 28%, transparent 38%) 0 0 / 0.15em 0.15em,
+    #101010;
+  color: #fff;
+  font-size: 1.24em;
+  box-shadow: inset 0 0.1em 0.2em #0007;
 }
-.dot-type:nth-child(even) {
-  justify-self: end;
+.team-panel .dot-type {
+  border-top: 1px solid #666;
+}
+.meter-panel .dot-type {
+  font-size: 1em;
+  border: 0.08em solid #1b1b1b;
+  outline: 1px solid #bcbcbc;
 }
 .dot-type svg {
   display: block;
   height: 1em;
+}
+.score-emblem {
+  position: relative;
+  width: 100%;
+  height: 3em;
+  background: url('/art/butterfly.webp') center/contain no-repeat;
+}
+.score-emblem::before {
+  content: '';
+  position: absolute;
+  inset: 10% 0;
+  background: url('/art/slice.webp') center/contain no-repeat;
+}
+.score-emblem::after {
+  content: '';
+  position: absolute;
+  inset: 27% 0;
+  background: url('/art/eye.webp') center/contain no-repeat;
 }
 .roster {
   position: relative;
@@ -239,14 +283,28 @@
     padding: 3cqw 3.5cqw 4cqw;
   }
   .scores header {
-    font-size: 2.9cqw;
-    padding: 0.15em 0 1em;
+    font-size: clamp(10px, 2.9cqw, 15px);
+    grid-template-columns: 1fr 1fr;
+    gap: 5%;
+    padding: 0.1em 0 1.35em;
   }
-  .scores .line-score {
-    padding-right: 1.1em;
+  .score-side {
+    gap: 6%;
   }
-  .scores .meters {
-    padding-left: 1em;
+  .team-panel {
+    width: 40%;
+  }
+  .meter-panel {
+    width: 54%;
+  }
+  .meter-panel .dot-type {
+    font-size: 1.05em;
+  }
+  .meter-panel > span:first-child {
+    letter-spacing: 0.03em;
+  }
+  .score-emblem {
+    display: none;
   }
   .stats {
     grid-template-columns: repeat(3, auto);

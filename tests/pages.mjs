@@ -25,8 +25,16 @@ try {
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
   await page.getByRole('button', { name: 'Lobby' }).waitFor()
   const display = page.locator('.scores header')
-  assert.equal(await display.locator('.dot-type svg path').count(), 8)
-  assert.match(await display.innerText(), /Genieousness\s+0\/100/)
+  const sides = display.locator('.score-side')
+  assert.deepEqual(await sides.locator('.team-panel > :first-child').allTextContents(), ['Genie', 'Humans'])
+  assert.deepEqual(await sides.locator('.meter-panel > :first-child').allTextContents(), [
+    'Humanity',
+    'Genieousness',
+  ])
+  assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['0', '0', '0', '0/100'])
+  const left = await sides.first().boundingBox()
+  const right = await sides.last().boundingBox()
+  assert.ok(left.x + left.width < right.x)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const sky = page.locator('.match .night-sky')
   assert.equal(await sky.evaluate((el) => el.getAnimations({ subtree: true }).length), 0)
@@ -38,6 +46,8 @@ try {
       await page.locator('dialog').getByRole('button', { name: title, exact: true }).click()
     }
     await page.getByRole('heading', { name: title, exact: true }).waitFor()
+    assert.equal(await sides.locator('.team-panel .dot-type svg').count(), title === 'Crownfall' ? 0 : 2)
+    assert.equal(await sides.locator('.meter-panel .dot-type svg').count(), 2)
     await ready.click()
     await page.locator('.game-screen:visible').waitFor()
     assert.equal(await page.locator('.scores, .night-sky').count(), 0)
