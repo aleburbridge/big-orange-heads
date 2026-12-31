@@ -47,7 +47,7 @@ function impact(ball: Meteor, players: Contender[]) {
     const dx = p.x - ball.x,
       dy = p.y - ball.y,
       d = Math.hypot(dx, dy)
-    const force = (2.4 * Math.max(0, 1 - d / 0.68)) / p.mass
+    const force = (1.2 * Math.max(0, 1 - d / 0.68)) / p.mass
     p.vx += force * (d ? dx / d : 1)
     p.vy += force * (d ? dy / d : 0)
   }

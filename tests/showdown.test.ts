@@ -92,7 +92,8 @@ it('awards all 11 pockets, accepts only valid token spends, then throws, hits an
   expect(victim.vx).toBe(0)
   const before = a.view.metal[0].x
   a.step(STEP)
-  expect(victim.vx).toBeGreaterThan(0)
+  // Halfway through the shockwave radius, the rider takes half the peak impulse.
+  expect(victim.vx).toBeCloseTo(0.6 / victim.mass, 6)
   expect(a.view.metal[0].x).toBeGreaterThan(before)
   for (let i = 0; i < 3 / STEP; i++) a.step(STEP)
   expect(a.view.metal).toHaveLength(0)
