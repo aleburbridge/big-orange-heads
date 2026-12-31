@@ -78,7 +78,21 @@ export async function checkDemo(host, shot) {
       await demo.mouse.click(x + width / 2, y + height / 2)
     }
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
-    await demo.locator('[data-flight="return"]').waitFor()
+    const hoist = await demo.locator('[data-flight="return"] .jumbotron').evaluate((board) => {
+      const rope = board.querySelector('.forum-rope')
+      const field = board.closest('.match').getBoundingClientRect()
+      const lift = board.getAnimations().find((a) => a.animationName === 'forum-hoist')
+      const time = lift.currentTime
+      lift.currentTime = 0
+      const start = rope.getBoundingClientRect()
+      const below = board.getBoundingClientRect().top >= field.bottom
+      lift.currentTime = lift.effect.getTiming().duration * 0.8
+      const raised =
+        board.getBoundingClientRect().top < field.bottom && rope.getBoundingClientRect().bottom < field.bottom
+      lift.currentTime = time
+      return { spansField: start.top <= field.top && start.bottom >= field.bottom, below, raised }
+    })
+    assert.deepEqual(hoist, { spansField: true, below: true, raised: true })
     await demo.locator('.cue-return').waitFor({ state: 'detached' })
     await demo.getByText(/Pip crossed first/).waitFor()
     await pad.locator('.pick:not(.legendary)').first().click()
