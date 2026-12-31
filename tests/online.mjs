@@ -74,7 +74,7 @@ try {
     await phone.locator('form button.action').click()
     return phone
   }
-  const phones = [await join('Peaches'), await join('Grant', false)]
+  const phones = [await join('Peaches'), await join('Grant', false), await join('Olive'), await join('Pip')]
   for (const p of phones) await p.locator('.buzz').click()
   await host.locator('.start:enabled').waitFor()
   await palm.evaluate((el) =>

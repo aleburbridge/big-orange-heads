@@ -13,7 +13,7 @@ function cut(c: Pen, id: string, x: number, y: number, w: number, h = w) {
   let image = scraps.get(id)
   if (!image) {
     image = new Image()
-    image.src = '/art/' + id + '.webp'
+    image.src = import.meta.env.BASE_URL + 'art/' + id + '.webp'
     scraps.set(id, image)
   }
   if (image.complete && image.naturalWidth) c.drawImage(image, x, y, w, h)

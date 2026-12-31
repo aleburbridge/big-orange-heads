@@ -6,7 +6,7 @@ A party game for one shared screen and **4–8 phones on the same Wi-Fi**. One p
 
 ## Play online
 
-Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 2–8 players scan the QR code or open the copied join link on their phones. Enter a name and tap **Tap to wave** to check each seat, then press **Start game** on the shared screen. Keep that tab open. Refreshing it ends the room.
+Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 4–8 players scan the QR code or open the copied join link on their phones. Enter a name and tap **Tap to wave** to check each seat, then press **Start game** on the shared screen. Keep that tab open. Refreshing it ends the room.
 
 Use the same Wi-Fi for the fastest controls. The website uses Firebase for pairing and as a fallback if direct WebRTC fails. Everyone needs internet access. For single-player, choose **Play demo** or open [the solo demo](https://stuffbyalex.net/big-orange-heads/?demo).
 

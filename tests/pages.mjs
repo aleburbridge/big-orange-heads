@@ -24,7 +24,7 @@ try {
   await ready.waitFor()
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
   await page.getByRole('button', { name: 'Lobby' }).waitFor()
-  for (const title of ['Horse Race', 'Pachinko', 'Phone Throw', 'Don’t Spill', 'Punching', 'Async Chess']) {
+  for (const title of ['Horse Race', 'Phone Throw', 'Don’t Spill', 'Punching', 'Async Chess', 'Crownfall']) {
     if (title !== 'Horse Race') {
       await page.getByRole('button', { name: 'New demo' }).click()
       await page.locator('dialog').getByRole('button', { name: title, exact: true }).click()

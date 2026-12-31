@@ -28,7 +28,7 @@ Run `npm run build:pages` to create `release/pages/` for [stuffbyalex.net/big-or
 
 The Firebase project is `big-orange-heads-alex` on Spark. [Web configuration](../src/firebase.json) contains the public client settings. To update database rules, run `firebase deploy --only database --project big-orange-heads-alex` from this repository. Never include admin credentials in the browser build.
 
-After installing Playwright Chromium, run `node tests/pages.mjs` for the solo game and `node tests/online.mjs` for an isolated live Firebase room with two simulated phones. To check the deployed version, run `node tests/online.mjs https://stuffbyalex.net/big-orange-heads/`.
+After installing Playwright Chromium, run `node tests/pages.mjs` for the solo game and `node tests/online.mjs` for an isolated live Firebase room with four simulated phones. To check the deployed version, run `node tests/online.mjs https://stuffbyalex.net/big-orange-heads/`.
 
 ## Verify the demo
 
