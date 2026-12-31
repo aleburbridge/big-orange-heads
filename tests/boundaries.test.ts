@@ -157,7 +157,7 @@ it('shows only the Ready cue from the current match settings on the shared displ
   plain.dispose()
 })
 
-function dealtWishes() {
+function dealtWishes(withHead = false) {
   const match = new Progression(midgame(defaults), {
     id: 'test',
     games,
@@ -168,6 +168,7 @@ function dealtWishes() {
   for (const player of match.players) match.markReady(player.id)
   match.begin()
   match.players[1].stats.iq = 0
+  match.players[0].hasOrangeHead = withHead
   match.finish('humans', () => {})
   const offers = match.wishes.offers()
   const saved: GameState = JSON.parse(JSON.stringify(match.checkpoint([])))
@@ -190,6 +191,17 @@ it('rejects a single head substituted into a dealt hand or a second display copy
   Object.assign(first, { offer })
   expect(() => new Session(saved, runtime)).toThrow('wish offer')
   expect(runtime.send).not.toHaveBeenCalled()
+})
+
+it('requires every offered slot to stay disguised for a player with a head', () => {
+  const { saved } = dealtWishes(true)
+  const io = { games, screen, send() {}, changed() {} }
+  const session = new Session(saved, io)
+  const restored = session.checkpoint()
+  session.dispose()
+  expect(restored.wishes.pending[0].wingdings.every(Boolean)).toBe(true)
+  restored.wishes.pending[0].wingdings[1] = false
+  expect(() => new Session(restored, io)).toThrow('readable wish for orange head')
 })
 
 it('rejects a missing round summary while choosing wishes', () => {

@@ -116,12 +116,14 @@ export function validateWishState(
     )
     if (human) {
       check(Array.isArray(hand) && hand.length === size && ids === undefined, 'wish hand size')
+      const owner = players.find((p) => p.id === playerId)!
       check(
         typeof replacement === 'boolean' &&
-          (!replacement ||
-            (!players.find((p) => p.id === playerId)!.hasOrangeHead && !wingdings.some(Boolean))),
+          (!replacement || (!owner.hasOrangeHead && !wingdings.some(Boolean))),
         'wish replacement',
       )
+      // Only a head guarantees IQ stayed locked from the original deal.
+      if (owner.hasOrangeHead) check(wingdings.every(Boolean), 'readable wish for orange head')
       held.push(...hand)
     } else {
       check(
