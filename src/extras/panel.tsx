@@ -449,6 +449,7 @@ function ChallengeBoard({
     )
   if (game.kind === 'popAllTheBubbles') {
     const { spawnIntervalMs, lifetimeSeconds } = o[game.kind]
+    const lifetime = lifetimeSeconds * 1000
     return (
       <>
         <p>
@@ -457,22 +458,24 @@ function ChallengeBoard({
         <div className="extra-bubbles">
           {game.popped.map((hit, i) => {
             const cell = game.cells[i % game.cells.length]
-            const age = (time - game.start - i * spawnIntervalMs) / (lifetimeSeconds * 1000)
-            if (hit || age < 0 || age >= 1) return null
+            const age = time - game.start - i * spawnIntervalMs
+            if (hit || age < 0 || age >= lifetime) return null
+            const remaining = seconds(lifetime - age)
             return (
               <button
                 key={i}
                 aria-label={'Bubble ' + (i + 1)}
+                aria-description={remaining + ' left'}
                 style={
                   {
                     '--normal': 1 + Math.floor(cell / 3) + ' / ' + (1 + (cell % 3)),
                     '--wide': 1 + Math.floor(cell / 6) + ' / ' + (1 + (cell % 6)),
-                    '--size': 1 - age * 0.22,
+                    '--size': 1 - (age / lifetime) * 0.22,
                   } as CSSProperties
                 }
                 onClick={() => play('answer', i)}
               >
-                <span aria-hidden="true" />
+                <span aria-hidden="true" data-time={remaining} />
               </button>
             )
           })}

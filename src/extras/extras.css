@@ -409,8 +409,17 @@
   scale: var(--size);
 }
 @media (prefers-reduced-motion: reduce) {
+  .extra-popAllTheBubbles .extra-clock i {
+    display: none;
+  }
   .extra-bubbles button span {
     scale: none;
+  }
+  .extra-bubbles button span::before {
+    content: attr(data-time);
+    color: var(--ivory);
+    font: 400 20px/1 var(--display);
+    text-shadow: 0 1px 3px var(--ink);
   }
 }
 @media (max-width: 365px) {

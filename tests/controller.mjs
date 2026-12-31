@@ -173,6 +173,58 @@ async function checkPachinko(page, { send, inputs }) {
   assert.ok(await page.getByRole('button', { name: 'Drops closed' }).isDisabled())
 }
 
+async function checkBubbles(page, { send, inputs }) {
+  await page.clock.install({ time: new Date(0) })
+  await page.clock.pauseAt(new Date(10000))
+  await page.setViewportSize({ width: 390, height: 844 })
+  const kind = 'popAllTheBubbles'
+  const { count, lifetimeSeconds, spawnIntervalMs } = options.popups[kind]
+  const lifetime = lifetimeSeconds * 1000
+  const challenge = {
+    kind,
+    start: 0,
+    until: lifetime + (count - 1) * spawnIntervalMs,
+    popped: Array(count).fill(false),
+    cells: Array.from({ length: 12 }, (_, i) => i),
+  }
+  const first = page.getByRole('button', { name: 'Bubble 1', exact: true })
+  const art = first.locator('span')
+  const cue = () => art.evaluate((el) => getComputedStyle(el, '::before').content)
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    await page.emulateMedia({ reducedMotion })
+    const offer = { id: 3, kind, until: 12000, challenge }
+    send({ ...state, phase: 'reveal', bonus: { tasks: [], gold: 100, offer } })
+    await first.waitFor()
+    const hit = await first.boundingBox()
+    const start = await art.boundingBox()
+    assert.ok(hit.width >= 44 && hit.height >= 44)
+    if (reducedMotion === 'reduce') {
+      assert.equal(await cue(), '"2s"')
+      assert.equal(await page.locator('.extra-clock i').isVisible(), false)
+    }
+    // Release where the shrinking illustration no longer covers the button.
+    await page.mouse.move(hit.x + 3, hit.y + hit.height / 2)
+    await page.mouse.down()
+    await page.clock.fastForward(lifetime - 100)
+    assert.deepEqual(await first.boundingBox(), hit)
+    if (reducedMotion === 'reduce') {
+      assert.deepEqual(await art.boundingBox(), start)
+      assert.equal(await cue(), '"1s"')
+    } else {
+      assert.ok((await art.boundingBox()).width < start.width)
+      assert.equal(await cue(), 'none')
+    }
+    await page.mouse.up()
+    await page.clock.fastForward(150)
+    await first.waitFor({ state: 'hidden' })
+  }
+  assert.deepEqual(
+    inputs.filter((m) => m.data?.op === 'answer').map((m) => m.data.value),
+    [0, 0],
+  )
+  await page.clock.resume()
+}
+
 const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
 let browser
 try {
@@ -185,8 +237,9 @@ try {
   const phone = await connect(page, server.resolvedUrls.local[0])
   await checkMotion(page, phone)
   await checkPachinko(page, phone)
+  await checkBubbles(page, phone)
   assert.deepEqual(errors, [])
-  console.log('Passed · stable motion controls and touch and keyboard Pachinko drops')
+  console.log('Passed · stable motion controls, Pachinko aiming and fixed bubble targets')
 } finally {
   await browser?.close()
   await server.close()
