@@ -227,12 +227,41 @@ async function checkWishSlips(page, { send, inputs }) {
   assert.equal(await choices.locator('.selection-note').count(), 0)
   assert.match(await choices.locator('.time').innerText(), /^\d+s$/)
   await page.screenshot({ path: 'test-results/selected-wishes.png' })
+  await checkChoiceLayout(page, send, take)
   await take.tap()
   await page.evaluate(() => new Promise(requestAnimationFrame))
   assert.deepEqual(
     inputs.filter((m) => m.type === 'choice' && m.confirm),
     [{ type: 'choice', id: wish.prompt.id, slots, confirm: true }],
   )
+}
+
+async function checkChoiceLayout(page, send, take) {
+  const busy = { ...bonus, offer: { id: 5, kind: 'dragon', until: 11000 } }
+  const cards = page.locator('.cards')
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    for (const extras of [undefined, { tasks: [cry], gold: 100 }, busy]) {
+      send({ ...wish, bonus: extras })
+      if (extras === busy) await page.locator('.extra-invite').waitFor()
+      else if (extras) await page.locator('.extra-task').first().waitFor()
+      else await page.locator('.extra-feed').waitFor({ state: 'hidden' })
+      const ribbon = await take.boundingBox()
+      const list = await cards.boundingBox()
+      const deadline = await page.locator('.choices .time').boundingBox()
+      assert.ok(deadline.y >= 0 && deadline.y + deadline.height <= list.y)
+      assert.ok(list.height >= 100 && list.y + list.height <= ribbon.y)
+      assert.ok(ribbon.height >= 44 && ribbon.y + ribbon.height <= height)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), height)
+      assert.equal(await page.locator('.pick[aria-pressed=true]').count(), 2)
+    }
+    const before = await take.boundingBox()
+    await page.locator('.pick').first().scrollIntoViewIfNeeded()
+    await page.locator('.pick').last().scrollIntoViewIfNeeded()
+    assert.ok(await cards.evaluate((el) => el.scrollTop > 0))
+    assert.deepEqual(await take.boundingBox(), before)
+    await page.screenshot({ path: 'test-results/wish-tasks-' + width + '.png' })
+  }
 }
 
 async function checkBubbles(page, { send, inputs }) {
