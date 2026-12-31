@@ -97,6 +97,9 @@ export function validateProgression(state: GameState, games: Record<string, Game
   const played = state.genieWins + state.humanWins
   if (phase === 'spin') check(!played && !winner, 'spin during a set')
   if (phase === 'vote') check(played && !completed, 'vote outside rematch')
+  // Unlike wish and reveal, the last round has already been scored here.
+  if ((phase === 'ready' || phase === 'vote') && winner)
+    check((winner === 'genie' ? state.genieWins : state.humanWins) > 0, 'winner missing from score')
   if (phase === 'relic') check(needed > 1, 'one-off relic')
   if (state.modifier) {
     check(played && (phase === 'ready' || phase === 'victory'), 'modifier outside rematch')

@@ -25,6 +25,20 @@ const invalid: [string, (state: GameState) => void][] = [
   ],
   ['modifier outside rematch', (s) => (s.modifier = { id: 'gallop', side: 'humans' })],
   [
+    'winner missing from score',
+    (s) => {
+      s.humanWins = 1
+      s.winner = 'genie'
+      s.modifier = { id: 'gallop', side: 'humans' }
+    },
+  ],
+  [
+    'winner missing from score',
+    (s) => {
+      Object.assign(s, { phase: 'vote', until: 30000, genieWins: 1, winner: 'humans' })
+    },
+  ],
+  [
     'modifier must help the losing side',
     (s) => {
       s.humanWins = 1
@@ -118,6 +132,16 @@ it.each(['genie', undefined] as const)(
     session.dispose()
   },
 )
+
+it.each(['genie', 'humans'] as const)('allows %s as the last winner of a tied set', (winner) => {
+  const saved = midgame(defaults)
+  saved.genieWins = saved.humanWins = 1
+  saved.winner = winner
+  saved.modifier = { id: 'gallop', side: winner === 'genie' ? 'humans' : 'genie' }
+  const session = new Session(saved, { games, screen, send() {}, changed() {} })
+  expect(session.checkpoint().modifier).toEqual(saved.modifier)
+  session.dispose()
+})
 
 it('shows only the Ready cue from the current match settings on the shared display', () => {
   const saved = midgame(defaults)
