@@ -2,6 +2,8 @@
 
 Work from the repository root containing `package.json` and `server/Cargo.toml`. Check `git status --short --branch` first and preserve unrelated edits. Use [README.md](README.md) for player instructions and [development workflows](docs/development.md) for setup, checks and troubleshooting.
 
+At the start of every new chat, after checking status, run `git pull --ff-only origin main` on `main` before starting the task. On another branch, stay on it and run `git pull --ff-only` against its configured upstream. If a safe fast-forward is unavailable, report the blocker and preserve local work. Do not stash, reset, rebase or create a merge commit to complete the startup pull.
+
 ## Core design principle
 
 **Hide complex behavior behind simple, stable interfaces.** A reader should be able to explain how the application works by describing what each module owns, what it promises and how the modules interact, without reading their implementations.
