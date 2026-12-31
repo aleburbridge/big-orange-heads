@@ -254,6 +254,14 @@ async function checkChoiceLayout(page, send, take) {
       assert.ok(ribbon.height >= 44 && ribbon.y + ribbon.height <= height)
       assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), height)
       assert.equal(await page.locator('.pick[aria-pressed=true]').count(), 2)
+      // Slot five still has keyboard focus after rotating or receiving a new task.
+      await page.waitForFunction(() => {
+        const current = document.querySelector('.pick:last-child:focus')
+        if (!current) return false
+        const slip = current.getBoundingClientRect()
+        const list = current.parentElement.getBoundingClientRect()
+        return slip.top >= list.top && slip.bottom <= list.bottom
+      })
     }
     const before = await take.boundingBox()
     await page.locator('.pick').first().scrollIntoViewIfNeeded()

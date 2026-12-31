@@ -466,6 +466,16 @@ function SlipMark({ index, rarity, phase }: { index: number; rarity?: string; ph
   return <Scrap kind={rarity === 'legendary' ? 'lamp' : stamps[index % stamps.length]} />
 }
 
+// Rotation and task notices resize the list without firing another focus event.
+function keepFocusedPickVisible(cards: HTMLDivElement | null) {
+  if (!cards) return
+  const observer = new ResizeObserver(() => {
+    cards.querySelector(':focus-visible')?.scrollIntoView({ block: 'nearest' })
+  })
+  observer.observe(cards)
+  return () => observer.disconnect()
+}
+
 function Choose({
   view: v,
   now,
@@ -530,7 +540,7 @@ function Choose({
       </header>
       {partner && <p>Partners stay together all game.</p>}
       {head && <p>An orange head holds your IQ at zero until you become Genie. Pick two wishes next time.</p>}
-      <div className="cards" key={p.id}>
+      <div className="cards" ref={keepFocusedPickVisible}>
         {p.items.map((item, i) => (
           <button
             key={i}
