@@ -14,6 +14,8 @@ export type BonusContext = {
 export interface Bonuses {
   relics: Relic[]
   acquire(player: Player, id: string): void
+  enterShowdown(): void
+  leaveShowdown(): void
   tick(inPlay: boolean): boolean
   input(player: Player, message: unknown): void
   view(player: Player): unknown

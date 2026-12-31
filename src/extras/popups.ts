@@ -97,13 +97,13 @@ export function createPopups(services: Services, saved: PopupState) {
     owner: player(saved.popup.owner),
   }
 
-  function checkpoint(): PopupState {
+  function checkpoint(frozenMs: number): PopupState {
     return {
       ...dragons.checkpoint(),
       ...wagers.checkpoint(),
       popup: popup && { owner: popup.owner.id, offer: structuredClone(popup.offer) },
       nextCheck,
-      lastTime,
+      lastTime: lastTime + frozenMs,
       cooldown,
       playing,
     }
@@ -203,6 +203,12 @@ export function createPopups(services: Services, saved: PopupState) {
   }
   return {
     tick,
+    interrupt() {
+      if (popup) close()
+    },
+    resume(ms: number) {
+      lastTime += ms
+    },
     input,
     checkpoint,
     dispose,

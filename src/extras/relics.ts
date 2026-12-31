@@ -142,6 +142,10 @@ export function createRelics(
         changed = true
       }
     }
+    return changed
+  }
+  function expireBoosts(time: number) {
+    let changed = false
     for (const [owner, ends] of boosts) {
       while (ends.length && ends[0] <= time) {
         ends.shift()
@@ -175,6 +179,7 @@ export function createRelics(
     acquire,
     submit,
     tick: updateTasks,
+    expireBoosts,
     view,
     checkpoint,
     dispose,

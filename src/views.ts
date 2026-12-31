@@ -3,7 +3,7 @@ import type { MatchClock } from './matchClock'
 import { roundRoster } from './roundEffects'
 import type { RoundPlayer } from './types'
 import type { Player } from './types'
-import { isShowdown, type Snapshot } from './messages'
+import type { Snapshot } from './messages'
 import { displayWish } from './wishes'
 
 // A transport can retain this packet indefinitely. No live objects or other seats' choices escape.
@@ -34,7 +34,7 @@ export function controllerView(
     })),
     relics: match.bonus.relics.filter((r) => player.relicIds.includes(r.id)),
     prompt: match.prompts.get(player.id),
-    bonus: match.phase === 'victory' || isShowdown(match.phase) ? undefined : match.bonus.view(player),
+    bonus: match.bonus.view(player),
     now: clock.now(),
     until: match.until,
     roundStart: match.roundStart,

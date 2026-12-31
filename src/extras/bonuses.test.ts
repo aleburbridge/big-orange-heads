@@ -58,6 +58,17 @@ describe('One private offer at a time', () => {
     expect(view()?.offer).toBeUndefined()
     expect(a.stats.gold).toBe(100)
   })
+  it('counts only the time on either side of a showdown towards the next random offer', () => {
+    const { game, tick, view } = fixture()
+    tick(4000)
+    game.enterShowdown()
+    tick(49000)
+    game.leaveShowdown()
+    tick(49999)
+    expect(view()).toBeUndefined()
+    tick(50000)
+    expect(view()?.offer?.kind).toBe('betNow')
+  })
   it('rechecks owner and funds and never duplicates dragons, even with no luck', () => {
     const { options, game, a, b, tick, view, respond, emit } = fixture()
     options.popups.chancePerPlayerPercent = 0

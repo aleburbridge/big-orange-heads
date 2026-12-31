@@ -40,7 +40,6 @@ export class Progression {
   readonly options: Options
   readonly players: Player[]
   private stage: Stage
-  private frozenAt = 0
   until: number
   game: string
   number: number
@@ -94,7 +93,7 @@ export class Progression {
       saved.bonuses,
     )
     this.stage = enterPhase(this, saved, saved.ready)
-    if (saved.phase === 'showdownReady') this.frozenAt = saved.elapsed
+    if (saved.phase === 'showdownReady') this.bonus.enterShowdown()
     if (saved.phase === 'victory') this.dispose()
   }
 
@@ -105,7 +104,7 @@ export class Progression {
       options: structuredClone(this.options),
       players: this.players.map((p) => p.checkpoint()),
       wishes: this.wishes.checkpoint(),
-      bonuses: this.bonus.checkpoint(isShowdown(this.phase) ? elapsed - this.frozenAt : 0),
+      bonuses: this.bonus.checkpoint(elapsed),
       elapsed,
       until: this.until,
       disconnected: [...disconnected],
@@ -182,7 +181,7 @@ export class Progression {
       ready: new Set(this.ready),
     }
     this.summary = ''
-    if (this.phase === 'playing') this.bonus.tick(true)
+    this.bonus.tick(true)
     return true
   }
   finish(winner: Side, apply: () => void) {
@@ -287,15 +286,14 @@ export class Progression {
   }
   private succession() {
     if (this.genieousness < showdownThreshold) return this.spin()
-    this.bonus.tick(false)
-    this.frozenAt = this.deps.now()
+    this.bonus.enterShowdown()
     this.enter({ phase: 'showdownReady' })
   }
   finishShowdown({ winner, prizes }: ShowdownResult) {
     if (this.phase !== 'showdown' || winner === this.genie || !this.players.some((p) => p.id === winner))
       return false
     this.deps.stopRound()
-    this.bonus.resumeTasks(this.deps.now() - this.frozenAt)
+    this.bonus.leaveShowdown()
     for (const { stat, amount } of prizes) adjustStat(this.leader, this.bus.emit, stat, amount)
     this.bonus.nextGenie(winner)
     this.previousGenie = this.genie
@@ -320,7 +318,8 @@ export class Progression {
     return true
   }
   tick() {
-    if (this.phase === 'victory' || isShowdown(this.phase)) return false
+    if (this.phase === 'victory') return false
+    if (isShowdown(this.phase)) return this.bonus.tick(true)
     if (this.victory()) return true
     const changed = this.bonus.tick(this.phase === 'playing')
     if (!this.until || this.deps.now() < this.until) return changed
