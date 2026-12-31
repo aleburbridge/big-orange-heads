@@ -6,6 +6,7 @@ import {
   canReceiveRelic,
   isVictory,
   losingSide,
+  resolveModifier,
   setWinner,
   sideOf,
 } from './progressionRules'
@@ -52,7 +53,7 @@ export class Progression {
   genieWins: number
   humanWins: number
   winner?: Side
-  modifier?: GameState['modifier']
+  modifier: ReturnType<typeof resolveModifier>
   summary: string
   reveal: GameState['reveal']
 
@@ -78,7 +79,7 @@ export class Progression {
     this.until = saved.until
     this.summary = saved.summary
     this.winner = saved.winner
-    this.modifier = structuredClone(saved.modifier)
+    this.modifier = resolveModifier(deps.games[this.game], saved.modifier)
     this.reveal = structuredClone(saved.reveal)
     this.wishes = createWishes(this.options, this.players, this.bus, deps.random, saved.wishes)
     this.bonus = createBonuses(
@@ -119,7 +120,7 @@ export class Progression {
       genieWins: this.genieWins,
       humanWins: this.humanWins,
       winner: this.winner,
-      modifier: this.modifier && { ...this.modifier },
+      modifier: this.modifier && { id: this.modifier.id, side: this.modifier.side },
       summary: this.summary,
       reveal: structuredClone(this.reveal),
     }

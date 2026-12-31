@@ -23,7 +23,15 @@ const invalid: [string, (state: GameState) => void][] = [
       s.humanWins = 2
     },
   ],
-  ['modifier outside rematch', (s) => (s.modifier = { id: 'gallop', label: 'Gallop', side: 'humans' })],
+  ['modifier outside rematch', (s) => (s.modifier = { id: 'gallop', side: 'humans' })],
+  [
+    'modifier must help the losing side',
+    (s) => {
+      s.humanWins = 1
+      s.winner = 'humans'
+      s.modifier = { id: 'gallop', side: 'humans' }
+    },
+  ],
   [
     'wager',
     (s) =>
@@ -73,6 +81,22 @@ it.each(invalid)('rejects inconsistent %s before startup (case %#)', (problem, c
   expect(() => new Session(saved, { screen, games, send, changed() {} })).toThrow(problem)
   expect(send).not.toHaveBeenCalled()
 })
+
+it.each(['genie', undefined] as const)(
+  'uses the game label for a rematch with previous winner %s',
+  (winner) => {
+    const saved = midgame(defaults)
+    saved.genieWins = 1
+    saved.winner = winner
+    const modifier = { id: 'gallop', side: 'humans', label: 'Stale instructions' } as const
+    saved.modifier = modifier
+    const session = new Session(saved, { games, screen, send() {}, changed() {} })
+    expect(session.view().modifier).toEqual({ ...modifier, label: 'Double every sixth step' })
+    expect(session.checkpoint().modifier).toEqual({ id: 'gallop', side: 'humans' })
+    expect(saved.modifier).toHaveProperty('label', 'Stale instructions')
+    session.dispose()
+  },
+)
 
 function dealtWishes() {
   const match = new Progression(midgame(defaults), {

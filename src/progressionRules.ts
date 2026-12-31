@@ -19,6 +19,14 @@ export function sideOf(id: string, genie: string): Side {
 export function losingSide(winner?: Side): Side {
   return winner === 'humans' ? 'genie' : 'humans'
 }
+export function resolveModifier(game: Game, modifier: GameState['modifier']) {
+  if (!modifier) return
+  const { id, side } = modifier
+  check(side === 'genie' || side === 'humans', 'modifier side')
+  const option = game.modifierOptions?.(side).find((m) => m.id === id)
+  check(option, 'modifier')
+  return { id, side, label: option.label }
+}
 export function canReceiveRelic(player: { relicIds: string[] }, options: GameState['options']) {
   return player.relicIds.length < Object.keys(options.relics).length
 }
@@ -92,8 +100,8 @@ export function validateProgression(state: GameState, games: Record<string, Game
   if (phase === 'relic') check(needed > 1, 'one-off relic')
   if (state.modifier) {
     check(played && (phase === 'ready' || phase === 'victory'), 'modifier outside rematch')
-    const { id, side } = state.modifier
-    check(validSide(side) && games[state.game].modifierOptions?.(side).some((m) => m.id === id), 'modifier')
+    check(!winner || state.modifier.side === losingSide(winner), 'modifier must help the losing side')
+    resolveModifier(games[state.game], state.modifier)
   }
   if (isReady(phase)) check(ready.length < ids.length, 'all seats already ready')
   if (phase === 'wish') {
@@ -116,6 +124,10 @@ export function validateProgression(state: GameState, games: Record<string, Game
       state.ballots.map((b) => b.id),
       available.map((b) => b.id),
       true,
+    )
+    check(
+      state.ballots.every((b) => available.some((m) => m.id === b.id && m.label === b.label)),
+      'ballot labels',
     )
   }
   if (phase === 'relic') {

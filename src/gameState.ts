@@ -39,7 +39,7 @@ export type GameState = Intermission & {
   genieWins: number
   humanWins: number
   winner?: Side
-  modifier?: Ballot & { side: Side }
+  modifier?: { id: string; side: Side }
   summary: string
   reveal: { name: string; cards: string[] }[]
 }

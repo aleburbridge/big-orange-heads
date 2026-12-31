@@ -172,6 +172,10 @@ it('continues through every intermission, reclaiming the same hands and resolvin
     m.expire()
     if (n === 2) break
     m.choose('a', [1], false)
+    const vote = m.s.checkpoint()
+    if (vote.phase !== 'vote') throw Error('Expected a vote')
+    vote.ballots[1].label = 'Wrong effect'
+    expect(() => new Session(vote, m.runtime)).toThrow('ballot labels')
     m.resume('vote')
     m.choose('a', [1])
     expect(m.s.view().humanWins).toBe(n)
