@@ -1,4 +1,3 @@
-import { iqRecapMs } from '../src/iqRecap'
 import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games, validateOptions } from '../src/catalog'
@@ -186,7 +185,7 @@ it.each(twists)('keeps private controls, paused movement and once-only scoring f
   expect(session.view().cue?.kind).toBe('result')
   tick(100)
   expect(session.view().iqRecap).toBeDefined()
-  tick(iqRecapMs(0))
+  tick(3300)
   tick(flightMs)
   expect(stop).toHaveBeenCalledOnce()
   expect(views[genie].prompt?.items).toHaveLength(5)
@@ -219,7 +218,7 @@ it('charges Sugar Rush on death and Honey Tax on the wipe, each once', () => {
     { id: runner, before: 100, after: 55 },
     { id: worker, before: 100, after: 70 },
   ])
-  tick(iqRecapMs(3))
+  tick(11100) // Death, first death, then the team deduction and hold.
   tick(flightMs)
   expect(views[runner].player.iq).toBe(55)
   expect(views[worker].player.iq).toBe(70)

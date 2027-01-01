@@ -1,4 +1,4 @@
-import { iqRecapMs, shownIq } from '../src/iqRecap'
+import { shownIq } from '../src/iqRecap'
 import { expect, it, vi } from 'vitest'
 import { games } from '../src/catalog'
 import defaults from '../spec/big-orange-heads-options.json'
@@ -261,7 +261,7 @@ it('holds the countdown and result, routes live inputs once, and ignores stale c
   expect(p.view().cue?.kind).toBe('result')
   p.advance(1)
   expect(p.stop).not.toHaveBeenCalled()
-  p.advance(iqRecapMs(1))
+  p.advance(7300) // Only the team deduction and its five-second hold.
   p.advance(flightMs)
   expect(p.stop).toHaveBeenCalledOnce()
   p.advance(60000)
@@ -422,7 +422,13 @@ it('shows newly awarded heads only on the host and preserves the entire wish rev
   p.round.adjustIq('b', -100)
   p.round.finish('genie')
   p.advance(5100)
-  p.advance(iqRecapMs(1))
+  // Nobody has IQ left for the team deduction. Keep the ordinary two-second hold.
+  p.advance(2300)
+  expect(p.view().iqRecap).toMatchObject({ label: 'IQ spent', progress: 1 })
+  p.advance(1999)
+  expect(p.view().cue?.kind).toBe('result')
+  p.advance(1)
+  expect(p.view().cue?.kind).toBe('return')
   p.advance(flightMs)
   p.pick('b')
   expect(p.view().phase).toBe('victory')
@@ -467,7 +473,7 @@ it('shows actual human IQ changes without using the wish timer or showing privat
   p.session.connections(new Set(['g', 'a']))
   p.advance(20000)
   p.session.connections(new Set(all))
-  p.advance(iqRecapMs(2) - 501)
+  p.advance(9200 - 501)
   expect(p.view().cue?.kind).toBe('result')
   p.advance(1)
   expect(p.view().cue?.kind).toBe('return')
@@ -494,7 +500,7 @@ it('shows gains above the starting IQ and locked heads even when the final heart
       { id: 'b', before: 100, after: 105 },
     ],
   })
-  p.advance(iqRecapMs(0))
+  p.advance(3300)
   p.advance(flightMs)
   expect(p.view().phase).toBe('showdownReady')
   expect(p.view().iqRecap).toBeUndefined()
@@ -549,13 +555,13 @@ it('announces each real loss once, pauses before impact and settles gains and th
   ])
   expect(results().humans.map((p) => p.count)).toEqual([2, 1])
   expect(displayed()).toEqual([10, 105])
-  p.advance(200)
+  p.advance(400)
   expect(displayed()).toEqual([6, 102])
   p.session.connections(new Set(['g', 'b']))
   p.advance(2000)
   p.session.connections(new Set(all))
   expect(displayed()).toEqual([6, 102])
-  p.advance(200)
+  p.advance(400)
   expect(displayed()).toEqual([2, 100])
   p.advance(500)
   expect(results()).toMatchObject({ stage: 'reason', label: 'First to die' })
@@ -564,17 +570,19 @@ it('announces each real loss once, pauses before impact and settles gains and th
     [2, 0],
     [90, -10],
   ])
-  p.advance(1500)
+  p.advance(1900)
   expect(results()).toMatchObject({ stage: 'hit', label: 'Humans lost' })
   expect(scores()).toEqual([
     [0, -2],
     [70, -20],
   ])
-  p.advance(400)
+  p.advance(799)
+  expect(results().progress).toBeLessThan(1)
+  p.advance(1)
   const final = results()
   expect(final).toMatchObject({ stage: 'hit', label: 'Humans lost', progress: 1 })
   expect(displayed()).toEqual([0, 70])
-  p.advance(1999)
+  p.advance(4999)
   expect(results()).toBe(final)
   expect(p.view().cue?.kind).toBe('result')
   expect(p.phones.a.player.iq).toBe(0)
@@ -607,7 +615,7 @@ it('skips all deduction beats on a gains-only win and carries no results into th
       { current: 100, delta: 0 },
     ],
   })
-  p.advance(iqRecapMs(0) - 1300)
+  p.advance(2000)
   p.advance(flightMs)
   for (const id of all) p.pick(id)
   p.advance(3500)

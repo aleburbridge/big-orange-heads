@@ -1,4 +1,4 @@
-import type { IqLosses } from './progression'
+import { teamLoss, type IqLosses } from './progression'
 import type { RoundPlayer } from './types'
 
 type Result = Pick<RoundPlayer, 'id' | 'name' | 'face'> & {
@@ -22,11 +22,11 @@ export type IqRecap = {
 const entrance = 900
 const credit = 800
 const suspense = 600
-const beat = 1500
-const rollMs = 400
+const gainMs = 400
+const deductionMs = 800
+const betweenLosses = 500
 const hold = 2000
-export const iqRecapMs = (losses: number, gains = false) =>
-  entrance + (losses ? (gains ? credit : 0) + (losses - 1) * beat + suspense : 0) + rollMs + hold
+const teamHold = 5000
 
 export function shownIq(player: Result, progress: number) {
   return player.current - Math.round(player.delta * (1 - progress))
@@ -52,10 +52,9 @@ export function iqResults(
     humans.push({ id, name, face, before, after, earned, current: before, delta: 0, count: 0 })
   }
   const frames: IqRecap[] = []
-  function frame(at: number, stage: IqRecap['stage'], label: string, roll = false) {
+  function frame(at: number, stage: IqRecap['stage'], label: string, rollMs = 0) {
     const snapshot = humans.map((p) => ({ ...p }))
-    // The lamps move for eight 50 ms ticks while the digits hold the signed change.
-    const ticks = roll ? rollMs / 50 : 0
+    const ticks = rollMs / 50
     for (let i = 0; i <= ticks; i++)
       frames.push({
         at: at + i * 50,
@@ -63,7 +62,7 @@ export function iqResults(
         label,
         maximum,
         humans: snapshot,
-        progress: roll ? i / ticks : 1,
+        progress: ticks ? i / ticks : 1,
       })
   }
   const gains = humans.some((p) => p.earned > 0)
@@ -74,7 +73,7 @@ export function iqResults(
       p.delta = p.earned
       p.current += p.earned
     }
-    frame(at, 'opening', '', true)
+    frame(at, 'opening', '', gainMs)
     for (const p of humans) p.delta = 0
     at += credit
   }
@@ -87,9 +86,12 @@ export function iqResults(
       p.delta = -cost.points
       p.current -= cost.points
     }
-    frame(at + suspense, 'hit', reason, true)
+    frame(at + suspense, 'hit', reason, deductionMs)
     for (const p of humans) p.count = p.delta = 0
-    at += beat
+    at += suspense + deductionMs + betweenLosses
   }
-  return { frames, duration: iqRecapMs(losses.size, gains), index: -1 }
+  // Start the hold when the signed change gives way to the settled IQ.
+  const last = frames[frames.length - 1]
+  const duration = Math.max(entrance + gainMs, last.at) + (last.label === teamLoss ? teamHold : hold)
+  return { frames, duration, index: -1 }
 }

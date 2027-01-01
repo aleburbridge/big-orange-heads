@@ -27,7 +27,7 @@ Wish choices time out after 30 seconds. The game keeps any selected slots and fi
 
 After the winner appears, **Results** opens with each human’s starting IQ. The TV uses the game’s cut-paper lettering throughout the winner banner and results, except inside the retro digital IQ meters. Earned points appear first. Each cause of lost IQ appears once. After a short pause, the screen flashes and shakes. Each affected display shows the signed change while the lights fill or drain, then switches to the updated IQ. Repeat hits add up on the same ticket, with a multiplier beside the meter. Skip any cause that cost nobody IQ. The team loss comes last.
 
-Keep the last callout and updated scores visible for two seconds before the results leave the screen. With no changes, hold the starting scores. The Genie’s strip shows the remaining hearts and whether wishes or a showdown come next. Show this recap even on the last heart loss. The showdown itself goes from its winner to the new Genie.
+After the meters finish moving, hold “Humans lost” and the updated scores for five seconds. Other endings hold for two seconds. With no changes, hold the starting scores. The Genie’s strip shows the remaining hearts and whether wishes or a showdown come next. Show this recap even on the last heart loss. The showdown itself goes from its winner to the new Genie.
 
 Only humans gain or lose IQ. The following changes apply during play, in addition to wishes and the team penalty for losing to the Genie. IQ cannot fall below zero. If several humans tie for the first death, draw one of them at random for the first-death penalty.
 

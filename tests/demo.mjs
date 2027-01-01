@@ -97,7 +97,7 @@ export async function checkDemo(host, shot) {
     assert.equal(await pad.locator('.iq-recap').count(), 0)
     assert.equal(await recap.locator('h1').textContent(), 'Results')
     assert.match(await recap.locator('footer').textContent(), /Wishes/)
-    // Sample on animation frames. Locator backoff can miss the 400 ms signed readout.
+    // Sample on animation frames. Locator backoff can miss short signed readouts.
     const tally = (stage, label, score) =>
       demo.waitForFunction(
         ([stage, label, score]) => {

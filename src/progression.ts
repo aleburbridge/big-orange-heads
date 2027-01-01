@@ -15,6 +15,7 @@ type Dependencies = {
   now: () => number
   stopRound: () => void
 }
+export const teamLoss = 'Humans lost'
 export type IqLosses = Map<string, Map<string, { points: number; count: number }>>
 type Stage =
   Intermission | { phase: 'playing' | 'showdown'; started: number; before: number[]; losses: IqLosses }
@@ -178,7 +179,7 @@ export class Progression {
         (n, id) => n + (cards.find((c) => c.id === id)?.extraIqLoss ?? 0),
         this.options.iq.loss,
       )
-      for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss, 'Humans lost')
+      for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss, teamLoss)
     } else if (--s.hearts === 0) {
       s.game = this.deps.random() < 0.5 ? 'bumperBalls' : 'templeRun'
       s.twist = ''
