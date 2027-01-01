@@ -182,6 +182,8 @@ async function checkStickerMotion(icon, game) {
 async function checkOrientation(page, { send }) {
   const turn = page.getByText('Hold your phone sideways')
   const ready = page.locator('.ready-cta:enabled')
+  const wishes = page.getByRole('button', { name: 'My wishes' })
+  const longName = { ...player, name: 'W'.repeat(24) }
   for (const [game, phase, genie, sideways, hint] of [
     ['heartAttack', 'ready', 'pip', true, 'Release Mega Blast'],
     ['heartAttack', 'ready', 'grant', true, 'Hold Shoot'],
@@ -201,7 +203,7 @@ async function checkOrientation(page, { send }) {
     ['phoneThrow', 'ready', 'pip', false, 'Hold on to your phone'],
   ]) {
     const roundId = phase + game + genie
-    send({ ...state, phase, genie, genieMask: 'oni', game, roundId, ready: false })
+    send({ ...state, phase, genie, genieMask: 'oni', game, roundId, ready: false, player: longName })
     const role = genie === 'pip' ? '[data-genie]' : ':not([data-genie])'
     const art = phase === 'ready' ? '.sticker-' + game : '.mascot'
     await page
@@ -265,7 +267,12 @@ async function checkOrientation(page, { send }) {
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
       const box = await ready.boundingBox()
-      assert.ok(box.y + box.height <= height && box.height >= 44, roundId)
+      // A full-length name can shrink the wish book button on a narrow phone.
+      for (const target of [box, await wishes.boundingBox()]) {
+        assert.ok(target.width >= 44 && target.height >= 44, roundId)
+        assert.ok(target.x >= 0 && target.x + target.width <= width, roundId)
+        assert.ok(target.y >= 0 && target.y + target.height <= height, roundId)
+      }
       assert.equal(await turn.isVisible(), sideways && height > width, roundId)
       if (await turn.isVisible()) {
         const cue = await turn.boundingBox()
