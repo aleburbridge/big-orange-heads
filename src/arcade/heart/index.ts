@@ -1,7 +1,6 @@
 import { wishes } from './wishes'
 import { pick } from '../../wishes'
 import type { Game, Round } from '../../types'
-import { element } from '../shared'
 import { battle } from './match'
 import { hz, validate } from './rules'
 import { renderer } from './draw'
@@ -12,9 +11,7 @@ import './style.css'
 function start(round: Round) {
   const fight = battle(round)
   const s = fight.state
-  const canvas = element(round.screen, 'canvas', 'heart-field')
-  canvas.setAttribute('aria-label', 'Omega Genie · Shoot the eyes, then the heart')
-  const draw = renderer(canvas, round.players.find((p) => p.id === round.genieId)?.mask)
+  const view = renderer(round.screen, s, round.players.find((p) => p.id === round.genieId)?.mask)
   const audio = round.silent ? undefined : effects()
   let stopped = false,
     paused = false,
@@ -32,7 +29,7 @@ function start(round: Round) {
   function loop() {
     if (stopped || paused || done) return
     advance()
-    draw(s)
+    view.draw()
     for (const id of s.sounds) audio?.play(id)
     s.sounds.clear()
     if (s.winner) {
@@ -46,7 +43,6 @@ function start(round: Round) {
     raf = requestAnimationFrame(loop)
   }
   send()
-  draw(s)
   raf = requestAnimationFrame(loop)
   return {
     input(id: string, data: unknown) {
@@ -73,7 +69,7 @@ function start(round: Round) {
       stopped = true
       cancelAnimationFrame(raf)
       audio?.stop()
-      canvas.remove()
+      view.stop()
     },
   }
 }

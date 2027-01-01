@@ -1,7 +1,21 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import * as T from 'three'
 import { coast, onIce } from './ice'
 import { terrain } from './terrain'
+import { scene } from './scene'
+
+it('skips the model downloads when the browser refuses a WebGL context', async () => {
+  const getContext = vi.fn(() => null)
+  const canvas = { ownerDocument: { createElement: () => ({ getContext }) } } as unknown as HTMLCanvasElement
+  const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(Error('Unexpected download'))
+  try {
+    expect(await scene(new AbortController().signal, canvas)).toBeNull()
+    expect(getContext).toHaveBeenCalledExactlyOnceWith('webgl2', { antialias: false })
+    expect(fetch).not.toHaveBeenCalled()
+  } finally {
+    fetch.mockRestore()
+  }
+})
 
 it('places the visible top exactly on the playable side of each shoreline segment', () => {
   const image = new T.Texture()

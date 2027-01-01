@@ -11,18 +11,21 @@ function body({ x, y, vx, vy }: Body) {
   }
 }
 
-export function frame(field: Field, seat: Character, twist = 'classic'): Frame {
+export function frame(field: Field, seat: Character, twist = 'classic') {
+  return phoneFrames(field, twist)(seat)
+}
+
+// One detached arena per broadcast. Only the seat and input epoch are private.
+export function phoneFrames(field: Field, twist = 'classic') {
   const { tick, winner, score, goal, players, berries } = field
-  return {
+  const arena = {
     tick,
     winner,
     score,
     filled: field.filled.slice(),
     goal,
-    self: seat.index,
     genieMask: players.find((p) => p.genie)?.mask,
     twist,
-    epoch: seat.epoch,
     players: players.map((p) => ({
       ...body(p),
       genie: p.genie,
@@ -43,4 +46,5 @@ export function frame(field: Field, seat: Character, twist = 'classic'): Frame {
     blasts: field.blasts.map((b) => ({ ...b })),
     berries: berries.filter((b) => b.carrier === undefined).map(body),
   }
+  return (seat: Character): Frame => ({ ...arena, self: seat.index, epoch: seat.epoch })
 }

@@ -78,7 +78,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, scene: Scene) {
   const key = [scene.distance, scene.lane, scene.intro, scene.collapse, scene.reduced, scene.small].join('/')
   // Limit the background work for eight simultaneous views. The caller
   // still paints the actors, pickups and HUD at the display resolution.
-  const step = scene.small ? 3 : 1
+  const step = scene.small ? 3 : 2
   let c = pool.images.get(key)
   if (!c) {
     if (!scene.small || pool.images.size === 8) pool.images.clear()

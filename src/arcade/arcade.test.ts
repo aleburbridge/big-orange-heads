@@ -215,7 +215,7 @@ describe('Async Chess', () => {
     advance(500)
     expect(timer.textContent).toBe('2.5s')
     advance(1000)
-    expect(fill.style.width).toBe('50%')
+    expect(fill.style.transform).toBe('scaleX(0.5)')
     expect(bar.ariaValueNow).toBe('50')
     advance(1460)
     expect(bar.hidden).toBe(false)
@@ -235,6 +235,32 @@ describe('Async Chess', () => {
     tap(32)
     expect(send).toHaveBeenCalledTimes(2)
     phone.stop!()
+  })
+
+  it('schedules the chess display only while a live board is running', () => {
+    const { r, advance } = fixture()
+    const now = vi.fn(r.now)
+    const phone = asyncChess.controller({
+      root: r.screen,
+      options: r.options,
+      playerId: '1',
+      now,
+      send: vi.fn(),
+    })
+    advance(100)
+    expect(now).not.toHaveBeenCalled()
+    phone.receive!({ board: setup(), side: 'humans', now: 100, until: 0, deadline: 60000, last: [] })
+    phone.paused!(true)
+    now.mockClear()
+    advance(200)
+    expect(now).not.toHaveBeenCalled()
+    phone.paused!(false)
+    now.mockClear()
+    advance(300)
+    expect(now).toHaveBeenCalledOnce()
+    phone.stop!()
+    advance(300)
+    expect(now).toHaveBeenCalledOnce()
   })
 
   it('restores a shared piece wait on the phone and reveals moves as the ring expires', () => {

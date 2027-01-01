@@ -27,12 +27,21 @@ it.each([...Object.keys(games), 'templeRun', 'bumperBalls'])(
     vi.stubGlobal(
       'Image',
       class {
+        complete = true
         removeAttribute() {}
       },
     )
     vi.stubGlobal('Path2D', class {})
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
     vi.stubGlobal('fetch', async () => ({ ok: false }))
     const videoSource = vi.fn()
+    const fillText = vi.fn()
     const createElement = (tag?: string) => ({
       set src(value: string) {
         if (tag === 'video') videoSource(value)
@@ -48,6 +57,7 @@ it.each([...Object.keys(games), 'templeRun', 'bumperBalls'])(
         return new Proxy(
           {
             canvas: this,
+            fillText,
             measureText: () => ({ width: 1 }),
             createLinearGradient: () => ({ addColorStop() {} }),
           },
@@ -70,11 +80,21 @@ it.each([...Object.keys(games), 'templeRun', 'bumperBalls'])(
       for (const p of saved.players) session.input(p.id, { type: 'ready', roundId })
       if (id === 'horseRace')
         for (const p of saved.players) session.input(p.id, { type: 'control', roundId, data: { horse: 1 } })
-      now = 7000
-      for (const [index, paint] of [...frames]) {
-        frames.delete(index)
-        paint()
+      function nextFrame() {
+        for (const [index, paint] of [...frames]) {
+          frames.delete(index)
+          paint()
+        }
       }
+      if (id === 'heartAttack' || id === 'geen') {
+        nextFrame()
+        fillText.mockClear()
+        nextFrame()
+        expect(fillText).not.toHaveBeenCalled()
+      }
+      now = 7000
+      nextFrame()
+      if (id === 'heartAttack' || id === 'geen') expect(fillText).toHaveBeenCalled()
       expect(frames.size).toBe(1)
       session.dispose()
       expect(frames.size).toBe(0)

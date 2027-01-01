@@ -2,27 +2,27 @@ import { radius, railOffset, straightX, straightY, trackPoint } from './raceTrac
 
 // Extract the original tile art once. The camera never plays the prototype's
 // footage, which included a second approach to the course beside the stalls.
-export function scenery(tiles: Uint16Array, sheet: HTMLImageElement) {
-  function sample(frame: number) {
-    const canvas = document.createElement('canvas')
-    canvas.width = 256
-    canvas.height = 224
-    const c = canvas.getContext('2d')!
-    const start = ((frame - 550) / 5) * 32 * 28
-    for (let i = 0; i < 32 * 28; i++) {
-      const tile = tiles[start + i]
-      c.drawImage(sheet, (tile % 128) * 8, (tile >> 7) * 8, 8, 8, (i % 32) * 8, (i >> 5) * 8, 8, 8)
-    }
-    return canvas
+function sample(tiles: Uint16Array, sheet: HTMLImageElement, frame: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 224
+  const c = canvas.getContext('2d')!
+  const start = ((frame - 550) / 5) * 32 * 28
+  for (let i = 0; i < 32 * 28; i++) {
+    const tile = tiles[start + i]
+    c.drawImage(sheet, (tile % 128) * 8, (tile >> 7) * 8, 8, 8, (i % 32) * 8, (i >> 5) * 8, 8, 8)
   }
+  return canvas
+}
 
+export function scenery(tiles: Uint16Array, sheet: HTMLImageElement) {
   const field = document.createElement('canvas')
   // Keep the edges aligned with the 32-pixel grass tiles beyond the field.
   const extent = (size: number) => Math.ceil((size + radius + 128) / 32) * 32
   field.width = 2 * extent(straightX)
   field.height = 2 * extent(straightY)
   const c = field.getContext('2d')!
-  const straight = sample(1025)
+  const straight = sample(tiles, sheet, 1025)
   const strip = straight.getContext('2d')!.getImageData(0, 24, 32, 80)
   const pixels = new Uint32Array(strip.data.buffer)
   const map = c.createImageData(field.width, field.height)
@@ -59,9 +59,9 @@ export function scenery(tiles: Uint16Array, sheet: HTMLImageElement) {
   turf.width = turf.height = 32
   turf.getContext('2d')!.drawImage(field, 0, 0, 32, 32, 0, 0, 32, 32)
   const grass = c.createPattern(turf, 'repeat')!
-  const gate = sample(640)
-  const finish = sample(6940)
-  const ribbon = sample(1500)
+  const gate = sample(tiles, sheet, 640)
+  const finish = sample(tiles, sheet, 6940)
+  const ribbon = sample(tiles, sheet, 1500)
   const home = trackPoint(0, 0)
   // Repeat the light and dark tiles from the gate across the finish line.
   const post = document.createElement('canvas')

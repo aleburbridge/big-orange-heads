@@ -1,5 +1,5 @@
 import type { Phone } from '../../types'
-import { element } from '../shared'
+import { element, setText } from '../shared'
 import { hz } from './physics'
 import { monitor } from './monitor'
 import type { Action, Control, Frame } from './types'
@@ -18,6 +18,7 @@ export function controller(phone: Phone) {
   const alive = element(header, 'span', 'geen-alive')
   const flight = element(header, 'progress', 'geen-fuel')
   flight.setAttribute('aria-label', 'Flight time')
+  flight.value = 0
   const status = element(panel, 'div', 'geen-status')
   status.setAttribute('role', 'status')
   const stick = element(panel, 'button', 'geen-stick')
@@ -181,9 +182,6 @@ export function controller(phone: Phone) {
   win.matchMedia('(orientation: portrait)').addEventListener('change', neutral, { signal })
   phone.root.ownerDocument.addEventListener('visibilitychange', neutral, { signal })
 
-  function text(node: HTMLElement, value: string) {
-    if (node.textContent !== value) node.textContent = value
-  }
   return {
     receive(data: unknown) {
       const f = data as Frame
@@ -215,7 +213,7 @@ export function controller(phone: Phone) {
       // A fast pointermove can get lost just as the thumb stops moving.
       if (pointer !== undefined && (axis.x || axis.y)) send(undefined, true)
       panel.hidden = false
-      if (canFly) flight.value = me.flight
+      if (canFly && flight.value !== me.flight) flight.value = me.flight
       panel.classList.toggle('out', !!me.out)
       stick.disabled = !!(me.out || f.winner)
       for (const [action, b] of actions) {
@@ -224,12 +222,12 @@ export function controller(phone: Phone) {
         b.disabled = stick.disabled
         b.classList.toggle('waiting', waiting)
       }
-      text(score, f.score + ' / ' + f.goal)
+      setText(score, f.score + ' / ' + f.goal)
       const left = f.players.filter((p) => !p.genie && !p.out).length
-      text(alive, left + ' alive')
+      setText(alive, left + ' alive')
       // Keep routine feedback available to screen readers without covering the arena.
       status.classList.toggle('quiet', !f.winner && !me.out && !me.protection && !(canFly && me.flight <= 0))
-      text(status, feedback(f, me))
+      setText(status, feedback(f, me))
     },
     paused(value: boolean) {
       paused = value

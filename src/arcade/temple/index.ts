@@ -3,7 +3,7 @@ import { targetController } from './target'
 import { element } from '../shared'
 import { finish } from './course'
 import { artReady, describe, draw, drawXp, preload } from './draw'
-import { createRace, endTicks, hz } from './match'
+import { createRace, endTicks, hz, type Frame } from './match'
 import { cutaways } from './media'
 import { controller } from './phone'
 import './style.css'
@@ -31,7 +31,7 @@ export function startTemple(round: Showdown) {
     meter.setAttribute('aria-hidden', 'true')
     const xp = meter.getContext('2d')!
     const bar = element(header, 'i', '')
-    return { panel, seat, ctx, xp, bar }
+    return { panel, seat, ctx, xp, bar, lastXp: -1 }
   })
   const result = element(board, 'strong', 'temple-result')
   result.hidden = true
@@ -41,8 +41,8 @@ export function startTemple(round: Showdown) {
     lastSent = 0,
     lastDraw = -Infinity
   type Seat = (typeof race.seats)[number]
-  function send(seat: Seat, fast = false) {
-    round.send(seat.id, race.frame(seat), fast ? 'fast' : 'reliable')
+  function send(seat: Seat) {
+    round.send(seat.id, race.frame(seat), 'reliable')
   }
   function advance() {
     const until = Math.floor((round.now() * hz) / 1000)
@@ -63,32 +63,40 @@ export function startTemple(round: Showdown) {
       round.finish({ winner: race.first.id })
       return
     }
-    if (!race.winner && race.tick - lastSent >= 4) {
-      for (const seat of race.seats) send(seat, Math.floor(race.tick / hz) === Math.floor(lastSent / hz))
-      round.send(
-        round.genieId,
-        race.genieFrame(),
-        Math.floor(race.tick / hz) === Math.floor(lastSent / hz) ? 'fast' : 'reliable',
-      )
-      lastSent = race.tick
-    }
-    // The wall of runners has its own render cadence. Simulate and send at
-    // the same rate regardless of how many views the host has to draw.
-    if (race.tick + race.ending - lastDraw >= 2 && artReady()) {
-      const alreadyFinished = race.winner && lastDraw >= race.tick
-      lastDraw = race.tick + race.ending
-      const clip = film.image(race.frame(race.first ?? race.seats[0]))
-      for (const { panel, seat, ctx, xp, bar } of panels) {
-        const f = race.frame(seat)
-        if (alreadyFinished && !f.won) continue
-        draw(ctx, race.course, f, reduced.matches, true, f.winner && !f.won ? undefined : clip)
-        panel.classList.toggle('temple-first', f.won)
-        panel.setAttribute('aria-label', seat.name + ' · ' + describe(f))
-        drawXp(xp, f.xp, true)
-        bar.style.transform = 'scaleX(' + f.distance / finish + ')'
+    // The wall and the phones run at different rates. Share a runner's
+    // snapshot when both need the same simulation tick.
+    const publish = !race.winner && race.tick - lastSent >= 4
+    const paint = race.tick + race.ending - lastDraw >= 2 && artReady()
+    if (publish || paint) {
+      const frames = race.seats.map(race.frame)
+      if (publish) {
+        const delivery = Math.floor(race.tick / hz) === Math.floor(lastSent / hz) ? 'fast' : 'reliable'
+        race.seats.forEach((seat, i) => round.send(seat.id, frames[i], delivery))
+        round.send(round.genieId, race.genieFrame(), delivery)
+        lastSent = race.tick
       }
+      if (paint) drawBoard(frames)
     }
     raf = requestAnimationFrame(loop)
+  }
+  function drawBoard(frames: Frame[]) {
+    const alreadyFinished = race.winner && lastDraw >= race.tick
+    lastDraw = race.tick + race.ending
+    const clip = film.image(frames.find((f) => f.won) ?? frames[0])
+    for (const [i, view] of panels.entries()) {
+      const f = frames[i]
+      if (alreadyFinished && !f.won) continue
+      const { panel, seat, ctx, xp, bar } = view
+      draw(ctx, race.course, f, reduced.matches, true, f.winner && !f.won ? undefined : clip)
+      panel.classList.toggle('temple-first', f.won)
+      const label = seat.name + ' · ' + describe(f)
+      if (panel.ariaLabel !== label) panel.ariaLabel = label
+      if (view.lastXp !== f.xp) {
+        drawXp(xp, f.xp, true)
+        view.lastXp = f.xp
+      }
+      bar.style.transform = 'scaleX(' + f.distance / finish + ')'
+    }
   }
   function sync(seat: Seat) {
     race.reset(seat)

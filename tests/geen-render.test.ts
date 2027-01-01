@@ -1,14 +1,40 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { frame } from '../src/arcade/geen/frame'
+import { frame, phoneFrames } from '../src/arcade/geen/frame'
 import { hiveSlots } from '../src/arcade/geen/hive'
-import { between } from '../src/arcade/geen/monitor'
+import { between, monitor } from '../src/arcade/geen/monitor'
 import { display, type Scene } from '../src/arcade/geen/render'
 import { portrait } from '../src/genie/selection'
 import { match } from './geen-play'
 
 afterEach(() => vi.unstubAllGlobals())
 
+it('shares detached arena arrays across eight phones and keeps the input epoch per seat', () => {
+  const { state, reset } = match(8, 0, 'classic')
+  reset(state.players[2])
+  const forSeat = phoneFrames(state)
+  const first = forSeat(state.players[0])
+  for (const p of state.players) {
+    const packet = forSeat(p)
+    expect(packet.self).toBe(p.index)
+    expect(packet.epoch).toBe(p.epoch)
+    expect(packet.players).toBe(first.players)
+    expect(packet.berries).toBe(first.berries)
+    expect(packet.players[p.index]).not.toHaveProperty('epoch')
+  }
+  const x = first.players[0].x
+  state.players[0].x += 5
+  expect(first.players[0].x).toBe(x)
+  expect(frame(state, state.players[0]).players[0].x).not.toBe(x)
+})
+
 function stage(loaded = true, self?: number, twist = 'classic', reduced = true) {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  )
   vi.stubGlobal('window', { matchMedia: () => ({ matches: reduced }) })
   vi.stubGlobal(
     'Image',
@@ -52,6 +78,49 @@ function stage(loaded = true, self?: number, twist = 'classic', reduced = true) 
     labels,
   }
 }
+
+it('sleeps between Geen updates and wakes for the next snapshot without stacking draws', () => {
+  const { state } = match(3, 0, 'classic')
+  stage()
+  let pending: FrameRequestCallback | undefined
+  const win = {
+    performance: { now: () => 0 },
+    requestAnimationFrame(callback: FrameRequestCallback) {
+      expect(pending).toBeUndefined()
+      pending = callback
+      return 1
+    },
+    cancelAnimationFrame() {
+      pending = undefined
+    },
+  }
+  const canvas = {
+    ownerDocument: { defaultView: win },
+    style: { setProperty() {} },
+  } as unknown as HTMLCanvasElement
+  const first = frame(state, state.players[1])
+  const phone = monitor(canvas, first)
+  function advance(now: number) {
+    const draw = pending!
+    pending = undefined
+    draw(now)
+  }
+  expect(pending).toBeUndefined()
+  phone.receive({ ...first, tick: 3 })
+  advance(16)
+  advance(50)
+  expect(pending).toBeUndefined()
+  phone.receive({ ...first, tick: 6 })
+  phone.receive({ ...first, tick: 9 })
+  expect(pending).toBeDefined()
+  phone.paused(true)
+  expect(pending).toBeUndefined()
+  phone.paused(false)
+  phone.receive({ ...first, tick: 12 })
+  expect(pending).toBeDefined()
+  phone.stop()
+  expect(pending).toBeUndefined()
+})
 
 it('shows only the active Genie mask when a different seat takes the crown', () => {
   const tv = stage()

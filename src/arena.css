@@ -88,6 +88,7 @@
   min-width: 0;
 }
 .game-screen {
+  position: relative;
   isolation: isolate;
   color: var(--ivory);
   background: var(--ocean);
@@ -230,7 +231,11 @@
 .timed-head .time.urgent {
   background-image: var(--red);
 }
+.game-world:has(+ .showdown-arena) {
+  object-fit: contain;
+}
 .showdown-arena {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;

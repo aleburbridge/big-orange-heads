@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { worldRenderer } from '../../worldRenderer'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { animateKorora } from './korora'
@@ -13,7 +14,22 @@ import type { Camera } from './view'
 // scene still owns its decoded bitmaps, actors and WebGL context.
 const sources = new WeakMap<HTMLElement, Map<string, Blob>>()
 
-export async function scene(signal: AbortSignal, reuseFor?: HTMLElement) {
+export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
+  // A missing context cannot be fixed by retrying the model downloads.
+  const surface = worldRenderer(canvas)
+  if (!surface) return null
+  const { renderer, dispose } = surface
+  const world = new T.Scene()
+  signal.addEventListener('abort', () => {
+    world.traverse((o) => {
+      if (o instanceof T.Mesh) {
+        o.geometry.dispose()
+        for (const m of [o.material].flat()) m.dispose()
+        if (o instanceof T.SkinnedMesh) o.skeleton.dispose()
+      }
+    })
+    dispose()
+  })
   const files = reuseFor && (sources.get(reuseFor) ?? new Map<string, Blob>())
   async function fetchAsset(name: string) {
     const cached = files?.get(name)
@@ -76,7 +92,6 @@ export async function scene(signal: AbortSignal, reuseFor?: HTMLElement) {
     ),
   ])
   signal.throwIfAborted()
-  const world = new T.Scene()
   const overhead = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 210)
   const eyes = new T.PerspectiveCamera(65, 1, 0.06, 210)
   world.background = new T.Color(0x94dafa)
@@ -173,24 +188,10 @@ export async function scene(signal: AbortSignal, reuseFor?: HTMLElement) {
     return { group, shade, animate }
   }
   const actors: ReturnType<typeof actor>[] = []
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: false })
   if (reuseFor && files) sources.set(reuseFor, files)
-  signal.addEventListener('abort', () => {
-    world.traverse((o) => {
-      if (o instanceof T.Mesh) {
-        o.geometry.dispose()
-        for (const m of [o.material].flat()) m.dispose()
-        if (o instanceof T.SkinnedMesh) {
-          o.skeleton.dispose()
-        }
-      }
-    })
-    renderer.dispose()
-    renderer.forceContextLoss()
-  })
-  return (c: CanvasRenderingContext2D, f: Frame, cam: Camera, reduced: boolean) => {
+  return (f: Frame, cam: Camera, reduced: boolean) => {
     if (renderer.getContext().isContextLost()) throw Error('Lost WebGL')
-    const { width: w, height: h } = c.canvas
+    const { width: w, height: h } = canvas
     if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
     const { me, yaw, scale, tilt, champion } = cam
     world.fog = me || champion ? haze : null
@@ -273,6 +274,5 @@ export async function scene(signal: AbortSignal, reuseFor?: HTMLElement) {
         shot.position.set(b.x, 1.1, b.y)
       }
     renderer.render(world, me || champion ? eyes : overhead)
-    c.drawImage(renderer.domElement, 0, 0)
   }
 }

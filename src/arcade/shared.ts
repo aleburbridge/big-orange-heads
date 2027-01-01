@@ -13,6 +13,11 @@ export function element<K extends keyof HTMLElementTagNameMap>(
   return node
 }
 
+// Live labels often receive many identical packets between visible changes.
+export function setText(node: HTMLElement, value: string) {
+  if (node.textContent !== value) node.textContent = value
+}
+
 export function photo(parent: HTMLElement, name: string, className: string) {
   return element(parent, 'span', className + ' scrap scrap-' + name)
 }

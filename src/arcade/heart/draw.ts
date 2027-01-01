@@ -1,4 +1,5 @@
-import { portraits } from '../../human'
+import { element } from '../shared'
+import { watchField } from '../fieldCanvas'
 import { portrait, type Mask } from '../../genie/selection'
 import { colors } from '../../colors'
 import { slamProgress, swipeX, rays, type Ray } from './weapons'
@@ -44,13 +45,18 @@ export function fistPose(s: State, edge: number, bob: number, reduced: boolean) 
   }
 }
 
-export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
+export function renderer(screen: HTMLElement, state: State, mask?: Mask) {
   const heartCut = new Path2D(
     'M102 46 Q110 36 119 38 L128 55 140 47 128 32 140 25 151 38 157 32 170 44 163 57 174 95 180 95 Q175 54 187 18 L197 21 Q188 66 195 89 Q214 61 241 71 L238 85 Q205 79 211 98 Q232 120 233 139 Q264 152 280 147 L284 158 Q279 166 254 165 L269 202 Q320 240 298 332 Q290 387 219 357 L219 367 191 369 191 347 174 339 174 364 Q154 369 140 365 L137 314 Q117 297 117 282 Q70 248 106 170 L113 158 Q113 63 102 46 Z M146 135 L160 107 152 78 Q145 83 146 135 M181 148 Q181 119 205 138 Q189 140 181 148',
   )
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')!
+  const stage = element(screen, 'div', 'heart-stage')
+  const pose = element(stage, 'canvas', 'heart-puppet')
+  pose.setAttribute('aria-hidden', 'true')
+  const canvas = element(stage, 'canvas', 'heart-field')
+  canvas.setAttribute('aria-label', 'Omega Genie · Shoot the eyes, then the heart')
+  const backdrop = pose.getContext('2d')!
+  const front = canvas.getContext('2d')!
+  let ctx = front
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const images = new Map<string, HTMLImageElement>()
   const prints = [
@@ -79,7 +85,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     'moon',
     'grin',
     'genie',
-    ...portraits,
+    ...new Set(state.runners.map((r) => r.face ?? 'human')),
     'humanGlove',
     'orange',
     'slam',
@@ -121,10 +127,12 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       let shadow = shadows.get(name)
       if (!shadow) {
         shadow = document.createElement('canvas')
-        shadow.width = img.naturalWidth
-        shadow.height = img.naturalHeight
+        // A silhouette only needs the resolution of this field.
+        const scale = canvas.width / width
+        shadow.width = Math.ceil(img.naturalWidth * scale)
+        shadow.height = Math.ceil(img.naturalHeight * scale)
         const shade = shadow.getContext('2d')!
-        shade.drawImage(img, 0, 0)
+        shade.drawImage(img, 0, 0, shadow.width, shadow.height)
         shade.globalCompositeOperation = 'source-in'
         shade.fillStyle = '#0c051cce'
         shade.fillRect(0, 0, shadow.width, shadow.height)
@@ -458,12 +466,13 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
   }
   function spells(s: State) {
     for (const r of s.runners) {
-      if (puppet(s, r)) {
+      const revived = puppet(s, r)
+      if (revived) {
         strip('cream', r.x, 0, r.x, floor - 125, 3)
         cut('eclipse', r.x, floor - 90, 96, 119)
         cut(r.face ?? 'human', r.x, floor - 95, 66, 69, Math.PI)
       }
-      if (puppet(s, r) || (r.hp && r.turretUntil > s.tick))
+      if (revived || (r.hp && r.turretUntil > s.tick))
         cut('rifle', r.x, r.y - 49, 112, 39, 0, r.x < 800 ? -1 : 1)
     }
     const a = s.action
@@ -727,12 +736,12 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       meter(x - w * 0.4, 877, w * 0.8, 10, r.hp / s.c.runnerHealth, 'ruby')
     }
   }
-  // Reuse the assembled puppet between stop-motion poses. Keep slams and the reveal live.
-  const pose = document.createElement('canvas')
-  pose.width = width
-  pose.height = height
+  // Let the browser composite the two layers. Copying the finished screen back
+  // into a pose cache forced a readback on every stop-motion beat.
   let previous = ''
-  return (s: State) => {
+  const assets = [...images.values()]
+  function draw() {
+    const s = state
     const t = reduced ? 0 : Math.floor(s.tick / hz / 0.07) * 0.07
     const moving =
       s.action?.kind === 'slam' ||
@@ -741,16 +750,17 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       s.tick - s.slam < 24 ||
       (s.opened >= 0 && s.tick - s.opened < 25)
     const key = [t, s.opened, s.action?.kind, active(s, 'red'), s.planted.length].join('/')
-    if (!moving && previous === key) ctx.drawImage(pose, 0, 0)
-    else {
+    // The round clock stays at zero during the entrance and countdown.
+    if (!s.tick && previous === key) return
+    if (moving || previous !== key) {
+      ctx = backdrop
+      ctx.clearRect(0, 0, width, height)
       terrain(t)
       monster(s, t)
-      previous = ''
-      if (!moving && [...images.values()].every((img) => img.complete)) {
-        pose.getContext('2d')!.drawImage(canvas, 0, 0)
-        previous = key
-      }
+      ctx = front
+      previous = !moving && assets.every((img) => img.complete) ? key : ''
     }
+    front.clearRect(0, 0, width, height)
     if (s.tick - s.hit < 6) sparks(s.impactX, targetY, s.tick, 16, 82)
     spells(s)
     bars(s)
@@ -764,5 +774,17 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       next = tag + 138
     })
     runnerHealth(s)
+  }
+  const unwatch = watchField([pose, canvas], width, () => {
+    previous = ''
+    shadows.clear()
+    draw()
+  })
+  return {
+    draw,
+    stop() {
+      unwatch()
+      stage.remove()
+    },
   }
 }

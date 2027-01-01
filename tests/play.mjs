@@ -60,6 +60,10 @@ try {
     await p.screenshot({ path: 'test-results/' + name + '.jpg', quality: 85, animations: 'disabled' })
   }
   const host = await tab(1280, 720)
+  let trackRequests = 0
+  host.on('request', (r) => {
+    if (r.url().endsWith('/race/course.bin')) trackRequests++
+  })
   await ctx.clock.install()
   await host.addInitScript(() => {
     Math.random = () => window.paces?.shift() ?? window.roll ?? 0.67
@@ -242,10 +246,25 @@ try {
     await example.waitFor()
     assert.equal(await host.locator('.preview :is(.preview-label, .sticker)').count(), 0)
     const opening = await example.elementHandle()
+    assert.equal(await opening.evaluate((canvas) => canvas.width), 512)
+    const paintedTrack = () =>
+      host.waitForFunction(
+        () =>
+          document.querySelector('.ar-broadcast')?.getContext('2d').getImageData(240, 80, 1, 1).data[3] ===
+          255,
+      )
+    await paintedTrack()
     await ctx.clock.fastForward(7000)
     await example.waitFor()
     assert.equal(await opening.evaluate((node) => node.isConnected), false)
+    await paintedTrack()
+    assert.equal(trackRequests, 1)
     assert.equal(await example.count(), 1)
+    await host.emulateMedia({ reducedMotion: 'reduce' })
+    await host.locator('.stage-ready .playbill.still .sticker').waitFor()
+    assert.equal(await host.locator('.preview-screen').count(), 0)
+    await host.emulateMedia({ reducedMotion: 'no-preference' })
+    await example.waitFor()
     assert.equal(await host.locator('.game-screen > *').count(), 0)
     for (const phone of phones) {
       assert.equal(await phone.locator('.preview-screen').count(), 0)

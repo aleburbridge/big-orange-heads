@@ -23,32 +23,54 @@ afterEach(() => {
 function context() {
   vi.stubGlobal('WebGL2RenderingContext', class {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
-  return new Proxy(
-    { canvas: { width: 1000, height: 1000 }, clearRect: vi.fn() },
-    {
-      get: (obj, key) => Reflect.get(obj, key) ?? (() => {}),
-    },
-  ) as unknown as CanvasRenderingContext2D
+  return {
+    canvas: { width: 1000, height: 1000 },
+    resetTransform() {},
+    clearRect() {},
+    fillText: vi.fn(),
+  } as unknown as CanvasRenderingContext2D
 }
 
-it('switches painting and targeting together and retires a broken renderer once', async () => {
+it('draws the latest countdown frame on load and stops aiming after a failed frame', async () => {
   const pen = context()
   const display = arenaDisplay(pen, 'pip')
-  await vi.dynamicImportSettled()
   const arena = { players: [], metal: [], radius: 1, winner: undefined }
   draw.mockReturnValueOnce(true)
   display.draw(arena, 0, 1)
+  display.draw(arena, 0.5, 1)
+  expect(display.target(0.5, 0.5)).toBeUndefined()
+  await vi.dynamicImportSettled()
+  expect(draw).toHaveBeenCalledExactlyOnceWith(pen, arena, 0.5, 1)
   expect(display.target(0.5, 0.5)).toEqual({ x: 1, y: 1 })
   dispose.mockImplementationOnce(() => {
     throw Error('context lost')
   })
   display.draw(arena, 1, 1)
   display.draw(arena, 2, 1)
-  expect(display.target(0.5, 0.5)).toEqual({ x: 0, y: 0 })
-  expect(pen.clearRect).toHaveBeenCalledTimes(2)
+  expect(display.target(0.5, 0.5)).toBeUndefined()
+  expect(pen.fillText).toHaveBeenLastCalledWith('3D arena unavailable', 500, 500, 900)
   display.stop()
   expect(draw).toHaveBeenCalledTimes(2)
   expect(dispose).toHaveBeenCalledOnce()
+})
+
+it('reports missing WebGL without loading an island or accepting blind throws', async () => {
+  const pen = context()
+  vi.stubGlobal('WebGL2RenderingContext', undefined)
+  const display = arenaDisplay(pen, 'pip')
+  await vi.dynamicImportSettled()
+  expect(loadModels).not.toHaveBeenCalled()
+  expect(pen.canvas.ariaDescription).toBe('3D arena unavailable')
+  expect(pen.fillText).toHaveBeenLastCalledWith('3D arena unavailable', 500, 500, 900)
+  expect(display.target(0.5, 0.5)).toBeUndefined()
+  display.stop()
+})
+
+it('does not mount a late island after leaving the round', async () => {
+  const display = arenaDisplay(context())
+  display.stop()
+  await vi.dynamicImportSettled()
+  expect(createIsland).not.toHaveBeenCalled()
 })
 
 it('keeps sending frames and settles a real showdown after a draw failure', async () => {

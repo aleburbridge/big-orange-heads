@@ -85,10 +85,20 @@ async function connect(page, origin) {
   }
   await page.goto(new URL('/join/TEST', origin).href)
   await page.locator('#name').waitFor()
+  const scripts = await page.evaluate(() =>
+    performance.getEntriesByType('resource').map((r) => new URL(r.name).pathname),
+  )
+  assert.ok(!scripts.some((path) => /\/(Host|Arena|Demo|ReadyPreview)-.*\.js$/.test(path)))
   await page.evaluate(() => document.fonts.ready)
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    // The small join portrait and lamp should not allocate a stage-sized bitmap.
+    for (const part of ['.genie-lamp', '.genie-face']) {
+      const canvas = page.locator(part)
+      await checkMask(canvas)
+      assert.ok(await canvas.evaluate((el) => el.width <= 256))
+    }
     const join = await page.locator('form button:not(.secondary)').boundingBox()
     assert.ok(join.x >= 0 && join.x + join.width <= width && join.y + join.height <= height)
   }
@@ -177,28 +187,33 @@ async function checkHeart(page, { send, inputs }) {
   for (const genie of [true, false]) {
     const roundId = genie ? 'heart-genie' : 'heart-human'
     send({ ...state, game: 'heartAttack', roundId, genie: genie ? 'pip' : 'grant' })
-    send({
-      type: 'control',
-      roundId,
-      data: {
-        genie,
-        tick: 1,
-        epoch: 4,
-        hp: 100,
-        energy: 100,
-        ammo: 30,
-        goo: genie,
-        modes: genie
-          ? ['sweep', 'prism', 'clap', 'feint', 'shotgun', 'delayed', 'mirror', 'claw']
-          : undefined,
-        slamCost: 20,
-        blastCost: 50,
-        maxEnergy: 150,
-        dash: !genie,
-        bonus: 10,
-      },
-    })
+    const first = {
+      genie,
+      tick: 1,
+      iq: 90,
+      epoch: 4,
+      hp: 100,
+      energy: 100,
+      ammo: 30,
+      goo: genie,
+      modes: genie ? ['sweep', 'prism', 'clap', 'feint', 'shotgun', 'delayed', 'mirror', 'claw'] : undefined,
+      slamCost: 20,
+      blastCost: 50,
+      maxEnergy: 150,
+      dash: !genie,
+      bonus: 10,
+    }
+    send({ type: 'control', roundId, data: first })
     await page.locator(genie ? '.ha-blast' : '.ha-shoot').waitFor()
+    // Another tick with the same instructions must leave the live region alone.
+    const message = await page.locator('.ha-status [role="status"]').evaluateHandle((el) => el.firstChild)
+    send({ type: 'control', roundId, data: { ...first, hp: 99 } })
+    await page
+      .locator('.ha-status strong')
+      .filter({ hasText: genie ? /^99 HP$/ : /^99 HP · 90 IQ$/ })
+      .waitFor()
+    assert.ok(await message.evaluate((node) => node.isConnected))
+    await message.dispose()
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
       for (const box of await page
@@ -395,6 +410,11 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   assert(failed)
   assert(inputs.some((m) => m.type === 'ready' && m.roundId === roundId))
   assert.deepEqual(await eyes.boundingBox(), { x: 0, y: 0, width: 320, height: 568 })
+  const world = page.locator('.penguin-pad .game-world')
+  assert.deepEqual(await world.boundingBox(), await eyes.boundingBox())
+  assert.equal(await world.evaluate((c) => getComputedStyle(c).pointerEvents), 'none')
+  assert.equal(await world.evaluate((c) => c.getContext('webgl2').getContextAttributes().antialias), false)
+  assert.equal(await eyes.evaluate((c) => c.getContext('2d').getImageData(0, 0, 1, 1).data[3]), 0)
   const aim = page.getByLabel('Aim & throw')
   await aim.click({ button: 'right' })
   assert.ok(!inputs.some((m) => m.roundId === roundId && m.data?.fire))
@@ -590,13 +610,15 @@ async function checkWishSlips(page, { send, inputs }) {
 
 async function checkChoiceChanges(page, { send, inputs }) {
   const selected = () => page.locator('.pick[aria-pressed=true] b').allTextContents()
-  const paused = { ...wish, paused: true, prompt: { ...wish.prompt, draft: [2] } }
+  const paused = { ...wish, now: wish.until - 5300, paused: true, prompt: { ...wish.prompt, draft: [2] } }
   await takeClicks(page)
   send(paused)
   await page.locator('.choices[inert]').waitFor()
   assert.deepEqual(await selected(), [items[2].name])
+  await page.waitForTimeout(350)
+  assert.equal(await page.locator('.choices .time').innerText(), '6s')
   send({ ...paused, paused: false })
-  await page.locator('.choices:not([inert])').waitFor()
+  await page.locator('.choices:not([inert]) .time.urgent').filter({ hasText: /^5s$/ }).waitFor()
   await page.locator('.pick').first().tap()
   assert.deepEqual(await selected(), [items[0].name, items[2].name])
   // Restoring the rare draft is silent. Only picking it again plays its chime.
@@ -677,6 +699,44 @@ async function checkChoiceLayout(page, send, take) {
     assert.deepEqual(await take.boundingBox(), before)
     await page.screenshot({ path: 'test-results/wish-offer-' + width + '.png' })
   }
+}
+
+async function checkShowdown(page, { send, inputs }) {
+  const roundId = 'steer'
+  send({ ...state, game: 'bumperBalls', phase: 'showdown', roundId, genie: 'grant' })
+  const arena = { radius: 1, metal: [], players: [{ id: 'pip', name: 'Pip', seat: 2, x: 0, y: 0, r: 0.1 }] }
+  const update = (time) => send({ type: 'control', roundId, data: { arena, time, epoch: 1, genieSeat: 1 } })
+  update(0)
+  const world = page.locator('.showdown-field .game-world')
+  await world.waitFor()
+  await page.waitForFunction(() => document.querySelector('.showdown-field .game-world')?.height === 384)
+  const screen = page.getByLabel('Drag to steer', { exact: true })
+  const box = await screen.boundingBox()
+  assert.deepEqual(await world.boundingBox(), box)
+  await screen.evaluate((canvas) => {
+    const ctx = canvas.getContext('2d')
+    const clear = ctx.clearRect.bind(ctx)
+    canvas.draws = 0
+    ctx.clearRect = (...args) => {
+      canvas.draws++
+      clear(...args)
+    }
+  })
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 45, y, { steps: 4 })
+  await page.mouse.up()
+  assert.equal(await screen.evaluate((c) => c.draws), 0)
+  // A failed scene is released without replacing the steering surface.
+  await world.evaluate((c) => c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+  update(2)
+  await world.waitFor({ state: 'detached' })
+  assert.ok(await screen.evaluate((c) => c.draws > 0))
+  const steer = inputs.filter((i) => i.roundId === roundId && i.data?.kind === 'steer')
+  assert.ok(steer.some((i) => i.data.x > 0))
+  assert.equal(steer.at(-1).data.x, 0)
 }
 
 async function checkChess(page, { send, inputs }) {
@@ -973,6 +1033,7 @@ async function checkController(browser, origin) {
   await checkCollection(page, phone)
   await checkWishSlips(page, phone)
   await checkChoiceChanges(page, phone)
+  await checkShowdown(page, phone)
   await checkChess(page, phone)
   await checkHandoff(page, phone)
   await checkVictoryTilt(page, phone)

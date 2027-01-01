@@ -5,10 +5,13 @@ export async function checkTemple(page, phone, human) {
   assert.equal(await runners.count(), 3)
   assert.deepEqual(await runners.locator('header strong').allTextContents(), ['Peaches', 'Olive', 'Pip'])
   if (human) {
-    const pad = phone.locator('.temple-pad')
-    await phone.locator('.temple-pad[aria-label*="Running"]').waitFor()
-    await pad.focus()
-    await pad.press('ArrowDown')
+    // Focus during the intro and catch the first running frame. The first
+    // volley can leave the runner recovering by the next locator poll.
+    await phone.locator('.temple-pad').focus()
+    await page.waitForFunction(() =>
+      document.querySelector('iframe').contentDocument.querySelector('.temple-pad[aria-label*="Running"]'),
+    )
+    await page.keyboard.press('ArrowDown')
     await phone.locator('.temple-pad[aria-label*="Rolling"]').waitFor()
     return
   }

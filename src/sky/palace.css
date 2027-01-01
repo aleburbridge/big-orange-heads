@@ -32,9 +32,6 @@
   --depth: 4;
   --bank: url('./near.webp');
 }
-.cloud-palace > :not(.sky-print) {
-  filter: drop-shadow(0.21cqw 0.42cqw 0.35cqw #100b1c70);
-}
 .cloud-palace > :is(.far-clouds, .near-clouds) {
   top: auto;
   height: min(110%, 85cqw);

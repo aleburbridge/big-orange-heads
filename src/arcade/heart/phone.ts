@@ -1,10 +1,12 @@
 import { arsenal, gunCost, modesFor } from './arsenal'
 import type { Phone } from '../../types'
-import { element } from '../shared'
+import { element, setText } from '../shared'
 import type { Frame } from './match'
 import { clamp } from './rules'
 
-function instruction(f: Frame) {
+const variant = (id?: string) => arsenal.find((m) => m.id === id)
+
+function instruction(f: Frame, selected: (key: string) => string | undefined) {
   if (f.winner) return f.winner === 'genie' ? 'Genie wins' : 'Humans win'
   if (!f.hp) return 'You’re out'
   if (f.cue) return f.cue
@@ -39,6 +41,9 @@ function instruction(f: Frame) {
     case 'slam':
       return 'Slamming…'
     default:
+      if (f.spell) return variant(f.spell)?.name ?? ''
+      if (selected('blast') === 'guillotine') return 'Drag up or down to aim'
+      if (selected('left') === 'feint') return 'Hold to feint'
       return f.heated ? 'Gun on fire!' : 'Hold & drag to aim'
   }
 }
@@ -225,34 +230,29 @@ export function controller(phone: Phone) {
       f = next
       panel.hidden = false
       panel.classList.toggle('ha-out', !f.hp || !!f.winner)
-      health.textContent = f.hp + ' HP'
-      meter.textContent = f.genie
-        ? Math.floor(f.energy) + ' / ' + f.maxEnergy + ' ENERGY'
-        : f.reload
-          ? 'Reload ' + f.reload.toFixed(1) + 's'
-          : f.ammo + ' / ' + (f.capacity ?? c.magazine)
-      hint.textContent = instruction(f)
-      if (f.genie && !f.error && !f.cue && !f.action) {
-        if (f.spell) hint.textContent = arsenal.find((m) => m.id === f!.spell)?.name ?? ''
-        else if (selected('blast') === 'guillotine') hint.textContent = 'Laser: drag vertically'
-        else if (selected('left') === 'feint') hint.textContent = 'Hold to feint'
-      }
-      buttons.get('shoot')?.classList.toggle('ha-ready', !!f.quick)
-      if (!f.genie && f.iq !== undefined) health.textContent = f.hp + ' HP · ' + f.iq + ' IQ'
+      const iq = !f.genie && f.iq !== undefined ? ' · ' + f.iq + ' IQ' : ''
+      setText(health, f.hp + ' HP' + iq)
+      setText(
+        meter,
+        f.genie
+          ? Math.floor(f.energy) + ' / ' + f.maxEnergy + ' ENERGY'
+          : f.reload
+            ? 'Reload ' + f.reload.toFixed(1) + 's'
+            : f.ammo + ' / ' + (f.capacity ?? c.magazine),
+      )
+      setText(hint, instruction(f, selected))
 
       if (!f.genie) {
         buttons.get('jump')!.classList.toggle('ha-low', !!f.stuck)
         const shoot = buttons.get('shoot')!
+        shoot.classList.toggle('ha-ready', !!f.quick)
         shoot.classList.toggle('ha-reload', !!f.reload)
         if (f.reload)
           shoot.style.setProperty('--loaded', clamp(1 - f.reload / c.reloadSeconds, 0, 1).toString())
-        shoot.textContent = f.quick
-          ? 'Tap now'
-          : f.reload
-            ? 'Reloading'
-            : f.bonus
-              ? 'Shoot +' + f.bonus + '%'
-              : 'Shoot'
+        setText(
+          shoot,
+          f.quick ? 'Tap now' : f.reload ? 'Reloading' : f.bonus ? 'Shoot +' + f.bonus + '%' : 'Shoot',
+        )
       } else
         for (const [key, button] of buttons) {
           const cost =
@@ -263,14 +263,16 @@ export function controller(phone: Phone) {
                 : key === 'goo'
                   ? c.gooCost
                   : key === 'special'
-                    ? arsenal.find((m) => m.id === selected(key))!.cost
+                    ? variant(selected(key))!.cost
                     : f.slamCost
-          button.querySelector('small')!.textContent =
+          setText(
+            button.querySelector('small')!,
             key === 'special' && f.spell
               ? 'Active'
               : key === 'special' && !cost
                 ? '12% HP'
-                : cost + (key === 'gun' ? ' / shot' : ' energy')
+                : cost + (key === 'gun' ? ' / shot' : ' energy'),
+          )
           button.classList.toggle('ha-hot', key === 'gun' && f.heated)
           button.classList.toggle('ha-low', f.energy < cost && !held.has(key))
           button.classList.toggle('ha-ready', key === f.action && f.ready)

@@ -33,6 +33,7 @@ import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
 import './arena.css'
 import './flight.css'
+import './host.css'
 
 // The entry point can supply a moving playbill without coupling the stage to the demo table.
 export const ReadyIllustration = createContext<ComponentType<{ game: MatchView }> | null>(null)
@@ -118,7 +119,7 @@ function Stage({ game: g }: { game: MatchView }) {
                   </>
                 )}
               </span>
-              <Countdown now={g.now} until={g.until} />
+              <Countdown now={g.now} until={g.until} paused={g.paused || !!g.cue} />
             </div>
             <h1>
               <CutType stock="sky">

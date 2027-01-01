@@ -29,11 +29,16 @@
   rotate: -8deg;
   background-image: url('/art/grin.webp');
 }
-.heart-field {
-  display: block;
-  width: 100%;
+.heart-stage {
+  position: relative;
   height: 100%;
   background: #14151c;
+}
+.heart-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .phone .phone-root:has(.heart-pad:not([hidden])) {
   width: min(100%, 900px);

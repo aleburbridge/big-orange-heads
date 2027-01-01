@@ -73,7 +73,7 @@ export function Choices({
         <h2>
           <CutType stock="sky">Locked in!</CutType>
         </h2>
-        <Countdown now={now} until={view.until} />
+        <Countdown now={now} until={view.until} paused={view.paused} />
       </div>
     )
   }
@@ -97,7 +97,7 @@ export function Choices({
             <CutType stock="sky">{title}</CutType>
           </h2>
         </div>
-        <Countdown now={now} until={view.until} />
+        <Countdown now={now} until={view.until} paused={view.paused} />
       </header>
       {head && <p>An orange head holds your IQ at zero until this reign ends. Pick two wishes next time.</p>}
       <div className="cards" ref={keepFocusedPickVisible}>
