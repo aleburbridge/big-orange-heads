@@ -214,10 +214,15 @@ try {
     checkMask(human.locator('.buzz .genie-face[data-mask="bejeweled"]')),
   ])
   const lobbyTrack = await music.elementHandle()
+  const lobbyTime = await lobbyTrack.evaluate((track) => {
+    window.musicEvents = []
+    for (const event of ['pause', 'seeking'])
+      track.addEventListener(event, () => window.musicEvents.push(event))
+    return track.currentTime
+  })
+  assert.ok(lobbyTime > 0)
+  assert.match(await lobbyTrack.getAttribute('src'), /music\/baiana\.mp3$/)
   await host.locator('.start').click()
-  await music.waitFor({ state: 'detached' })
-  assert.ok(await lobbyTrack.evaluate((track) => track.paused))
-  await lobbyTrack.dispose()
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
   async function checkField() {
     assert.equal(await host.locator('.scores, .statblock, .cloud-palace').count(), 0)
@@ -282,6 +287,14 @@ try {
   )
   assert.match(peaches, /human-coaster\.webp/)
   await play()
+  assert.ok(
+    await lobbyTrack.evaluate(
+      (track, time) => track.isConnected && !track.paused && track.currentTime > time,
+      lobbyTime,
+    ),
+  )
+  assert.deepEqual(await host.evaluate(() => window.musicEvents), [])
+  await lobbyTrack.dispose()
   await human.getByRole('heading', { name: 'Playing the Ponies', exact: true }).waitFor()
   assert.ok(await host.getByRole('region', { name: 'Playing the Ponies', exact: true }).isVisible())
   const race = host.locator('.ar-broadcast')

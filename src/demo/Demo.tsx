@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Gamepad2, House, RotateCcw } from 'lucide-react'
 import { Arena } from '../Arena'
+import { LobbyMusic } from '../LobbyMusic'
 import { installButtonSounds, prepareCountdown, unlockRoundAudio } from '../hostAudio'
 import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
@@ -70,6 +71,7 @@ export default function Demo() {
       className="host live demo"
       style={maskStyle(game?.genieMask, moodOf(game))}
     >
+      {body && <LobbyMusic game={game} demoPhone={body.ownerDocument} />}
       <header className="topline">
         <div className="room-mark">
           <Gamepad2 /> Demo

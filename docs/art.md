@@ -49,7 +49,9 @@ The host countdown plays the supplied BOH_Audio recordings [foil-5](../assets/so
 
 The [success effect](../public/music/success.mp3) and [invincibility music](../public/music/invincibility.mp3) come from the supplied `success.m4a` and `invicbility.m4a`, converted to stereo MP3 for browser playback.
 
-## Lobby music
+## Lobby and Playing the Ponies music
+
+[Baiana](../public/music/baiana.mp3) by Barbatuques comes from the supplied M4A, converted to stereo MP3. The TV lowers the volume and filters out high frequencies in the lobby, then brings the same recording up to full volume for horse selection.
 
 [The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
 

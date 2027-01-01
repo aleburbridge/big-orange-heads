@@ -237,6 +237,8 @@ Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn 
 
 ### Playing the Ponies
 
+The TV plays Baiana softly in the lobby and on Ready. When horse selection opens, the song comes through clearly from its current position. It pauses with the game and stops for the winner banner.
+
 Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie rides #2 Epona and privately predicts which of the other three will be last. There’s no countdown or time limit. The race starts as soon as everyone has picked.
 
 All four horses run automatically. In Classic, each horse starts at a base speed of 20 meters per second and draws a random pace every eight strides. Epona is 50% bigger, gets a 1% head start per human and breaks through every hurdle. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
