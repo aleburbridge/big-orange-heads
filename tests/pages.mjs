@@ -101,7 +101,7 @@ try {
   const display = page.locator('.scores header')
   const sides = display.locator('.score-side')
   assert.deepEqual(await sides.locator('.team-panel > text').allTextContents(), ['Genie', 'Humans'])
-  assert.deepEqual(await sides.locator('.meter-panel > text').allTextContents(), ['Hearts', 'Heads'])
+  assert.deepEqual(await sides.locator('.meter-panel > text').allTextContents(), ['Hearts', 'Avg IQ 100'])
   const strip = await display
     .locator('.forum-face')
     .first()
@@ -115,7 +115,7 @@ try {
     })
   assert.equal(strip.length, 3)
   assert.ok(strip.every((label) => label.below && label.y === strip[0].y))
-  assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['2 of 2 hearts', '0/3'])
+  assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['2 of 2 hearts', '100 average IQ'])
   const meter = sides.first().locator('.dot-type')
   assert.equal(await meter.locator('.heart-on').count(), 2)
   // Measure each lit dot in cabinet units, before the whole sign tilts in 3D.
@@ -125,7 +125,9 @@ try {
       return [local.a, local.d, parseFloat(getComputedStyle(path).strokeWidth)]
     }),
   )
-  assert.equal(lamps.length, 6)
+  assert.equal(lamps.length, 7)
+  const iq = sides.last().locator('.dot-type path').last()
+  assert.equal(await iq.evaluate((path) => path.getAttribute('d').split('M').length - 1), 100)
   for (const [x, y, width] of lamps) {
     assert.ok(Math.abs(x - 118 / 17) < 0.001 && Math.abs(y - x) < 0.001)
     assert.equal(width, 0.81)
