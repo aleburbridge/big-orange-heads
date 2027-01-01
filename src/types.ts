@@ -16,7 +16,14 @@ export type PlayerState = {
 export type Delivery = 'reliable' | 'fast'
 export type RoundPlayer = Readonly<Omit<PlayerState, 'wishIds'>> & { readonly wishIds: readonly string[] }
 export type PickOption = { id: string; name: string; text: string }
-export type Wish = PickOption & { extraIqLoss?: number; unique?: boolean; rare?: boolean }
+export type Rarity = 'common' | 'rare' | 'legendary'
+export type Wish = PickOption & {
+  extraIqLoss?: number
+  unique?: boolean
+  rare?: boolean
+  rarity?: Rarity
+  requires?: { minHumans?: number; anyWish?: readonly string[] }
+}
 export type Round = {
   screen: HTMLElement
   roundNumber: number
@@ -24,7 +31,7 @@ export type Round = {
   genieId: PlayerId
   twist: string
   send: (to: PlayerId, message: unknown, delivery?: Delivery) => void
-  adjustIq: (id: string, delta: number) => void
+  adjustIq: (id: string, delta: number, reason?: string) => void
   finish: (winner: Side) => void
   options: Options
   random: Random

@@ -82,7 +82,7 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
         ? Object.keys(games)
         : phase === 'twist'
           ? games[game].twists.map((t) => t.id)
-          : eligibleWishes(games[game], player, genie).map((w) => w.id)
+          : eligibleWishes(games[game], player, genie, players.length - 1).map((w) => w.id)
     const size = phase === 'wish' ? (sideOf(playerId, genie) === winner ? 3 : 5) : pool.length
     check(
       ids.length === size && prompt.items.length === size && prompt.picks === (player.hasOrangeHead ? 2 : 1),

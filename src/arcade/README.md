@@ -4,7 +4,11 @@ See the [minigame guide](../../docs/minigames.md), [rules](../../spec/big-orange
 
 ## Async Chess
 
-[Chess](chess.ts) gives each player a separate clock. The humans share black pawns. Validate the source and destination against the current board on arrival. Capture the king or promote a pawn for a human win. The Genie wins on timeout or when no pawn can advance. The white rank changes for Chess960 and Shogi. The phone uses the same move rules for highlighting.
+[Chess](chess.ts) gives each player a separate clock. Humans share every black piece, including [promoted pieces](../../spec/big-orange-heads-game.md#async-chess-promotions). Lowercase pieces belong to Black. On each board update, synchronize the phone timer against the host sample. Hide destination hints until ready, but forward attempted moves for the host to time. Keep the piece selected after an early tap. Validate moves on arrival before using the mover’s wishes. Only capturing the white king wins for humans. The Genie wins on timeout or when Black has no legal move. Chess960 and Shogi change White’s back rank. Phones and demo bots use the same move rules as the host.
+
+The TV shows Black at the bottom and logs each accepted move in order. A White move and the next Black move share a row. Consecutive moves by the same side start new rows. Timing bars show seconds since that side's previous move or the start of play. Each phone puts its own side at the bottom. Both team clocks count down the same round deadline. The phone shows the player’s remaining wait in tenths of a second below a shrinking bar, including wish adjustments. The result marks the teams and surviving pieces with a crown and flag. See the [asset credits](../../docs/art.md#async-chess).
+
+Black pieces carry a shared `readyAt` time. The TV and phones draw a ring from the remaining time divided by half the round’s base move delay. Check both pieces for trades. A promotion keeps the wait, a new Mitosis copy starts ready and White can capture a cooling piece. Ignore temporary waits when checking for a blocked board.
 
 ## Playing the Ponies
 

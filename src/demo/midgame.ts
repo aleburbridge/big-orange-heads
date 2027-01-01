@@ -34,7 +34,7 @@ export function headWish(options: Options): GameState {
     offers: state.players.map((p) =>
       offer(
         p,
-        eligibleWishes(games[state.game], p, state.genie),
+        eligibleWishes(games[state.game], p, state.genie, state.players.length - 1),
         p.id === state.genie ? 3 : 5,
         Math.random,
         wingdingsChance(options.iq, p.iq),

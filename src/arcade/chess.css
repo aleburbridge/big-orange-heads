@@ -1,0 +1,542 @@
+/* Async Chess */
+@font-face {
+  font-family: 'Chess V3';
+  src: url('/art/chess/chessglyph-v3.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Chess Sans';
+  src: url('/art/chess/ChessSans-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Chess Sans';
+  src: url('/art/chess/ChessSans-ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+.ar-glyph {
+  font: 400 1.45em/1 'Chess V3';
+}
+.ar.ar-chess,
+.ar.ar-chess-pad {
+  --cooldown-fill: #a5d260;
+  --cooldown-track: #413e3bcc;
+  font:
+    400 16px/1.43 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    system-ui,
+    Helvetica,
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: #302e2b;
+  color: #fff;
+}
+.ar-board {
+  --light: #ebecd0;
+  --green: #739552;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--ranks), minmax(0, 1fr));
+  aspect-ratio: 8 / var(--ranks);
+  width: min(60cqw, calc(86.8cqh * 8 / var(--ranks)));
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.ar .ar-square {
+  position: relative;
+  border-radius: 0;
+  /* Sample one square at a time so the texture also fits taller boards. */
+  background: var(--light) url('/art/chess/200.png') left top / 800% 800%;
+  color: var(--green);
+  font: inherit;
+  font-weight: 600;
+  font-size: 2.8cqw;
+  line-height: 1;
+}
+.ar .ar-dark {
+  background-color: var(--green);
+  background-position: right top;
+  color: var(--light);
+}
+.ar-rank,
+.ar-file {
+  position: absolute;
+  pointer-events: none;
+}
+.ar-rank {
+  top: 7%;
+  left: 6%;
+}
+.ar-file {
+  right: 5%;
+  bottom: 4%;
+}
+.ar-piece {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: center/contain no-repeat;
+  font:
+    400 10.6cqw/1 'Noto Sans Symbols 2',
+    sans-serif;
+  color: #595655;
+  -webkit-text-stroke: 0.46cqw #262421;
+  paint-order: stroke fill;
+}
+.ar-white .ar-piece {
+  background-size: 90% 90%;
+  color: white;
+  -webkit-text-stroke: 0.5cqw var(--ink);
+}
+.ar-cooling .ar-piece {
+  background-size: 76% 76%;
+  font-size: 7cqw;
+}
+.ar-cooling .ar-piece::after {
+  content: '';
+  position: absolute;
+  inset: 10.9%;
+  border-radius: 50%;
+  background: conic-gradient(var(--cooldown-fill) var(--cooldown-left), var(--cooldown-track) 0);
+  mask: radial-gradient(closest-side, transparent 84%, #000 86%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ar-arrived {
+    animation: ar-slide 180ms ease-out;
+  }
+}
+@keyframes ar-slide {
+  from {
+    translate: var(--dx) var(--dy);
+    z-index: 1;
+  }
+  to {
+    translate: 0;
+    z-index: 1;
+  }
+}
+.ar .ar-last,
+.ar .ar-source {
+  background-image: linear-gradient(#ffff3380, #ffff3380);
+}
+.ar .ar-guard {
+  box-shadow: inset 0 0 0 0.7cqw #157798;
+}
+.ar-legal::after {
+  content: '';
+  position: absolute;
+  inset: 33%;
+  border-radius: 50%;
+  background: #0002;
+  pointer-events: none;
+}
+.ar-legal.ar-occupied::after {
+  inset: 0;
+  background: radial-gradient(circle, transparent 57%, #0003 58%);
+  border-radius: 0;
+}
+@media (hover: hover) {
+  button.ar-legal:hover {
+    outline: 0.55cqw solid #fffc;
+    outline-offset: -0.55cqw;
+  }
+}
+
+/* TV */
+.ar-table {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(12px, 1.25cqw, 2.3cqh);
+  gap: 3cqw;
+}
+.ar-strip {
+  display: flex;
+  flex-direction: column;
+  background: #262522;
+}
+.ar-team {
+  display: flex;
+  align-items: center;
+  height: 4.1cqh;
+  font-size: 0.94em;
+}
+.ar .ar-trade {
+  font-family: 'Chess Sans', sans-serif;
+  background: linear-gradient(#8abb47, #609643);
+  box-shadow:
+    inset 0 -0.16em #457535,
+    inset 0 1px #fff4;
+  text-shadow: 0 1px 2px #375726;
+}
+.ar-rack {
+  position: relative;
+  margin-bottom: 1cqh;
+  display: flex;
+  flex-direction: column;
+  width: min-content;
+  gap: 1cqh;
+}
+.ar-team .player-playerContent {
+  display: flex;
+  flex: 1;
+  height: 100%;
+}
+.ar-team .player-tagline {
+  flex: 1 1 0;
+  overflow: hidden;
+  margin-left: 0.75em;
+}
+.ar-team .ar-avatar {
+  position: relative;
+  height: 100%;
+  border-radius: 10%;
+  background-color: #514f4c;
+}
+.ar-team .scrap-human {
+  --player-icon: initial;
+}
+.ar-team .clock-component {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  position: relative;
+  width: 25%;
+  min-width: 5em;
+  max-width: 5.833em;
+  height: 100%;
+  background: #262522;
+  border-radius: 0.12em;
+  padding-right: 0.33em;
+  font-size: min(1.44cqw, 2.42cqh);
+}
+.clock-component:has(.ar-clock)::before {
+  content: '';
+  position: absolute;
+  left: 0.4em;
+  width: 0.83em;
+  aspect-ratio: 1;
+  background: currentColor;
+  mask: url('./chessClock.svg') center / contain no-repeat;
+}
+.ar-clock {
+  font-family: 'Chess V3', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.ar-team:first-child .clock-component {
+  background: #fff;
+  color: #262421;
+}
+.ar-strip {
+  width: 30%;
+  height: 90cqh;
+  border-radius: 0.35em;
+  font-size: 0.94em;
+  overflow: hidden;
+}
+.ar-captures {
+  display: flex;
+  font-size: 0.9em;
+  overflow: hidden;
+  height: 1.5em;
+}
+.ar-captures span {
+  width: 0.68em;
+  flex-shrink: 1;
+  min-width: 0;
+}
+.ar-opening {
+  display: grid;
+  gap: 0.25em;
+  padding: 1em;
+  color: #ffffffb8;
+  background: #21201e;
+}
+.ar-opening b {
+  font:
+    800 1.6em/1.1 'Chess Sans',
+    sans-serif;
+  color: #fff;
+}
+.ar-rule {
+  padding: 1em;
+  border-top: 1px solid #ffffff1a;
+  color: #ffffffb8;
+}
+.ar-moves {
+  overflow-x: hidden;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #121110 transparent;
+}
+.ar-move {
+  display: grid;
+  grid-template-columns: 11% 30% 30% 1fr;
+  align-items: center;
+  min-height: 2.3em;
+  font-weight: 600;
+  padding: 0 0.4em 0 1.15em;
+  position: relative;
+  color: #ffffffb8;
+}
+.ar-move:nth-child(even) {
+  background: #ffffff06;
+}
+.ar-elapsed {
+  position: absolute;
+  right: 0.5em;
+  top: 0.32em;
+  width: 2.65em;
+  font-size: 0.77em;
+  line-height: 1;
+  font-weight: 400;
+}
+.ar-elapsed.ar-black-move {
+  top: auto;
+  bottom: 0.32em;
+}
+.ar-elapsed::before {
+  content: '';
+  position: absolute;
+  right: calc(100% + 0.3em);
+  width: clamp(2px, calc(var(--elapsed) * 0.32em), 4.5em);
+  height: 1em;
+  border-radius: 2px;
+  background: #ffffffd9;
+}
+.ar-elapsed.ar-black-move::before {
+  background: #ffffff40;
+}
+.ar-notation {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+  padding: 0 0.3em;
+  line-height: 1.65;
+  border-radius: 2px;
+  border-bottom: 0.2em solid transparent;
+}
+.ar-notation::before {
+  content: var(--figure);
+  font: 400 1.45em/1 'Chess V3';
+  vertical-align: -0.15em;
+}
+.ar-notation.ar-black-move {
+  grid-column: 3;
+}
+.ar-current {
+  background: #ffffff24;
+  border-color: #ffffff1a;
+}
+@container arcade (aspect-ratio < 1.63) {
+  .ar-table {
+    font-size: clamp(11px, 1.28cqw, 2.1cqh);
+  }
+  .ar-table .ar-board {
+    width: min(60cqw, calc(81cqh * 8 / var(--ranks)));
+  }
+  .ar-strip {
+    width: 27.5%;
+  }
+  .ar-team {
+    height: 5.75cqh;
+  }
+  .ar-team .clock-component {
+    font-size: min(2.15cqw, 3.3cqh);
+  }
+}
+@container arcade (1 <= aspect-ratio < 1.35) {
+  .ar-table .ar-board {
+    width: min(59cqw, calc(83cqh * 8 / var(--ranks)));
+  }
+  .ar-strip {
+    width: 25%;
+  }
+}
+@container arcade (aspect-ratio < 1) {
+  .ar-table {
+    flex-direction: column;
+    font-size: min(3.7cqw, 3cqh);
+  }
+  .ar-table .ar-board {
+    width: min(95cqw, calc(68cqh * 8 / var(--ranks)));
+  }
+  .ar-strip {
+    width: 96%;
+    height: 15cqh;
+    flex-direction: row;
+    align-items: center;
+  }
+  .ar-team .clock-component {
+    font-size: 1.1em;
+  }
+  .ar-moves {
+    height: 100%;
+  }
+  .ar-opening,
+  .ar-rule {
+    display: none;
+  }
+}
+/* Keep both sides' clocks on screen while the personal cooldown runs. */
+.ar-chess-pad:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(5px, 1dvh, 10px);
+}
+.ar-chess-pad .ar-board {
+  width: min(100%, calc((100dvh - 222px) * 8 / var(--ranks)));
+  justify-self: center;
+}
+.ar-chess-pad:has(.ar-trade:not([hidden])) .ar-board {
+  width: min(100%, calc((100dvh - 272px) * 8 / var(--ranks)));
+}
+.ar-chess-pad .ar-team {
+  height: 33px;
+  font-size: 16px;
+}
+.ar-chess-pad .clock-component {
+  font-size: 21px;
+}
+.ar-white-view .ar-team:first-child {
+  order: 1;
+}
+.ar-white-view .ar-team:has(.scrap-human) {
+  order: -1;
+}
+.ar-chess-pad .ar-note {
+  order: 2;
+  justify-self: stretch;
+  align-self: center;
+  text-align: center;
+  font-size: 15px;
+  min-height: 52px;
+  line-height: 1.25;
+  margin: 0;
+  padding: 0;
+}
+/* Saved Puzzles progress bar. The round clock drives the fill every frame. */
+.ar-cooldown {
+  color: white;
+  font:
+    800 14px/16px 'Chess Sans',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px #0003;
+  text-align: left;
+}
+.ar-cooldown .cc-progress-bar-component {
+  width: 100%;
+  height: 16px;
+  overflow: hidden;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  background-color: rgb(255 255 255 / 10%);
+}
+.ar-cooldown .cc-progress-bar-complete {
+  height: 100%;
+  border-radius: inherit;
+  background: #81b64c;
+}
+.ar .ar-trade {
+  order: 3;
+  min-height: 44px;
+  border-radius: 8px;
+  font-weight: 800;
+}
+.ar .ar-trade:active {
+  background: #588537;
+}
+.ar .ar-source {
+  box-shadow: inset 0 0 0 0.46cqw #fff9;
+}
+.ar-win,
+.ar-loss {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  z-index: 2;
+  right: -8%;
+  top: -8%;
+  width: 40%;
+  aspect-ratio: 1;
+  background: #81b64c;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px #0005;
+  color: white;
+  font: 400 3.65cqw/1 'Chess V3';
+  pointer-events: none;
+}
+.ar-loss {
+  background: #e52828;
+}
+.ar-avatar :is(.ar-win, .ar-loss) {
+  width: 62%;
+  right: -12%;
+  font-size: 1em;
+}
+.ar-square :is(.ar-win, .ar-loss) {
+  right: 0;
+  top: 0;
+}
+.ar-finished .ar-team:has(.ar-win) b {
+  color: #a5d260;
+}
+/* Keep the shared result announcement accessible without covering the board. */
+.match:has(.ar-finished) > :is(.cue-result, .cue-return) {
+  background: transparent;
+}
+.match:has(.ar-finished) > .round-panel .round-banner {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The phone session releases the board when it receives the result. */
+.phone[data-game='asyncChess'] > :is(.cue-result, .cue-return) {
+  background: #302e2b;
+}
+.phone[data-game='asyncChess'] > :is(.cue-result, .cue-return) .round-banner {
+  background: none;
+  clip-path: none;
+  rotate: none;
+  animation: none;
+  color: white;
+  text-transform: none;
+  font:
+    800 min(8cqw, 10cqh)/1.25 'Chess Sans',
+    sans-serif;
+}
+.phone[data-game='asyncChess'] .round-banner:has(.hash-brown, .winner-mask) {
+  & > :is(.hash-brown, .winner-mask) {
+    display: none;
+  }
+  &::before {
+    display: grid;
+    place-items: center;
+    width: 1.35em;
+    aspect-ratio: 1;
+    margin: 0 auto 0.3em;
+    border-radius: 50%;
+    background: #e52828;
+    font: 400 1.4em/1 'Chess V3';
+    content: 'Y';
+  }
+}
+.phone[data-game='asyncChess'][data-genie] .round-banner:has(.winner-mask)::before,
+.phone[data-game='asyncChess']:not([data-genie]) .round-banner:has(.hash-brown)::before {
+  background: #81b64c;
+  content: '\1f32';
+}
