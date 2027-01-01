@@ -1,8 +1,8 @@
-import { isMask, maskStyle, moodOf, defaultMask, type Mask } from './genie/selection'
+import { isMask, maskStyle, moodOf, type Mask } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useReducer, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
   Check,
@@ -20,7 +20,9 @@ import { createHost, type Seat, type HostLink } from './net'
 import { games, readOptions } from './catalog'
 import { Session } from './session'
 import { isLive, isShowdown, record } from './messages'
-import { validSize, createGame } from './gameState'
+import { validSize, createGame, minPlayers, maxPlayers } from './gameState'
+import { applyRoster, lobbyStatus, type LobbySeat } from './lobby'
+import type { MatchView } from './views'
 import { Mascot, Modal, Star } from './common'
 import { Arena } from './Arena'
 import { CloudPalace } from './sky/CloudPalace'
@@ -29,7 +31,6 @@ import { LobbyMusic } from './LobbyMusic'
 import './host.css'
 
 type Panel = Seat | 'rules' | 'network' | 'restart' | 'lobby'
-type Signal = { hits: number; time: number; tilt?: number; seq?: number }
 const hosted = import.meta.env.MODE === 'pages'
 function QR({ link, point, mask }: { link: string; point?: boolean; mask?: Mask }) {
   const [src, setSrc] = useState('')
@@ -89,8 +90,8 @@ function QR({ link, point, mask }: { link: string; point?: boolean; mask?: Mask 
 }
 
 export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
-  const [, render] = useState(0)
-  const update = () => render((n) => n + 1)
+  const [, refreshSeats] = useReducer((n) => n + 1, 0)
+  const [active, setActive] = useState<MatchView>()
   const [room, setRoom] = useState('')
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
@@ -98,31 +99,31 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const generation = useRef(0)
   const [starting, setStarting] = useState(false)
   const [full, setFull] = useState(false)
-  const peers = useRef<Seat[]>([])
-  // Seats survive a dropped phone connection. Forget a choice only when its seat leaves.
-  const choices = useRef(new Map<string, Mask>())
+  const peers = useRef<LobbySeat[]>([])
   const [preview, setPreview] = useState<string>()
-  const signals = useRef(new Map<string, Signal>())
   const net = useRef<HostLink | undefined>(undefined)
   const session = useRef<Session | undefined>(undefined)
   const screen = useRef<HTMLDivElement>(null)
-  const active = session.current?.view()
-  const previewMask = preview ? choices.current.get(preview) : undefined
   const seats = peers.current
+  const previewMask = seats.find((seat) => seat.id === preview)?.mask
   const canStart = validSize(seats.length) && seats.every((p) => p.connected) && !starting
 
   function lobbyUpdate() {
     const current = peers.current
-    current.forEach(({ id, connected }, index) => {
+    current.forEach(({ id, connected, mask }, index) => {
       if (connected)
         net.current?.send(id, {
           type: 'lobby',
           index,
           count: current.length,
-          mask: choices.current.get(id) ?? defaultMask,
+          mask,
         })
     })
   }
+  // Every heartbeat reports latency. Only the Connections panel displays it.
+  const refreshMetrics = useEffectEvent(() => {
+    if (panel === 'network') refreshSeats()
+  })
   useEffect(() => {
     const host = createHost({
       lobby(room, origin) {
@@ -133,53 +134,36 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
       },
       error: setError,
       seats(next) {
-        const was = peers.current
-        const changed =
-          was.length !== next.length ||
-          next.some((seat, i) => seat.id !== was[i]?.id || seat.connected !== was[i]?.connected)
-        for (const id of choices.current.keys())
-          if (!next.some((p) => p.id === id)) choices.current.delete(id)
-        peers.current = next
-        if (changed) {
-          next.forEach((p) => {
-            if (!p.connected) signals.current.delete(p.id)
-          })
-          if (session.current)
-            session.current.connections(new Set(next.filter((p) => p.connected).map((p) => p.id)))
-          else lobbyUpdate()
-        }
-        update()
+        const { seats, changed } = applyRoster(peers.current, next)
+        peers.current = seats
+        if (!changed) return refreshMetrics()
+        if (session.current) {
+          session.current.connections(new Set(seats.filter((p) => p.connected).map((p) => p.id)))
+        } else lobbyUpdate()
+        refreshSeats()
       },
       input(id, msg, delivery) {
         if (session.current) {
           session.current.input(id, msg)
           return
         }
-        if (!record(msg)) return
-        if (msg.type === 'mask' && delivery === 'reliable' && isMask(msg.mask)) {
-          if (!peers.current.some((p) => p.id === id && p.connected)) return
-          choices.current.set(id, msg.mask)
-          setPreview(id)
-          lobbyUpdate()
-          update()
+        const seat = peers.current.find((p) => p.id === id)
+        if (!seat?.connected || !record(msg)) return
+        if (msg.type === 'sample') {
+          if (typeof msg.tilt === 'number' && typeof msg.seq === 'number' && msg.seq > (seat.seq ?? 0)) {
+            seat.seq = msg.seq
+            seat.tilt = msg.tilt
+          }
           return
         }
-        const signal = signals.current.get(id) ?? { hits: 0, time: 0 }
-        if (msg.type === 'buzz' && delivery === 'reliable') {
-          setPreview(id)
-          signal.hits++
-          signal.time = performance.now()
-          update()
-        } else if (
-          msg.type === 'sample' &&
-          typeof msg.tilt === 'number' &&
-          typeof msg.seq === 'number' &&
-          msg.seq > (signal.seq ?? 0)
-        ) {
-          signal.seq = msg.seq
-          signal.tilt = msg.tilt
-        }
-        signals.current.set(id, signal)
+        if (delivery !== 'reliable') return
+        if (msg.type === 'mask' && isMask(msg.mask)) {
+          seat.mask = msg.mask
+          lobbyUpdate()
+        } else if (msg.type === 'buzz') seat.waves++
+        else return
+        setPreview(id)
+        refreshSeats()
       },
     })
     net.current = host
@@ -189,6 +173,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     const close = () => host.close()
     window.addEventListener('pagehide', close)
     return () => {
+      ++generation.current
       close()
       session.current?.dispose()
       clearInterval(timer)
@@ -197,7 +182,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     }
   }, [])
   async function start() {
-    if (!canStart && (!active || starting)) return
+    if (starting || (!active && !canStart)) return
     const attempt = ++generation.current
     setStarting(true)
     setPanel(undefined)
@@ -205,26 +190,22 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     try {
       const options = await readOptions()
       if (attempt !== generation.current) return
-      const roster = peers.current.map(({ id, name, connected }) => ({
-        id,
-        name,
-        connected,
-        mask: choices.current.get(id) ?? defaultMask,
-      }))
+      const roster = peers.current
       if (!validSize(roster.length) || (!active && roster.some((p) => !p.connected)))
         throw Error('Waiting for all phones to connect.')
-      const game = new Session(createGame(roster, options, { games }), {
+      const state = createGame(roster, options, { games })
+      state.disconnected = roster.filter((seat) => !seat.connected).map((seat) => seat.id)
+      const game = new Session(state, {
         roundScreens: true,
         screen: screen.current!,
         games,
         send: (...args) => net.current?.send(...args),
-        changed: update,
+        changed: () => setActive(game.view()),
       })
       session.current?.dispose()
       session.current = game
       net.current?.lock(true)
       game.start()
-      game.connections(new Set(roster.filter((p) => p.connected).map((p) => p.id)))
     } catch (e) {
       if (attempt === generation.current)
         setError(e instanceof Error ? e.message : 'Unable to start the game.')
@@ -241,7 +222,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     setPanel(undefined)
     setError('')
     lobbyUpdate()
-    update()
+    setActive(undefined)
   }
   const actions = { restart: () => setPanel('restart'), lobby: () => setPanel('lobby') }
   return (
@@ -330,7 +311,10 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             </div>
             <aside className="seats">
               <h2>
-                <CutType stock="book">Players</CutType> <span className="seat-count">{seats.length}/8</span>
+                <CutType stock="book">Players</CutType>{' '}
+                <span className="seat-count">
+                  {seats.length}/{maxPlayers}
+                </span>
               </h2>
               <div className="lineup">
                 <span
@@ -342,17 +326,16 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   <GenieArt part="palm" mask={previewMask} />
                   <span className="cuff" />
                 </span>
-                {Array.from({ length: 8 }, (_, i) => {
+                {Array.from({ length: maxPlayers }, (_, i) => {
                   const seat = seats[i]
-                  const hit = seat && signals.current.get(seat.id)
                   return seat ? (
                     <div
                       className={'seated' + (seat.connected ? '' : ' away')}
                       key={seat.id}
                       title={seat.name}
                     >
-                      {hit && hit.hits > 0 && (
-                        <span key={hit.hits} className="wave">
+                      {seat.waves > 0 && (
+                        <span key={seat.waves} className="wave">
                           Hey!
                         </span>
                       )}
@@ -380,15 +363,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             <button className="action start" disabled={!canStart} onClick={start}>
               <CutType>{starting ? 'Starting' : 'Start game'}</CutType> <ArrowRight />
             </button>
-            <span role="status">
-              {seats.length === 0
-                ? '4–8 players · One phone each'
-                : seats.length < 4
-                  ? 4 - seats.length + ' more ' + (seats.length === 3 ? 'player' : 'players') + ' needed'
-                  : seats.some((s) => !s.connected)
-                    ? 'Waiting for disconnected phones'
-                    : null}
-            </span>
+            <span role="status">{lobbyStatus(seats)}</span>
           </footer>
         </CloudPalace>
       )}
@@ -426,7 +401,9 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           ) : panel === 'rules' ? (
             <div className="rules">
               <h3>One Genie against the humans</h3>
-              <p>Join with 4–8 phones. Watch the big screen and play on your phone.</p>
+              <p>
+                Join with {minPlayers}–{maxPlayers} phones. Watch the big screen and play on your phone.
+              </p>
               <p>
                 <b>Win a round</b> to choose a wish. In best-of-three sets, the losing side picks a perk for
                 the next round. One-off games skip perks.
@@ -469,10 +446,8 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                     {p.name} · {p.rtt === null ? '—' : p.rtt + ' ms RTT'}
                   </b>
                   <br />
-                  {p.route} · {signals.current.get(p.id)?.hits ?? 0} waves{' '}
-                  {signals.current.get(p.id)?.tilt != null
-                    ? ' · ' + Math.round(signals.current.get(p.id)!.tilt!) + '°'
-                    : ''}
+                  {p.route} · {p.waves} {p.waves === 1 ? 'wave' : 'waves'}
+                  {p.tilt !== undefined && ' · ' + Math.round(p.tilt) + '°'}
                 </p>
               ))}
             </div>

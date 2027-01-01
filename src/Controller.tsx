@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, Backpack, Check, Gem, RotateCcw, Smartphone } from 'lucide-react'
 import { savedName } from './net'
 import { games } from './catalog'
+import { maxPlayers } from './gameState'
 import { BonusPanel } from './extras'
 import { usePhone, type ControllerProps } from './usePhone'
 import { MaskPicker } from './MaskPicker'
@@ -119,7 +120,7 @@ export function Controller(props: ControllerProps) {
             choose={(mask) => send({ type: 'mask', mask })}
           />
           <span className="admission">
-            Seat {lobby.index + 1} · {lobby.count}/8
+            Seat {lobby.index + 1} · {lobby.count}/{maxPlayers}
           </span>
         </div>
       )}

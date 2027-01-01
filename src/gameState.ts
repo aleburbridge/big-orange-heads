@@ -44,11 +44,13 @@ export type GameState = Intermission & {
 
 type Seat = Pick<PlayerState, 'id' | 'name' | 'mask'>
 
-export const validSize = (n: number) => n >= 4 && n <= 8
+export const minPlayers = 4
+export const maxPlayers = 8
+export const validSize = (n: number) => n >= minPlayers && n <= maxPlayers
 
 export function checkRoster(roster: readonly Seat[]) {
   if (!validSize(roster.length) || new Set(roster.map((p) => p.id)).size !== roster.length)
-    throw Error('Need 4–8 different players')
+    throw Error(`Need ${minPlayers}–${maxPlayers} different players`)
 }
 
 export function createGame(
