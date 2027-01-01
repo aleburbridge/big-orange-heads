@@ -61,6 +61,8 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 - **Group Project** needs at least three humans in the room. Move a pawn that at least three different humans have moved, counting you. The final mover must hold this wish. A new Mitosis pawn starts with no contributors.
 
+- **Alley-Oop** ends your remaining wait if the next human to move the same piece captures with it. Moves by other pieces do not break the handoff.
+
 ### Omega Genie wishes
 
 Fixed upgrades appear once per player. Repeatable wishes stack across rounds.

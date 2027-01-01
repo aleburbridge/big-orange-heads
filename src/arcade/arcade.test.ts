@@ -387,6 +387,22 @@ describe('Async Chess', () => {
     expect(states[1].board).toMatchObject({ 25: { piece: 'r' } })
     game.stop!()
   })
+  it('resets only the passer when another human captures with the passed piece', () => {
+    const { r, players, states } = fixture(4)
+    players[1].wishIds = ['alley', 'rook']
+    const game = asyncChess.start(r)
+    game.input!('1', { from: 16, to: 32 })
+    game.input!('3', { from: 17, to: 33 })
+    game.input!('2', { from: 32, to: 56 })
+    expect(states[1].until).toBe(3000)
+    game.input!('2', { from: 32, to: 48 })
+    expect(states[1].until).toBe(0)
+    expect(states[2].until).toBe(3000)
+    expect(states[3].until).toBe(3000)
+    game.input!('1', { from: 48, to: 56 })
+    expect(states[1].last).toEqual([48, 56])
+    game.stop!()
+  })
   it('holds on timeout and ignores paused inputs', () => {
     const { r, states, advance, winners } = fixture(2)
     const game = asyncChess.start(r)

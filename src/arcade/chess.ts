@@ -172,6 +172,7 @@ function start(r: Round) {
   const holders = (wish: string) => new Set(humans.filter((p) => p.wishIds.includes(wish)).map((p) => p.id))
   const rookWishes = holders('rook')
   const mitosis = holders('mitosis')
+  const assists = new WeakMap<Square, string>()
   const contributors = new WeakMap<Square, Set<string>>()
   function projectCount(pawn: Square, id: string) {
     const team = contributors.get(pawn)
@@ -282,6 +283,8 @@ function start(r: Round) {
       const delay = c.moveCooldownSeconds * (r.twist === 'bullet' ? 500 : 1000)
       waits.set(id, now + delay * speed)
       if (captured && count('study')) r.adjustIq(id, 5 * count('study'))
+      const assist = assists.get(unit)
+      if (captured && assist && assist !== id) waits.delete(assist)
       let piece = unit.piece
       if (piece === 'P' && to < 8) piece = 'Q'
       if (piece === 'p') {
@@ -293,6 +296,7 @@ function start(r: Round) {
       }
       board[from] = captured && unit.piece === 'p' && mitosis.delete(id) ? { piece: 'p' } : null
       board[to] = { piece }
+      if (count('alley')) assists.set(board[to], id)
       if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
       last = [from, to]
       log.textContent =
@@ -412,6 +416,7 @@ export const asyncChess: Game = {
       ? [penaltyWish('gambit', 'Gambit', '5% shorter waits.')]
       : [
           pick('study', 'Field Study', 'Earn 5 IQ each time you capture a piece.'),
+          once('alley', 'Alley-Oop', 'Your wait ends if a teammate captures with a piece you just moved.'),
           {
             ...once(
               'project',
