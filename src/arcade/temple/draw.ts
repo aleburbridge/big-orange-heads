@@ -1,10 +1,13 @@
+import { genieFrame } from '../../genie/timing'
 import { loadArt, orbSheet, ready, texture } from './art'
 import { drawAnvils } from './anvil'
 import { drawCat, loadCat, type CatPose } from './cat'
 import { finish, type Course } from './course'
 import { drawMarker } from './marker'
+import { drawPikachu, loadPikachu } from './pikachu'
 import { respawn } from './respawn'
 import { drawWorld } from './world'
+import { surface } from './worldTextures'
 import {
   experience,
   hz,
@@ -13,14 +16,19 @@ import {
   recoveryTicks,
   rollTicks,
   trailBehind,
+  trailTicks,
   type Frame,
+  type Stride,
 } from './match'
 
+const opponentOpacity = 0.6
+const genieTick = (tick: number) => (genieFrame((tick * 1000) / hz) * hz) / 1000
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
 type Project = ReturnType<typeof drawWorld>
 type Context = CanvasRenderingContext2D
 export function preload() {
   loadCat()
+  loadPikachu()
   loadArt()
 }
 
@@ -125,18 +133,45 @@ function treasure(c: Context, project: Project, distance: number, time: number, 
   }
 }
 
-function trail(c: Context, project: Project, course: Course, f: Frame, time: number) {
-  // Each visible orb is one XP. Let the line arc over a jump.
-  for (let i = Math.min(course.orbs.length - 1, Math.floor(f.distance + 31) - 1); i >= 0; i--) {
+// Let the runner catch up to a drifting orb, then accelerate it into the
+// runner. Progress follows course distance, so pause and reconnect keep the
+// same pose. Only the host awards XP when the runner crosses the row.
+const pullRange = 2.6
+function orbs(
+  c: Context,
+  project: Project,
+  course: Course,
+  f: Frame,
+  time: number,
+  reduced: boolean,
+  front: boolean,
+) {
+  const limit = front ? pullRange : 31
+  for (let i = Math.min(course.orbs.length - 1, Math.floor(f.distance + limit) - 1); i >= 0; i--) {
     const { z, lane } = course.orbs[i]
     const ahead = z - f.distance
-    if (ahead <= -trailBehind) break
+    if (ahead <= (front ? 0 : -trailBehind)) break
     if (ahead <= 0 && f.collected.includes(z)) continue
+    const gap = Math.abs(lane - f.x)
+    const pulling =
+      !reduced && !f.winner && !f.recovering && ahead > 0 && ahead <= pullRange && gap <= f.reach
+    if (front !== pulling) continue
     const lift = course.jumpAt(z) ? 1.13 : course.jumpAt(z - 1) || course.jumpAt(z + 1) ? 0.55 : 0
-    const p = project(lane, ahead, 0.68 + lift + 0.08 * Math.sin(i * 2 + time * 6))
-    const size = p.scale * 0.74
+    const height = 0.68 + lift + 0.08 * Math.sin(i * 2 + time * 6)
+    const p = project(lane, ahead, height)
+    let size = p.scale * 0.74
     const phase = Math.floor(i * 3.72 + time * 12) % 12
     c.globalAlpha = clamp((31 - ahead) / 12) * clamp(ahead + trailBehind)
+    if (pulling) {
+      const t = clamp(1 - ahead / pullRange)
+      const pull = t * (0.45 + 0.55 * t * t)
+      const start = project(lane, pullRange, height)
+      const target = project(f.x, 0)
+      const jump = f.jump ? stride(f, f.tick, false, f.genie).lift : 0
+      p.x = start.x + (target.x - start.x) * pull
+      p.y = start.y + (target.y - jump - (f.roll ? 42 : 74) - start.y) * pull
+      size *= 1 - t ** 3
+    }
     c.drawImage(orbSheet(), phase * 16, 0, 16, 16, p.x - size / 2, p.y - size / 2, size, size)
   }
   c.globalAlpha = 1
@@ -168,7 +203,72 @@ function arrows(c: Context, project: Project, course: Course, f: Frame, time: nu
   }
 }
 
-function cat(
+// Use the same gait and jump curve for a runner and its afterimage.
+function stride(p: Stride, tick: number, reduced: boolean, genie: boolean) {
+  const sample = genie ? genieTick(tick) : tick
+  const since = tick - sample
+  let pose: CatPose = 'run',
+    phase = ((sample / hz) * (genie ? 2.5 : 2.6)) % 1,
+    lift = 0
+  if (p.jump) {
+    pose = 'jump'
+    phase = clamp(1 - (p.jump + since) / jumpTicks)
+    lift = 4 * phase * (1 - phase) * (reduced ? 65 : 186)
+  } else if (p.roll) {
+    pose = 'roll'
+    phase = clamp(1 - (p.roll + since) / rollTicks)
+  } else if (Math.abs(p.lane - p.x) > 0.02) {
+    pose = p.lane < p.x ? 'left' : 'right'
+    if (!genie) phase = 1 - Math.min(1, Math.abs(p.lane - p.x))
+  }
+  return { pose, phase: reduced ? 0.4 : phase, lift }
+}
+
+// Composite the pack once so overlapping runners stay translucent.
+let pack: Context | undefined
+function otherRunners(c: Context, project: Project, f: Frame, reduced: boolean) {
+  if (!f.humans?.length) return
+  const layer = (pack ??= surface(480, 854))
+  layer.clearRect(0, 0, 480, 854)
+  const near = project(0, 0).scale
+  f.humans.forEach((human, i, humans) => {
+    const ahead = human.distance - f.distance
+    // As a runner passes behind the camera, keep a small cat in its lane
+    // below the hotbar. Spread the miniatures by seat to show a tight pack.
+    const behind = clamp((-ahead - 0.4) / 1.6)
+    const p = project(human.x, Math.max(-1.4, Math.min(31, ahead)))
+    const offset = (i - (humans.length - 1) / 2) * 14
+    const x = p.x + (240 + human.x * 108 + offset - p.x) * behind
+    const y = p.y + (827 - p.y) * behind
+    const scale = (p.scale / near) * (1 - behind) + 0.15 * behind
+    if (human.recovering) {
+      drawCat(layer, x, y, 298 * scale, 'hurt', reduced ? 0 : clamp(1 - human.recovering / recoveryTicks))
+    } else {
+      const { pose, phase, lift } = stride(human, f.tick, reduced, false)
+      drawCat(layer, x, y - lift * scale, 298 * scale, pose, phase)
+    }
+  })
+  c.save()
+  c.globalAlpha = opponentOpacity
+  c.drawImage(layer.canvas, 0, 0)
+  c.restore()
+}
+
+function afterimage(c: Context, project: Project, f: Frame, reduced: boolean) {
+  if (!f.trail) return
+  const ahead = f.trail.distance - f.distance
+  if (ahead < -trailBehind || ahead > 31) return
+  const p = project(f.trail.x, ahead)
+  const scale = p.scale / project(0, 0).scale
+  const { pose, phase, lift } = stride(f.trail, f.tick - trailTicks, reduced, true)
+  c.save()
+  c.imageSmoothingEnabled = true
+  c.globalAlpha = opponentOpacity
+  drawPikachu(c, p.x, p.y - lift * scale, 298 * scale, pose, phase)
+  c.restore()
+}
+
+function runner(
   c: Context,
   project: Project,
   f: Frame,
@@ -177,7 +277,8 @@ function cat(
   reduced: boolean,
   drop: ReturnType<typeof respawn>,
 ) {
-  const entry = clamp(f.tick / introTicks)
+  const tick = f.genie ? genieTick(f.tick) : f.tick
+  const entry = clamp(tick / introTicks)
   const lane = (drop?.x ?? f.x) * (1 - clamp(ending * 2))
   const ahead = drop ? drop.distance - drop.camera.distance : 0
   const p = project(lane, ahead)
@@ -187,9 +288,15 @@ function cat(
   let y = p.y,
     size = 298
   if (entry < 1) {
-    pose = entry < 0.75 ? 'fish' : 'roll'
-    phase = clamp((entry - 0.75) * 4)
-    if (!reduced) y += 360 * (1 - clamp((entry - 0.06) * 3))
+    if (f.genie) {
+      // Selected does a somersault, lands facing the player and turns to run.
+      phase = entry
+      if (!reduced) y -= 162 * Math.sin(Math.PI * clamp((entry - 0.05) / 0.41))
+    } else {
+      pose = entry < 0.75 ? 'fish' : 'roll'
+      phase = clamp((entry - 0.75) * 4)
+      if (!reduced) y += 360 * (1 - clamp((entry - 0.06) * 3))
+    }
   } else if (f.won) {
     pose = ending < 3.25 ? 'fish' : 'fall'
     phase = pose === 'fish' ? ending / 2.4 : clamp((ending - 3.25) * 0.85)
@@ -204,27 +311,27 @@ function cat(
     y = project(lane, ahead, drop.height).y
     size *= p.scale / project(0, 0).scale
     if (drop.hurt) pose = 'hurt'
-    else if (drop.height > 0) phase = 0.6 - drop.height * 0.06
+    else if (f.genie) {
+      if (drop.height > 0) {
+        pose = 'fall'
+        phase = (tick % 12) / 12
+      } else phase = 1 - f.recovering / 9
+    } else if (drop.height > 0) phase = 0.6 - drop.height * 0.06
   } else if (f.recovering) {
     pose = 'hurt'
-  } else if (f.jump) {
-    pose = 'jump'
-    phase = 1 - f.jump / jumpTicks
-    y -= 4 * phase * (1 - phase) * (reduced ? 65 : 186)
-  } else if (f.roll) {
-    pose = 'roll'
-    phase = 1 - f.roll / rollTicks
-  } else if (Math.abs(f.lane - f.x) > 0.02) {
-    pose = f.lane < f.x ? 'left' : 'right'
-    phase = 1 - Math.min(1, Math.abs(f.lane - f.x))
+  } else {
+    const step = stride(f, f.tick, reduced, f.genie)
+    pose = step.pose
+    phase = step.phase
+    y -= step.lift
   }
   if (pose === 'hurt') {
-    const elapsed = f.fall ? f.tick - f.fall.tick : recoveryTicks - f.recovering
+    const elapsed = (f.fall ? f.tick - f.fall.tick : recoveryTicks - f.recovering) - (f.tick - tick)
     phase = reduced ? 0 : elapsed / recoveryTicks
     // A brief kick off the deck leads into the tumble. The pit supplies
     // its own downward motion when the runner misses a jump.
     if (!drop) y -= 34 * Math.sin(Math.PI * clamp(phase / 0.45))
-  } else if (reduced) phase = 0.4
+  } else if (reduced) phase = f.genie && entry < 1 ? 0 : 0.4
   const shadow = drop?.shadow ?? (Math.abs(y - p.y) < 50 ? 1 : 0)
   if (ending < 3.25 && shadow > 0) {
     c.save()
@@ -246,7 +353,11 @@ function cat(
     c.scale(1 + drop.compression * 0.5, 1 - drop.compression)
     c.translate(-x, -y)
   }
-  if (size > 0 && !drawCat(c, x, y, size, pose, phase)) {
+  const geniePose = entry < 1 ? 'enter' : drop && !drop.hurt && !drop.height ? 'land' : pose
+  const drawn =
+    size <= 0 ||
+    (f.genie ? drawPikachu(c, x, y, size, geniePose, phase) : drawCat(c, x, y, size, pose, phase))
+  if (!drawn) {
     c.fillStyle = '#fff5cf'
     c.strokeStyle = '#6b301c'
     c.lineWidth = 8
@@ -295,9 +406,11 @@ export function draw(
   if (!ready()) return
   c.imageSmoothingEnabled = true
   c.setTransform(c.canvas.width / 480, 0, 0, c.canvas.height / 854, 0, 0)
-  const ending = f.won ? f.ending / hz : 0
+  const ending = f.won ? (f.genie ? genieTick(f.ending) : f.ending) / hz : 0
   const time = reduced ? 0 : f.tick / hz + ending
-  if (clip) {
+  // The filmed cutaways contain a ginger cat. Use the animated poses for
+  // the Genie through the entrance and fish sequence as well.
+  if (clip && !f.genie) {
     if (small) {
       // The host has its own meter. Frame the shot above the filmed phone HUD.
       c.drawImage(clip, 48, 0, 384, 682, 0, 0, 480, 854)
@@ -324,15 +437,20 @@ export function draw(
     })
     c.imageSmoothingEnabled = false
     treasure(c, project, view.distance, time, ending)
-    trail(c, project, course, view, time)
+    if (!small) {
+      if (view.genie) otherRunners(c, project, view, reduced)
+      else afterimage(c, project, view, reduced)
+    }
+    orbs(c, project, course, view, time, reduced, false)
     arrows(c, project, course, view, time, false)
     drawAnvils(c, project, course, view, reduced, false)
     c.imageSmoothingEnabled = true
-    cat(c, project, f, time, ending, reduced, drop)
+    runner(c, project, f, time, ending, reduced, drop)
     c.imageSmoothingEnabled = false
+    if (!reduced) orbs(c, project, course, view, time, reduced, true)
     drawAnvils(c, project, course, view, reduced, true)
     arrows(c, project, course, view, time, true)
-    if (drop && !f.winner) drawMarker(c, drop, project(f.x, f.distance - view.distance), small)
+    if (drop && !f.winner) drawMarker(c, drop, project(f.x, f.distance - view.distance), small, f.genie)
     if (!small) hud(c, f, ending)
   }
 }

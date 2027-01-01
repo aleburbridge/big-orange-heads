@@ -3,7 +3,6 @@ import defaults from '../spec/big-orange-heads-options.json'
 import { games, validateOptions } from '../src/catalog'
 import { createCatalog } from '../src/wishes'
 import { createPlayer, rewardStats } from '../src/players'
-import { createBonuses } from '../src/extras'
 import { applyResult, penalty } from '../src/roundEffects'
 import type { Options } from '../src/types'
 
@@ -39,7 +38,6 @@ it('accepts all eight wheel game defaults and reports active feature keys', () =
   rejects('minigames.punching.resetAccelerationMps2', (o) => (o.minigames.punching.resetAccelerationMps2 = 6))
   rejects('minigames.horseRace.trackUnits', (o) => (o.minigames.horseRace.trackUnits = 1.5))
   rejects('popups.simonSays.responseSeconds', (o) => (o.popups.simonSays.responseSeconds = -1))
-  rejects('relics.battleCry.holdMs', (o) => (o.relics.battleCry.holdMs = 8000))
   rejects('testing.tapToScreenP95Ms', (o) => (o.testing.tapToScreenP95Ms = 0))
 })
 
@@ -79,20 +77,4 @@ it('tunes a single motion game without moving its neighbors', () => {
     return player.stats.iq
   })
   expect(remaining).toEqual([86, 82, 94])
-})
-
-it('does not accumulate multiple copies of a relic when reacquired', () => {
-  const p = createPlayer('p', 'Chris', defaults.startingStats)
-  const rewards = createBonuses({
-    players: [p],
-    genie: () => p.id,
-    options: defaults,
-    now: () => 0,
-    random: () => 0,
-    emit: () => {},
-  })
-  rewards.acquire(p, 'battleCry')
-  rewards.acquire(p, 'battleCry')
-  expect(p.relicIds).toEqual(['battleCry'])
-  rewards.dispose()
 })

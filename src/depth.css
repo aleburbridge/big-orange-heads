@@ -121,6 +121,10 @@
   top: 54%;
   transform: translateZ(-5cqw) rotateX(-34deg) rotateZ(-19deg);
 }
+/* Keep the left edge of the Horse Race playbill clear during the wave. */
+.depth-scene:has(.sticker-horseRace) .butterfly:nth-of-type(2) {
+  display: none;
+}
 .butterfly:nth-of-type(3) {
   width: 4.5%;
   left: 81%;

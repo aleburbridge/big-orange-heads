@@ -30,6 +30,8 @@ export const showdownController: Game['controller'] = (phone) => {
   field.append(drop, canvas)
   const toggle = doc.createElement('button')
   toggle.className = 'action'
+  const toggleLabel = doc.createElement('span')
+  toggle.append(toggleLabel)
   const pen = canvas.getContext('2d')!
   const display = arenaDisplay(pen, phone.playerId)
   panel.append(status, field, toggle, hint)
@@ -58,7 +60,7 @@ export const showdownController: Game['controller'] = (phone) => {
       const label = board.closed ? 'Drops closed' : board.remaining ? 'Drop a ball' : 'No balls left'
       if (drop.textContent !== label) drop.textContent = label
       status.textContent = board.remaining + ' balls' + (targeting ? '  ·  ' + board.tokens + ' tokens' : '')
-      toggle.textContent = targeting ? 'Back to Pachinko' : 'Terrorize the Game  ·  ' + board.tokens
+      toggleLabel.textContent = targeting ? 'Back to Pachinko' : 'Terrorize the Game  ·  ' + board.tokens
       hint.textContent = targeting
         ? board.tokens
           ? 'Tap to throw · 1 token'

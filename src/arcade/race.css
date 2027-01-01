@@ -113,7 +113,7 @@
   margin-top: 0.6em;
   border: 3px double #563b22;
 }
-/* The existing player bar and relic tray stay above the controls. */
+/* The player bar stays above the controls. */
 .phone:has(.ar-race-pad:not([hidden])) {
   background: #8a4c0f url('/race/wall.png') 0 0 / 132px;
   gap: 8px;
@@ -135,12 +135,6 @@
   clip-path: none;
   rotate: 0deg;
   inset: 0 50px 0 0;
-}
-.phone:has(.ar-race-pad:not([hidden])) .phone-bar .scrap:not(.scrap-orange) {
-  background: url('/race/head.png') center/contain no-repeat;
-  image-rendering: pixelated;
-  height: 26px;
-  filter: none;
 }
 .phone .phone-root:has(.ar-race-pad:not([hidden])) {
   flex: 1;
@@ -337,10 +331,6 @@
   border-image: none;
   background: linear-gradient(150deg, #515dc0, #352783 50%, #292160 50%, #211550);
   box-shadow: 2px 3px #100938;
-}
-.phone[data-genie]:has(.ar-race-pad:not([hidden])) .phone-bar .scrap:not(.scrap-orange) {
-  background: url('/race/genie.webp') 0 0 / 2400% 100% no-repeat;
-  width: 36px;
 }
 .phone[data-genie] .ar-hoof.ar-next {
   background: linear-gradient(145deg, #fff063, #ffbf12 50%, #efa114 50%, #ffdd37);

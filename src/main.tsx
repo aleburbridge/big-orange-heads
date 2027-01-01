@@ -1,6 +1,5 @@
 import '@fontsource/alfa-slab-one/latin-400.css'
 import '@fontsource/special-elite/latin-400.css'
-import '@fontsource-variable/dm-sans/index.css'
 import '@fontsource/anton/latin-400.css'
 import '@fontsource/noto-sans-symbols-2/400.css'
 import './base.css'

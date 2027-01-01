@@ -1,6 +1,5 @@
 import { games, type GameId } from '../catalog'
 import { createBus } from '../events'
-import { createBonuses } from '../extras/host'
 import { createGame, validateGameState, type GameState } from '../gameState'
 import { restorePlayer } from '../players'
 import { createWishes } from '../wishes'
@@ -26,7 +25,6 @@ type Loadout = {
   stats?: Partial<Options['startingStats']>
   hasOrangeHead?: boolean
   wishes?: readonly (keyof Options['wishes'])[]
-  relics?: readonly (keyof Options['relics'])[]
 }
 type Position = {
   game: GameId
@@ -41,17 +39,15 @@ type Position = {
   players: Record<string, Loadout>
 }
 
-// Scenarios describe a position by name. The normal award paths create listeners and schedules.
+// Scenarios describe a position by name. The normal award paths create wish listeners.
 export function readyScenario(options: Options, position: Position): GameState {
   return buildPosition(options, position, 'ready')
 }
 
-// Grant just won as Genie. All three humans earned Battle Cry in the last set.
+// Grant just won as Genie.
 export function nakamaScenario(options: Options): GameState {
   const settings = structuredClone(options)
-  settings.relics.battleCry.intervalSeconds = [3, 3]
   settings.popups.chancePerPlayerPercent = 0
-  const human = { relics: ['battleCry'] } as const
   return buildPosition(
     settings,
     {
@@ -61,7 +57,7 @@ export function nakamaScenario(options: Options): GameState {
       set: 2,
       genie: 'Grant',
       previousWinner: 'genie',
-      players: { Grant: { wishes: ['myNakama'] }, Peaches: human, Olive: human, Pip: human },
+      players: { Grant: { wishes: ['myNakama'] }, Peaches: {}, Olive: {}, Pip: {} },
     },
     'partner',
   )
@@ -96,17 +92,6 @@ function buildPosition(options: Options, position: Position, phase: 'ready' | 'p
   const live = state.players.map(restorePlayer)
   const bus = createBus()
   const wishes = createWishes(state.options, live, bus, Math.random, state.wishes)
-  const bonuses = createBonuses(
-    {
-      options: state.options,
-      players: live,
-      genie: () => idFor(position.genie),
-      emit: bus.emit,
-      now: () => state.elapsed,
-      random: Math.random,
-    },
-    state.bonuses,
-  )
   for (const player of live) {
     const loadout = position.players[player.name]
     Object.assign(player.stats, loadout.stats)
@@ -115,7 +100,6 @@ function buildPosition(options: Options, position: Position, phase: 'ready' | 'p
       player.stats.iq = 0
     }
     for (const id of loadout.wishes ?? []) wishes.grant(player, id)
-    for (const id of loadout.relics ?? []) bonuses.acquire(player, id)
   }
   const result: GameState = {
     ...state,
@@ -145,7 +129,6 @@ function buildPosition(options: Options, position: Position, phase: 'ready' | 'p
     genieWins: position.score?.genie ?? 0,
     modifier: structuredClone(position.modifier),
     wishes: wishes.checkpoint(),
-    bonuses: bonuses.checkpoint(),
   }
   validateGameState(result, games)
   return result

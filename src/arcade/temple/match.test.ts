@@ -14,6 +14,7 @@ import {
   recoveryTicks,
   respawnTicks,
   rollTicks,
+  trailTicks,
 } from './match'
 
 function setup(count = 4, roll = 0.13) {
@@ -122,6 +123,72 @@ it.each(['minimum', 'default', 'maximum'])('can clear every obstacle at %s speed
   }
 })
 
+it.each([4, 8])('sends the delayed Genie pose only to humans at %i seats', (count) => {
+  const round = setup(count)
+  round.genieId = String(count - 1)
+  const race = createRace(round)
+  const genie = race.seats[count - 1]
+  const human = race.seats[0]
+  advance(race, introTicks)
+  race.input(genie.id, { epoch: 0, seq: 1, swipe: 'right' })
+  race.input(genie.id, { epoch: 0, seq: 2, swipe: 'up' })
+  advance(race, 3)
+  const { lane, x, distance, speed, jump, roll } = genie.runner
+  expect(race.frame(human).trail).toBeUndefined()
+  advance(race, trailTicks)
+  const expected = { lane, x, distance, speed, jump, roll }
+  for (const seat of race.seats) {
+    const f = race.frame(seat)
+    expect(f.genie).toBe(seat === genie)
+    expect(f.trail).toEqual(seat === genie ? undefined : expected)
+    if (f.trail) f.trail.x = -1
+  }
+  race.reset(human)
+  expect(race.frame(human).trail).toEqual(expected)
+  for (let i = 0; i < hz && !genie.runner.recovering; i++) race.step()
+  expect(genie.runner.hit).toBe('arrow')
+  expect(race.frame(human).trail).toBeUndefined()
+  advance(race, recoveryTicks + trailTicks)
+  expect(race.frame(human).trail?.distance).toBeGreaterThan(distance)
+  advance(race, hz * 180)
+  expect(race.winner).toBeDefined()
+  expect(race.frame(human).trail).toBeUndefined()
+})
+
+it('sends all current human positions only to the Genie and keeps input and scoring private', () => {
+  const round = setup(8)
+  round.genieId = '3'
+  const race = createRace(round)
+  const genie = race.seats[3]
+  expect(race.frame(genie).humans).toBeUndefined()
+  advance(race, introTicks)
+  race.input('2', { epoch: 0, seq: 1, swipe: 'right' })
+  race.input('7', { epoch: 0, seq: 1, swipe: 'up' })
+  advance(race, 4)
+  const frame = race.frame(genie)
+  const humans = race.seats.filter((s) => !s.genie)
+  expect(frame.humans).toEqual(
+    humans.map(({ runner: { lane, x, distance, speed, jump, roll, recovering } }) => ({
+      lane,
+      x,
+      distance,
+      speed,
+      jump,
+      roll,
+      recovering,
+    })),
+  )
+  expect(frame.humans).toHaveLength(7)
+  for (const human of humans) expect(race.frame(human).humans).toBeUndefined()
+  frame.humans![2].x = -1
+  race.reset(genie)
+  expect(race.frame(genie).humans![2].x).toBeGreaterThan(0)
+  advance(race, hz)
+  expect(race.frame(genie).humans!.every((h) => h.recovering > 0)).toBe(true)
+  advance(race, hz * 180)
+  expect(race.frame(genie).humans).toBeUndefined()
+})
+
 it('applies the Genie speed bonus and Strength pickup range independently', () => {
   for (const count of [4, 8]) {
     const round = setup(count)
@@ -155,6 +222,7 @@ it('never collects from a neighboring lane, even at maximum pickup reach', () =>
   advance(race, introTicks)
   race.input(seat.id, { seq: 1, epoch: 0, swipe: 'right' })
   advance(race, 21)
+  expect(race.frame(seat).reach).toBe(seat.reach)
   expect(seat.runner.x).toBeCloseTo(1)
   expect(seat.nextOrb).toBe(2)
   expect(seat.runner.xp).toBe(0)

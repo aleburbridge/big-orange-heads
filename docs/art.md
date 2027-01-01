@@ -1,6 +1,6 @@
 # Big Orange Heads · Collage style and sources
 
-The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
+The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The winged tiger from Wish Book appears during voting. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
 ## Lobby music
 
@@ -32,7 +32,7 @@ The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 
 
 ## Temple Run
 
-The cat, movement sounds and two cutaways come from the supplied vertical cat video. The live race uses the supplied Minecraft 26.2 anvil and oak fence models, block and item textures, projectiles, XP orbs and HUD. The supplied Minecraft assets folder provides the bow, impact, anvil, lava and XP effects. See the [source notes](../assets/temple/README.md), [cat frame list](../assets/temple/cat.md) and [scenery notes](../assets/temple/world.md). Check rights to the supplied material before redistributing it.
+The cat, movement sounds and two cutaways come from the supplied vertical cat video. The [Genie runner](../public/temple/pikachu.webp) uses the supplied `pikachu-costume-3.glb` and its embedded skeletal animations. The [renderer](../scripts/print-pikachu.mjs) frames each pose in a 240-pixel square. The live race uses the supplied Minecraft 26.2 anvil and oak fence models, block and item textures, projectiles, XP orbs and HUD. The supplied Minecraft assets folder provides the bow, impact, anvil, lava and XP effects. See the [source notes](../assets/temple/README.md), [cat frame list](../assets/temple/cat.md) and [scenery notes](../assets/temple/world.md). Check rights to the supplied material before redistributing it.
 
 ## Penguin’s Arena
 
@@ -84,7 +84,7 @@ Players can preview any mask in the lobby. During play, only the [current Genie]
 
 The [hands and glove](#genie-hands-and-glove) use the mask’s lacquer, with gold trim and a cut stone on each cuff. The [lamp](../src/genie/pieces/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. [Smoke](../src/genie/smoke.ts) rises from the lamp opening behind the mask. The smoke and its glow match the mask’s hand color, including both Bejeweled finishes. In the lobby, [two more trails](../src/genie/GenieTrails.tsx) connect the mask to the cuffs. The curves follow the palm as it moves down the player list. Reduced motion holds the smoke still and updates its shape when the layout or player count changes.
 
-Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. On the host homepage, both finishes follow the mouse across the window. The face turns and nods toward the cursor, then centers when the mouse leaves or the window loses focus. It blinks in place between movements. The phone and in-game faces keep their eight-second turn. The Genie animates at 20 frames per second, including mouse tracking, hands and smoke. The brass lamp stays still. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
+Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. On the host homepage, both finishes follow the mouse across the window. The face turns and nods toward the cursor, then centers when the mouse leaves or the window loses focus. It blinks in place between movements. The phone and in-game faces keep their eight-second turn. Use the [shared timing helpers](../src/genie/timing.ts) for all Genie motion on the host and phones. Animate at 20 frames per second, including mouse tracking, hands, smoke and trails. Keep gameplay timing independent. The brass lamp stays still. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
 
 ### Editing the Genie in Blender
 
@@ -138,7 +138,7 @@ The three open-backed meshes in [genie.blend](../assets/genie.blend) adapt poses
 
 - [Point](../src/genie/pieces/point.json) has 91 quads and 10 triangles. Extend the index finger toward the wheel and curl three knuckles under the thumb.
 - [Palm](../src/genie/pieces/palm.json) has 87 quads and 18 triangles. Cup the palm and lift the fingertips. Leave space between them so the gesture reads when mirrored for a choice.
-- [Glove](../src/genie/pieces/glove.json) has 96 quads. Wrap the rows over the padding and tuck the raised thumb toward the face. Both teams use this shape. Only the Genie’s gloves follow the mask color.
+- [Glove](../src/genie/pieces/glove.json) has 96 quads. Wrap the rows over the padding and tuck the raised thumb toward the face. Only the Genie uses this model. Match its color to the active mask.
 
 Each count includes the flared cuff and its gold-set stone, for 192 triangles per pose after triangulation. Keep the panels facing the viewer throughout the turn. Check that the [smoke trails](../src/genie/GenieTrails.tsx) still meet the cuffs in the lobby.
 
@@ -169,10 +169,14 @@ The sky and foreground share the phone’s tilt. Grain stays on the glass behind
 Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh the transparent renders in `public/art/` and `public/art/masks/`. The [printer](../scripts/print-genie.mjs) uses the game meshes at fixed poses. The normal build uses the checked-in prints.
 
 - `genie.webp` shows the front of the mask on the roster, phone, motion scores and Thing-Thing player.
-- `genieHorse.webp` turns the mask towards the finish line over the wings and saddle from `horse.webp`. The other riders keep their own faces.
+- `genieHorse.webp` and `horse.webp` use the tenth pose of the [Epona strip](../public/race/genie.webp), reflected to face right. The selected mask or Steeplechase Face sits over the saddle. The Genie waves a [1920s Stetson](https://commons.wikimedia.org/wiki/File:Stetson_cowboy_hat_1920s_renovated_6.JPG) from a public-domain photograph by -oo0(GoldTrader)0oo-. The printer clips the [640-pixel copy](../assets/portraits/stetson.jpg), tilts the crown and places the tip of the curled brim between the Genie’s thumb and finger in `hat.webp`. The cuff pivots above and to the left of the rider on Ready screens. Reduced motion holds the hat aloft.
 - `boxer.webp` pairs the active Genie’s mask with two raised gloves in their Punching lane and on their phone. The Genie’s score badge uses the same mask.
-- `humanBoxer.webp` combines the orange slice, eyes and grin with the same gloves. Use it for human lanes and phones, the wheel and the shared Ready sticker. The slice represents the human team regardless of orange head status.
-- Each mask’s `point.webp` points at the wheel. Its mirrored `hand.webp` presents a game or partner choice. The studies use the same lamp and hand poses as the lobby.
+- `chess.webp` uses the [pinch pose](../assets/pinch.blend) adapted from the Genie’s pointing hand in Blender. The supplied photo guided the grip. The [printer](../scripts/print-genie.mjs) mirrors the [supplied white knight](../assets/chess/knight.png) to face left and places it behind the thumb and in front of the index finger. The Ready stickers lift and set down the piece. The host keeps it still beside the live board. Both boards use the original orientation with a shadow on the light squares.
+- `humanBoxer.webp` pairs the Steeplechase Face with the illustrated No. 100 glove from [Spalding’s Official Bowling Guide, 1910, scan page 121](https://tile.loc.gov/storage-services/public/gdcmassbookdig/spaldingsofficia01karp/spaldingsofficia01karp.pdf#page=121). The illustration is in the [U.S. public domain](https://commons.wikimedia.org/wiki/File:Spalding%27s_official_bowling_guide_(1910)_(IA_spaldingsofficia01karp).pdf). The [source crop](../assets/portraits/spalding-glove.png) starts at (177, 2340) on a page rendered 3440 pixels tall. The printer clips the hanging glove, turns it upright and mirrors it to make a pair. The Punching sticker animates a separate jab using `humanGlove.webp` for humans and `glove.webp` for the Genie. On the host Ready screen, the Genie rides and boxes. On phones, each player sees their own role.
+- The printer clips the handset out of the [supplied Nokia photo](../assets/portraits/nokia.png) for `phone.webp`. On Phone Throw’s Ready screens the Genie dips the palm, tosses the handset and catches it. Reduced motion holds the handset in the air. The same cutout appears on the launch pad and scoreboard.
+- The Genie’s palm supports the human rider’s galloping horse and launches the Temple Run cat. In Penguin’s Arena it bounces a snowball cut from the [game’s snow texture](../public/penguins/snow1.jpg) beside the kororā. In the host showdown it presents two Steeplechase marbles from the overhead view.
+- `keycard.webp` uses the same grip as the knight to lift the card away from the zombie. The card is pickup 21 in [Thing-Thing’s sprite sheet](../public/thing/objects.webp), cropped at (249, 696) to 37 × 48 pixels.
+- Each mask’s `point.webp` points at the wheel. Each slice shows only the game label, which stays upright as the wheel turns. The mirrored `hand.webp` presents a game or partner choice. The studies use the same lamp and hand poses as the lobby.
 
 ## How to trace a cut
 
@@ -206,11 +210,11 @@ Public domain, U.S. government photograph and worldwide public domain release by
 
 - `cut-orangeB.jpg`
 
-## [Mediterranean Sweet, USDA Pomological Watercolor Collection, March 12, 1919](https://commons.wikimedia.org/wiki/File:Pomological_Watercolor_POM00006462.jpg)
+## Steeplechase Face
 
-Public domain in the United States, U.S. Department of Agriculture.
+The [supplied Coney Island print](../assets/portraits/steeplechase.png) provides the human portrait. The printer clips the face at the hairline, ears and chin, retaining the original color and halftone. The scan came without licensing information. Check its rights before redistributing the artwork.
 
-- `cut-orange.jpg`
+The human portrait appears on the phone and roster, motion scores and fallback showdown balls. A whole orange remains a separate status marker. The [riderless horse](../assets/portraits/horse.png) and [Oracle hands and stars](../assets/portraits/surround.webp) preserve the original collage layers. The Oracle’s blinking eye rides on Saturn.
 
 ## [Stars and Constellations, chart of the North and South Poles, 19th century](https://commons.wikimedia.org/wiki/File:STARS_and_CONSTELLATIONS_Chart_North_and_South_Pole_Star_Map.jpg)
 
@@ -260,7 +264,7 @@ Public domain in the United States, published before 1920. Library of Congress, 
 
 - `prop-glass.jpg` · [Library of Congress scan](https://tile.loc.gov/storage-services/service/pnp/ppmsca/78800/78899v.jpg)
 
-The [glass crop](../assets/spill/glass.png) starts at (75, 43) in the 441 × 1024 scan. The printer cuts out the bowl and mirrors the visible half of the foot. Each mask’s `glass.webp` balances it on the Genie’s open hand. The hand and glass tilt together on the host and phones.
+The [glass crop](../assets/spill/glass.png) starts at (75, 43) in the 441 × 1024 scan. The printer cuts out the bowl and mirrors the visible half of the foot. Each mask’s `glass.webp` balances it on the Genie’s open hand. The hand and glass tilt together on the host and phones. A gold dot marks the phone’s tilt inside the target ring.
 
 ## [Desk Stand for Two-Wire System, figure 400 from Cyclopedia of Telephony and Telegraphy, volume 2, American School of Correspondence, Chicago, 1919](https://www.gutenberg.org/files/33437/33437-h/33437-h.htm#Page_204)
 

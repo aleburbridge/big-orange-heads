@@ -1,6 +1,12 @@
 .sticker-thingThing .prop {
+  inset: 18% 47% 0 0;
   background-image: url('/thing/zombie.webp');
   filter: drop-shadow(0 0 3px #f9eccb);
+}
+.sticker-thingThing .gesture {
+  rotate: none;
+  inset: 0 -4% 30% 34%;
+  background-image: var(--genie-keycard, url('/art/keycard.webp'));
 }
 .thing-canvas {
   display: block;
@@ -60,8 +66,7 @@
   -webkit-user-select: none;
   font:
     normal clamp(15px, 4.6vw, 22px)/1.25 'Arena HUD',
-    'DM Sans Variable',
-    sans-serif;
+    var(--hand);
   text-transform: uppercase;
   text-shadow:
     1px 2px 1px #000,
@@ -220,9 +225,6 @@
   }
   .tt-sticks .tt-stick + .tt-stick {
     grid-column: 3;
-  }
-  .phone-bonus[data-relics] ~ .phone-root .tt-stick {
-    width: min(100%, max(84px, 100dvh - 198px));
   }
   .tt-pad {
     font-size: 15px;

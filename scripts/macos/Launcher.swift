@@ -155,7 +155,7 @@ final class Launcher: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigatio
             let port = address.flatMap { URL(string: String($0))?.port }
             DispatchQueue.main.async {
                 guard let self, self.server === process else { return }
-                guard let port, let url = URL(string: "http://127.0.0.1:\(port)/") else {
+                guard let port, let url = URL(string: "http://127.0.0.1:\(port)/?muted") else {
                     self.fail("The game server did not report its address.")
                     return
                 }

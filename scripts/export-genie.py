@@ -42,6 +42,12 @@ def export(obj):
     return result
 
 
+# Load the separate chess pose without changing the gallery.
+with bpy.data.libraries.load(str(ROOT.parents[1] / "assets" / "pinch.blend"), link=True) as (_, pieces):
+    pieces.objects = ["pinch"]
+pinch = export(pieces.objects[0])
+(ROOT / "pieces" / "pinch.json").write_text(json.dumps(pinch, separators=(",", ":"), allow_nan=False) + "\n")
+
 for name in MASKS + PIECES:
     data = export(bpy.context.scene.objects[name])
     path = ROOT / ("models" if name in MASKS else "pieces") / (name + ".json")

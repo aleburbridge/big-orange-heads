@@ -11,7 +11,7 @@ export function Scrap({
   label,
 }: {
   kind:
-    'genie' | 'orange' | 'hand' | 'slice' | 'horse' | 'eye' | 'lamp' | 'coin' | 'planet' | 'saturn' | 'dragon'
+    'genie' | 'orange' | 'hand' | 'human' | 'horse' | 'eye' | 'lamp' | 'coin' | 'planet' | 'saturn' | 'dragon'
   label?: string
 }) {
   return (
@@ -25,29 +25,39 @@ export function Scrap({
 }
 
 export function Mascot({
-  kind = 'oracle',
+  kind,
   mask,
   mood,
   followMouse,
 }: {
-  kind?: 'oracle' | 'tiger' | 'palace'
+  kind: 'oracle' | 'tiger' | 'palace' | 'wish'
   mask?: Mask
   mood?: Mood
   followMouse?: boolean
 }) {
+  const genie = kind === 'palace' || kind === 'wish'
   return (
     <div
       className={'mascot spirit-' + kind}
-      onAnimationStart={kind === 'palace' ? stepGenieMotion : undefined}
+      onAnimationStart={genie ? stepGenieMotion : undefined}
       aria-hidden="true"
     >
       <div className="genie-scene">
         <GenieArt part="smoke" mask={mask} />
         <div className="genie-portrait">
-          {kind === 'palace' && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
+          {genie && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
           {kind === 'oracle' && <i />}
         </div>
-        {kind !== 'tiger' && <div className="genie-orbit" />}
+        {kind !== 'tiger' && (
+          <div className="genie-orbit">
+            {kind === 'wish' && (
+              <>
+                <GenieArt part="palm" mask={mask} />
+                <GenieArt part="palm" mask={mask} />
+              </>
+            )}
+          </div>
+        )}
         <GenieArt part="lamp" />
       </div>
     </div>
@@ -100,10 +110,17 @@ export const sideName = (winner?: string) => (winner === 'genie' ? 'Genie' : 'Hu
 
 export function Sticker({ game }: { game: string }) {
   return (
-    <div aria-hidden="true" className={'sticker sticker-' + game}>
-      <Star />
-      <Star />
-      <span className="prop" />
+    <div aria-hidden="true" className={'sticker sticker-' + game} onAnimationStart={stepGenieMotion}>
+      <span className="prop">{game === 'horseRace' && <span className="hat" />}</span>
+      {game === 'punching' ? (
+        <>
+          <span className="guard" />
+          <span className="jab" />
+        </>
+      ) : game !== 'asyncChess' && game !== 'dontSpill' ? (
+        <span className="gesture" />
+      ) : null}
+      {(game === 'penguins' || game === 'showdown') && <span className="ball" />}
     </div>
   )
 }

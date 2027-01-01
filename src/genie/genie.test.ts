@@ -21,6 +21,7 @@ test('other Genie models stay within five percent of Polygon Captain Falcon', as
   const models: Record<string, Facet[]> = {
     lamp: props.lamp.mesh,
     point: props.point.mesh,
+    pinch: props.pinch.mesh,
     palm: props.palm.mesh,
     glove: props.glove.mesh,
     drama: drama(0),
@@ -45,18 +46,21 @@ test('the brass lamp keeps a spout opening and a plain bowl', () => {
   expect(opening?.points.every(([x, y]) => x < 80 && y < 100)).toBe(true)
 })
 
-test.each(['lamp', 'point', 'palm', 'glove'] as const)('%s keeps broad front-facing panels', (part) => {
-  const { mesh } = props[part]
-  expect(mesh.filter((f) => f.points.length === 4).length).toBeGreaterThanOrEqual(50)
-  // The renderer culls reversed panels. The open shell faces the viewer in canvas coordinates.
-  for (const { points } of mesh) {
-    const area = points.reduce((sum, [x, y], i) => {
-      const [nextX, nextY] = points[(i + 1) % points.length]
-      return sum + x * nextY - y * nextX
-    }, 0)
-    expect(area).toBeGreaterThan(0)
-  }
-})
+test.each(['lamp', 'point', 'pinch', 'palm', 'glove'] as const)(
+  '%s keeps broad front-facing panels',
+  (part) => {
+    const { mesh } = props[part]
+    expect(mesh.filter((f) => f.points.length === 4).length).toBeGreaterThanOrEqual(50)
+    // The renderer culls reversed panels. The open shell faces the viewer in canvas coordinates.
+    for (const { points } of mesh) {
+      const area = points.reduce((sum, [x, y], i) => {
+        const [nextX, nextY] = points[(i + 1) % points.length]
+        return sum + x * nextY - y * nextX
+      }, 0)
+      expect(area).toBeGreaterThan(0)
+    }
+  },
+)
 
 test('every mask keeps broad four-sided panels and a fitted forehead jewel', async () => {
   for (const id of Object.keys(masks) as Mask[]) {
@@ -81,7 +85,7 @@ test('each mask colors both hands and the glove without recoloring the trim or o
   const colors = new Set()
   for (const id of Object.keys(masks) as Mask[]) {
     const shades = new Set()
-    for (const part of ['point', 'palm', 'glove'] as const) {
+    for (const part of ['point', 'pinch', 'palm', 'glove'] as const) {
       const mesh = handMesh(part, id)
       const shell = props[part].mesh.findIndex((f) => f.surface === 'shell')
       const color = mesh[shell].surface

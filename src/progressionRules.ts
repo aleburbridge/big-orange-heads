@@ -27,28 +27,16 @@ export function resolveModifier(game: Game, modifier: GameState['modifier']) {
   check(option, 'modifier')
   return { id, side, label: option.label }
 }
-export function canReceiveRelic(player: { relicIds: string[] }, options: GameState['options']) {
-  return player.relicIds.length < Object.keys(options.relics).length
-}
 
 // The same rules govern live transitions and the intermissions they can produce.
 export function validateProgression(state: GameState, games: Record<string, Game>) {
-  const { players, genie, options, winner, phase, ready } = state
+  const { players, genie, winner, phase, ready } = state
   const ids = players.map((p) => p.id)
   if (isLive(phase)) throw Error('A running minigame cannot be restored')
   check(
-    [
-      'showdownReady',
-      'spin',
-      'ready',
-      'wish',
-      'partner',
-      'reveal',
-      'vote',
-      'relic',
-      'handoff',
-      'victory',
-    ].includes(phase),
+    ['showdownReady', 'spin', 'ready', 'wish', 'partner', 'reveal', 'vote', 'handoff', 'victory'].includes(
+      phase,
+    ),
     'unknown phase',
   )
   check(Object.hasOwn(games, state.game), 'unknown minigame')
@@ -85,11 +73,10 @@ export function validateProgression(state: GameState, games: Record<string, Game
   const completed = setWinner(state, games[state.game])
   if (completed)
     check(
-      (phase === 'showdownReady' || phase === 'relic' || phase === 'handoff' || phase === 'victory') &&
-        winner === completed,
+      (phase === 'showdownReady' || phase === 'handoff' || phase === 'victory') && winner === completed,
       'completed set score',
     )
-  else check(phase !== 'showdownReady' && phase !== 'relic' && phase !== 'handoff', 'unfinished set score')
+  else check(phase !== 'showdownReady' && phase !== 'handoff', 'unfinished set score')
   check(isVictory(players, genie) === (phase === 'victory'), 'victory condition')
   check(isReady(phase) || ready.length === 0, 'ready seats outside Ready')
   const winners = ids.filter((id) => sideOf(id, genie) === winner)
@@ -100,7 +87,6 @@ export function validateProgression(state: GameState, games: Record<string, Game
   // Unlike wish and reveal, the last round has already been scored here.
   if ((phase === 'ready' || phase === 'vote') && winner)
     check((winner === 'genie' ? state.genieWins : state.humanWins) > 0, 'winner missing from score')
-  if (phase === 'relic') check(needed > 1, 'one-off relic')
   if (state.modifier) {
     check(played && (phase === 'ready' || phase === 'victory'), 'modifier outside rematch')
     check(!winner || state.modifier.side === losingSide(winner), 'modifier must help the losing side')
@@ -150,31 +136,8 @@ export function validateProgression(state: GameState, games: Record<string, Game
       'ballot labels',
     )
   }
-  if (phase === 'relic') {
-    const eligible = players.filter((p) => winners.includes(p.id) && canReceiveRelic(p, options))
-    checkIds(
-      'relic recipients',
-      state.rewards.map(([id]) => id),
-      eligible.map((p) => p.id),
-      true,
-    )
-    for (const [id, items] of state.rewards) {
-      const owner = players.find((p) => p.id === id)!
-      check(items.length && items.length <= options.choices.relicOfferSize, 'relic offer size')
-      checkIds(
-        'relic offer',
-        items.map((item) => item.id),
-        Object.keys(options.relics).filter((key) => !owner.relicIds.includes(key)),
-      )
-    }
-  }
-  if (phase === 'wish' || phase === 'vote' || phase === 'relic' || phase === 'partner') {
-    const expected =
-      phase === 'wish' || phase === 'partner'
-        ? winners
-        : phase === 'vote'
-          ? losers
-          : state.rewards.map(([id]) => id)
+  if (phase === 'wish' || phase === 'vote' || phase === 'partner') {
+    const expected = phase === 'vote' ? losers : winners
     checkIds(
       'pending choices',
       state.choices.map(([id]) => id),

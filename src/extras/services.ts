@@ -7,5 +7,4 @@ export type Services = BonusContext & {
   nextId: () => number
   notify: (owner: Player, text: string) => void
 }
-export type CheckAttempt = (id: number, until: number) => void
 export type Saved<T> = Omit<T, 'owner'> & { owner: string }

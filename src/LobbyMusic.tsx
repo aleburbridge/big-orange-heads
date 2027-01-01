@@ -1,19 +1,10 @@
 import { Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-
-const key = 'big-orange-heads:lobby-muted'
-
-function savedMute() {
-  try {
-    return localStorage.getItem(key) === 'true'
-  } catch {
-    return false
-  }
-}
+import { lobbyMuted, muteOnLaunch, setLobbyMuted } from './hostAudio'
 
 export function LobbyMusic() {
   const audio = useRef<HTMLAudioElement>(null)
-  const [muted, setMuted] = useState(savedMute)
+  const [muted, setMuted] = useState(lobbyMuted)
   const [blocked, setBlocked] = useState(false)
 
   useEffect(() => {
@@ -45,14 +36,11 @@ export function LobbyMusic() {
       return
     }
     setMuted(!muted)
-    try {
-      localStorage.setItem(key, String(!muted))
-    } catch {
-      // Keep the control usable when browser storage is disabled.
-    }
+    setLobbyMuted(!muted)
   }
 
-  const label = blocked ? 'Play lobby music' : muted ? 'Unmute lobby music' : 'Mute lobby music'
+  const sound = muteOnLaunch ? 'game audio' : 'lobby music'
+  const label = blocked ? 'Play lobby music' : (muted ? 'Unmute ' : 'Mute ') + sound
   return (
     <>
       <button type="button" className="icon" aria-label={label} title={label} onClick={toggle}>

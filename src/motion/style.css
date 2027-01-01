@@ -117,8 +117,7 @@
   rotate: 15deg;
 }
 .mo-spill .mo-scene::before {
-  background-image: url('/art/planet.webp');
-  inset: 5% 2% 14%;
+  content: none;
 }
 .mo-lane:nth-child(even)::after {
   transform: scaleX(-1);
@@ -170,9 +169,7 @@
   rotate: -1.4deg;
 }
 .mo-name {
-  font:
-    800 min(12cqw, 9cqh)/1.12 'DM Sans Variable',
-    sans-serif;
+  font: 800 min(12cqw, 9cqh)/1.12 var(--hand);
   color: var(--ink);
   text-overflow: ellipsis;
   overflow: hidden;
@@ -187,7 +184,7 @@
   flex: none;
   width: min(18cqw, 12cqh);
   aspect-ratio: 1;
-  background: center / contain no-repeat;
+  background: url('/art/human.webp') center / contain no-repeat;
 }
 .mo-genie .mo-portrait {
   background-image: var(--genie-icon, url('/art/genie.webp'));
@@ -370,6 +367,7 @@
   height: min(63cqh, 70cqw);
 }
 .mo-pad.mo-balance::after {
+  background: var(--dark) center / cover;
   height: min(60cqh, 67cqw);
 }
 .mo-pad.mo-danger::before,
@@ -402,7 +400,7 @@
 }
 .mo-dot {
   width: min(10cqw, 10cqh);
-  background: url('/art/planet.webp') center / contain no-repeat;
+  background: var(--sun);
   outline: 2px solid var(--paper);
 }
 .mo-danger .mo-ring {
@@ -411,9 +409,7 @@
 .mo-controls .mo-mode {
   --stock: var(--gilt);
   --edge: var(--deckle);
-  font:
-    800 14px/1.1 'DM Sans Variable',
-    sans-serif;
+  font: 800 14px/1.1 var(--hand);
   min-height: 44px;
   color: var(--ink);
   padding: 9px 13px;
@@ -427,9 +423,7 @@
 }
 .mo-note,
 .mo-help {
-  font:
-    700 14px/1.3 'DM Sans Variable',
-    sans-serif;
+  font: 700 14px/1.3 var(--hand);
   text-wrap: balance;
 }
 .mo-help {

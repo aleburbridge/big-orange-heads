@@ -1,11 +1,12 @@
+import { hostAudioContext } from '../../hostAudio'
 import type { Cue } from './match'
 
 export const asset = (name: string) => import.meta.env.BASE_URL + 'penguins/' + name
 
 // The WAVs start with 20–52 ms of silence. Keep one voice per type per tick batch.
 export function soundBank() {
-  if (!window.AudioContext) return
-  const ctx = new AudioContext()
+  const ctx = hostAudioContext()
+  if (!ctx) return
   const abort = new AbortController()
   const clips = new Map<Cue, AudioBuffer>()
   const next = new Map<Cue, number>()
@@ -18,7 +19,7 @@ export function soundBank() {
       .then((clip) => clips.set(key, clip))
       .catch(() => {})
   }
-  function resume() {
+  const resume = () => {
     if (!paused && ctx.state === 'suspended') void ctx.resume().catch(() => {})
   }
   window.addEventListener('pointerdown', resume, { signal: abort.signal })

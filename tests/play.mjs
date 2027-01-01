@@ -128,6 +128,18 @@ try {
   assert.ok(await music.evaluate((track) => track.paused))
   await host.getByRole('button', { name: 'Unmute lobby music' }).click()
   await playing()
+  const mac = await tab(1280, 720)
+  await mac.goto(url + '/?muted')
+  const unmute = mac.getByRole('button', { name: 'Unmute game audio' })
+  await unmute.waitFor()
+  await mac.locator('.room-mark').click()
+  assert.ok(await mac.locator('audio').evaluate((track) => track.paused))
+  await unmute.click()
+  await mac.waitForFunction(() => !document.querySelector('audio').paused)
+  await mac.reload()
+  await unmute.waitFor()
+  assert.ok(await mac.locator('audio').evaluate((track) => track.paused))
+  await mac.close()
   await shot(host, 'lobby')
   await checkDemo(host, shot)
   // Readers should announce each cutout headline once as complete words.
@@ -209,6 +221,8 @@ try {
   })
   const gate = await race.evaluate((el) => el.getContext('2d').getImageData(480, 160, 1, 1).data[2])
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
+  assert.match(await background(genie.locator('.phone-bar .scrap-genie')), /masks\/drama\/genie\.webp/)
+  assert.match(await background(human.locator('.phone-bar .scrap-human')), /human\.webp/)
   assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
   assert.match(await background(human.locator('.ar-steed')), /race\/runners\.png/)
   await shot(human, 'mobile-horse')
@@ -291,23 +305,27 @@ try {
         .nth(j % 2)
         .click()
     await human.waitForSelector('.pick')
+    const tag = host.locator('.stage-wish .tag')
+    await tag.waitFor()
+    assert.equal(await tag.textContent(), n === 1 ? 'Humans won the round' : 'Humans won the set')
+    assert.deepEqual(await host.locator('.score-side .team-panel .dot-type').allTextContents(), [
+      '0',
+      String(n),
+    ])
     if (n === 1) await shot(human, 'wishes')
+    else await shot(host, 'set-win')
     await Promise.all(humans.map((p) => choose(p)))
     await host.waitForSelector('.stage-reveal')
     if (n === 1) await vote()
   }
-  await human.waitForSelector('.pick')
-  await host.locator('.stage-relic .genie-face').waitFor()
-  await shot(human, 'relics')
-  await Promise.all(humans.map((p) => choose(p)))
   await host.waitForSelector('.stage-ready')
   assert.match(await host.locator('.room-mark').innerText(), /Set 2/i)
-  await human.getByLabel('My wishes and relics').click()
-  assert.match(await human.locator('dialog').innerText(), /Rock the Baby|Battle Cry/i)
+  await human.getByLabel('My wishes').click()
+  await shot(human, 'wish-collection')
   assert.match(await human.locator('dialog').innerText(), /[1-3]× /)
   assert.equal(await human.getByRole('dialog').getByRole('button').count(), 1)
   await human.getByLabel('Close', { exact: true }).click()
-  console.log('Passed · rematch, 2–0 set, votes, relics, next spin')
+  console.log('Passed · rematch, 2–0 set, votes, next spin')
   async function toLobby() {
     await host.getByRole('button', { name: 'Lobby', exact: true }).click()
     await host.locator('dialog .action').click()
@@ -355,6 +373,7 @@ try {
     }
     await play()
     if (name === 'chess') {
+      assert.match(await background(host.locator('.ar-chess .ar-cutout')), /\/chess\.webp/)
       await human.locator('.ar-square').nth(8).click()
       await human.locator('.ar-square').nth(16).click()
     } else if (name === 'throw') {
@@ -387,11 +406,20 @@ try {
     } else if (name === 'penguins') {
       await checkPenguins(host, phones, shot)
     } else if (name === 'liquid') {
+      const glass = await background(host.locator('.mo-genie .mo-cup'))
+      assert.match(glass, /\/glass\.webp/)
+      for (const phone of phones) {
+        assert.equal(await background(phone.locator('.mo-balance .mo-cup')), glass)
+        assert.equal(await background(phone.locator('.mo-balance .mo-dot')), 'none')
+      }
       await human.locator('.mo-balance').click()
     } else {
       // This roll makes Pip the Genie. Grant still has Drama saved as a human.
       assert.match(await background(host.locator('.mo-genie .mo-target')), /masks\/oni\/boxer\.webp/)
       assert.match(await background(host.locator('.mo-genie .mo-portrait')), /masks\/oni\/genie\.webp/)
+      const portraits = host.locator('.mo-lane:not(.mo-genie) .mo-portrait')
+      assert.equal(await portraits.count(), phones.length - 1)
+      for (const face of await portraits.all()) assert.match(await background(face), /human\.webp/)
       const targets = host.locator('.mo-lane:not(.mo-genie) .mo-target')
       assert.equal(await targets.count(), phones.length - 1)
       for (const target of await targets.all()) assert.match(await background(target), /humanBoxer\.webp/)

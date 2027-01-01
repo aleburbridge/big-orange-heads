@@ -37,7 +37,7 @@ function circle(c: Pen, x: number, y: number, r: number, fill: string, stroke?: 
 }
 function label(c: Pen, text: string, x: number, y: number, size: number, color = white, max = 880) {
   c.fillStyle = color
-  c.font = '900 ' + size + 'px "DM Sans Variable",sans-serif'
+  c.font = '900 ' + size + 'px "Orange Hand",sans-serif'
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.fillText(text, x, y, max)
@@ -78,15 +78,10 @@ export function drawArena(c: Pen, a: ArenaView, time: number, self?: string) {
     const x = p.x * scale,
       y = p.y * scale
     if (p.id === self) circle(c, x, y, 49, 'transparent', white, 6)
-    marble(
-      c,
-      x,
-      y,
-      p.r * scale,
-      ['slice', 'planet', 'mars', 'coin', 'iris', 'moon', 'eclipse', 'orange'][p.seat - 1],
-    )
-    circle(c, x, y, 22, colors[p.seat - 1], ink, 2)
-    label(c, String(p.seat), x, y + 2, 40, ink)
+    marble(c, x, y, p.r * scale, 'human')
+    // Keep the seat badge clear of the face.
+    circle(c, x + 25, y + 22, 17, colors[p.seat - 1], ink, 2)
+    label(c, String(p.seat), x + 25, y + 23, 30, ink)
     if (time >= nameLabelSeconds) continue
     const tx = Math.min(407, Math.max(-407, x))
 

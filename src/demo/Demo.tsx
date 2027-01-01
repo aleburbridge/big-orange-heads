@@ -78,13 +78,13 @@ export default function Demo() {
             aria-haspopup="dialog"
           >
             <img src={portrait(game?.genieMask)} alt="" />
-            Genie mask
+            <span>Genie mask</span>
           </button>
           <button disabled={!game} onClick={() => setPicker('games')}>
-            <RotateCcw /> New demo
+            <RotateCcw /> <span>New demo</span>
           </button>
           <button onClick={lobby}>
-            <House /> Lobby
+            <House /> <span>Lobby</span>
           </button>
         </nav>
       </header>
@@ -159,11 +159,11 @@ export default function Demo() {
           <p>Choose a game to reset all four seats.</p>
           <div className="demo-games">
             <button className="action" onClick={() => start(showdownScenario(options))}>
-              {showdownTitle}
+              <span>{showdownTitle}</span>
             </button>
             {Object.entries(games).map(([id, game]) => (
               <button className="action" key={id} onClick={() => start(scenario(options, id))}>
-                {game.title}
+                <span>{game.title}</span>
               </button>
             ))}
           </div>

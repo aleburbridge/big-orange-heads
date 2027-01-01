@@ -1,6 +1,5 @@
-import type { Random, Player } from './types'
+import type { Random } from './types'
 import type { WishView } from './wishes'
-import type { Relic } from './bonus'
 
 export type Choice = {
   name: string
@@ -37,14 +36,6 @@ export function fill(prompt: Prompt, random: Random) {
     slots.push(available.splice(Math.floor(random() * available.length), 1)[0])
   updateDraft(prompt, slots, true)
 }
-export function relicOffer(player: Player, all: Relic[], size: number, random: Random) {
-  const pool = all.filter((item) => !player.relicIds.includes(item.id))
-  const result: Relic[] = []
-  while (pool.length && result.length < size)
-    result.push(pool.splice(Math.floor(random() * pool.length), 1)[0])
-  return result
-}
-
 // One uniform draw from the ballots preserves each option's exact share.
 export function drawVote(votes: Record<string, string>, random: Random) {
   const ballots = Object.values(votes)

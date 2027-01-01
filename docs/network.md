@@ -6,7 +6,7 @@ Each phone scans the lobby QR, enters a name and tests its seat. Check that a ta
 
 ## Touch and sensors
 
-The launcher and `npm start` default to **touch on a trusted private network**. HTTP is unencrypted and exposes traffic, including seat credentials, to anyone able to inspect that connection. Do not expose the server to the internet. Motion and microphone input require HTTPS trusted by the phones. Use touch controls if a permission is denied or a sensor is missing.
+The launcher and `npm start` default to **touch on a trusted private network**. HTTP is unencrypted and exposes traffic, including seat credentials, to anyone able to inspect that connection. Do not expose the server to the internet. Motion controls require HTTPS trusted by the phones. Use touch controls if a permission is denied or a sensor is missing.
 
 For HTTPS, run the binary from the extracted game folder with a PEM certificate chain and matching unencrypted private key. Keep the key outside `dist`. The certificate must cover the DNS name or IP on the QR code. Use a name reachable from every phone on your Wi-Fi.
 
@@ -44,4 +44,4 @@ npm run test:server
 
 The integration test uses eight Chromium controllers on port 18544 (override with `TEST_PORT`). It checks direct and local fallback routes, private replies, stale connections, reconnect, removal and shutdown. Set the environment variable `BOH_LOCAL_ONLY=1` to repeat the full suite on HTTP with WebRTC disabled.
 
-Repeat with 4–8 physical phones. Record each route, browser and application round trip. Test touch, permission denial, motion, microphone, backgrounding and reconnect. Film a finger touching a controller and the shared-screen response together. Multiply the frame difference by 1,000 and divide by frame rate. Compare median and 95th-percentile times with the 50 ms and 80 ms targets separately by route and player count. Browser echo timing excludes touch and display delay.
+Repeat with 4–8 physical phones. Record each route, browser and application round trip. Test touch, permission denial, motion, backgrounding and reconnect. Film a finger touching a controller and the shared-screen response together. Multiply the frame difference by 1,000 and divide by frame rate. Compare median and 95th-percentile times with the 50 ms and 80 ms targets separately by route and player count. Browser echo timing excludes touch and display delay.

@@ -3,7 +3,6 @@ import type { ShowdownResult } from './showdown/types'
 import {
   showdownThreshold,
   winsRequired,
-  canReceiveRelic,
   isVictory,
   losingSide,
   resolveModifier,
@@ -12,13 +11,12 @@ import {
 } from './progressionRules'
 import type { GameState, Intermission, Reveal } from './gameState'
 import type { Game, Player, Options, Random, Side } from './types'
-import type { Relic } from './bonus'
 import { createBus } from './events'
 import { createWishes } from './wishes'
 import { createBonuses } from './extras/host'
 import { wishReward, type ProgressReward } from './wishes/catalog'
 import { adjustStat, restorePlayer } from './players'
-import { drawVote, fill, relicOffer, updateDraft, type Prompt } from './prompts'
+import { drawVote, fill, updateDraft, type Prompt } from './prompts'
 import { enterPhase, savePhase, type Decision, type Stage } from './phases'
 
 type Dependencies = {
@@ -235,16 +233,6 @@ export class Progression {
         this.prepare()
         return
       }
-      case 'relic':
-        for (const [id, prompt] of decision.prompts) {
-          const relic = decision.rewards.get(id)![prompt.draft[0]]
-          this.bonus.acquire(
-            this.players.find((p) => p.id === id)!,
-            relic.id,
-          )
-        }
-        this.succession()
-        return
     }
     this.enter({ phase: 'reveal', reveal }, 3500)
   }
@@ -264,15 +252,7 @@ export class Progression {
     if (this.winner === 'humans') this.genieousness += 25
     else this.humanity += 3
     this.bus.emit('set.ended', { ...score, losers: ids(this.losers) })
-    if (winsRequired(game) === 1) return this.succession()
-    const rewards: [string, Relic[]][] = []
-    for (const p of this.winners) {
-      if (!canReceiveRelic(p, this.options)) continue
-      const offers = relicOffer(p, this.bonus.relics, this.options.choices.relicOfferSize, this.deps.random)
-      if (offers.length) rewards.push([p.id, offers])
-    }
-    if (rewards.length) this.decision({ phase: 'relic', choices: [], rewards })
-    else this.succession()
+    this.succession()
   }
   get currentGame() {
     return this.deps.games[this.game]
@@ -341,7 +321,6 @@ export class Progression {
       case 'wish':
       case 'partner':
       case 'vote':
-      case 'relic':
         for (const p of this.stage.prompts.values()) if (!p.locked) fill(p, random)
         this.resolve(this.stage)
     }

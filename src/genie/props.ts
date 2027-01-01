@@ -3,11 +3,13 @@ import { facets } from './mask'
 import glove from './pieces/glove.json'
 import lamp from './pieces/lamp.json'
 import palm from './pieces/palm.json'
+import pinch from './pieces/pinch.json'
 import point from './pieces/point.json'
 
 export const props = {
   glove: { width: 200, height: 240, mesh: facets(glove) },
   lamp: { width: 600, height: 340, mesh: facets(lamp) },
+  pinch: { width: 420, height: 420, mesh: facets(pinch) },
   point: { width: 510, height: 190, mesh: facets(point) },
   palm: { width: 460, height: 256, mesh: facets(palm) },
 }
@@ -22,7 +24,7 @@ const colors = {
   majora: 0x592790,
   bat: 0x263043,
 }
-type Hand = 'glove' | 'palm' | 'point'
+type Hand = 'glove' | 'palm' | 'point' | 'pinch'
 const hands = new Map<string, ReturnType<typeof facets>>()
 export function handMesh(part: Hand, id: Mask) {
   const key = part + id

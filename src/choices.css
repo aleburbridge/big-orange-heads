@@ -65,7 +65,7 @@
   background-image: var(--red);
 }
 /* On a short deal, use the space above the slips for the Oracle. Reserve
-   the compact head for longer hands and for simultaneous relic tasks. */
+   the compact head for longer hands and for popup offers. */
 @media (orientation: portrait) and (min-height: 700px) {
   .phone-bonus:empty ~ .choices:not(:has(.pick:nth-child(4))) header {
     grid-template-columns: 1fr auto;
@@ -194,9 +194,7 @@
     serif;
 }
 .pick small {
-  font:
-    850 11px/1.15 'DM Sans Variable',
-    sans-serif;
+  font: 850 11px/1.15 var(--hand);
   letter-spacing: 0.105em;
   text-transform: uppercase;
   color: #7d2024;

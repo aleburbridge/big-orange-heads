@@ -68,11 +68,9 @@ export function createPlayer(id: string, name: string, stats: Options['startingS
         stats: { ...this.stats },
         hasOrangeHead: head,
         wishIds: [...this.wishIds],
-        relicIds: [...this.relicIds],
       }
     },
     wishIds: [],
-    relicIds: [],
     get hasOrangeHead() {
       return head
     },
@@ -102,6 +100,5 @@ export function restorePlayer(saved: PlayerState): Player {
   const player = createPlayer(saved.id, saved.name, saved.stats, saved.mask)
   player.hasOrangeHead = saved.hasOrangeHead
   player.wishIds = [...saved.wishIds]
-  player.relicIds = [...saved.relicIds]
   return player
 }

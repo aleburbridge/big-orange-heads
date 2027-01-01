@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { checkGenieTiming } from './genie.mjs'
+import { checkGenieTiming, checkMask } from './genie.mjs'
 
 // A blue ocean fills the corners in 3D. The overhead fallback leaves them transparent.
 export function waitForIsland(page) {
@@ -13,10 +13,20 @@ export function waitForIsland(page) {
 
 export async function checkDemo(host, shot) {
   const room = await host.locator('.join-address').textContent()
-  const [demo] = await Promise.all([
-    host.context().waitForEvent('page'),
-    host.getByRole('button', { name: 'Play demo' }).click(),
-  ])
+  const playDemo = host.getByRole('button', { name: 'Play demo' })
+  const hit = await playDemo.boundingBox()
+  const label = playDemo.locator('span')
+  const icon = playDemo.locator('svg')
+  const labelY = (await label.boundingBox()).y
+  const iconY = (await icon.boundingBox()).y
+  await playDemo.hover()
+  await playDemo.evaluate(async (button) => {
+    await Promise.all(button.getAnimations({ subtree: true }).map((motion) => motion.finished))
+  })
+  assert.deepEqual(await playDemo.boundingBox(), hit)
+  assert.equal((await label.boundingBox()).y, labelY - 2)
+  assert.equal((await icon.boundingBox()).y, iconY - 2)
+  const [demo] = await Promise.all([host.context().waitForEvent('page'), playDemo.click()])
   const errors = []
   demo.on('pageerror', (e) => errors.push(String(e)))
   demo.setDefaultTimeout(14000)
@@ -53,6 +63,22 @@ export async function checkDemo(host, shot) {
       await route.fulfill({ json: settings })
     })
     await demo.reload()
+    // Check every word against the actual clip paths in a single frame of the spin.
+    const wheel = await demo.locator('.wheel-rig').evaluate((rig) => {
+      const clipped = []
+      for (const slice of rig.querySelectorAll('.wedge')) {
+        const words = slice.querySelectorAll('.cut-word')
+        const fits = Array.from(words).every((word) => {
+          const { left, right, top, bottom } = word.getBoundingClientRect()
+          return [left, right].every((x) =>
+            [top, bottom].every((y) => document.elementsFromPoint(x, y).includes(slice)),
+          )
+        })
+        if (!words.length || !fits) clipped.push(slice.textContent)
+      }
+      return { clipped, art: rig.querySelectorAll('.sticker, .wheel-eye').length }
+    })
+    assert.deepEqual(wheel, { clipped: [], art: 0 })
     await ready.waitFor()
     const select = demo.getByRole('combobox')
     const names = ['Grant', 'Peaches', 'Olive', 'Pip']
@@ -81,6 +107,8 @@ export async function checkDemo(host, shot) {
       await pad.locator('.phone-bar .scrap-genie').evaluate((el) => getComputedStyle(el).backgroundImage),
       /masks\/oni\/genie\.webp/,
     )
+    await checkGenieTiming(demo.locator('.playbill .sticker-horseRace .hat'), 1)
+    await checkGenieTiming(pad.locator('.phone-title .sticker-horseRace .hat'), 1)
     const rider = roles.findLastIndex((seat) => !seat.includes('Genie'))
     await select.selectOption({ index: rider })
     await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
@@ -148,7 +176,13 @@ export async function checkDemo(host, shot) {
       /forum-settle/,
     )
     await demo.getByText(names[rider] + ' crossed first').waitFor()
-    // Countdown and bot lock updates must leave the Oracle's motion running.
+    const wish = demo.locator('.stage-wish')
+    await checkMask(wish.locator('.genie-face[data-mask="oni"]'))
+    assert.equal(await wish.locator('.genie-palm:visible').count(), 2)
+    assert.equal(await demo.locator('.copper-moon').isVisible(), false)
+    await checkGenieTiming(wish.locator('.genie-portrait, .genie-orbit'), 2)
+    await shot(demo, 'demo-wish')
+    // Countdown and bot lock updates must leave the Genie's motion running.
     await demo.setViewportSize({ width: 947, height: 867 })
     const portrait = demo.locator('.stage-wish .genie-portrait')
     await portrait.waitFor()
@@ -170,7 +204,7 @@ export async function checkDemo(host, shot) {
     await pad.locator('.phone-bar strong').filter({ hasText: 'Grant' }).waitFor()
     await select.selectOption({ index: rider })
     await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
-    await pad.getByLabel('My wishes and relics').click()
+    await pad.getByLabel('My wishes').click()
     await pad.getByRole('dialog').getByText(/^1× /).waitFor()
     await pad.getByLabel('Close', { exact: true }).click()
     assert.equal(await host.locator('.join-address').textContent(), room)
@@ -251,8 +285,9 @@ export async function checkDemo(host, shot) {
     console.log('Passed · Temple Run demo, both roles and bot steering')
     await demo.goto(new URL('/?demo=showdown', demo.url()).href)
     await ready.waitFor()
-    await shot(demo, 'showdown-ready')
+    // Measure the live animation before Playwright cancels it for the still.
     await checkGenieTiming(pad.locator('.spirit-palace :is(.genie-portrait, .genie-orbit)'), 2)
+    await shot(demo, 'showdown-ready')
     await play()
     const board = pad.locator('.showdown-pad canvas')
     await board.waitFor()
@@ -281,30 +316,12 @@ export async function checkDemo(host, shot) {
     await shot(demo, 'demo-partner')
     await pad.getByRole('button', { name: /Confirm partner/i }).click()
     await ready.waitFor()
-    await pad.getByLabel('My wishes and relics').click()
+    await pad.getByLabel('My wishes').click()
     await pad.getByText(/Partner: Peaches/).waitFor()
     await pad.getByLabel('Close', { exact: true }).click()
     await select.selectOption({ index: 1 })
     await pad.locator('.phone-bar strong').filter({ hasText: 'Peaches' }).waitFor()
-    const cry = pad.locator('.extra-touch')
-    const grant = demo.locator('.statblock').first()
-    // A task can be nearly over when we switch seats. Start on a fresh prompt
-    // and keep holding until the host registers the reward, even on slow frames.
-    await cry.waitFor({ state: 'hidden' })
-    for (let n = 1; n <= 2; n++) {
-      await cry.focus()
-      await demo.keyboard.down('Space')
-      try {
-        await grant
-          .locator('[title=strength] b')
-          .filter({ hasText: String(1 + n) })
-          .waitFor()
-      } finally {
-        await demo.keyboard.up('Space')
-      }
-    }
-    assert.equal(await grant.locator('[title=iq] b').innerText(), '99')
-    console.log('Passed · My Nakama partner choice and two Battle Cry rewards')
+    console.log('Passed · My Nakama partner choice and collection')
     assert.deepEqual(errors, [])
   } finally {
     await demo.close()

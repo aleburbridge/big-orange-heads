@@ -13,8 +13,14 @@ export async function checkMask(face) {
 
 export async function checkGenieTiming(parts, count) {
   const rates = await parts.evaluateAll(async (elements) => {
-    // Allow animationstart to fire after a screenshot restarts CSS animations.
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    // An embedded phone can deliver animationstart later than the second frame.
+    const deadline = performance.now() + 2000
+    while (
+      performance.now() < deadline &&
+      elements.some((element) => !element.getAnimations()[0]?.effect.getTiming().easing.startsWith('steps('))
+    ) {
+      await new Promise(requestAnimationFrame)
+    }
     return elements.map((element) => {
       const { duration, easing } = element.getAnimations()[0].effect.getTiming()
       const steps = Number(easing.match(/^steps\((\d+)/)?.[1])

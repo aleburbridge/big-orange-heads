@@ -273,15 +273,15 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           {!active && lobbyActions}
           {active?.phase === 'victory' ? null : !active ? (
             <button onClick={() => setPanel('rules')}>
-              <CircleHelp /> How to play
+              <CircleHelp /> <span>How to play</span>
             </button>
           ) : (
             <>
               <button onClick={actions.restart}>
-                <RotateCcw /> Restart
+                <RotateCcw /> <span>Restart</span>
               </button>
               <button onClick={actions.lobby}>
-                <House /> Lobby
+                <House /> <span>Lobby</span>
               </button>
             </>
           )}
@@ -432,7 +432,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   setPanel(undefined)
                 }}
               >
-                Remove seat
+                <span>Remove seat</span>
               </button>
             </>
           ) : panel === 'rules' ? (
@@ -440,8 +440,8 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               <h3>One Genie against the humans</h3>
               <p>Join with 4–8 phones. Watch the big screen and play on your phone.</p>
               <p>
-                <b>Win a round</b> to choose a wish. The losing side picks a perk for a rematch. Win a
-                best-of-three set to earn a relic. One-off games skip perks and relics.
+                <b>Win a round</b> to choose a wish. In best-of-three sets, the losing side picks a perk for
+                the next round. One-off games skip perks.
               </p>
               <p>
                 <b>Protect your IQ.</b> The less you have, the harder wishes are to read. At zero, a human’s
@@ -454,7 +454,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               </p>
               <p>Keep hold of your phone. Every throw is virtual.</p>
               <button className="action" onClick={() => setPanel(undefined)}>
-                Got it <Check />
+                <span>Got it</span> <Check />
               </button>
             </div>
           ) : panel === 'network' ? (
@@ -469,8 +469,8 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                 {hosted
                   ? 'Join with the link or scan the code.'
                   : link.startsWith('https:')
-                    ? 'Motion and microphone input require a certificate trusted by each phone. Touch is always available.'
-                    : 'Touch mode works for every game. Start a new HTTPS server with a trusted certificate for motion and microphone controls.'}
+                    ? 'Motion controls require a certificate trusted by each phone. Touch is always available.'
+                    : 'Touch mode works for every game. Start a new HTTPS server with a trusted certificate for motion controls.'}
               </p>
               {seats.map((p) => (
                 <p key={p.id} className="network-row">
@@ -489,7 +489,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           ) : (
             <>
               <p>
-                This ends the current game and clears all wishes, relics and scores.{' '}
+                This ends the current game and clears all wishes and scores.{' '}
                 {panel === 'restart'
                   ? 'Everyone keeps their seat.'
                   : 'You can add or remove players in the lobby.'}
@@ -500,7 +500,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                 onClick={panel === 'restart' ? start : lobby}
                 disabled={panel === 'restart' && starting}
               >
-                {panel === 'restart' ? 'Restart game' : 'Return to lobby'}
+                <span>{panel === 'restart' ? 'Restart game' : 'Return to lobby'}</span>
               </button>
             </>
           )}

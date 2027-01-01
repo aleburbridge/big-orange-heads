@@ -1,6 +1,18 @@
 .sticker-penguins .prop {
+  inset: 0 25% 9% -7%;
   background-image: url('/penguins/korora.webp');
   filter: drop-shadow(0 3px 3px #05204088);
+}
+.sticker-penguins .gesture {
+  inset: 59% -6% 0 29%;
+}
+.sticker-penguins .ball {
+  inset: 40% 24% 33% 49%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 25%, #fff, #ffffff55 42%, #16386091 82%),
+    url('/penguins/snow1.jpg') center / cover;
+  box-shadow: 0 2px 4px #05204088;
 }
 .penguin-field {
   display: block;
@@ -55,9 +67,6 @@ body:has(.penguin-pad:not([hidden])) {
   padding: 0;
   z-index: 1;
   pointer-events: none;
-}
-.phone:has(.penguin-pad) .extra-task {
-  pointer-events: auto;
 }
 .phone .phone-root:has(.penguin-pad:not([hidden])),
 .penguin-pad,

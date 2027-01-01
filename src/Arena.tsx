@@ -8,7 +8,7 @@ import { GenieName } from './GenieName'
 import { Scoreboard } from './Scoreboard'
 import { Gem, Flame, RotateCcw, House } from 'lucide-react'
 import { CutType } from './Lettering'
-import { Scrap, Sticker, Mascot, Countdown, sideName } from './common'
+import { Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
 import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
@@ -19,7 +19,10 @@ function Wheel({ game: g }: { game: MatchView }) {
   const ref = useRef<HTMLDivElement>(null)
   const ids = Object.keys(games)
   const step = 360 / ids.length
-  const offset = 50 * Math.tan(((step / 2) * Math.PI) / 180)
+  const halfAngle = (step * Math.PI) / 360
+  const offset = 50 * Math.tan(halfAngle)
+  // At 70% of the radius, leave clearance for the label corners as the wheel turns.
+  const labelWidth = 62 * Math.sin(halfAngle) + '%'
   useEffect(() => {
     let frame: number
     const ms = g.spinSeconds * 1000
@@ -27,7 +30,7 @@ function Wheel({ game: g }: { game: MatchView }) {
     const still = window.matchMedia('(prefers-reduced-motion: reduce)')
     function draw() {
       const t = still.matches ? 1 : Math.max(0, Math.min(1, 1 - (g.until - g.now()) / ms))
-      if (ref.current) ref.current.style.transform = 'rotate(' + end * (1 - (1 - t) ** 3.5) + 'deg)'
+      ref.current?.style.setProperty('--spin', end * (1 - (1 - t) ** 3.5) + 'deg')
       if (t < 1) frame = requestAnimationFrame(draw)
     }
     function turn() {
@@ -49,19 +52,19 @@ function Wheel({ game: g }: { game: MatchView }) {
           <div
             key={key}
             className="wedge"
-            style={{
-              transform: 'rotate(' + step * (i + 0.5) + 'deg)',
-              clipPath: 'polygon(50% 100%,' + (50 - offset - 0.25) + '% 0,' + (50 + offset + 0.25) + '% 0)',
-            }}
+            style={
+              {
+                '--slice': step * (i + 0.5) + 'deg',
+                clipPath: 'polygon(50% 100%,' + (50 - offset - 0.25) + '% 0,' + (50 + offset + 0.25) + '% 0)',
+              } as CSSProperties
+            }
           >
-            <b>
+            <b style={{ width: labelWidth }}>
               <CutType>{games[key].wheelLabel ?? games[key].title}</CutType>
             </b>
-            <Sticker game={key} />
           </div>
         ))}
       </div>
-      <div className="wheel-eye" />
     </div>
   )
 }
@@ -70,7 +73,8 @@ function Stage({ game: g }: { game: MatchView }) {
     if (g.phase === 'showdownReady') prepareShowdown()
   }, [g.phase])
   const title = isShowdown(g.phase) ? showdownTitle : games[g.game].title
-  const won = sideName(g.winner)
+  const setWon = g.target > 1 && Math.max(g.genieWins, g.humanWins) === g.target
+  const result = sideName(g.winner) + (setWon ? ' won the set' : ' won the round')
   const person = g.genieName
   const choice = g.locks.size > 0
   return (
@@ -89,15 +93,7 @@ function Stage({ game: g }: { game: MatchView }) {
       {isReady(g.phase) && (
         <>
           <div className="playbill" aria-hidden="true">
-            {isShowdown(g.phase) ? (
-              <>
-                <Scrap kind="planet" />
-                <Scrap kind="saturn" />
-              </>
-            ) : (
-              <Sticker game={g.game} />
-            )}
-            <Scrap kind="hand" />
+            <Sticker game={isShowdown(g.phase) ? 'showdown' : g.game} />
           </div>
           <div className="announcement">
             <h1>
@@ -134,24 +130,16 @@ function Stage({ game: g }: { game: MatchView }) {
             mask={g.genieMask}
             mood={moodOf(g)}
             kind={
-              g.genieMask === 'drama'
-                ? 'palace'
-                : g.phase === 'vote'
+              g.phase === 'wish'
+                ? 'wish'
+                : g.phase === 'vote' && g.losingSide !== 'genie' && g.genieMask !== 'drama'
                   ? 'tiger'
-                  : g.phase === 'wish'
-                    ? 'oracle'
-                    : 'palace'
+                  : 'palace'
             }
           />
           <div className="announcement">
             <div className="timed-head">
-              <span className="tag">
-                {g.phase === 'vote'
-                  ? title
-                  : g.phase === 'relic'
-                    ? won + ' won the set'
-                    : won + ' won the round'}
-              </span>
+              <span className="tag">{g.phase === 'vote' ? title : result}</span>
               <Countdown now={g.now} until={g.until} />
             </div>
             <h1>
@@ -160,11 +148,9 @@ function Stage({ game: g }: { game: MatchView }) {
                   ? g.losingSide === 'genie'
                     ? 'Genie, pick a perk'
                     : 'Humans, vote!'
-                  : g.phase === 'relic'
-                    ? 'Claim a relic'
-                    : g.phase === 'partner'
-                      ? 'Choose a partner'
-                      : 'Make a wish'}
+                  : g.phase === 'partner'
+                    ? 'Choose a partner'
+                    : 'Make a wish'}
               </CutType>
             </h1>
             {g.phase === 'partner' && <p>Partners stay together all game.</p>}
@@ -233,10 +219,10 @@ export function Arena({
 
             <div className="replay">
               <button className="action" disabled={!canStart} onClick={start}>
-                <RotateCcw /> Rematch
+                <RotateCcw /> <span>Rematch</span>
               </button>
               <button className="action secondary" onClick={lobby}>
-                <House /> Lobby
+                <House /> <span>Lobby</span>
               </button>
             </div>
           </div>
@@ -245,8 +231,17 @@ export function Arena({
     )
   const flight = g.cue?.kind === 'enter' || g.cue?.kind === 'return' ? g.cue.kind : undefined
   // Keep the Ready artwork mounted while the field appears behind it.
+  // Show the result while winners choose. The match records the point after the reveal.
   const scene: MatchView =
-    flight === 'enter' ? { ...g, phase: isShowdown(g.phase) ? 'showdownReady' : 'ready' } : g
+    flight === 'enter'
+      ? { ...g, phase: isShowdown(g.phase) ? 'showdownReady' : 'ready' }
+      : g.phase === 'wish' || g.phase === 'partner'
+        ? {
+            ...g,
+            genieWins: g.genieWins + Number(g.winner === 'genie'),
+            humanWins: g.humanWins + Number(g.winner === 'humans'),
+          }
+        : g
   const palace = flight || (!g.cue && !isLive(g.phase))
   return (
     <>
