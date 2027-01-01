@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import palm from '../../genie/pieces/palm.json'
 
 // Follow each finger from its knuckle through the centres of the mesh rings.
-function lengths(vertices: number[][]) {
+function lengths(vertices: number[][], axes = [0, 1, 2]) {
   const ring = (start: number, count = 4) => Array.from({ length: count }, (_, i) => start + i)
   const digits = Array.from({ length: 4 }, (_, i) => {
     const base = 33 + 14 * i
@@ -16,7 +16,7 @@ function lengths(vertices: number[][]) {
   ])
   return digits.flatMap((digit) => {
     const joints = digit.map((ids) =>
-      [0, 1, 2].map((axis) => ids.reduce((sum, id) => sum + vertices[id][axis], 0) / ids.length),
+      axes.map((axis) => ids.reduce((sum, id) => sum + vertices[id][axis], 0) / ids.length),
     )
     return joints.slice(1).map((joint, i) => Math.hypot(...joint.map((n, axis) => n - joints[i][axis])))
   })
@@ -28,4 +28,11 @@ test.each(['snowCup', 'snowCurl', 'snowRelease'] as const)('%s keeps the default
   for (const [id, ...delta] of palm[pose]) posed[id] = palm.vertices[id].map((v, i) => v + delta[i])
   // The Blender exporter rounds each coordinate to two decimal places.
   lengths(posed).forEach((n, i) => expect(Math.abs(n - rest[i])).toBeLessThan(0.02))
+  if (pose === 'snowRelease') {
+    // Keep the four open fingers foreshortened in the sticker's side view.
+    const projected = lengths(posed, [0, 1])
+    const sum = (segments: number[], start: number) =>
+      segments.slice(start, start + 4).reduce((a, b) => a + b)
+    for (const i of [0, 4, 8, 12]) expect(sum(projected, i)).toBeLessThan(0.9 * sum(rest, i))
+  }
 })
