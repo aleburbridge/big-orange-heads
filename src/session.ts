@@ -187,7 +187,10 @@ export class Session {
       case 'enter':
         if (elapsed < flightMs) return
         this.cueStart = elapsed
-        this.cue = { kind: 'countdown', count: 5 }
+        this.cue =
+          this.match.phase === 'playing' && this.match.currentGame.skipCountdown
+            ? undefined
+            : { kind: 'countdown', count: 5 }
         break
       case 'countdown': {
         const count = 5 - Math.floor((elapsed - this.cueStart) / 1000)

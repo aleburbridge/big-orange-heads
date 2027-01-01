@@ -52,7 +52,7 @@ const raceBot: BotMove = ({ data, index, send, options }) => {
   const progress = ticket.distance / options.minigames.horseRace.trackUnits
   if (ticket.targets.length && progress > 0.18 + 0.04 * index) {
     const target = ticket.horse === 2 ? ticket.targets.find((n) => n !== 2) : 2
-    if (target && ticket.targets.includes(target)) send({ peel: target })
+    if (target && ticket.targets.includes(target)) send({ peel: target, peels: ticket.peels })
   }
   if (ticket.nitro && !ticket.rocket && progress > 0.35 + 0.04 * index) send({ nitro: ticket.nitro })
   return 400

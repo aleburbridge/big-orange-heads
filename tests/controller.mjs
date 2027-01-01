@@ -277,7 +277,7 @@ const items = [
   { name: 'Clear the Rail', text: 'Add 15 percentage points to your horse’s jump chance.' },
   { name: 'Nitro Boost', text: 'Fire a blue rocket for 50% more speed for 2s. One charge per copy.' },
   { name: 'Peel Resistance', text: 'Ignore banana peel slowdowns.' },
-  { name: 'Banana Peel', text: 'Throw one peel per race at any horse. It runs at half speed for 1s.' },
+  { name: 'Banana Peel', text: 'Slow any horse to half speed for 1s. One throw per copy each race.' },
 ]
 const wish = {
   ...state,

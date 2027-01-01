@@ -4,12 +4,12 @@ One shared screen, 3–8 players and a phone per person. One player is the Genie
 
 ## Joining and playing
 
-Open the game on the shared screen. Each player scans the code, picks a name and a Genie mask, and waves to check their seat. Each phone previews its own selection. The shared lobby Genie keeps Bejeweled. During play, the Genie always wears their chosen mask, including on Wishes Granted. The host or the first player can start.
+Open the game on the shared screen. Each player scans the code, picks a name and a Genie mask, and waves to check their seat. Each phone previews its own selection. The shared lobby Genie keeps Stephane. During play, the Genie always wears their chosen mask, including on Wishes Granted. The host or the first player can start.
 
 ## A reign
 
 1. The first Genie is random. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has three hearts.
-2. Read the objective and twist on the TV. Ready up on every phone. After the countdown, play until one side wins the round.
+2. Read the objective and twist on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
 3. If the humans win, the Genie loses one heart. The third loss goes straight to a showdown. If the Genie wins, every human loses 20 IQ plus 5 for each copy of a penalty wish the Genie owns.
 4. After any other round, each player chooses personal wishes. The TV reveals the results. Play the same game again with those wishes active.
 
@@ -19,9 +19,9 @@ If a phone disconnects, the game pauses. Rejoin in the same browser and ready up
 
 **Winners get three choices. Losers get five.** Each player picks one wish on their own phone, including the Genie. A player who already has a head picks two different slots. A normal offer has distinct options. Another player can get the same wish. You can take another copy in a later round if the effect stacks. Open the Wish Book to check your copies.
 
-Each wish takes effect next round and lasts until the reign ends. A Genie penalty wish trades some immediate power for a bigger IQ loss on future wins. Playing the Ponies uses the standard IQ loss without a penalty wish.
+Each wish takes effect next round and lasts until the reign ends. A Genie penalty wish trades some immediate power for a bigger IQ loss on future wins. Playing the Ponies offers a last-place prediction instead of a penalty wish.
 
-Choices time out after 30 seconds. The game keeps any selected slots and fills missing picks at random from the remaining slots. This also applies when the Genie is choosing a game or twist.
+Wish choices time out after 30 seconds. The game keeps any selected slots and fills missing picks at random from the remaining slots. This also applies when the Genie is choosing a game or twist.
 
 ## IQ and orange heads
 
@@ -39,20 +39,22 @@ A head locks your IQ at zero for the rest of the reign. Future offers contain or
 | --- | --- | --- |
 | Async Chess | The Genie controls White. Humans share Black’s pawns. Capture the white king or reach the far rank to win as humans. The Genie wins by stopping all pawns or surviving the clock. Each player has a separate move cooldown. | Classic, Bullet Time for half cooldowns, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 IQ per capture. |
 | Heart Attack | The Genie controls the boss. Human runners shoot weak spots and dodge attacks. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupid Beam drains 5 IQ from each runner hit by Mega Blast. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
-| Playing the Ponies | Pick a horse. The first picked horse across the line wins for its side. | Classic or Sprint, which doubles stride distance. |
+| Playing the Ponies | The first horse backed by the Genie or a human wins for its side. | Classic or Sprint, which doubles stride distance. |
 | Penguin’s Arena | Steer, aim and throw snowballs to push the other side off the ice. Pick up weapons for special throws. | Classic, Blizzard for twice as fast reloads or Thin Ice for double push. Ice Fishing grants 5 IQ per pickup. |
 
 ### Playing the Ponies
 
-Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie has one exclusive pick, Ganondorf’s Horse. When the timer runs out, the host randomly fills any missing picks from that player’s choices.
+Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie rides #2 Ganonhorse and privately predicts which of the other three will be last. There’s no countdown or time limit. The race starts as soon as everyone has picked.
 
-All four horses run automatically and change pace randomly. Ganondorf’s Horse is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
+All four horses run automatically and change pace randomly. Ganonhorse is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
 
-The first picked horse to cross the 320-unit finish wins for its side. Keep racing if an unpicked horse finishes first. If picked horses cross at exactly the same time, choose one of those horses at random.
+The first backed horse to cross the 640-unit finish wins for its side. An unbacked horse can finish first without ending the race. Break exact ties between backed winners at random.
+
+If Ganonhorse wins and the predicted horse is last at that instant, each human loses 5 extra IQ for a total of 25 at the default settings. An exact tie for last counts. The prediction can include an unbacked horse and never makes it eligible to win.
 
 The camera follows the leading horse at fixed zoom. The top strip points toward each trailing horse and shows its gap in meters. After an unpicked horse finishes, follow the next running leader.
 
-Your wishes follow the horse you pick each round. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Each ordinary offer has a 10% chance to replace one slot with Banana Boost.
+Your wishes follow the horse you back each round. The Genie’s wishes stay on Ganonhorse. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Each ordinary offer has a 10% chance to replace one slot with Banana Boost.
 
 | Wish | Effect |
 | --- | --- |
@@ -60,7 +62,7 @@ Your wishes follow the horse you pick each round. If several humans share a hors
 | Shockwave · Genie | Each broken hurdle halves the speed of other horses within 10 m for one second. Each extra copy extends the range by 5 m. |
 | Top Speed | Raise maximum speed by 15% per copy. |
 | Nitro Boost | Press Nitro to fire a blue rocket for 50% more speed for two seconds. Each copy gives one charge per race. |
-| Banana Peel | Once per race, throw a peel in front of any unfinished horse, including your own. It runs at half speed for one second. Extra copies give no extra throws. |
+| Banana Peel | Each copy lets you throw one peel per race in front of any unfinished horse, including your own. It runs at half speed for one second. |
 | Peel Resistance | Cancel the slowdown from peels. |
 | Banana Boost · rare | A peel increases speed by 50% for one second per copy. This takes priority over resistance. |
 

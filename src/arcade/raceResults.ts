@@ -1,4 +1,4 @@
-import type { Runner } from './raceField'
+import type { Runner, finishOrder } from './raceField'
 
 // Each of the four lower panels has twelve columns of seven bulbs.
 // Each byte describes a column from top to bottom, low bit first.
@@ -36,10 +36,9 @@ export function drawResults(
   ctx: CanvasRenderingContext2D,
   board: HTMLImageElement,
   discs: HTMLImageElement,
-  order: Runner[],
   round: number,
   times: number[],
-  winner: Runner,
+  { order, places, winner, prediction, bonus }: ReturnType<typeof finishOrder>,
 ) {
   ctx.drawImage(board, 0, 0, 256, 224, 0, 0, 256, 224)
   const digit = (n: number, x: number, y: number) => ctx.drawImage(board, 8 * n, 224, 8, 16, x, y, 8, 16)
@@ -84,6 +83,20 @@ export function drawResults(
     digit(t % 10, 240, y)
   })
 
+  if (winner.genie) {
+    ink.fillStyle = '#112118'
+    ink.fillRect(0, 90, 256, 19)
+    ink.textAlign = 'center'
+    label(
+      'Predicted last #' + prediction + (bonus ? ' · Humans lose 5 extra IQ' : ' · Missed'),
+      128,
+      100,
+      244,
+      gold,
+      13,
+    )
+    ink.textAlign = 'left'
+  }
   label('着順', 9, 119, 32)
   label('Horse', 57, 119, 65)
   label('Picks', 159, 119, 44)
@@ -92,7 +105,7 @@ export function drawResults(
     const { number, name, distance, backers } = runner
     const mid = 138 + j * 18
     const color = runner === winner ? gold : backers ? '#fff' : '#a7b4a4'
-    label(String(j + 1), 16, mid, 10, color)
+    label(String(places[j]), 16, mid, 10, color)
     ctx.drawImage(discs, 0, (number - 1) * 16, 16, 16, 26, mid - 8, 16, 16)
     label(name, 44, mid, 108, color)
     label(String(backers), 176, mid, 24, color)

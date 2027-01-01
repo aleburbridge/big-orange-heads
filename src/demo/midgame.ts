@@ -10,7 +10,7 @@ export function midgame(options: Options) {
   state.players[0].hasOrangeHead = true
   state.players[1].iq = 60
   state.players[2].iq = 65
-  state.players[0].wishIds = ['peel', 'nitro', 'nitro']
+  state.players[0].wishIds = ['peel', 'peel', 'nitro', 'nitro']
   state.players[1].wishIds = ['jump', 'speed', 'resist']
   state.players[2].wishIds = ['peel', 'banana', 'speed']
   state.players[3].wishIds = ['shock', 'nitro', 'peel']

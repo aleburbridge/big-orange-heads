@@ -69,7 +69,8 @@ export function strideProgress(h: Runner, time: number, total: number) {
 // front therefore never tug the camera sideways or change the zoom.
 export function raceCamera(front: number, still = false) {
   const point = trackPoint(still ? 0 : front, 0)
-  return { x: 128 - point.x, y: 139 - point.y }
+  const zoom = 0.875
+  return { x: 128 - point.x * zoom, y: 128 - point.y * zoom, zoom }
 }
 
 export function leader(positions: number[]) {

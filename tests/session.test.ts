@@ -30,7 +30,7 @@ function play(state = ready(), random = () => 0, screens = false) {
   })
   const session = new Session(state, {
     screen: { replaceChildren() {} } as unknown as HTMLElement,
-    games: { ...games, horseRace: { ...games.horseRace, start } },
+    games: { ...games, horseRace: { ...games.horseRace, start }, asyncChess: { ...games.asyncChess, start } },
     random,
     clock: () => t,
     roundScreens: screens,
@@ -195,8 +195,28 @@ it.each([
   expect(random).toHaveBeenCalledOnce()
 })
 
-it('holds the countdown and result, routes live inputs once, and ignores stale callbacks', () => {
+it('opens horse selection immediately after the flight and keeps the result screen', () => {
   const p = play(ready(), () => 0, true)
+  p.begin()
+  const tap = { type: 'control', roundId: p.view().roundId, data: { horse: 1 } }
+  p.advance(flightMs - 1)
+  expect(p.view().cue?.kind).toBe('enter')
+  p.session.input('g', tap)
+  expect(p.input).not.toHaveBeenCalled()
+  p.advance(1)
+  expect(p.view().cue).toBeUndefined()
+  p.session.input('g', tap)
+  expect(p.input).toHaveBeenCalledOnce()
+  p.round.adjustIq('a', -5)
+  p.round.finish('genie')
+  expect(p.phones.a.player.iq).toBe(75)
+  p.advance(5000)
+  expect(p.view().cue?.kind).toBe('result')
+  p.session.dispose()
+})
+
+it('holds the countdown and result, routes live inputs once, and ignores stale callbacks', () => {
+  const p = play({ ...ready(), game: 'asyncChess', twist: 'classic' }, () => 0, true)
   p.begin()
   p.session.start()
   expect(p.start).toHaveBeenCalledOnce()

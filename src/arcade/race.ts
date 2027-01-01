@@ -2,7 +2,7 @@ import './race.css'
 import type { Game, Round, Options } from '../types'
 import { element, requireValue, record } from './shared'
 import { broadcast } from './raceBroadcast'
-import { heat, humanHorses, genieHorse, slowdownAt, standings } from './raceField'
+import { heat, finishOrder, humanHorses, genieHorse, slowdownAt, standings } from './raceField'
 import { controller, paddock, type Ticket } from './racePhone'
 import { pick } from '../wishes'
 
@@ -23,12 +23,10 @@ function start(r: Round) {
   const tv = broadcast(screen, c.trackUnits, r.roundNumber)
   const card = paddock(screen)
   const picks = new Map<string, number>()
-  const deadline = r.options.choices.timeoutSeconds * 1000
-  const choices = (id: string) => (id === r.genieId ? [genieHorse] : humanHorses)
+  let prediction: number | undefined
   let race: ReturnType<typeof heat> | undefined
   let startTime = 0,
     elapsed = 0,
-    seconds = Math.ceil(deadline / 1000),
     lastSent = -Infinity,
     frame = 0
   let closed = false,
@@ -36,15 +34,20 @@ function start(r: Round) {
 
   function send(id: string) {
     const horse = picks.get(id)
+    const predicting = id === r.genieId
     let ticket: Ticket
     if (horse && race) {
       const runner = race.field[horse - 1]
       const power = race.powers.get(id)!
       ticket = {
         horse,
+        prediction: predicting ? prediction : undefined,
         nitro: closed ? 0 : power.nitro,
+        peels: closed ? 0 : power.peels,
         targets:
-          !closed && power.peel ? race.field.filter((h) => h.crossed === undefined).map((h) => h.number) : [],
+          !closed && power.peels
+            ? race.field.filter((h) => h.crossed === undefined).map((h) => h.number)
+            : [],
         rocket: elapsed < runner.nitroUntil,
         banana: elapsed < runner.bananaUntil,
         cause: slowdownAt(runner, elapsed)?.cause,
@@ -53,12 +56,19 @@ function start(r: Round) {
         place: 1 + race.field.filter((other) => standings(other, runner) < 0).length,
       }
     } else {
-      ticket = { choices: choices(id), horse, picked: picks.size, seats: r.players.length, seconds }
+      ticket = {
+        choices: humanHorses,
+        predicting,
+        prediction: predicting ? prediction : undefined,
+        horse,
+        picked: picks.size,
+        seats: r.players.length,
+      }
     }
     r.send(id, ticket)
   }
   function notify() {
-    if (!race) card.update(picks.size, r.players.length, seconds)
+    if (!race) card.update(picks.size, r.players.length)
     for (const player of r.players) send(player.id)
   }
   function run(now: number) {
@@ -68,44 +78,41 @@ function start(r: Round) {
     notify()
     lastSent = 0
     tv?.update(race.field, 0, race.times)
+    frame = requestAnimationFrame(loop)
   }
   function loop() {
-    if (paused || closed) return
-    const now = r.now()
-    if (!race && now >= deadline) {
-      for (const { id } of r.players) {
-        if (picks.has(id)) continue
-        const options = choices(id)
-        picks.set(id, options.length === 1 ? options[0] : options[Math.floor(r.random() * options.length)])
+    if (paused || closed || !race) return
+    elapsed = r.now() - startTime
+    const winner = race.advance(elapsed)
+    if (winner) {
+      closed = true
+      // Score the exact finish even if the browser missed several frames.
+      elapsed = race.times[0]
+      const finish = finishOrder(race.field, elapsed, c.trackUnits, winner, prediction!)
+      tv?.update(race.field, elapsed, race.times, finish)
+      notify()
+      if (finish.bonus) {
+        for (const player of r.players) if (player.id !== r.genieId) r.adjustIq(player.id, -5)
       }
-      run(deadline)
+      r.result?.(
+        winner.name +
+          ' won in ' +
+          (elapsed / 1000).toFixed(1) +
+          's' +
+          (finish.bonus ? ' · Last place predicted! Humans lose 5 extra IQ.' : ''),
+      )
+      r.finish(winner.genie ? 'genie' : 'humans')
+      return
     }
-    if (race) {
-      elapsed = now - startTime
-      const winner = race.advance(elapsed)
-      tv?.update(race.field, elapsed, race.times, winner)
-      if (winner) closed = true
-      if (winner || elapsed - lastSent >= 125) {
-        notify()
-        lastSent = elapsed
-      }
-      if (winner) {
-        r.result?.(winner.name + ' won in ' + (race.times[0] / 1000).toFixed(1) + 's')
-        r.finish(winner.genie ? 'genie' : 'humans')
-        return
-      }
-    } else {
-      const remaining = Math.ceil((deadline - now) / 1000)
-      if (remaining !== seconds) {
-        seconds = remaining
-        notify()
-      }
+    tv?.update(race.field, elapsed, race.times)
+    if (elapsed - lastSent >= 125) {
+      notify()
+      lastSent = elapsed
     }
     frame = requestAnimationFrame(loop)
   }
 
   notify()
-  frame = requestAnimationFrame(loop)
   return {
     reconnect(id: string) {
       if (!closed && r.players.some((p) => p.id === id)) send(id)
@@ -118,7 +125,7 @@ function start(r: Round) {
       cancelAnimationFrame(frame)
       if (!value) {
         notify()
-        frame = requestAnimationFrame(loop)
+        if (race) frame = requestAnimationFrame(loop)
       }
     },
     input(id: string, message: unknown) {
@@ -131,10 +138,11 @@ function start(r: Round) {
         }
         return
       }
-      if (picks.has(id) || now >= deadline || !r.players.some((p) => p.id === id)) return
+      if (picks.has(id) || !r.players.some((p) => p.id === id)) return
       const { horse } = message
-      if (typeof horse !== 'number' || !choices(id).includes(horse)) return
-      picks.set(id, horse)
+      if (typeof horse !== 'number' || !humanHorses.includes(horse)) return
+      if (id === r.genieId) prediction = horse
+      picks.set(id, id === r.genieId ? genieHorse : horse)
       if (picks.size === r.players.length) run(now)
       else notify()
     },
@@ -149,7 +157,8 @@ function start(r: Round) {
 
 export const horseRace: Game = {
   title: 'Playing the Ponies',
-  instructions: 'Pick a horse and watch it run. The first picked horse across the line wins.',
+  skipCountdown: true,
+  instructions: 'Humans pick a winner. The Genie rides #2 and predicts last place. First backed horse wins.',
   twists: [
     pick('classic', 'Classic', 'Race the full distance.'),
     pick('sprint', 'Sprint', 'Every stride covers double distance.'),
@@ -161,7 +170,7 @@ export const horseRace: Game = {
     pick('speed', 'Top Speed', 'Raise your horse’s top speed by 15%.'),
     pick('resist', 'Peel Resistance', 'Ignore banana peel slowdowns.'),
     pick('nitro', 'Nitro Boost', 'Fire a blue rocket for 50% more speed for 2s. One charge per copy.'),
-    pick('peel', 'Banana Peel', 'Throw one peel per race at any horse. It runs at half speed for 1s.'),
+    pick('peel', 'Banana Peel', 'Slow any horse to half speed for 1s. One throw per copy each race.'),
     {
       ...pick(
         'banana',

@@ -6,7 +6,7 @@ A party game for one shared screen and **3–8 phones on the same Wi-Fi**. One p
 
 ## Play online
 
-Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 3–8 players scan the QR code or open the copied join link on their phones. Enter a name, allow motion and pick an available mask. Each seat reserves its own mask until you switch designs or the host removes the seat. Tap **Tap to wave** to identify yourself on the shared screen. Your phone previews your choice. The shared lobby Genie always wears Bejeweled. Once everyone is connected, the host or the first player to join can press **Start game**. Keep the shared screen open. Refreshing it ends the room.
+Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 3–8 players scan the QR code or open the copied join link on their phones. Enter a name, allow motion and pick an available mask. Each seat reserves its own mask until you switch designs or the host removes the seat. Tap **Tap to wave** to identify yourself on the shared screen. Your phone previews your choice. The shared lobby Genie always wears Stephane. Once everyone is connected, the host or the first player to join can press **Start game**. Keep the shared screen open. Refreshing it ends the room.
 
 During play, only the current Genie wears a mask. When the role changes hands, the new Genie wears their own choice. Drama reacts to round results during play.
 
@@ -22,13 +22,13 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
 2. At Ready, open **Genie mask** and pick one of eight portraits for the current Genie. Hover over a portrait or focus it with the keyboard to preview the mask. You can try several masks without changing seats or resetting the round.
-3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Playing the Ponies, pick a horse and watch the race.
+3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Playing the Ponies, humans back a winner and the Genie predicts last place.
 4. Open **New demo** to switch games. Choose **Full reign** or open `/?demo=reign` to start with Grant choosing a game and twist.
 
 | Start here | What to try |
 | --- | --- |
-| `/?demo` | Pick a horse in Playing the Ponies. |
-| `/?demo=midgame` | Start round four as Grant with a head. Pick a horse, fire two Nitro Boosts and throw one peel at any unfinished horse. Switch to Pip to try the Genie’s shockwave. |
+| `/?demo` | Ride Ganonhorse and predict last place in Playing the Ponies. |
+| `/?demo=midgame` | Start round four as Grant with a head. Pick a horse, fire two Nitro Boosts and throw two peels at unfinished horses. Switch to Pip to try the Genie’s shockwave. |
 | `/?demo=chess` | Move white pieces or switch to a human and advance black pawns. |
 | `/?demo=heart` | Aim a boss attack or dodge waves as a runner. |
 | `/?demo=penguins` | Move and aim with separate thumbs. Pick up a weapon and use it. |

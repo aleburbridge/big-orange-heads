@@ -1,7 +1,7 @@
 import { hurdleSound } from './raceAudio'
 import { drawResults } from './raceResults'
 import { element } from './shared'
-import { slowdownAt, standings, type Runner } from './raceField'
+import { slowdownAt, standings, type Runner, type finishOrder } from './raceField'
 import { blast, fences, hurdle, rail } from './raceHurdles'
 import { scenery } from './raceScenery'
 import {
@@ -138,6 +138,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
     const camera = raceCamera(follow, still)
     c.save()
     c.translate(camera.x, camera.y)
+    c.scale(camera.zoom, camera.zoom)
     const start = front < 0.5
     map.draw(c, start, still)
     // Sort the fence sections and riders by their feet, not the height of
@@ -169,8 +170,8 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
       let offset = 0
       for (const [i, fence] of fences.entries()) {
         const post = project(fence, side)
-        const screenX = camera.x + post.x
-        const screenY = camera.y + post.y
+        const screenX = camera.x + post.x * camera.zoom
+        const screenY = camera.y + post.y * camera.zoom
         if (screenX < -64 || screenX > 320 || screenY < -64 || screenY > 288) continue
         const gap = (progress - fence) * lap
         const action = h.genie ? 'smash' : h.jumps[i] ? 'jump' : 'miss'
@@ -283,11 +284,17 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
     c.restore()
   }
 
-  function update(field: Runner[], elapsed: number, times: number[], winner?: Runner) {
+  function update(
+    field: Runner[],
+    elapsed: number,
+    times: number[],
+    finish?: ReturnType<typeof finishOrder>,
+  ) {
+    const winner = finish?.winner
     const tick = reduced.matches ? Math.floor((elapsed * 12) / 1000) : elapsed
     if (stopped || (tick === lastTick && !winner)) return
     lastTick = tick
-    const order = field.slice().sort(standings)
+    const order = finish?.order ?? field.slice().sort(standings)
     const front = leader(field.map((h) => progressAt(h, elapsed, total)))
     const summary = order
       .map((h) => {
@@ -299,13 +306,16 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
       .join(', ')
     if (summary !== lastSummary || winner) {
       lastSummary = summary
-      tv.ariaLabel = (winner ? winner.name + ' won in ' + (times[0] / 1000).toFixed(1) + 's. ' : '') + summary
+      tv.ariaLabel =
+        (winner ? winner.name + ' won in ' + (times[0] / 1000).toFixed(1) + 's. ' : '') +
+        summary +
+        (finish?.bonus ? ' · Correct last-place pick. Humans lose 5 extra IQ.' : '')
       fallback.textContent = tv.ariaLabel
     }
     latest = () => {
       if (!art || !ctx || stopped) return
-      if (winner) {
-        drawResults(ctx, art[5], art[4], order, round, times, winner)
+      if (finish) {
+        drawResults(ctx, art[5], art[4], round, times, finish)
         tv.classList.add('ar-result-board')
       } else paint(ctx, art, field, elapsed)
     }

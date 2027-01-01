@@ -6,7 +6,7 @@ type Picks = {
   choices: number[]
   picked: number
   seats: number
-  seconds: number
+  predicting: boolean
   horse?: number
 }
 type Live = {
@@ -16,11 +16,12 @@ type Live = {
   slowed: boolean
   cause?: Slow
   nitro: number
+  peels: number
   targets: number[]
   rocket: boolean
   banana: boolean
 }
-export type Ticket = Picks | Live
+export type Ticket = (Picks | Live) & { prediction?: number }
 
 // The field, racing silks and number discs use matching one-based bibs.
 function row(number: number) {
@@ -39,14 +40,13 @@ function entry(parent: HTMLElement, number: number) {
 
 export function paddock(screen: HTMLElement) {
   const panel = element(screen, 'div', 'ar-paddock')
-  element(panel, 'strong', '', 'Pick a horse on your phone')
+  element(panel, 'strong', '', 'Humans pick the winner · Genie predicts last')
   const field = element(panel, 'div', 'ar-lineup')
   horses.forEach((_, i) => entry(element(field, 'div', 'ar-card'), i + 1))
   const count = element(panel, 'span', '')
   return {
-    update(picked: number, seats: number, seconds: number) {
-      count.textContent =
-        'First picked horse across wins  ·  ' + picked + ' / ' + seats + ' picked  ·  ' + seconds + 's'
+    update(picked: number, seats: number) {
+      count.textContent = 'Genie rides #2  ·  ' + picked + ' / ' + seats + ' picked'
     },
     stop: () => panel.remove(),
   }
@@ -65,7 +65,7 @@ export function controller(phone: Phone) {
   const progress = element(book, 'progress', 'ar-meter')
   const actions = element(panel, 'div', 'ar-actions')
   const nitro = element(actions, 'button', 'ar-nitro')
-  const peel = element(actions, 'button', 'ar-peel', 'Throw peel')
+  const peel = element(actions, 'button', 'ar-peel')
   const aim = element(panel, 'div', 'ar-aim')
   element(aim, 'strong', '', 'Throw a peel at…')
   aim.hidden = actions.hidden = true
@@ -73,7 +73,7 @@ export function controller(phone: Phone) {
     const button = element(aim, 'button', 'ar-target', '#' + (i + 1) + ' ' + name)
     button.onclick = () => {
       if (!stopped && !paused && !aim.hidden && live?.targets.includes(i + 1)) {
-        phone.send({ peel: i + 1 })
+        phone.send({ peel: i + 1, peels: live.peels })
         targetMode(false)
       }
     }
@@ -118,15 +118,17 @@ export function controller(phone: Phone) {
       const ticket = message as Ticket
       panel.hidden = false
       if (!ticket.horse && 'choices' in ticket) {
-        hint.textContent =
-          (ticket.choices.length === 1 ? 'Pick your horse' : 'Pick the winner') + ' · ' + ticket.seconds + 's'
-        book.hidden = true
         if (buttons.length) return
+        hint.textContent = ticket.predicting ? 'Predict last place' : 'Pick the winner'
+        if (ticket.predicting)
+          element(hint, 'small', '', 'If #2 wins and you’re right, humans lose 5 extra IQ.')
+        book.hidden = true
         for (const horse of ticket.choices) {
           const button = element(picks, 'button', 'ar-pick')
           button.type = 'button'
           button.disabled = paused
-          button.ariaLabel = 'Pick #' + horse + ' ' + horses[horse - 1]
+          button.ariaLabel =
+            (ticket.predicting ? 'Predict last #' : 'Pick #') + horse + ' ' + horses[horse - 1]
           entry(button, horse)
           button.onclick = () => {
             if (!paused && !selected && !stopped) phone.send({ horse })
@@ -147,7 +149,13 @@ export function controller(phone: Phone) {
       const waiting = 'choices' in ticket
       stats.hidden = progress.hidden = waiting
       if (waiting) {
-        hint.textContent = 'Waiting · ' + ticket.picked + '/' + ticket.seats + ' picked'
+        hint.textContent =
+          (ticket.prediction ? 'Last #' + ticket.prediction : 'Waiting') +
+          ' · ' +
+          ticket.picked +
+          '/' +
+          ticket.seats +
+          ' picked'
       } else {
         book.classList.toggle('ar-slowed', ticket.slowed)
         live = ticket
@@ -158,11 +166,14 @@ export function controller(phone: Phone) {
             ? 'Nitro boost!'
             : ticket.banana
               ? 'Banana boost!'
-              : 'Watch the race!'
+              : ticket.prediction
+                ? 'Predicted last #' + ticket.prediction
+                : 'Watch the race!'
         book.classList.toggle('ar-boosted', ticket.rocket || ticket.banana)
         nitro.hidden = !ticket.nitro
         nitro.textContent = 'Nitro ×' + ticket.nitro
         peel.hidden = !ticket.targets.length
+        peel.textContent = 'Peel ×' + ticket.peels
         actions.hidden = nitro.hidden && peel.hidden
         if (peel.hidden && !aim.hidden) targetMode(false)
         targets.forEach((target, i) => {

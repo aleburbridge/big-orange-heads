@@ -63,7 +63,7 @@
       "genieSecondsPerExtraHuman": 2
     },
     "horseRace": {
-      "trackUnits": 320,
+      "trackUnits": 640,
       "strideMs": 100,
       "genieLeadPercentPerHuman": 1
     }

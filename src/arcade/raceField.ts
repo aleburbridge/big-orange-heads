@@ -3,8 +3,8 @@ import { copies } from '../wishes'
 import { contacts } from './raceHurdles'
 import { progressAt, runningTime, stepDistance, strideProgress } from './raceTrack'
 
-// Original silk rows 1, 3 and 4. Ganondorf’s Horse wears the black number disc.
-export const horses = ['Sakura Dash', 'Ganondorf’s Horse', 'Symboli Runner', 'Gold Star']
+// Original silk rows 1, 3 and 4. Ganonhorse wears the black number disc.
+export const horses = ['Sakura Dash', 'Ganonhorse', 'Symboli Runner', 'Gold Star']
 export const genieHorse = 2
 export const humanHorses = [1, 3, 4]
 export type Slow = 'hurdle' | 'shock' | 'banana'
@@ -39,6 +39,16 @@ export type Runner = {
 
 export function standings(a: Runner, b: Runner) {
   return b.distance - a.distance || (a.crossed ?? 0) - (b.crossed ?? 0)
+}
+
+export function finishOrder(field: Runner[], at: number, total: number, winner: Runner, prediction: number) {
+  // Rank partial strides at the winning instant. Earlier finishers stay ahead.
+  const compare = (a: Runner, b: Runner) =>
+    progressAt(b, at, total) - progressAt(a, at, total) || standings(a, b)
+  const order = field.slice().sort(compare)
+  const places = order.map((horse) => 1 + order.filter((other) => compare(other, horse) < 0).length)
+  const bonus = winner.genie && compare(field[prediction - 1], order.at(-1)!) === 0
+  return { winner, order, places, prediction, bonus }
 }
 
 export function slowdownAt(h: Runner, elapsed: number) {
@@ -110,7 +120,7 @@ export function heat(r: Round, picks: Map<string, number>) {
       p.id,
       {
         nitro: copies(p.wishIds, 'nitro'),
-        peel: p.wishIds.includes('peel'),
+        peels: copies(p.wishIds, 'peel'),
       },
     ]),
   )
@@ -239,10 +249,15 @@ export function heat(r: Round, picks: Map<string, number>) {
       sync(h, at)
       h.nitroUntil = Math.max(at, h.nitroUntil) + 2000
       schedule(h, total)
-    } else if (owner.peel && typeof message.peel === 'number' && !('nitro' in message)) {
+    } else if (
+      owner.peels &&
+      message.peels === owner.peels &&
+      typeof message.peel === 'number' &&
+      !('nitro' in message)
+    ) {
       const h = field.find((runner) => runner.number === message.peel && runner.crossed === undefined)
       if (!h) return false
-      owner.peel = false
+      owner.peels--
       sync(h, at)
       const here = progressAt(h, at, total)
       h.peels.push({ progress: here + Math.min(6 / total, (1 - here) / 2), thrown: at })

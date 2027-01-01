@@ -24,17 +24,11 @@ export async function checkDemo(host, shot) {
   const play = async () => {
     await Promise.all([
       demo.locator('[data-flight="enter"]').waitFor(),
-      ...[demo, pad].map(async (screen) => {
-        await screen
-          .locator('.cue-countdown .demo-count')
-          .filter({ hasText: /^[1-5]$/ })
-          .waitFor()
-        assert.equal(await screen.locator('.cue-countdown canvas').count(), 0)
-      }),
       pad.locator('.phone-root[inert]').waitFor({ state: 'attached' }),
       ready.click(),
     ])
-    await demo.locator('.cue-countdown').waitFor({ state: 'detached' })
+    await demo.locator('[data-flight="enter"]').waitFor({ state: 'detached' })
+    for (const screen of [demo, pad]) assert.equal(await screen.locator('.cue-countdown').count(), 0)
     await demo.locator('.game-screen:visible').waitFor()
     await pad.locator('.ready-cta').waitFor({ state: 'detached' })
     assert.equal(await demo.locator('.scores').count(), 0)
@@ -71,9 +65,16 @@ export async function checkDemo(host, shot) {
     await play()
     const genie = pad.locator('.ar-pick')
     await genie.first().waitFor()
-    assert.equal(await genie.count(), 1)
-    await genie.click()
-    await demo.locator('.ar-broadcast[aria-label]').waitFor()
+    assert.equal(await genie.count(), 3)
+    await pad.getByText('Predict last place').waitFor()
+    await demo.locator('.ar-paddock').filter({ hasText: '3 / 4 picked' }).waitFor()
+    await demo.evaluate(() => {
+      window.paces = [0.95, 0.1, 0.4, 0.6, ...Array(12).fill(0.25)]
+    })
+    await genie.first().click()
+    await pad.locator('.ar-book').getByText('Ganonhorse').waitFor()
+    await demo.locator('.ar-result-board[aria-label*="Correct last-place pick"]').waitFor()
+    await shot(demo, 'pony-bonus')
     await demo.getByRole('button', { name: 'New demo' }).click()
     await demo.locator('dialog').getByRole('button', { name: 'Playing the Ponies', exact: true }).click()
     await ready.waitFor()
@@ -121,10 +122,13 @@ export async function checkDemo(host, shot) {
     await play()
     await pad.getByRole('button', { name: 'Pick #1 Sakura Dash' }).click()
     await pad.getByRole('button', { name: 'Nitro ×2' }).click()
-    await pad.getByRole('button', { name: 'Nitro ×1' }).waitFor()
-    await pad.getByRole('button', { name: 'Throw peel' }).click()
+    await pad.getByRole('button', { name: 'Nitro ×1' }).click()
+    await pad.locator('.ar-nitro').waitFor({ state: 'hidden' })
+    await pad.getByRole('button', { name: 'Peel ×2' }).click()
     assert.equal(await pad.locator('.ar-target:enabled').count(), 4)
     await pad.locator('.ar-target').first().click()
+    await pad.getByRole('button', { name: 'Peel ×1' }).click()
+    await pad.locator('.ar-target').nth(1).click()
     await pad.locator('.ar-peel').waitFor({ state: 'hidden' })
     await demo.locator('.ar-broadcast[aria-label*="LEAD"][aria-label*="m,"]').waitFor()
     await shot(demo, 'pony-powers')
