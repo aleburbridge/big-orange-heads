@@ -777,6 +777,12 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     }
     if (s.tick < r.safe) return false
     damageSeat(r, damage * boss.power, pierce)
+    if (has(r, 'mad') && r.ammo) {
+      damageBoss(r, r.ammo * (r.hp ? 2 : 6) * count(r, 'mad'))
+      r.explosion = s.tick + 15
+      r.ammo = 0
+      startReload(r)
+    }
     if (has(r, 'emergency') && r.hp) {
       if (r.reload) finishReload(r)
       else {

@@ -639,3 +639,17 @@ it('Adrenaline Junkie', () => {
   expect(r.echo).toBeUndefined()
   expect(s.shots.filter((b) => b.echo).map((b) => b.damage)).toEqual([s.c.waveDamage])
 })
+
+it('Mutually Assured Destruction', () => {
+  const { s, r, hit } = fight(['mad'])
+  r.ammo = 10
+  hit()
+  expect(r.ammo).toBe(0)
+  expect(r.reload).toBeGreaterThan(0)
+  hit()
+  expect(s.maxHp - s.boss.hp).toBe(20)
+  r.reload = 0
+  r.ammo = 5
+  hit(100)
+  expect(s.maxHp - s.boss.hp).toBe(50)
+})

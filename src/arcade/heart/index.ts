@@ -321,6 +321,11 @@ export const heartAttack: Game = {
             'Adrenaline Junkie',
             'Escape a locked laser, slam or wave. Your next shot echoes the attack against the Genie.',
           ),
+          pick(
+            'mad',
+            'Mutually Assured Destruction',
+            'When hit, explode for 2 damage per unspent round and reload. Triple the damage on death.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
