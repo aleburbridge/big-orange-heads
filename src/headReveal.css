@@ -159,7 +159,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .head-reveal {
-    /* A lighter spring for the paper cutouts. Damping ratio 0.53, 14% overshoot. */
+    /* A lighter spring for the nameplates. Damping ratio 0.53, 14% overshoot. */
     --head-pop: linear(
       0,
       0.0612,
@@ -200,7 +200,7 @@
     animation: head-human 2.22s var(--delay) var(--genie-spring) both;
   }
   .head-hand {
-    animation: head-cast 2s calc(var(--delay) + 0.2s) var(--genie-spring) both;
+    animation: head-cast 2.5s calc(var(--delay) + 0.2s) var(--genie-spring) both;
   }
   .head-zap {
     animation: head-zap 1.3s calc(var(--delay) + 0.65s) var(--genie-spring) both;
@@ -209,7 +209,7 @@
     animation: head-smoke 2s calc(var(--delay) + 1.72s) linear both;
   }
   .head-portrait .scrap-orange {
-    animation: head-orange 1.1s calc(var(--delay) + 2.68s) var(--head-pop) both;
+    animation: head-orange 0.24s calc(var(--delay) + 2.44s) linear both;
   }
   .head-suit {
     animation: head-rise 0.59s var(--delay) var(--genie-spring) both;
@@ -218,7 +218,7 @@
     animation: head-name 0.68s var(--delay) var(--head-pop) both;
   }
   .head-reveal h1 {
-    animation: head-title 0.8s 3.18s var(--head-pop) both;
+    animation: head-title 0.85s 3.02s cubic-bezier(0.36, 0, 0.2, 1) both;
   }
   .head-burst i {
     animation: head-scatter 2s calc(var(--delay) + 2.87s + mod(var(--i) * 5, 9) * 39ms) var(--genie-spring)
@@ -254,13 +254,14 @@
     transform: translate(-65%, -18%) rotate(-18deg) scale(0.4);
     opacity: 0;
   }
-  22%,
-  87% {
+  /* Hold through the zap, then fade in place behind the rising cloud. */
+  18%,
+  88% {
     transform: none;
     opacity: 1;
+    animation-timing-function: linear;
   }
   to {
-    transform: translate(-26%, -45%) rotate(16deg) scale(0.8);
     opacity: 0;
   }
 }
@@ -305,7 +306,6 @@
 }
 @keyframes head-orange {
   from {
-    transform: scale(0.36);
     opacity: 0;
   }
 }
@@ -321,8 +321,7 @@
 }
 @keyframes head-title {
   from {
-    transform: scale(0.2) rotate(9deg);
-    opacity: 0;
+    translate: 0 calc(-100% - 18cqh);
   }
 }
 @keyframes head-scatter {
