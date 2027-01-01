@@ -1,3 +1,4 @@
+import { genieHearts } from './messages'
 import { memo, type ReactNode } from 'react'
 
 // Five lamps per row, high bit at the left. The display never rasterizes a system font.
@@ -95,9 +96,9 @@ const empty = lamps([10, 21, 17, 10, 4], 5)
 
 export function DotHearts({ hearts, lostHeart }: { hearts: number; lostHeart: boolean }) {
   return (
-    <Matrix label={hearts + ' of 3 hearts'}>
-      {[0, 1, 2].map((i) => (
-        <g key={i} transform={'translate(' + (i * 6 - 8) + ' -2)'}>
+    <Matrix label={hearts + ' of ' + genieHearts + ' hearts'}>
+      {Array.from({ length: genieHearts }, (_, i) => (
+        <g key={i} transform={'translate(' + (i * 6 - (genieHearts - 1) * 3 - 2) + ' -2)'}>
           <path d={i < hearts ? heart : empty} className={i < hearts ? 'heart-on' : 'heart-off'} />
           {lostHeart && i === hearts && <path d={heart} className="heart-lost" />}
         </g>

@@ -17,7 +17,7 @@ const view: Snapshot = {
   number: 1,
   genie: 'a',
   genieName: 'Ana',
-  hearts: 3,
+  hearts: 2,
   wishes: [],
   player: { id: 'a', name: 'Ana', iq: 100, hasOrangeHead: false, wishIds: [] },
   now: 100,

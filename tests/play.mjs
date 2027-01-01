@@ -254,7 +254,7 @@ try {
     await totals.locator('.iq-digits title').allTextContents(),
     Array(phones.length - 1).fill('100'),
   )
-  assert.equal(await totals.locator('footer svg[fill="currentColor"]').count(), 2)
+  assert.equal(await totals.locator('footer svg[fill="currentColor"]').count(), 1)
   await shot(host, 'unchanged-iq')
   assert.equal(await human.locator('.iq-recap').count(), 0)
   await ctx.clock.fastForward(4500)
@@ -262,8 +262,8 @@ try {
   assert.equal(await loss.evaluate((el) => getComputedStyle(el).opacity), '1')
   await ctx.clock.fastForward(1900)
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
-  assert.equal(await jumbotron.locator('.heart-on').count(), 2)
-  assert.equal(await host.locator('.statblock.genie .stats svg[fill="currentColor"]').count(), 2)
+  assert.equal(await jumbotron.locator('.heart-on').count(), 1)
+  assert.equal(await host.locator('.statblock.genie .stats svg[fill="currentColor"]').count(), 1)
   async function toLobby() {
     await host.getByRole('button', { name: 'Lobby', exact: true }).click()
     await host.locator('dialog .action').click()

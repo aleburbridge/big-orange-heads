@@ -114,7 +114,7 @@ it('keeps private controls, paused movement and once-only scoring across twists'
     live.filled = slots.slice(1).map((_, i) => i + 1)
     Object.assign(live.berries[0], { x: slots[0].x, y: slots[0].y })
     tick(100)
-    expect(session.view()).toMatchObject({ hearts: 2, winner: 'humans', cue: { kind: 'result' } })
+    expect(session.view()).toMatchObject({ hearts: 1, winner: 'humans', cue: { kind: 'result' } })
     expect(frames[worker].winner).toBe('humans')
     tick(5000)
     expect(session.view().cue?.kind).toBe('result')
@@ -126,7 +126,7 @@ it('keeps private controls, paused movement and once-only scoring across twists'
     expect(views[genie].prompt?.items).toHaveLength(5)
     expect(views[worker].prompt?.items).toHaveLength(3)
     const saved = session.checkpoint()
-    expect(saved).toMatchObject({ phase: 'wish', hearts: 2, twist: id })
+    expect(saved).toMatchObject({ phase: 'wish', hearts: 1, twist: id })
     expect(() => validateProgression(saved, games)).not.toThrow()
     if (id === 'grounded' && saved.phase === 'wish') {
       const offer = saved.offers.find((o) => o.playerId === genie)!
@@ -151,13 +151,13 @@ it('charges Sugar Rush on death and Honey Tax on the wipe, each once', () => {
   expect(workers.map((p) => p.out)).toEqual([300, 300])
   tick(5100)
   expect(session.view().iqRecap?.humans).toMatchObject([
-    { id: runner, before: 100, after: 55 },
-    { id: worker, before: 100, after: 70 },
+    { id: runner, before: 100, after: 45 },
+    { id: worker, before: 100, after: 60 },
   ])
   tick(12200) // Death, first death, then the team deduction and hold.
   tick(flightMs)
-  expect(views[runner].player.iq).toBe(55)
-  expect(views[worker].player.iq).toBe(70)
+  expect(views[runner].player.iq).toBe(45)
+  expect(views[worker].player.iq).toBe(60)
   expect(views[genie].player.iq).toBe(100)
   session.dispose()
 })

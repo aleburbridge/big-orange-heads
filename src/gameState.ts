@@ -1,3 +1,4 @@
+import { genieHearts } from './messages'
 import type { Game, Options, PlayerState, Random, Side } from './types'
 import { menu, type Offer } from './wishes'
 import { validateSettings } from './options'
@@ -47,7 +48,7 @@ export function newReign(roster: readonly Seat[], genie: string, options: Option
     wishIds: [],
     hasOrangeHead: false,
   }))
-  return { players, genie, game: '', twist: '', hearts: 3, number: 1, winner: undefined }
+  return { players, genie, game: '', twist: '', hearts: genieHearts, number: 1, winner: undefined }
 }
 export function gameChoice(genie: string, games: Record<string, Game>): Decision {
   const list = Object.entries(games).map(([id, g]) => ({ id, name: g.title, text: g.instructions }))

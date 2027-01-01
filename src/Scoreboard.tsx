@@ -1,7 +1,7 @@
 import { Check, Clock3, Heart } from 'lucide-react'
 import { useState } from 'react'
 import { Scrap } from './common'
-import { isReady, isShowdown } from './messages'
+import { genieHearts, isReady, isShowdown } from './messages'
 import type { MatchView } from './views'
 import { Jumbotron } from './Jumbotron'
 import { StatIcon } from './StatIcon'
@@ -46,8 +46,8 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
               </div>
               <div className="stats">
                 {p.id === g.genie ? (
-                  <span role="img" aria-label={g.hearts + ' of 3 hearts'}>
-                    {[0, 1, 2].map((i) => (
+                  <span role="img" aria-label={g.hearts + ' of ' + genieHearts + ' hearts'}>
+                    {Array.from({ length: genieHearts }, (_, i) => (
                       <Heart key={i} aria-hidden="true" fill={i < g.hearts ? 'currentColor' : 'none'} />
                     ))}
                   </span>

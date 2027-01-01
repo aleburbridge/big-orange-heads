@@ -251,18 +251,18 @@ async function checkDeductions(demo, origin, pad, ready) {
       const digits = Number(el.querySelector('.iq-digits title').textContent)
       const lamps = el.querySelector('.iq-bank path:last-child').getAttribute('d').split('M').length - 1
       window.readings.push([digits, lamps])
-      if (digits === 75) observer.disconnect()
+      if (digits === 65) observer.disconnect()
     })
     observer.observe(el, { attributes: true, attributeFilter: ['aria-valuenow'] })
   })
-  await tally(600, 'hit', 'Humans lost', -20)
-  await tally(800, 'hit', 'Humans lost', 75)
+  await tally(600, 'hit', 'Humans lost', -30)
+  await tally(800, 'hit', 'Humans lost', 65)
   const readings = await demo.evaluate(() => window.readings)
-  assert.ok(readings.some(([n, lamps]) => n === -20 && lamps < 95 && lamps > 75))
+  assert.ok(readings.some(([n, lamps]) => n === -30 && lamps < 95 && lamps > 65))
   assert.ok(
-    readings.every(([n, lamps], i) => n === (lamps === 75 ? 75 : -20) && (!i || lamps < readings[i - 1][1])),
+    readings.every(([n, lamps], i) => n === (lamps === 65 ? 65 : -30) && (!i || lamps < readings[i - 1][1])),
   )
-  assert.deepEqual(readings.at(-1), [75, 75])
+  assert.deepEqual(readings.at(-1), [65, 65])
   assert.equal(await recap.locator('.iq-ticket b').count(), 0)
   for (const selector of [
     'h1',

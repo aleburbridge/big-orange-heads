@@ -81,8 +81,8 @@ try {
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
   const stats = page.locator('.statblock:not(.genie)').first().locator('.stats')
   const health = page.locator('.statblock.genie .stats')
-  assert.equal(await health.getByRole('img', { name: '3 of 3 hearts' }).count(), 1)
-  assert.equal(await health.locator('svg[fill="currentColor"]').count(), 3)
+  assert.equal(await health.getByRole('img', { name: '2 of 2 hearts' }).count(), 1)
+  assert.equal(await health.locator('svg[fill="currentColor"]').count(), 2)
   assert.equal(await health.locator('.stat-icon').count(), 0)
   const names = ['IQ']
   assert.deepEqual(await stats.getByRole('img').evaluateAll((icons) => icons.map((icon) => icon.alt)), names)
@@ -110,9 +110,9 @@ try {
     })
   assert.equal(strip.length, 3)
   assert.ok(strip.every((label) => label.below && label.y === strip[0].y))
-  assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['3 of 3 hearts', '0/3'])
+  assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['2 of 2 hearts', '0/3'])
   const meter = sides.first().locator('.dot-type')
-  assert.equal(await meter.locator('.heart-on').count(), 3)
+  assert.equal(await meter.locator('.heart-on').count(), 2)
   // Measure each lit dot in cabinet units, before the whole sign tilts in 3D.
   const lamps = await display.locator('.dot-type path').evaluateAll((paths) =>
     paths.map((path) => {
@@ -120,7 +120,7 @@ try {
       return [local.a, local.d, parseFloat(getComputedStyle(path).strokeWidth)]
     }),
   )
-  assert.equal(lamps.length, 7)
+  assert.equal(lamps.length, 6)
   for (const [x, y, width] of lamps) {
     assert.ok(Math.abs(x - 118 / 17) < 0.001 && Math.abs(y - x) < 0.001)
     assert.equal(width, 0.81)
@@ -210,7 +210,7 @@ try {
 
       const format = ['Bumper Balls 64', 'Temple Run'].includes(title) ? 'Genie showdown' : 'Reign 1'
       assert.equal(await message.locator('.dot-type').first().textContent(), format)
-      const empty = format === 'Genie showdown' ? 3 : 0
+      const empty = format === 'Genie showdown' ? 2 : 0
       assert.equal(await meter.locator('.heart-off').count(), empty)
       assert.equal(await health.locator('svg[fill="none"]').count(), empty)
       assert.equal(await meter.locator('.heart-lost').count(), 0)

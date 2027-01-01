@@ -8,9 +8,9 @@ Open the game on the shared screen. Each player scans the code, picks a name and
 
 ## A reign
 
-1. The first Genie is random. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has three hearts.
+1. The first Genie is random. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has two hearts.
 2. Read the objective and twist on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
-3. If the humans win, the Genie loses one heart. The third loss goes straight to a showdown. If the Genie wins, every human loses 20 IQ plus 5 for each copy of a penalty wish the Genie owns.
+3. If the humans win, the Genie loses one heart. The second loss sends the humans to a showdown after Results, skipping wishes. A Genie win costs every human 30 IQ plus 5 for each copy of a penalty wish the Genie owns.
 4. After any other round, each player chooses personal wishes. The TV reveals the results. Play the same game again with those wishes active.
 
 If a phone disconnects, the game pauses. Rejoin in the same browser and ready up again during a live round. Refreshing the shared screen ends the room.
@@ -39,7 +39,7 @@ Only humans gain or lose IQ. The following changes apply during play, in additio
 | Killer Geen Black | Lose 5 per death and 10 more for dying first. Each hive deposit earns 2 for the last Worker to carry, throw or kick that berry. |
 | Penguin’s Arena | Lose 5 for falling off the ice. |
 
-IQ has no upper limit. A task can take you from 100 to 105 IQ. A standard loss then leaves you with 85. There is no passive protection against that loss.
+With only the base penalty, four human losses take IQ from 100 to 70, 40, 10 and finally zero. Individual gains, losses and wishes can change when each human reaches zero. IQ has no upper limit. A task can take you from 100 to 105 IQ. A standard loss then leaves you with 75. There is no passive protection against that loss.
 
 Above 70 IQ everything is readable. Each non-space character in a wish’s name and description has a 2.5% chance of turning into Wingdings at 70 IQ, 10% at 40, about 18% at 20 and 50% at zero.
 
@@ -253,7 +253,7 @@ On the last heart loss there are no wishes. The game draws one of two showdowns 
 
 Across all games, roster tickets show large full-color portraits beside names without seat numbers. Humans get distinct Steeplechase faces until all four are used. Larger groups cycle through the four faces. At handoff the outgoing Genie takes the winner’s original Steeplechase portrait, so other humans keep theirs.
 
-The winner becomes Genie. On the TV and phones, their current portrait moves into place and flips to reveal their chosen mask. With reduced motion, the mask appears immediately. Keep names, seats and mask choices. Clear every wish and head, reset IQ to 100, restore three hearts, and let the new Genie pick a game and twist.
+The winner becomes Genie. On the TV and phones, their current portrait moves into place and flips to reveal their chosen mask. With reduced motion, the mask appears immediately. Keep names, seats and mask choices. Clear every wish and head, reset IQ to 100, restore two hearts, and let the new Genie pick a game and twist.
 
 ## Art direction
 

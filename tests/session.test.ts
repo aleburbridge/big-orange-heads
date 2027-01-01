@@ -87,26 +87,26 @@ it('lets only the selected Genie choose, keeping one game and twist across round
     p.begin()
     expect(p.round.twist).toBe('sprint')
     expect(p.round.players.map((r) => r.mask)).toEqual(['oni', undefined, undefined])
-    p.round.finish('humans')
-    expect(p.phones.g.prompt!.items).toHaveLength(5)
-    expect(p.phones.a.prompt!.items).toHaveLength(3)
+    p.round.finish(n === 1 ? 'humans' : 'genie')
+    expect(p.phones.g.prompt!.items).toHaveLength(n === 1 ? 5 : 3)
+    expect(p.phones.a.prompt!.items).toHaveLength(n === 1 ? 3 : 5)
     for (const id of all) {
       const names = p.phones[id].prompt!.items.map((i) => i.name)
       expect(new Set(names).size).toBe(names.length)
-      p.pick(id, [id === 'g' ? 4 : 2])
+      p.pick(id, [2])
     }
     expect(p.save().phase).toBe('reveal')
     p.advance(3500)
   }
   expect(p.save().hearts).toBe(1)
-  expect(p.phones.g.player.wishIds).toEqual(['peel', 'peel'])
+  expect(p.phones.g.player.wishIds).toEqual(['banana', 'banana'])
   expect(p.phones.a.player.wishIds).toEqual(['banana', 'banana'])
   expect(p.phones.a.wishes).toHaveLength(1)
   p.begin()
   p.round.adjustIq('a', 5)
   p.round.finish('genie')
-  expect(p.phones.a.player.iq).toBe(85)
-  expect(p.phones.b.player.iq).toBe(80)
+  expect(p.phones.a.player.iq).toBe(45)
+  expect(p.phones.b.player.iq).toBe(40)
   expect(p.phones.g.prompt!.items).toHaveLength(3)
   expect(p.phones.a.prompt!.items).toHaveLength(5)
   expect(p.save().hearts).toBe(1)
@@ -143,7 +143,7 @@ it('suspends disconnected matches, keeps the clock and private drafts and rekeys
   const next = play(resumed.save())
   next.advance(3500)
   expect(next.save().players.map((p) => p.wishIds.length)).toEqual([1, 1, 1])
-  expect(next.save().hearts).toBe(2)
+  expect(next.save().hearts).toBe(1)
 })
 
 it('holds the countdown and result, routes live inputs once, and ignores stale callbacks', () => {
@@ -175,7 +175,7 @@ it('holds the countdown and result, routes live inputs once, and ignores stale c
   r.finish('genie')
   r.finish('genie')
   r.adjustIq('a', 50)
-  expect(p.phones.a.player.iq).toBe(80)
+  expect(p.phones.a.player.iq).toBe(70)
   p.advance(5099)
   expect(p.view().cue?.kind).toBe('result')
   p.advance(1)
@@ -198,10 +198,11 @@ it('holds the countdown and result, routes live inputs once, and ignores stale c
 
 it('rejects inconsistent checkpoints and does not mutate source data or expose private offers', () => {
   const saved = ready()
+  expect(() => play({ ...saved, hearts: 3 })).toThrow(/hearts/)
   const p = play(saved)
   p.begin()
   p.round.finish('humans')
-  expect(saved.hearts).toBe(3)
+  expect(saved.hearts).toBe(2)
   p.phones.g.prompt!.items.length = 0
   const state = p.save()
   if (state.phase !== 'wish') throw Error()
@@ -232,7 +233,7 @@ it('reaches the same showdown with or without JSON restores at each intermission
     boundary()
     p.pick('g', [1])
     boundary()
-    for (const side of ['genie', 'humans', 'genie', 'humans', 'humans'] as const) {
+    for (const side of ['genie', 'humans', 'genie', 'humans'] as const) {
       p.go('g')
       boundary()
       p.go('a')
@@ -254,6 +255,36 @@ it('reaches the same showdown with or without JSON restores at each intermission
     return history
   }
   expect(run(true)).toEqual(run(false))
+})
+
+it('forces head offers on the fourth unmodified human loss', () => {
+  const p = play()
+  expect(p.save().hearts).toBe(2)
+  for (const iq of [70, 40, 10, 0]) {
+    p.begin()
+    p.round.finish('genie')
+    for (const id of ['a', 'b']) {
+      const { player, prompt } = p.phones[id]
+      expect(player.iq).toBe(iq)
+      for (const item of prompt!.items) expect(item.rarity === 'head').toBe(iq === 0)
+    }
+    for (const id of all) p.pick(id)
+    if (iq) p.advance(3500)
+  }
+  expect(p.view().phase).toBe('victory')
+})
+
+it('skips wishes and enters the showdown on the second Genie loss', () => {
+  const next = play()
+  next.begin()
+  next.round.finish('humans')
+  expect(next.save()).toMatchObject({ phase: 'wish', hearts: 1 })
+  for (const id of all) next.pick(id)
+  next.advance(3500)
+  next.begin()
+  next.round.finish('humans')
+  expect(next.save()).toMatchObject({ phase: 'showdownReady', hearts: 0 })
+  expect(next.save()).not.toHaveProperty('offers')
 })
 
 function headDeal(both = false) {
@@ -418,19 +449,19 @@ it('announces deposits before earlier Bullseyes and losses, with the same timing
   expect(results()).toMatchObject({ stage: 'hit', label: 'Humans lost' })
   expect(scores()).toEqual([
     [0, -4],
-    [70, -20],
+    [60, -30],
   ])
   p.advance(799)
   expect(results().progress).toBeLessThan(1)
   p.advance(1)
   const final = results()
   expect(final).toMatchObject({ stage: 'hit', label: 'Humans lost', progress: 1 })
-  expect(displayed()).toEqual([0, 70])
+  expect(displayed()).toEqual([0, 60])
   p.advance(4999)
   expect(results()).toBe(final)
   expect(p.view().cue?.kind).toBe('result')
   expect(p.phones.a.player.iq).toBe(0)
-  expect(p.phones.b.player.iq).toBe(70)
+  expect(p.phones.b.player.iq).toBe(60)
   expect(p.save()).not.toHaveProperty('changes')
   p.advance(1)
   expect(p.view().cue?.kind).toBe('return')

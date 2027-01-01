@@ -1,7 +1,7 @@
 import type { GameState } from './gameState'
 import { check, checkIds, count, time } from './checkpoint'
 import type { Game } from './types'
-import { isReady } from './messages'
+import { genieHearts, isReady } from './messages'
 import { canTake, catalogFor, eligibleWishes } from './wishes'
 import { updateDraft } from './prompts'
 
@@ -21,13 +21,16 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
   const timed = 'offers' in s || phase === 'reveal' || phase === 'handoff'
   check(time(s.elapsed) && time(s.until) && (timed ? s.until > 0 : s.until === 0), 'clock')
   check(count(s.number) && s.number > 0 && count(s.reign) && s.reign > 0, 'round')
-  check(count(hearts) && hearts <= 3 && showdown === (hearts === 0), 'hearts')
+  check(count(hearts) && hearts <= genieHearts && showdown === (hearts === 0), 'hearts')
   check(!ready.length || (isReady(phase) && ready.length < players.length), 'ready phase')
   check(winner === undefined || winner === 'genie' || winner === 'humans', 'winner')
   check((phase === 'victory') === players.every((p) => p.id === genie || p.hasOrangeHead), 'victory')
   if (choosing || phase === 'twist') {
     check(
-      s.number === 1 && hearts === 3 && !winner && players.every((p) => p.iq === s.options.iq.start),
+      s.number === 1 &&
+        hearts === genieHearts &&
+        !winner &&
+        players.every((p) => p.iq === s.options.iq.start),
       'fresh reign',
     )
   }

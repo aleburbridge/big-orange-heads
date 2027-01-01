@@ -31,7 +31,7 @@ const state = {
   number: 1,
   genie: 'pip',
   genieName: 'Pip',
-  hearts: 3,
+  hearts: 2,
   twist: { id: 'classic', name: 'Classic', text: 'Race the full distance.' },
   now: 0,
   roundStart: 0,

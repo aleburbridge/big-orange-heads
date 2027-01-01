@@ -108,7 +108,7 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
   advance(45000)
   const saved = game.checkpoint()
   expect(saved.phase).toBe('handoff')
-  expect(saved).toMatchObject({ hearts: 3, game: '', twist: '', number: 1, reign: 2 })
+  expect(saved).toMatchObject({ hearts: 2, game: '', twist: '', number: 1, reign: 2 })
   expect(saved.genie).not.toBe(state.genie)
   expect(game.view().incomingFace).toBe(visible.get(saved.genie))
   for (const p of saved.players) {

@@ -37,6 +37,6 @@ The bots prioritize captures and cannot plan a coordinated handoff. Human play c
 - **Identity Theft** had no effect in 100 eight-seat rounds. The first targets are typically pawns. Compare it with Crowning Glory after slowing the opening.
 - **Group Project** needs deliberate coordination. The third move can already be the winning move. Show contributors on the pawn so teammates can plan a handoff.
 - **Mitosis** is the most passive reward. It fired in 91 four-seat games, yet the extra pawn often starts behind the attack. Track how often people use that pawn before increasing its power.
-- **Too Dumb to Know Better** opens a new capture route. At the default 20 IQ loss it takes four losses to fall below 40 IQ. Consider offering it nearer that threshold.
+- **Too Dumb to Know Better** opens a new capture route. With the 30 IQ base penalty alone, the third loss drops a human below 40 IQ. Consider offering it nearer that threshold.
 - **Trade Places** gets the starting rooks into play. Four-seat rounds averaged 18.83 seconds with it and 24.56 without. **Flat Earth** added moves in 54 of those 100 rounds. Both offer positioning choices worth keeping.
 - **Royal Bodyguard** made the biggest difference in the smaller room. With eight seats it triggered every time but only extended the mean round from 2.56 to 3.55 seconds. Test the opening fix before adding more guards.

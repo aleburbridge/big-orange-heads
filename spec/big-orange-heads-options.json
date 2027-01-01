@@ -1,7 +1,7 @@
 {
   "iq": {
     "start": 100,
-    "loss": 20,
+    "loss": 30,
     "wingdingsPercentByIQ": {
       "0": 50,
       "40": 10,

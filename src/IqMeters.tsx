@@ -1,3 +1,4 @@
+import { genieHearts } from './messages'
 import { useId, type CSSProperties } from 'react'
 import { ArrowRight, Heart } from 'lucide-react'
 import { Scrap, Star } from './common'
@@ -170,8 +171,8 @@ export function IqMeters({ recap, game }: Props) {
           >
             <CutType>{'Genie / ' + genieName}</CutType>
           </span>
-          <span role="img" aria-label={hearts + ' of 3 hearts'}>
-            {[0, 1, 2].map((i) => (
+          <span role="img" aria-label={hearts + ' of ' + genieHearts + ' hearts'}>
+            {Array.from({ length: genieHearts }, (_, i) => (
               <Heart key={i} aria-hidden="true" fill={i < hearts ? 'currentColor' : 'none'} />
             ))}
           </span>

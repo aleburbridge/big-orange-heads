@@ -57,7 +57,7 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 
 ## How a reign works
 
-The Genie chooses one game and twist. Each human win costs the Genie one of three hearts. Each Genie win costs every human 20 IQ plus any penalties from the Genie’s wishes.
+The Genie chooses one game and twist. Each human win costs the Genie one of two hearts. Each Genie win costs every human 30 IQ plus any penalties from the Genie’s wishes.
 
 After each continuing round, pick a personal wish from three options if you won or five if you lost. Copies stack until the reign ends. At zero IQ a human’s next offer forces a head. A head locks IQ at zero and grants two picks on future offers.
 

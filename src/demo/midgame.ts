@@ -9,7 +9,7 @@ export function midgame(options: Options) {
   const state = scenario(options, 'horseRace')
   state.genie = state.players[3].id
   state.number = 4
-  state.hearts = 2
+  state.hearts = 1
   state.players[0].iq = 0
   state.players[0].hasOrangeHead = true
   state.players[1].iq = 60
