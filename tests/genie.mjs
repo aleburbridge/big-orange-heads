@@ -98,27 +98,7 @@ export async function checkMaskMotion(page) {
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
   )
-  // At desktop size, both arms run horizontally from the cuffs into the mask.
-  // Check successive strips across each reach so a short spray cannot pass.
-  const covered = await page.locator('.genie-trails').evaluate((canvas) => {
-    const box = canvas.getBoundingClientRect()
-    const mask = document.querySelector('.hero .genie-face').getBoundingClientRect()
-    const ctx = canvas.getContext('2d')
-    const scale = canvas.width / box.width
-    return Array.from(document.querySelectorAll('.hero .cuff'), (cuff) => {
-      const start = cuff.getBoundingClientRect().left
-      const side = Math.sign(start - mask.left - mask.width / 2)
-      const end = mask.left + mask.width * (0.5 + side * 0.16)
-      const step = (end - start) / 8
-      for (let i = 0; i < 8; i++) {
-        const x = (start + step * i - box.left) * scale
-        const strip = ctx.getImageData(x, 0, step * scale, canvas.height)
-        if (!strip.data.some((value, index) => index % 4 === 3 && value > 128)) return false
-      }
-      return true
-    })
-  })
-  assert.deepEqual(covered, [true, true], 'Smoke should span both arms from cuff to mask')
+  await checkTrails(page.locator('.hero'))
   const plume = page.locator('.hero .genie-smoke')
   await plume.waitFor()
   assert.ok(
@@ -143,4 +123,34 @@ export async function checkMaskMotion(page) {
     'Reduced motion should hold every pose',
   )
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+}
+
+export async function checkTrails(scene) {
+  // Check successive strips across each reach so a short spray cannot pass.
+  const covered = await scene.locator('.genie-trails').evaluate(async (canvas) => {
+    // Let the resize observer size and paint a newly mounted portrait.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const box = canvas.getBoundingClientRect()
+    const mask = canvas.parentElement.querySelector('.genie-face').getBoundingClientRect()
+    const ctx = canvas.getContext('2d')
+    const scale = canvas.width / box.width
+    return Array.from(canvas.parentElement.querySelectorAll('.cuff'), (cuff) => {
+      const start = cuff.getBoundingClientRect().left
+      const side = Math.sign(start - mask.left - mask.width / 2)
+      const end = mask.left + mask.width * (0.5 + side * 0.16)
+      const left = (Math.min(start, end) - box.left) * scale
+      // Sample at least two pixels per strip on small phone portraits.
+      const reach = Math.abs(end - start) * scale
+      const strips = Math.max(1, Math.min(8, Math.floor(reach / 2)))
+      const step = reach / strips
+      for (let i = 0; i < strips; i++) {
+        const x = Math.floor(left + i * step)
+        const width = Math.ceil(left + (i + 1) * step) - x
+        const strip = ctx.getImageData(x, 0, width, canvas.height)
+        if (!strip.data.some((value, index) => index % 4 === 3 && value > 128)) return false
+      }
+      return true
+    })
+  })
+  assert.deepEqual(covered, [true, true], 'Smoke should span both arms from cuff to mask')
 }

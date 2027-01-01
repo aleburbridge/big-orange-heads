@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { checkGenieTiming, checkMask } from './genie.mjs'
+import { checkGenieTiming, checkMask, checkTrails } from './genie.mjs'
 
 // A blue ocean fills the corners in 3D. The overhead fallback leaves them transparent.
 export function waitForIsland(page) {
@@ -181,6 +181,7 @@ export async function checkDemo(host, shot) {
     assert.equal(await wish.locator('.genie-palm:visible').count(), 2)
     assert.equal(await demo.locator('.copper-moon').isVisible(), false)
     await checkGenieTiming(wish.locator('.genie-portrait, .genie-orbit'), 2)
+    await checkTrails(wish)
     await shot(demo, 'demo-wish')
     // Countdown and bot lock updates must leave the Genie's motion running.
     await demo.setViewportSize({ width: 947, height: 867 })

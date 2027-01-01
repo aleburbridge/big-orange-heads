@@ -4,6 +4,7 @@ import { strict as assert } from 'node:assert'
 import { readFile, mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkTrails } from './genie.mjs'
 
 const options = JSON.parse(await readFile('spec/big-orange-heads-options.json', 'utf8'))
 const sizes = [
@@ -573,6 +574,7 @@ async function checkWishSlips(page, { send, inputs }) {
   await take.waitFor()
   await choices.locator('.genie-face[data-mask="oni"]').waitFor()
   assert.equal(await choices.locator('.genie-palm:visible').count(), 2)
+  await checkTrails(choices)
   assert.equal(await choices.locator('.scrap-planet, .scrap-saturn, .scrap-human').count(), 0)
   assert.ok(await take.isDisabled())
   const slots = [0, 4]

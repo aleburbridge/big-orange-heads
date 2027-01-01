@@ -93,15 +93,24 @@
 .spirit-palace .genie-orbit {
   background-image: url('/art/palaceOrbit.webp');
 }
-.spirit-wish .genie-palm {
+.wish-hand {
   position: absolute;
   width: 27%;
   top: 46%;
   right: 0;
 }
-.spirit-wish .genie-palm:first-child {
+.wish-hand:first-child {
   left: 0;
   scale: -1 1;
+}
+.wish-hand .genie-palm {
+  display: block;
+  width: 100%;
+}
+.wish-hand .cuff {
+  position: absolute;
+  left: 10%;
+  top: 73%;
 }
 .spirit-oracle .genie-orbit {
   background-image: url('/art/oracleOrbit.webp');
@@ -117,6 +126,16 @@
   height: 26.65%;
   object-fit: contain;
   rotate: -4deg;
+}
+.genie-trails {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.genie-scene .genie-trails {
+  --trail-layout: wish;
 }
 .genie-smoke,
 .genie-trails {
