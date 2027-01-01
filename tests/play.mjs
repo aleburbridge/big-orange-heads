@@ -257,7 +257,7 @@ try {
   assert.equal(await totals.locator('footer svg[fill="currentColor"]').count(), 2)
   await shot(host, 'unchanged-iq')
   assert.equal(await human.locator('.iq-recap').count(), 0)
-  await ctx.clock.fastForward(3400)
+  await ctx.clock.fastForward(4500)
   await loss.waitFor()
   assert.equal(await loss.evaluate((el) => getComputedStyle(el).opacity), '1')
   await ctx.clock.fastForward(1900)

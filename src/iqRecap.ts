@@ -19,7 +19,9 @@ export type IqRecap = {
   humans: Result[]
 }
 
-const entrance = 900
+export const slamMs = 500
+export const hoverMs = 1500
+const entrance = slamMs + hoverMs
 const credit = 800
 const suspense = 600
 const gainMs = 400

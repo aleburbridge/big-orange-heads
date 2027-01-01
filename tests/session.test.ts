@@ -175,7 +175,7 @@ it('holds the countdown and result, routes live inputs once, and ignores stale c
   expect(p.view().cue?.kind).toBe('result')
   p.advance(1)
   expect(p.stop).not.toHaveBeenCalled()
-  p.advance(7300) // Only the team deduction and its five-second hold.
+  p.advance(8400) // Only the team deduction and its five-second hold.
   p.advance(flightMs)
   expect(p.stop).toHaveBeenCalledOnce()
   p.advance(60000)
@@ -295,7 +295,7 @@ it('shows newly awarded heads only on the host and preserves the entire wish rev
   p.round.finish('genie')
   p.advance(5100)
   // Nobody has IQ left for the team deduction. Keep the ordinary two-second hold.
-  p.advance(2300)
+  p.advance(3400)
   expect(p.view().iqRecap).toMatchObject({ label: 'IQ spent', progress: 1 })
   p.advance(1999)
   expect(p.view().cue?.kind).toBe('result')
@@ -344,7 +344,15 @@ it('announces each real loss once, pauses before impact and settles gains and th
     [8, 0],
     [100, 0],
   ])
-  p.advance(900)
+  const opening = results()
+  p.advance(500) // Drop and rebound.
+  p.session.connections(new Set(['g', 'b']))
+  p.advance(9000)
+  p.session.connections(new Set(all))
+  p.advance(1499)
+  expect(results()).toBe(opening)
+  p.advance(1)
+  expect(results()).toMatchObject({ progress: 0, humans: [{ delta: 2 }, { delta: 5 }] })
   expect(displayed()).toEqual([8, 100])
   p.advance(400)
   expect(displayed()).toEqual([10, 105])
@@ -421,7 +429,7 @@ it('skips all deduction beats on a gains-only win and carries no results into th
       { current: 100, delta: 0 },
     ],
   })
-  p.advance(1300)
+  p.advance(2400)
   expect(p.view().iqRecap).toMatchObject({
     progress: 1,
     stage: 'opening',
@@ -440,4 +448,8 @@ it('skips all deduction beats on a gains-only win and carries no results into th
   p.round.finish('humans')
   p.advance(5100)
   expect(p.view().iqRecap?.humans[0]).toMatchObject({ before: 102, earned: 0, after: 97 })
+  p.advance(1999)
+  expect(p.view().iqRecap).toMatchObject({ stage: 'opening', label: '' })
+  p.advance(1)
+  expect(p.view().iqRecap).toMatchObject({ stage: 'reason', label: 'Horse lost' })
 })

@@ -115,6 +115,22 @@ async function checkDeductions(demo, origin, pad, ready) {
   await demo.clock.runFor(100)
   const recap = demo.locator('.iq-recap')
   await recap.waitFor()
+  const entrance = () =>
+    recap.evaluate((panel) => {
+      const field = getComputedStyle(panel.closest('.match'))
+      const board = getComputedStyle(panel.querySelector('.iq-stage'))
+      return [
+        field.animationName,
+        field.animationDelay,
+        board.animationName,
+        board.animationDuration,
+        board.animationDelay,
+      ]
+    })
+  assert.deepEqual(await entrance(), ['iq-rumble', '0.25s', 'iq-slam, iq-hover', '0.5s, 1.5s', '0s, 0.5s'])
+  await demo.emulateMedia({ reducedMotion: 'reduce' })
+  assert.deepEqual(await entrance(), ['none', '0s', 'none', '0s', '0s'])
+  await demo.emulateMedia({ reducedMotion: 'no-preference' })
   assert.equal(await demo.getByRole('meter').count(), 3)
   assert.equal(await pad.locator('.iq-recap').count(), 0)
   assert.equal(await recap.locator('h1').textContent(), 'Results')
@@ -135,7 +151,7 @@ async function checkDeductions(demo, origin, pad, ready) {
     assert.deepEqual(readings, Array(3).fill([String(score), score + ' IQ']))
   }
   assert.deepEqual(await recap.locator('.iq-digits title').allTextContents(), Array(3).fill('100'))
-  await tally(1000, 'reason', 'Horse lost', 100)
+  await tally(2100, 'reason', 'Horse lost', 100)
   assert.equal(await recap.locator('.iq-ticket b').count(), 0)
   await tally(600, 'hit', 'Horse lost', -5)
   await tally(800, 'hit', 'Horse lost', 95)

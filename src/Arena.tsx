@@ -1,4 +1,5 @@
 import { IqMeters } from './IqMeters'
+import { hoverMs, slamMs } from './iqRecap'
 import { HeadReveal } from './HeadReveal'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
@@ -161,7 +162,12 @@ export function Arena({
   lobby: () => void
 }) {
   return (
-    <div hidden={!game} className="match">
+    <div
+      hidden={!game}
+      className="match"
+      data-iq-entrance={game?.iqRecap?.at === 0 || undefined}
+      style={{ '--iq-slam': slamMs + 'ms', '--iq-hover': hoverMs + 'ms' } as CSSProperties}
+    >
       {game?.newHeads ? (
         <HeadReveal key={game.id} players={game.newHeads} paused={game.paused} />
       ) : game?.phase === 'victory' ? (

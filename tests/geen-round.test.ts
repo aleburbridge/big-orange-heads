@@ -118,7 +118,7 @@ it('keeps private controls, paused movement and once-only scoring across twists'
     expect(session.view().cue?.kind).toBe('result')
     tick(100)
     expect(session.view().iqRecap).toBeDefined()
-    tick(3300)
+    tick(4400)
     tick(flightMs)
     expect(stop).toHaveBeenCalledOnce()
     expect(views[genie].prompt?.items).toHaveLength(5)
@@ -152,7 +152,7 @@ it('charges Sugar Rush on death and Honey Tax on the wipe, each once', () => {
     { id: runner, before: 100, after: 55 },
     { id: worker, before: 100, after: 70 },
   ])
-  tick(11100) // Death, first death, then the team deduction and hold.
+  tick(12200) // Death, first death, then the team deduction and hold.
   tick(flightMs)
   expect(views[runner].player.iq).toBe(55)
   expect(views[worker].player.iq).toBe(70)
