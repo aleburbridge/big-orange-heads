@@ -123,6 +123,7 @@ export function materials() {
   penumbra.addColorStop(0, '#171831bc')
   penumbra.addColorStop(0.5, '#1617356b')
   penumbra.addColorStop(1, '#120f2500')
+  shadow.globalAlpha = 0.2
   shadow.fillStyle = penumbra
   shadow.fillRect(0, 0, 80, 80)
   return {

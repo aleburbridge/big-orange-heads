@@ -5,12 +5,14 @@ import type { Options } from '../types'
 import { canTrade, cooling, legal, owner, type ChessState } from '../arcade/chess'
 import type { Ticket } from '../arcade/racePhone'
 import type { TargetFrame } from '../arcade/temple/target'
+import { geenBot } from './geen'
+import type { Frame as GeenFrame } from '../arcade/geen/types'
 import { penguinMove } from './penguinBot'
 import type { Frame as PenguinFrame } from '../arcade/penguins/match'
 import { templeMove } from './templeBot'
 import type { Frame as TempleFrame } from '../arcade/temple/match'
 import type { Frame as HeartFrame } from '../arcade/heart/match'
-import { eyes, width } from '../arcade/heart/rules'
+import { width } from '../arcade/heart/rules'
 
 // A demo move uses the game's own controller data and returns the delay until its next action.
 type BotMove = (turn: {
@@ -72,7 +74,7 @@ const raceBot: BotMove = ({ data, index, send, options }) => {
   return 400
 }
 
-const moves: Record<GameId, BotMove> = {
+const moves = {
   heartAttack: ({ data, index, step, send, options }) => {
     const f = data as HeartFrame
     if (!f.hp || f.winner) return
@@ -83,14 +85,19 @@ const moves: Record<GameId, BotMove> = {
       const aim = (targets[Math.floor(step / 20) % targets.length] ?? width / 2) / width
       if (f.action === 'blast' && f.ready) send({ ...packet, type: 'release', aim })
       else if (f.action === 'gun') send({ ...packet, type: step % 10 === 0 ? 'release' : 'aim', aim })
-      else if (!f.action && f.energy >= c.blastCost) send({ ...packet, type: 'blast', aim })
-      else if (!f.action && step % 120 < 50 && f.energy >= c.slamCost)
+      else if (!f.action && f.energy >= f.blastCost) send({ ...packet, type: 'blast', aim })
+      else if (!f.action && step % 120 < 50 && f.energy >= f.slamCost)
         send({ ...packet, type: aim < 0.5 ? 'left' : 'right', aim })
       else if (!f.action && step % 120 >= 50 && step % 120 < 70 && f.energy >= c.gunCost)
         send({ ...packet, type: 'gun', aim })
     } else {
       const x = f.x!,
-        dx = eyes[(index + Math.floor(step / 67)) % 2] + (index - 2) * 38 - x
+        spots = f.weakSpots!
+      const target =
+        spots.length === 1
+          ? spots[0]
+          : spots[(index + Math.floor(step / 67)) % spots.length] + (index - 2) * 38
+      const dx = target - x
       const jump = f.waves?.some((w) => Math.abs(w - x) < 165) ?? false
       send({ ...packet, type: 'run', move: Math.abs(dx) > 40 ? Math.sign(dx) : 0, jump, fire: !jump })
     }
@@ -105,9 +112,18 @@ const moves: Record<GameId, BotMove> = {
   },
   asyncChess: chessBot,
   horseRace: raceBot,
-}
+} satisfies Partial<Record<GameId, BotMove>>
 
 export class DemoBot {
+  private readonly playGeen = geenBot()
+  private readonly moves: Record<GameId, BotMove> = {
+    ...moves,
+    geen: ({ data, step, send }) => {
+      const move = this.playGeen(data as GeenFrame, step)
+      if (move) send(move)
+      return 100
+    },
+  }
   private next = 0
   private step = 0
   private stage = ''
@@ -121,11 +137,16 @@ export class DemoBot {
 
   tick(view: Snapshot, options: Options, now: number, send: (input: unknown) => void) {
     if (view.cue) return
-    const stage = view.roundId + '/' + view.phase
+    const stage = view.prompt?.id || view.roundId + '/' + view.phase
     if (stage !== this.stage) {
       this.stage = stage
       this.step = 0
-      this.next = now + 800 + this.index * 160
+      // Avoid giving the first seat a head start in a short dash fight.
+      this.next =
+        now +
+        (view.game === 'geen' && view.phase === 'playing'
+          ? 200 + Math.random() * 400
+          : 800 + this.index * 160)
     }
     if (now < this.next || view.paused) return
     const { prompt, roundId } = view
@@ -173,7 +194,7 @@ export class DemoBot {
       return
     }
     if (view.phase !== 'playing') return
-    const delay = moves[view.game as GameId]({
+    const delay = this.moves[view.game as GameId]({
       data: this.control.data,
       elapsed: now - view.roundStart,
       options,

@@ -4,20 +4,24 @@ One shared screen, 3–8 players and a phone per person. One player is the Genie
 
 ## Joining and playing
 
-Open the game on the shared screen. Each player scans the code, picks a name and a Genie mask, and waves to check their seat. Each phone previews its own selection. The shared lobby Genie keeps Stephane. Once all players are connected and each has chosen a different mask, the host or the first player can start. During play, the Genie always wears their chosen mask, including on Wishes Granted.
+Open the game on the shared screen. Each player scans the code, picks a name and a Genie mask, and waves to check their seat. Each phone previews its own selection. The shared lobby Genie keeps Stephane. During play, the Genie always wears their chosen mask, including on Wishes Granted. Once everyone has picked a unique mask, the host or the first player can start.
 
 ## A reign
 
-1. The first Genie is random. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has three hearts.
+1. The first Genie is random. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has two hearts.
 2. Read the game title and twist description on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
-3. If the humans win, the Genie loses one heart. The third loss goes straight to a showdown. If the Genie wins, every human loses 20 IQ plus 5 for each copy of a penalty wish the Genie owns.
+3. If the humans win, the Genie loses one heart. The second loss sends the humans to a showdown after Results, skipping wishes. A Genie win costs every human 30 IQ plus 5 for each copy of a penalty wish the Genie owns.
 4. After any other round, each player chooses personal wishes. The TV reveals the results. Play the same game again with those wishes active.
 
-If a phone disconnects, the game pauses. Rejoin in the same browser and ready up again during a live round. Refreshing the shared screen ends the room.
+If a phone disconnects, the game pauses. The shared screen plays `highlight-1` once at the start of each pause and stops it when play resumes. Rejoin in the same browser and ready up again during a live round. Refreshing the shared screen ends the room.
 
 ## Wishes
 
 **Winners get three choices. Losers get five.** Each player picks one wish on their own phone, including the Genie. A player who already has a head picks two different slots. A normal offer has distinct options. Another player can get the same wish. You can take another copy in a later round if the effect stacks. Open the Wish Book to check your copies.
+
+**Each wish has a fixed rarity.** Common wishes come on white paper, rare wishes on blue construction paper and legendary wishes on orange paper with rotating sunbeams behind them. The rays stay still with reduced motion. The same paper appears in the Wish Book and on the TV when wishes are granted.
+
+For each slot, the game rolls a tier first. Common has four chances in seven, rare has two and legendary has one. Each remaining eligible wish in that tier has an equal chance. When a tier runs out, the remaining tiers keep their relative weights. A five-choice offer with only five eligible wishes always includes all five. Forced orange heads skip the roll.
 
 Each wish takes effect next round and lasts until the reign ends. A Genie penalty wish trades some immediate power for a bigger IQ loss on future wins. Playing the Ponies offers a last-place prediction instead of a penalty wish.
 
@@ -27,17 +31,29 @@ Wish choices time out after 30 seconds. The game keeps any selected slots and fi
 
 When the humans win a regular round, the TV cuts from the winner banner to the smiling Genie above the hearts they had at the start of the round. Two heartbeats sound on the TV in time with the pulses. The last heart in the row bursts with an explosion sound 1.55 seconds into the scene. At impact the sky turns red for the rest of the scene and the TV view jolts sharply, then shakes with decreasing intensity for 1.05 seconds as the Genie’s hands flinch. The Genie scowls, recoils and flashes twice as the remaining hearts move to the center. Show the new count even when it reaches zero. Reduced motion shows the red sky, final expression and count immediately without shaking or flashing.
 
-After every regular round, the shared screen shows each human’s starting IQ, final IQ and net change. The Results board shows signed changes in digital meters. Five rows of lamps show each score, wrapping in green above 100 IQ. Unchanged scores stay still. This recap also plays before the showdown when the Genie loses the last heart.
+On each win screen the TV plays the success effect and waits one second before starting the invincibility music and confetti. The winner banner shows the selected mask for a Genie win or an individual showdown win. A human team win keeps the smiling hash brown. After the banner and any heart loss, **Results** slams down with each human’s starting IQ. The whole TV picture shakes slightly on impact. The board bounces back up and hovers for 1.5 seconds before the tally begins. The TV uses the game’s cut-paper lettering throughout the winner banner and results, except inside the retro digital IQ meters. The TV announces each cause once, with gains first and the team loss last. In Killer Geen Black, “Berries Deposited” comes before “Bullseye” whenever a Worker earns IQ from a deposit. After a short pause, the screen flashes and shakes. Each affected display shows the signed change while the lights fill or drain, then switches to the updated IQ. Above 100 IQ, the lights wrap around, turning green from the left. Repeated gains and losses add up on the same ticket, with a multiplier beside the meter. Skip any cause that changed nobody’s IQ.
 
-IQ has no upper limit. A task can take you from 100 to 105 IQ. A standard loss then leaves you with 85. There is no passive protection against that loss.
+The TV plays high hits for gains and low hits for losses. Each human’s meter moves in time with the sound for their signed change. Changes of 1–5 IQ get one hit per point. Larger changes fill or drain the meter in five bursts. Simultaneous identical hits sound once across the group.
 
-Wish text scrambles one character at a time. Above 70 IQ everything is readable. The chance of Wingdings is 5% at 70, 20% at 40, about 36% at 20 and 100% at zero.
+After the meters finish moving, hold “Humans lost” and the updated scores for five seconds. Other endings hold for two seconds. With no changes, hold the starting scores. The Genie’s strip shows the remaining hearts and whether wishes or a showdown come next. Show this recap even on the last heart loss. The showdown itself goes from its winner to the new Genie.
+
+Only humans gain or lose IQ. The following changes apply during play, in addition to wishes and the team penalty for losing to the Genie. IQ cannot fall below zero. If several humans tie for the first death, draw one of them at random for the first-death penalty.
+
+| Game | IQ changes |
+| --- | --- |
+| Omega Genie | Lose 5 per laser hit, 20 per direct fist hit and 10 for dying first. A shockwave alone costs no IQ. Earn 5 for the shot that kills the boss if it hits an active eye or heart. Opening the heart earns nothing. |
+| Playing the Ponies | Each backer loses 2 per missed fence, 5 per banana slip and 5 if their horse loses, even when another human wins. Banana Boost prevents the slip. |
+| Async Chess | Earn 1 per capture. Lose 1 if White takes a piece you moved last. A trade moves both pieces. Untouched pieces cost nobody IQ. |
+| Killer Geen Black | Lose 5 per death and 10 more for dying first. Each hive deposit earns 2 for the last Worker to carry, throw or kick that berry. |
+| Penguin’s Arena | Lose 5 for falling off the ice. |
+
+With only the base penalty, four human losses take IQ from 100 to 70, 40, 10 and finally zero. Individual gains, losses and wishes can change when each human reaches zero. IQ has no upper limit. A task can take you from 100 to 105 IQ. A standard loss then leaves you with 75. There is no passive protection against that loss.
 
 A human can recover from zero during play. The game checks IQ when dealing wishes, after the result. At zero, every slot for a human without a head becomes **BIG ORANGE HEAD!!!** Choosing it gives you the head instead of a wish. If this is the last missing head, the Genie wins immediately. The Genie never gets a forced head.
 
 When wishes resolve, the TV gives every newly transformed human a five-second full-screen reveal before the wish summary or victory screen. Show their names as the Genie’s hand sweeps in from the left in profile over each Steeplechase face. Use two poses. The open hand snaps into a curl as all five fingertips fire the lamp trails down at the face for 1.3 seconds. A dense white plume expands and rises with linear timing between keyframes, opening from the center. Hold the hand in place until the smoke covers it, then fade it away behind the plume. Reveal the orange head at full size and lower the title into the frame from above. Stars and butterflies fly out from each orange head as it appears. The butterflies keep flapping until the reveal ends. Show simultaneous awards together, starting each transformation 200 milliseconds after the previous one. Reduced motion shows the final portraits immediately. Keep the orange face on their roster tickets, phones and game pieces for the rest of the reign.
 
-A head locks your IQ at zero for the rest of the reign. Future offers contain ordinary wishes entirely in Wingdings. You get two picks and can still win the next showdown.
+A head locks your IQ at zero for the rest of the reign. In new offers and your Wish Book, every fifth non-space character becomes a Wingding, starting with the third character of each wish. The count continues from the name into the description. You get two picks and can still win the next showdown.
 
 On the final Genie win screen, play the same success effect and music as on a round win. Start when the Genie appears after the last head reveal. The winning Genie can tilt their phone to rotate the mask on the TV. Tap **Spin** to turn the mask around once in 0.6 seconds and return to the current tilt. Keep the mask upright with reduced motion.
 
@@ -46,11 +62,64 @@ On the final Genie win screen, play the same success effect and music as on a ro
 | Game | How to win | Twists and examples |
 | --- | --- | --- |
 | Async Chess | The Genie controls White. Humans share Black’s pieces and must capture the white king. The Genie wins when Black has no legal move or time runs out. Each player has a separate move cooldown. | Classic, Bullet Time for half the round duration and cooldowns, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 extra IQ per capture. |
-| Heart Attack | The Genie controls the boss. Human runners shoot weak spots and dodge attacks. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupid Beam drains 5 IQ from each runner hit by Mega Blast. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
+| Omega Genie | The Genie controls the boss. Runners shoot the eyes and dodge attacks. Move out from under a raised fist before it lands, then jump the shockwave. When the heart opens, the eyes close and only the heart takes bonus damage. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupifying Laser drains 5 extra IQ from each runner hit by the laser. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
 | Playing the Ponies | The first horse backed by the Genie or a human wins for its side. | Classic or Sprint, which doubles stride distance. |
+| Killer Geen Black | Fill the hive with berries, or dash through every Worker before anyone respawns. | Classic, Pinball, Heavy Air, Bombs Away, Overdrive or Grounded. Bullseye rewards hitting the Queen with a berry. |
 | Penguin’s Arena | Steer, aim and throw snowballs to push the other side off the ice. Pick up weapons for special throws. | Classic, Blizzard for twice as fast reloads or Thin Ice for double push. Ice Fishing grants 5 IQ per pickup. |
 
-Each human earns 1 IQ per capture. If White takes a black piece, its last mover loses 1 IQ. Untouched pieces cost nobody IQ. A trade moves both pieces.
+### Killer Geen Black
+
+The Genie is the Queen. All other players are Workers. **Workers win as soon as they fill one shared hive. The Queen wins when every Worker is down at the same time.** There is no time limit. The sides of each map connect.
+
+The hive fills as berries arrive. Only phones show the berry and surviving Worker counts. Your phone shows the full arena in both orientations. A small triangle points to your character, blue for a Worker and gold for the Queen. Drag anywhere on the left half to steer. The stick appears under your thumb and follows long drags. The action labels fade when you move under them.
+
+- **Queen.** In every twist except Grounded, steer in any direction. You have three seconds of flight between landings. Aim and tap anywhere on the right half to dash, or centre the stick to dash in the direction you face. A dash lasts 0.3 seconds and takes 0.3 seconds to recharge. A solid wall stops it. Only dashes can kill. Ordinary contact bumps players apart.
+- **Workers.** Drag left or right to run. Tap the right half for a short hop or hold it to reach higher ledges. Touch a loose berry to pick it up. Carry it into the hive or press Throw in the bottom right to launch it in the direction you face. Run or jump first to add momentum. An empty-handed teammate can catch a pass.
+- **Worker Wings.** This wish works in every twist, including Grounded. Drag up on the left to take off and keep flapping. Release to fall as the last flaps wear off. The flight meter lasts three seconds in the air and refills on landing or respawn. Tap anywhere on the right half to throw a berry. You can still pick up, carry, kick and score berries. Only the Queen can dash.
+- **Loose berries.** The Queen and Workers already holding a berry kick other berries. A berry kicked or thrown by a Worker can knock the Queen back and interrupt a dash. Only throws earn Bullseye IQ. Berries bounce off the scenery, each other and bombs. A knockout drops the carried berry. Aim throws at an empty hole. A loose berry snaps into that hole when its centre passes close enough to the centre of the opening, even after a ricochet. A miss keeps moving. Carrying a berry into the hive fills the nearest empty hole. Each hole holds one berry.
+- **Respawns.** A Worker returns to their own ledge with 2.2 seconds of protection. Two Workers wait five seconds. Each additional Worker adds three seconds to the respawn delay. No wish or twist changes it.
+
+| Players | Workers | Map | Berries needed | Respawn |
+| --- | --- | --- | --- | --- |
+| 3 | 2 | Canopy | 5 | 5 s |
+| 4 | 3 | Glacial Keep | 8 | 8 s |
+| 5 | 4 | The Ruins | 12 | 11 s |
+| 6 | 5 | Amber Arches | 15 | 14 s |
+| 7 | 6 | The Reef | 18 | 17 s |
+| 8 | 7 | Orbit | 20 | 20 s |
+
+**Twists.** Classic uses the regular rules. Pinball doubles the rebound speed of loose berries off scenery. Heavy Air increases gravity by 12%. Bombs Away drops an extra bomb on every dash. Overdrive shortens throw and dash cooldowns by one third. Bombs bounce and explode after one second, scattering nearby loose berries. Players and carried berries are safe.
+
+**Grounded.** The Queen starts on the hive ledge and cannot fly. Use the same run and jump controls as a Worker. Dash replaces Throw in the corner. She runs at twice her usual speed and jumps with twice a Worker’s takeoff speed. Hold Jump to go higher. Dashes are horizontal, including in midair. Only dashes can knock out Workers. Long Wings is unavailable in this twist.
+
+**Wishes.** Each copy adds the listed effect to its owner. Knockback resistance and cooldown reductions apply to the remaining value. Double Dash and Worker Wings are each available once. Worker Wings unlocks Tailwind, Fast Fall and Endurance.
+
+| Worker wish | Effect |
+| --- | --- |
+| Worker Wings | Fly for three seconds between landings. |
+| Tailwind | Increase horizontal flight speed and maximum climb speed by 25%. |
+| Fast Fall | Increase gravity by 25% when falling without flapping. |
+| Endurance | Extend flight time by 25% of the original three seconds. |
+| Fastball | Throw 25% faster. |
+| Heavy Pulp | Knock the Queen back 40% harder with a throw. |
+| Bullseye | Gain 5 IQ for hitting the Queen, at most once per throw. |
+| Power Punt | Kick berries 100% faster while carrying a berry. |
+| Heavy Boots | Kicked berries knock the Queen back 50% harder. |
+| Rubber Soles | Kicked berries rebound 100% faster off scenery. |
+| Running Start | Run 15% faster. |
+| Spring Legs | Jump with 12% more upward speed. |
+| Sugar Rush | Run 50% faster and lose 5 extra IQ each time you die. |
+| Fun Size | Shrink by 25% of your starting size, down to half. Each copy also adds 5% running speed. |
+
+| Queen wish | Effect |
+| --- | --- |
+| Royal Express | Move 15% faster on foot and in flight. |
+| Long Wings | Add 25% flight time. |
+| Quick Draw | Reduce dash cooldown by 20%. |
+| Bomb Run | Drop one more bomb along each dash. |
+| Double Dash | Travel twice as far on a clear dash. |
+| Royal Jelly | Take 25% less knockback from berries. |
+| Honey Tax | Move 5% faster. Humans lose 5 more IQ when the Queen wins. |
 
 ### Async Chess promotions
 
@@ -85,6 +154,85 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 - **Trade Places** is a rare wish. It becomes available after you take Fortify, Crowning Glory, Identity Theft or Group Project. It adds a Trade Places button above the board. Select two neighboring black pieces, including diagonals, to swap them for a normal turn. The pieces keep their histories. Swapping is neither a pawn move nor a capture.
 
+### Omega Genie wishes
+
+Fixed upgrades appear once per player. Repeatable wishes stack across rounds. The [playtest report](../docs/omega-wish-playtest.md) covers tuning, combinations and a runner demo.
+
+- Only primary shots build hit counters or earn additional shots. A copied IQ gain cannot be copied again. A copied jump cannot grant more copied jumps.
+- My Nakama opens a private teammate picker as soon as you confirm your wishes. It uses the original deadline. If time runs out, the game keeps a drafted teammate or picks one at random. A link works both ways and can finish another linked reload once per runner.
+- Organ Donor passes the original transferable wishes to the closest living teammate. Otherwise, when a teammate dies, a surviving donor takes the first eligible wish from that teammate. Temporary copies expire after the fight. Organ Donor, My Nakama and already-owned unique upgrades cannot be inherited.
+
+| Genie wish | Effect | Repeatable |
+| --- | --- | --- |
+| Goo Blob | Hold to aim, then release. Spend 30 energy to deal 5 splash damage and leave a puddle for 3 seconds. Runners standing in it cannot jump. | No |
+| Stupifying Laser | Each runner hit by the laser loses 5 extra IQ per copy. | Yes |
+| Efficient Laser | Halve laser cost and base damage. IQ loss stays the same. | No |
+| Heated Shots | Firing the laser heats the machine gun for 4 seconds. A hot bullet burns its target for 1 damage per copy every half second for 2 seconds. Further hits refresh the burn. | Yes |
+| Armor Piercing Rounds | Machine gun bullets bypass 80% of the runner’s combined resistance. Burn damage still faces full resistance. | No |
+| Slam Rhythm | Chain slams less than 3 seconds apart on either side. The second costs half and subsequent slams cost a quarter until the chain breaks. | No |
+| Increased Reserves | Raise the energy cap from 100 to 150. | No |
+
+| Runner wish | Effect | Repeatable |
+| --- | --- | --- |
+| Shield of Cthulhu | Double-tap the same direction to dash. | No |
+| Helium Sneakers | Jump 1.5 times as high. | No |
+| Human Warmth | Shots deal 50% more damage per copy while you overlap another live runner and both of you are on the ground. Moving counts. Extra runners add no further bonus. | Yes |
+| Air Cooled AK | Shots fired while airborne deal 25% more damage per copy. | Yes |
+| Stone Form | Stand still for 5% more damage per half second, up to 50% per copy. Moving or jumping resets the bonus. | Yes |
+| Last Laugh | Fire a giant final bullet worth 15 shots per copy. | Yes |
+| One in the Chamber | Jump with 1–9 rounds left to double damage for the rest of that magazine. | No |
+| Sawed Off | Carry 10 rounds per magazine. Fire three bullets in a spread per round. | No |
+| Muscle Memory | Tap Shoot during the gold flash halfway through a reload to finish it. | No |
+| Emergency Reserves | Taking damage immediately refills your magazine, even during a reload. | No |
+| Belt Fed | Hold Shoot through each reload for 10 more rounds per copy. Release to reset. | Yes |
+| Weaponized Incompetence | Every ten shots outside a weak spot launch a homing missile per copy. | Yes |
+| Higher Education | Every ten weak-spot hits earn 5 IQ per copy. | Yes |
+| Photographic Memory | Hit the same weak spot ten times to guide your shots there for 3 seconds. | No |
+| Intellectual Property | Each completed reload fires one extra bullet per 5 IQ per copy. | Yes |
+| Galaxy Brain | For every 50 IQ, gain a gun that fires on its own. | Yes |
+| Student Loans | Double-tap Shoot during a reload to spend 20 IQ and finish it. | No |
+| Reloading Is for Cowards | Hold Shoot past empty to spend 1 IQ per shot. Release or run out of IQ to reload. | No |
+| Lobotomy | Fire automatically through reloads at half speed. At zero IQ, fire at full speed. | No |
+| Ignorance Is Bliss | Jump out of goo at any IQ. Below 50 IQ, jump again in midair. | No |
+| Monkey See, Monkey Do | A teammate jumping refreshes a midair jump. If smarter, they also load a shotgun blast for your next jump. | No |
+| Mind Over Matter | Double-tap Jump to spend 5 IQ and hover for two seconds. | No |
+| Pogo Stick | Fire a spread when you land. Land on a shockwave to bounce and fire a double spread. | Yes |
+| The Floor Is Lava | Each consecutive jump adds a bullet per shot, up to two. Stay grounded for one second to reset. | No |
+| Diving Board | Jump while moving to leap forward and leave a trail of shots. | No |
+| Ricochet | Shots from either wall bounce toward the nearest weak spot. | No |
+| Running Start | Run in one direction to charge a shotgun blast. Reverse to fire. | Yes |
+| Goo Enjoyer | Stand still to charge a cannon. Move to fire. Goo charges it five times faster. | Yes |
+| Brain Damage | When hurt, fire 10 bullets. Fire 30 instead if the hit also costs IQ. | Yes |
+| Room Temperature IQ | Stand still to spend 5 IQ per second on a side gun, up to six. Moving drops them. | No |
+| Calculated Risk | Clear a wave or escape a laser after lock-on to earn 10 IQ. | Yes |
+| Hot Potato | Empty your gun to launch an explosive magazine for 12 damage. Hit a winding-up fist to interrupt it. | Yes |
+| Recycling | Walk over a discarded magazine to load 15 rounds immediately. Includes your own. | Yes |
+| Reverse Engineering | Start reloading to fire 5 homing rounds. Absorb machine gun fire during reloads and return it as homing rounds. | Yes |
+| Overtime | Finish reloading to leave a gun firing one magazine from that spot. | Yes |
+| Afterimage | Reverse direction to leave a copy shooting for 2 seconds. Dashes leave an extra copy. 2s cooldown per effect. | Yes |
+| Bravery | Charge inside a slam or locked beam warning. Escape before impact to return a laser worth 60 damage per second charged. | Yes |
+| Seismic Activity | Land to send a shockwave in each direction. Each wall hit deals 6 damage. | Yes |
+| Firing Squad | Overlap another firing human to turn your gun into a continuous double-damage laser. | No |
+| Cover Me! | Beside a reloading teammate, fire a second stream and reflect machine gun fire. | Yes |
+| Leapfrog | Jump off another human for 50% extra height and leave a copy shooting for 2 seconds. | No |
+| Unionize | Stay together 3 seconds to share a shield. The next hit to either player breaks it. | No |
+| Personal Space | Run through a teammate to detonate 15 damage. Each pair recharges in 2 seconds. | Yes |
+| Peer Review | Hit opposite eyes within 0.2 seconds of a teammate to repeat both shots. Sync on the exposed heart instead once it opens. | Yes |
+| Blood Transfusion | Overlap to equalize health by 5 HP per second. While equal, both fire an extra bullet per shot. | Yes |
+| Nepotism | Copy teammates’ IQ gains. Every 20 IQ copied launches a homing missile. Copies cannot be copied. | Yes |
+| Organ Donor | Inherit one wish when a teammate dies. On death, give your original wishes to the nearest survivor for this round. | No |
+| Witness Me | On death, crash into the Genie for 30% of your damage this round. | Yes |
+| Martyr Complex | When hurt, fire 5 homing rounds and protect teammates within 250 pixels for 1 second. | Yes |
+| Glass Cannon | Bank a bullet per weak spot hit. Start reloading to fire the reserve. Taking damage destroys it. | Yes |
+| Adrenaline Junkie | Escape a locked laser, slam or wave. Your next shot echoes the attack against the Genie. | Yes |
+| Mutually Assured Destruction | When hit, explode for 2 damage per unspent round and reload. Triple the damage on death. | Yes |
+| Life Insurance | Survive lethal damage for 5 seconds with invulnerability and unlimited ammo. Then die. | No |
+| Fight or Flight | Below half health, jump to fire 10 bullets. Below a quarter, jumping also refills your gun. | Yes |
+| My Nakama | Choose a teammate. Whenever either of you finishes reloading, the other finishes too. | No |
+| Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
+
+Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.
+
 ### Playing the Ponies
 
 Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie rides #2 Epona and privately predicts which of the other three will be last. There’s no countdown or time limit. The race starts as soon as everyone has picked.
@@ -93,11 +241,11 @@ All four horses run automatically. In Classic, each horse starts at a base speed
 
 The first backed horse to cross the 640-unit finish wins for its side. An unbacked horse can finish first without ending the race. Break exact ties between backed winners at random.
 
-If the Genie correctly predicts which regular horse is last when the race ends, each human loses 5 IQ regardless of who wins. An exact tie for last counts. With default settings, a correct prediction costs each human 5 IQ on a human win and 25 IQ on a Genie win. The prediction can include an unbacked horse and never makes it eligible to win.
+If the Genie correctly predicts which regular horse is last when the race ends, each human loses 5 IQ regardless of who wins. This adds to any other IQ losses. An exact tie for last counts. The prediction can include an unbacked horse and never makes it eligible to win.
 
 The camera follows the leading horse at fixed zoom. The top strip points toward each trailing horse and shows its gap in meters. After an unpicked horse finishes, follow the next running leader.
 
-Your wishes follow the horse you back each round. The Genie’s wishes stay on Epona. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Banana Boost has the same chance as any other wish.
+Your wishes follow the horse you back each round. The Genie’s wishes stay on Epona. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Clear the Rail, Top Speed, Banana Boost and More Hurdles are common. Shockwave and Nitro Boost are rare. Banana Peel is legendary.
 
 | Wish | Effect |
 | --- | --- |
@@ -118,7 +266,7 @@ On the last heart loss there are no wishes. The game draws one of two showdowns 
 
 Across all games, roster tickets show large full-color portraits beside names without seat numbers. Humans get distinct Steeplechase faces until all four are used. Larger groups cycle through the four faces. At handoff the outgoing Genie takes the winner’s original Steeplechase portrait, so other humans keep theirs.
 
-The winner becomes Genie. On the TV and phones, their current portrait moves into place and flips to reveal their chosen mask. With reduced motion, the mask appears immediately. Keep names, seats and mask choices. Clear every wish and head, reset IQ to 100, restore three hearts, and let the new Genie pick a game and twist.
+The winner becomes Genie. On the TV and phones, their current portrait moves into place and flips to reveal their chosen mask. With reduced motion, the mask appears immediately. Keep names, seats and mask choices. Clear every wish and head, reset IQ to 100, restore two hearts, and let the new Genie pick a game and twist.
 
 ## Art direction
 

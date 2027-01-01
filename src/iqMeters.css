@@ -354,16 +354,16 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* Shake the frozen field and the board together at the bottom of the drop. */
-  .match:has(.iq-recap[data-stage='opening']) {
-    animation: iq-rumble 220ms calc(500ms / 2) linear;
+  .match[data-iq-entrance] {
+    animation: iq-rumble 220ms calc(var(--iq-slam) / 2) linear;
   }
-  .match:has(.iq-recap[data-stage='opening']):has(.paused) {
+  .match[data-iq-entrance]:has(.paused) {
     animation-play-state: paused;
   }
-  .match:has(.iq-recap[data-stage='opening']) .iq-stage {
+  .match[data-iq-entrance] .iq-stage {
     animation:
-      iq-slam 500ms ease-out backwards,
-      iq-hover 1500ms 500ms ease-in-out;
+      iq-slam var(--iq-slam) ease-out backwards,
+      iq-hover var(--iq-hover) var(--iq-slam) ease-in-out;
   }
   .iq-call h2 {
     animation: iq-stamp 170ms ease-out both;
@@ -383,6 +383,15 @@
   }
   .iq-seat[data-hit] .iq-gauge {
     animation: iq-pulse 800ms ease-out;
+  }
+  .iq-seat[data-hit] .iq-bank {
+    animation: iq-strike 130ms ease-out;
+  }
+  @keyframes iq-strike {
+    from {
+      scale: 1.04;
+      filter: brightness(1.5) drop-shadow(0 0 0.8cqh #ff7805);
+    }
   }
   @keyframes iq-pulse {
     0%,

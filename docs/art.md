@@ -2,11 +2,11 @@
 
 The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players until they receive a Big Orange Head. The winged tiger appears on human phones before Bumper Balls. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
-## Music and victory cues
+The shared screen uses the supplied [highlight-1.wav](../assets/sound/highlight-1.wav) for the pause sound.
 
-The [success effect](../public/music/success.mp3) and [invincibility music](../public/music/invincibility.mp3) come from the supplied `success.m4a` and `invicbility.m4a`, converted to stereo MP3 for browser playback.
+## Results sounds
 
-[The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
+The TV uses the supplied BOH_Audio recordings [high 1](../assets/sounds/multihit-high-1.wav) and [high 2](../assets/sounds/multihit-high-2.wav) for IQ gains, and [low 1](../assets/sounds/multihit-low-1.wav) and [low 2](../assets/sounds/multihit-low-2.wav) for IQ losses. The original files use the spelling `multhit`. The WAV data is unchanged.
 
 ## Genie heart loss
 
@@ -18,9 +18,72 @@ Run `blender -b assets/heart.blend -P scripts/print-heart.py` with Blender 4.5 a
 
 Run `blender -b assets/genie.blend -P scripts/pose-heart-loss.py` to refresh the [reaction poses](../src/genie/pieces/reactions.json). The [pose script](../scripts/pose-heart-loss.py) shapes the smile and scowl in memory. Drama uses its existing comedy and tragedy poses. The two masks without mouth openings use fitted lips. The gallery’s resting expressions stay unchanged.
 
-## Heart Attack
+The flinch uses the Rounded pose from the [Genie hand rig](../assets/genie-hands/Genie.blend). Rebuild the hand poses with `blender -b assets/genie-hands/Genie.blend -P assets/genie-hands/export.py`.
 
-The monster combines the active Genie mask with the existing butterfly, photographed eyes, eclipse, orange, grin, chart and glove cutouts. The runners wear their current portraits. The [clipping register](clippings.json) records the two additional sources. The shipped [credits](../public/art/heart-credits.txt) include their licenses.
+## Async Chess
+
+The [board, Black pieces, and fonts](../public/art/chess/) come from the supplied [Chess.com play page](https://www.chess.com/play/online) export, `www_chess_com`. The files retain their original contents with the download timestamps removed from their names. The square backgrounds sample the top corners of `200.png` to support the extra ranks.
+
+The [clock face](../src/arcade/chessClock.svg) uses the saved HTML’s inline SVG. The [styles](../src/arcade/chess.css) adapt the supplied board layout, player, clock and vertical move list styles. The Chess V3 font supplies the clock digits, piece symbols, crown and flag. The [clipping register](clippings.json) lists the supplied files. These assets are for the local adaptation. Confirm redistribution rights before publishing.
+
+The [editable set](../assets/chess/chess-models.blend) comes from `source/chess set.glb` in the supplied `chess-set.zip`. The archive included no creator or license information. The scene isolates one of each piece per side, joins the black king, repairs overlapping geometry, normalizes the heights and adds polished ivory and dark finishes.
+
+Run `blender -b assets/chess/chess-models.blend --python-exit-code 1 -P scripts/print-chess.py` with Blender 4.5. The [printer](../scripts/print-chess.py) renders 48 angles per piece into transparent WebP strips. White and Identity Theft copies turn once every 4.8 seconds on both boards. Reduced motion shows the first angle. Shogi uses the bishop for 金 and the knight for 銀. Capturing the king ends the round, so the game needs no black king strip.
+
+The [earlier board photograph](../assets/chess/white-pieces.png) and [cutout printer](../scripts/print-chess.mjs) are archived with the previous set. Distribution rights for the photograph are unverified.
+
+The phone’s move timer adapts the `cc-progress-bar` markup, dark theme colors and numeric label styles from the supplied Chess Puzzles HTML and CSS export.
+
+## Countdown sounds
+
+The host countdown plays the supplied BOH_Audio recordings [foil-5](../assets/sound/instruments/foil-5.wav) through [foil-1](../assets/sound/instruments/foil-1.wav) as the Genie shows each finger count.
+
+## Music and victory cues
+
+The [success effect](../public/music/success.mp3) and [invincibility music](../public/music/invincibility.mp3) come from the supplied `success.m4a` and `invicbility.m4a`, converted to stereo MP3 for browser playback.
+
+## Lobby music
+
+[The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
+
+## Killer Geen Black
+
+The [game assets](../public/geen/) come from the supplied Mac copy of _Killer Queen Black_ 1.70.10 (Liquid Bit, LLC). They are for this local adaptation. Check distribution rights before publishing them. The active Genie’s selected mask sits on the Queen’s face on the title card and throughout play on the TV and phones. The Workers keep their original sprites.
+
+The [extractor](../scripts/extract-geen.py) reads three bundles in `Contents/Resources/Data/StreamingAssets`. The [clipping register](clippings.json) identifies named sprites, animation ranges and texture crops before transparent padding is removed.
+
+- **Players.** `assets_playersprites` supplies five blue Worker outfits with idle, running and jumping poses, each with and without a berry. The [five blue Warrior wing frames](../public/geen/wings.png) sit behind winged Workers, including berry carriers. The extractor keeps the original sprite pivots at (26, 22) in 48 × 24 cells. The gold Queen uses standing, running, flying, wing and dash poses. The [renderer](../src/arcade/geen/render.ts) mirrors the original frames, turns the Queen along the dash direction and positions the existing Genie mask over her head. The Ready panel uses a running carrier and a flying Queen. The TV and phone share the same animation frames.
+- **Stage.** `assets_gameplay` supplies six backgrounds and three platform cuts per tileset. [The maps](../src/arcade/geen/maps.ts) use Snail Temple, Fortress, City, Tally Field, Beetle and Throne Room in ascending seat order. A blue nest cut holds one socket per required berry. The gold match score shows remaining flight. The morning star selection frames mark bombs and a mirrored gold laser flash marks their blast. The blue shield breaks on a knockout and brackets a protected Worker. A deposit immediately replaces the empty hole with a centred berry on both screens. Reduced motion holds poses still and skips the shatter.
+- **Phone.** The local character has a single triangle overhead. The extractor rotates `Arrow_Blue` and `Arrow_Gold` from `assets_gameplay` 90° clockwise. Translucent controls sit over a fixed view of the arena. The same background texture fills the margins.
+
+The [host sound bank](../src/arcade/geen/audio.ts) uses 16 original effects from `assets_sharedui`. The extractor follows the `snd_*` event references and saves the [clip weights, pitch and gain ranges](../src/arcade/geen/effects.json). The host mixes these at 55% gain and groups nearly simultaneous repeats. The extraction excludes music.
+
+| Action                             | Sound event                                         | Original clip                                           |
+| ---------------------------------- | --------------------------------------------------- | ------------------------------------------------------- |
+| Jump and land                      | `jump`, `workerLanding`                             | `jumpy`, `workerLand1`                                  |
+| Pick up, throw and deposit         | `pickUpBerry`, `throwBerry`, `depositBerry`         | `alienphonecall_short`, `flap_2`, `cadey-pupsound`      |
+| Queen takeoff and dash             | `wingFlap`, `dash`                                  | `flap_3`, `snd_dash_new_1`                              |
+| Berry impact and kick              | `berryGlance`                                       | `berryhit1`                                             |
+| Body contact                       | `glance`                                            | `steam_hit` and variants 2–4                            |
+| Knockout and return                | `death`, `respawnBlue`                              | `sfx_regular_death_sting`, `snd_rise_up_feedback_3blue` |
+| Hard scenery bounce and bomb blast | Adapted from `warriorBump` and `laserShotExplosion` | `sfx_bounce_a`, `sfx_digital_fuzz`                      |
+
+To rebuild from the project root, install the project dependencies for Prettier, activate a Python virtual environment and pass the path to the supplied `Contents` directory.
+
+```sh
+python3 -m pip install UnityPy==1.26.3 Pillow==13.0.0
+python3 scripts/extract-geen.py "$HOME/Desktop/Contents"
+```
+
+## Omega Genie
+
+The active mask and its matching hands sit in front of a deep-sky print. Two coils of shell ribs connect the eyes to the gloves. During the split the eye sockets close, the jaws separate and the heart appears. Runners wear their current portraits. Show the boss’s health and energy across the top and each runner’s health along the bottom. Name tags, health and reload progress follow the runners. The striking hand lifts, holds over its side and hits the floor as the shockwave starts. The eyes and heart show which target is vulnerable. Keep slam markers and damage multipliers off the stage. The [clipping register](clippings.json) records the crops in [art/omega](../public/art/omega). The [credits](../public/art/heart-credits.txt) ship with the game.
+
+The six new source images are public domain. The renderer uses the artwork in separate layers. It does not include frames from the supplied motion reference.
+
+- [Helix Nebula in Infrared](https://commons.wikimedia.org/wiki/File:Helix_Nebula_in_Infrared.jpg) by NASA/JPL-Caltech/J. Hora (Harvard-Smithsonian CfA). The color-shifted central crop supplies both the distant sky and reflected light along the beam.
+- [The Sun at 304 Å](https://commons.wikimedia.org/wiki/File:AIA_photos_of_the_Sun_at_304_%C3%85.jpg) by NASA/SDO. A disk with the black sky keyed out supplies the muzzle, fire and impact. A horizontal slice of the solar surface runs along the laser.
+- Four plates from Ernst Haeckel’s *Kunstformen der Natur* supply the moving parts. [Discomedusae](https://commons.wikimedia.org/wiki/File:Haeckel_Discomedusae_8.jpg) supplies the blue jellyfish and trailing filaments, with white paper keyed out. Scan by Ragesoss, cleaned by Ilmari Karonen. The red rosette comes from [Actiniae](https://commons.wikimedia.org/wiki/File:Haeckel_Actiniae.jpg). [Acanthophracta](https://commons.wikimedia.org/wiki/File:Haeckel_Acanthophracta.jpg) supplies the starburst and smaller sparks. The jaws, articulated ribs, eye rims, coils and dart are separate cuts from [Ammonitida](https://commons.wikimedia.org/wiki/File:Haeckel_Ammonitida.jpg). The two monochrome plates have their dark backgrounds keyed out.
 
 - [Heart Model](https://commons.wikimedia.org/wiki/File:Heart_Model.png) by BruceBlaus, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The renderer clips away the white background and scales the heart to pulse. The adapted heart remains under the same license.
 - [AK-47 type II](https://commons.wikimedia.org/wiki/File:AK-47_type_II.png) by Cpl. D.A. Haynes, public domain, US federal work. The game rotates and scales the transparent cutout.
@@ -30,14 +93,6 @@ The monster combines the active Genie mask with the existing butterfly, photogra
 Player cards display IQ as text. The supplied [Adobe Stock brain preview](https://stock.adobe.com/images/141669980) (141669980) is archived at [brain.png](../public/art/stats/brain.png). No license information accompanied the upload.
 
 The [black stat icons](../public/art/stats/) use rounded outlines. [Lucide](https://lucide.dev/icons/) supplies the brain, flexed biceps, heart, handshake and clover from `lucide-react` 1.96.0 with a 2.25-unit stroke. Love pairs the same heart in two sizes, with a 2-unit stroke on the smaller heart. [Phosphor](https://github.com/phosphor-icons/core) supplies the stacked coins and praying hands from its bold set in `@phosphor-icons/core` 2.1.1. The [license notices](../public/art/stats/LICENSE.txt) ship with the artwork.
-
-## Async Chess
-
-The [board texture, standard black pieces and fonts](../public/art/chess/) come from the supplied [Chess.com play page](https://www.chess.com/play/online) export, `www_chess_com`. The board samples the top corners of `200.png` for extra ranks. The [styles](../src/arcade/chess.css) use the supplied [clock face](../src/arcade/chessClock.svg) and Chess V3 for the clock digits, piece symbols, crown and flag. The phone cooldown bar adapts the supplied Chess Puzzles export. Distribution rights for the supplied assets are unverified.
-
-The [editable set](../assets/chess/chess-models.blend) comes from `source/chess set.glb` in the supplied `chess-set.zip`. The archive included no creator or license information. The scene isolates one of each piece per side, joins the black king, repairs overlapping geometry, normalizes the heights and adds polished ivory and dark finishes.
-
-Run `blender -b assets/chess/chess-models.blend --python-exit-code 1 -P scripts/print-chess.py` with Blender 4.5. The [printer](../scripts/print-chess.py) renders 48 angles per piece into transparent WebP strips. White and Identity Theft copies turn once every 4.8 seconds on both boards. Reduced motion shows the first angle. Shogi uses the bishop for 金 and the knight for 銀. Capturing the king ends the round, so the game needs no black king strip.
 
 ## Playing the Ponies
 
@@ -98,7 +153,7 @@ For recognizable objects, collect a period view in use and a different angle or 
 
 **Forum scoreboard.** The supplied black-and-white arena photograph shows the suspension, flared silhouette, shared corner and recessed lower sign. The supplied front elevation distinguishes permanent team plates from lit fields. The layout sketch places the board left of the tickets. These are visual references only. The two views need not depict the same installation or date.
 
-The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](../src/forum-rope.svg) is a repeating drawing and [DotType](../src/DotType.tsx) lights five-by-seven cells. The [side face](../src/jumbotron.css) uses 68% brightness to turn the corner away from the light. The [ticket group](../src/scoreboard.css) uses a grayscale filter to keep it visually quieter than the Genie. The sky retains its color. One rope replaces the cable assembly, the round occupies the centre and the game name replaces advertising. No photograph, sponsor artwork or team logo is reproduced.
+The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG. The [rope](../src/forum-rope.svg) is a repeating drawing. [DotType](../src/DotType.tsx) uses the lamp size and spacing of the Humans counter throughout. Messages and hearts use five rows of lamps. Jumbotron scores and Results IQ digits use seven. The Results bar graph has 20 columns of five lamps. The [side face](../src/jumbotron.css) uses 68% brightness to turn the corner away from the light. The [ticket group](../src/scoreboard.css) uses a grayscale filter to keep it visually quieter than the Genie. The sky retains its color. One rope replaces the cable assembly, the round occupies the centre and the game name replaces advertising. No photograph, sponsor artwork or team logo is reproduced.
 
 ### Cutting and composing
 
@@ -123,7 +178,7 @@ The default is [Stephane](../src/genie/mask.ts), an open-backed 3D mask. The sup
 
 The [hands](#genie-hands) use the mask’s lacquer, with gold trim and a cut stone on each cuff. The [lamp](../src/genie/pieces/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. [Smoke](../src/genie/smoke.ts) rises from the lamp opening behind the mask. The smoke and its glow match the mask’s hand color, including both Stephane finishes. In the lobby and on Make a Wish, [two more trails](../src/genie/GenieTrails.tsx) connect the mask to the cuffs. They follow the lobby palm down the player list and curve out to both open hands on the wish screen. Reduced motion holds the smoke still and updates its shape when the layout or player count changes.
 
-Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. On the host homepage, both finishes follow the mouse across the window. The face turns and nods toward the cursor, then centers when the mouse leaves or the window loses focus. It blinks in place between movements. The phone and in-game faces keep their eight-second turn. Use the [shared timing helpers](../src/genie/timing.ts) for all Genie motion on the host and phones. Animate at 20 frames per second, including mouse tracking, hands, smoke and trails. Keep gameplay timing independent. The brass lamp stays still. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
+Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. On the host homepage, both finishes follow the mouse across the window. The face turns and nods toward the cursor, then centers when the mouse leaves or the window loses focus. It blinks in place between movements. The phone and in-game faces keep their eight-second turn. Use the [shared timing helpers](../src/genie/timing.ts) for all Genie motion on the host and phones. Animate at 20 frames per second, including mouse tracking, hands, smoke and trails. Keep gameplay timing independent. In the lobby, the brass lamp floats gently with the smoke attached to its spout. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
 
 ### Editing the Genie in Blender
 
@@ -214,6 +269,8 @@ The phone uses [Orrery, cut 4](backgrounds.html#orrery-4). Run `node scripts/pri
 
 The sky and foreground share the phone’s tilt. Grain stays on the glass behind the artwork and controls. During play and private choices, the camera holds still and only the meteor field and faint orbits remain.
 
+The [sky drift](../src/sky/drift.css) scrolls the host’s stars and the phone’s meteors left at 2 CSS pixels per second outside minigames. Each repeat takes half a second per pixel of the scaled print. A second copy covers the feathered edges. The phone pauses the drift during play and showdown. Reduced motion holds both prints still.
+
 ### Small portraits and minigames
 
 Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh the transparent renders in `public/art/` and `public/art/masks/`. The [printer](../scripts/print-genie.mjs) uses the game meshes at fixed poses. The normal build uses the checked-in prints.
@@ -221,8 +278,7 @@ Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh
 - `genie.webp` shows the front of the mask on the roster and phone.
 - On the TV and Genie phone, Playing the Ponies animates the [24 side views of Epona](../public/race/genie.webp) at 20 fps. The masked rider follows the height of the saddle in each frame. The printer keeps the turned Genie mask in `genieHorse.webp`. The standalone human rider print uses the Steeplechase Face. Reduced motion and the standalone `horse.webp` use the tenth pose. The Genie waves a [1920s Stetson](https://commons.wikimedia.org/wiki/File:Stetson_cowboy_hat_1920s_renovated_6.JPG) from a public-domain photograph by -oo0(GoldTrader)0oo-. The printer clips the [640-pixel copy](../assets/portraits/stetson.jpg), tilts the crown and places the tip of the curled brim between the Genie’s thumb and finger in `hat.webp`. The hand lifts the tilted brim ahead of its sideways sweep. The hand and hat rotate together from −24° to 32° around the jeweled cuff, slowing at the ends of the arc. Reduced motion holds the hat aloft.
 - `chess.webp` uses the rig’s Pinch Large action. The [printer](../scripts/print-genie.mjs) mirrors the [supplied white knight](../assets/chess/knight.png) to face left and places it behind the thumb and in front of the index finger. The Ready stickers lift and set down the piece.
-- The [earlier board photograph](../assets/chess/white-pieces.png) and [cutout printer](../scripts/print-chess.mjs) are archived with the previous set. Distribution rights for the photograph are unverified.
-- `humanGlove.webp` in Heart Attack uses the illustrated No. 100 glove from [Spalding’s Official Bowling Guide, 1910, scan page 121](https://tile.loc.gov/storage-services/public/gdcmassbookdig/spaldingsofficia01karp/spaldingsofficia01karp.pdf#page=121). The illustration is in the [U.S. public domain](https://commons.wikimedia.org/wiki/File:Spalding%27s_official_bowling_guide_(1910)_(IA_spaldingsofficia01karp).pdf). The [source crop](../assets/portraits/spalding-glove.png) starts at (177, 2340) on a page rendered 3440 pixels tall. The printer clips the hanging glove, turns it upright and mirrors it to make a pair.
+- `humanGlove.webp` in Omega Genie uses the illustrated No. 100 glove from [Spalding’s Official Bowling Guide, 1910, scan page 121](https://tile.loc.gov/storage-services/public/gdcmassbookdig/spaldingsofficia01karp/spaldingsofficia01karp.pdf#page=121). The illustration is in the [U.S. public domain](https://commons.wikimedia.org/wiki/File:Spalding%27s_official_bowling_guide_(1910)_(IA_spaldingsofficia01karp).pdf). The [source crop](../assets/portraits/spalding-glove.png) starts at (177, 2340) on a page rendered 3440 pixels tall. The printer clips the hanging glove, turns it upright and mirrors it to make a pair.
 - The printer clips the handset out of the [supplied Nokia photo](../assets/portraits/nokia.png) for `phone.webp`.
 - In Penguins Arena the [toss animation](../src/arcade/penguins/SnowToss.tsx) places the [snowball](../public/penguins/snow1.jpg) between the palm and the two nearest fingers. Cup closes around the ball, Rounded catches it and the open hand turns at release. The Genie’s phone shows the grip and release. The showdown sticker presents the Steeplechase marbles on an open hand.
 - Each mask has pointing and offering hand poses for instructions and personal choices.
@@ -232,6 +288,14 @@ Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh
 The [clipping register](clippings.json) maps the scanned components of each WebP in `public/art/` to a list of zero-based indices into `clippings`. An empty list marks a pure 3D render. Each clipping records the scan filename, the bounding rectangle in percentages of that scan (left, top, width, height), and a CSS clipping path or `null` for a rectangular cut. Paths are relative to the crop except on the individually clipped `title-` scans, whose paths use the original scan. Coordinates are rounded to four decimal places. The finished WebP files preserve the assembled layouts, including repeated, mirrored and rotated fragments.
 
 The scan names below identify sources. The game downloads no assets at runtime from these institutions. The public-domain statements describe the source register’s U.S. basis. Some credits link to the original scan as well as the holding institution.
+
+## Winner and results papers
+
+These U.S. theatrical lithographs from 1898 and 1899 are in the public domain in the United States. The Library of Congress lists no known publication restrictions for each print. The [clipping register](clippings.json) records four rectangular cuts from the original TIFFs. The game ships [local WebP textures](../public/art/vaudeville/) at the cropped pixel sizes.
+
+- [McIntyre and Heath’s Comedians, the epitome of vaudeville](https://www.loc.gov/item/2014635711/), U.S. Printing Co., Cincinnati, 1899. The [scan](https://tile.loc.gov/storage-services/master/pnp/var/0300/0362/0362u.tif) supplies the grained top margin for the paper stock and the ornamental scroll above the title for the winner’s frame.
+- [M’lle Anna Held’s eyes](https://www.loc.gov/resource/var.0348/), Strobridge Lith. Co., Cincinnati and New York, 1898. The third pair of eyes in the [scan](https://tile.loc.gov/storage-services/master/pnp/var/0300/0348/0348u.tif) repeats over the red backing. The red overprint keeps the eyes behind the player tickets and the gold announcement.
+- [Zan Zig performing in four magic vignettes](https://www.loc.gov/pictures/item/2014636961/), Strobridge Litho. Co., Cincinnati and New York, 1899. The [scan](https://tile.loc.gov/storage-services/master/pnp/var/1600/1679/1679u.tif) supplies the gold rings on the curtain above the magician. The trim runs along both edges of the callout ribbon and under the next phase label.
 
 ## Lobby background and hands
 
@@ -628,11 +692,3 @@ Public domain, faithful reproduction of a painting. Wikimedia Commons public dom
 Public domain, faithful reproduction of a painting. Wikimedia Commons public domain record.
 
 - `stock-a10.jpg` · [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Vincent_van_Gogh_-_Wheat_Field_with_Cypresses_-_Google_Art_Project.jpg/1280px-Vincent_van_Gogh_-_Wheat_Field_with_Cypresses_-_Google_Art_Project.jpg)
-
-## Results papers
-
-These U.S. theatrical lithographs from 1898 and 1899 are in the public domain in the United States. The Library of Congress lists no known publication restrictions for each print. The [clipping register](clippings.json) records three rectangular cuts from the original TIFFs. The game ships [local WebP textures](../public/art/vaudeville/) at the cropped pixel sizes.
-
-- [McIntyre and Heath’s Comedians, the epitome of vaudeville](https://www.loc.gov/item/2014635711/), U.S. Printing Co., Cincinnati, 1899. The [scan](https://tile.loc.gov/storage-services/master/pnp/var/0300/0362/0362u.tif) supplies the grained top margin for the paper stock.
-- [M’lle Anna Held’s eyes](https://www.loc.gov/resource/var.0348/), Strobridge Lith. Co., Cincinnati and New York, 1898. The third pair of eyes in the [scan](https://tile.loc.gov/storage-services/master/pnp/var/0300/0348/0348u.tif) repeats over the red backing. The red overprint keeps the eyes behind the player tickets and the gold announcement.
-- [Zan Zig performing in four magic vignettes](https://www.loc.gov/pictures/item/2014636961/), Strobridge Litho. Co., Cincinnati and New York, 1899. The [scan](https://tile.loc.gov/storage-services/master/pnp/var/1600/1679/1679u.tif) supplies the gold rings on the curtain above the magician. The trim runs along both edges of the callout ribbon and under the next phase label.

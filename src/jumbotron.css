@@ -103,13 +103,71 @@
   font-size: 28px;
   letter-spacing: 1.5px;
 }
-.meter-panel text {
-  font-size: 21px;
-  letter-spacing: 0.6px;
-}
+.meter-panel text,
 .round-panel text {
-  letter-spacing: 2px;
+  font-size: 22px;
+  letter-spacing: 1.4px;
 }
-.dot-type {
-  filter: drop-shadow(0 0 1.3px #fff6);
+.heart-on,
+.heart-lost {
+  stroke: #ff665a;
+}
+.heart-off {
+  stroke: #ba7167;
+}
+.heart-lost,
+.forum-flash {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Hold the last lit heart while the rope brings the board back into view. */
+  .heart-lost {
+    animation: heart-pop 850ms var(--flight) ease-in-out backwards var(--running, running);
+  }
+  .round-palace:not([data-flight]) .jumbotron {
+    --rim-flash: forum-flash;
+  }
+  .forum-flash {
+    animation: var(--rim-flash, none) 920ms ease-out var(--running, running);
+  }
+}
+@keyframes heart-pop {
+  0% {
+    opacity: 1;
+  }
+  32% {
+    opacity: 1;
+    translate: 0 -1px;
+    stroke: #fff2a5;
+  }
+  64% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes forum-flash {
+  0% {
+    stroke: #ff8c27;
+    stroke-width: 4;
+  }
+  23% {
+    opacity: 1;
+    stroke: #fffacd;
+    stroke-width: 10;
+    filter: drop-shadow(0 0 8px #ffb61a);
+  }
+  58% {
+    opacity: 0.85;
+    stroke: #ffbd32;
+    stroke-width: 6;
+    filter: drop-shadow(0 0 5px #ff8426);
+  }
+  100% {
+    opacity: 0;
+    stroke: #ff8426;
+    stroke-width: 2;
+  }
 }

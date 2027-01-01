@@ -178,12 +178,20 @@ export function heat(r: Round, picks: Map<string, number>) {
   const times: number[] = []
   let winner: Runner | undefined
 
+  function chargeBackers(h: Runner, cost: number, reason: string) {
+    for (const [id, number] of picks)
+      if (id !== r.genieId && number === h.number) r.adjustIq(id, -cost, reason)
+  }
+
   function impact(h: Runner, at: number) {
     const progress = progressAt(h, at, total)
     const i = h.rails.length
     if (progress + epsilon >= course.contacts[i]) {
       h.rails.push(at)
-      if (!h.genie && !h.jumps[i]) slow(h, at, 'hurdle')
+      if (!h.genie && !h.jumps[i]) {
+        slow(h, at, 'hurdle')
+        chargeBackers(h, 2, 'Hit a fence')
+      }
       if (h.shockRange) {
         for (const other of field) {
           if (other.genie || other.crossed !== undefined) continue
@@ -199,7 +207,10 @@ export function heat(r: Round, picks: Map<string, number>) {
       if (peel.hit !== undefined || peel.progress > progress + epsilon) continue
       peel.hit = at
       if (h.slipBoost) h.bananaUntil = Math.max(at, h.bananaUntil) + 1000 * h.slipBoost
-      else slow(h, at, 'banana')
+      else {
+        slow(h, at, 'banana')
+        chargeBackers(h, 5, 'Banana slip')
+      }
     }
   }
 
@@ -234,6 +245,7 @@ export function heat(r: Round, picks: Map<string, number>) {
       }
       if (finishers.length) {
         winner = finishers.length === 1 ? finishers[0] : finishers[Math.floor(r.random() * finishers.length)]
+        for (const h of field) if (h !== winner && !h.genie) chargeBackers(h, 5, 'Horse lost')
         times[0] = at
       }
     }

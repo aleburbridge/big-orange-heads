@@ -93,7 +93,7 @@ try {
   assert.deepEqual(await stats.allTextContents(), ['100 IQ', '100 IQ', '100 IQ'])
   await phone.locator('.phone[data-genie] .role').waitFor()
   assert.equal(await phone.locator('.phone-bar .stat-icon').count(), 0)
-  assert.match(await phone.locator('.phone-bar .role').innerText(), /Genie · 3 ♥$/)
+  assert.match(await phone.locator('.phone-bar .role').innerText(), /Genie · 2 ♥$/)
   await phone.getByLabel('My wishes').click()
   await phone.getByText(/Play a round to pick/).waitFor()
   await phone.getByRole('button', { name: 'Close', exact: true }).click()
@@ -102,9 +102,36 @@ try {
   const sides = display.locator('.score-side')
   assert.deepEqual(await sides.locator('.team-panel > text').allTextContents(), ['Genie', 'Humans'])
   assert.deepEqual(await sides.locator('.meter-panel > text').allTextContents(), ['Hearts', 'Heads'])
-  assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['3/3', '0/3'])
+  const strip = await display
+    .locator('.forum-face')
+    .first()
+    .evaluate((face) => {
+      const screen = face.querySelector('.fascia path').getBBox()
+      const labels = [...face.querySelectorAll('.meter-panel text, .round-panel text')]
+      return labels.map((label) => ({
+        y: label.getAttribute('y'),
+        below: label.getBBox().y > screen.y + screen.height,
+      }))
+    })
+  assert.equal(strip.length, 3)
+  assert.ok(strip.every((label) => label.below && label.y === strip[0].y))
+  assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['2 of 2 hearts', '0/3'])
+  const meter = sides.first().locator('.dot-type')
+  assert.equal(await meter.locator('.heart-on').count(), 2)
+  // Measure each lit dot in cabinet units, before the whole sign tilts in 3D.
+  const lamps = await display.locator('.dot-type path').evaluateAll((paths) =>
+    paths.map((path) => {
+      const local = path.ownerSVGElement.getCTM().inverse().multiply(path.getCTM())
+      return [local.a, local.d, parseFloat(getComputedStyle(path).strokeWidth)]
+    }),
+  )
+  assert.equal(lamps.length, 6)
+  for (const [x, y, width] of lamps) {
+    assert.ok(Math.abs(x - 118 / 17) < 0.001 && Math.abs(y - x) < 0.001)
+    assert.equal(width, 0.81)
+  }
   const message = display.locator('.score-message')
-  assert.deepEqual(await message.locator('.dot-type').allTextContents(), ['Reign 1', '3/4 players ready'])
+  assert.deepEqual(await message.locator('.dot-type').allTextContents(), ['Reign 1', '3/4 ready'])
   const left = await sides.first().boundingBox()
   const right = await sides.last().boundingBox()
   const front = await display.locator('.forum-face').first().boundingBox()
@@ -171,8 +198,9 @@ try {
   for (const human of [false, true])
     for (const title of [
       'Playing the Ponies',
-      'Heart Attack',
+      'Omega Genie',
       'Penguin’s Arena',
+      'Killer Geen Black',
       'Async Chess',
       'Temple Run',
       'Bumper Balls 64',
@@ -187,6 +215,9 @@ try {
 
       const format = ['Bumper Balls 64', 'Temple Run'].includes(title) ? 'Genie showdown' : 'Reign 1'
       assert.equal(await message.locator('.dot-type').first().textContent(), format)
+      const empty = format === 'Genie showdown' ? 2 : 0
+      assert.equal(await meter.locator('.heart-off').count(), empty)
+      assert.equal(await meter.locator('.heart-lost').count(), 0)
 
       await ready.waitFor()
       for (const [width, height] of [

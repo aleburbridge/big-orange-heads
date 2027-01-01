@@ -14,7 +14,7 @@
   color: var(--ivory);
   background: var(--ocean);
 }
-/* Only the scenery tilts in the lobby. Keep the QR and controls on the screen plane. */
+/* Keep the QR and controls on the screen plane. */
 .lobby-show .depth-scene {
   flex: 1;
   display: flex;
@@ -146,6 +146,16 @@
   margin: 0.4vh auto 0.5vh;
   flex: none;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .lobby-show .masthead {
+    /* Project the title just in front of the screen plane. */
+    transform: translate(calc(4cqw * sin(var(--roll, 0deg))), calc(-4cqw * sin(var(--pitch, 0deg))));
+  }
+  .hero :is(.invitation, .seats)::before {
+    /* Keep the paper within the margins of the stationary text and controls. */
+    translate: calc(5em * sin(var(--roll, 0deg))) calc(-5em * sin(var(--pitch, 0deg)));
+  }
+}
 .host .masthead .cut-word {
   height: 92%;
 }
@@ -266,6 +276,10 @@
   top: 64%;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .hero .composition :is(.genie-lamp, .genie-smoke) {
+    /* Move the spout and plume by the same distance despite their different sizes. */
+    animation: float-lamp 2.8s var(--genie-spring) infinite alternate;
+  }
   .palm-hand {
     transition: top 0.59s var(--genie-spring);
   }
@@ -274,6 +288,14 @@
   }
   .palm-hand .genie-palm {
     animation: offer-palm 2.1s -0.7s var(--genie-spring) infinite alternate;
+  }
+}
+@keyframes float-lamp {
+  from {
+    translate: -0.8cqh 0.6cqh;
+  }
+  to {
+    translate: 0.8cqh -2.2cqh;
   }
 }
 @keyframes point-at-heading {

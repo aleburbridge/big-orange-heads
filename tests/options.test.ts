@@ -1,93 +1,76 @@
 import { expect, it } from 'vitest'
 import { games, validateOptions } from '../src/catalog'
 import defaults from '../spec/big-orange-heads-options.json'
-import { wingdingsChance } from '../src/wishes/options'
-import { displayWish, symbols, eligibleWishes, offer } from '../src/wishes'
+import { displayWish, symbols, eligibleWishes } from '../src/wishes'
 
-it('offers four regular games with five repeatable wishes and only the applicable IQ penalties', () => {
-  validateOptions(defaults)
-  expect(Object.keys(games).sort()).toEqual(['asyncChess', 'heartAttack', 'horseRace', 'penguins'])
-  for (const game of Object.values(games)) {
-    expect(game.twists.length).toBeGreaterThan(1)
-    expect(game.wishes('genie').some((w) => w.extraIqLoss === 5)).toBe(game !== games.horseRace)
-    expect(game.wishes('humans').every((w) => !w.extraIqLoss)).toBe(true)
+it('requires the room size and every prerequisite before offering an upgrade', () => {
+  const base = games.horseRace.wishes('humans')
+  const upgrade = {
+    id: 'extra',
+    rarity: 'rare' as const,
+    name: 'Extra',
+    text: 'Upgrade',
+    unique: true,
+    requires: { minHumans: 3, wishes: [base[0].id, base[1].id] },
   }
-  expect(() => validateOptions(defaults, { broken: { ...games.horseRace, wishes: () => [] } })).toThrow(
-    /five/,
-  )
+  const game = { ...games.horseRace, wishes: () => [...base, upgrade] }
+  const player = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: [base[0].id] }
+  const offered = (n: number) => eligibleWishes(game, player, 'g', n).includes(upgrade)
+  expect(offered(3)).toBe(false)
+  player.wishIds.push(base[1].id)
+  expect(offered(2)).toBe(false)
+  expect(offered(3)).toBe(true)
+  player.wishIds.push('extra')
+  expect(offered(3)).toBe(false)
+  validateOptions(defaults, { game })
+  upgrade.requires.wishes.push('missing')
+  expect(() => validateOptions(defaults, { game })).toThrow(/prerequisite/)
+  game.wishes = () => [...base.slice(1), { ...upgrade, unique: false }]
+  expect(() => validateOptions(defaults, { game })).toThrow(/five/)
 })
-it('checks the tuning used by the host', () => {
+it('rejects empty, unknown or self-referencing wish alternatives', () => {
+  const base = games.horseRace.wishes('humans')
+  for (const anyWish of [[], ['extra'], [base[0].id, 'missing']]) {
+    const extra = { ...base[0], id: 'extra', requires: { anyWish } }
+    const game = { ...games.horseRace, wishes: () => [...base, extra] }
+    expect(() => validateOptions(defaults, { game })).toThrow(/prerequisite/)
+  }
+})
+
+it('validates host tuning and game-specific ready cues', () => {
+  validateOptions(defaults)
+  expect(games.penguins.readyCue!(defaults, 3)).toEqual(games.penguins.readyCue!(defaults, 8))
+  expect(games.heartAttack.readyCue!(defaults, 8)).toContain('HP')
+  expect(games.heartAttack.readyCue!(defaults, 8)).not.toContain('×')
+  expect(games.asyncChess.readyCue!(defaults, 8)).toContain('Black')
+  for (const goals of [
+    [],
+    [1, 2, 3, 4, 5],
+    [0, 1, 2, 3, 4, 5],
+    [1, 1, 2, 3, 4, 5],
+    [1, 2, 3, 4.1, 5, 6],
+    [1, 2, 3, 4, 5, 25],
+  ]) {
+    const bad = structuredClone(defaults)
+    bad.minigames.geen.berryGoals = goals
+    expect(() => validateOptions(bad)).toThrow('geen.berryGoals')
+  }
   for (const key of ['start', 'loss'] as const)
     expect(() => validateOptions({ ...defaults, iq: { ...defaults.iq, [key]: 0 } })).toThrow(key)
-  const copy = structuredClone(defaults)
-  copy.iq.wingdingsPercentByIQ[70] = 25
-  expect(() => validateOptions(copy)).toThrow(/70/)
+  for (const key of ['dashSeconds', 'burnSeconds', 'gooCost'] as const) {
+    const bad = structuredClone(defaults)
+    bad.minigames.heartAttack[key] = 0
+    expect(() => validateOptions(bad)).toThrow(key)
+  }
 })
-it('uses the original logarithmic curve per non-space character', () => {
-  for (const [iq, chance] of [
-    [0, 1],
-    [20, 0.36],
-    [40, 0.2],
-    [70, 0.05],
-    [71, 0],
-    [105, 0],
-  ])
-    expect(wingdingsChance(defaults.iq, iq)).toBeCloseTo(chance, 2)
-  const rolls = [0.2, 0.8, 0.1]
-  expect(displayWish({ id: 'id', name: 'a b', text: 'c' }, 0.5, () => rolls.shift()!)).toEqual({
-    name: symbols('a') + ' b',
-    text: symbols('c'),
+
+it('converts one in five non-space characters across the name and description only with a head', () => {
+  const card = { id: 'id', rarity: 'legendary' as const, name: 'ab c', text: 'de fg hij' }
+  expect(displayWish(card, false)).toMatchObject({ name: card.name, text: card.text, wingdings: false })
+  expect(displayWish(card, true)).toEqual({
+    rarity: 'legendary',
+    name: 'ab ' + symbols('c'),
+    text: 'de fg ' + symbols('h') + 'ij',
     wingdings: true,
   })
-})
-
-it('skips owned one-offs and leaves other options available on every later deal', () => {
-  const base = games.horseRace
-  const game = {
-    ...base,
-    wishes: () => [
-      ...base.wishes('humans'),
-      { id: 'extra', name: 'Extra', text: 'One per player', unique: true },
-    ],
-  }
-  validateOptions(defaults, { game })
-  const player = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: ['extra', 'speed'] }
-  const eligible = eligibleWishes(game, player, 'g').map((w) => w.id)
-  expect(eligible).toHaveLength(5)
-  expect(eligible).toContain('speed')
-  expect(eligible).not.toContain('extra')
-})
-
-it('deals Banana Boost as an ordinary wish for both sides and keeps forced heads intact', () => {
-  const p = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: [] }
-  for (const side of ['genie', 'humans'] as const)
-    for (const size of [3, 5]) {
-      const choices = games.horseRace.wishes(side)
-      expect(choices.map((c) => c.id)).toEqual([
-        side === 'genie' ? 'shock' : 'jump',
-        'speed',
-        'banana',
-        'nitro',
-        'peel',
-        ...(side === 'genie' ? ['hurdles'] : []),
-      ])
-      expect(choices.some((w) => w.rare)).toBe(false)
-      for (const roll of [0, 0.5, 0.99]) {
-        const ids = offer(p, choices, size, () => roll, 0, false).ids
-        expect(new Set(ids).size).toBe(size)
-        if (size === choices.length || roll === 0.5) expect(ids).toContain('banana')
-      }
-      expect(
-        offer(
-          p,
-          choices,
-          size,
-          () => {
-            throw Error('unexpected draw')
-          },
-          0,
-          true,
-        ).ids,
-      ).toEqual(Array(size).fill('head'))
-    }
 })

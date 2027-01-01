@@ -5,7 +5,7 @@ Use the [game rules](../spec/big-orange-heads-game.md) and [implementation inter
 ## Connect the game to the match
 
 1. Add a regular game to [the catalog](../src/catalog.ts). Provide stable IDs for twists and wishes. Validate your tuning from [options](../spec/big-orange-heads-options.json). Start with the smallest controller that communicates each role’s objective.
-2. Use the roster snapshot and selected twist at round start. Provide at least five distinct repeatable wishes per role. Apply each owner’s copy count locally. Count progress in the game instance, apply IQ changes when the qualifying action happens and leave the deal to the session.
+2. Use the roster snapshot and selected twist at round start. Provide at least five distinct repeatable wishes per role in every twist. Use the optional twist argument to omit wishes that cannot apply, as in [Killer Geen Black](../src/arcade/geen/wishes.ts). Apply each owner’s copy count locally. Count progress in the game instance, call `round.adjustIq(id, delta, reason)` at the qualifying action and leave the deal to the session. Give each gain and deduction a short public label. Reuse it for every occurrence so the results screen can total repeated changes.
 3. At Ready, show the title and twist description on the TV. Center the ready button on a static phone background. Keep any orientation hint alongside it. Keep private state off the TV. Show only the selected Genie mask and use the Steeplechase Face for human portraits. See [art credits](art.md) before using existing material.
 4. Implement bot input in [demo bots](../src/demo/bots.ts) using ordinary phone frames and packets. Keep demo state in [src/demo](../src/demo/). See [Ready scenarios](development.md#building-a-ready-scenario).
 5. A succession showdown uses the [showdown contract](../src/showdown/types.ts) and returns a human seat ID. The outgoing Genie has no competing seat. Keep its cooldown on the same simulation clock as human play.
@@ -14,12 +14,12 @@ Use the [game rules](../spec/big-orange-heads-game.md) and [implementation inter
 
 Every round, including rematches and showdowns, ends with a victory screen. Playing the Ponies alone skips the opening countdown (`skipCountdown`) and goes straight from the entrance to untimed horse selection.
 
-- **Countdown** — In all other games, after everyone is ready, show a visible countdown for **at least 5 seconds**. The [Genie’s hand](../src/RoundPanel.tsx) counts down from five fingers to one on the shared screen and phones in multiplayer. Sound the host beep when the new finger count appears. The solo demo shows numerals on both screens for the same five seconds. Start the gameplay clock and accept gameplay input only when the countdown ends.
+- **Countdown** — In all other games, after everyone is ready, show a visible countdown for **at least 5 seconds**. The [Genie’s hand](../src/RoundPanel.tsx) counts down from five fingers to one on the shared screen and phones in both multiplayer and the solo demo. Play the matching foil sound on the host when the new finger count appears. Start the gameplay clock and accept gameplay input only when the countdown ends.
 - **Victory screen** — Once the outcome is final, show the winning side or player for **at least 5 seconds** before advancing. Measure from when the winner is visible, even if an ending animation begins earlier. The TV plays the success effect once, waits one second after it finishes and launches confetti as the invincibility music starts. Pause the sequence with the round and stop it when the winner banner gives way to the recap or return flight.
 
 Use the host’s pausable clock to keep the shared screen and phones in sync. Preserve the remaining time across pauses and reconnects.
 
-The shared [session](../src/session.ts) runs both screens for the host and phones. The Cloud Palace flies away before the countdown and returns after the victory screen. Draw the opening frame at game time zero and keep the final frame available until `stop()`. Use the round clock for simulation and call `finish` once the outcome and ending animation are complete. The session holds the next choice timer until the return flight ends.
+The shared [session](../src/session.ts) runs both screens for the host and phones. The Cloud Palace flies away before the countdown and returns after the victory screen and [IQ results](../spec/big-orange-heads-game.md#iq-and-orange-heads). Draw the opening frame at game time zero and keep the final frame available until `stop()`. Use the round clock for simulation and call `finish` once the outcome and ending animation are complete. The session holds the next choice timer until the return flight ends.
 
 ## Make input survive real phones
 

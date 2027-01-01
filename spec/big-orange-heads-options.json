@@ -1,13 +1,7 @@
 {
   "iq": {
     "start": 100,
-    "loss": 20,
-    "wingdingsPercentByIQ": {
-      "0": 100,
-      "40": 20,
-      "70": 5
-    },
-    "lowIqLogScale": 24
+    "loss": 30
   },
   "choices": {
     "timeoutSeconds": 30
@@ -36,6 +30,17 @@
       "gunShotsPerSecond": 10,
       "gunDamage": 5,
       "gunSpeed": 850,
+      "dashTapSeconds": 0.28,
+      "dashSeconds": 0.15,
+      "dashDistance": 180,
+      "gooCost": 30,
+      "gooDamage": 5,
+      "gooRadius": 145,
+      "gooFlightSeconds": 0.6,
+      "gooSeconds": 3,
+      "heatedSeconds": 4,
+      "burnSeconds": 2,
+      "burnDamagePerHalfSecond": 1,
       "blastCost": 100,
       "blastHoldSeconds": 0.3,
       "blastWarningSeconds": 0.4,
@@ -48,6 +53,9 @@
       "waveDamage": 20,
       "waveSpeed": 660,
       "waveHeight": 55
+    },
+    "geen": {
+      "berryGoals": [5, 8, 12, 15, 18, 20]
     },
     "penguins": {
       "durationSeconds": 90,

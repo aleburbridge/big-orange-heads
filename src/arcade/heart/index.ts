@@ -1,4 +1,5 @@
-import { penaltyWish, pick } from '../../wishes'
+import { wishes } from './wishes'
+import { pick } from '../../wishes'
 import type { Game, Round } from '../../types'
 import { element } from '../shared'
 import { battle } from './match'
@@ -12,7 +13,7 @@ function start(round: Round) {
   const fight = battle(round)
   const s = fight.state
   const canvas = element(round.screen, 'canvas', 'heart-field')
-  canvas.setAttribute('aria-label', 'Heart Attack · Shoot the eyes and heart')
+  canvas.setAttribute('aria-label', 'Omega Genie · Shoot the eyes, then the heart')
   const draw = renderer(canvas, round.players.find((p) => p.id === round.genieId)?.mask)
   const audio = effects()
   let stopped = false,
@@ -77,37 +78,21 @@ function start(round: Round) {
   }
 }
 export const heartAttack: Game = {
-  title: 'Heart Attack',
+  title: 'Omega Genie',
   twists: [
     pick('classic', 'Watchful', 'Shoot the eyes until the heart opens.'),
     pick('storm', 'Storm Giant', 'Larger weak spots, faster waves and a wider slam.'),
-    pick('laser', 'Glass Cannon', 'Heart opens at half health. Blasts hit a wider area.'),
+    pick('laser', 'Glass Cannon', 'Heart opens at half health. The laser hits a wider area.'),
   ],
-  wishes: (side) => [
-    pick('power', 'Heartbreaker', 'Deal 20% more damage.'),
-    pick('shield', 'Iron Skin', 'Take 15% less damage.'),
-    pick('haste', 'Overdrive', side === 'genie' ? 'Recharge energy 15% faster.' : 'Fire 15% faster.'),
-    pick('hybrid', 'Double Beat', 'Deal 7% more damage and take 7% less.'),
-    ...(side === 'genie'
-      ? [
-          penaltyWish('burn', 'Heartburn', 'Deal 7% more damage.'),
-          pick('beam', 'Stupid Beam', 'Every runner hit by Mega Blast loses 5 IQ.'),
-        ]
-      : [pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.')]),
-  ],
-
-  instructions: 'Shoot up at the eyes and heart. Jump the waves. Genie, take out every runner.',
+  wishes,
+  instructions: 'Shoot the eyes, then the exposed heart. Jump the waves. Genie, take out every runner.',
   phoneReady: {
     landscape: true,
-    genie: 'Hold and drag to aim. Release Mega Blast to fire. Slam either side.',
-    humans: 'Hold Shoot under the eyes and heart. Jump the shockwaves.',
+    genie: 'Hold and drag to aim. Release the laser to fire. Slam either side.',
+    humans: 'Hold Shoot under an eye. Move to the heart when the eyes close. Jump the waves.',
   },
   readyCue: ({ minigames: { heartAttack: c } }) =>
-    'Genie gets +' +
-    c.healthPerExtraHuman +
-    ' HP per extra runner · ' +
-    c.weakSpotMultiplier +
-    '× weak spots',
+    'Genie gets +' + c.healthPerExtraHuman + ' HP per extra runner · Dodge the raised fist',
   validate,
   start,
   controller,

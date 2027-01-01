@@ -1,6 +1,9 @@
+import { WishPaper } from './WishPaper'
 import { IqMeters } from './IqMeters'
+import { hoverMs, slamMs } from './iqRecap'
 import { HeartLoss, prepareHeartLoss } from './HeartLoss'
 import { HeadReveal } from './HeadReveal'
+import { playPauseSound, playVictory, prepareVictory } from './hostAudio'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
 import { prepareShowdown, showdownTitle } from './showdown'
@@ -15,7 +18,6 @@ import { Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
 import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
-import { playVictory, prepareVictory } from './hostAudio'
 import './arena.css'
 import './flight.css'
 
@@ -105,7 +107,13 @@ function Stage({ game: g }: { game: MatchView }) {
               {g.reveal.map((entry, i) => (
                 <div key={i} style={{ animationDelay: i * 35 + 'ms' }}>
                   <b>{entry.name}</b>
-                  <span>{entry.cards.join(' + ')}</span>
+                  <span className="grants">
+                    {entry.cards.map(({ name, rarity }, slot) => (
+                      <WishPaper key={slot} className="grant" rarity={rarity}>
+                        {name}
+                      </WishPaper>
+                    ))}
+                  </span>
                 </div>
               ))}
             </div>
@@ -159,8 +167,18 @@ export function Arena({
   rematch?: () => void
   lobby: () => void
 }) {
+  const paused = game?.paused
+  useEffect(() => {
+    if (paused) return playPauseSound()
+  }, [paused])
+
   return (
-    <div hidden={!game} className="match">
+    <div
+      hidden={!game}
+      className="match"
+      data-iq-entrance={game?.iqRecap?.at === 0 || undefined}
+      style={{ '--iq-slam': slamMs + 'ms', '--iq-hover': hoverMs + 'ms' } as CSSProperties}
+    >
       <VictoryCelebration game={game} />
       {game?.newHeads ? (
         <HeadReveal key={game.id} players={game.newHeads} mask={game.genieMask} paused={game.paused} />

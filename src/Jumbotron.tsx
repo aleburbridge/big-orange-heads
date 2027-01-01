@@ -1,5 +1,5 @@
-import { useId } from 'react'
-import { DotType } from './DotType'
+import { useId, type ReactNode } from 'react'
+import { DotHearts, DotType, lampWidth, pitch } from './DotType'
 import './jumbotron.css'
 
 type Display = {
@@ -7,6 +7,7 @@ type Display = {
   status: string
   round?: number
   hearts: number
+  lostHeart: boolean
   heads: number
   humans: number
 }
@@ -14,45 +15,45 @@ type Display = {
 // These paths are drawn for the left panel. Only the metalwork flips on the return.
 const outline = 'M6 44 H17 C89 5 357 -10 475 35 V305 H64 L6 44Z'
 
-function Team({ x, team, meter, value }: { x: number; team: string; meter: string; value: string | number }) {
+// The cabinets taper in opposite directions. Keep the perforations and all
+// readouts on one grid centered on the round counter.
+const center = 264
+const middle = 207
+const messageCenter = center - 2 * pitch
+const mirrorOffset = (x: number) => 'translate(' + (480 - 2 * x) + ')'
+const panels = 'M30 48H465V130H48Z M49 135H465V238H72Z'
+const labelBaseline = 272
+
+function Team({ x, team, meter, children }: { x: number; team: string; meter: string; children: ReactNode }) {
   return (
     <g className="score-side" transform={'translate(' + x + ' 0)'}>
       <g className="team-panel">
-        <rect x="-57" y="124" width="114" height="33" fill="#f7f4ea" />
-        <text y="153">{team}</text>
-
-        <DotType y={165} height={52} width={124}>
-          {value}
-        </DotType>
+        <rect x="-57" y="137" width="114" height="33" fill="#f7f4ea" />
+        <text y="166">{team}</text>
+        <g transform={'translate(0 ' + middle + ')'}>{children}</g>
       </g>
       <g className="meter-panel">
-        <text y="267">{meter}</text>
+        <text y={labelBaseline}>{meter}</text>
       </g>
     </g>
   )
 }
 
-function Readout({ format, status, round, hearts, heads, humans }: Display) {
+function Readout({ round, hearts, lostHeart, heads, humans }: Display) {
   return (
     <>
-      <g className="score-message" transform="translate(240 0)">
-        <DotType y={55} height={24} width={390}>
-          {format}
-        </DotType>
-        <DotType y={86} height={24} width={388}>
-          {status}
-        </DotType>
-      </g>
-      <Team x={106} team="Genie" meter="Hearts" value={hearts + '/3'} />
-      <Team x={386} team="Humans" meter="Heads" value={heads + '/' + humans} />
-      {round !== undefined && (
-        <g className="round-panel" transform="translate(246 0)">
-          <DotType y={151} height={78} width={115}>
-            {round}
-          </DotType>
-          <text y="266">Round</text>
+      <Team x={center - 18 * pitch} team="Genie" meter="Hearts">
+        <DotHearts hearts={hearts} lostHeart={lostHeart} />
+      </Team>
+      <Team x={center + 18 * pitch} team="Humans" meter="Heads">
+        <DotType>{heads + '/' + humans}</DotType>
+      </Team>
+      <g className="round-panel" transform={'translate(' + center + ')'}>
+        <g transform={'translate(0 ' + (middle - 3 * pitch) + ')'}>
+          <DotType>{round ?? 'VS'}</DotType>
         </g>
-      )}
+        {round !== undefined && <text y={labelBaseline}>Round</text>}
+      </g>
     </>
   )
 }
@@ -61,6 +62,8 @@ function Readout({ format, status, round, hearts, heads, humans }: Display) {
 // foreshortened face so there's only one live display and one accessible score.
 export function Jumbotron(props: Display) {
   const id = useId()
+  const { format, status, round, hearts, heads, humans } = props
+  const score = [format, status, round, hearts, heads, humans].join('/')
   return (
     <header className="jumbotron">
       <div className="forum-rig">
@@ -78,29 +81,40 @@ export function Jumbotron(props: Display) {
           </svg>
           <svg viewBox="0 0 480 360" className="cabinet" aria-hidden="true">
             <defs>
-              <pattern id={id + '-holes'} width="6" height="6" patternUnits="userSpaceOnUse">
-                <circle cx="3" cy="3" r="1.85" fill="#000" opacity=".55" />
+              <pattern
+                id={id + '-holes'}
+                x={center - pitch / 2}
+                y={middle - pitch / 2}
+                width={pitch}
+                height={pitch}
+                patternUnits="userSpaceOnUse"
+              >
+                <circle cx={pitch / 2} cy={pitch / 2} r={(pitch * lampWidth) / 2} fill="#000" opacity=".55" />
               </pattern>
             </defs>
             <g id={id + '-case'}>
               <path d={outline} fill="#222224" stroke="#101011" strokeWidth="12" />
-              <path d="M30 48H465V118H46Z M58 123H464V294H91Z" fill="#181819" />
-              <path d="M30 48H465V118H46Z M58 123H464V294H91Z" fill={'url(#' + id + '-holes)'} />
             </g>
           </svg>
           <svg viewBox="0 0 480 360" className="fascia" aria-hidden="true">
+            <text id={id + '-name'} className="forum-name" x="240" y="40">
+              THE FORUM
+            </text>
             <g id={id + '-paint'}>
-              <text className="forum-name" x="240" y="40">
-                THE FORUM
-              </text>
-              <path
-                d="M54 226H177 M315 226H458 M58 253H177 M315 253H458 M177 123V290 M315 123V290"
-                stroke="#5d5b57"
-                strokeWidth="2"
-              />
+              <path d={panels} fill="#181819" />
+              <path d={panels} fill={'url(#' + id + '-holes)'} />
+              <path d="M72 238H465 M83 288H465 M209 135V288 M319 135V288" stroke="#5d5b57" strokeWidth="2" />
             </g>
           </svg>
           <svg viewBox="0 0 480 360" className="readout">
+            <g id={id + '-message'} className="score-message" transform={'translate(' + messageCenter + ')'}>
+              <g transform={'translate(0 ' + (middle - 20 * pitch) + ')'}>
+                <DotType message>{format}</DotType>
+              </g>
+              <g transform={'translate(0 ' + (middle - 14 * pitch) + ')'}>
+                <DotType message>{status}</DotType>
+              </g>
+            </g>
             <g id={id + '-lights'}>
               <Readout {...props} />
             </g>
@@ -111,6 +125,7 @@ export function Jumbotron(props: Display) {
               <path d={outline} fill="none" stroke="#d8d7d2" strokeWidth="2" />
               <path d="M63 304H476" stroke="#e7e5dc" strokeWidth="7" />
               <path d="M19 44H466 M76 298H466" stroke="#aaa" strokeWidth="3" strokeDasharray="3 24" />
+              <path key={score} className="forum-flash" d={outline} fill="none" />
             </g>
           </svg>
         </div>
@@ -122,10 +137,12 @@ export function Jumbotron(props: Display) {
             <use href={'#' + id + '-case'} transform="translate(480) scale(-1 1)" />
           </svg>
           <svg viewBox="0 0 480 360" className="fascia">
-            <use href={'#' + id + '-paint'} transform="translate(-12)" />
+            <use href={'#' + id + '-name'} />
+            <use href={'#' + id + '-paint'} transform="translate(480) scale(-1 1)" />
           </svg>
           <svg viewBox="0 0 480 360" className="readout">
-            <use href={'#' + id + '-lights'} transform="translate(-12)" />
+            <use href={'#' + id + '-message'} transform={mirrorOffset(messageCenter)} />
+            <use href={'#' + id + '-lights'} transform={mirrorOffset(center)} />
           </svg>
           <svg viewBox="0 0 480 360" className="rim">
             <use href={'#' + id + '-trim'} transform="translate(480) scale(-1 1)" />

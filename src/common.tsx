@@ -4,10 +4,28 @@ import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
 import { SnowToss } from './arcade/penguins/SnowToss'
 import { GenieArt } from './GenieArt'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type SyntheticEvent } from 'react'
 import { X } from 'lucide-react'
 import './scraps.css'
 import { CutType } from './Lettering'
+
+// Capture on the play surface so imperatively mounted controls and the demo
+// phone get the same behavior. Leave normal taps and pointer capture alone.
+function preventBrowserAction(event: SyntheticEvent) {
+  const target = event.target as Element
+  if (!target.closest('input, textarea, select, [contenteditable]')) event.preventDefault()
+}
+
+export const playSurface = {
+  'data-play-surface': true,
+  onContextMenuCapture: preventBrowserAction,
+  onDragStartCapture: preventBrowserAction,
+  onAuxClickCapture: preventBrowserAction,
+  onMouseDownCapture(event: MouseEvent) {
+    // Middle-button autoscroll can start before auxclick.
+    if (event.button !== 0) preventBrowserAction(event)
+  },
+}
 
 export function IqText({ value }: { value: number }) {
   const score = Math.max(0, Math.min(100, value))

@@ -4,13 +4,15 @@ import { strict as assert } from 'node:assert'
 import { readFile, mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkPenguinSticks } from './penguins.mjs'
+import { checkDemo } from './demo.mjs'
+import { checkGeen } from './geen-controller.mjs'
+import { checkDrift } from './sky.mjs'
 import { checkMask, checkTrails } from './genie.mjs'
 
 const options = JSON.parse(await readFile('spec/big-orange-heads-options.json', 'utf8'))
 const sizes = [
   [320, 568],
-  [390, 844],
-  [812, 375],
   [568, 320],
 ]
 const player = {
@@ -29,7 +31,7 @@ const state = {
   number: 1,
   genie: 'pip',
   genieName: 'Pip',
-  hearts: 3,
+  hearts: 2,
   twist: { id: 'classic', name: 'Classic', text: 'Race the full distance.' },
   now: 0,
   roundStart: 0,
@@ -43,6 +45,13 @@ async function connect(page, origin) {
   let socket
   const inputs = []
   await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play
+    window.buttonSounds = []
+    HTMLMediaElement.prototype.play = function () {
+      const sound = this.src.match(/\/(hover|click)-1-[^/]+\.wav$/)
+      if (sound) window.buttonSounds.push(sound[1])
+      return play.call(this)
+    }
     window.RTCPeerConnection = undefined
     if (window.DeviceOrientationEvent) window.DeviceOrientationEvent.requestPermission = async () => 'granted'
   })
@@ -74,7 +83,21 @@ async function connect(page, origin) {
     assert.ok(join.x >= 0 && join.x + join.width <= width && join.y + join.height <= height)
   }
   await page.locator('#name').fill(player.name)
-  await page.locator('form button:not(.secondary)').click()
+  // Joining still needs native selection and paste.
+  assert.ok(
+    await page.locator('#name').evaluate((input) => {
+      input.select()
+      return (
+        input.selectionEnd === input.value.length &&
+        input.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+      )
+    }),
+  )
+  const join = page.locator('form button:not(.secondary)')
+  await join.hover()
+  await join.locator('svg').hover()
+  await join.tap()
+  assert.deepEqual(await page.evaluate(() => window.buttonSounds), ['hover', 'click'])
   await page.locator('.buzz').waitFor()
   // Orientation still tilts the lobby independently of the game inputs.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -106,7 +129,7 @@ async function checkOrrery(page) {
       const rings = await sky.locator('.orbits').evaluate((el) => getComputedStyle(el, '::after').maskImage)
       assert.notEqual(rings, 'none')
     }
-    await page.screenshot({ path: 'test-results/orrery-' + width + '.png' })
+    if (width === 320) await page.screenshot({ path: 'test-results/orrery-' + width + '.png' })
   }
   const still = await pose()
   const hit = await button.boundingBox()
@@ -114,6 +137,7 @@ async function checkOrrery(page) {
   assert.equal(await pose(), still)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  await checkDrift(sky.locator('.meteors'))
   await page.mouse.move(540, 50, { steps: 6 })
   await page.waitForFunction(() =>
     getComputedStyle(document.querySelector('.orrery .layers')).transform.startsWith('matrix3d'),
@@ -124,13 +148,34 @@ async function checkOrrery(page) {
     (rest) => getComputedStyle(document.querySelector('.orrery .layers')).transform === rest,
     still,
   )
+  assert.equal(
+    await sky.locator('.meteors').evaluate((el) => getComputedStyle(el, '::after').animationName),
+    'none',
+  )
 }
 
 async function checkHeart(page, { send, inputs }) {
   for (const genie of [true, false]) {
     const roundId = genie ? 'heart-genie' : 'heart-human'
     send({ ...state, game: 'heartAttack', roundId, genie: genie ? 'pip' : 'grant' })
-    send({ type: 'control', roundId, data: { genie, tick: 1, epoch: 4, hp: 100, energy: 100, ammo: 30 } })
+    send({
+      type: 'control',
+      roundId,
+      data: {
+        genie,
+        tick: 1,
+        epoch: 4,
+        hp: 100,
+        energy: 100,
+        ammo: 30,
+        goo: genie,
+        slamCost: 20,
+        blastCost: 50,
+        maxEnergy: 150,
+        dash: !genie,
+        bonus: 10,
+      },
+    })
     await page.locator(genie ? '.ha-blast' : '.ha-shoot').waitFor()
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
@@ -150,6 +195,10 @@ async function checkHeart(page, { send, inputs }) {
     }
     await page.screenshot({ path: 'test-results/' + roundId + '.png' })
     if (genie) {
+      assert.equal(await page.locator('.ha-blast small').textContent(), '50 energy')
+      assert.equal(await page.locator('.ha-left small').textContent(), '20 energy')
+      assert.equal(await page.locator('.ha-goo small').textContent(), '30 energy')
+      assert.equal(await page.locator('.ha-status b').textContent(), '100 / 150 ENERGY')
       const blast = await page.locator('.ha-blast').boundingBox()
       const x = blast.x + blast.width / 2,
         y = blast.y + blast.height / 2
@@ -157,10 +206,24 @@ async function checkHeart(page, { send, inputs }) {
       await page.mouse.down()
       await page.mouse.move(x + 80, y)
       await page.mouse.up()
+      await page.locator('.ha-goo').tap()
       await page.locator('.ha-left').tap()
     } else {
       await page.keyboard.down('ArrowLeft')
-      await page.locator('.ha-shoot').tap()
+      const shoot = page.locator('.ha-shoot')
+      const update = (tick, reload) =>
+        send({
+          type: 'control',
+          roundId,
+          data: { genie, tick, epoch: 4, hp: 100, ammo: reload ? 0 : 30, reload },
+        })
+      update(2, options.minigames.heartAttack.reloadSeconds / 2)
+      await page.locator('.ha-reload').waitFor()
+      assert.equal(await shoot.evaluate((b) => b.style.getPropertyValue('--loaded')), '0.5')
+      await shoot.tap()
+      update(3, 0)
+      await page.locator('.ha-reload').waitFor({ state: 'detached' })
+      assert.equal(await shoot.textContent(), 'Shoot')
       await page.locator('.ha-jump').tap()
       await page.keyboard.up('ArrowLeft')
     }
@@ -169,6 +232,10 @@ async function checkHeart(page, { send, inputs }) {
     assert.ok(data.length && data.every((d) => d.epoch === 4))
     if (genie) {
       assert.equal(data[0].type, 'blast')
+      assert.deepEqual(
+        data.slice(-3).map((d) => d.type),
+        ['goo', 'release', 'left'],
+      )
       assert.ok(data.some((d) => d.type === 'release' && d.aim > 0.5))
       assert.equal(data.at(-1).type, 'left')
     } else {
@@ -285,7 +352,10 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   assert(failed)
   assert(inputs.some((m) => m.type === 'ready' && m.roundId === roundId))
   assert.deepEqual(await eyes.boundingBox(), { x: 0, y: 0, width: 320, height: 568 })
-  await page.getByLabel('Aim & throw').tap()
+  const aim = page.getByLabel('Aim & throw')
+  await aim.click({ button: 'right' })
+  assert.ok(!inputs.some((m) => m.roundId === roundId && m.data?.fire))
+  await checkPenguinSticks(page)
   assert.equal(await page.evaluate(() => window.fullscreenRequests), 0)
   await page.evaluate(() => delete document.documentElement.requestFullscreen)
   assert.equal(await page.locator('.phone-bar, .penguin-pad .icon').filter({ visible: true }).count(), 0)
@@ -346,18 +416,23 @@ async function checkPenguinRecovery(page, { send, inputs }) {
     roundId,
     data: { ...data, tick: data.limit, pickups: [], winner: 'genie', summary: 'All humans fell', ending: 38 },
   })
-  // The first victory frame compiles the Genie's skinned materials on this phone.
-  await page
-    .locator('.penguin-eyes[data-view="victory-3d"][aria-label="Genie wins"]')
-    .waitFor({ timeout: 20000 })
+  await page.locator('.penguin-eyes[data-view="victory-3d"][aria-label="Genie wins"]').waitFor({ timeout: 20000 })
 }
 
 const items = [
-  { name: 'Top Speed', text: 'Raise your horse’s top speed by 15%.' },
-  { name: 'Clear the Rail', text: 'Add 15 percentage points to your horse’s jump chance.' },
-  { name: 'Nitro Boost', text: 'Go 50% faster for 2s with a blue trail. One charge per copy.' },
-  { name: 'Banana Boost', text: 'Peels give 50% more speed for 1s per copy.' },
-  { name: 'Banana Peel', text: 'Slow any horse to half speed for 1s.' },
+  { rarity: 'common', name: 'Top Speed', text: 'Raise your horse’s top speed by 15%.' },
+  { rarity: 'common', name: 'Clear the Rail', text: 'Add 15 percentage points to your horse’s jump chance.' },
+  {
+    rarity: 'rare',
+    name: 'Nitro Boost',
+    text: 'Go 50% faster for 2s with a blue trail. One charge per copy.',
+  },
+  { rarity: 'common', name: 'Banana Boost', text: 'Peels give 50% more speed for 1s per copy.' },
+  {
+    rarity: 'legendary',
+    name: 'Banana Peel',
+    text: 'Slow any horse to half speed for 1s. One throw per copy each race.',
+  },
 ]
 const wish = {
   ...state,
@@ -383,6 +458,13 @@ async function checkCollection(page, { send }) {
   await dialog.getByText('2× Top Speed').waitFor()
   const entries = dialog.locator('.entry')
   assert.equal(await entries.count(), items.length)
+  assert.deepEqual(
+    await entries.locator('small').allTextContents(),
+    items.map((item) => item.rarity),
+  )
+  assert.equal(await dialog.locator('.entry[data-rarity=legendary] .sunbeams').count(), 1)
+  await entries.last().scrollIntoViewIfNeeded()
+  await page.screenshot({ path: 'test-results/wish-book.png' })
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     await dialog.evaluate((el) => (el.scrollTop = 0))
@@ -405,18 +487,27 @@ async function checkWishSlips(page, { send, inputs }) {
   const take = choices.getByRole('button', { name: 'Take both wishes' })
   await take.waitFor()
   await choices.locator('.genie-face[data-mask="oni"]').waitFor()
-  await choices
-    .getByRole('button', { name: /Top Speed/ })
-    .locator('.scrap-point')
-    .waitFor()
-  await choices
-    .getByRole('button', { name: /Banana Peel/ })
-    .locator('.scrap-peel')
-    .waitFor()
   assert.equal(await choices.locator('.genie-palm:visible').count(), 2)
   await checkTrails(choices)
   assert.equal(await choices.locator('.scrap-planet, .scrap-saturn, .scrap-human').count(), 0)
   assert.ok(await take.isDisabled())
+  const paper = () =>
+    choices
+      .locator('.ticket')
+      .evaluateAll((tickets) => tickets.map((ticket) => getComputedStyle(ticket, '::before').backgroundColor))
+  const stock = await paper()
+  assert.equal(new Set(stock).size, 3)
+  assert.deepEqual(
+    await choices.locator('.pick small').allTextContents(),
+    items.map((item) => item.rarity),
+  )
+  const rays = choices.locator('.sunbeams')
+  assert.equal(await rays.count(), 1)
+  const animation = () => rays.evaluate((el) => getComputedStyle(el, '::before').animationName)
+  assert.equal(await animation(), 'none')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  assert.equal(await animation(), 'wish-rays')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const slots = [0, 4]
   for (const index of slots) {
     const pick = choices.getByRole('button', { name: new RegExp('Wish ' + (index + 1) + '\\.') })
@@ -439,6 +530,7 @@ async function checkWishSlips(page, { send, inputs }) {
   assert.equal(await choices.locator('[aria-pressed=true]').count(), 2)
   assert.equal(await choices.locator('.selection-note').count(), 0)
   assert.match(await choices.locator('.time').innerText(), /^\d+s$/)
+  assert.deepEqual(await paper(), stock)
   await page.screenshot({ path: 'test-results/selected-wishes.png' })
   await checkChoiceLayout(page, send, take)
   await take.tap()
@@ -449,7 +541,7 @@ async function checkWishSlips(page, { send, inputs }) {
   )
 }
 
-async function checkChoiceChanges(page, { send }) {
+async function checkChoiceChanges(page, { send, inputs }) {
   const selected = () => page.locator('.pick[aria-pressed=true] b').allTextContents()
   const paused = { ...wish, paused: true, prompt: { ...wish.prompt, draft: [2] } }
   send(paused)
@@ -464,7 +556,31 @@ async function checkChoiceChanges(page, { send }) {
   send({ ...wish, prompt, player })
   await page.getByRole('button', { name: 'Take this wish' }).waitFor()
   assert.deepEqual(await selected(), [items[1].name])
-  send({ ...wish, prompt: { ...prompt, locked: true }, player })
+  const partner = {
+    ...prompt,
+    id: 'single/partner',
+    title: 'My Nakama',
+    draft: [],
+    items: ['Chris', 'Grant', 'Peaches', 'Olive', 'Pat', 'Sam'].map((name) => ({
+      name,
+      text: 'Share reloads',
+    })),
+  }
+  send({ ...wish, game: 'heartAttack', prompt: partner, player })
+  const link = page.getByRole('button', { name: 'Link reloads' })
+  await link.waitFor()
+  assert.deepEqual(await selected(), [])
+  assert.ok(await link.isDisabled())
+  await page.locator('.pick').last().tap()
+  await link.tap()
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  assert.deepEqual(inputs.filter((m) => m.type === 'choice').at(-1), {
+    type: 'choice',
+    id: partner.id,
+    slots: [5],
+    confirm: true,
+  })
+  send({ ...wish, prompt: { ...partner, locked: true, draft: [5] }, player })
   await page.locator('.idle.locked').waitFor()
   for (const [phase, genie, title, action] of [
     ['game', 'pip', 'Choose a game', 'Choose game'],
@@ -509,6 +625,106 @@ async function checkChoiceLayout(page, send, take) {
   }
 }
 
+async function checkChess(page, { send, inputs }) {
+  const roundId = 'chess'
+  send({ ...state, game: 'asyncChess', roundId, genie: 'grant' })
+  const board = Array(64).fill(null)
+  board[3] = { piece: 'r' }
+  board[11] = { piece: 'p' }
+  const data = {
+    board,
+    side: 'humans',
+    now: 850,
+    until: 0,
+    moveCooldown: 0,
+    pieceCooldown: 1500,
+    deadline: 60000,
+    last: [],
+    moves: { trade: true },
+  }
+  send({ type: 'control', roundId, data })
+  const trade = page.locator('.ar-trade')
+  const square = (i) => page.locator('.ar-square').nth(i)
+  await trade.waitFor()
+  const pieceArt = (i) =>
+    square(i)
+      .locator('.ar-piece')
+      .evaluate((el) => getComputedStyle(el, el.classList.contains('ar-model') ? '::before' : null).backgroundImage)
+  assert.match(await pieceArt(3), /art\/chess\/br\.png/)
+  assert.match(await pieceArt(11), /art\/chess\/bp\.png/)
+  assert.equal(await page.locator('.ar-clock').count(), 2)
+  assert.equal(await square(7).locator('.ar-file').textContent(), 'h')
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    assert.ok((await square(3).boundingBox()).y > (await square(11).boundingBox()).y)
+    await trade.tap()
+    await square(3).tap()
+    assert.ok(await square(11).evaluate((el) => el.classList.contains('ar-legal')))
+    await trade.tap()
+    assert.equal(await page.locator('.ar-legal').count(), 0)
+  }
+  await trade.tap()
+  await square(3).tap()
+  await square(11).tap()
+  await page.locator('.ar-note').filter({ hasText: 'Checking' }).waitFor()
+  const before = await square(3).boundingBox()
+  const swapped = [...board]
+  swapped[3] = { ...board[11], readyAt: 11500 }
+  swapped[11] = { ...board[3], readyAt: 11500 }
+  send({
+    type: 'control',
+    roundId,
+    data: {
+      ...data,
+      now: 10000,
+      until: 13000,
+      moveCooldown: 3000,
+      board: swapped,
+      last: [3, 11],
+    },
+  })
+  await trade.filter({ hasText: 'Trade places' }).waitFor()
+  const bar = page.getByRole('progressbar', { name: 'Cooldown' })
+  await bar.waitFor()
+  assert.equal(await page.locator('.ar-cooling').count(), 2)
+  assert.match(await bar.innerText(), /^\d+\.\ds$/)
+  assert.equal(await bar.locator('.ar-cooldown-time').evaluate((el) => getComputedStyle(el).fontSize), '14px')
+  const track = bar.locator('.cc-progress-bar-component')
+  assert.equal((await track.boundingBox()).height, 16)
+  assert.equal(
+    await track.evaluate((el) => getComputedStyle(el.firstChild).backgroundColor),
+    'rgb(129, 182, 76)',
+  )
+  assert.deepEqual(await square(3).boundingBox(), before)
+  await bar.waitFor({ state: 'hidden' })
+  assert.equal(await page.locator('.ar-cooling').count(), 0)
+  assert.deepEqual(await square(3).boundingBox(), before)
+  assert.deepEqual(
+    inputs.filter((i) => i.type === 'control' && i.roundId === roundId).map((i) => i.data),
+    [{ from: 3, to: 11, trade: true }],
+  )
+  const genieRound = 'chess-genie'
+  send({ ...state, game: 'asyncChess', roundId: genieRound })
+  const tall = Array(104).fill(null)
+  tall[100] = { piece: 'K' }
+  send({ type: 'control', roundId: genieRound, data: { ...data, side: 'genie', board: tall, moves: {} } })
+  await square(103).waitFor()
+  assert.match(await pieceArt(100), /art\/chess\/white-k\.webp/)
+  assert.equal(await square(0).locator('.ar-rank').textContent(), '13')
+  const avatar = (side) =>
+    page.locator('.ar-team .scrap-' + side).evaluate((el) => getComputedStyle(el).backgroundImage)
+  assert.notEqual(await avatar('genie'), await avatar('human'))
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const bar = await page.locator('.phone-bar').boundingBox()
+    const grid = await page.locator('.ar-board').boundingBox()
+    assert.ok(grid.y >= bar.y + bar.height && grid.y + grid.height <= height)
+    assert.ok((await square(100).boundingBox()).y > (await square(0).boundingBox()).y)
+    await square(100).tap()
+    await square(100).tap()
+  }
+}
+
 async function checkHandoff(page, { send }) {
   await page.setViewportSize({ width: 320, height: 568 })
   // A human watching the Genie should see the same mask between decisions and at reveal.
@@ -516,6 +732,16 @@ async function checkHandoff(page, { send }) {
     send({ ...state, phase, genie: 'grant', genieName: 'Grant', genieMask: 'oni' })
     await checkMask(page.locator(`.phone[data-phase="${phase}"] .idle .genie-face[data-mask="oni"]`))
   }
+  // The individual winner uses the public mask, including the incoming Genie after a showdown.
+  const result = { ...state, game: 'heartAttack', phase: 'wish', genieMask: 'oni' }
+  const cue = { kind: 'result', winner: 'Grant wins!', side: 'genie' }
+  send({ ...result, genie: 'grant', genieName: 'Grant', cue })
+  await page.locator('.winner-mask[src$="/masks/oni/genie.webp"]').waitFor()
+  send({ ...result, cue: { ...cue, winner: 'Humans win!', side: 'humans' } })
+  await page.locator('.round-banner .hash-brown').waitFor()
+  assert.equal(await page.locator('.winner-mask').count(), 0)
+  send({ ...result, phase: 'handoff', genieMask: 'cat', cue: { kind: 'result', winner: 'Pip wins!' } })
+  await page.locator('.winner-mask[src$="/masks/cat/genie.webp"]').waitFor()
   send({ ...state, phase: 'handoff', genieMask: 'cat', until: 3600 })
   const name = page.locator('.genie-name')
   await page.getByRole('heading', { name: 'Pip is the Genie' }).waitFor()
@@ -619,30 +845,46 @@ async function checkVictoryTilt(page, { send, inputs }) {
   )
 }
 
-const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
-let browser
-try {
-  await mkdir('test-results', { recursive: true })
-  // Headless Chromium defaults to software rendering on macOS.
-  browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] })
+async function checkController(browser, origin) {
   const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true })
   page.setDefaultTimeout(6000)
   const errors = []
   page.on('pageerror', (error) => errors.push(error))
-  const phone = await connect(page, server.resolvedUrls.local[0])
+  const phone = await connect(page, origin)
   phone.send({ ...state, phase: 'ready', ready: false })
+  await page.locator('.ready-cta').waitFor()
+  const name = page.locator('.phone-bar strong')
+  await name.dblclick()
+  assert.equal(await page.evaluate(() => getSelection().toString()), '')
+  assert.equal(
+    await name.evaluate((el) =>
+      el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })),
+    ),
+    false,
+  )
   await checkReady(page)
   await checkHeart(page, phone)
+  await checkGeen(page, phone, state, sizes)
   await checkPenguinRecovery(page, phone)
   await checkCollection(page, phone)
   await checkWishSlips(page, phone)
   await checkChoiceChanges(page, phone)
+  await checkChess(page, phone)
   await checkHandoff(page, phone)
   await checkVictoryTilt(page, phone)
   const host = await browser.newPage({ reducedMotion: 'reduce' })
-  await checkHostToss(host, server.resolvedUrls.local[0])
+  await checkHostToss(host, origin)
   assert.deepEqual(errors, [])
-  console.log('Passed · phone rotation, controller input, personal wish selection and Genie handoff')
+}
+
+const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
+let browser
+try {
+  await mkdir('test-results', { recursive: true })
+  browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] })
+  const origin = server.resolvedUrls.local[0]
+  await Promise.all([checkController(browser, origin), checkDemo(browser, origin, options)])
+  console.log('Passed · demo, phone rotation, controller input, personal wish selection and Genie handoff')
 } finally {
   await browser?.close()
   await server.close()

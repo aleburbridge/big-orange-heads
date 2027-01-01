@@ -12,6 +12,7 @@ export type PlayerState = {
   iq: number
   hasOrangeHead: boolean
   wishIds: string[]
+  nakama?: PlayerId
 }
 export type Delivery = 'reliable' | 'fast'
 export type RoundPlayer = Readonly<Omit<PlayerState, 'wishIds'>> & { readonly wishIds: readonly string[] }
@@ -20,9 +21,8 @@ export type Rarity = 'common' | 'rare' | 'legendary'
 export type Wish = PickOption & {
   extraIqLoss?: number
   unique?: boolean
-  rare?: boolean
-  rarity?: Rarity
-  requires?: { minHumans?: number; anyWish?: readonly string[] }
+  rarity: Rarity
+  requires?: { minHumans?: number; wishes?: readonly string[]; anyWish?: readonly string[] }
 }
 export type Round = {
   screen: HTMLElement
@@ -47,12 +47,13 @@ export type Phone = {
 }
 export type Game = {
   twists: readonly PickOption[]
-  wishes: (side: Side) => readonly Wish[]
+  wishes: (side: Side, twist?: string) => readonly Wish[]
   title: string
   instructions: string
+  gainOrder?: readonly string[]
   skipCountdown?: boolean
   phoneReady?: { landscape?: boolean; genie?: string; humans?: string }
-  readyCue?: (options: Options) => string | undefined
+  readyCue?: (options: Options, seats: number) => string | undefined
   validate: (o: Options) => void
   start(round: Round): {
     input?: (from: PlayerId, message: unknown) => void

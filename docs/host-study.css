@@ -1,3 +1,6 @@
+.still .sky-print {
+  --drift: paused;
+}
 /* Vite serves /art at the root. The guide can also open from a checkout offline. */
 :root {
   --parchment: url(../public/art/cream.webp);

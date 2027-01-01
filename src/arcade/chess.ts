@@ -721,7 +721,7 @@ export const asyncChess: Game = {
     wish('common', 'march', 'March', '15% shorter waits on pawn moves.'),
     ...(side === 'genie'
       ? [
-          { ...penaltyWish('gambit', 'Gambit', '5% shorter waits.'), rarity: 'rare' as const },
+          penaltyWish('rare', 'gambit', 'Gambit', '5% shorter waits.'),
           once(
             'legendary',
             'guard',

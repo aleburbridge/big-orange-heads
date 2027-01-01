@@ -19,7 +19,9 @@
 .orrery .layers > .meteors {
   --depth: 28;
   inset: -6%;
-  background: url('./meteors.webp') center/cover no-repeat;
+}
+.phone:is([data-phase='playing'], [data-phase='showdown']) .meteors {
+  --drift: paused;
 }
 /* The pivot sits 23% down the 9:16 print including bleed. Expose the
    extra paper beyond the viewport so tilting never shows the cut edge. */

@@ -1,200 +1,63 @@
 import { strict as assert } from 'node:assert'
-export async function checkDemo(host, shot) {
-  const room = await host.locator('.join-address').textContent()
-  const playDemo = host.getByRole('button', { name: 'Play demo' })
-  const hit = await playDemo.boundingBox()
-  const label = playDemo.locator('span')
-  const icon = playDemo.locator('svg')
-  const labelY = (await label.boundingBox()).y
-  const iconY = (await icon.boundingBox()).y
-  await playDemo.hover()
-  await playDemo.evaluate(async (button) => {
-    await Promise.all(button.getAnimations({ subtree: true }).map((motion) => motion.finished))
-  })
-  assert.deepEqual(await playDemo.boundingBox(), hit)
-  assert.equal((await label.boundingBox()).y, labelY - 2)
-  assert.equal((await icon.boundingBox()).y, iconY - 2)
-  const [demo] = await Promise.all([host.context().waitForEvent('page'), playDemo.click()])
+// The standalone demo needs the built client and settings, but no Rust room.
+export async function checkDemo(browser, origin, options) {
+  const demo = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  await demo.clock.install()
+  const settings = structuredClone(options)
+  Object.assign(settings.minigames.horseRace, { trackUnits: 8, strideMs: 650 })
+  await demo.route('**/big-orange-heads-options.json', (route) => route.fulfill({ json: settings }))
   const errors = []
   demo.on('pageerror', (e) => errors.push(String(e)))
   demo.setDefaultTimeout(14000)
-  await demo.setViewportSize({ width: 1280, height: 720 })
   const pad = demo.frameLocator('iframe[title="Demo controller"]')
   const ready = pad.locator('.ready-cta:enabled')
-  const play = async () => {
-    await Promise.all([
-      demo.locator('[data-flight="enter"]').waitFor(),
-      pad.locator('.phone-root[inert]').waitFor({ state: 'attached' }),
-      ready.click(),
-    ])
-    await demo.locator('[data-flight="enter"]').waitFor({ state: 'detached' })
-    for (const screen of [demo, pad]) assert.equal(await screen.locator('.cue-countdown').count(), 0)
-    await demo.locator('.game-screen:visible').waitFor()
-    await pad.locator('.ready-cta').waitFor({ state: 'detached' })
-    assert.equal(await demo.locator('.scores').count(), 0)
-    assert.equal(await pad.locator('.phone-title').count(), 0)
-    assert.equal(await pad.locator('.phone-bar .role .stat-icon').count(), 0)
-  }
   try {
+    await demo.goto(new URL('?demo=geen&seats=3&twist=bombs', origin).href)
     await ready.waitFor()
-    await demo.addInitScript(() => {
-      const random = Math.random
-      Math.random = () => window.paces?.shift() ?? random()
-    })
-    await demo.route('**/big-orange-heads-options.json', async (route) => {
-      const settings = await (await route.fetch()).json()
-      settings.minigames.horseRace.trackUnits = 8
-      settings.minigames.horseRace.strideMs = 650
-      await route.fulfill({ json: settings })
-    })
-    await demo.reload()
-    await ready.waitFor()
-    await demo.getByRole('button', { name: 'New demo' }).click()
-    assert.equal(await demo.locator('.demo-games button').count(), 7)
-    await demo.getByText('Full reign', { exact: true }).click()
-    await pad.locator('.pick').first().waitFor()
-    assert.equal(await pad.locator('.pick').count(), 4)
-    await shot(demo, 'game-choice')
-    for (const name of ['Playing the Ponies', 'Sprint']) {
-      await pad.locator('.pick').filter({ hasText: name }).click()
-      await pad.locator('.choices .action').click()
+    // The demo phone lives in a different document from the host.
+    for (const label of [demo.locator('.room-mark'), pad.locator('.phone-bar strong')]) {
+      const gestures = await label.evaluate((el) => {
+        const allowed = (type, button = 0) =>
+          el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button }))
+        return [
+          getComputedStyle(el).userSelect,
+          allowed('contextmenu', 2),
+          allowed('mousedown', 1),
+          allowed('dragstart'),
+          allowed('mousedown'),
+        ]
+      })
+      assert.deepEqual(gestures, ['none', false, false, false, true])
     }
-    await ready.waitFor()
-    await demo
-      .locator('.stage-ready .perk')
-      .filter({ hasText: 'Every stride covers double distance.' })
-      .waitFor()
-    await shot(demo, 'sprint-ready')
-    await play()
-    const genie = pad.locator('.ar-pick')
-    await genie.first().waitFor()
-    assert.equal(await genie.count(), 3)
-    await pad.getByText('Predict last place').waitFor()
-    await demo.locator('.ar-paddock').filter({ hasText: '3 / 4 picked' }).waitFor()
-    await demo.evaluate(() => {
-      window.paces = [0.95, 0.1, 0.4, 0.6, ...Array(12).fill(0.25)]
-    })
-    await genie.first().click()
-    await pad.locator('.ar-book').getByText('Epona').waitFor()
-    await demo.locator('.ar-result-board[aria-label*="Correct last-place pick"]').waitFor()
-    await shot(demo, 'pony-bonus')
-    await demo.locator('.iq-recap').waitFor()
-    assert.equal(await demo.getByRole('meter').count(), 3)
-    assert.equal(await pad.locator('.iq-recap').count(), 0)
-    await demo.locator('.iq-gauge[aria-valuetext="-25 IQ"]').first().waitFor()
-    await demo.locator('.iq-gauge[aria-valuetext="75 IQ"]').first().waitFor()
-    assert.equal(await demo.locator('.iq-bank').count(), 3)
-    assert.deepEqual(
-      await demo
-        .getByRole('meter')
-        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-valuetext'))),
-      Array(3).fill('75 IQ'),
-    )
-    await shot(demo, 'human-iq')
-    await demo.getByRole('button', { name: 'New demo' }).click()
-    await demo.locator('dialog').getByRole('button', { name: 'Playing the Ponies', exact: true }).click()
-    await ready.waitFor()
-    await demo.locator('.demo-phone select').selectOption('demo-1')
-    await ready.waitFor()
-    await play()
-    const picks = pad.locator('.ar-pick')
-    await picks.first().waitFor()
-    assert.equal(await picks.count(), 3)
-    for (const choice of await picks.all()) {
-      const hit = await choice.boundingBox()
-      assert.ok(hit.width >= 44 && hit.height >= 44)
+    assert.equal(await demo.locator('.demo-phone select option').count(), 3)
+    await demo.locator('.stage-ready .perk').filter({ hasText: 'Every dash drops an extra bomb' }).waitFor()
+    assert.equal(await demo.locator('.advantage').count(), 0)
+    assert.equal(await pad.locator('.sticker-geen').count(), 0)
+    const face = await demo
+      .locator('.sticker-geen .prop')
+      .evaluate((prop) => getComputedStyle(prop, '::after').backgroundImage)
+    assert.match(face, /genie\.webp/)
+    await ready.click()
+    await demo.locator('[data-flight="enter"]').waitFor()
+    await demo.clock.fastForward(1900)
+    const hands = [demo, pad].map((screen) => screen.locator('.cue-countdown canvas.round-count'))
+    for (const hand of hands) {
+      await hand.waitFor()
+      const drawn = await hand.evaluate((canvas) => {
+        const { width, height } = canvas
+        return canvas
+          .getContext('2d')
+          .getImageData(0, 0, width, height)
+          .data.some((v, i) => i % 4 === 3 && v > 0)
+      })
+      assert.ok(drawn, 'the countdown hand must be painted')
     }
-    await demo.locator('.ar-paddock').filter({ hasText: '3 / 4 picked' }).waitFor()
-    await demo.evaluate(() => {
-      // Count each impact once even when the host repaints the same collision.
-      const start = AudioBufferSourceNode.prototype.start
-      const hits = []
-      const win = []
-      let burst
-      AudioBufferSourceNode.prototype.start = function (...args) {
-        start.apply(this, args)
-        if (this.context.state !== 'running') return
-        if (document.querySelector('.cue-result')) {
-          win.push({ at: args[0], duration: this.buffer.duration })
-          if (this.buffer.duration > 41) {
-            const observer = new MutationObserver(() => {
-              if (!document.querySelector('.match > .confetti')) return
-              burst = this.context.currentTime
-              observer.disconnect()
-            })
-            observer.observe(document.querySelector('.match'), { childList: true })
-          }
-        } else hits.push(Math.round(this.buffer.duration * 1000))
-      }
-      window.winCues = () => win
-      window.burstTime = () => burst
-      window.hurdleCues = () => hits.splice(0).sort((a, b) => a - b)
-      window.heartCues = () => {
-        AudioBufferSourceNode.prototype.start = start
-        return hits.sort((a, b) => a - b)
-      }
-      // #1 misses the first rail, then clears the other three.
-      window.paces = [0, 0.97, 0.8, 0.9, 0.75, ...Array(11).fill(0.25)]
-    })
-    await picks.first().click()
-    await pad.locator('.ar-book.ar-slowed').waitFor()
-    await pad.getByText('Missed hurdle!', { exact: true }).waitFor()
-    await pad.locator('.ar-tag').filter({ hasText: '2 / 8' }).waitFor()
-    await pad.locator('.ar-book.ar-slowed').waitFor({ state: 'detached' })
-    assert.equal(await picks.count(), 0)
-    await demo.locator('.ar-broadcast[aria-label]').waitFor()
-    await shot(demo, 'demo-race')
-    await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
-    await demo.waitForFunction(() => window.winCues().length === 2)
-    const [success, music] = await demo.evaluate(() => window.winCues())
-    assert.ok(success.duration > 2 && success.duration < 3)
-    assert.ok(music.duration > 41)
-    assert.ok(Math.abs(music.at - success.at - success.duration - 1) < 0.000001)
-    // Epona breaks three rails before Sakura Dash finishes. Each break plays
-    // one wood crack and one explosion, alongside the single missed jump.
-    assert.deepEqual(await demo.evaluate(() => window.hurdleCues()), [317, 716, 716, 716, 1116, 1116, 1116])
-    await demo.locator('.match > .confetti').waitFor()
-    const burst = await demo.evaluate(() => window.burstTime())
-    assert.ok(burst >= music.at && burst - music.at < 0.25)
-    assert.equal(await demo.locator('.match > .confetti i').count(), 64)
-    const scene = demo.locator('.heart-loss .loss-scene')
-    await scene.waitFor()
-    assert.equal(await demo.locator('.match > .confetti').count(), 0)
-    const sky = () => scene.evaluate((node) => getComputedStyle(node, '::before').opacity)
-    assert.equal(await sky(), '0')
-    assert.equal(await demo.locator('.loss-heart').count(), 3)
-    assert.equal(await pad.locator('.heart-loss').count(), 0)
-    await pad.locator('.cue-result').waitFor()
-    // The TV jolts at the burst and the red sky stays after the camera settles.
-    await demo.waitForFunction(
-      () => getComputedStyle(document.querySelector('.loss-scene')).transform !== 'none',
-    )
-    assert.equal(await sky(), '1')
-    await demo.waitForFunction(
-      () => getComputedStyle(document.querySelector('.loss-scene')).transform === 'none',
-    )
-    assert.equal(await sky(), '1')
-    await demo.locator('.heart-loss h1').filter({ hasText: '2 hearts left!' }).waitFor()
-    await demo.locator('.iq-recap').waitFor()
-    // The two heartbeats and explosion play together once on the host.
-    assert.deepEqual(await demo.evaluate(() => window.heartCues()), [2500])
-    assert.equal(await demo.locator('.heart-loss').count(), 0)
-    await demo.unroute('**/big-orange-heads-options.json')
-    await demo.goto(new URL('?demo=midgame', demo.url()).href)
-    await ready.waitFor()
-    await play()
-    await pad.getByRole('button', { name: 'Pick #1 Sakura Dash' }).click()
-    await pad.getByRole('button', { name: 'Nitro ×2' }).click()
-    await pad.getByRole('button', { name: 'Nitro ×1' }).click()
-    await pad.locator('.ar-nitro').waitFor({ state: 'hidden' })
-    await pad.getByRole('button', { name: 'Peel ×2' }).click()
-    assert.equal(await pad.locator('.ar-target:enabled').count(), 4)
-    await pad.locator('.ar-target').first().click()
-    await pad.getByRole('button', { name: 'Peel ×1' }).click()
-    await pad.locator('.ar-target').nth(1).click()
-    await pad.locator('.ar-peel').waitFor({ state: 'hidden' })
-    await demo.locator('.ar-broadcast[aria-label*="LEAD"][aria-label*="m,"]').waitFor()
-    await shot(demo, 'pony-powers')
+    await demo.clock.fastForward(5100)
+    for (const hand of hands) await hand.waitFor({ state: 'detached' })
+    await pad.locator('.geen-dash').click()
+    await demo.locator('.geen-field').waitFor()
+    await pad.locator('.geen-monitor').waitFor()
+
     await demo.goto(new URL('?demo=head', demo.url()).href)
     await pad.locator('.pick.head').first().click()
     await pad.locator('.choices .action').click()
@@ -202,101 +65,50 @@ export async function checkDemo(host, shot) {
     const portrait = '.scrap-human[style*="human-orange.webp"]'
     await pad.locator('.phone-bar ' + portrait).waitFor()
     assert.equal(await pad.locator('.head-reveal').count(), 0)
-    await demo.waitForFunction(() => {
-      const smoke = document.querySelector('.head-smoke')
-      return smoke?.currentTime > 0 && smoke.videoWidth > 0
-    })
-    assert.equal(await demo.locator('.head-rays').count(), 0)
-    assert.ok((await demo.locator('.head-butterfly').count()) > 0)
-    assert.ok((await demo.locator('.head-star').count()) > 0)
-    assert.equal(
-      await demo.locator('.head-zap').evaluate((el) => el.getAnimations()[0].effect.getTiming().duration),
-      1300,
-    )
-    const motion = await demo.locator('.head-reveal').evaluate((reveal) => {
-      const butterfly = reveal.querySelector('.head-butterfly')
-      const wings = butterfly.getAnimations({ subtree: true }).filter((a) => a.effect.pseudoElement)
-      return {
-        smoke: getComputedStyle(reveal.querySelector('.head-smoke')).animationTimingFunction,
-        spring: ['.head-hand', '.head-star', '.head-butterfly'].every((part) =>
-          getComputedStyle(reveal.querySelector(part)).animationTimingFunction.startsWith('linear('),
-        ),
-        wings: wings.map(({ effect }) => {
-          const { direction, iterations } = effect.getTiming()
-          const frames = effect.getKeyframes()
-          return (
-            direction === 'alternate' &&
-            iterations === Infinity &&
-            frames.length === 2 &&
-            frames[0].transform !== frames[1].transform
-          )
-        }),
+    const portraitArea = demo.locator('.head-portrait')
+    await portraitArea.locator('.head-hand').waitFor()
+    // Scrub the CSS timeline separately from the five-second round clock.
+    const showFrame = async (time) => {
+      await portraitArea.evaluate((head, ms) => {
+        for (const animation of head.getAnimations({ subtree: true })) {
+          animation.pause()
+          animation.currentTime = ms
+        }
+      }, time)
+      await demo.clock.runFor(80)
+    }
+    await showFrame(1050)
+    const cast = await portraitArea.evaluate((head) => {
+      const painted = (selector) => {
+        const canvas = head.querySelector(selector)
+        return (
+          Number(getComputedStyle(canvas).opacity) > 0.9 &&
+          canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean)
+        )
       }
+      return [painted('.head-hand'), painted('.head-zap')]
     })
-    assert.deepEqual(motion, { smoke: 'linear', spring: true, wings: [true, true] })
-    const entrance = await demo.locator('.head-reveal').evaluate((reveal) => {
-      const title = reveal.querySelector('h1')
-      const orange = reveal.querySelector('.scrap-orange')
-      const top = reveal.getBoundingClientRect().top
-      return [2750, 3450, 3900].map((time) => {
-        for (const el of [title, orange]) {
-          const [motion] = el.getAnimations()
-          motion.pause()
-          motion.currentTime = time
-        }
-        const box = title.getBoundingClientRect()
-        return {
-          bottom: box.bottom - top,
-          opacity: getComputedStyle(title).opacity,
-          width: orange.getBoundingClientRect().width,
-        }
-      })
-    })
-    assert.ok(entrance[0].bottom <= 0)
-    assert.ok(entrance[1].bottom > 0 && entrance[1].bottom < entrance[2].bottom)
-    assert.ok(entrance.every((frame) => frame.opacity === '1' && frame.width === entrance[2].width))
-    const frames = await demo.locator('.head-portrait').evaluate((head) => {
-      const hand = head.querySelector('.head-hand')
-      const zap = head.querySelector('.head-zap')
-      const smoke = head.querySelector('.head-smoke')
-      const human = head.querySelector('.scrap-human')
-      const orange = head.querySelector('.scrap-orange')
-      const visible = (el) => Number(getComputedStyle(el).opacity) > 0.9
-      const painted = (canvas) =>
-        canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean)
-      const animations = head.getAnimations({ subtree: true })
-      return [600, 1050, 1700, 2300, 2800, 3900].map((time) => {
-        for (const motion of animations) {
-          motion.pause()
-          motion.currentTime = time
-        }
-        return [
-          visible(human),
-          visible(hand) && painted(hand),
-          visible(zap) && painted(zap),
-          visible(smoke),
-          visible(orange),
-        ]
-      })
-    })
-    assert.deepEqual(frames, [
-      [true, true, false, false, false],
-      [true, true, true, false, false],
-      [true, true, true, false, false],
-      [false, true, false, true, false],
-      [false, false, false, true, true],
-      [false, false, false, false, true],
-    ])
-    await shot(demo, 'big-orange-head')
+    assert.deepEqual(cast, [true, true])
+    await showFrame(3900)
+    assert.equal(
+      await portraitArea.locator('.scrap-orange').evaluate((el) => getComputedStyle(el).opacity),
+      '1',
+    )
+    await demo.screenshot({ path: 'test-results/big-orange-head.png', animations: 'disabled' })
+    await demo.clock.fastForward(5100)
     await demo.locator('.stage-reveal').waitFor()
+    await demo.clock.fastForward(3600)
     await ready.waitFor()
     assert.equal(await demo.locator('.statblock ' + portrait).count(), 1)
     await demo.locator('.statblock').filter({ hasText: 'Grant' }).locator(portrait).waitFor()
+    await checkOmegaHud(demo, origin, pad, ready)
+    await checkGains(demo, origin, ready)
+    settings.iq.start = 105
+    await checkDeductions(demo, origin, pad, ready)
     assert.deepEqual(errors, [])
   } finally {
     await demo.close()
   }
-  assert.equal(await host.locator('.join-address').textContent(), room)
 }
 export function waitForIsland(page) {
   return page.waitForFunction(() => {
@@ -305,4 +117,259 @@ export function waitForIsland(page) {
     const [r, g, b, a] = canvas.getContext('2d').getImageData(10, 10, 1, 1).data
     return a === 255 && b > g && b > r
   })
+}
+
+async function checkOmegaHud(demo, origin, pad, ready) {
+  await demo.goto(new URL('?demo=omega-wishes', origin).href)
+  await ready.click()
+  await demo.locator('[data-flight="enter"]').waitFor()
+  await demo.clock.fastForward(1900)
+  await demo.locator('.cue-countdown').waitFor()
+  await demo.clock.fastForward(5100)
+  await demo.locator('.heart-field').evaluate((canvas) => {
+    const ctx = canvas.getContext('2d')
+    const draw = ctx.fillText.bind(ctx)
+    window.fightLabels = new Set()
+    ctx.fillText = (text, ...args) => {
+      window.fightLabels.add(text)
+      draw(text, ...args)
+    }
+  })
+  await pad.locator('.ha-left').click()
+  // Let the runners empty their first magazines while the Genie slams.
+  for (let i = 0; i < 45; i++) await demo.clock.fastForward(100)
+  const labels = await demo.evaluate(() => [...window.fightLabels])
+  for (const label of ['HEALTH', 'ENERGY', 'Peaches', 'Olive', 'Pip', 'RELOAD'])
+    assert.ok(labels.includes(label), 'Missing Omega Genie label: ' + label)
+  assert.ok(!labels.some((text) => /SLAM|×4|4×/.test(text)))
+  await demo.screenshot({ path: 'test-results/omega-hud.png' })
+}
+
+async function trackIqSounds(demo) {
+  await demo.evaluate(() => {
+    window.strikes = []
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (when = 0, offset = 0, ...args) {
+      if (document.querySelector('.iq-recap[data-stage="hit"]')) {
+        window.strikes.push({ duration: Math.round(this.buffer.duration * 1000), at: when - offset })
+      }
+      return start.call(this, when, offset, ...args)
+    }
+  })
+}
+
+async function checkGains(demo, origin, ready) {
+  await demo.goto(new URL('?demo=geen&seats=3', origin).href)
+  await ready.waitFor()
+  // Fix the bots' opening delay and let them fill the hive against an idle Queen.
+  await demo.evaluate(() => {
+    Math.random = () => 0.25
+  })
+  await ready.click()
+  await demo.locator('[data-flight="enter"]').waitFor()
+  await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 300)))
+  await demo.clock.fastForward(1900)
+  await demo.clock.fastForward(5100)
+  const winner = demo.locator('.match .cue-result')
+  for (let i = 0; i < 300 && !(await winner.count()); i++) await demo.clock.fastForward(100)
+  assert.match(await winner.textContent(), /Humans win/)
+  await demo.clock.fastForward(5200)
+  const scene = demo.locator('.heart-loss .loss-scene')
+  await scene.waitFor()
+  assert.equal(await scene.locator('.loss-heart').count(), 2)
+  await demo.clock.fastForward(4000)
+  await demo.clock.runFor(100)
+  const recap = demo.locator('.iq-recap')
+  await demo.clock.fastForward(2100)
+  assert.equal(await recap.getAttribute('data-stage'), 'reason')
+  assert.equal((await recap.locator('h2').textContent()).trim(), 'Berries Deposited')
+  await trackIqSounds(demo)
+  await demo.clock.runFor(600)
+  assert.equal(await recap.getAttribute('data-stage'), 'hit')
+  const animations = await recap.evaluate((panel) => [
+    getComputedStyle(panel, '::after').animationName,
+    getComputedStyle(panel.querySelector('.iq-stage')).animationName,
+    getComputedStyle(panel.querySelector('[data-change="gain"]')).animationName,
+    getComputedStyle(panel.querySelector('[data-hit] .scrap')).animationName,
+    getComputedStyle(panel.querySelector('[data-hit] .iq-bank')).animationName,
+  ])
+  assert.deepEqual(animations, ['iq-flare', 'iq-shock', 'iq-pulse', 'iq-kick', 'iq-strike'])
+  const digits = recap.locator('.iq-digits title')
+  const gains = await digits.allTextContents()
+  assert.ok(gains.every((n) => n.startsWith('+')))
+  const points = gains.map(Number)
+  const singles = Math.max(0, ...points.filter((n) => n <= 5))
+  const bursts = points.some((n) => n > 5) ? [685] : []
+  assert.deepEqual(await demo.evaluate(() => window.strikes.map((s) => s.duration).sort()), [
+    ...Array(singles).fill(587),
+    ...bursts,
+  ])
+  assert.equal(
+    gains.reduce((total, n) => total + Number(n), 0),
+    10,
+  )
+  await demo.clock.fastForward(800)
+  assert.deepEqual(
+    await digits.allTextContents(),
+    gains.map((n) => String(100 + Number(n))),
+  )
+  await demo.clock.resume()
+}
+
+async function checkDeductions(demo, origin, pad, ready) {
+  await demo.addInitScript(() => {
+    const random = Math.random
+    Math.random = () => window.paces?.shift() ?? random()
+  })
+  await demo.goto(new URL('?demo', origin).href)
+  await ready.click()
+  await demo.locator('[data-flight="enter"]').waitFor()
+  await demo.clock.fastForward(1900)
+  const genie = pad.locator('.ar-pick')
+  await genie.first().waitFor()
+  assert.equal(await genie.count(), 3)
+  await pad.getByText('Predict last place').waitFor()
+  await demo.locator('.ar-paddock').filter({ hasText: '3 / 4 picked' }).waitFor()
+  await demo.evaluate(() => {
+    window.paces = [0.95, 0.1, 0.4, 0.6, ...Array(12).fill(0.25)]
+  })
+  await demo.evaluate(() => {
+    const start = AudioBufferSourceNode.prototype.start
+    window.winCues = []
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args)
+      if (document.querySelector('.cue-result')) {
+        window.winCues.push({ at: args[0], duration: this.buffer.duration })
+      }
+    }
+  })
+  await genie.first().click()
+  await pad.locator('.ar-book').getByText('Epona').waitFor()
+  await demo.clock.fastForward(7000)
+  await demo.locator('.ar-result-board[aria-label*="Correct last-place pick"]').waitFor()
+  await demo.waitForFunction(() => window.winCues.length === 2)
+  const [success, music] = await demo.evaluate(() => window.winCues)
+  assert.ok(success.duration > 2 && success.duration < 3)
+  assert.ok(music.duration > 41)
+  assert.ok(Math.abs(music.at - success.at - success.duration - 1) < 0.000001)
+  // Freeze during the winner banner so rendering delays cannot skip a signed readout.
+  await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 1000)))
+  await demo.clock.fastForward(5200)
+  await demo.clock.runFor(100)
+  const recap = demo.locator('.iq-recap')
+  await recap.waitFor()
+  await trackIqSounds(demo)
+  const entrance = () =>
+    recap.evaluate((panel) => {
+      const field = getComputedStyle(panel.closest('.match'))
+      const board = getComputedStyle(panel.querySelector('.iq-stage'))
+      return [
+        field.animationName,
+        field.animationDelay,
+        board.animationName,
+        board.animationDuration,
+        board.animationDelay,
+      ]
+    })
+  assert.deepEqual(await entrance(), ['iq-rumble', '0.25s', 'iq-slam, iq-hover', '0.5s, 1.5s', '0s, 0.5s'])
+  await demo.emulateMedia({ reducedMotion: 'reduce' })
+  assert.deepEqual(await entrance(), ['none', '0s', 'none', '0s', '0s'])
+  await demo.emulateMedia({ reducedMotion: 'no-preference' })
+  assert.equal(await demo.getByRole('meter').count(), 3)
+  assert.equal(await pad.locator('.iq-recap').count(), 0)
+  assert.equal(await recap.locator('h1').textContent(), 'Results')
+  assert.match(await recap.locator('footer').textContent(), /Wishes/)
+  const tally = async (ms, stage, label, score) => {
+    await demo.clock.runFor(ms)
+    assert.equal(await recap.getAttribute('data-stage'), stage)
+    assert.equal((await recap.locator('h2').textContent()).trim(), label)
+    const readings = await recap
+      .getByRole('meter')
+      .evaluateAll((meters) =>
+        meters.map((el) => [
+          el.querySelector('.iq-digits title').textContent,
+          el.getAttribute('aria-valuetext'),
+        ]),
+      )
+    assert.deepEqual(readings, Array(3).fill([String(score), score + ' IQ']))
+  }
+  assert.deepEqual(await recap.locator('.iq-digits title').allTextContents(), Array(3).fill('105'))
+  await tally(2100, 'reason', 'Horse lost', 105)
+  const grid = await recap
+    .locator('.iq-bank')
+    .first()
+    .evaluate((bank) => {
+      const { width, height } = bank.viewBox.baseVal
+      const { x, y, height: span } = bank.querySelector('.iq-overflow').getBBox()
+      return { width, height, column: Math.floor(x), firstRow: y, lastRow: y + span }
+    })
+  assert.deepEqual(grid, { width: 20, height: 5, column: 0, firstRow: 0.5, lastRow: 4.5 })
+  const banks = await recap
+    .locator('.iq-bank')
+    .evaluateAll((banks) =>
+      banks.map((bank) =>
+        [...bank.querySelectorAll('path')]
+          .slice(1)
+          .map((path) => [getComputedStyle(path).stroke, path.getAttribute('d').split('M').length - 1]),
+      ),
+    )
+  assert.deepEqual(
+    banks,
+    Array(3).fill([
+      ['rgb(255, 174, 38)', 95],
+      ['rgb(56, 239, 120)', 5],
+    ]),
+  )
+  assert.equal(await recap.locator('.iq-gauge > svg').count(), 6)
+  assert.equal(await recap.locator('.iq-ticket b').count(), 0)
+  await tally(600, 'hit', 'Horse lost', -5)
+  await tally(800, 'hit', 'Horse lost', 100)
+  const strikes = await demo.evaluate(() => window.strikes)
+  assert.deepEqual(
+    strikes.map((s) => s.duration),
+    Array(5).fill(587),
+  )
+  assert.deepEqual(
+    strikes.map((s) => Math.round((s.at - strikes[0].at) * 1000)),
+    [0, 150, 300, 450, 600],
+  )
+  assert.equal(await recap.locator('.iq-overflow').count(), 0)
+  await tally(500, 'reason', 'Last place predicted', 100)
+  await tally(1400, 'hit', 'Last place predicted', 95)
+  await tally(500, 'reason', 'Humans lost', 95)
+  const meter = recap.getByRole('meter').first()
+  await meter.evaluate((el) => {
+    window.readings = []
+    const observer = new MutationObserver(() => {
+      const digits = Number(el.querySelector('.iq-digits title').textContent)
+      const lamps = el.querySelector('.iq-bank path:last-child').getAttribute('d').split('M').length - 1
+      window.readings.push([digits, lamps])
+      if (lamps === 65) observer.disconnect()
+    })
+    observer.observe(el, { attributes: true, attributeFilter: ['aria-valuenow'] })
+  })
+  await tally(600, 'hit', 'Humans lost', -30)
+  await tally(800, 'hit', 'Humans lost', 65)
+  assert.deepEqual(await demo.evaluate(() => window.strikes.map((s) => s.duration)), [
+    ...Array(10).fill(587),
+    685,
+  ])
+  const readings = await demo.evaluate(() => window.readings)
+  assert.ok(readings.some(([n, lamps]) => n === -30 && lamps < 95 && lamps > 65))
+  assert.ok(
+    readings.every(
+      ([n, lamps], i) => n === -30 && (95 - lamps) % 6 === 0 && (!i || lamps < readings[i - 1][1]),
+    ),
+  )
+  assert.deepEqual(readings.at(-1), [-30, 65])
+  assert.equal(await recap.locator('.iq-ticket b').count(), 0)
+  for (const selector of [
+    'h1',
+    '.iq-round',
+    'h2',
+    '.iq-ticket strong',
+    '.iq-genie',
+    'footer > span:last-child',
+  ])
+    assert.ok(await recap.locator(selector + ' .cut-letter').count())
 }

@@ -6,6 +6,22 @@ const pip: Seat = { id: 'a', name: 'Pip', connected: true, route: 'Direct', rtt:
 const grant: Seat = { ...pip, id: 'b', name: 'Grant' }
 const waving = { ...pip, mask: 'drama', waves: 3, tilt: 15, seq: 7 } as const
 
+it('counts each new connected seat once, even when several arrive together', () => {
+  const connecting = applyRoster(
+    [],
+    [pip, grant].map((seat) => ({ ...seat, connected: false })),
+  )
+  expect(connecting.joined).toBe(0)
+  const first = applyRoster(connecting.seats, [pip, grant])
+  expect(first.joined).toBe(2)
+  expect(applyRoster(first.seats, [{ ...pip, rtt: 20 }, grant]).joined).toBe(0)
+  const offline = applyRoster(first.seats, [{ ...pip, connected: false }, grant])
+  expect(offline.joined).toBe(0)
+  const reconnecting = applyRoster(offline.seats, [{ ...pip, connected: false, route: 'Connecting' }, grant])
+  expect(applyRoster(reconnecting.seats, [pip, grant]).joined).toBe(0)
+  expect(applyRoster(first.seats, [grant, { ...pip, id: 'c' }]).joined).toBe(1)
+})
+
 it('treats a heartbeat as a metrics update, keeping the current mask, waves and motion sequence', () => {
   const update = applyRoster([waving], [{ ...pip, rtt: 17, route: 'Relay' }])
   expect(update.changed).toBe(false)

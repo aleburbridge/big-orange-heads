@@ -13,7 +13,7 @@ import { Orrery } from './sky/Orrery'
 import { RoundPanel } from './RoundPanel'
 import { showdownTitle, showdownReady } from './showdown'
 import { isLive, isReady, isShowdown, type Snapshot } from './messages'
-import { IqText, Mascot, Scrap } from './common'
+import { IqText, Mascot, playSurface, Scrap } from './common'
 import { Masthead, CutType } from './Lettering'
 import './phone.css'
 import { Choices, WishBook } from './Choices'
@@ -36,6 +36,7 @@ export function Controller(props: ControllerProps) {
   const phone = useDepthTilt<HTMLElement>(!bag && !view)
   return (
     <main
+      {...(view && playSurface)}
       ref={phone}
       className="phone"
       style={maskStyle(view?.genieMask ?? lobby?.mask, moodOf(view))}

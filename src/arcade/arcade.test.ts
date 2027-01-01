@@ -832,11 +832,29 @@ describe('Playing the Ponies', () => {
     expect(vi.mocked(r.adjustIq).mock.calls).toEqual(
       horse === 4
         ? [
-            ['1', -5],
-            ['2', -5],
+            ['1', -5, 'Last place predicted'],
+            ['2', -5, 'Last place predicted'],
           ]
         : [],
     )
+  })
+  it('charges a losing horse even on a human victory, once for each of its backers', () => {
+    const { r, winners, advance } = fixture(4)
+    r.options.minigames.horseRace.trackUnits = 4
+    const draws = [0, 0.9, 0.6, 0.8]
+    r.random = () => draws.shift() ?? 0.25
+    const game = horseRace.start(r)
+    for (const [id, horse] of [4, 1, 3, 3].entries()) game.input!(String(id), { horse })
+    advance(500)
+    advance(500)
+    expect(winners).toEqual(['humans'])
+    expect(vi.mocked(r.adjustIq).mock.calls).toEqual([
+      ['2', -5, 'Horse lost'],
+      ['3', -5, 'Horse lost'],
+      ['1', -5, 'Last place predicted'],
+      ['2', -5, 'Last place predicted'],
+      ['3', -5, 'Last place predicted'],
+    ])
   })
   it('waits for every pick, excludes picking time and accepts any exact tie for last', () => {
     const { r, states, advance, winners } = fixture()
@@ -862,7 +880,14 @@ describe('Playing the Ponies', () => {
     expect(states[0].distance).toBe(640)
     expect(winners).toEqual(['genie'])
     expect(r.result).toHaveBeenCalledWith(expect.stringContaining('Epona won in 31.4s'))
-    expect(r.adjustIq).toHaveBeenCalledTimes(2)
+    for (const id of ['1', '2']) {
+      const losses = vi.mocked(r.adjustIq).mock.calls.filter(([pid]) => pid === id)
+      expect(losses).toEqual([
+        ...Array(4).fill([id, -2, 'Hit a fence']),
+        [id, -5, 'Horse lost'],
+        [id, -5, 'Last place predicted'],
+      ])
+    }
   })
   it.each([1, 3, 4])(
     'scores prediction #%i at the finish between strides, including unbacked horses',
@@ -880,14 +905,16 @@ describe('Playing the Ponies', () => {
       advance(5000)
       expect(winners).toEqual(['genie'])
       expect(r.random).toHaveBeenCalledTimes(16)
-      expect(vi.mocked(r.adjustIq).mock.calls).toEqual(
-        horse === 4
+      expect(vi.mocked(r.adjustIq).mock.calls).toEqual([
+        ['1', -5, 'Horse lost'],
+        ['2', -5, 'Horse lost'],
+        ...(horse === 4
           ? [
-              ['1', -5],
-              ['2', -5],
+              ['1', -5, 'Last place predicted'],
+              ['2', -5, 'Last place predicted'],
             ]
-          : [],
-      )
+          : []),
+      ])
     },
   )
   it('varies pace every eight strides independently of rendering and reconnects', () => {

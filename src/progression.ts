@@ -3,9 +3,8 @@ import { isReady, isShowdown } from './messages'
 import type { Decision, GameState, Intermission, Position } from './gameState'
 import { newReign, gameChoice } from './gameState'
 import type { Game, Random, Side } from './types'
-import { sideOf } from './progressionRules'
+import { sideOf, teammates } from './progressionRules'
 import { catalogFor, eligibleWishes, menu, offer } from './wishes'
-import { wingdingsChance } from './wishes/options'
 import { fill, updateDraft } from './prompts'
 
 type Dependencies = {
@@ -15,7 +14,11 @@ type Dependencies = {
   now: () => number
   stopRound: () => void
 }
-type Stage = Intermission | { phase: 'playing' | 'showdown'; started: number; before: number[] }
+export const teamLoss = 'Humans lost'
+type IqReasons = Map<string, Map<string, { points: number; count: number }>>
+export type IqChanges = { gains: IqReasons; losses: IqReasons }
+type Stage =
+  Intermission | { phase: 'playing' | 'showdown'; started: number; before: number[]; changes: IqChanges }
 
 export class Progression {
   readonly state: Position
@@ -108,7 +111,8 @@ export class Progression {
     })
   }
   private keyPrompts() {
-    for (const o of this.offers) o.prompt.id = this.roundId + '/' + this.phase + '/' + o.playerId
+    for (const o of this.offers)
+      o.prompt.id = this.roundId + '/' + this.phase + '/' + o.playerId + (o.wishSlots ? '/partner' : '')
   }
   private enter(stage: Intermission, ms = 0) {
     this.stage = stage
@@ -129,47 +133,74 @@ export class Progression {
   }
   begin() {
     if (!isReady(this.phase) || this.ready.size !== this.players.length) return false
+    const gainOrder = this.phase === 'ready' ? this.currentGame.gainOrder : undefined
     this.stage = {
       phase: this.phase === 'ready' ? 'playing' : 'showdown',
       started: this.deps.now(),
       before: this.players.map((p) => p.iq),
+      changes: {
+        gains: new Map(gainOrder?.map((reason) => [reason, new Map()])),
+        losses: new Map(),
+      },
     }
     return true
   }
-  adjustIq(id: string, amount: number) {
+  adjustIq(id: string, amount: number, reason = amount > 0 ? 'IQ earned' : 'IQ spent') {
     const p = this.players.find((p) => p.id === id)
-    if (this.phase === 'playing' && p && !p.hasOrangeHead && Number.isSafeInteger(amount))
-      p.iq = Math.max(0, p.iq + amount)
+    if (
+      this.stage.phase !== 'playing' ||
+      !p ||
+      id === this.genie ||
+      p.hasOrangeHead ||
+      !Number.isSafeInteger(amount)
+    )
+      return
+    const before = p.iq
+    p.iq = Math.max(0, before + amount)
+    const delta = p.iq - before
+    if (!delta) return
+    const reasons = delta > 0 ? this.stage.changes.gains : this.stage.changes.losses
+    let seats = reasons.get(reason)
+    if (!seats) {
+      seats = new Map()
+      reasons.set(reason, seats)
+    }
+    const change = seats.get(id) ?? { points: 0, count: 0 }
+    change.points += delta
+    change.count++
+    seats.set(id, change)
   }
   finish(winner: Side, summary: string) {
     if (this.stage.phase !== 'playing') return
-    const { before } = this.stage,
+    const { before, changes } = this.stage,
       s = this.state,
       game = this.currentGame
     s.winner = winner
     this.deps.stopRound()
     if (winner === 'genie') {
-      const cards = game.wishes('genie')
+      const cards = game.wishes('genie', s.twist)
       const loss = this.leader.wishIds.reduce(
         (n, id) => n + (cards.find((c) => c.id === id)?.extraIqLoss ?? 0),
         this.options.iq.loss,
       )
-      for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss)
+      for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss, teamLoss)
     } else if (--s.hearts === 0) {
       s.game = this.deps.random() < 0.5 ? 'bumperBalls' : 'templeRun'
       s.twist = ''
-      for (const p of this.players) p.wishIds = []
+      for (const p of this.players) {
+        p.wishIds = []
+        delete p.nakama
+      }
       this.enter({ phase: 'showdownReady' })
-      return
+      return changes
     }
     const offers = this.players.map((p) => {
-      const eligible = eligibleWishes(game, p, s.genie, this.players.length - 1)
+      const eligible = eligibleWishes(game, p, s.genie, this.players.length - 1, s.twist)
       return offer(
         p,
         eligible,
         sideOf(p.id, s.genie) === winner ? 3 : 5,
         this.deps.random,
-        wingdingsChance(this.options.iq, p.iq),
         p.id !== s.genie && !p.iq && !p.hasOrangeHead,
       )
     })
@@ -179,6 +210,7 @@ export class Progression {
       summary,
       iqChanges: this.players.map((p, i) => [p.id, p.iq - before[i]]),
     })
+    return changes
   }
   finishShowdown(winner: string) {
     if (this.phase !== 'showdown' || winner === this.genie || !this.players.some((p) => p.id === winner))
@@ -197,7 +229,9 @@ export class Progression {
     return true
   }
   choose(id: string, promptId: unknown, slots: unknown, confirm: unknown) {
-    const prompt = this.offers.find((o) => o.playerId === id)?.prompt
+    const current = this.offers.find((o) => o.playerId === id)
+    if (!current) return false
+    const { prompt } = current
     if (
       !prompt ||
       prompt.id !== promptId ||
@@ -205,6 +239,24 @@ export class Progression {
       !updateDraft(prompt, slots, confirm)
     )
       return false
+    if (
+      this.phase === 'wish' &&
+      confirm &&
+      !current.wishSlots &&
+      prompt.draft.some((i) => current.ids[i] === 'nakama')
+    ) {
+      current.wishSlots = prompt.draft
+      current.prompt = menu(
+        id,
+        teammates(this.players, this.genie, id).map((p) => ({
+          id: p.id,
+          name: p.name,
+          text: 'Share reloads',
+        })),
+      ).prompt
+      current.prompt.title = 'My Nakama'
+      this.keyPrompts()
+    }
     if (
       this.phase === 'wish' &&
       this.players.every(
@@ -233,17 +285,24 @@ export class Progression {
       s.twist = choice
       this.enter({ phase: 'ready' })
     } else {
-      const reveal = this.offers.map(({ playerId, ids, prompt }) => {
+      const reveal = this.offers.map(({ playerId, ids, prompt, wishSlots }) => {
         const p = this.players.find((p) => p.id === playerId)!
-        const catalog = catalogFor(this.currentGame, p, this.genie)
-        const cards = prompt.draft.map((slot) => {
+        const catalog = catalogFor(this.currentGame, p, this.genie, s.twist)
+        const cards = (wishSlots ?? prompt.draft).map((slot) => {
           const id = ids[slot]
           if (id === 'head') {
             p.hasOrangeHead = true
-            return 'BIG ORANGE HEAD!!!'
+            return { name: 'BIG ORANGE HEAD!!!', rarity: 'head' as const }
+          }
+          if (id === 'nakama') {
+            const others = teammates(this.players, this.genie, playerId)
+            // The timer may have filled the original wish without a partner prompt.
+            const slot = wishSlots ? prompt.draft[0] : Math.floor(this.deps.random() * others.length)
+            p.nakama = others[slot].id
           }
           p.wishIds.push(id)
-          return catalog.find((w) => w.id === id)!.name
+          const { name, rarity } = catalog.find((w) => w.id === id)!
+          return { name, rarity }
         })
         return { name: p.name, cards }
       })

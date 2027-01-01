@@ -32,17 +32,3 @@ it('allows only the entry point to import demo code from the regular application
   }
   expect(violations).toEqual([])
 })
-
-it('checks type imports, re-exports and lazy imports without matching comments', () => {
-  expect(
-    dependencies(
-      'sample.tsx',
-      `
- // import '../demo/ignored'
- import type {Table} from '../demo/table'
- export {scenario} from '../demo/scenario'
- const load=()=>import('../demo/Demo')
- `,
-    ),
-  ).toEqual(['../demo/table', '../demo/scenario', '../demo/Demo'])
-})

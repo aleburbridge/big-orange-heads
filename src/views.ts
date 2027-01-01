@@ -1,3 +1,4 @@
+import type { IqRecap } from './iqRecap'
 import { visibleFace } from './human'
 import type { Progression } from './progression'
 import type { MatchClock } from './matchClock'
@@ -38,7 +39,7 @@ export function controllerView(
   clock: MatchClock,
   cue?: Snapshot['cue'],
 ): Snapshot {
-  const wishes = player.wishIds.length ? catalogFor(m.currentGame, player, m.genie) : []
+  const wishes = player.wishIds.length ? catalogFor(m.currentGame, player, m.genie, m.state.twist) : []
   return structuredClone<Snapshot>({
     ...shared(m, cue),
     type: 'state',
@@ -51,18 +52,13 @@ export function controllerView(
     player: { ...player, face: visibleFace(player) },
     wishes: wishes
       .filter((w) => player.wishIds.includes(w.id))
-      .map((w) => ({ id: w.id, ...(player.hasOrangeHead ? displayWish(w, 1, Math.random) : w) })),
+      .map((w) => ({ id: w.id, ...(player.hasOrangeHead ? displayWish(w, true) : w) })),
     prompt: m.offers.find((o) => o.playerId === player.id)?.prompt,
     now: clock.now(),
     roundStart: m.roundStart,
     paused: clock.paused,
     ready: m.ready.has(player.id),
   })
-}
-
-export type IqRecap = {
-  maximum: number
-  humans: (Pick<PlayerState, 'id' | 'name' | 'face'> & { before: number; after: number })[]
 }
 
 export type MatchView = ReturnType<typeof matchView>
@@ -84,10 +80,10 @@ export function matchView(
     newHeads,
     heartLoss: recap === 'heart',
     iqRecap: recap === 'heart' ? undefined : recap,
-    readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options) : undefined,
+    readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options, m.players.length) : undefined,
     summary: m.summary,
     reveal: structuredClone(m.reveal),
-    players: roundRoster(m.players, m.genie).map(({ wishIds, ...p }) => p),
+    players: roundRoster(m.players, m.genie).map(({ wishIds, nakama, ...p }) => p),
     ready: new Set(m.ready),
     locks: new Map(m.offers.map(({ playerId, prompt }) => [playerId, prompt.locked])),
     waiting: waiting.map(({ id, name }) => ({ id, name })),

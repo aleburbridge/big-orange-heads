@@ -1,10 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createPhone, savedName, type Hello, type Wire } from '../src/net'
 
-afterEach(() => {
+function restoreTab() {
   vi.useRealTimers()
   vi.unstubAllGlobals()
-})
+}
+afterEach(restoreTab)
 
 function connectedTab() {
   vi.useFakeTimers()
@@ -60,17 +61,20 @@ function connectedTab() {
   return { phone, socket: socket!, losePeer: () => reliable.onclose(), joins, error, disconnected, token }
 }
 
-it.each(['peer', 'notice'])('stops a replaced tab when the %s callback arrives first', (first) => {
-  const { socket, losePeer, joins, error, disconnected } = connectedTab()
-  if (first === 'peer') losePeer()
-  socket.receive({ op: 'error', code: 'seat_replaced', message: 'Replaced' })
-  if (first === 'notice') losePeer()
-  vi.advanceTimersByTime(10000)
-  expect(joins).toHaveLength(1)
-  expect(error).toHaveBeenCalledExactlyOnceWith('Replaced')
-  expect(disconnected).toHaveBeenCalledOnce()
-  expect(savedName('room')).toBeUndefined()
-  expect(savedName('room', true)).toBe('Pip')
+it('stops a replaced tab in either callback order', () => {
+  for (const first of ['peer', 'notice']) {
+    const { socket, losePeer, joins, error, disconnected } = connectedTab()
+    if (first === 'peer') losePeer()
+    socket.receive({ op: 'error', code: 'seat_replaced', message: 'Replaced' })
+    if (first === 'notice') losePeer()
+    vi.advanceTimersByTime(10000)
+    expect(joins).toHaveLength(1)
+    expect(error).toHaveBeenCalledExactlyOnceWith('Replaced')
+    expect(disconnected).toHaveBeenCalledOnce()
+    expect(savedName('room')).toBeUndefined()
+    expect(savedName('room', true), first).toBe('Pip')
+    restoreTab()
+  }
 })
 
 it('rejoins after ordinary peer loss with the same identity and ignores stale lobby traffic', () => {

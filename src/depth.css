@@ -167,7 +167,8 @@
   transform: rotateY(-18deg);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .layers {
+  .layers,
+  .lobby-show .masthead {
     transition: transform 0.26s cubic-bezier(0.17, 0.74, 0.28, 1);
   }
   .night-sky i {

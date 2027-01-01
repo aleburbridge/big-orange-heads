@@ -1,3 +1,16 @@
+import highlight from '../assets/sound/highlight-1.wav'
+import hover from '../assets/sound/hover-1.wav'
+import click from '../assets/sound/click-1.wav'
+import foil1 from '../assets/sound/instruments/foil-1.wav'
+import foil2 from '../assets/sound/instruments/foil-2.wav'
+import foil3 from '../assets/sound/instruments/foil-3.wav'
+import foil4 from '../assets/sound/instruments/foil-4.wav'
+import foil5 from '../assets/sound/instruments/foil-5.wav'
+import trumpet1 from '../assets/sound/instruments/trumpet-1.wav'
+import trumpet2 from '../assets/sound/instruments/trumpet-2.wav'
+import trumpet3 from '../assets/sound/instruments/trumpet-3.wav'
+import trumpet4 from '../assets/sound/instruments/trumpet-4.wav'
+
 const key = 'big-orange-heads:lobby-muted'
 export const muteOnLaunch =
   typeof location !== 'undefined' && new URLSearchParams(location.search).has('muted')
@@ -29,6 +42,51 @@ export function hostAudioContext(options?: AudioContextOptions) {
   return new AudioContext(options)
 }
 
+export function playPauseSound() {
+  if (sessionMuted) return
+  const clip = new Audio(highlight)
+  void clip.play().catch(() => {})
+  return () => clip.pause()
+}
+
+export function installButtonSounds() {
+  const hoverSound = new Audio(hover)
+  const clickSound = new Audio(click)
+
+  function play(event: Event, sound: HTMLAudioElement) {
+    if (sessionMuted || !(event.target instanceof Element)) return
+    const button = event.target.closest('button:enabled')
+    if (!button) return
+    if (event.type === 'pointerover' && event instanceof PointerEvent) {
+      if (event.pointerType === 'touch') return
+      if (event.relatedTarget instanceof Node && button.contains(event.relatedTarget)) return
+    }
+    sound.currentTime = 0
+    // Browsers may block hover audio until the first user gesture.
+    void sound.play().catch(() => {})
+  }
+
+  document.addEventListener('pointerover', (event) => play(event, hoverSound), true)
+  document.addEventListener('click', (event) => play(event, clickSound), true)
+}
+
+export function lobbyJoinSound() {
+  const clips = [trumpet1, trumpet2, trumpet3, trumpet4].map((url) => new Audio(url))
+  let next = 0
+  return {
+    play() {
+      if (lobbyMuted() || document.hidden) return
+      const clip = clips[next]
+      next = (next + 1) % clips.length
+      clip.currentTime = 0
+      void clip.play().catch(() => {})
+    },
+    stop() {
+      for (const clip of clips) clip.pause()
+    },
+  }
+}
+
 // Use one context unlocked by a host gesture. A remote start alone cannot
 // override the browser's autoplay setting.
 let roundAudio: AudioContext | undefined
@@ -40,7 +98,6 @@ export function unlockRoundAudio() {
   const ctx = roundAudioContext()
   if (ctx?.state === 'suspended') void ctx.resume().catch(() => {})
 }
-
 let victoryClips: Promise<AudioBuffer[]> | undefined
 export function prepareVictory() {
   const ctx = roundAudioContext()
@@ -96,17 +153,27 @@ export function playVictory(elapsed: { current: number }, onMusic: () => void) {
   }
 }
 
-export function countdownBeep(count: number) {
+const foils = [foil1, foil2, foil3, foil4, foil5]
+const countdownClips = new Map<number, AudioBuffer>()
+
+export function prepareCountdown() {
   const ctx = roundAudioContext()
-  if (!ctx || ctx.state !== 'running') return
-  const tone = ctx.createOscillator(),
-    level = ctx.createGain(),
-    start = ctx.currentTime
-  tone.frequency.value = count === 1 ? 1040 : 660
-  level.gain.setValueAtTime(0, start)
-  level.gain.linearRampToValueAtTime(0.12, start + 0.005)
-  level.gain.exponentialRampToValueAtTime(0.0001, start + 0.18)
-  tone.connect(level).connect(ctx.destination)
-  tone.start(start)
-  tone.stop(start + 0.19)
+  if (!ctx) return
+  foils.forEach((url, index) => {
+    void fetch(url)
+      .then((response) => response.arrayBuffer())
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buffer) => countdownClips.set(index + 1, buffer))
+      .catch(() => {})
+  })
+}
+
+export function playCountdown(count: number) {
+  const ctx = roundAudioContext()
+  const clip = countdownClips.get(count)
+  if (!clip || ctx?.state !== 'running') return
+  const source = ctx.createBufferSource()
+  source.buffer = clip
+  source.connect(ctx.destination)
+  source.start()
 }

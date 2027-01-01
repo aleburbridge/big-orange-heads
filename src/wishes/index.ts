@@ -18,25 +18,30 @@ export const wish = (rarity: Rarity, id: string, name: string, text: string): Wi
   rarity,
 })
 export const once = (...args: Parameters<typeof wish>): Wish => ({ ...wish(...args), unique: true })
-export const penaltyWish = (id: string, name: string, text: string): Wish => ({
-  ...pick(id, name, text + ' Humans lose 5 more IQ on each of your wins.'),
+export const penaltyWish = (rarity: Rarity, id: string, name: string, text: string): Wish => ({
+  ...wish(rarity, id, name, text + ' Humans lose 5 more IQ on each of your wins.'),
   extraIqLoss: 5,
 })
-export function catalogFor(game: Game, player: PlayerState, genie: string) {
-  return game.wishes(player.id === genie ? 'genie' : 'humans')
+export function catalogFor(game: Game, player: PlayerState, genie: string, twist?: string) {
+  return game.wishes(player.id === genie ? 'genie' : 'humans', twist)
 }
-export function displayWish({ name, text }: PickOption, chance: number, random: Random) {
-  let wingdings = false
+export function displayWish({ name, text, rarity }: Wish, hasOrangeHead: boolean) {
+  if (!hasOrangeHead) return { rarity, name, text, wingdings: false }
+
+  // Start at the third character so the count rounds to the nearest fifth across both fields.
+  let position = 0
   const render = (s: string) =>
     Array.from(s, (c) => {
-      if (c === ' ' || !chance || (chance < 1 && random() >= chance)) return c
-      wingdings = true
-      return symbols(c)
+      if (c === ' ') return c
+      position++
+      return position % 5 === 3 ? symbols(c) : c
     }).join('')
-  return { name: render(name), text: render(text), wingdings }
+  const renderedName = render(name)
+  const renderedText = render(text)
+  return { rarity, name: renderedName, text: renderedText, wingdings: position >= 3 }
 }
 
-export type Offer = { playerId: string; ids: string[]; prompt: Prompt }
+export type Offer = { playerId: string; ids: string[]; prompt: Prompt; wishSlots?: number[] }
 export function menu(playerId: string, list: readonly PickOption[]): Offer {
   return {
     playerId,
@@ -50,15 +55,24 @@ export function menu(playerId: string, list: readonly PickOption[]): Offer {
     },
   }
 }
-export function eligibleWishes(game: Game, player: PlayerState, genie: string, humans = 1) {
-  return catalogFor(game, player, genie).filter((w) => {
-    const { minHumans = 0, anyWish } = w.requires ?? {}
-    return (
-      humans >= minHumans &&
-      (!w.unique || !player.wishIds.includes(w.id)) &&
-      (!anyWish || anyWish.some((id) => player.wishIds.includes(id)))
-    )
-  })
+export function canTake(wish: Wish, owned: readonly string[], humans: number) {
+  const { minHumans = 0, wishes = [], anyWish } = wish.requires ?? {}
+  return (
+    humans >= minHumans &&
+    (!wish.unique || !owned.includes(wish.id)) &&
+    wishes.every((id) => owned.includes(id)) &&
+    (!anyWish || anyWish.some((id) => owned.includes(id)))
+  )
+}
+
+export function eligibleWishes(
+  game: Game,
+  player: PlayerState,
+  genie: string,
+  humans: number,
+  twist?: string,
+) {
+  return catalogFor(game, player, genie, twist).filter((w) => canTake(w, player.wishIds, humans))
 }
 
 const tiers = [
@@ -66,6 +80,10 @@ const tiers = [
   { rarity: 'rare', weight: 2 },
   { rarity: 'legendary', weight: 1 },
 ] as const
+
+export function isRarity(value: unknown): value is Rarity {
+  return tiers.some((tier) => tier.rarity === value)
+}
 
 // Weight nonempty tiers, regardless of how many wishes each contains.
 function draw(pools: { weight: number; cards: Wish[] }[], random: Random) {
@@ -83,16 +101,12 @@ export function offer(
   choices: readonly Wish[],
   size: number,
   random: Random,
-  chance: number,
   head: boolean,
 ): Offer {
-  // Games with tiered wishes use weighted draws. Other games use a single rare slot.
-  const pools = choices[0]?.rarity
-    ? tiers.map(({ rarity, weight }) => ({ weight, cards: choices.filter((w) => w.rarity === rarity) }))
-    : undefined
-  const rare = !pools && !head && choices.find((w) => w.rare)
-  const slot = rare && random() < 0.1 ? Math.floor(random() * size) : -1
-  const pool = choices.filter((w) => !w.rare)
+  const pools = tiers.map(({ rarity, weight }) => ({
+    weight,
+    cards: choices.filter((w) => w.rarity === rarity),
+  }))
   const ids: string[] = [],
     items: Choice[] = []
   for (let i = 0; i < size; i++) {
@@ -101,13 +115,9 @@ export function offer(
       items.push({ name: 'BIG ORANGE HEAD!!!', rarity: 'head' })
       continue
     }
-    const item = pools
-      ? draw(pools, random)
-      : rare && i === slot
-        ? rare
-        : pool.splice(Math.floor(random() * pool.length), 1)[0]
+    const item = draw(pools, random)
     ids.push(item.id)
-    items.push(displayWish(item, chance, random))
+    items.push(displayWish(item, player.hasOrangeHead))
   }
   return {
     playerId: player.id,

@@ -1,7 +1,6 @@
 import { games } from '../catalog'
 import type { GameState } from '../gameState'
 import { eligibleWishes, offer } from '../wishes'
-import { wingdingsChance } from '../wishes/options'
 import type { Options } from '../types'
 import { scenario } from './scenario'
 
@@ -9,7 +8,7 @@ export function midgame(options: Options) {
   const state = scenario(options, 'horseRace')
   state.genie = state.players[3].id
   state.number = 4
-  state.hearts = 2
+  state.hearts = 1
   state.players[0].iq = 0
   state.players[0].hasOrangeHead = true
   state.players[1].iq = 60
@@ -34,10 +33,9 @@ export function headWish(options: Options): GameState {
     offers: state.players.map((p) =>
       offer(
         p,
-        eligibleWishes(games[state.game], p, state.genie, state.players.length - 1),
+        eligibleWishes(games[state.game], p, state.genie, state.players.length - 1, state.twist),
         p.id === state.genie ? 3 : 5,
         Math.random,
-        wingdingsChance(options.iq, p.iq),
         p === state.players[0],
       ),
     ),

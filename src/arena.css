@@ -325,22 +325,45 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1em;
-  padding: 0.55em 1.2em;
-  color: var(--ink);
-  clip-path: var(--rag);
-  background: var(--parchment) center/cover;
+  gap: 0.5em;
+  padding: 0.35em 0.85em;
+  color: var(--ivory);
+  position: relative;
+  isolation: isolate;
   text-align: right;
   font-size: clamp(13px, min(1.85cqw, 3.2cqh), 40px);
   overflow-wrap: anywhere;
 }
-.reveal div:nth-child(odd) {
+.reveal div::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--velvet) center/cover;
+  clip-path: var(--rag);
+}
+.reveal div:nth-child(odd)::before {
   background-position: top;
+}
+.reveal div:nth-child(odd) {
   rotate: -0.7deg;
 }
 .reveal div:nth-child(even) {
   rotate: 0.6deg;
   margin-left: 2%;
+}
+.grants {
+  display: flex;
+  gap: 0.55em;
+  align-items: center;
+}
+.grant {
+  color: var(--ink);
+  text-align: center;
+  padding: 0.32em 0.7em;
+}
+.grant[data-rarity='head'] {
+  color: var(--ivory);
 }
 .reveal b {
   max-width: 31%;
@@ -348,7 +371,7 @@
 }
 .stage-reveal:has(.reveal div:nth-child(5)) .reveal div {
   font-size: clamp(12px, min(1.55cqw, 2.6cqh), 34px);
-  padding-block: 0.38em;
+  padding-block: 0.18em;
 }
 @container stage (width >= 620px) and (height >= 235px) {
   .playbill + .announcement h1 {

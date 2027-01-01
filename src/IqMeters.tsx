@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, useId, type CSSProperties } from 'react'
+import { genieHearts } from './messages'
+import { useId, type CSSProperties } from 'react'
 import { ArrowRight, Heart } from 'lucide-react'
 import { Scrap, Star } from './common'
 import { CutType } from './Lettering'
-import { DotType } from './DotType'
-import type { IqRecap } from './views'
+import { DotType, lampWidth, pitch } from './DotType'
+import { useIqSounds } from './iqAudio'
+import { shownIq, type IqRecap } from './iqRecap'
 import type { MatchView } from './views'
 import './iqMeters.css'
 
@@ -56,15 +58,16 @@ function Meter({
       <svg className="iq-digits" viewBox={[-width / 2, -3.5, width, 7].join(' ')} aria-hidden="true">
         <defs>
           <pattern id={grid} width="1" height="1" x="-.5" y="-.5" patternUnits="userSpaceOnUse">
-            <circle cx=".5" cy=".5" r={0.405} fill="#372827" />
+            <circle cx=".5" cy=".5" r={lampWidth / 2} fill="#372827" />
           </pattern>
         </defs>
         <rect x={-width / 2} y="-3.5" width={width} height="7" fill={'url(#' + grid + ')'} />
-        <DotType y={-3.5} width={digits.length * 6 - 1} height={7}>
-          {digits}
-        </DotType>
+        <g transform={'scale(' + 1 / pitch + ')'}>
+          <DotType>{digits}</DotType>
+        </g>
       </svg>
       <svg
+        key={value}
         className="iq-bank"
         viewBox={`0 0 ${columns} ${rows}`}
         preserveAspectRatio="none"
@@ -79,18 +82,17 @@ function Meter({
 }
 
 function Ticket({
+  recap,
   player,
   progress,
-  maximum,
 }: {
+  recap: IqRecap
   player: IqRecap['humans'][number]
   progress: number
-  maximum: number
 }) {
-  const { name, face, before, after } = player
-  const delta = after - before
-  const change = progress > 0 && progress < 1 ? delta : 0
-  const value = after - Math.round(delta * (1 - progress))
+  const { name, face, delta, count } = player
+  // The signed amount lasts for the whole beat of the lamps, even with motion reduced.
+  const change = recap.progress < 1 ? delta : 0
   const length = Array.from(name).length
   return (
     <div className="iq-seat" data-hit={change !== 0 || undefined}>
@@ -102,41 +104,33 @@ function Ticket({
         >
           <CutType>{name}</CutType>
         </strong>
-        <Meter name={name} value={value} maximum={maximum} change={change} />
+        <Meter name={name} value={shownIq(player, progress)} maximum={recap.maximum} change={change} />
+        {count > 1 && (
+          <span className="iq-count">
+            <CutType>{'×' + count}</CutType>
+          </span>
+        )}
       </div>
     </div>
   )
 }
 
-// The match clock is held during results. Pause the visual tally with the host.
-function useTallyTime(paused: boolean) {
-  const elapsed = useRef(0)
-  const [time, setTime] = useState(0)
-  useEffect(() => {
-    if (paused || elapsed.current >= 3400) return
-    const start = performance.now() - elapsed.current
-    const timer = setInterval(() => {
-      elapsed.current = performance.now() - start
-      setTime(elapsed.current)
-      if (elapsed.current >= 3400) clearInterval(timer)
-    }, 50)
-    return () => clearInterval(timer)
-  }, [paused])
-  return time
-}
-
 export function IqMeters({ recap, game }: Props) {
-  const { humans, maximum } = recap
+  useIqSounds(recap, game.paused)
+  const { humans, stage, label } = recap
   const { reign, number, genieName, hearts, cue } = game
-  const time = useTallyTime(game.paused)
-  const stage = time < 2000 ? 'opening' : time < 2600 ? 'reason' : 'hit'
-  const label =
-    stage === 'opening' ? '' : cue && 'side' in cue && cue.side === 'genie' ? 'Humans lost' : 'Humans won'
-  const progress =
-    matchMedia('(prefers-reduced-motion: reduce)').matches || cue?.kind === 'return'
-      ? 1
-      : Math.max(0, Math.min(1, (time - 2600) / 800))
-  const status = humans.map((p) => p.name + ' ' + p.before + ' to ' + p.after + ' IQ').join(', ')
+  const progress = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : recap.progress
+  const status = humans
+    .filter((p) => p.delta)
+    .map(
+      (p) =>
+        p.name +
+        (p.count > 1 ? ' ×' + p.count : '') +
+        ' ' +
+        (recap.progress === 1 ? p.current : signed(p.delta)) +
+        ' IQ',
+    )
+    .join(', ')
   return (
     <section
       className={'round-panel iq-recap' + (cue?.kind === 'return' ? ' cue-return' : '')}
@@ -169,7 +163,7 @@ export function IqMeters({ recap, game }: Props) {
           </div>
           <div className="iq-lineup">
             {humans.map((player) => (
-              <Ticket key={player.id} maximum={maximum} player={player} progress={progress} />
+              <Ticket key={player.id} recap={recap} player={player} progress={progress} />
             ))}
           </div>
         </div>
@@ -180,8 +174,8 @@ export function IqMeters({ recap, game }: Props) {
           >
             <CutType>{'Genie / ' + genieName}</CutType>
           </span>
-          <span role="img" aria-label={hearts + ' of 3 hearts'}>
-            {[0, 1, 2].map((i) => (
+          <span role="img" aria-label={hearts + ' of ' + genieHearts + ' hearts'}>
+            {Array.from({ length: genieHearts }, (_, i) => (
               <Heart key={i} aria-hidden="true" fill={i < hearts ? 'currentColor' : 'none'} />
             ))}
           </span>

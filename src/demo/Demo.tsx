@@ -4,15 +4,14 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Gamepad2, House, RotateCcw } from 'lucide-react'
 import { Arena } from '../Arena'
-import { unlockRoundAudio } from '../hostAudio'
-import { CountdownDisplay, type CountdownProps } from '../RoundPanel'
+import { prepareCountdown, unlockRoundAudio } from '../hostAudio'
 import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
 import { MaskPicker } from '../MaskPicker'
-import { Modal } from '../common'
+import { Modal, playSurface } from '../common'
 import { DemoTable } from './table'
 import { isReady, isShowdown } from '../messages'
-import { showdownScenario, players, scenario } from './scenario'
+import { geenScenario, showdownScenario, players, scenario, omegaWishes, omegaRunners } from './scenario'
 import { headWish, midgame } from './midgame'
 import type { GameState } from '../gameState'
 import type { Options } from '../types'
@@ -21,32 +20,23 @@ import './demo.css'
 const lobby = () => location.assign(import.meta.env.BASE_URL)
 
 function initialDemo(settings: Options) {
-  const preset = new URLSearchParams(location.search).get('demo')
+  const params = new URLSearchParams(location.search)
+  const preset = params.get('demo')
   if (preset === 'showdown') return showdownScenario(settings)
   if (preset === 'head') return headWish(settings)
   if (preset === 'midgame') return midgame(settings)
   if (preset === 'penguins') return scenario(settings, 'penguins')
+  if (preset === 'geen') return geenScenario(settings, params)
   if (preset === 'reign') return scenario(settings, 'reign')
   if (preset === 'chess') return scenario(settings, 'asyncChess')
-  if (preset === 'heart') return scenario(settings, 'heartAttack')
+  if (preset === 'omega-runners') return omegaRunners(settings)
+  if (preset === 'omega-wishes') return omegaWishes(settings)
+  if (preset === 'omega' || preset === 'heart') return scenario(settings, 'heartAttack')
   if (preset === 'temple') return scenario(settings, 'templeRun')
   return scenario(settings, 'horseRace')
 }
 
-function CountdownNumber({ count, onShow }: CountdownProps) {
-  useEffect(() => onShow?.(count), [count, onShow])
-  return <strong className="demo-count">{count}</strong>
-}
-
 export default function Demo() {
-  return (
-    <CountdownDisplay value={CountdownNumber}>
-      <DemoRoom />
-    </CountdownDisplay>
-  )
-}
-
-function DemoRoom() {
   const screen = useRef<HTMLDivElement>(null)
   const [body, setBody] = useState<HTMLElement>()
   const [options, setOptions] = useState<Options>()
@@ -63,6 +53,7 @@ function DemoRoom() {
   }
 
   useEffect(() => {
+    prepareCountdown()
     document.title = 'Demo · Big Orange Heads'
     void readOptions()
       .then((settings) => {
@@ -73,11 +64,7 @@ function DemoRoom() {
   }, [])
 
   return (
-    <main
-      className="host live demo"
-      style={maskStyle(game?.genieMask, moodOf(game))}
-      onClickCapture={unlockRoundAudio}
-    >
+    <main {...playSurface} onClickCapture={unlockRoundAudio} className="host live demo" style={maskStyle(game?.genieMask, moodOf(game))}>
       <header className="topline">
         <div className="room-mark">
           <Gamepad2 /> Demo

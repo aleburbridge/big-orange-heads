@@ -1,15 +1,15 @@
-import { createContext, useContext, useLayoutEffect, useRef } from 'react'
-import { Gem } from 'lucide-react'
-import { countdownBeep } from './hostAudio'
+import { useLayoutEffect, useRef } from 'react'
+import { playCountdown } from './hostAudio'
+import { CutType } from './Lettering'
 import { HashBrown } from './HashBrown'
 import { countingHand, props } from './genie/props'
 import { paintProp } from './genie/render'
-import { defaultMask, genieFinish, type Mask } from './genie/selection'
+import { defaultMask, genieFinish, portrait, type Mask } from './genie/selection'
 import { genieFrame } from './genie/timing'
 import type { RoundCue } from './messages'
 import './round-panel.css'
 
-export type CountdownProps = { count: number; mask?: Mask; onShow?: (count: number) => void }
+type CountdownProps = { count: number; mask?: Mask; onShow?: (count: number) => void }
 function CountingHand({ count, mask = defaultMask, onShow }: CountdownProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const previous = useRef(count)
@@ -63,10 +63,6 @@ function CountingHand({ count, mask = defaultMask, onShow }: CountdownProps) {
   )
 }
 
-// Change the artwork across both screens, including a controller in a portal,
-// without changing the shared clock, audio or round messages.
-export const CountdownDisplay = createContext(CountingHand)
-
 export function RoundPanel({
   cue,
   mask,
@@ -78,17 +74,31 @@ export function RoundPanel({
   phone?: boolean
   ball?: number
 }) {
-  const Count = useContext(CountdownDisplay)
   if (!phone && cue.kind === 'enter') return null
   return (
     <div className={'round-panel cue-' + cue.kind} role="status">
       {cue.kind === 'countdown' && ball && <strong className="ball-number">You're ball {ball}</strong>}
       {cue.kind === 'countdown' ? (
-        <Count count={cue.count} mask={mask} onShow={phone ? undefined : countdownBeep} />
+        <CountingHand count={cue.count} mask={mask} onShow={phone ? undefined : playCountdown} />
       ) : (
         <div className="round-banner">
-          {'winner' in cue && (cue.side === 'humans' ? <HashBrown /> : <Gem aria-hidden="true" />)}
-          <strong>{'winner' in cue ? cue.winner : 'Get ready'}</strong>
+          {'winner' in cue &&
+            (cue.side === 'humans' ? (
+              <HashBrown />
+            ) : (
+              <img className="winner-mask" src={portrait(mask)} alt="" />
+            ))}
+          <strong>
+            {'winner' in cue ? (
+              phone ? (
+                cue.winner
+              ) : (
+                <CutType stock="book">{cue.winner}</CutType>
+              )
+            ) : (
+              'Get ready'
+            )}
+          </strong>
         </div>
       )}
     </div>

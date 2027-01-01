@@ -125,6 +125,11 @@
   perspective: 750px;
   scroll-margin: 6px;
 }
+/* The rays can bleed into the gutter without resizing the scrollable hand. */
+.pick.legendary {
+  overflow: clip;
+  overflow-clip-margin: 14px;
+}
 .pick:nth-child(2n) {
   --curl: 1.15deg;
 }
@@ -207,11 +212,13 @@
     bold clamp(18px, 4.8vw, 23px)/1.12 Georgia,
     serif;
 }
-.pick small {
+.pick small,
+.entry small {
+  display: block;
   font: 850 11px/1.15 var(--hand);
   letter-spacing: 0.105em;
   text-transform: uppercase;
-  color: #7d2024;
+  color: #482426;
 }
 .pick.symbols :is(.description, b) {
   font-family: 'Noto Sans Symbols 2', sans-serif;
@@ -227,8 +234,15 @@
   transform: translate3d(0, -3px, 9px) rotateZ(-0.4deg) rotateX(3deg);
   color: var(--ink);
 }
-.pick[aria-pressed='true'] .ticket::before {
+.pick[aria-pressed='true'] .ticket:is(:not([data-rarity]), [data-rarity='head'])::before {
   background-image: var(--gilt);
+}
+.pick[aria-pressed='true'] .ticket[data-rarity]:not([data-rarity='head'])::after {
+  content: '';
+  position: absolute;
+  inset: 6% 2.2%;
+  border: 2px dashed #371337ad;
+  pointer-events: none;
 }
 .pick[aria-pressed='true'] .slot svg {
   width: 100%;

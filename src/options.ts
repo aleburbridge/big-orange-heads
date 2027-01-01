@@ -1,5 +1,5 @@
 import type { Game, Options } from './types'
-import { validateIq } from './wishes/options'
+import { isRarity } from './wishes'
 import { validateTemple } from './arcade/temple/rules'
 
 export function validateSettings(options: Options, catalog: Record<string, Game>) {
@@ -14,23 +14,34 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
   positive('testing.applicationRttTargetMs', options.testing?.applicationRttTargetMs)
   positive('testing.tapToScreenMedianMs', options.testing?.tapToScreenMedianMs)
   positive('testing.tapToScreenP95Ms', options.testing?.tapToScreenP95Ms)
-  validateIq(options)
   if (!options.minigames || !Object.keys(catalog).length) throw Error('Missing minigames')
   validateTemple(options)
   for (const game of Object.values(catalog)) {
     const distinct = (items: readonly { id: string }[]) =>
       new Set(items.map((i) => i.id)).size === items.length && items.every((i) => i.id)
     if (!game.twists.length || !distinct(game.twists)) throw Error('Invalid twists for ' + game.title)
-    for (const side of ['humans', 'genie'] as const) {
-      const wishes = game.wishes(side)
-      if (
-        wishes.some((w) => w.id === 'head') ||
-        !distinct(wishes) ||
-        wishes.filter((w) => w.rare).length > 1 ||
-        wishes.filter((w) => !w.unique && !w.rare).length < 5
-      )
-        throw Error('Need five repeatable wishes for ' + game.title)
-    }
+    for (const twist of game.twists)
+      for (const side of ['humans', 'genie'] as const) {
+        const wishes = game.wishes(side, twist.id)
+        if (
+          wishes.some((w) => w.id === 'head') ||
+          !distinct(wishes) ||
+          wishes.filter((w) => !w.unique && !w.requires).length < 5
+        )
+          throw Error('Need five repeatable wishes for ' + game.title)
+        for (const w of wishes) {
+          if (!isRarity(w.rarity)) throw Error('Invalid rarity for ' + w.id)
+          const { minHumans, wishes: required = [], anyWish } = w.requires ?? {}
+          if (minHumans !== undefined) positive(w.id + '.minHumans', minHumans, true)
+          if (
+            anyWish?.length === 0 ||
+            [...required, ...(anyWish ?? [])].some(
+              (id) => id === w.id || !wishes.some((other) => other.id === id),
+            )
+          )
+            throw Error('Invalid prerequisite for ' + w.id)
+        }
+      }
     game.validate(options)
   }
 }
