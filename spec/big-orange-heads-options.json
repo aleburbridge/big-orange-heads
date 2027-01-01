@@ -3,9 +3,9 @@
     "start": 100,
     "loss": 20,
     "wingdingsPercentByIQ": {
-      "0": 100,
-      "40": 20,
-      "70": 5
+      "0": 50,
+      "40": 10,
+      "70": 2.5
     },
     "lowIqLogScale": 24
   },

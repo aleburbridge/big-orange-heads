@@ -68,22 +68,38 @@ it('checks the tuning used by the host', () => {
     bad.minigames.heartAttack[key] = 0
     expect(() => validateOptions(bad)).toThrow(key)
   }
-  const copy = structuredClone(defaults)
-  copy.iq.wingdingsPercentByIQ[70] = 25
-  expect(() => validateOptions(copy)).toThrow(/70/)
+  for (const [iq, percent] of [
+    [0, 101],
+    [40, 50],
+    [70, 10],
+  ] as const) {
+    const copy = structuredClone(defaults)
+    copy.iq.wingdingsPercentByIQ[iq] = percent
+    expect(() => validateOptions(copy)).toThrow(`iq.wingdingsPercentByIQ.${iq}`)
+  }
 })
-it('uses the original logarithmic curve per non-space character', () => {
+it('keeps the original Wingdings settings valid for older checkpoints', () => {
+  const saved = structuredClone(defaults)
+  saved.iq.wingdingsPercentByIQ = { 0: 100, 40: 20, 70: 5 }
+  validateOptions(saved)
+  expect(wingdingsChance(saved.iq, 0)).toBe(1)
+})
+it('halves the Wingdings chance across both logarithmic intervals', () => {
   for (const [iq, chance] of [
-    [0, 1],
-    [20, 0.36],
-    [40, 0.2],
-    [70, 0.05],
+    [0, 0.5],
+    [20, 0.18126147],
+    [40, 0.1],
+    [55, 0.05732066],
+    [70, 0.025],
     [71, 0],
     [105, 0],
   ])
-    expect(wingdingsChance(defaults.iq, iq)).toBeCloseTo(chance, 2)
-  const rolls = [0.2, 0.8, 0.1]
-  expect(displayWish({ id: 'id', name: 'a b', text: 'c' }, 0.5, () => rolls.shift()!)).toEqual({
+    expect(wingdingsChance(defaults.iq, iq)).toBeCloseTo(chance, 7)
+})
+it('rolls independently for each non-space character even at zero IQ', () => {
+  const chance = wingdingsChance(defaults.iq, 0)
+  const rolls = [0.49, 0.5, 0.1]
+  expect(displayWish({ id: 'id', name: 'a b', text: 'c' }, chance, () => rolls.shift()!)).toEqual({
     name: symbols('a') + ' b',
     text: symbols('c'),
     wingdings: true,

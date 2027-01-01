@@ -29,13 +29,13 @@ After every regular round, the shared screen shows each human’s starting IQ, f
 
 IQ has no upper limit. A task can take you from 100 to 105 IQ. A standard loss then leaves you with 85. There is no passive protection against that loss.
 
-Wish text scrambles one character at a time. Above 70 IQ everything is readable. The chance of Wingdings is 5% at 70, 20% at 40, about 36% at 20 and 100% at zero.
+Above 70 IQ everything is readable. Each non-space character in a wish’s name and description has a 2.5% chance of turning into Wingdings at 70 IQ, 10% at 40, about 18% at 20 and 50% at zero.
 
 A human can recover from zero during play. The game checks IQ when dealing wishes, after the result. At zero, every slot for a human without a head becomes **BIG ORANGE HEAD!!!** Choosing it gives you the head instead of a wish. If this is the last missing head, the Genie wins immediately. The Genie never gets a forced head.
 
 When wishes resolve, the TV gives every newly transformed human a five-second full-screen reveal before the wish summary or victory screen. Show their names as each Steeplechase face flips in place, revealing a growing orange head on the reverse. Show simultaneous awards together. Reduced motion shows the final portraits immediately. Keep the orange face on their roster tickets, phones and game pieces for the rest of the reign.
 
-A head locks your IQ at zero for the rest of the reign. Future offers contain ordinary wishes entirely in Wingdings. You get two picks and can still win the next showdown.
+A head locks your IQ at zero for the rest of the reign. Future offers contain ordinary wishes with about half the characters in Wingdings. You get two picks and can still win the next showdown.
 
 ## Minigames
 

@@ -5,11 +5,15 @@ function check(condition: boolean, key: string, expected: string): asserts condi
 
 export function validateIq(options: Options) {
   const curve = options.iq?.wingdingsPercentByIQ
-  check(curve?.['0'] === 100, 'iq.wingdingsPercentByIQ.0', '100')
   check(
-    Number.isFinite(curve['40']) && curve['40'] > 0 && curve['40'] < 100,
+    Number.isFinite(curve?.['0']) && curve['0'] > 0 && curve['0'] <= 100,
+    'iq.wingdingsPercentByIQ.0',
+    'positive and at most 100',
+  )
+  check(
+    Number.isFinite(curve['40']) && curve['40'] > 0 && curve['40'] < curve['0'],
     'iq.wingdingsPercentByIQ.40',
-    'between 0 and 100, exclusive',
+    'positive and below the percentage at 0 IQ',
   )
   check(
     Number.isFinite(curve['70']) && curve['70'] > 0 && curve['70'] < curve['40'],
