@@ -5,8 +5,7 @@ import { HashBrown } from './HashBrown'
 import { countingHand, props } from './genie/props'
 import { paintProp } from './genie/render'
 import { defaultMask, genieFinish, type Mask } from './genie/selection'
-import { spring } from './genie/spring'
-import { genieFrame, stepGenieMotion } from './genie/timing'
+import { genieFrame } from './genie/timing'
 import type { RoundCue } from './messages'
 import './round-panel.css'
 
@@ -14,26 +13,37 @@ function CountingHand({ count, mask = defaultMask }: { count: number; mask?: Mas
   const canvas = useRef<HTMLCanvasElement>(null)
   const previous = useRef(count)
   useLayoutEffect(() => {
-    const ctx = canvas.current!.getContext('2d')!
+    const hand = canvas.current!
+    const ctx = hand.getContext('2d')!
     const finish = genieFinish()
-    // A reconnect or a skipped beat goes directly to the current pose.
-    const fold = previous.current === count + 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    const show = (pose: number) => paintProp(ctx, finish, 0, 'count', mask, countingHand(mask, pose))
+    const consecutive = previous.current === count + 1
     previous.current = count
+    // The first beat, reconnects and reduced motion go straight to the requested pose.
+    if (!consecutive || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      show(count)
+      return
+    }
+
+    // Snap shut on the beat. Change to the new count at the peak of the wrist turn.
+    show(0)
     const start = genieFrame(performance.now())
     let frame = 0
-    let last = -Infinity
-    function draw(now: number) {
-      const tick = genieFrame(now)
-      const progress = fold ? (tick - start) / 250 : 1
-      if (tick > last) {
-        const pose = countingHand(mask, count + 1 - spring(progress))
-        paintProp(ctx, finish, 0, 'count', mask, pose)
-        last = tick
+    let last = 0
+    function turn(now: number) {
+      const elapsed = genieFrame(now) - start
+      if (elapsed > last) {
+        if (last < 150 && elapsed >= 150) show(count)
+        hand.style.rotate = elapsed < 300 ? -9 * Math.sin((Math.PI * elapsed) / 300) + 'deg' : ''
+        last = elapsed
       }
-      if (progress < 1) frame = requestAnimationFrame(draw)
+      if (elapsed < 300) frame = requestAnimationFrame(turn)
     }
-    draw(start)
-    return () => cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(turn)
+    return () => {
+      cancelAnimationFrame(frame)
+      hand.style.rotate = ''
+    }
   }, [count, mask])
   return (
     <>
@@ -43,7 +53,6 @@ function CountingHand({ count, mask = defaultMask }: { count: number; mask?: Mas
         width={props.count.width * 2}
         height={props.count.height * 2}
         aria-hidden="true"
-        onAnimationStart={stepGenieMotion}
       />
       <span className="read-title">{count}</span>
     </>

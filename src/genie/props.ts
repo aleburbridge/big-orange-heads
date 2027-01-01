@@ -48,15 +48,9 @@ function colorHand(mesh: Facet[], id: Mask): Facet[] {
   }))
 }
 
-// Each shape key curls just one finger. The index stays up for the last beat.
+// Full Blender poses keep the thumb and knuckles in contact. Pose zero is the fist.
+const countPoses = [count.fist, count.one, count.two, count.three, count.four]
 export function countingHand(id: Mask, remaining: number) {
-  const curl = (beat: number) => Math.max(0, Math.min(1, beat - remaining))
-  const mesh = facets(
-    count,
-    [count.thumb, curl(5)],
-    [count.little, curl(4)],
-    [count.ring, curl(3)],
-    [count.middle, curl(2)],
-  )
-  return colorHand(mesh, id)
+  const pose = countPoses[remaining]
+  return pose ? colorHand(facets(count, [pose, 1]), id) : handMesh('count', id)
 }

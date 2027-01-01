@@ -132,15 +132,15 @@ function covered(mesh: Facet[], x: number, y: number) {
   })
 }
 
-test('the countdown folds the thumb, little, ring and middle fingers in order', () => {
+test('the five countdown poses and closed fist show exactly the expected fingers', () => {
   const tips = [
-    [98, 90],
-    [166, 75],
-    [228, 90],
-    [279, 120],
-    [40, 230],
+    [94, 107],
+    [165, 100],
+    [225, 94],
+    [280, 125],
+    [38, 222],
   ]
-  for (let count = 5; count >= 1; count--) {
+  for (let count = 5; count >= 0; count--) {
     const mesh = countingHand('cat', count)
     for (const [i, [x, y]] of tips.entries()) expect(covered(mesh, x, y)).toBe(i < count)
     expect(mesh.filter((f) => f.surface === 'stone' || f.surface === 'gold')).toEqual(

@@ -38,6 +38,7 @@
 .round-count {
   display: block;
   height: min(82cqw, 60cqh);
+  transform-origin: 50% 85%;
   width: auto;
   filter: drop-shadow(0 0.7cqh 0.9cqh #09051cba) drop-shadow(0 0 0.3cqh #fff4d999);
 }
@@ -83,15 +84,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .round-count {
-    transform-origin: 50% 90%;
-    animation: count-in 0.35s var(--genie-spring) both;
-  }
-  @keyframes count-in {
-    from {
-      transform: translateY(12%) rotate(-9deg) scale(0.8);
-    }
-  }
   .cue-result .round-banner {
     animation: round-stamp 0.34s cubic-bezier(0.18, 0.88, 0.27, 1.3) both;
   }
