@@ -17,7 +17,7 @@ it('blends the shipped clips as the rider accelerates, falls and floats', async 
   try {
     const bytes = await readFile('src/showdown/bumper.glb')
     const models = await new GLTFLoader().parseAsync(new Uint8Array(bytes).buffer, '')
-    for (let seat = 0; seat < 7; seat++) {
+    for (let seat = 0; seat < 8; seat++) {
       actions.mockClear()
       const rider = makeRider(models, seat)
       function weight(motion: string) {

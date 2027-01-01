@@ -1,5 +1,6 @@
 import { arsenal } from '../arcade/heart/arsenal'
 import { games } from '../catalog'
+import { genieHearts } from '../messages'
 import { createGame, validSize, type GameState } from '../gameState'
 import type { Options } from '../types'
 export const roster = ['Grant', 'Peaches', 'Olive', 'Pip', 'Lemon', 'Kit', 'Scout', 'Fig'].map((name, i) => ({
@@ -8,14 +9,14 @@ export const roster = ['Grant', 'Peaches', 'Olive', 'Pip', 'Lemon', 'Kit', 'Scou
 }))
 export const players = roster.slice(0, 4)
 export function scenario(options: Options, game: string, roster = players): GameState {
-  const state = createGame(roster, options, { games, random: () => 0 })
+  const state = createGame(roster, options, { games, random: game === 'reign' ? undefined : () => 0 })
   state.options.minigames.asyncChess.durationSeconds = Math.min(
     50,
     state.options.minigames.asyncChess.durationSeconds,
   )
   if (game === 'reign') return state
-  if (state.phase !== 'game') throw Error('Expected a fresh game')
-  const { offers, phase, ...base } = state
+  // Direct presets start with an established Genie.
+  const base = { ...state, genie: roster[0].id, hearts: genieHearts, reign: 1 }
   if (game === 'templeRun' || game === 'bumperBalls')
     return { ...base, phase: 'showdownReady', game, number: 3, hearts: 0, until: 0, winner: 'humans' }
   return { ...base, phase: 'ready', game, twist: games[game].twists[0].id, until: 0 }

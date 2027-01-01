@@ -95,13 +95,19 @@ export const penguins: Game = {
     pick('launch', 'Thin Ice', 'Snowballs push twice as hard.'),
   ],
   wishes: (side) => [
-    wish('common', 'push', 'Packed Snow', 'Push opponents 20% harder.'),
-    wish('rare', 'reload', 'Snow Factory', '15% shorter reloads.'),
-    wish('common', 'reach', 'Long Flippers', 'Collect weapons from farther away.'),
-    wish('common', 'skate', 'Skates', 'Move 10% faster.'),
+    wish('common', 'push', ['push'], 'Packed Snow', 'Push opponents 20% harder.'),
+    wish('rare', 'reload', ['weapon'], 'Snow Factory', '15% shorter reloads.'),
+    wish('common', 'reach', ['weapon', 'pickup'], 'Long Flippers', 'Collect weapons from farther away.'),
+    wish('common', 'skate', ['movement'], 'Skates', 'Move 10% faster.'),
     side === 'genie'
-      ? penaltyWish('legendary', 'chips', 'Ice Chips', 'Push opponents 10% harder.')
-      : wish('legendary', 'loot', 'Ice Fishing', 'Earn 5 IQ each time you pick up a weapon.'),
+      ? penaltyWish('legendary', 'chips', ['push'], 'Ice Chips', 'Push opponents 10% harder.')
+      : wish(
+          'legendary',
+          'loot',
+          ['pickup', 'high-iq'],
+          'Ice Fishing',
+          'Earn 5 IQ each time you pick up a weapon.',
+        ),
   ],
 
   phoneReady: { landscape: true },

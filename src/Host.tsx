@@ -194,7 +194,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             <Star className="live-dot" />
             {active ? (
               <>
-                <strong>Reign {active.reign}</strong>
+                <strong>{active.genie ? 'Reign ' + active.reign : 'Winner becomes Genie'}</strong>
                 <i />
                 {isShowdown(active.phase) ? showdownLabel : 'Round ' + active.number}
               </>

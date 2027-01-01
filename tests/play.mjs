@@ -316,13 +316,44 @@ try {
     await leader.locator('.pick').filter({ hasText: 'Classic' }).click()
     await leader.locator('.choices .action').click()
   }
+  // The fixed 0.67 roll draws Temple Run, then breaks the three-way tie for Grant.
+  await waitReady()
+  await host.locator('.stage-showdownReady').waitFor()
+  assert.equal(await host.locator('.statblock .scrap-genie').count(), 0)
+  assert.ok(await lobbyTrack.evaluate((track) => track.paused))
+  for (const p of phones) {
+    await p.getByText('Win to become Genie').waitFor()
+    assert.equal(await p.locator('.pick').count(), 0)
+  }
+  await shot(host, 'first-showdown')
+  await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))
+  await host.locator('[data-flight="enter"]').waitFor()
+  await ctx.clock.fastForward(1900)
+  await host.locator('.cue-countdown').waitFor()
+  await ctx.clock.fastForward(5100)
+  await host.locator('.cue-countdown').waitFor({ state: 'detached' })
+  assert.equal(await host.locator('.game-screen .temple-seat').count(), 3)
+  for (const p of phones) await p.locator('.temple-pad').waitFor()
+  await ctx.clock.fastForward(190000)
+  await host.locator('.cue-result').waitFor()
+  await ctx.clock.fastForward(5200)
+  await host.locator('[data-flight="return"]').waitFor()
+  await ctx.clock.fastForward(1900)
+  await host.locator('.round-palace:not([data-flight]) .stage-handoff').waitFor()
+  await ctx.clock.fastForward(3700)
   await host.locator('.stage-game').waitFor()
+  assert.equal(await jumbotron.locator('.heart-on').count(), 2)
+  assert.equal(await host.locator('.statblock:has(.scrap-genie) .who b').innerText(), 'Grant')
+  assert.deepEqual(await host.evaluate(() => window.musicEvents), ['pause'])
+  await host.evaluate(() => {
+    window.musicEvents = []
+  })
   await chooseRace(genie)
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
   const peaches = await background(
     host.locator('.statblock').filter({ hasText: 'Peaches' }).locator('.scrap-human'),
   )
-  assert.match(peaches, /human-coaster\.webp/)
+  assert.match(peaches, /human\.webp/)
   await play()
   assert.ok(
     await lobbyTrack.evaluate(

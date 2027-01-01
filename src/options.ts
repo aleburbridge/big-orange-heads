@@ -31,6 +31,13 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
           throw Error('Need five repeatable wishes for ' + game.title)
         for (const w of wishes) {
           if (!isRarity(w.rarity)) throw Error('Invalid rarity for ' + w.id)
+          if (
+            !Array.isArray(w.tags) ||
+            !w.tags.length ||
+            new Set(w.tags).size !== w.tags.length ||
+            w.tags.some((tag) => typeof tag !== 'string' || !/^[a-z]+(?:-[a-z]+)*$/.test(tag))
+          )
+            throw Error('Invalid wish tags for ' + w.id)
           const { minHumans, wishes: required = [], anyWish } = w.requires ?? {}
           if (minHumans !== undefined) positive(w.id + '.minHumans', minHumans, true)
           if (

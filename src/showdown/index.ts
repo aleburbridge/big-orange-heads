@@ -31,7 +31,7 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
   const received = new Map<string, number>()
   function send(id: string, reliable = false, snapshot = arenaFrame(arena.view)) {
     const data: Frame = { arena: snapshot, time: tick / hz, epoch, genieSeat }
-    if (id === s.genieId) data.cooldown = Math.max(0, (next - tick) / hz)
+    if (s.genieId && id === s.genieId) data.cooldown = Math.max(0, (next - tick) / hz)
     s.send(id, data, reliable ? 'reliable' : 'fast')
   }
   function update() {
@@ -65,7 +65,7 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
       )
         return
       received.set(id, seq)
-      if (id === s.genieId) {
+      if (s.genieId && id === s.genieId) {
         if (kind === 'target' && tick >= next && coordinate(y) && arena.target({ x, y }))
           next = tick + attackSeconds * hz
       } else if (kind === 'steer' && coordinate(y)) arena.steer(id, { x, y })

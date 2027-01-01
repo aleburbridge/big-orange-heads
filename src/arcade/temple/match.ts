@@ -222,7 +222,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
   }
   function input(id: string, message: unknown) {
     if (first || tick < introTicks || !record(message)) return
-    if (id === round.genieId) {
+    if (round.genieId && id === round.genieId) {
       const target = seats.find((p) => p.id === message.target)
       if (
         !target ||

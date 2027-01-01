@@ -3,9 +3,17 @@ import { once } from '../../wishes'
 
 // Weapon variants replace one firing pattern at a time. A special has its own button.
 type Slot = 'blast' | 'slam' | 'gun' | 'special' | 'passive'
-function card(rarity: Rarity, slot: Slot, id: string, name: string, text: string, cost = 0) {
+function card(
+  rarity: Rarity,
+  slot: Slot,
+  id: string,
+  name: string,
+  text: string,
+  cost = 0,
+  tags: readonly string[] = [slot === 'blast' ? 'laser' : slot],
+) {
   const requires = ['mirror', 'turret', 'puppets'].includes(id) ? { minHumans: 2 } : undefined
-  return { ...once(rarity, id, name, text), slot, cost, requires }
+  return { ...once(rarity, id, tags, name, text), slot, cost, requires }
 }
 export const arsenal = [
   card(
@@ -104,6 +112,7 @@ export const arsenal = [
     'The Claw',
     'Catch a runner. Hold and drag again to carry them, release to throw.',
     35,
+    ['control', 'throw'],
   ),
   card(
     'rare',
@@ -112,6 +121,7 @@ export const arsenal = [
     'Inhale',
     'Pull grounded runners into the mouth and spit them outward. Jump to escape.',
     45,
+    ['control', 'throw'],
   ),
   card(
     'common',
@@ -120,6 +130,7 @@ export const arsenal = [
     'Divine Intervention',
     'Plant a huge finger that blocks runners and bullets for 5s.',
     30,
+    ['control', 'defense'],
   ),
   card(
     'rare',
@@ -128,6 +139,7 @@ export const arsenal = [
     'Human Cannonball',
     'Swallow a runner and launch them at another. Both take damage on collision.',
     45,
+    ['throw', 'damage'],
   ),
   card(
     'rare',
@@ -136,6 +148,7 @@ export const arsenal = [
     'Reverse Gravity',
     'Pull grounded runners up for 3s. They can jump down.',
     45,
+    ['control'],
   ),
   card(
     'common',
@@ -144,6 +157,7 @@ export const arsenal = [
     'The Floor Is Teeth',
     'Teeth snap shut in sequence from the chosen side.',
     30,
+    ['trap'],
   ),
   card(
     'common',
@@ -152,6 +166,7 @@ export const arsenal = [
     'Magnifying Glass',
     'Focus sunlight on one spot. Standing there burns runners.',
     30,
+    ['trap'],
   ),
   card(
     'common',
@@ -160,6 +175,7 @@ export const arsenal = [
     'Ball Lightning',
     'Launch a slow electric orb that rebounds across the arena.',
     35,
+    ['projectile'],
   ),
   card(
     'common',
@@ -168,6 +184,7 @@ export const arsenal = [
     'The Finger of God',
     'Point at a runner’s current position, then crush that spot.',
     25,
+    ['trap'],
   ),
   card(
     'legendary',
@@ -176,6 +193,7 @@ export const arsenal = [
     'Possession',
     'Catch a runner, then drag again to steer them for 2s. They can jump and shoot.',
     40,
+    ['control'],
   ),
   card(
     'common',
@@ -184,9 +202,14 @@ export const arsenal = [
     'Sneeze',
     'Blow toward the aimed side. Runners can jump or push against it.',
     25,
+    ['control'],
   ),
-  card('common', 'special', 'mines', 'Landmines', 'Lay three eggs that explode when approached.', 30),
-  card('rare', 'special', 'decoy', 'Body Double', 'Grow two false eyes. Shots hitting them heal you.', 35),
+  card('common', 'special', 'mines', 'Landmines', 'Lay three eggs that explode when approached.', 30, [
+    'trap',
+  ]),
+  card('rare', 'special', 'decoy', 'Body Double', 'Grow two false eyes. Shots hitting them heal you.', 35, [
+    'defense',
+  ]),
   card(
     'common',
     'special',
@@ -194,6 +217,7 @@ export const arsenal = [
     'Photobomb',
     'Snap a picture. Runners moving at the flash take damage.',
     25,
+    ['movement'],
   ),
   card(
     'common',
@@ -202,6 +226,7 @@ export const arsenal = [
     'Debt Collection',
     'Curse a runner. Their shots fuel an explosion around them.',
     30,
+    ['projectile'],
   ),
   card(
     'rare',
@@ -210,6 +235,7 @@ export const arsenal = [
     'Red Light, Green Light',
     'Close your eyes for 2s. Moving hurts runners. You cannot attack.',
     35,
+    ['movement'],
   ),
   card(
     'rare',
@@ -217,6 +243,8 @@ export const arsenal = [
     'madBoss',
     'Mutually Assured Destruction',
     'Trade 12% of max health for a full energy refill.',
+    0,
+    ['energy'],
   ),
   card(
     'legendary',
@@ -225,6 +253,7 @@ export const arsenal = [
     'Stop Time',
     'Suspend projectiles for 3s. Both sides can still move and shoot.',
     45,
+    ['projectile', 'defense'],
   ),
   card(
     'rare',
@@ -233,6 +262,7 @@ export const arsenal = [
     'Mirror World',
     'Two reflections trade places after 1.2s. Either runner can jump or leave the reflection to break the spell.',
     40,
+    ['control'],
   ),
   card(
     'common',
@@ -241,6 +271,7 @@ export const arsenal = [
     'Parasite',
     'Drain health from a runner. Touching a teammate transfers the parasite.',
     30,
+    ['damage'],
   ),
   card(
     'rare',
@@ -249,6 +280,7 @@ export const arsenal = [
     'Hostage Situation',
     'Link a runner to a weak spot. Hits there hurt them until they break free.',
     40,
+    ['defense'],
   ),
   card(
     'legendary',
@@ -257,6 +289,7 @@ export const arsenal = [
     'Rewind',
     'Pull runners toward their 3-second echoes. Jump to escape. Rewind surviving bullets too.',
     45,
+    ['control', 'projectile'],
   ),
   card(
     'legendary',
@@ -264,6 +297,8 @@ export const arsenal = [
     'puppets',
     'Resurrection',
     'Fallen runners become puppets that shoot at the survivors.',
+    0,
+    ['gun', 'death'],
   ),
 ]
 export const modesFor = (ids: readonly string[]) => arsenal.filter((a) => ids.includes(a.id))

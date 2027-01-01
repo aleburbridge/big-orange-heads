@@ -15,7 +15,7 @@ vi.mock('./draw', () => ({
 vi.mock('./media', () => ({ cutaways: () => ({ image: vi.fn(), pause: vi.fn(), stop: vi.fn() }) }))
 afterEach(() => vi.unstubAllGlobals())
 
-function host(stride: number) {
+function host(stride: number, opening = false) {
   const node = () => ({
     append() {},
     remove() {},
@@ -41,16 +41,18 @@ function host(stride: number) {
   const finish = vi.fn()
   const round: Showdown = {
     options: structuredClone(defaults),
-    players: ['Genie', 'H1', 'H2', 'H3'].map((id) => ({
-      id,
-      name: id,
-      iq: 100,
-      wishIds: [],
-      hasOrangeHead: false,
-    })),
-    genieId: 'Genie',
+    players: (opening ? ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8'] : ['Genie', 'H1', 'H2', 'H3']).map(
+      (id) => ({
+        id,
+        name: id,
+        iq: 100,
+        wishIds: [],
+        hasOrangeHead: false,
+      }),
+    ),
+    genieId: opening ? '' : 'Genie',
     screen: node() as unknown as HTMLElement,
-    random: () => 0.3,
+    random: () => (opening ? 0.99 : 0.3),
     now: () => (now * 1000) / hz + 1e-6,
     finish,
     send(id, data) {
@@ -68,9 +70,9 @@ function host(stride: number) {
   }
   vi.clearAllMocks()
   advance(introTicks)
-  // The three runners animate through the intro with the same XP.
+  // The runners animate through the intro with the same XP.
   expect(vi.mocked(draw).mock.calls.length).toBeGreaterThan(3)
-  expect(drawXp).toHaveBeenCalledTimes(3)
+  expect(drawXp).toHaveBeenCalledTimes(opening ? 8 : 3)
   advance(4)
   handle.paused!(true)
   const paused = last()
@@ -82,7 +84,8 @@ function host(stride: number) {
   expect(last().epoch).toBeGreaterThan(paused.epoch)
   for (let i = 0; i < 180 * hz && !last().winner; i += stride) advance(stride)
   const final = last()
-  expect(final.winner).toBe('H1')
+  const winner = opening ? 'H8' : 'H1'
+  expect(final.winner).toBe(winner)
   expect(finish).not.toHaveBeenCalled()
   advance(endTicks - final.ending - 1)
   handle.paused!(true)
@@ -93,10 +96,15 @@ function host(stride: number) {
   advance(1)
   advance(hz)
   handle.stop!()
-  expect(finish).toHaveBeenCalledExactlyOnceWith({ winner: 'H1' })
+  expect(finish).toHaveBeenCalledExactlyOnceWith({ winner })
+  expect([...messages.keys()].sort()).toEqual(round.players.map((p) => p.id).sort())
   return final.tick
 }
 
 it('locks the same finish at different drawing rates, resumes the last ending tick and settles once', () => {
   expect(host(1)).toBe(host(17))
+})
+
+it('lets all eight seats race for the first Genie without sending anvil controls', () => {
+  host(17, true)
 })

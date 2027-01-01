@@ -12,6 +12,7 @@ export function teammates(players: GameState['players'], genie: string, id: stri
 export function validateProgression(s: GameState, games: Record<string, Game>) {
   const { players, genie, phase, game, twist, hearts, ready, winner } = s
   const showdown = phase === 'showdownReady'
+  const opening = s.reign === 0
   const choosing = phase === 'game' || phase === 'handoff'
   check(
     ['game', 'twist', 'ready', 'wish', 'reveal', 'victory', 'showdownReady', 'handoff'].includes(phase),
@@ -20,7 +21,15 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
   check('offers' in s === ['game', 'twist', 'wish'].includes(phase), 'decision')
   const timed = 'offers' in s || phase === 'reveal' || phase === 'handoff'
   check(time(s.elapsed) && time(s.until) && (timed ? s.until > 0 : s.until === 0), 'clock')
-  check(count(s.number) && s.number > 0 && count(s.reign) && s.reign > 0, 'round')
+  check(count(s.number) && s.number > 0 && count(s.reign), 'round')
+  if (opening)
+    check(
+      showdown &&
+        s.number === 1 &&
+        winner === undefined &&
+        players.every((p) => p.iq === s.options.iq.start && !p.hasOrangeHead),
+      'opening showdown',
+    )
   check(count(hearts) && hearts <= genieHearts && showdown === (hearts === 0), 'hearts')
   check(!ready.length || (isReady(phase) && ready.length < players.length), 'ready phase')
   check(winner === undefined || winner === 'genie' || winner === 'humans', 'winner')
@@ -34,7 +43,8 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
       'fresh reign',
     )
   }
-  if (showdown) check((game === 'bumperBalls' || game === 'templeRun') && winner === 'humans', 'showdown')
+  if (showdown)
+    check((game === 'bumperBalls' || game === 'templeRun') && (opening || winner === 'humans'), 'showdown')
   else if (choosing) check(game === '', 'selection')
   else check(Object.hasOwn(games, game), 'minigame')
   check(

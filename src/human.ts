@@ -17,7 +17,7 @@ export function assignFaces(players: PlayerState[], genie: string) {
     new Set(humans.map((p) => p.face)).size === Math.min(humans.length, faces.length)
   )
     return
-  const start = players.findIndex((p) => p.id === genie)
+  const start = genie ? players.findIndex((p) => p.id === genie) : 0
   humans.forEach((p, i) => {
     p.face = faces[(start + i) % faces.length]
   })

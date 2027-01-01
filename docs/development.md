@@ -55,7 +55,7 @@ After installing Playwright Chromium, run `node tests/pages.mjs` for the solo ga
 
 Open the requested [solo preset](../README.md#solo-demo) in a separate tab on the [local server](#local-startup). Leave the original host tab and room untouched. Demo seats are temporary and need no accounts.
 
-- At Ready, check the four seats, three ready bots and the enabled **I’m ready** button. Watch the TV demo change examples after seven seconds. Check that the phone centers the animated game icon and button together in both orientations. Use **Play as** to select the requested role. For a full reign, leave Grant choosing the game on the phone.
+- At Ready, check the four seats, three ready bots and the enabled **I’m ready** button. Watch the TV demo change examples after seven seconds. Check that the phone centers the animated game icon and button together in both orientations. Use **Play as** to select the requested role. For a full reign, leave Grant ready to compete for the first Genie spot.
 - At `/?demo=showdown` or `/?demo=temple`, Grant controls outgoing Genie attacks. Choose any other player to compete.
 - Leave the game waiting for the player. Report the direct link, seat and next action. If browser access is unavailable, check the host page, its JavaScript and `/big-orange-heads-options.json` over HTTP and report only that the assets are served.
 
@@ -69,7 +69,7 @@ Open `/?demo=midgame` to test the personal buttons. As Grant, spend two nitro ch
 
 ### Playtest a reign
 
-1. Open `/?demo=reign`. Pick a game and twist. Play both roles by switching seats between rounds. Check the shared Ready objective, countdown and winner, then compare the private choices with the shared reveal.
+1. Open `/?demo=reign`. Play the opening showdown. Verify that every player competes and that the winner gets the first game and twist choices. Play both roles by switching seats between rounds. Check the shared Ready objective, countdown and winner, then compare the private choices with the shared reveal.
 2. Try `/?demo=midgame` to check the two-pick offer and stacked wishes. Confirm that a timeout preserves a partial selection.
 3. Try both showdowns. Play as Grant and wait eight seconds to interfere. In Temple Run choose a runner. In Bumper Balls aim at the island. Repeat as Peaches to try a roll or the steering stick.
 

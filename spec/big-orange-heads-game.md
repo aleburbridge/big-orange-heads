@@ -10,7 +10,7 @@ At Ready, watch the **Demo** beside the game title on the shared screen. Compute
 
 ## A reign
 
-1. The first Genie is random. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has two hearts.
+1. Everyone competes in a Genie showdown. The winner becomes the first Genie. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has two hearts.
 2. Read the game title and twist description on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
 3. If the humans win, the Genie loses one heart. The second loss sends the humans to a showdown after Results, skipping wishes. Each Genie win costs every human 20 IQ in reign 1, 22 in reign 2 and 2 more per reign after that. In reign 6, each loss costs 30 IQ. Each copy of a penalty wish the Genie owns adds 5 IQ to the loss.
 4. After any other round, each player chooses personal wishes. The TV reveals the results. Play the same game again with those wishes active.
@@ -23,7 +23,13 @@ If a phone disconnects, the game pauses. The shared screen plays `highlight-1` o
 
 **Each wish has a fixed rarity.** Common wishes come on white paper, rare wishes on blue construction paper and legendary wishes on orange paper with rotating sunbeams behind them. The rays stay still with reduced motion. The same paper appears in the Wish Book and on the TV when wishes are granted.
 
-For each slot, the game rolls a tier first. Common has four chances in seven, rare has two and legendary has one. Each remaining eligible wish in that tier has an equal chance. When a tier runs out, the remaining tiers keep their relative weights. A five-choice offer with only five eligible wishes always includes all five. Forced orange heads skip the roll.
+For each slot, the game rolls a tier first. Common has four chances in seven, rare has two and legendary has one. When a tier runs out, the remaining tiers keep their relative weights. A five-choice offer with only five eligible wishes always includes all five. Forced orange heads skip the roll.
+
+**Your wishes influence future offers.** Every wish has hidden tags. Each copy you own adds one vote split equally among its tags. For example, Stupifying Laser gives half a vote to lasers and half to low IQ. High IQ and low IQ are separate tags. Wishes that spend IQ count toward both.
+
+The first wish has a small effect. At five wishes, tags guide about 28% of draws. At eight, that share reaches its 40% cap. Further copies still shift the mix of tags. If lasers normally make up 10% of a tier and all your votes favor lasers, your chance of drawing one from that tier is about 12% after one wish, 35% after five and 46% after eight.
+
+Within the chosen tier, the game divides the guided share in proportion to your votes. Each tag favors all remaining matches equally. If a tag has no match, its share goes back to the ordinary draw, where every remaining wish in that tier has the same chance.
 
 Each wish takes effect next round and lasts until the reign ends. A Genie penalty wish trades some immediate power for a bigger IQ loss on future wins. Playing the Ponies offers a last-place prediction instead of a penalty wish.
 
@@ -280,6 +286,8 @@ Your wishes follow the horse you back each round. The Genie’s wishes stay on E
 ## Becoming the Genie
 
 The shared screen labels both games **Genie showdown**. Bumper Balls plays Las Vegas with a digitized sound at Ready and during the countdown. Temple Run plays Running Music with a soft, reverberant mix at Ready. As the clouds leave and the countdown begins, the music gets louder and clearer. Both games play the unfiltered track during gameplay. The track pauses with the game and fades out when the winner appears.
+
+At the start of a match, the game picks either showdown with equal odds and goes straight to Ready. All players compete as humans. There is no outgoing Genie, so nobody can throw metal balls or drop anvils. The winner starts Reign 1.
 
 On the last heart loss there are no wishes. The game draws one of two showdowns at random. After the IQ recap, a three-second Genie showdown announcement on the TV and phones introduces the contest before Ready. Phones hide the Wish Book throughout the showdown. Humans compete individually. The outgoing Genie can interfere after eight seconds of play and again eight seconds after each use. Pauses stop this clock.
 

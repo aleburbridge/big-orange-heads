@@ -140,7 +140,7 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
     for (const p of a.players) {
       let rider = riders.get(p.seat)
       if (!rider) {
-        rider = makeRider(gltf, p.seat - 1 - Number(p.seat > genieSeat))
+        rider = makeRider(gltf, p.seat - 1 - Number(genieSeat > 0 && p.seat > genieSeat))
         riders.set(p.seat, rider)
         scene.add(rider.group)
       }

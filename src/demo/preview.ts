@@ -15,8 +15,10 @@ function startExample(
   twist: string | undefined,
   mask: Mask | undefined,
   index: number,
+  opening: boolean,
 ) {
   const state = example(defaults, game, twist, index)
+  if (opening) Object.assign(state, { genie: '', reign: 0, number: 1, winner: undefined })
   state.players = state.players.map((p) => (p.id === state.genie ? { ...p, mask } : p))
 
   // The host's next draw must not depend on how long everyone spends at Ready.
@@ -86,9 +88,10 @@ export function playPreview(
   twist: string | undefined,
   mask: Mask | undefined,
   changed: (index: number) => void,
+  opening = false,
 ) {
   let index = 0
-  let clip = startExample(screen, game, twist, mask, index)
+  let clip = startExample(screen, game, twist, mask, index, opening)
   changed(0)
   let remaining = previewMs
   let deadline = performance.now() + remaining
@@ -104,7 +107,7 @@ export function playPreview(
     else {
       clip.stop()
       index = (index + 1) % exampleCount
-      clip = startExample(screen, game, twist, mask, index)
+      clip = startExample(screen, game, twist, mask, index, opening)
       changed(index)
       deadline = performance.now() + previewMs
     }

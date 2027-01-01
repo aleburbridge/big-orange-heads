@@ -83,6 +83,15 @@ it('protects the arena from other seats, replays, stale controls and duplicate f
     finish,
   }
   try {
+    const opening = startShowdown({ ...deps, genieId: '' })
+    expect(frames.size).toBe(8)
+    for (const data of frames.values()) {
+      expect(data.genieSeat).toBe(0)
+      expect(data.cooldown).toBeUndefined()
+      expect(data.arena.players).toHaveLength(8)
+    }
+    opening.stop!()
+    frames.clear()
     const live = startShowdown(deps)
     const drop = { kind: 'target', y: 0, seq: 1, epoch: 0, x: 0.5 }
     live.input!('0', drop)

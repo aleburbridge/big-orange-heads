@@ -13,7 +13,14 @@ export default function ReadyPreview({ game }: { game: MatchView }) {
     // A showdown mounts during the return flight. Prepare it paused so it can
     // resume at Ready. Skip a late load only when the palace is leaving.
     if (game.cue?.kind === 'enter') return
-    const playing = playPreview(screen.current!, game.game, game.twist?.id, game.genieMask, setIndex)
+    const playing = playPreview(
+      screen.current!,
+      game.game,
+      game.twist?.id,
+      game.genieMask,
+      setIndex,
+      !game.genie,
+    )
     player.current = playing
     const visibility = () => setHidden(document.hidden)
     document.addEventListener('visibilitychange', visibility)
@@ -21,10 +28,13 @@ export default function ReadyPreview({ game }: { game: MatchView }) {
       document.removeEventListener('visibilitychange', visibility)
       playing.stop()
     }
-  }, [game.game, game.twist?.id, game.genieMask])
+  }, [game.game, game.twist?.id, game.genieMask, game.genie])
 
   // Keep the last frame in the moving playbill until it clears the camera.
-  useEffect(() => player.current?.paused(frozen), [frozen, game.game, game.twist?.id, game.genieMask])
+  useEffect(
+    () => player.current?.paused(frozen),
+    [frozen, game.game, game.twist?.id, game.genieMask, game.genie],
+  )
 
   return (
     <>

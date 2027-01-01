@@ -88,13 +88,14 @@ export default function Demo() {
           <HandIcon name="gamepad" /> Demo
           {game && (
             <small>
-              Reign {game.reign} · {isShowdown(game.phase) ? showdownLabel : 'Round ' + game.number}
+              {game.genie ? 'Reign ' + game.reign : 'Winner becomes Genie'} ·{' '}
+              {isShowdown(game.phase) ? showdownLabel : 'Round ' + game.number}
             </small>
           )}
         </div>
         <nav>
           <button
-            disabled={!isReady(game?.phase) || !!game?.cue}
+            disabled={!game?.genie || !isReady(game.phase) || !!game?.cue}
             onClick={() => setPicker('masks')}
             aria-haspopup="dialog"
           >

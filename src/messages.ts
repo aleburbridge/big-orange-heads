@@ -42,7 +42,7 @@ export type Snapshot = {
   winner?: Side
   iqChange?: number
   player: PlayerState
-  wishes: Wish[]
+  wishes: Pick<Wish, 'id' | 'name' | 'text' | 'rarity'>[]
   prompt?: Prompt
   now: number
   until: number

@@ -34,57 +34,97 @@ export function respawnTicks(totalSeats: number, hz: number) {
 }
 
 function flightUpgrade(id: string, name: string, text: string): Wish {
-  return { ...wish('common', id, name, text), requires: { wishes: ['flight'] } }
+  return { ...wish('common', id, ['flight'], name, text), requires: { wishes: ['flight'] } }
 }
 
 const worker: Wish[] = [
   once(
     'legendary',
     'flight',
+    ['flight'],
     'Worker Wings',
     'Drag up to fly for 3 seconds. Land to refill. Tap the right half to throw.',
   ),
   flightUpgrade('tailwind', 'Tailwind', 'Fly 50% faster.'),
   flightUpgrade('plummet', 'Fast Fall', 'Fall 50% faster.'),
   flightUpgrade('stamina', 'Endurance', 'Fly 0.5 seconds longer. Three copies give +50% flight time.'),
-  wish('common', 'bullseye', 'Bullseye', 'Gain 5 IQ when your thrown berry hits the Queen.'),
-  wish('common', 'pitch', 'Fastball', 'Throw berries 50% faster.'),
-  wish('common', 'bouncy', 'Bouncy Balls', 'Your thrown berries bounce 100% harder off the scenery.'),
-  wish('rare', 'impact', 'Heavy Pulp', 'Your throws knock the Queen back 50% farther.'),
-  wish('rare', 'punt', 'Power Punt', 'Kick loose berries 100% faster while carrying a berry.'),
-  wish('common', 'boot', 'Heavy Boots', 'Your kicked berries knock the Queen back 50% harder.'),
-  wish('common', 'rubber', 'Rubber Soles', 'Your kicked berries bounce 100% harder off the scenery.'),
-  wish('common', 'sprint', 'Running Start', 'Run 25% faster.'),
-  wish('common', 'spring', 'Spring Legs', 'Jump 50% higher.'),
-  wish('legendary', 'rush', 'Sugar Rush', 'Run 50% faster. Lose 5 extra IQ each time you die.'),
-  once('rare', 'small', 'Fun Size', 'Shrink by 25%.'),
+  wish(
+    'common',
+    'bullseye',
+    ['throw', 'high-iq'],
+    'Bullseye',
+    'Gain 5 IQ when your thrown berry hits the Queen.',
+  ),
+  wish('common', 'pitch', ['throw'], 'Fastball', 'Throw berries 50% faster.'),
+  wish(
+    'common',
+    'bouncy',
+    ['throw', 'bounce'],
+    'Bouncy Balls',
+    'Your thrown berries bounce 100% harder off the scenery.',
+  ),
+  wish(
+    'rare',
+    'impact',
+    ['throw', 'knockback'],
+    'Heavy Pulp',
+    'Your throws knock the Queen back 50% farther.',
+  ),
+  wish('rare', 'punt', ['kick'], 'Power Punt', 'Kick loose berries 100% faster while carrying a berry.'),
+  wish(
+    'common',
+    'boot',
+    ['kick', 'knockback'],
+    'Heavy Boots',
+    'Your kicked berries knock the Queen back 50% harder.',
+  ),
+  wish(
+    'common',
+    'rubber',
+    ['kick', 'bounce'],
+    'Rubber Soles',
+    'Your kicked berries bounce 100% harder off the scenery.',
+  ),
+  wish('common', 'sprint', ['speed'], 'Running Start', 'Run 25% faster.'),
+  wish('common', 'spring', ['jump'], 'Spring Legs', 'Jump 50% higher.'),
+  wish(
+    'legendary',
+    'rush',
+    ['speed', 'low-iq'],
+    'Sugar Rush',
+    'Run 50% faster. Lose 5 extra IQ each time you die.',
+  ),
+  once('rare', 'small', ['size'], 'Fun Size', 'Shrink by 25%.'),
 ]
 const queen: Wish[] = [
-  wish('common', 'swift', 'Royal Express', 'Move +50% faster.'),
-  wish('common', 'quick', 'Quick Draw', 'Shorten your dash cooldown by 30%.'),
+  wish('common', 'swift', ['speed'], 'Royal Express', 'Move +50% faster.'),
+  wish('common', 'quick', ['dash'], 'Quick Draw', 'Shorten your dash cooldown by 30%.'),
   wish(
     'rare',
     'mines',
+    ['dash'],
     'Bomb Run',
     'Drop a large bomb on each dash. Each copy adds another bomb that blasts berries away.',
   ),
-  once('legendary', 'reach', 'Double Dash', 'Dash twice as far with each strike.'),
-  wish('common', 'armor', 'Royal Jelly', 'Take 50% less knockback from berries.'),
-  wish('rare', 'tax', 'Brain Dowery', 'Workers lose 5 extra IQ each time they die.'),
-  wish('rare', 'size', 'Queen Size', 'Grow 25% larger.'),
+  once('legendary', 'reach', ['dash'], 'Double Dash', 'Dash twice as far with each strike.'),
+  wish('common', 'armor', ['knockback'], 'Royal Jelly', 'Take 50% less knockback from berries.'),
+  wish('rare', 'tax', ['low-iq'], 'Brain Dowery', 'Workers lose 5 extra IQ each time they die.'),
+  wish('rare', 'size', ['size'], 'Queen Size', 'Grow 25% larger.'),
   wish(
     'rare',
     'orbit',
+    ['control'],
     'Black Hole',
     'Pull nearby Workers and berries toward you. Each copy extends the range.',
   ),
   once(
     'legendary',
     'fireball',
+    ['dash', 'throw'],
     'Fireball',
     'Dash through a loose berry to launch it. It knocks out the first unshielded Worker it hits.',
   ),
-  wish('rare', 'charge', 'Extra Dash', 'Gain 1 extra dash charge. Charges refill one at a time.'),
+  wish('rare', 'charge', ['dash'], 'Extra Dash', 'Gain 1 extra dash charge. Charges refill one at a time.'),
 ]
 
 export function wishes(side: Side) {

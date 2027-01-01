@@ -1,10 +1,10 @@
 import { assignFaces, visibleFace } from './human'
 import { isReady, isShowdown } from './messages'
 import type { Decision, GameState, Intermission, Position } from './gameState'
-import { newReign, gameChoice } from './gameState'
+import { newReign, gameChoice, drawShowdown } from './gameState'
 import type { Game, Random, Side } from './types'
 import { sideOf, teammates } from './progressionRules'
-import { catalogFor, eligibleWishes, menu, offer } from './wishes'
+import { catalogFor, menu, offer } from './wishes'
 import { fill, updateDraft } from './prompts'
 
 type Dependencies = {
@@ -72,7 +72,7 @@ export class Progression {
     return this.state.until
   }
   get leader() {
-    return this.players.find((p) => p.id === this.genie)!
+    return this.players.find((p) => p.id === this.genie)
   }
   get currentGame() {
     return this.deps.games[this.state.game]
@@ -179,13 +179,13 @@ export class Progression {
     this.deps.stopRound()
     if (winner === 'genie') {
       const cards = game.wishes('genie', s.twist)
-      const loss = this.leader.wishIds.reduce(
+      const loss = this.leader!.wishIds.reduce(
         (n, id) => n + (cards.find((c) => c.id === id)?.extraIqLoss ?? 0),
         this.options.iq.loss + 2 * (s.reign - 1),
       )
       for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss, teamLoss)
     } else if (--s.hearts === 0) {
-      s.game = this.deps.random() < 0.5 ? 'bumperBalls' : 'templeRun'
+      s.game = drawShowdown(this.deps.random)
       s.twist = ''
       for (const p of this.players) {
         p.wishIds = []
@@ -195,10 +195,10 @@ export class Progression {
       return changes
     }
     const offers = this.players.map((p) => {
-      const eligible = eligibleWishes(game, p, s.genie, this.players.length - 1, s.twist)
       return offer(
         p,
-        eligible,
+        catalogFor(game, p, s.genie, s.twist, true),
+        this.players.length - 1,
         sideOf(p.id, s.genie) === winner ? 3 : 5,
         this.deps.random,
         p.id !== s.genie && !p.iq && !p.hasOrangeHead,
@@ -223,6 +223,7 @@ export class Progression {
       p.face =
         p.id === this.genie ? incoming.face : p.id === winner ? visibleFace(incoming) : this.players[i].face
     })
+    if (!this.genie) assignFaces(fresh.players, winner)
     Object.assign(this.state, fresh)
     this.state.reign++
     this.enter({ phase: 'handoff' }, 3600)

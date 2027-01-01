@@ -46,7 +46,8 @@ export class DemoTable {
   // Restore at Ready so the host, phones and minigame all see the same roster.
   withGenieMask(mask: Mask) {
     const game = this.game
-    if (!isReady(game.phase) || game.cue || (game.genieMask ?? defaultMask) === mask) return this
+    if (!game.genie || !isReady(game.phase) || game.cue || (game.genieMask ?? defaultMask) === mask)
+      return this
     const state = this.session.checkpoint()
     state.players = state.players.map((p) => (p.id === state.genie ? { ...p, mask } : p))
     const next = new DemoTable(this.screen, state, this.changed)

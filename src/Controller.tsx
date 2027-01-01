@@ -49,7 +49,7 @@ export function Controller(props: ControllerProps) {
       {...(view && playSurface)}
       ref={phone}
       className="phone"
-      style={maskStyle(view?.genieMask ?? lobby?.mask, moodOf(view))}
+      style={maskStyle(view ? view.genieMask : lobby?.mask, moodOf(view))}
       data-genie={isGenie || undefined}
       data-game={view?.game}
       data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}
@@ -151,6 +151,8 @@ export function Controller(props: ControllerProps) {
                 <>
                   <HandIcon name="gem" /> Genie · {view.hearts} ♥
                 </>
+              ) : !view.genie && isReady(view.phase) ? (
+                'Win to become Genie'
               ) : view.player.hasOrangeHead ? (
                 'Orange head'
               ) : (
@@ -158,7 +160,7 @@ export function Controller(props: ControllerProps) {
                   <HashBrown /> Human
                 </>
               )}
-              {!isGenie && !isLive(view.phase) && (
+              {!!view.genie && !isGenie && !isLive(view.phase) && (
                 <>
                   {' '}
                   · <IqText value={view.player.iq} />
