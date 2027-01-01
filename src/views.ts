@@ -1,3 +1,5 @@
+import type { IqRecap } from './iqRecap'
+import { visibleFace } from './human'
 import type { Progression } from './progression'
 import type { MatchClock } from './matchClock'
 import type { PlayerState, RoundPlayer } from './types'
@@ -5,7 +7,12 @@ import { isShowdown, type Snapshot } from './messages'
 import { catalogFor, displayWish } from './wishes'
 
 export function roundRoster(players: readonly PlayerState[], genie: string): RoundPlayer[] {
-  return players.map((p) => ({ ...p, mask: p.id === genie ? p.mask : undefined, wishIds: [...p.wishIds] }))
+  return players.map((p) => ({
+    ...p,
+    face: visibleFace(p),
+    mask: p.id === genie ? p.mask : undefined,
+    wishIds: [...p.wishIds],
+  }))
 }
 function shared(m: Progression, cue?: Snapshot['cue']) {
   const { game, genie, hearts, winner, number, twist } = m.state
@@ -32,7 +39,7 @@ export function controllerView(
   clock: MatchClock,
   cue?: Snapshot['cue'],
 ): Snapshot {
-  const wishes = player.wishIds.length ? catalogFor(m.currentGame, player, m.genie) : []
+  const wishes = player.wishIds.length ? catalogFor(m.currentGame, player, m.genie, m.state.twist) : []
   return structuredClone<Snapshot>({
     ...shared(m, cue),
     type: 'state',
@@ -42,7 +49,7 @@ export function controllerView(
         ? m.players.indexOf(player) + 1
         : undefined,
     iqChange: m.iqChange(player.id),
-    player,
+    player: { ...player, face: visibleFace(player) },
     wishes: wishes
       .filter((w) => player.wishIds.includes(w.id))
       .map((w) => ({ id: w.id, ...(player.hasOrangeHead ? displayWish(w, 1, Math.random) : w) })),
@@ -61,12 +68,16 @@ export function matchView(
   clock: MatchClock,
   waiting: readonly PlayerState[],
   cue?: Snapshot['cue'],
+  newHeads?: readonly Pick<PlayerState, 'id' | 'name' | 'face'>[],
+  iqRecap?: IqRecap,
 ) {
   return {
     ...shared(m, cue),
     id,
     reign: m.state.reign,
-    readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options) : undefined,
+    newHeads,
+    iqRecap,
+    readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options, m.players.length) : undefined,
     summary: m.summary,
     reveal: structuredClone(m.reveal),
     players: roundRoster(m.players, m.genie).map(({ wishIds, nakama, ...p }) => p),

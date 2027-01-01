@@ -16,6 +16,10 @@ Each horse gets a fresh random pace every eight strides. The Genie gets a 1% hea
 
 The [field](raceField.ts) handles automatic strides, rail and peel contacts, shockwaves and boost deadlines on a shared race clock. Use the highest copy count per passive [wish](race.ts) on a shared horse. Give each player one private charge per copy of Nitro Boost or Banana Peel. The [broadcast](raceBroadcast.ts) follows the current leader at fixed zoom and shows directions and meter gaps at the top.
 
+## Killer Geen Black
+
+[The simulation](geen/simulation.ts) runs the Queen and Workers at 60 Hz. Each [map](geen/maps.ts) depends on total seats. [Movement](geen/motion.ts) and [berry physics](geen/berries.ts) share [terrain contacts](geen/physics.ts). [Personal builds and twists](geen/wishes.ts) affect the round locally. See [movement measurements](../../docs/geen-physics.md), [balance tests](../../docs/geen-balance.md) and [source assets](../../docs/art.md#killer-geen-black).
+
 ## Other games
 
 [Omega Genie](heart/match.ts) resolves shots, boss attacks and jumps. [Penguin’s Arena](penguins/match.ts) resolves throws, pickups and ring-outs. [Temple Run](temple/match.ts) is a succession showdown alongside [Bumper Balls](../showdown/index.ts). Test both roles from the [solo demo](../../README.md#solo-demo).

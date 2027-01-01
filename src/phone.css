@@ -540,6 +540,13 @@
   .phone-bar .scrap {
     display: none;
   }
+  .phone-bar[data-head] {
+    gap: 4px;
+  }
+  .phone-bar[data-head] .scrap {
+    display: block;
+    width: 26px;
+  }
   .phone-bar span {
     font-size: 12px;
   }

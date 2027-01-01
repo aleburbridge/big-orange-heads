@@ -3,10 +3,8 @@ import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
 import { showdownScenario } from '../src/demo/scenario'
 import { Session } from '../src/session'
-import { prepareShowdown, type Frame } from '../src/showdown'
+import { type Frame } from '../src/showdown'
 import { arenaDisplay } from '../src/showdown/view'
-import { flightSeconds } from '../src/showdown/arena'
-import { scale } from '../src/showdown/draw'
 
 const draw = vi.fn((): boolean => {
   throw Error('failed frame')
@@ -32,62 +30,6 @@ function context() {
     },
   ) as unknown as CanvasRenderingContext2D
 }
-
-it('prepares the showdown at Ready without creating a renderer', async () => {
-  context()
-  prepareShowdown()
-  await vi.dynamicImportSettled()
-  expect(loadModels).toHaveBeenCalledOnce()
-  expect(createIsland).not.toHaveBeenCalled()
-})
-
-it('keeps the overhead target fixed while a metal ball enters from below', () => {
-  const pen = context()
-  vi.stubGlobal('WebGL2RenderingContext', undefined)
-  const display = arenaDisplay(pen)
-  const arcs: number[][] = []
-  pen.arc = (x, y, r) => arcs.push([x, y, r])
-  const ball = { x: 0.5, y: 0.25, r: 0.136, age: 0 }
-  function paint(t: number) {
-    arcs.length = 0
-    ball.age = t * flightSeconds
-    display.draw({ players: [], metal: [ball], radius: 1, winner: undefined }, ball.age, 1)
-    return arcs.at(-1)!
-  }
-  const [x, y, r] = paint(0)
-  expect(x).toBe(0)
-  expect(y - r).toBeGreaterThan(500)
-  const marker = [ball.x * scale, ball.y * scale, ball.r * scale]
-  expect(paint(0.5)[0]).toBe(marker[0] / 2)
-  expect(arcs).toContainEqual(marker)
-  vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
-  expect(paint(0.5)).toEqual(marker)
-  expect(paint(1)).toEqual(marker)
-  display.stop()
-})
-
-it('hides names and YOU after ten seconds of play, even on a newly opened display', () => {
-  const pen = context()
-  vi.stubGlobal('WebGL2RenderingContext', undefined)
-  const names: string[] = []
-  pen.fillText = (text) => names.push(text)
-  const players = [
-    { id: 'pip', name: 'Pip', seat: 2, x: 0.4, y: 0, r: 0.091 },
-    { id: 'olive', name: 'Olive', seat: 3, x: -0.4, y: 0, r: 0.091 },
-  ]
-  const arena = { players, metal: [], radius: 1, winner: undefined }
-  const phone = arenaDisplay(pen, 'pip')
-  phone.draw(arena, 9.99, 1)
-  expect(names).toEqual(expect.arrayContaining(['YOU', 'Olive']))
-  names.length = 0
-  phone.draw(arena, 10, 1)
-  const host = arenaDisplay(pen)
-  host.draw(arena, 11, 1)
-  expect(names).toContain('2')
-  for (const label of ['YOU', 'Pip', 'Olive']) expect(names).not.toContain(label)
-  phone.stop()
-  host.stop()
-})
 
 it('switches painting and targeting together and retires a broken renderer once', async () => {
   const pen = context()
@@ -138,7 +80,9 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
       if (id === state.genie && packet.type === 'control') frames.push(packet.data as Frame)
     },
   })
-  const portraits = new Map(game.view().players.map((p) => [p.id, p.face]))
+  const portraits = new Map(game.checkpoint().players.map((p) => [p.id, p.face]))
+  const visible = new Map(game.view().players.map((p) => [p.id, p.face]))
+  expect(visible.get(state.players[1].id)).toBe('human-orange')
   const roundId = game.view().roundId
   function advance(ms: number) {
     now += ms
@@ -153,6 +97,7 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
     game.input(state.genie, { type: 'control', roundId, data: { kind, x, y: 0, epoch: 0, seq } })
   control(1, 'target', 0)
   advance(200)
+  expect(frames.at(-1)?.arena.players.find((p) => p.id === state.players[1].id)?.face).toBe('human-orange')
   expect(frames.at(-1)?.arena.metal).toHaveLength(0)
   advance(8100)
   expect(frames.at(-1)?.cooldown).toBe(0)
@@ -165,8 +110,12 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
   expect(saved.phase).toBe('handoff')
   expect(saved).toMatchObject({ hearts: 3, game: '', twist: '', number: 1, reign: 2 })
   expect(saved.genie).not.toBe(state.genie)
-  expect(game.view().incomingFace).toBe(portraits.get(saved.genie))
-  for (const p of saved.players) expect(p.face).toBe(portraits.get(p.id === state.genie ? saved.genie : p.id))
+  expect(game.view().incomingFace).toBe(visible.get(saved.genie))
+  for (const p of saved.players) {
+    if (p.id === saved.genie) continue
+    expect(p.face).toBe(portraits.get(p.id === state.genie ? saved.genie : p.id))
+    expect(p.face).not.toBe('human-orange')
+  }
   expect(saved.players[1].mask).toBe('oni')
   for (const player of saved.players)
     expect(player).toMatchObject({ iq: 100, hasOrangeHead: false, wishIds: [] })

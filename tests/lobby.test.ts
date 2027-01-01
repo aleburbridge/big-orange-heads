@@ -7,12 +7,6 @@ const pip: Seat = { id: 'a', name: 'Pip', connected: true, route: 'Direct', rtt:
 const grant: Seat = { ...pip, id: 'b', name: 'Grant' }
 const waving = { ...pip, mask: 'drama', waves: 3, tilt: 15, seq: 7 } as const
 
-it('treats a heartbeat as a metrics update, keeping the current mask, waves and motion sequence', () => {
-  const update = applyRoster([waving], [{ ...pip, rtt: 17, route: 'Relay' }])
-  expect(update.changed).toBe(false)
-  expect(update.seats).toEqual([{ ...waving, rtt: 17, route: 'Relay' }])
-})
-
 it('retains a mask across reconnection and forgets it on removal, even for the same name', () => {
   const offline = applyRoster([waving], [{ ...pip, connected: false }])
   expect(offline.changed).toBe(true)

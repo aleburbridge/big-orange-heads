@@ -1,0 +1,360 @@
+.geen-field {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: #0c0c23;
+}
+.sticker-geen .prop {
+  inset: 12% 4% 0;
+  background: url('/geen/queen.png') center/contain no-repeat;
+  image-rendering: pixelated;
+}
+/* Centre the selected portrait on the head of the 55 × 46 flight pose.
+   Inherit the sticker's bob so the two layers always move together. */
+:is(.host, .match, .phone[data-genie]) .sticker-geen .prop::after {
+  content: '';
+  position: absolute;
+  width: 41%;
+  aspect-ratio: 1;
+  left: 32%;
+  top: -8%;
+  background: var(--genie-icon, url('/art/genie.webp')) center/contain no-repeat;
+  image-rendering: auto;
+  filter: drop-shadow(0 2px 1px #10071bb0);
+}
+.phone:not([data-genie]) .sticker-geen .prop {
+  background-image: url('/geen/worker.png');
+}
+.sticker-geen .gesture {
+  display: none;
+}
+
+body:has(.geen-pad:not([hidden])) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.phone[data-game='geen'][data-phase='playing'] {
+  --top: max(6px, env(safe-area-inset-top));
+  --left: max(12px, env(safe-area-inset-left));
+  --right: max(12px, env(safe-area-inset-right));
+  --bottom: max(12px, env(safe-area-inset-bottom));
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: #0c0c23;
+}
+.phone[data-game='geen'][data-phase='playing'] .orrery,
+.phone[data-game='geen'][data-phase='playing'] .phone-bar::before,
+.phone[data-game='geen'][data-phase='playing'] .phone-bar > :not(.icon) {
+  display: none;
+}
+.phone[data-game='geen'][data-phase='playing'] .phone-bar {
+  position: absolute;
+  z-index: 2;
+  right: var(--right);
+  top: var(--top);
+  width: 44px;
+  padding: 0;
+  filter: none;
+}
+.phone[data-game='geen'][data-phase='playing'] .phone-bar .icon {
+  margin: 0;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  background: transparent;
+  color: white;
+  filter: drop-shadow(0 1px 2px #0a0617);
+}
+.phone[data-game='geen'][data-phase='playing'] .phone-bar .icon::before {
+  content: none;
+}
+.phone[data-game='geen'][data-phase='playing'] .phone-bar .icon svg {
+  width: 20px;
+}
+.phone[data-game='geen'][data-phase='playing'] > .phone-root,
+.geen-pad,
+.geen-monitor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  min-height: 0;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.geen-monitor {
+  object-fit: contain;
+  background:
+    linear-gradient(#0c0c23db, #0c0c23ed),
+    var(--scenery) center / cover;
+  pointer-events: none;
+}
+.geen-pad {
+  container-type: size;
+  --accent: #97eeff;
+  --glass: #0c102e66;
+  --shade: #090a1de0;
+  color: white;
+  text-align: center;
+  text-transform: uppercase;
+  font: 400 clamp(15px, 4vmin, 22px)/1.1 var(--display);
+  letter-spacing: 0.04em;
+  text-shadow:
+    0 2px 3px #0c0924,
+    0 0 6px #000;
+  -webkit-touch-callout: none;
+}
+.geen-pad[data-role='queen'] {
+  --accent: #ffda76;
+}
+.geen-pad::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#050623b0, transparent calc(var(--top) + 76px));
+}
+.geen-hud {
+  position: absolute;
+  z-index: 1;
+  inset: var(--top) calc(var(--right) + 46px) auto var(--left);
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.geen-score {
+  display: flex;
+  align-items: center;
+  gap: 0.38em;
+  font-variant-numeric: tabular-nums;
+}
+.geen-score::before {
+  content: '';
+  width: 1.1em;
+  aspect-ratio: 1;
+  background: url('/geen/berry.png') center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.geen-fuel {
+  position: absolute;
+  width: clamp(58px, 16cqw, 105px);
+  left: calc(50% + 23px);
+  transform: translateX(-50%);
+  height: 7px;
+  top: 18px;
+  accent-color: var(--accent);
+}
+.geen-status,
+.geen-keys {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-wrap: balance;
+}
+.geen-status {
+  bottom: calc(var(--bottom) + 19cqh);
+  width: max-content;
+  max-width: 36cqw;
+  padding: 0.34em 0.68em;
+  font:
+    bold clamp(12px, 3.35cqmin, 17px)/1.22 system-ui,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+  background: #080b24a8;
+  border-radius: 1em;
+}
+.geen-status.quiet {
+  clip-path: inset(50%);
+}
+.geen-pad.out .geen-status {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  font: 400 clamp(24px, 7cqmin, 40px)/1.2 var(--display);
+  color: #ffe994;
+  text-transform: uppercase;
+  max-width: none;
+  background: var(--shade);
+}
+.geen-keys {
+  width: 50%;
+  bottom: 3px;
+  font:
+    600 clamp(11px, 2.75cqmin, 16px)/1.25 system-ui,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
+}
+@media (pointer: coarse) {
+  .geen-keys {
+    display: none;
+  }
+}
+/* The surfaces never move. Only the ring follows the steering thumb. */
+.geen-stick,
+.geen-actions,
+.geen-actions button {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  text-shadow: inherit;
+  text-transform: uppercase;
+}
+.geen-stick {
+  right: 50%;
+  cursor: grab;
+}
+.geen-actions {
+  left: 50%;
+  --size: clamp(66px, min(16cqw, 29cqh), 118px);
+  --edge: calc(var(--right) + 2cqw);
+  --base: calc(var(--bottom) + 4cqh);
+}
+.geen-actions .geen-corner,
+.geen-zone .geen-disc {
+  inset: auto var(--edge) var(--base) auto;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+}
+.geen-stick span,
+.geen-actions span {
+  position: absolute;
+  pointer-events: none;
+}
+.geen-hint {
+  bottom: calc(var(--bottom) + 6cqh);
+  left: calc(var(--left) + 3cqw);
+  padding: 0.48em 0.8em;
+  border-radius: 2em;
+  font-size: clamp(13px, 4.5cqmin, 19px);
+  white-space: nowrap;
+  background: var(--shade);
+  box-shadow: 0 2px 7px #06051761;
+}
+.geen-stick.held {
+  cursor: grabbing;
+}
+.geen-stick.held .geen-hint,
+.geen-stick:not(.held) .geen-ring {
+  visibility: hidden;
+}
+.geen-ring,
+.geen-grip,
+.geen-jump.held::after {
+  aspect-ratio: 1;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 7px #06051761;
+  background: var(--glass);
+}
+.geen-ring {
+  width: clamp(96px, 38cqmin, 144px);
+}
+.geen-grip {
+  width: 44%;
+  top: 50%;
+  left: 50%;
+  border: 2px solid white;
+  background: var(--accent);
+}
+.geen-zone.held {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.geen-zone.held::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-left: 1px dashed #fffa;
+  pointer-events: none;
+}
+.geen-jump .geen-hint {
+  left: calc((100% - var(--size) - var(--edge)) / 2);
+  transform: translateX(-50%);
+}
+.geen-jump:not(.held) .geen-hint::before {
+  content: 'Tap to ';
+}
+.geen-jump.held::after {
+  content: '';
+  position: absolute;
+  left: var(--press-x);
+  top: var(--press-y);
+  width: clamp(42px, 15cqmin, 64px);
+  background: #ffffff30;
+  border-color: white;
+  pointer-events: none;
+}
+.geen-disc {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--size) * 0.24);
+  letter-spacing: 0.03em;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  background: var(--shade);
+  box-shadow: 0 2px 7px #06051761;
+}
+.waiting .geen-disc {
+  border-color: #e4ebf694;
+  background: #10133299;
+  color: #e0e1ee;
+}
+.held .geen-disc {
+  background: var(--accent);
+  color: #0b1230;
+  text-shadow: none;
+}
+.geen-pad .over-player {
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .geen-hint,
+  .geen-disc,
+  .geen-hud,
+  .geen-status {
+    transition: opacity 80ms ease-out;
+  }
+}
+.geen-pad.out :is(.geen-actions, .geen-stick) {
+  opacity: 0.35;
+}
+@container (orientation: portrait) {
+  .geen-actions {
+    --size: clamp(64px, 20cqw, 105px);
+    --base: calc(var(--bottom) + 8cqh);
+  }
+  .geen-hint {
+    bottom: calc(var(--bottom) + 10cqh);
+    font-size: clamp(12px, 3.5cqw, 19px);
+    padding-inline: 0.5em;
+  }
+  .geen-status {
+    bottom: calc(var(--bottom) + 1cqh);
+    max-width: 80cqw;
+  }
+  .geen-keys {
+    width: 100%;
+  }
+  @media (pointer: fine) {
+    .geen-status {
+      bottom: calc(var(--bottom) + 2cqh);
+    }
+  }
+}

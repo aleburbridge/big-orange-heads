@@ -14,7 +14,7 @@ export const wishes: Game['wishes'] = (side) => [
           'Goo Blob',
           'Aim and release for 5 splash damage. The puddle blocks jumps for 3 seconds.',
         ),
-        pick('beam', 'Stupifying Laser', 'Every runner your laser hits loses 5 IQ.'),
+        pick('beam', 'Stupifying Laser', 'Every runner your laser hits loses 5 extra IQ.'),
         once('efficient', 'Efficient Laser', 'Halve laser energy cost and base damage.'),
         pick(
           'heated',

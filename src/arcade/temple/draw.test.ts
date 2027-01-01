@@ -45,22 +45,24 @@ it('uses different cat cells through the tumble and resumes the same tint and po
   expect(sample(0.5)).toEqual(middle)
 })
 
-it.each([true, false])('centers the earned level over the XP bar (host %s)', (host) => {
-  const c = { clearRect() {}, drawImage: vi.fn(), fillRect: vi.fn() }
-  const ctx = c as unknown as CanvasRenderingContext2D
-  drawXp(ctx, 6, host)
-  expect(c.fillRect).not.toHaveBeenCalled()
-  c.drawImage.mockClear()
-  drawXp(ctx, 10, host)
-  expect(c.drawImage.mock.calls.map(([name]) => name)).toEqual([
-    'experience_bar_background',
-    'experience_bar_progress',
-  ])
-  const [, x, y, width] = c.drawImage.mock.calls[0]
-  expect(c.fillRect).toHaveBeenCalled()
-  for (const [left, top, w, h] of c.fillRect.mock.calls) {
-    expect(Math.abs(left + w / 2 - (x + width / 2))).toBeLessThan(10)
-    expect(top + h).toBeLessThanOrEqual(y)
+it('centers the earned level over the XP bar on host and phone', () => {
+  for (const host of [true, false]) {
+    const c = { clearRect() {}, drawImage: vi.fn(), fillRect: vi.fn() }
+    const ctx = c as unknown as CanvasRenderingContext2D
+    drawXp(ctx, 6, host)
+    expect(c.fillRect).not.toHaveBeenCalled()
+    c.drawImage.mockClear()
+    drawXp(ctx, 10, host)
+    expect(c.drawImage.mock.calls.map(([name]) => name)).toEqual([
+      'experience_bar_background',
+      'experience_bar_progress',
+    ])
+    const [, x, y, width] = c.drawImage.mock.calls[0]
+    expect(c.fillRect).toHaveBeenCalled()
+    for (const [left, top, w, h] of c.fillRect.mock.calls) {
+      expect(Math.abs(left + w / 2 - (x + width / 2))).toBeLessThan(10)
+      expect(top + h).toBeLessThanOrEqual(y)
+    }
   }
 })
 
@@ -100,6 +102,23 @@ function raceCanvas() {
   }
   return { ctx: ctx as unknown as CanvasRenderingContext2D, sprites, stride, course }
 }
+
+it('paints a same-lane orb behind the cat throughout its final approach', () => {
+  const { ctx, course, stride, sprites } = raceCanvas()
+  course.jumpAt = () => false
+  course.orbs = [{ z: 1, lane: 0 }]
+  for (const distance of [0, 0.5, 0.95]) {
+    sprites.length = 0
+    draw(
+      ctx,
+      course,
+      { ...stride, jump: 0, distance, tick: 210, reach: 0.3, collected: [] as number[], xp: 0 } as Frame,
+      false,
+      true,
+    )
+    expect(sprites.map(([src]) => src)).toEqual(['orb', 'cat-poses.webp'])
+  }
+})
 
 it('accelerates nearby orbs toward the runner without pulling across lanes or in reduced motion', () => {
   const { ctx, course, stride } = raceCanvas()

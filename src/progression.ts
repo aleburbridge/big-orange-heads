@@ -1,4 +1,4 @@
-import { assignFaces } from './human'
+import { assignFaces, visibleFace } from './human'
 import { isReady, isShowdown } from './messages'
 import type { Decision, GameState, Intermission, Position } from './gameState'
 import { newReign, gameChoice } from './gameState'
@@ -15,7 +15,11 @@ type Dependencies = {
   now: () => number
   stopRound: () => void
 }
-type Stage = Intermission | { phase: 'playing' | 'showdown'; started: number; before: number[] }
+export const teamLoss = 'Humans lost'
+type IqReasons = Map<string, Map<string, { points: number; count: number }>>
+export type IqChanges = { gains: IqReasons; losses: IqReasons }
+type Stage =
+  Intermission | { phase: 'playing' | 'showdown'; started: number; before: number[]; changes: IqChanges }
 
 export class Progression {
   readonly state: Position
@@ -130,32 +134,57 @@ export class Progression {
   }
   begin() {
     if (!isReady(this.phase) || this.ready.size !== this.players.length) return false
+    const gainOrder = this.phase === 'ready' ? this.currentGame.gainOrder : undefined
     this.stage = {
       phase: this.phase === 'ready' ? 'playing' : 'showdown',
       started: this.deps.now(),
       before: this.players.map((p) => p.iq),
+      changes: {
+        gains: new Map(gainOrder?.map((reason) => [reason, new Map()])),
+        losses: new Map(),
+      },
     }
     return true
   }
-  adjustIq(id: string, amount: number) {
+  adjustIq(id: string, amount: number, reason = amount > 0 ? 'IQ earned' : 'IQ spent') {
     const p = this.players.find((p) => p.id === id)
-    if (this.phase === 'playing' && p && !p.hasOrangeHead && Number.isSafeInteger(amount))
-      p.iq = Math.max(0, p.iq + amount)
+    if (
+      this.stage.phase !== 'playing' ||
+      !p ||
+      id === this.genie ||
+      p.hasOrangeHead ||
+      !Number.isSafeInteger(amount)
+    )
+      return
+    const before = p.iq
+    p.iq = Math.max(0, before + amount)
+    const delta = p.iq - before
+    if (!delta) return
+    const reasons = delta > 0 ? this.stage.changes.gains : this.stage.changes.losses
+    let seats = reasons.get(reason)
+    if (!seats) {
+      seats = new Map()
+      reasons.set(reason, seats)
+    }
+    const change = seats.get(id) ?? { points: 0, count: 0 }
+    change.points += delta
+    change.count++
+    seats.set(id, change)
   }
   finish(winner: Side, summary: string) {
     if (this.stage.phase !== 'playing') return
-    const { before } = this.stage,
+    const { before, changes } = this.stage,
       s = this.state,
       game = this.currentGame
     s.winner = winner
     this.deps.stopRound()
     if (winner === 'genie') {
-      const cards = game.wishes('genie')
+      const cards = game.wishes('genie', s.twist)
       const loss = this.leader.wishIds.reduce(
         (n, id) => n + (cards.find((c) => c.id === id)?.extraIqLoss ?? 0),
         this.options.iq.loss,
       )
-      for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss)
+      for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss, teamLoss)
     } else if (--s.hearts === 0) {
       s.game = this.deps.random() < 0.5 ? 'bumperBalls' : 'templeRun'
       s.twist = ''
@@ -164,10 +193,10 @@ export class Progression {
         delete p.nakama
       }
       this.enter({ phase: 'showdownReady' })
-      return
+      return changes
     }
     const offers = this.players.map((p) => {
-      const eligible = eligibleWishes(game, p, s.genie, this.players.length - 1)
+      const eligible = eligibleWishes(game, p, s.genie, this.players.length - 1, s.twist)
       return offer(
         p,
         eligible,
@@ -183,6 +212,7 @@ export class Progression {
       summary,
       iqChanges: this.players.map((p, i) => [p.id, p.iq - before[i]]),
     })
+    return changes
   }
   finishShowdown(winner: string) {
     if (this.phase !== 'showdown' || winner === this.genie || !this.players.some((p) => p.id === winner))
@@ -190,9 +220,10 @@ export class Progression {
     this.deps.stopRound()
     const fresh = newReign(this.players, winner, this.options)
     // The outgoing Genie takes the vacated portrait. Retain the winner's for the flip.
-    const face = this.players.find((p) => p.id === winner)!.face
+    const incoming = this.players.find((p) => p.id === winner)!
     fresh.players.forEach((p, i) => {
-      p.face = p.id === this.genie ? face : this.players[i].face
+      p.face =
+        p.id === this.genie ? incoming.face : p.id === winner ? visibleFace(incoming) : this.players[i].face
     })
     Object.assign(this.state, fresh)
     this.state.reign++
@@ -258,7 +289,7 @@ export class Progression {
     } else {
       const reveal = this.offers.map(({ playerId, ids, prompt, wishSlots }) => {
         const p = this.players.find((p) => p.id === playerId)!
-        const catalog = catalogFor(this.currentGame, p, this.genie)
+        const catalog = catalogFor(this.currentGame, p, this.genie, s.twist)
         const cards = (wishSlots ?? prompt.draft).map((slot) => {
           const id = ids[slot]
           if (id === 'head') {

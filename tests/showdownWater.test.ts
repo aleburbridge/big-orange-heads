@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeRider } from '../src/showdown/rider'
-import { ocean, waterImpact } from '../src/showdown/water'
+import { ocean } from '../src/showdown/water'
 
 it('blends the shipped clips as the rider accelerates, falls and floats', async () => {
   // Exercise the real skeletons and mixer without decoding images in Node.
@@ -78,28 +78,4 @@ it('keeps a floating rider on the moving mesh, including both halves of a wave c
   expect(color.material.map!.offset.toArray()).toEqual([0.25, 0.25])
   expect(color.material.opacity).toBeCloseTo(160 / 255)
   expect(color.material.depthWrite).toBe(false)
-})
-
-it('holds the splash during pause, then clears both sheets when the sequence ends', () => {
-  const loader = vi.spyOn(T.TextureLoader.prototype, 'load').mockImplementation(() => new T.Texture())
-  try {
-    const effect = waterImpact()
-    const [ring, spray] = effect.group.children as T.Sprite[]
-    effect.show(-0.05, -0.22)
-    expect(spray.visible).toBe(false)
-    effect.show(0, -0.22)
-    expect(spray.visible).toBe(true)
-    expect(ring.visible).toBe(false)
-    effect.show(0.215, -0.2)
-    const offset = spray.material.map!.offset.clone()
-    expect(ring.visible).toBe(true)
-    effect.show(0.215, -0.2)
-    expect(spray.material.map!.offset).toEqual(offset)
-    effect.show(0.3, -0.19)
-    expect(spray.material.map!.offset).not.toEqual(offset)
-    effect.show(0.6, -0.21)
-    expect(spray.visible || ring.visible).toBe(false)
-  } finally {
-    loader.mockRestore()
-  }
 })

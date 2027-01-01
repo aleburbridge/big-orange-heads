@@ -1,0 +1,484 @@
+.round-panel.iq-recap {
+  --curtain: url('/art/vaudeville/trim.webp');
+  --stock-print: url('/art/vaudeville/stock.webp');
+  overflow: clip;
+  background: #090716b8;
+  isolation: isolate;
+}
+.iq-stage {
+  position: relative;
+  width: min(96cqw, calc(90cqh + var(--count) * 11cqh));
+  height: 100%;
+  color: var(--ink);
+  display: grid;
+  justify-items: center;
+  text-transform: uppercase;
+}
+.iq-stage h1 {
+  position: absolute;
+  top: 0.6%;
+  font-size: min(10cqw, 12.7cqh);
+  rotate: -2deg;
+  filter: drop-shadow(0.28cqh 0.65cqh #170b26) drop-shadow(0.2cqh 0.4cqh 0.6cqh #08040d);
+}
+.iq-round {
+  position: absolute;
+  top: 17%;
+  background: var(--stock-print) center / auto 100%;
+  clip-path: var(--rag);
+  font-size: min(2.8cqh, 3.6cqw);
+  padding: 0.2em 0.55em;
+  rotate: 1.8deg;
+}
+.iq-eyes {
+  position: absolute;
+  inset: 0;
+}
+.iq-eyes::before,
+.iq-eyes::after {
+  content: '';
+  position: absolute;
+  top: 10%;
+  width: min(20%, 26cqh);
+  aspect-ratio: 1.52;
+  background: url('/art/iris.webp') center / contain no-repeat;
+  left: 4%;
+  rotate: -12deg;
+  filter: drop-shadow(0 0.7cqh 0.6cqh #060519a1);
+}
+.iq-eyes::after {
+  left: auto;
+  right: 4%;
+  scale: -1 1;
+}
+.iq-mouth {
+  position: absolute;
+  inset: 23% 0 9%;
+  filter: drop-shadow(0.35cqh 1.15cqh 0.8cqh #0902179c);
+}
+.iq-mouth::before {
+  background:
+    url('/art/vaudeville/eyes.webp') center 4.2% / auto 9.8% repeat,
+    var(--stock-print) center / auto 27%,
+    var(--red) center / cover #ffcced;
+  background-blend-mode: overlay, multiply, multiply;
+}
+.iq-mouth::before,
+.iq-mouth::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    0 6%,
+    12% 1%,
+    20% 2%,
+    34% 0,
+    49% 3%,
+    66% 1%,
+    80% 3%,
+    99% 1%,
+    100% 15%,
+    97% 81%,
+    92% 93%,
+    76% 98%,
+    59% 99%,
+    41% 100%,
+    15% 96%,
+    7% 93%,
+    2% 83%
+  );
+  z-index: -2;
+}
+.iq-mouth::after {
+  inset: 14% 2% 5%;
+  background: var(--ink) var(--dark) center / cover;
+  clip-path: polygon(
+    0 0,
+    16% 2%,
+    31% 1%,
+    45% 3%,
+    72% 0,
+    87% 2%,
+    100% 1%,
+    98% 88%,
+    81% 96%,
+    53% 100%,
+    25% 97%,
+    2% 90%
+  );
+  z-index: -1;
+}
+.iq-call {
+  position: absolute;
+  inset: 1.2% 0 84%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2cqh;
+  filter: drop-shadow(0.2cqh 0.55cqh 0.15cqh #36081399);
+}
+.iq-call h2 {
+  white-space: nowrap;
+  font-size: min(5.8cqh, 6cqw, 78cqw / var(--letters), 91cqh / var(--letters));
+  padding: 0.16em 0.86em 0.23em;
+  background:
+    var(--curtain) center top / auto 22% repeat-x,
+    var(--curtain) center bottom / auto 22% repeat-x,
+    var(--stock-print) center / auto 100% var(--sun);
+  background-blend-mode: normal, normal, multiply;
+  clip-path: var(--ribbon);
+  rotate: -1deg;
+}
+.iq-call .cut-star {
+  position: relative;
+  width: min(5cqw, 6.4cqh);
+  rotate: -11deg;
+}
+.iq-call .cut-star:last-child {
+  rotate: 17deg;
+}
+.iq-lineup {
+  position: absolute;
+  inset: 17% 5% 10%;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.iq-seat {
+  position: relative;
+  container-type: size;
+  width: calc(100% / var(--count));
+}
+.iq-ticket {
+  position: absolute;
+  inset: 0 3%;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  grid-template: 32% 16% 52% / 100%;
+  padding-block: 3cqh;
+  filter: drop-shadow(0.4cqh 0.9cqh 0.5cqh #100a2288);
+}
+.iq-ticket::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--paper) var(--parchment) center / cover;
+  clip-path: polygon(
+    1% 1%,
+    43% 2%,
+    69% 0,
+    100% 2%,
+    98% 42%,
+    99% 49%,
+    98% 92%,
+    91% 98%,
+    63% 100%,
+    11% 98%,
+    3% 94%,
+    0 28%
+  );
+  rotate: -1.4deg;
+  z-index: -1;
+}
+.iq-seat:nth-child(even) .iq-ticket::before {
+  rotate: 1.5deg;
+  scale: -1 1;
+  background-position: right;
+}
+.iq-seat:nth-child(3n) .iq-ticket::before {
+  clip-path: var(--rag);
+  rotate: -0.6deg;
+  background-position: left;
+}
+.iq-ticket .scrap {
+  width: min(74cqw, 29cqh);
+  filter: drop-shadow(0.36cqh 0.7cqh 0.4cqh #100a2277);
+}
+@container (aspect-ratio > 0.58) {
+  .iq-ticket::after {
+    content: '';
+    position: absolute;
+    inset: 0.4% 0 69%;
+    z-index: -1;
+    background: url('/art/butterfly.webp') center / 61cqh 29cqh no-repeat;
+  }
+}
+.iq-ticket strong {
+  font-size: min(8.2cqh, 18cqw, 104cqw / var(--letters));
+  max-width: 93%;
+  white-space: nowrap;
+}
+.iq-ticket .cut-word {
+  max-width: 100%;
+}
+.iq-ticket .cut-letter {
+  flex-shrink: 1;
+}
+.iq-ticket strong.long-name {
+  font-size: min(5.2cqh, 9.4cqw, 174cqw / var(--letters));
+  white-space: normal;
+  text-wrap: balance;
+}
+.iq-ticket strong.long-name .cut-word {
+  display: inline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.iq-ticket strong.long-name .cut-letter {
+  display: inline-block;
+  height: 1em;
+  margin-inline: 0.015em;
+}
+.iq-gauge {
+  width: min(83cqw, 61cqh);
+  height: min(93cqw, 42cqh);
+  display: grid;
+  grid-template-rows: 56% 38%;
+  align-content: space-between;
+  justify-items: center;
+  background: linear-gradient(158deg, #32252a, #140f15 45%, #20191c);
+  border: 0.85cqh solid #211c1f;
+  border-radius: 1.9cqh;
+  padding: 1.4cqh 0;
+  color: #ffd357;
+  box-shadow:
+    inset 0.35cqh 0.7cqh 0.85cqh #020006,
+    inset 0 -0.3cqh #61585b,
+    0 0 0 0.36cqh #aa8e76,
+    0 0.5cqh 0 0.36cqh #5c4541,
+    0.3cqh 0.9cqh 0.6cqh 0.55cqh #37201155;
+}
+.iq-gauge > svg {
+  height: 100%;
+  width: 95%;
+  filter: drop-shadow(0 0 0.62cqh #ff780567);
+}
+.iq-gauge .iq-bank {
+  color: #ffae26;
+  stroke-width: 0.78;
+}
+.iq-gauge[data-wrapped] {
+  color: #55f58a;
+}
+.iq-overflow {
+  stroke: #38ef78;
+}
+.iq-gauge[data-change='loss'] .iq-digits {
+  color: #ff8372;
+}
+.iq-gauge[data-change='gain'] .iq-digits {
+  color: #74ffd9;
+}
+.iq-count {
+  position: absolute;
+  z-index: 1;
+  font-size: min(6cqh, 11cqw);
+  background: var(--sun) var(--brass) center / cover;
+  padding: 0.2em 0.38em;
+  clip-path: var(--rag);
+  top: 45%;
+  right: 0;
+  rotate: 9deg;
+}
+.iq-stage footer {
+  position: absolute;
+  bottom: 1.7%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  font-size: min(3.1cqh, 3cqw);
+  color: var(--ivory);
+  filter: drop-shadow(0.25cqh 0.45cqh 0.25cqh #0e0522a6);
+}
+.iq-stage footer > span {
+  padding: 0.34em 0.58em;
+  clip-path: var(--rag);
+  background: var(--stock-print) center / auto 100%;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 42%;
+}
+.iq-stage footer .iq-genie {
+  font-size: min(1em, 43cqw / var(--letters), 46cqh / var(--letters));
+}
+.iq-stage footer > span[role] {
+  color: var(--ivory);
+  background-image: var(--red);
+  display: flex;
+  gap: 0.18em;
+  margin-inline: -0.1em;
+  rotate: 1deg;
+}
+.iq-stage footer svg {
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: middle;
+}
+.iq-stage footer > span:last-child {
+  background-image: var(--curtain), var(--brass);
+  background-blend-mode: soft-light, normal;
+  color: var(--ink);
+  rotate: -1.4deg;
+}
+
+@container match (aspect-ratio < 1.15) {
+  .iq-seat {
+    width: calc(100% / min(4, var(--count)));
+  }
+  .iq-eyes::before,
+  .iq-eyes::after {
+    top: 16%;
+  }
+}
+@container match (aspect-ratio < 0.8) {
+  .iq-seat {
+    width: calc(100% / min(3, var(--count)));
+  }
+  .iq-stage h1 {
+    top: 4%;
+    font-size: 12cqw;
+  }
+  .iq-round {
+    top: 16%;
+    font-size: 4.6cqw;
+  }
+  .iq-eyes::before,
+  .iq-eyes::after {
+    top: 19%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Shake the frozen field and the board together at the bottom of the drop. */
+  .match[data-iq-entrance] {
+    animation: iq-rumble 220ms calc(var(--iq-slam) / 2) linear;
+  }
+  .match[data-iq-entrance]:has(.paused) {
+    animation-play-state: paused;
+  }
+  .match[data-iq-entrance] .iq-stage {
+    animation:
+      iq-slam var(--iq-slam) ease-out backwards,
+      iq-hover var(--iq-hover) var(--iq-slam) ease-in-out;
+  }
+  .iq-call h2 {
+    animation: iq-stamp 170ms ease-out both;
+  }
+  .iq-recap[data-stage='hit']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #ffdc85;
+    animation: iq-flare 150ms ease-out both;
+  }
+  .iq-recap[data-stage='hit'] .iq-stage {
+    animation: iq-shock 210ms ease-out;
+  }
+  .iq-seat[data-hit] .scrap {
+    animation: iq-kick 290ms ease-out;
+  }
+  .iq-seat[data-hit] .iq-gauge {
+    animation: iq-pulse 800ms ease-out;
+  }
+  @keyframes iq-pulse {
+    0%,
+    30% {
+      color: #fffbe4;
+      background: #610f10;
+      filter: brightness(1.6);
+      scale: 1.06;
+    }
+  }
+  @keyframes iq-slam {
+    from {
+      transform: translateY(-112%) rotate(-4deg) scale(1.14);
+      animation-timing-function: cubic-bezier(0.45, 0.05, 0.85, 0.55);
+    }
+    50% {
+      transform: translateY(3%) scale(1.02, 0.91);
+    }
+    80% {
+      transform: translateY(-3.5%) scale(0.94);
+      animation-timing-function: ease-in-out;
+    }
+    to {
+      transform: translateY(-0.6%) scale(0.96);
+    }
+  }
+  @keyframes iq-hover {
+    from {
+      transform: translateY(-0.6%) scale(0.96);
+    }
+    32% {
+      transform: translateY(0.45%) scale(0.96);
+    }
+    68% {
+      transform: translateY(-1%) scale(0.96);
+    }
+  }
+  @keyframes iq-rumble {
+    0% {
+      translate: -0.4% 0.8%;
+      scale: 1.018;
+    }
+    20% {
+      translate: 0.35% -0.55%;
+      scale: 1.014;
+    }
+    42% {
+      translate: -0.28% 0.4%;
+      scale: 1.01;
+    }
+    63% {
+      translate: 0.2% -0.27%;
+      scale: 1.007;
+    }
+    82% {
+      translate: -0.09% 0.12%;
+      scale: 1.003;
+    }
+  }
+  @keyframes iq-stamp {
+    from {
+      scale: 1.55;
+      rotate: -9deg;
+      opacity: 0;
+    }
+  }
+  @keyframes iq-shock {
+    0% {
+      translate: -0.85cqh 0.9cqh;
+    }
+    23% {
+      translate: 0.8cqh -0.58cqh;
+    }
+    50% {
+      translate: -0.45cqh 0.32cqh;
+    }
+    74% {
+      translate: 0.18cqh -0.23cqh;
+    }
+  }
+  @keyframes iq-kick {
+    28% {
+      translate: 0 -17%;
+      rotate: 9deg;
+    }
+    68% {
+      translate: 0 4%;
+      rotate: -4deg;
+    }
+  }
+  @keyframes iq-flare {
+    from {
+      opacity: 0.38;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+}

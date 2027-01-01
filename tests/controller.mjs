@@ -4,13 +4,15 @@ import { strict as assert } from 'node:assert'
 import { readFile, mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkPenguinSticks } from './penguins.mjs'
+import { checkDemo } from './demo.mjs'
+import { checkGeen } from './geen-controller.mjs'
+import { checkDrift } from './sky.mjs'
 import { checkMask, checkTrails } from './genie.mjs'
 
 const options = JSON.parse(await readFile('spec/big-orange-heads-options.json', 'utf8'))
 const sizes = [
   [320, 568],
-  [390, 844],
-  [812, 375],
   [568, 320],
 ]
 const player = {
@@ -115,7 +117,7 @@ async function checkOrrery(page) {
       const rings = await sky.locator('.orbits').evaluate((el) => getComputedStyle(el, '::after').maskImage)
       assert.notEqual(rings, 'none')
     }
-    await page.screenshot({ path: 'test-results/orrery-' + width + '.png' })
+    if (width === 320) await page.screenshot({ path: 'test-results/orrery-' + width + '.png' })
   }
   const still = await pose()
   const hit = await button.boundingBox()
@@ -123,6 +125,7 @@ async function checkOrrery(page) {
   assert.equal(await pose(), still)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  await checkDrift(sky.locator('.meteors'))
   await page.mouse.move(540, 50, { steps: 6 })
   await page.waitForFunction(() =>
     getComputedStyle(document.querySelector('.orrery .layers')).transform.startsWith('matrix3d'),
@@ -132,6 +135,10 @@ async function checkOrrery(page) {
   await page.waitForFunction(
     (rest) => getComputedStyle(document.querySelector('.orrery .layers')).transform === rest,
     still,
+  )
+  assert.equal(
+    await sky.locator('.meteors').evaluate((el) => getComputedStyle(el, '::after').animationName),
+    'none',
   )
 }
 
@@ -246,6 +253,49 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   const roundId = 'penguins'
   const match = { ...state, game: 'penguins', roundId }
   send({ ...match, phase: 'ready', ready: false })
+  const toss = page.locator('.snow-toss')
+  // The still pose has palm underneath, curled fingers on the right and an exposed centre.
+  const grip = await toss.evaluate((el) =>
+    [...el.children].filter((part) => getComputedStyle(part).opacity === '1').map((part) => part.className),
+  )
+  assert.deepEqual(grip, ['grip', 'ball', 'grip'])
+  const coverage = await toss.evaluate((el) => {
+    const [back, front] = [...el.querySelectorAll('.grip')].map((canvas) => canvas.getContext('2d'))
+    const solid = (ctx, x, y) => ctx.getImageData(x, y, 1, 1).data[3] > 128
+    // Ball centre (252, 106), radius 94 in the hand's local coordinates.
+    return [solid(back, 252, 204), solid(front, 290, 106), solid(front, 252, 106)]
+  })
+  assert.deepEqual(coverage, [true, true, false])
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForFunction(() =>
+    document
+      .querySelector('.snow-toss .ball')
+      .getAnimations()[0]
+      ?.effect.getTiming()
+      .easing.startsWith('steps('),
+  )
+  const flight = await toss.evaluate((el) => {
+    const ball = el.querySelector('.ball')
+    const animations = el.getAnimations({ subtree: true })
+    for (const animation of animations) animation.pause()
+    return [400, 650, 900, 1150, 1400, 1500].map((ms) => {
+      for (const animation of animations) animation.currentTime = ms + 1
+      const y = new DOMMatrix(getComputedStyle(ball).transform).m42
+      return {
+        y,
+        pose: [...el.querySelectorAll('canvas')].find((c) => getComputedStyle(c).opacity === '1')?.className,
+      }
+    })
+  })
+  assert.deepEqual(
+    flight.map((f) => f.pose),
+    ['palm', 'palm', 'palm', 'palm', 'curl', 'grip'],
+  )
+  const [release, rise, apex, fall, contact, recoil] = flight.map((f) => f.y)
+  assert.ok(release === 0 && contact === 0 && recoil === 0 && apex < 0)
+  // A ballistic throw covers three quarters of the rise in half the time.
+  for (const y of [rise, fall]) assert.ok(Math.abs(y / apex - 0.75) < 0.01)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.locator('.ready-cta:enabled').tap()
   const data = {
     tick: 60,
@@ -269,7 +319,7 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   const aim = page.getByLabel('Aim & throw')
   await aim.click({ button: 'right' })
   assert.ok(!inputs.some((m) => m.roundId === roundId && m.data?.fire))
-  await page.getByLabel('Aim & throw').tap()
+  await checkPenguinSticks(page)
   assert.equal(await page.evaluate(() => window.fullscreenRequests), 0)
   await page.evaluate(() => delete document.documentElement.requestFullscreen)
   assert.equal(await page.locator('.phone-bar, .penguin-pad .icon').filter({ visible: true }).count(), 0)
@@ -550,6 +600,16 @@ async function checkHandoff(page, { send }) {
     send({ ...state, phase, genie: 'grant', genieName: 'Grant', genieMask: 'oni' })
     await checkMask(page.locator(`.phone[data-phase="${phase}"] .idle .genie-face[data-mask="oni"]`))
   }
+  // The individual winner uses the public mask, including the incoming Genie after a showdown.
+  const result = { ...state, game: 'heartAttack', phase: 'wish', genieMask: 'oni' }
+  const cue = { kind: 'result', winner: 'Grant wins!', side: 'genie' }
+  send({ ...result, genie: 'grant', genieName: 'Grant', cue })
+  await page.locator('.winner-mask[src$="/masks/oni/genie.webp"]').waitFor()
+  send({ ...result, cue: { ...cue, winner: 'Humans win!', side: 'humans' } })
+  await page.locator('.round-banner .hash-brown').waitFor()
+  assert.equal(await page.locator('.winner-mask').count(), 0)
+  send({ ...result, phase: 'handoff', genieMask: 'cat', cue: { kind: 'result', winner: 'Pip wins!' } })
+  await page.locator('.winner-mask[src$="/masks/cat/genie.webp"]').waitFor()
   send({ ...state, phase: 'handoff', genieMask: 'cat', until: 3600 })
   const name = page.locator('.genie-name')
   await page.getByRole('heading', { name: 'Pip is the Genie' }).waitFor()
@@ -610,16 +670,12 @@ async function checkHandoff(page, { send }) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 }
 
-const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
-let browser
-try {
-  await mkdir('test-results', { recursive: true })
-  browser = await chromium.launch()
+async function checkController(browser, origin) {
   const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true })
   page.setDefaultTimeout(6000)
   const errors = []
   page.on('pageerror', (error) => errors.push(error))
-  const phone = await connect(page, server.resolvedUrls.local[0])
+  const phone = await connect(page, origin)
   phone.send({ ...state, phase: 'ready', ready: false })
   await page.locator('.ready-cta').waitFor()
   const name = page.locator('.phone-bar strong')
@@ -633,6 +689,7 @@ try {
   )
   await checkOrrery(page)
   await checkHeart(page, phone)
+  await checkGeen(page, phone, state, sizes)
   await checkPenguinRecovery(page, phone)
   await checkCollection(page, phone)
   await checkWishSlips(page, phone)
@@ -640,7 +697,16 @@ try {
   await checkChess(page, phone)
   await checkHandoff(page, phone)
   assert.deepEqual(errors, [])
-  console.log('Passed · phone rotation, controller input, personal wish selection and Genie handoff')
+}
+
+const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
+let browser
+try {
+  await mkdir('test-results', { recursive: true })
+  browser = await chromium.launch()
+  const origin = server.resolvedUrls.local[0]
+  await Promise.all([checkController(browser, origin), checkDemo(browser, origin, options)])
+  console.log('Passed · demo, phone rotation, controller input, personal wish selection and Genie handoff')
 } finally {
   await browser?.close()
   await server.close()

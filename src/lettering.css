@@ -243,7 +243,6 @@
       wave-across 0.75s cubic-bezier(0.47, 0, 0.72, 1) infinite alternate,
       wave-up 0.75s cubic-bezier(0.28, 0, 0.53, 1) infinite alternate;
   }
-  .sticker-penguins .ball,
   .sticker-showdown .ball {
     animation: bounce 1.6s ease-in-out infinite;
   }
@@ -307,18 +306,18 @@
 }
 @keyframes wave-across {
   from {
-    translate: -6% 0;
+    translate: -1% 0;
   }
   to {
-    translate: 17% 0;
+    translate: 8% 0;
   }
 }
 @keyframes wave-up {
   from {
-    transform: translateY(5%) rotate(-6deg);
+    transform: translateY(5%) rotate(-24deg);
   }
   to {
-    transform: translateY(-14%) rotate(6deg);
+    transform: translateY(-14%) rotate(32deg);
   }
 }
 @keyframes leap {

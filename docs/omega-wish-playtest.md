@@ -33,7 +33,7 @@ Other fixes prevent recursive jump refreshes, spending a destroyed Glass Cannon 
 
 ## Reproduce
 
-The [trial suite](../src/arcade/heart/trials.test.ts) runs each of 50 wishes through ten routines with a matching no-wish baseline. The two humans start at 100 IQ. Each run lasts up to 18 seconds at 60 simulation ticks per second. A high-health Genie keeps the eyes open so strong builds do not finish early. The Genie starts with full energy. The rescue routine starts one runner at 22 HP and the other with five bullets. The pressure, rescue and escape routines issue actual boss inputs. Other routines isolate shooting or movement.
+The [trial suite](../src/arcade/heart/trials.test.ts) normally checks each damage wish against a routine that triggers it, alongside IQ and interaction checks. Set `OMEGA_TRIALS=1` to print the full comparison of 50 wishes across ten routines with matching no-wish baselines. The two humans start at 100 IQ. Each run lasts up to 18 seconds at 60 simulation ticks per second. A high-health Genie keeps the eyes open so strong builds do not finish early. The Genie starts with full energy. The rescue routine starts one runner at 22 HP and the other with five bullets. The pressure, rescue and escape routines issue actual boss inputs. Other routines isolate shooting or movement.
 
 These are scripted team damage totals, rounded to the nearest point. They include the second human. The trials do not estimate win rates, test physical phone latency or establish which cards people find fun. A dash in the output means all four recorded values matched the baseline. Each result shows team damage, first runner IQ, first runner HP and second runner HP, in that order.
 

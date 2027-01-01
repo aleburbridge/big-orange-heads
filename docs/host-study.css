@@ -1,3 +1,6 @@
+.still .sky-print {
+  --drift: paused;
+}
 /* Vite serves /art at the root. The guide can also open from a checkout offline. */
 :root {
   --parchment: url(../public/art/cream.webp);
@@ -33,10 +36,7 @@
   background-image: url(../public/art/chart.webp);
 }
 .scrap-human {
-  background-image: url(../public/art/human.webp);
-}
-.scrap-orange {
-  background-image: url(../public/art/orange.webp);
+  background-image: var(--human-icon, url(../public/art/human.webp));
 }
 .scrap-genie {
   background-image: url(../public/art/genie.webp);

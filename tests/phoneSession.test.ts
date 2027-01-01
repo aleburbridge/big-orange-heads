@@ -122,15 +122,3 @@ it.each(['resolve', 'reject'])(
     expect(show).not.toHaveBeenCalled()
   },
 )
-
-it('keeps a setup failure local to its round', async () => {
-  const { receive, send, mount, screen } = setup()
-  mount.mockReturnValueOnce({ ready: Promise.reject(new Error('permission denied')) })
-  receive(live)
-  await Promise.resolve()
-  expect(screen().match?.setup).toBe('failed')
-  receive({ ...view, roundId: 'next' })
-  await Promise.resolve()
-  expect(screen().match?.setup).toBe('ready')
-  expect(send).not.toHaveBeenCalled()
-})

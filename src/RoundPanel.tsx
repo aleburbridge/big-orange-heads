@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef } from 'react'
-import { Gem } from 'lucide-react'
 import { countdownBeep } from './hostAudio'
+import { CutType } from './Lettering'
 import { HashBrown } from './HashBrown'
 import { countingHand, props } from './genie/props'
 import { paintProp } from './genie/render'
-import { defaultMask, genieFinish, type Mask } from './genie/selection'
+import { defaultMask, genieFinish, portrait, type Mask } from './genie/selection'
 import { genieFrame } from './genie/timing'
 import type { RoundCue } from './messages'
 import './round-panel.css'
@@ -82,8 +82,23 @@ export function RoundPanel({
         <CountingHand count={cue.count} mask={mask} onShow={phone ? undefined : countdownBeep} />
       ) : (
         <div className="round-banner">
-          {'winner' in cue && (cue.side === 'humans' ? <HashBrown /> : <Gem aria-hidden="true" />)}
-          <strong>{'winner' in cue ? cue.winner : 'Get ready'}</strong>
+          {'winner' in cue &&
+            (cue.side === 'humans' ? (
+              <HashBrown />
+            ) : (
+              <img className="winner-mask" src={portrait(mask)} alt="" />
+            ))}
+          <strong>
+            {'winner' in cue ? (
+              phone ? (
+                cue.winner
+              ) : (
+                <CutType stock="book">{cue.winner}</CutType>
+              )
+            ) : (
+              'Get ready'
+            )}
+          </strong>
         </div>
       )}
     </div>

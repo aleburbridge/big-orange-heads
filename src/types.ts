@@ -30,7 +30,7 @@ export type Round = {
   genieId: PlayerId
   twist: string
   send: (to: PlayerId, message: unknown, delivery?: Delivery) => void
-  adjustIq: (id: string, delta: number) => void
+  adjustIq: (id: string, delta: number, reason?: string) => void
   finish: (winner: Side) => void
   options: Options
   random: Random
@@ -46,12 +46,13 @@ export type Phone = {
 }
 export type Game = {
   twists: readonly PickOption[]
-  wishes: (side: Side) => readonly Wish[]
+  wishes: (side: Side, twist?: string) => readonly Wish[]
   title: string
   instructions: string
+  gainOrder?: readonly string[]
   skipCountdown?: boolean
   phoneReady?: { landscape?: boolean; genie?: string; humans?: string }
-  readyCue?: (options: Options) => string | undefined
+  readyCue?: (options: Options, seats: number) => string | undefined
   validate: (o: Options) => void
   start(round: Round): {
     input?: (from: PlayerId, message: unknown) => void

@@ -134,25 +134,15 @@ function treasure(c: Context, project: Project, distance: number, time: number, 
 // runner. Progress follows course distance, so pause and reconnect keep the
 // same pose. Only the host awards XP when the runner crosses the row.
 const pullRange = 2.6
-function orbs(
-  c: Context,
-  project: Project,
-  course: Course,
-  f: Frame,
-  time: number,
-  reduced: boolean,
-  front: boolean,
-) {
-  const limit = front ? pullRange : 31
+function orbs(c: Context, project: Project, course: Course, f: Frame, time: number, reduced: boolean) {
   const canPull = !reduced && f.tick >= introTicks && !f.winner && !f.recovering
-  for (let i = Math.min(course.orbs.length - 1, Math.floor(f.distance + limit) - 1); i >= 0; i--) {
+  for (let i = Math.min(course.orbs.length - 1, Math.floor(f.distance + 31) - 1); i >= 0; i--) {
     const { z, lane } = course.orbs[i]
     const ahead = z - f.distance
-    if (ahead <= (front ? 0 : -trailBehind)) break
+    if (ahead <= -trailBehind) break
     if (ahead <= 0 && f.collected.includes(z)) continue
     const gap = Math.abs(lane - f.x)
     const pulling = canPull && ahead > 0 && ahead <= pullRange && gap <= f.reach
-    if (front !== pulling) continue
     const lift = course.jumpAt(z) ? 1.13 : course.jumpAt(z - 1) || course.jumpAt(z + 1) ? 0.55 : 0
     const height = 0.68 + lift + 0.08 * Math.sin(i * 2 + time * 6)
     const p = project(lane, ahead, height)
@@ -373,13 +363,12 @@ export function draw(
     })
     c.imageSmoothingEnabled = false
     treasure(c, project, view.distance, time, ending)
-    orbs(c, project, course, view, time, reduced, false)
+    orbs(c, project, course, view, time, reduced)
     arrows(c, project, course, view, time, false)
     drawAnvils(c, project, view, reduced, false)
     c.imageSmoothingEnabled = true
     runner(c, project, f, time, ending, reduced, drop)
     c.imageSmoothingEnabled = false
-    if (!reduced) orbs(c, project, course, view, time, reduced, true)
     drawAnvils(c, project, view, reduced, true)
     arrows(c, project, course, view, time, true)
     if (drop && !f.winner) drawMarker(c, drop, project(f.x, f.distance - view.distance), small)

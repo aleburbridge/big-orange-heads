@@ -16,7 +16,6 @@
 .cloud-palace .sky-print {
   --depth: 28;
   top: -160px;
-  background: #173a45 url('./stars.webp') center/cover;
 }
 .cloud-palace .copper-moon {
   --depth: 20;

@@ -1,5 +1,5 @@
 import { copies, penaltyWish, pick } from '../wishes'
-import type { Game, Round, Phone, Options, Side } from '../types'
+import type { Game, Round, RoundPlayer, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record } from './shared'
 
 type Square = { piece: string; opening?: boolean }
@@ -237,7 +237,13 @@ function start(r: Round) {
   const rookWishes = holders('rook')
   const mitosis = holders('mitosis')
   const iq = new Map(r.players.map((p) => [p.id, p.iq]))
-  function movesFor(p: Round['players'][number]): MoveRules {
+  const lastMover = new WeakMap<Square, RoundPlayer>()
+  function adjustIq(p: RoundPlayer, delta: number, reason?: string) {
+    if (p.hasOrangeHead || p.id === r.genieId) return
+    iq.set(p.id, Math.max(0, iq.get(p.id)! + delta))
+    r.adjustIq(p.id, delta, reason)
+  }
+  function movesFor(p: RoundPlayer): MoveRules {
     return {
       trade: p.wishIds.includes('trade'),
       wrap: p.wishIds.includes('flat'),
@@ -367,11 +373,12 @@ function start(r: Round) {
       if (trading) {
         board[from] = board[to]
         board[to] = unit
+        lastMover.set(board[from]!, player)
       } else {
-        if (captured && count('study')) {
-          const gain = 5 * count('study')
-          if (!player.hasOrangeHead) iq.set(id, iq.get(id)! + gain)
-          r.adjustIq(id, gain)
+        if (captured) {
+          const mover = lastMover.get(captured)
+          if (mover) adjustIq(mover, -1, 'Piece lost')
+          adjustIq(player, 1 + 5 * count('study'), 'Pieces Captured')
         }
         const assist = assists.get(unit)
         if (captured && assist && assist !== id) waits.delete(assist)
@@ -389,6 +396,7 @@ function start(r: Round) {
         if (count('alley')) assists.set(board[to], id)
         if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
       }
+      lastMover.set(board[to]!, player)
       last = [from, to]
       log.textContent =
         (sacrifice === undefined ? '' : 'Bodyguard · ') +
@@ -529,7 +537,7 @@ export const asyncChess: Game = {
           ),
         ]
       : [
-          pick('study', 'Field Study', 'Earn 5 IQ each time you capture a piece.'),
+          pick('study', 'Field Study', 'Earn 5 extra IQ each time you capture a piece.'),
           once('trade', 'Trade Places', 'Swap two neighboring friendly pieces instead of moving.'),
           once('flat', 'Flat Earth', 'Your pieces can cross between the left and right edges.'),
           once('reckless', 'Too Dumb to Know Better', 'Below 40 IQ, your pawns can capture straight ahead.'),

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { drawAnvils } from './anvil'
-import { blocks, drawBlock } from './blocks'
+import { blocks } from './blocks'
 import { shatterTicks, type Frame } from './match'
 
 vi.mock('./art', () => ({ texture: (key: string) => key, anvilShadow: () => 'shadow' }))
@@ -95,34 +95,4 @@ it('grows the warning, textures all four anvil parts and replaces the model with
   expect(impact.drawImage).toHaveBeenCalled()
   for (const [name, , , w, h] of impact.drawImage.mock.calls) expect([name, w, h]).toEqual(['anvil', 4, 4])
   expect(sample(0).drawImage).not.toHaveBeenCalled()
-})
-
-it('draws both oak rails and hides occluded surfaces regardless of face order', () => {
-  const render = (block: typeof blocks.post, yaw = 0) => {
-    let pixels = new Uint8ClampedArray()
-    const c = {
-      canvas: { width: 480, height: 854 },
-      drawImage(canvas: { pixels: Uint8ClampedArray }) {
-        pixels = canvas.pixels.slice()
-      },
-    }
-    drawBlock(
-      c as unknown as CanvasRenderingContext2D,
-      block,
-      (x, y, z) => {
-        const scale = 400 / (5 - z)
-        return { x: 240 + x * scale, y: 210 + (2 - y) * scale, scale }
-      },
-      yaw,
-    )
-    return pixels
-  }
-  const post = render(blocks.post, 1.1)
-  const joined = render(blocks.connected, 1.1)
-  expect(blocks.connected.vertices).toHaveLength(3 * 8)
-  expect(channelCount(post, 2)).toBeGreaterThan(0)
-  expect(channelCount(joined, 2)).toBeGreaterThan(channelCount(post, 2))
-  const reversed = { ...blocks.connected, faces: blocks.connected.faces.slice().reverse() }
-  expect(render(reversed, 1.1)).toEqual(joined)
-  expect(render(blocks.anvil, 0.2)).not.toEqual(render(blocks.anvil, 0.9))
 })

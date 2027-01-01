@@ -1,14 +1,43 @@
 # Big Orange Heads · Collage style and sources
 
-The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players. The winged tiger appears on human phones before Bumper Balls. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
+The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players until they receive a Big Orange Head. The winged tiger appears on human phones before Bumper Balls. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
 ## Lobby music
 
 [The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
 
+## Killer Geen Black
+
+The [game assets](../public/geen/) come from the supplied Mac copy of _Killer Queen Black_ 1.70.10 (Liquid Bit, LLC). They are for this local adaptation. Check distribution rights before publishing them. The active Genie’s selected mask sits on the Queen’s face on the title card and throughout play on the TV and phones. The Workers keep their original sprites.
+
+The [extractor](../scripts/extract-geen.py) reads three bundles in `Contents/Resources/Data/StreamingAssets`. The [clipping register](clippings.json) identifies named sprites, animation ranges and texture crops before transparent padding is removed.
+
+- **Players.** `assets_playersprites` supplies five blue Worker outfits with idle, running and jumping poses, each with and without a berry. The [five blue Warrior wing frames](../public/geen/wings.png) sit behind winged Workers, including berry carriers. The extractor keeps the original sprite pivots at (26, 22) in 48 × 24 cells. The gold Queen uses standing, running, flying, wing and dash poses. The [renderer](../src/arcade/geen/render.ts) mirrors the original frames, turns the Queen along the dash direction and positions the existing Genie mask over her head. The Ready panel uses a running carrier and a flying Queen. The TV and phone share the same animation frames.
+- **Stage.** `assets_gameplay` supplies six backgrounds and three platform cuts per tileset. [The maps](../src/arcade/geen/maps.ts) use Snail Temple, Fortress, City, Tally Field, Beetle and Throne Room in ascending seat order. A blue nest cut holds one socket per required berry. The gold match score shows remaining flight. The morning star selection frames mark bombs and a mirrored gold laser flash marks their blast. The blue shield breaks on a knockout and brackets a protected Worker. A deposit immediately replaces the empty hole with a centred berry on both screens. Reduced motion holds poses still and skips the shatter.
+- **Phone.** The local character has a single triangle overhead. The extractor rotates `Arrow_Blue` and `Arrow_Gold` from `assets_gameplay` 90° clockwise. Translucent controls sit over a fixed view of the arena. The same background texture fills the margins.
+
+The [host sound bank](../src/arcade/geen/audio.ts) uses 16 original effects from `assets_sharedui`. The extractor follows the `snd_*` event references and saves the [clip weights, pitch and gain ranges](../src/arcade/geen/effects.json). The host mixes these at 55% gain and groups nearly simultaneous repeats. The extraction excludes music.
+
+| Action                             | Sound event                                         | Original clip                                           |
+| ---------------------------------- | --------------------------------------------------- | ------------------------------------------------------- |
+| Jump and land                      | `jump`, `workerLanding`                             | `jumpy`, `workerLand1`                                  |
+| Pick up, throw and deposit         | `pickUpBerry`, `throwBerry`, `depositBerry`         | `alienphonecall_short`, `flap_2`, `cadey-pupsound`      |
+| Queen takeoff and dash             | `wingFlap`, `dash`                                  | `flap_3`, `snd_dash_new_1`                              |
+| Berry impact and kick              | `berryGlance`                                       | `berryhit1`                                             |
+| Body contact                       | `glance`                                            | `steam_hit` and variants 2–4                            |
+| Knockout and return                | `death`, `respawnBlue`                              | `sfx_regular_death_sting`, `snd_rise_up_feedback_3blue` |
+| Hard scenery bounce and bomb blast | Adapted from `warriorBump` and `laserShotExplosion` | `sfx_bounce_a`, `sfx_digital_fuzz`                      |
+
+To rebuild from the project root, install the project dependencies for Prettier, activate a Python virtual environment and pass the path to the supplied `Contents` directory.
+
+```sh
+python3 -m pip install UnityPy==1.26.3 Pillow==13.0.0
+python3 scripts/extract-geen.py "$HOME/Desktop/Contents"
+```
+
 ## Omega Genie
 
-The active mask and its matching hands sit in front of a deep-sky print. Two coils of shell ribs connect the eyes to the gloves. During the split the eye sockets close, the jaws separate and the heart appears. Runners keep the Steeplechase Face. The [clipping register](clippings.json) records the crops in [art/omega](../public/art/omega). The [credits](../public/art/heart-credits.txt) ship with the game.
+The active mask and its matching hands sit in front of a deep-sky print. Two coils of shell ribs connect the eyes to the gloves. During the split the eye sockets close, the jaws separate and the heart appears. Runners wear their current portraits. The [clipping register](clippings.json) records the crops in [art/omega](../public/art/omega). The [credits](../public/art/heart-credits.txt) ship with the game.
 
 The six new source images are public domain. The renderer uses the artwork in separate layers. It does not include frames from the supplied motion reference.
 
@@ -88,7 +117,7 @@ For recognizable objects, collect a period view in use and a different angle or 
 
 **Forum scoreboard.** The supplied black-and-white arena photograph shows the suspension, flared silhouette, shared corner and recessed lower sign. The supplied front elevation distinguishes permanent team plates from lit fields. The layout sketch places the board left of the tickets. These are visual references only. The two views need not depict the same installation or date.
 
-The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG. The [rope](../src/forum-rope.svg) is a repeating drawing. [DotType](../src/DotType.tsx) uses the lamp size and spacing of the Humans counter throughout. Messages and hearts use five rows of lamps and score digits use seven. The [side face](../src/jumbotron.css) uses 68% brightness to turn the corner away from the light. The [ticket group](../src/scoreboard.css) uses a grayscale filter to keep it visually quieter than the Genie. The sky retains its color. One rope replaces the cable assembly, the round occupies the centre and the game name replaces advertising. No photograph, sponsor artwork or team logo is reproduced.
+The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG. The [rope](../src/forum-rope.svg) is a repeating drawing. [DotType](../src/DotType.tsx) uses the lamp size and spacing of the Humans counter throughout. Messages and hearts use five rows of lamps. Jumbotron scores and Results IQ digits use seven. The Results bar graph has 20 columns of five lamps. The [side face](../src/jumbotron.css) uses 68% brightness to turn the corner away from the light. The [ticket group](../src/scoreboard.css) uses a grayscale filter to keep it visually quieter than the Genie. The sky retains its color. One rope replaces the cable assembly, the round occupies the centre and the game name replaces advertising. No photograph, sponsor artwork or team logo is reproduced.
 
 ### Cutting and composing
 
@@ -107,7 +136,7 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG. The [rope](.
 
 Each phone previews the mask reserved for its seat. The shared lobby Genie always wears Stephane, even when players wave. During play, show the [current Genie’s mask](../src/genie/selection.ts) on the shared screen and every phone, including while players wait and when wishes are granted.
 
-At handoff, restore the outgoing player’s human art. The winner’s Steeplechase portrait moves into position, holds still for one second and turns edge-on. The chosen mask turns into view as the lamp and smoke appear. With reduced motion, show the mask immediately.
+At handoff, restore the outgoing player’s human art. The winner’s current portrait moves into position, holds still for one second and turns edge-on. The chosen mask turns into view as the lamp and smoke appear. With reduced motion, show the mask immediately.
 
 The default is [Stephane](../src/genie/mask.ts), an open-backed 3D mask. The supplied image guided the silhouette, facial planes, glowing eyes and forehead jewel. The mesh is original and uses no pixels from the reference. The [renderer](../src/genie/render.ts) projects the facets onto a transparent canvas, with a moving reflection and light from the lamp.
 
@@ -195,16 +224,18 @@ The phone uses [Orrery, cut 4](backgrounds.html#orrery-4). Run `node scripts/pri
 
 The sky and foreground share the phone’s tilt. Grain stays on the glass behind the artwork and controls. During play and private choices, the camera holds still and only the meteor field and faint orbits remain.
 
+The [sky drift](../src/sky/drift.css) scrolls the host’s stars and the phone’s meteors left at 2 CSS pixels per second outside minigames. Each repeat takes half a second per pixel of the scaled print. A second copy covers the feathered edges. The phone pauses the drift during play and showdown. Reduced motion holds both prints still.
+
 ### Small portraits and minigames
 
 Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh the transparent renders in `public/art/` and `public/art/masks/`. The [printer](../scripts/print-genie.mjs) uses the game meshes at fixed poses. The normal build uses the checked-in prints.
 
 - `genie.webp` shows the front of the mask on the roster and phone.
-- On the TV and Genie phone, Playing the Ponies animates the [24 side views of Ganonhorse](../public/race/ganondorf.webp) at 20 fps. The masked rider follows the saddle horizontally and vertically in each frame. The printer keeps the turned Genie mask in `genieHorse.webp`. The standalone human rider print uses the Steeplechase Face. Reduced motion and the standalone `horse.webp` use the tenth pose. The Genie waves a [1920s Stetson](https://commons.wikimedia.org/wiki/File:Stetson_cowboy_hat_1920s_renovated_6.JPG) from a public-domain photograph by -oo0(GoldTrader)0oo-. The printer clips the [640-pixel copy](../assets/portraits/stetson.jpg), tilts the crown and places the tip of the curled brim between the Genie’s thumb and finger in `hat.webp`. The hand lifts the tilted brim ahead of its sideways sweep. The hand and hat rotate together from −6° to 6° around the jeweled cuff, slowing at the ends of the arc. Reduced motion holds the hat aloft.
+- On the TV and Genie phone, Playing the Ponies animates the [24 side views of Ganonhorse](../public/race/ganondorf.webp) at 20 fps. The masked rider follows the saddle horizontally and vertically in each frame. The printer keeps the turned Genie mask in `genieHorse.webp`. The standalone human rider print uses the Steeplechase Face. Reduced motion and the standalone `horse.webp` use the tenth pose. The Genie waves a [1920s Stetson](https://commons.wikimedia.org/wiki/File:Stetson_cowboy_hat_1920s_renovated_6.JPG) from a public-domain photograph by -oo0(GoldTrader)0oo-. The printer clips the [640-pixel copy](../assets/portraits/stetson.jpg), tilts the crown and places the tip of the curled brim between the Genie’s thumb and finger in `hat.webp`. The hand lifts the tilted brim ahead of its sideways sweep. The hand and hat rotate together from −24° to 32° around the jeweled cuff, slowing at the ends of the arc. Reduced motion holds the hat aloft.
 - `chess.webp` uses the [pinch pose](../assets/pinch.blend) adapted from the Genie’s pointing hand in Blender. The supplied photo guided the grip. The [printer](../scripts/print-genie.mjs) mirrors the [supplied white knight](../assets/chess/knight.png) to face left and places it behind the thumb and in front of the index finger. The Ready stickers lift and set down the piece. The host keeps it still beside the live board. Both boards use the original orientation with a shadow on the light squares.
 - `humanGlove.webp` in Omega Genie uses the illustrated No. 100 glove from [Spalding’s Official Bowling Guide, 1910, scan page 121](https://tile.loc.gov/storage-services/public/gdcmassbookdig/spaldingsofficia01karp/spaldingsofficia01karp.pdf#page=121). The illustration is in the [U.S. public domain](https://commons.wikimedia.org/wiki/File:Spalding%27s_official_bowling_guide_(1910)_(IA_spaldingsofficia01karp).pdf). The [source crop](../assets/portraits/spalding-glove.png) starts at (177, 2340) on a page rendered 3440 pixels tall. The printer clips the hanging glove, turns it upright and mirrors it to make a pair.
 - The printer clips the handset out of the [supplied Nokia photo](../assets/portraits/nokia.png) for `phone.webp`.
-- The Genie’s palm launches the Temple Run cat. In Penguin’s Arena it bounces a snowball cut from the [game’s snow texture](../public/penguins/snow1.jpg) beside the kororā. In the host showdown it presents two Steeplechase marbles from the overhead view.
+- The Genie’s palm launches the Temple Run cat. In Penguins Arena the [toss animation](../src/arcade/penguins/SnowToss.tsx) places the [snowball](../public/penguins/snow1.jpg) between the palm and the curled fingers. The [Blender pose script](../scripts/pose-snowball.py) sets the palm’s `snowCup`, `snowCurl` and `snowRelease` shape keys. Each pose keeps the joint lengths of the default open hand. For the release, the entire default hand turns at the cuff. Only its thumb passes in front of the ball. On the catch, the two near fingers curl around the ball’s edge. The hand carries the ball through the windup and dips with it on impact. In the host showdown it presents two Steeplechase marbles from the overhead view.
 - Each mask has pointing and offering hand poses for instructions and personal choices.
 
 ## How to trace a cut
@@ -212,6 +243,14 @@ Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh
 The [clipping register](clippings.json) maps the scanned components of each WebP in `public/art/` to a list of zero-based indices into `clippings`. An empty list marks a pure 3D render. Each clipping records the scan filename, the bounding rectangle in percentages of that scan (left, top, width, height), and a CSS clipping path or `null` for a rectangular cut. Paths are relative to the crop except on the individually clipped `title-` scans, whose paths use the original scan. Coordinates are rounded to four decimal places. The finished WebP files preserve the assembled layouts, including repeated, mirrored and rotated fragments.
 
 The scan names below identify sources. The game downloads no assets at runtime from these institutions. The public-domain statements describe the source register’s U.S. basis. Some credits link to the original scan as well as the holding institution.
+
+## Winner and results papers
+
+These U.S. theatrical lithographs from 1898 and 1899 are in the public domain in the United States. The Library of Congress lists no known publication restrictions for each print. The [clipping register](clippings.json) records four rectangular cuts from the original TIFFs. The game ships [local WebP textures](../public/art/vaudeville/) at the cropped pixel sizes.
+
+- [McIntyre and Heath’s Comedians, the epitome of vaudeville](https://www.loc.gov/item/2014635711/), U.S. Printing Co., Cincinnati, 1899. The [scan](https://tile.loc.gov/storage-services/master/pnp/var/0300/0362/0362u.tif) supplies the grained top margin for the paper stock and the ornamental scroll above the title for the winner’s frame.
+- [M’lle Anna Held’s eyes](https://www.loc.gov/resource/var.0348/), Strobridge Lith. Co., Cincinnati and New York, 1898. The third pair of eyes in the [scan](https://tile.loc.gov/storage-services/master/pnp/var/0300/0348/0348u.tif) repeats over the red backing. The red overprint keeps the eyes behind the player tickets and the gold announcement.
+- [Zan Zig performing in four magic vignettes](https://www.loc.gov/pictures/item/2014636961/), Strobridge Litho. Co., Cincinnati and New York, 1899. The [scan](https://tile.loc.gov/storage-services/master/pnp/var/1600/1679/1679u.tif) supplies the gold rings on the curtain above the magician. The trim runs along both edges of the callout ribbon and under the next phase label.
 
 ## Lobby background and hands
 
@@ -241,7 +280,11 @@ Public domain, U.S. government photograph and worldwide public domain release by
 
 ## Human team emblem
 
-[HashBrown](../src/HashBrown.tsx) clips the top smile from the [supplied 447 × 447 photograph](../assets/portraits/hash-browns.png) with an SVG path in the original pixel coordinates. The view box starts at (110, 12) and spans 186 × 186 pixels. The smile marks the human victory banner, the round or set result tag and the Human label on phones. Player portraits still use the Steeplechase Face.
+[HashBrown](../src/HashBrown.tsx) clips the top smile from the [supplied 447 × 447 photograph](../assets/portraits/hash-browns.png) with an SVG path in the original pixel coordinates. The view box starts at (110, 12) and spans 186 × 186 pixels. The smile marks the human victory banner, the round or set result tag and the Human label on phones. The smile is separate from the player portraits.
+
+## Big Orange Head
+
+The [supplied painting](../assets/portraits/big-orange-head.png) is the source for both the [floating head](../public/art/human-orange.webp) and [suit](../public/art/human-suit.webp). The [clipping register](clippings.json) traces the sphere and jacket in the original 668 × 800 coordinates. Run `node scripts/print-humans.mjs` to rebuild both sprites. The Steeplechase portrait and orange head form the two sides of one cutout. It flips and grows above the suit against the Cloud Palace sky. The same head marks forced wishes and replaces that player’s portrait for the reign. Distribution rights for the supplied image are unverified.
 
 ## Steeplechase Face
 

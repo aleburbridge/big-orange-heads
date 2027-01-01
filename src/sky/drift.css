@@ -1,0 +1,44 @@
+.sky-print {
+  --print: url('./stars.webp');
+  --ratio: 2816 / 1585;
+}
+.meteors {
+  --print: url('./meteors.webp');
+  --ratio: 1188 / 2112;
+}
+:is(.sky-print, .meteors) {
+  background: var(--print) center / cover;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-duration: calc(0.5s * (100cqw / 1px))) {
+    :is(.sky-print, .meteors) {
+      container-type: size;
+      overflow: clip;
+      background: none;
+    }
+    :is(.sky-print, .meteors)::before,
+    :is(.sky-print, .meteors)::after {
+      /* Match cover at every aspect ratio. One tile takes half a second per pixel. */
+      --tile: max(100cqw, 100cqh * var(--ratio));
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: calc(100% + var(--tile));
+      background: var(--print) 50cqw center / var(--tile) auto repeat-x;
+      animation: sky-drift calc(0.5s * (var(--tile) / 1px)) linear infinite var(--drift, running);
+    }
+    /* Feather each cut edge over a second copy offset by half a tile. */
+    :is(.sky-print, .meteors)::after {
+      background-position-x: calc((100cqw - var(--tile)) / 2);
+      mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+      mask-size: var(--tile) 100%;
+      mask-position: calc((100cqw - var(--tile)) / 2) 0;
+    }
+    @keyframes sky-drift {
+      to {
+        translate: calc(-1 * var(--tile));
+      }
+    }
+  }
+}

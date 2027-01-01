@@ -1,0 +1,221 @@
+.head-reveal {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  isolation: isolate;
+  background: #113750;
+}
+.head-reveal .sky-print {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+}
+.head-reveal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('./sky/near.webp') center bottom / 100% 95% no-repeat;
+  z-index: -1;
+}
+.head-rays {
+  position: absolute;
+  left: 50%;
+  top: 51%;
+  width: 136cqmax;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: var(--gilt) center/cover;
+  mask:
+    radial-gradient(closest-side, black 12%, transparent 84%),
+    repeating-conic-gradient(black 0deg 7deg, transparent 7deg 18deg);
+  mask-composite: intersect;
+  opacity: 0.76;
+  z-index: -2;
+}
+.head-stars i {
+  position: absolute;
+  width: 6cqmin;
+  aspect-ratio: 1;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  rotate: calc(var(--i) * 137.5deg);
+  transform: translateY(-52cqmin);
+  background: url('/art/star.webp') center / contain no-repeat;
+  filter: drop-shadow(0.25cqmin 0.6cqmin 0.4cqmin #100a2280);
+}
+.head-stars i:nth-child(even) {
+  width: 9cqmin;
+  transform: translateY(-67cqmin);
+}
+.head-reveal h1 {
+  position: absolute;
+  top: 12%;
+  width: 100%;
+  text-align: center;
+  translate: 0 -50%;
+  rotate: -2deg;
+  font-size: min(6.25cqw, 11cqh);
+  filter: drop-shadow(0.2cqh 0.6cqh 0 #180e27) drop-shadow(0 0.7cqh 0.8cqh #100a22aa);
+}
+.head-cast {
+  position: absolute;
+  inset: 22% 2% 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.head-player {
+  container-type: size;
+  position: relative;
+  width: calc(100% / var(--columns));
+  overflow: clip;
+}
+.head-player:only-child {
+  overflow: visible;
+}
+.head-player > * {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+.head-player :is(.head-suit, .scrap) {
+  filter: drop-shadow(0 1.6cqh 1.4cqh #100a2277);
+}
+/* Both portraits turn on the same axis, with the lower edge anchored at the collar. */
+.head-flip {
+  width: min(90cqw, 72cqh);
+  aspect-ratio: 1;
+  bottom: 25%;
+  transform-origin: center bottom;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
+}
+.head-flip .scrap {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+.head-flip .scrap-orange {
+  transform: rotateY(180deg);
+}
+.head-suit {
+  top: 73%;
+  width: min(70cqw, 54cqh);
+  aspect-ratio: 1;
+  background: url('/art/human-suit.webp') center / contain no-repeat;
+}
+.head-player strong {
+  bottom: 4%;
+  width: max-content;
+  text-align: center;
+  white-space: nowrap;
+  font: 900 min(9cqh, calc(86cqw / var(--letters))) / 1.1 var(--hand);
+  color: var(--ink);
+  rotate: -3deg;
+  padding: 0.25em 0.9em;
+  background: #f5dfc7 var(--parchment) center / cover;
+  clip-path: var(--rag);
+}
+.head-player:nth-child(even) strong {
+  rotate: 3deg;
+}
+@container match (aspect-ratio < 1.4) {
+  .head-player:nth-last-child(4):first-child,
+  .head-player:nth-last-child(4):first-child ~ .head-player {
+    width: 50%;
+  }
+}
+@container match (aspect-ratio < 1) {
+  .head-player {
+    width: calc(100% / var(--narrow));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .head-player {
+    perspective: 180cqh;
+    perspective-origin: center 45%;
+  }
+  .head-flip {
+    animation: head-flip 2.5s var(--delay) ease-in-out both;
+  }
+  .head-suit {
+    animation: head-rise 0.45s var(--delay) ease-out both;
+  }
+  .head-player strong {
+    animation: head-name 0.45s var(--delay) cubic-bezier(0.15, 0.75, 0.3, 1.25) both;
+  }
+  .head-reveal h1 {
+    animation: head-title 0.52s 1.5s cubic-bezier(0.15, 0.75, 0.3, 1.25) both;
+  }
+  .head-rays {
+    animation: head-rays 4s 1.08s ease-out both;
+  }
+  .head-stars i {
+    animation: head-burst 2.7s calc(1.35s + var(--i) * 12ms) ease-out both;
+  }
+  .head-reveal[data-paused] * {
+    animation-play-state: paused;
+  }
+}
+@keyframes head-flip {
+  0% {
+    transform: rotateY(0deg) scale(0);
+  }
+  18% {
+    transform: rotateY(0deg) scale(0.66);
+  }
+  28%,
+  38% {
+    transform: rotateY(0deg) scale(0.61);
+  }
+  44% {
+    transform: rotateY(-14deg) scale(0.59);
+  }
+  68% {
+    transform: rotateY(187deg) scale(1.035);
+  }
+  81% {
+    transform: rotateY(177deg) scale(0.975);
+  }
+  100% {
+    transform: rotateY(180deg) scale(1);
+  }
+}
+@keyframes head-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes head-name {
+  from {
+    transform: translateY(180%) rotate(12deg);
+  }
+}
+@keyframes head-title {
+  from {
+    transform: scale(0.2) rotate(9deg);
+    opacity: 0;
+  }
+}
+@keyframes head-rays {
+  0% {
+    opacity: 0;
+    transform: scale(0.1) rotate(-40deg);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes head-burst {
+  from {
+    transform: translateY(-7cqmin) scale(0.1) rotate(-120deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+}

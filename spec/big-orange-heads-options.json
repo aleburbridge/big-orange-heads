@@ -3,9 +3,9 @@
     "start": 100,
     "loss": 20,
     "wingdingsPercentByIQ": {
-      "0": 100,
-      "40": 20,
-      "70": 5
+      "0": 50,
+      "40": 10,
+      "70": 2.5
     },
     "lowIqLogScale": 24
   },
@@ -59,6 +59,9 @@
       "waveDamage": 20,
       "waveSpeed": 660,
       "waveHeight": 55
+    },
+    "geen": {
+      "berryGoals": [5, 8, 12, 15, 18, 20]
     },
     "penguins": {
       "durationSeconds": 90,

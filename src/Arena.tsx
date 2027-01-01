@@ -1,3 +1,6 @@
+import { IqMeters } from './IqMeters'
+import { hoverMs, slamMs } from './iqRecap'
+import { HeadReveal } from './HeadReveal'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
 import { prepareShowdown, showdownTitle } from './showdown'
@@ -159,8 +162,15 @@ export function Arena({
   lobby: () => void
 }) {
   return (
-    <div hidden={!game} className="match">
-      {game?.phase === 'victory' ? (
+    <div
+      hidden={!game}
+      className="match"
+      data-iq-entrance={game?.iqRecap?.at === 0 || undefined}
+      style={{ '--iq-slam': slamMs + 'ms', '--iq-hover': hoverMs + 'ms' } as CSSProperties}
+    >
+      {game?.newHeads ? (
+        <HeadReveal key={game.id} players={game.newHeads} paused={game.paused} />
+      ) : game?.phase === 'victory' ? (
         <CloudPalace movable={false}>
           <div className="victory">
             <Mascot mask={game.genieMask} mood={moodOf(game)} kind="palace" />
@@ -182,6 +192,17 @@ export function Arena({
         </CloudPalace>
       ) : (
         game && <Scene game={game} />
+      )}
+      {game?.paused && (
+        <div className="paused">
+          <div className="paper stamp">
+            <h2>
+              <CutType>Game paused</CutType>
+            </h2>
+            <p>Waiting for {game.waiting.map((p) => p.name).join(', ')}</p>
+            <p>Reopen your tab or scan the code in Connections.</p>
+          </div>
+        </div>
       )}
       <div
         className="game-screen"
@@ -216,17 +237,10 @@ function Scene({ game: g }: { game: MatchView }) {
           </CloudPalace>
         </div>
       )}
-      {g.cue && <RoundPanel cue={g.cue} mask={g.genieMask} />}
-      {g.paused && (
-        <div className="paused">
-          <div className="paper stamp">
-            <h2>
-              <CutType>Game paused</CutType>
-            </h2>
-            <p>Waiting for {g.waiting.map((p) => p.name).join(', ')}</p>
-            <p>Reopen your tab or scan the code in Connections.</p>
-          </div>
-        </div>
+      {g.iqRecap ? (
+        <IqMeters recap={g.iqRecap} game={g} />
+      ) : (
+        g.cue && <RoundPanel cue={g.cue} mask={g.genieMask} />
       )}
     </>
   )
