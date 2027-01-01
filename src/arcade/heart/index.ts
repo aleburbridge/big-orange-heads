@@ -176,6 +176,11 @@ export const heartAttack: Game = {
             'Reloading Is for Cowards',
             'Hold Shoot past empty to spend 1 IQ per shot. Release or run out of IQ to reload.',
           ),
+          once(
+            'lobotomy',
+            'Lobotomy',
+            'Fire automatically through reloads at half speed. At zero IQ, fire at full speed.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

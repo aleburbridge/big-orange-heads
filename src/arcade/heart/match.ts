@@ -433,6 +433,11 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         volley(r, Math.floor((guns(r) + (side === 1 ? 1 : 0)) / 2), undefined, 1, r.x + side * 44)
     }
     if (!r.ammo && !r.reload && !overdraw(r)) startReload(r)
+    if (r.reload && has(r, 'lobotomy') && s.tick >= r.nextShot) {
+      volley(r, 1)
+      r.muzzle = s.tick
+      r.nextShot = nextFire(r.nextShot, (c.shotsPerSecond * r.haste) / (r.iq ? 2 : 1))
+    }
 
     if (!r.fire || s.tick < r.nextShot) return
     const borrowed = !r.ammo && !r.reload && overdraw(r)

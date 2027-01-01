@@ -211,3 +211,14 @@ it('Reloading Is for Cowards', () => {
   expect(changes).toHaveLength(2)
   expect(r.reload).toBeGreaterThan(0)
 })
+
+it('Lobotomy', () => {
+  for (const iq of [0, 100]) {
+    const { r, s, step } = fight(['lobotomy'], [], iq)
+    r.reload = 120
+    r.ammo = 0
+    step(12)
+    expect(s.shots).toHaveLength(iq ? 1 : 2)
+    expect(r.reload).toBe(120)
+  }
+})
