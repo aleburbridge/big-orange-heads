@@ -71,6 +71,14 @@ export function Mascot({
         </div>
         {genie && (
           <div className="genie-orbit">
+            {(kind === 'palace' || kind === 'handoff') && (
+              <>
+                <span className="orbit-butterfly" />
+                <span className="orbit-butterfly" />
+                <Star />
+                <Star />
+              </>
+            )}
             {kind === 'wish' &&
               ['left', 'right'].map((side) => (
                 <span className="wish-hand" key={side}>

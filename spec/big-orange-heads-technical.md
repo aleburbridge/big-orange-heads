@@ -61,7 +61,7 @@ The TV follows one continuous lap from the stalls to the finish on the same stra
 
 ### Lobby and session lifetime
 
-Display a QR code for the reachable LAN address and room. Provide a tap test that identifies the correct seat. Show the connected count and confirm removal of a player. A phone scans it, enters a display name and receives a stable player ID and a private way to rejoin its seat. Names are labels only. The host accepts a start from the shared screen or the first seat once all 3–8 players are connected. Lock the roster when starting. Reject new seats during play. Keep the game in host memory. Reloading the host ends the session. Host controls allow restart with the same lobby or a return to the open lobby.
+Display a QR code for the reachable LAN address and room with a Copy invite link button below it. Show the three-player minimum under Players. Provide a tap test that identifies the correct seat. Show the connected count and confirm removal of a player. A phone scans it, enters a display name and receives a stable player ID and a private way to rejoin its seat. Names are labels only. The host accepts a start from the shared screen or the first seat once all 3–8 players are connected. Lock the roster when starting. Reject new seats during play. Keep the game in host memory. Reloading the host ends the session. Host controls allow restart with the same lobby or a return to the open lobby.
 
 ### Disconnect and resume
 

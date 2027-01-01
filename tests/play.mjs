@@ -86,7 +86,20 @@ try {
   const qr = host.locator('.qr img')
   await qr.waitFor()
   await host.evaluate(() => document.fonts.ready.then(() => true))
-  assert.equal(await host.locator('.topline .lucide-wifi, .invitation p, .invitation .copy').count(), 0)
+  assert.equal(await host.locator('.topline .lucide-wifi, .invitation p').count(), 0)
+  assert.equal(await host.locator('.qr + .copy').innerText(), 'Copy invite link')
+  const wings = host.locator('.butterfly, .orbit-butterfly')
+  assert.equal(await wings.count(), 5)
+  assert.ok(
+    await wings.evaluateAll((items) =>
+      items.every((item) =>
+        ['::before', '::after'].every((side) => {
+          const style = getComputedStyle(item, side)
+          return style.animationName === 'wingbeats' && style.animationDuration === '2.7s'
+        }),
+      ),
+    ),
+  )
   assert.notEqual(await qr.evaluate((img) => getComputedStyle(img).clipPath), 'none')
   const atRest = await qr.boundingBox()
   const moon = palace.locator('.copper-moon')
@@ -151,9 +164,10 @@ try {
     return p
   }
   const status = host.locator('.players [role="status"]')
-  assert.equal(await status.innerText(), '3–8 players')
+  assert.equal(await host.locator('.seats h2 + .seat-requirement').innerText(), '3 players required')
+  assert.equal(await status.innerText(), '')
   const human = await join('Peaches')
-  for (const selector of ['.seat-count', '.seat-no', '.seated b'])
+  for (const selector of ['.seat-count', '.seat-requirement', '.seat-no', '.seated b'])
     assert.match(
       await host
         .locator(selector)

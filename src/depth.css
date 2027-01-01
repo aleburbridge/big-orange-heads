@@ -23,7 +23,8 @@
 }
 .layers,
 .night-sky,
-.butterfly {
+.butterfly,
+.orbit-butterfly {
   transform-style: preserve-3d;
 }
 .layers {
@@ -131,8 +132,24 @@
   top: 51%;
   transform: translateZ(-12cqw) rotateX(-28deg) rotateZ(-28deg);
 }
-.butterfly::before,
-.butterfly::after {
+.orbit-butterfly {
+  position: absolute;
+  width: 20%;
+  aspect-ratio: 260/169;
+  left: 2%;
+  top: 32%;
+  rotate: -24deg;
+  --delay: -0.4s;
+}
+.orbit-butterfly:nth-child(2) {
+  width: 18%;
+  left: 78%;
+  top: 19%;
+  rotate: 20deg;
+  --delay: -1.8s;
+}
+:is(.butterfly, .orbit-butterfly)::before,
+:is(.butterfly, .orbit-butterfly)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -142,7 +159,7 @@
   --fold: 1;
   transform: rotateY(18deg);
 }
-.butterfly::after {
+:is(.butterfly, .orbit-butterfly)::after {
   --fold: -1;
   left: 50%;
   background-position: right center;
@@ -178,9 +195,9 @@
     --delay: -2.4s;
     animation-duration: 8s;
   }
-  .butterfly::before,
-  .butterfly::after {
-    animation: wingbeats 5.4s var(--delay) cubic-bezier(0.35, 0.03, 0.37, 1) infinite;
+  :is(.butterfly, .orbit-butterfly)::before,
+  :is(.butterfly, .orbit-butterfly)::after {
+    animation: wingbeats 2.7s var(--delay) cubic-bezier(0.35, 0.03, 0.37, 1) infinite;
   }
 }
 @keyframes star-glint {
