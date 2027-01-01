@@ -158,20 +158,15 @@ async function checkOrientation(page, { send }) {
         const gloves = genie === 'pip' ? /masks\/oni\/glove\.webp/ : /art\/humanGlove\.webp/
         assert.match(layers[1], gloves, roundId)
         assert.match(layers[2], gloves, roundId)
+        assert.equal(layers[0].includes('/art/human.webp'), genie !== 'pip', roundId)
+      } else if (game === 'horseRace') {
+        assert.equal(layers.length, 1)
+        assert.match(layers[0], /race\/runners\.png/)
       } else {
         assert.ok(
           layers.some((image) => image.includes('/masks/oni/')),
           roundId,
         )
-      }
-      if (game === 'horseRace') {
-        const hat = icon.locator('.hat')
-        assert.equal(await hat.evaluate((el) => getComputedStyle(el).display !== 'none'), genie === 'pip')
-        assert.match(await hat.evaluate((el) => getComputedStyle(el).backgroundImage), /oni\/hat\.webp/)
-      }
-      if (game === 'horseRace' || game === 'punching') {
-        const human = game === 'horseRace' ? 'horse.webp' : 'human.webp'
-        assert.equal(layers[0].includes('/art/' + human), genie !== 'pip', roundId)
       }
       assert.equal(await icon.evaluate((el) => el.getAnimations({ subtree: true }).length), 0, roundId)
     }

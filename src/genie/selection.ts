@@ -53,8 +53,6 @@ export function maskStyle(mask: Mask = defaultMask, mood: Mood = 'preview') {
   return {
     '--genie-spring': springCSS,
     '--genie-icon': 'url("' + portrait(mask, pose) + '")',
-    '--genie-hat': 'url("' + portrait(mask, 'hat') + '")',
-    '--genie-rider': 'url("' + portrait(mask, 'genieHorse') + '")',
     '--genie-hand': 'url("' + portrait(mask, 'hand') + '")',
     '--genie-point': 'url("' + portrait(mask, 'point') + '")',
     '--genie-keycard': 'url("' + portrait(mask, 'keycard') + '")',

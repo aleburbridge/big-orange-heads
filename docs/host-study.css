@@ -23,8 +23,7 @@
   background-image: url(../public/art/butterfly.webp);
 }
 .sticker-horseRace .prop {
-  background: url(../public/art/genieHorse.webp) center/contain no-repeat;
-  image-rendering: auto;
+  background-image: url(../public/race/runners.png);
 }
 .playbill::before {
   background-image: url(../public/art/chart.webp);
@@ -37,9 +36,6 @@
 }
 .scrap-genie {
   background-image: url(../public/art/genie.webp);
-}
-.sticker-horseRace .hat {
-  background-image: url(../public/art/hat.webp);
 }
 .frame {
   position: relative;

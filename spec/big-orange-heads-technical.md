@@ -456,7 +456,7 @@ Start full. Over 20 seconds lose 0.5 percentage points of the original volume pe
 
 ### Horse Race
 
-Start with either hoof. Reject repeats, gaps and replayed numbers. Each valid alternating tap moves one unit. The first horse to reach 80 wins. Start ahead by 0.5% of the track per S and 1% per H for the Genie. Flying Start adds 12.5 percentage points. Cap the total lead at 40% and round to whole units. Gallop doubles every sixth accepted step. Resume with the same number, distance, tap sequence and last hoof. The demo uses the configured track length, also 80 by default. The camera runs on the pausable round clock. The leader’s progress cues cuts to later sections of the course without speeding up the footage.
+Start with either hoof. Reject repeats, gaps and replayed numbers. Each valid alternating tap moves one unit. The first horse to reach 80 wins. Start ahead by 0.5% of the track per S and 1% per H for the Genie. Flying Start adds 12.5 percentage points. Cap the total lead at 40% and round to whole units. Gallop doubles every sixth accepted step. Resume with the same number, distance, tap sequence and last hoof. The demo uses the configured track length, also 80 by default. The camera runs on the pausable round clock. The leader’s progress cues cuts to later sections of the course without speeding up the footage. Each sampled frame selects a recorded heading for the riders and Epona’s ground shadow. Only pack spacing eases through the turn. The results board shows the winning side and horse number in the lower lamps, with live ranks, riders and strides below.
 
 ### Temple Run
 

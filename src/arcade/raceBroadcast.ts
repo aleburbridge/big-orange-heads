@@ -38,7 +38,8 @@ const framesPerSample = 5
 const videoHz = 60.0988
 // Left edge of the stall doors in successive five-frame samples from frame 640.
 const gate = [98, 99, 101, 116, 126, 139, 151, 161, 171, 179, 189, 198, 208, 216, 226, 236, 245]
-const bends = [2210, 2590, 3070, 3480, 4460, 4890, 5500, 6080]
+// First five-frame sample with each new heading in the prototype’s recorded rider poses.
+const bends = [2125, 2585, 3095, 3510, 4450, 4860, 5570, 6160]
 
 // Each shot rolls at the original video rate. The leader cues a cut, never
 // a speed-up. Skip intervening footage as in the prototype's short heat.
@@ -67,13 +68,46 @@ export function raceCamera() {
   }
 }
 
-function heading(frame: number) {
+export function raceView(frame: number) {
+  // Snap the artwork on the recorded sample. Ease only the spacing of the pack.
+  let direction = 0
   let turns = 0
   for (const bend of bends) {
+    if (frame >= bend) direction++
     const t = clamp((frame - bend + 100) / 200)
     turns += t * t * (3 - 2 * t)
   }
-  return turns
+  const row = [0, 1, 2, 1, 0, 3, 4, 3, 0][direction]
+  const mirror = direction >= 3 && direction <= 5
+  return { row, mirror, angle: (turns * Math.PI) / 4 }
+}
+
+// Ground-plane projection for each camera in turns.webp. The rider transform
+// also reflects this polygon on the return leg.
+const shadows = [
+  { y: 17.5, angle: 0, length: 20, width: 2.5 },
+  { y: 13, angle: 0.48, length: 17, width: 4 },
+  { y: 8, angle: Math.PI / 2, length: 16, width: 5 },
+  { y: 13, angle: -0.48, length: 17, width: 4 },
+  { y: 8, angle: -Math.PI / 2, length: 16, width: 5 },
+]
+
+function drawShadow(c: CanvasRenderingContext2D, row: number) {
+  const { y, angle, length, width } = shadows[row]
+  c.save()
+  c.translate(0, y)
+  c.rotate(angle)
+  c.scale(length, width)
+  c.fillStyle = '#0324199e'
+  c.beginPath()
+  c.moveTo(-1, 0.2)
+  c.lineTo(-0.64, -1)
+  c.lineTo(0.6, -1)
+  c.lineTo(1, 0.2)
+  c.lineTo(0.54, 1)
+  c.lineTo(-0.62, 1)
+  c.fill()
+  c.restore()
 }
 
 // The strip slides off the screen on the two vertical stretches and at the post.
@@ -116,7 +150,6 @@ export function broadcast(
   if (!ctx) return
   ctx.scale(scale, scale)
   ctx.imageSmoothingEnabled = false
-  void document.fonts.load('16px "Race Gothic"').catch(() => {})
   const times: number[] = []
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const field = entries.map(({ player, state }, i) => ({
@@ -151,11 +184,9 @@ export function broadcast(
     )
     const frame = still ? 1500 : camera(progress, tick)
     backdrop(c, assets, frame)
-    const turn = heading(frame)
-    const direction = Math.round(turn) % 8
-    const row = [0, 1, 2, 1, 0, 3, 4, 3][direction]
-    const cos = Math.cos((turn * Math.PI) / 4),
-      sin = Math.sin((turn * Math.PI) / 4)
+    const { row, mirror, angle } = raceView(frame)
+    const cos = Math.cos(angle),
+      sin = Math.sin(angle)
     const doors = gate[(frame - 640) / framesPerSample]
     const exit = 126 - 24 * clamp((frame - 640) / 15) + 10 * clamp((frame - 655) / 15)
     const open = clamp((frame - 670) / 130)
@@ -215,20 +246,10 @@ export function broadcast(
     for (const { i, x, y, genie } of positions) {
       c.save()
       c.translate(x, y)
-      if (direction >= 3 && direction <= 5) c.scale(-1, 1)
+      if (mirror) c.scale(-1, 1)
       if (genie) {
         const pose = Math.floor(stride / 3.6) % 24
-        // The cut polygon under the hooves is separate from the model's silhouette.
-        const w = row === 2 || row === 4 ? 10 : 20
-        c.fillStyle = '#0324199e'
-        c.beginPath()
-        c.moveTo(-w, 18)
-        c.lineTo(-w * 0.64, 15)
-        c.lineTo(w * 0.6, 15)
-        c.lineTo(w, 18)
-        c.lineTo(w * 0.54, 20)
-        c.lineTo(-w * 0.62, 20)
-        c.fill()
+        drawShadow(c, row)
         c.shadowOffsetY = scale
         c.shadowColor = '#001a17a8'
         c.drawImage(horse, pose * 192, row * 144, 192, 144, -29, -25, 58, 50)
@@ -244,7 +265,7 @@ export function broadcast(
       const room = 192 - 14 * (field.length - 1)
       order.forEach(({ i, distance }, place) => {
         const offset = place * 14 + Math.round(room * clamp(((lead - distance) * 3) / total))
-        c.drawImage(discs, 0, i * 16, 16, 16, cos < 0 ? 216 - offset : 24 + offset, ry, 16, 16)
+        c.drawImage(discs, 0, i * 16, 16, 16, mirror ? 216 - offset : 24 + offset, ry, 16, 16)
       })
     }
   }
@@ -281,6 +302,13 @@ export function broadcast(
     }
   }
   update()
+  // A late font can refresh the board without holding up the race.
+  void document.fonts
+    .load('16px "Race Gothic"')
+    .then(() => {
+      if (finished) draw()
+    })
+    .catch(() => {})
   load()
     .then((assets) => {
       art = assets

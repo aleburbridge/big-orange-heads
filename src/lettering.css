@@ -144,28 +144,9 @@
   rotate: -22deg;
 }
 .sticker-horseRace .prop {
-  inset: 34% -4% 3% -4%;
-  background-image: var(--genie-rider, url('/art/genieHorse.webp'));
-}
-.sticker-horseRace .hat {
-  position: absolute;
-  width: 53%;
-  aspect-ratio: 1;
-  left: 10%;
-  bottom: 63%;
-  transform-origin: 48% 81%;
-  background: var(--genie-hat, url('/art/hat.webp')) center / contain no-repeat;
-}
-.sticker-horseRace .gesture,
-.phone:not([data-genie]) .sticker-horseRace .hat {
-  display: none;
-}
-.phone:not([data-genie]) .sticker-horseRace .gesture {
-  display: block;
-}
-.phone:not([data-genie]) .sticker-horseRace .prop {
-  inset: 8% -2% 29% -6%;
-  background-image: url('/art/horse.webp');
+  inset: 10% -10%;
+  background: url('/race/runners.png') 0 calc(200% / 7) / 400% 800% no-repeat;
+  image-rendering: pixelated;
 }
 .sticker-asyncChess .prop {
   background-image: var(--genie-chess, url('/art/chess.webp'));
@@ -231,15 +212,11 @@
   .sticker-phoneThrow .gesture {
     animation: lift-palm 2.4s ease-in-out infinite;
   }
-  .sticker-templeRun .prop,
-  .sticker-horseRace .prop {
+  .sticker-templeRun .prop {
     animation: leap 1.6s ease-in-out infinite;
   }
   .sticker-horseRace .prop {
-    animation-duration: 1s;
-  }
-  .sticker-horseRace .hat {
-    animation: wave-hat 1s ease-in-out infinite alternate;
+    animation: race-run 0.48s steps(4) infinite;
   }
   .sticker-thingThing .gesture {
     animation: snatch 2s ease-in-out infinite;
@@ -291,12 +268,9 @@
     transform: translateY(-12%) rotate(8deg);
   }
 }
-@keyframes wave-hat {
-  from {
-    transform: rotate(-16deg);
-  }
+@keyframes race-run {
   to {
-    transform: rotate(10deg);
+    background-position-x: calc(400% / 3);
   }
 }
 @keyframes leap {

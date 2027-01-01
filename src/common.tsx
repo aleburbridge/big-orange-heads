@@ -111,13 +111,13 @@ export const sideName = (winner?: string) => (winner === 'genie' ? 'Genie' : 'Hu
 export function Sticker({ game }: { game: string }) {
   return (
     <div aria-hidden="true" className={'sticker sticker-' + game} onAnimationStart={stepGenieMotion}>
-      <span className="prop">{game === 'horseRace' && <span className="hat" />}</span>
+      <span className="prop" />
       {game === 'punching' ? (
         <>
           <span className="guard" />
           <span className="jab" />
         </>
-      ) : game !== 'asyncChess' && game !== 'dontSpill' ? (
+      ) : game !== 'asyncChess' && game !== 'dontSpill' && game !== 'horseRace' ? (
         <span className="gesture" />
       ) : null}
       {(game === 'penguins' || game === 'showdown') && <span className="ball" />}

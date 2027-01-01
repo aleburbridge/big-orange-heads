@@ -18,6 +18,11 @@
   height: min(75cqw, 100cqh);
   image-rendering: pixelated;
 }
+/* Keep the board’s 256 × 224 lettering and lamps square. */
+.ar-result-board {
+  width: min(100cqw, calc(100cqh * 8 / 7));
+  height: min(87.5cqw, 100cqh);
+}
 /* The race supplies the visible results. Keep the shared status announcement. */
 .match:has(.ar-result-board) > :is(.cue-result, .cue-return) {
   background: transparent;
@@ -399,11 +404,6 @@
   }
 }
 /* Each strip advances by one cell per step. A full CSS background shift spans N–1 cells. */
-@keyframes race-run {
-  to {
-    background-position-x: calc(400% / 3);
-  }
-}
 @keyframes race-poly {
   to {
     background-position-x: calc(2400% / 23);

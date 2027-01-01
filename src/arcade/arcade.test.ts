@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Game, Options, Player, Round, Side } from '../types'
 import defaults from '../../spec/big-orange-heads-options.json'
 import { asyncChess, horseRace } from './index'
-import { raceCamera } from './raceBroadcast'
+import { raceCamera, raceView } from './raceBroadcast'
 import { legal, setup } from './chess'
 import { applyResult } from '../roundEffects'
 
@@ -133,6 +133,33 @@ describe('Horse Race', () => {
     expect(camera(0.9, 80)).toBe(6840)
     expect(camera(0.99, 800)).toBeLessThan(6980)
     expect(camera(1, 801)).toBe(6980)
+  })
+  it('matches the recorded horse view before and after every sampled turn and camera cut', () => {
+    const cuts = [2125, 2585, 3095, 3510, 4450, 4860, 5570, 6160]
+    const views = [
+      [0, false],
+      [1, false],
+      [2, false],
+      [1, true],
+      [0, true],
+      [3, true],
+      [4, false],
+      [3, false],
+      [0, false],
+    ]
+    function expectView(frame: number, index: number) {
+      const { row, mirror } = raceView(frame)
+      expect([row, mirror]).toEqual(views[index])
+    }
+    cuts.forEach((frame, i) => {
+      expectView(frame - 5, i)
+      expectView(frame, i + 1)
+    })
+    const camera = raceCamera()
+    expectView(camera(0.25, 30), 1)
+    expectView(camera(0.5, 55), 3)
+    expectView(camera(0.7, 78), 4)
+    expectView(camera(0.875, 99), 8)
   })
   it('rejects repeated and replayed taps and accepts the first finisher', () => {
     const { r, states, players, winners } = fixture()
