@@ -148,6 +148,7 @@ function createPeer(
     remoteReady = false
   let heartbeat: number | undefined,
     lastReply = 0,
+    lastPing = 0,
     route = 'Checking route'
   let deadline = window.setTimeout(fallback, 4500)
   function close() {
@@ -200,7 +201,11 @@ function createPeer(
     }
   }
   function ping() {
-    if (performance.now() - lastReply > 10000) {
+    const now = performance.now()
+    // Give replies queued behind a host stall a chance to run.
+    if (now - lastPing > 4500) lastReply = now
+    lastPing = now
+    if (now - lastReply > 15000) {
       fail()
       return
     }
@@ -240,7 +245,10 @@ function createPeer(
       lastReply = performance.now()
       events.metrics?.(Math.round((lastReply - data) * 10) / 10, route)
     }
-    if (kind === 'message' && ready) events.receive(data, delivery)
+    if (kind === 'message' && ready) {
+      if (isHost) lastReply = performance.now()
+      events.receive(data, delivery)
+    }
   }
   function attach(channel: RTCDataChannel) {
     const delivery = channel.label
@@ -265,7 +273,9 @@ function createPeer(
       if (!local && !closed && candidate) events.signal({ candidate: candidate.toJSON() })
     }
     connection.onconnectionstatechange = () => {
-      if (['disconnected', 'failed', 'closed'].includes(connection.connectionState)) rtcFailed()
+      // 'disconnected' can recover during a Wi-Fi handover. Let heartbeats
+      // detect a persistent outage. Closed channels still fail immediately.
+      if (['failed', 'closed'].includes(connection.connectionState)) rtcFailed()
     }
     if (isHost) {
       attach(connection.createDataChannel('reliable', { ordered: true }))

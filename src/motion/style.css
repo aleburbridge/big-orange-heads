@@ -376,9 +376,10 @@
 }
 .mo-pad .mo-cup {
   inset: 0 17% 32%;
+  opacity: 0.65;
 }
 .mo-pad .mo-gauge {
-  bottom: 22%;
+  bottom: 1%;
   width: 88%;
   left: 6%;
   height: 4%;
@@ -388,7 +389,7 @@
   display: block;
   position: absolute;
   left: 50%;
-  top: 76%;
+  top: 50%;
   translate: -50% -50%;
   border-radius: 50%;
   aspect-ratio: 1;
@@ -492,5 +493,28 @@
 @media (prefers-reduced-motion: reduce) {
   .mo-board * {
     transition: none;
+  }
+}
+.mo-cup.mo-dripping::after {
+  content: '';
+  position: absolute;
+  left: var(--rim);
+  top: 26%;
+  width: 5%;
+  height: 10%;
+  border-radius: 50%;
+  background: #ff9d0d;
+  box-shadow:
+    0.6em -0.7em #ffbc37,
+    -0.4em 0.5em #ff9d0d;
+  animation: pour 0.48s ease-in infinite;
+}
+@keyframes pour {
+  from {
+    transform: translateY(-30%);
+  }
+  to {
+    transform: translateY(580%);
+    opacity: 0;
   }
 }

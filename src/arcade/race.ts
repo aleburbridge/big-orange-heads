@@ -139,7 +139,10 @@ function controller(phone: Phone) {
       phone.send({ foot, tap: ++taps })
     }
     button.onpointerdown = (event) => {
-      if (event.button === 0) press()
+      if (event.button === 0) {
+        event.preventDefault()
+        press()
+      }
     }
     button.onclick = (event) => {
       if (event.detail === 0) press()

@@ -61,10 +61,12 @@
 .round-banner {
   position: relative;
   max-width: 90%;
+  max-height: 94%;
+  min-width: 0;
   padding: 0.45em 0.84em 0.55em;
   background: var(--grain) center/cover;
   color: var(--ink);
-  font: min(8.5cqw, 13cqh) / 1.18 var(--display);
+  font: min(7.5cqw, 10cqh) / 1.18 var(--display);
   clip-path: var(--rag);
   rotate: -3deg;
   text-transform: uppercase;

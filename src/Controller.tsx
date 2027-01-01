@@ -1,3 +1,4 @@
+import { requestSensors } from './motion/access'
 import { HashBrown } from './HashBrown'
 import { maskStyle, moodOf } from './genie/selection'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -27,6 +28,11 @@ type ControllerProps =
 
 export function Controller({ room, connect }: ControllerProps) {
   const [name, setName] = useState(() => (room && savedName(room)) || '')
+  const [motionStatus, setMotionStatus] = useState('Enable motion')
+  function enableSensors() {
+    setMotionStatus('Checking motion…')
+    void requestSensors().then(setMotionStatus)
+  }
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [lobby, setLobby] = useState<Lobby>()
@@ -230,11 +236,19 @@ export function Controller({ room, connect }: ControllerProps) {
               className="paper stamp"
               onSubmit={(e) => {
                 e.preventDefault()
+                enableSensors()
                 join(name)
               }}
             >
               {resumeName && (
-                <button type="button" className="action secondary" onClick={() => join(resumeName, true)}>
+                <button
+                  type="button"
+                  className="action secondary"
+                  onClick={() => {
+                    enableSensors()
+                    join(resumeName, true)
+                  }}
+                >
                   <span>Rejoin as {resumeName}</span>
                 </button>
               )}
@@ -294,6 +308,9 @@ export function Controller({ room, connect }: ControllerProps) {
               <CutType>Start game</CutType>
             </button>
           )}
+          <button className="motion-access" onClick={enableSensors} aria-live="polite">
+            {motionStatus}
+          </button>
           <span className="admission">
             Seat {lobby.index + 1} · {lobby.count}/8
           </span>
@@ -372,7 +389,7 @@ export function Controller({ room, connect }: ControllerProps) {
               ) : view.game === 'thingThing' ? (
                 <p>{isGenie ? 'Find the keycard and escape.' : 'Touch the Genie to attack.'}</p>
               ) : view.game === 'phoneThrow' ? (
-                <p>Hold on to your phone. Tap Start, then swipe up or lift gently.</p>
+                <p>Keep a firm grip. Lift once after the countdown. Motion required.</p>
               ) : (
                 games[view.game].instructions && <p>{games[view.game].instructions}</p>
               )}

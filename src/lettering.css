@@ -175,28 +175,30 @@
 .sticker-horseRace .hat {
   display: none;
 }
-.phone[data-genie] .sticker-horseRace .prop {
+:is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop {
   background: none;
   image-rendering: auto;
   inset: 21% -1% 1% 1%;
 }
-.phone[data-genie] .sticker-horseRace .prop::before,
-.phone[data-genie] .sticker-horseRace .prop::after {
+:is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop::before,
+:is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop::after {
   content: '';
   position: absolute;
   inset: 0;
 }
-.phone[data-genie] .sticker-horseRace .prop::before {
+:is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop::before {
   /* Mirror the 24 side views. The still frame is the tenth cell. */
   top: 12%;
-  height: 96%;
+  height: auto;
+  bottom: auto;
+  aspect-ratio: 4 / 3;
   scale: -1 1;
   background: url('/race/genie.webp') calc(900% / 23) 0 / 2400% 100% no-repeat;
 }
-.phone[data-genie] .sticker-horseRace .prop::after {
+:is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop::after {
   background: var(--genie-rider, url('/art/genieHorse.webp')) center / contain no-repeat;
 }
-.phone[data-genie] .sticker-horseRace .hat {
+:is(.host, .match, .phone[data-genie]) .sticker-horseRace .hat {
   display: block;
   position: absolute;
   width: 57%;
@@ -292,16 +294,16 @@
   .sticker-horseRace .prop {
     animation: race-run 0.48s steps(4) infinite;
   }
-  .phone[data-genie] .sticker-horseRace .prop {
+  :is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop {
     animation: none;
   }
-  .phone[data-genie] .sticker-horseRace .prop::before {
+  :is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop::before {
     animation: gallop 1.2s steps(24) infinite;
   }
-  .phone[data-genie] .sticker-horseRace .prop::after {
+  :is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop::after {
     animation: ride 1.2s steps(1) infinite;
   }
-  .phone[data-genie] .sticker-horseRace .hat {
+  :is(.host, .match, .phone[data-genie]) .sticker-horseRace .hat {
     /* Lift ahead of the sideways sweep. Ease only at the two ends of the arc. */
     animation:
       wave-across 0.75s cubic-bezier(0.47, 0, 0.72, 1) infinite alternate,

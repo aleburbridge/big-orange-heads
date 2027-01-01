@@ -161,12 +161,10 @@
     "phoneThrow": {
       "baseIqLoss": 7,
       "attempts": 1,
-      "gestureWindowSeconds": 5,
       "iqLossGrowthPercentPerRound": 10,
       "startWindowSeconds": 10,
-      "peakAccelerationMps2": 3,
+      "peakAccelerationMps2": 1.8,
       "maxAccelerationMps2": 12,
-      "swipeScalePixelsPerSecond": 1700,
       "maxHeightMeters": 30,
       "genieBoostPercentPerHuman": 2,
       "boostPercentPerStrength": 0.75,
@@ -175,7 +173,7 @@
     "punching": {
       "baseIqLoss": 6,
       "durationSeconds": 15,
-      "peakAccelerationMps2": 6,
+      "peakAccelerationMps2": 3.8,
       "resetAccelerationMps2": 2,
       "minPunchIntervalMs": 180,
       "iqLossGrowthPercentPerRound": 10,
@@ -199,7 +197,7 @@
     },
     "horseRace": {
       "baseIqLoss": 5,
-      "trackUnits": 80,
+      "trackUnits": 160,
       "unitsPerValidTap": 1,
       "iqLossGrowthPercentPerRound": 10,
       "genieLeadPercentPerHuman": 1,

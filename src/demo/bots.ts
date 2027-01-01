@@ -55,7 +55,6 @@ const throwBot: BotMove = ({ data, step, send }) => {
   const { attempts, max, used } = data as ThrowState
   const attempt = Math.max(used, step)
   if (attempt >= attempts) return
-  send({ type: 'arm', attempt })
   send({ type: 'launch', attempt, height: max * (0.3 + Math.random() * 0.52) })
   return 1300
 }

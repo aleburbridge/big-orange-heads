@@ -1,3 +1,4 @@
+import { access, statusText } from './access'
 import { ink } from '../Lettering'
 import type { Phone, Round, RoundPlayer } from '../types'
 
@@ -106,10 +107,21 @@ export function vector(value: DeviceMotionEventAcceleration | null): value is XY
 type Sensor =
   | { type: 'tilt'; read: (e: DeviceOrientationEvent) => boolean }
   | { type: 'motion'; read: (e: DeviceMotionEvent) => boolean }
-type PermissionAPI = { requestPermission?: () => Promise<string> }
+// Prefer gravity-free readings. Some devices only supply the raw accelerometer.
+export function acceleration() {
+  let baseline: XYZ | undefined
+  return (e: DeviceMotionEvent) => {
+    const raw = e.accelerationIncludingGravity
+    if (vector(e.acceleration)) return e.acceleration
+    if (!vector(raw)) return
+    baseline ??= { x: raw.x, y: raw.y, z: raw.z }
+    const v = { x: raw.x - baseline.x, y: raw.y - baseline.y, z: raw.z - baseline.z }
+    for (const k of ['x', 'y', 'z'] as const) baseline[k] += v[k] * 0.08
+    return v
+  }
+}
 
-// Touch is usable immediately. Never switch to sensor play on permission alone.
-export function controls(phone: Phone, sensor: Sensor) {
+export function controls(phone: Phone, sensor: Sensor, motionOnly = false) {
   const root = el(phone.root, 'div', 'controls')
   const header = el(root, 'div', 'header')
   const value = el(header, 'span', 'value')
@@ -121,32 +133,27 @@ export function controls(phone: Phone, sensor: Sensor) {
   const mode = el(root, 'button', 'mode')
   const modeLabel = el(mode, 'span', 'mode-label', 'Enable motion')
   mode.type = 'button'
-  const note = el(root, 'span', 'note', '')
-  let wanted = false,
-    live = false,
-    disposed = false,
-    request = 0
-  let watchdog: number | undefined
-  const tilt = sensor.type === 'tilt'
-  const api = (tilt ? window.DeviceOrientationEvent : window.DeviceMotionEvent) as PermissionAPI | undefined
-  function touch(status: string) {
-    wanted = live = false
+  const note = el(root, 'span', 'note')
+  note.setAttribute('role', 'status')
+  let live = false,
+    request = 0,
+    waiting: number | undefined
+  function clear() {
     request++
-    clearTimeout(watchdog)
-    if (sensor.type === 'tilt') window.removeEventListener('deviceorientation', orient)
-    else window.removeEventListener('devicemotion', motion)
+    live = false
+    clearTimeout(waiting)
+    window.removeEventListener('deviceorientation', orient)
+    window.removeEventListener('devicemotion', motion)
     modeLabel.textContent = 'Enable motion'
-    note.textContent = status
+    mode.disabled = false
   }
   function reading() {
-    if (!wanted || disposed) return
-    if (!live) {
-      live = true
-      modeLabel.textContent = 'Use touch'
-      note.textContent = 'Motion active'
-    }
-    clearTimeout(watchdog)
-    watchdog = window.setTimeout(() => touch('Readings lost · touch active'), 2200)
+    if (live) return
+    live = true
+    clearTimeout(waiting)
+    modeLabel.textContent = motionOnly ? 'Motion only' : 'Use touch'
+    mode.disabled = motionOnly
+    note.textContent = 'Motion active'
   }
   function orient(e: DeviceOrientationEvent) {
     if (sensor.type === 'tilt' && sensor.read(e)) reading()
@@ -154,24 +161,29 @@ export function controls(phone: Phone, sensor: Sensor) {
   function motion(e: DeviceMotionEvent) {
     if (sensor.type === 'motion' && sensor.read(e)) reading()
   }
-  mode.onclick = async () => {
-    if (wanted) return touch('')
-    if (!window.isSecureContext || !api) return touch('Motion unavailable · touch active')
-    const token = ++request
-    wanted = true
-    modeLabel.textContent = 'Use touch'
+  async function enable(gesture: boolean) {
+    clear()
+    const token = request
     note.textContent = 'Checking motion…'
-    try {
-      const permission = api.requestPermission ? await api.requestPermission() : 'granted'
-      if (disposed || token !== request) return
-      if (permission !== 'granted') return touch('Permission denied · touch active')
-      watchdog = window.setTimeout(() => touch('No readings · touch active'), 2200)
-      if (tilt) window.addEventListener('deviceorientation', orient)
-      else window.addEventListener('devicemotion', motion)
-    } catch {
-      if (token === request) touch('Motion unavailable · touch active')
+    const status = await access(sensor.type, gesture)
+    if (token !== request) return
+    if (status !== 'granted') {
+      note.textContent = statusText[status] + (motionOnly ? ' · Lift required' : ' · Touch active')
+      return
     }
+    // A stationary phone may emit no events for seconds. Stay subscribed.
+    waiting = window.setTimeout(() => {
+      note.textContent = motionOnly ? 'No readings yet · Move gently' : 'No readings yet · Touch available'
+    }, 3000)
+    if (sensor.type === 'tilt') window.addEventListener('deviceorientation', orient)
+    else window.addEventListener('devicemotion', motion)
   }
+  mode.onclick = () => {
+    if (!live) return enable(true)
+    clear()
+    note.textContent = 'Touch active'
+  }
+  void enable(false)
   return {
     root,
     pad,
@@ -180,8 +192,7 @@ export function controls(phone: Phone, sensor: Sensor) {
     time,
     live: () => live,
     stop() {
-      disposed = true
-      touch('')
+      clear()
       root.remove()
     },
   }

@@ -21,7 +21,7 @@
 .phone [hidden] {
   display: none;
 }
-.phone > :not(.read-title, .orrery) {
+.phone > :not(.read-title, .orrery, .round-panel, .paused) {
   width: min(100%, 560px);
 }
 .phone .paused {
@@ -889,4 +889,51 @@
   .phone[data-phase='lobby'] .buzz {
     width: 100%;
   }
+}
+
+/* Keep the browser from taking a second finger for zoom, text selection
+   or a callout. Only the live controls own gestures. */
+.phone:is([data-phase='playing'], [data-phase='showdown']) .phone-root,
+.phone:is([data-phase='playing'], [data-phase='showdown']) .phone-root * {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+}
+.phone-root :is(.penguin-stick, .tt-base, .ar-hoof, .heart-pad button) > * {
+  pointer-events: none;
+}
+@media (orientation: landscape) {
+  .phone:is([data-phase='playing'], [data-phase='showdown']) > .phone-root {
+    width: 100%;
+    max-width: none;
+  }
+  .phone[data-phase='playing']:has(.tt-pad, .heart-pad) {
+    height: 100dvh;
+    gap: 4px;
+    padding-block: max(5px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-bottom));
+  }
+  .phone[data-phase='playing'] .phone-root:has(.tt-pad, .heart-pad) {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+  .phone[data-phase='playing'] .heart-pad:not([hidden]) {
+    height: 100%;
+  }
+}
+.phone .motion-access {
+  min-height: 44px;
+  padding: 0.4em 1em;
+  background: var(--grain);
+  color: var(--ink);
+  font: bold 16px var(--hand);
+  clip-path: var(--rag);
+}
+.phone[data-phase='lobby'] .phone-join {
+  gap: 8px;
+}
+.phone[data-phase='lobby'] .buzz .mascot {
+  width: min(100%, 22dvh);
 }

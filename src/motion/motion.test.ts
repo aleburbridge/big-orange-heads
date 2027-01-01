@@ -4,7 +4,7 @@ import settings from '../../spec/big-orange-heads-options.json'
 import { dontSpill, phoneThrow, punching } from './index'
 import { averages, detector } from './punch'
 import { liquid, tilt } from './spill'
-import { upward, swipePower } from './throw'
+import { upward } from './throw'
 import type { Game, Round, Side } from '../types'
 import { applyResult } from '../roundEffects'
 
@@ -17,7 +17,8 @@ afterEach(() => vi.unstubAllGlobals())
 function rig(n = 3) {
   const elements = new Map<string, HTMLElement>()
   const box = () => ({
-    style: {},
+    classList: { toggle() {} },
+    style: { setProperty() {} },
     append(child: HTMLElement) {
       elements.set(child.className, child)
     },
@@ -209,7 +210,7 @@ it('keeps the last Liquid reading, never crediting a silent phone with a full gl
   game.stop!()
 })
 
-it('expires an unarmed throw and allows a fresh retry, ignoring the old launch', () => {
+it('expires a missed throw and allows a fresh retry, ignoring the old launch', () => {
   const { round, wins, advance, messages } = rig(2)
   round.modifier = { id: 'retry', side: 'humans' }
   const game = phoneThrow.start(round)
@@ -218,10 +219,9 @@ it('expires an unarmed throw and allows a fresh retry, ignoring the old launch',
   expect(messages[1].used).toBe(0)
   advance(1)
   expect(messages[0]).toMatchObject({ used: 1, attempts: 1, height: 0 })
-  expect(messages[1]).toMatchObject({ used: 1, attempts: 2, deadline: window * 2 + 1000, armed: false })
+  expect(messages[1]).toMatchObject({ used: 1, attempts: 2, deadline: window * 2 + 1000 })
   advance(1500)
   expect(wins).toEqual([])
-  game.input!('1', { type: 'arm', attempt: 1 })
   game.input!('1', { type: 'launch', attempt: 0, height: 8 })
   game.input!('1', { type: 'launch', attempt: 1, height: 2 })
   game.reconnect!('1')
@@ -231,34 +231,30 @@ it('expires an unarmed throw and allows a fresh retry, ignoring the old launch',
   game.stop!()
 })
 
-it('expires a missing armed launch while preserving the best completed throw', () => {
+it('expires a missing valid launch while preserving the best completed throw', () => {
   const { round, wins, advance, messages } = rig(2)
   round.modifier = { id: 'retry', side: 'humans' }
   const game = phoneThrow.start(round)
   for (const id of ['0', '1']) {
-    game.input!(id, { type: 'arm', attempt: 0 })
     game.input!(id, { type: 'launch', attempt: 0, height: id === '1' ? 3 : 1 })
   }
-  game.input!('1', { type: 'arm', attempt: 1 })
-  advance(round.options.minigames.phoneThrow.gestureWindowSeconds * 1000 + 1000)
-  expect(messages[1]).toMatchObject({ used: 2, armed: false, height: 3 })
+  advance(round.options.minigames.phoneThrow.startWindowSeconds * 1000 + 1000)
+  expect(messages[1]).toMatchObject({ used: 2, height: 3 })
   advance(1100)
   expect(wins).toEqual(['humans'])
   game.stop!()
 })
 
-it('projects upward acceleration and accepts only armed launches once', () => {
+it('projects upward acceleration and accepts only valid launches once', () => {
   expect(upward({ x: 5, y: 4, z: 0 }, { x: 5, y: 14, z: 0 })).toBe(4)
   const { round, messages, wins, advance } = rig(2)
   const game = phoneThrow.start(round)
   const launch = (id: string, height: number) => game.input!(id, { type: 'launch', attempt: 0, height })
-  launch('0', 30)
-  game.input!('0', { type: 'arm', attempt: 0 })
+  launch('0', 31)
   game.reconnect!('0')
-  expect(messages[0].armed).toBe(true)
+  expect(messages[0].used).toBe(0)
   launch('0', 1)
   launch('0', 30)
-  game.input!('1', { type: 'arm', attempt: 0 })
   launch('1', 4)
   advance(2000)
   expect(wins).toEqual(['humans'])
@@ -289,7 +285,7 @@ function controllerRig(definition: Game) {
         elements.set(child.className, child)
       },
       classList: { add() {}, toggle() {} },
-      style: {},
+      style: { setProperty() {} },
       setPointerCapture() {},
       setAttribute() {},
       clientWidth: 358,
@@ -358,49 +354,40 @@ it('keeps touch usable when denied and waits for a real reading after permission
   game.stop!()
 })
 
-it.each([
-  ['uninterrupted', 354, 200],
-  ['resized during a swipe', 270, 200],
-  ['resynchronized to a delayed packet', 354, 50],
-] as const)('scores a 150 px, 200 ms swipe equally when %s', (_, height, time) => {
-  const { game, elements, send, setTime } = controllerRig(phoneThrow)
-  const pad = elements.get('mo-pad')!
+it('starts on motion alone and flushes a peak even when the sensor goes quiet', async () => {
+  const { game, elements, events, send, setTime, tick } = controllerRig(phoneThrow)
   try {
-    game.receive!({ type: 'begin', attempts: 1, max: 30, deadline: 5000, used: 0, armed: true, height: 0 })
-    pad.onpointerdown!.call(pad, { pointerId: 1, clientY: 250, timeStamp: 1000 } as PointerEvent)
-    Object.assign(pad, { clientHeight: height })
-    setTime(time)
-    pad.onpointerup!.call(pad, { pointerId: 1, clientY: 100, timeStamp: 1200 } as PointerEvent)
-    expect(send).toHaveBeenCalledExactlyOnceWith({
-      type: 'launch',
-      attempt: 0,
-      height: expect.closeTo(2.76145, 4),
-    })
+    const mode = elements.get('mo-mode')!
+    for (let i = 0; i < 2; i++) await mode.onclick!.call(mode, {} as PointerEvent)
+    const sample = (z: number) =>
+      events.dispatchEvent(
+        Object.assign(new Event('devicemotion'), { accelerationIncludingGravity: { x: 0, y: 0, z } }),
+      )
+    sample(-9.8)
+    game.receive!({ type: 'begin', attempts: 1, used: 0, max: 30, deadline: 5000, height: 0 })
+    game.paused!(true)
+    sample(-14)
+    game.paused!(false)
+    tick()
+    expect(send).not.toHaveBeenCalled()
+    sample(-15.8)
+    setTime(200)
+    tick()
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'launch', attempt: 0, height: expect.any(Number) })
+    expect(send.mock.calls[0][0].height).toBeGreaterThan(5)
   } finally {
     game.stop!()
   }
 })
 
-it('cancels an unfinished swipe on pause and keeps the throw deadline on match time', () => {
+it('expires a phone with no usable motion and ignores touch', () => {
   const { game, elements, send, setTime, tick } = controllerRig(phoneThrow)
-  const pad = elements.get('mo-pad')!
-  try {
-    game.receive!({ type: 'begin', attempts: 1, max: 30, deadline: 5000, used: 0, armed: true, height: 0 })
-    const down = { pointerId: 1, clientY: 250, timeStamp: 1000 } as PointerEvent
-    const up = { pointerId: 1, clientY: 100, timeStamp: 1200 } as PointerEvent
-    pad.onpointerdown!.call(pad, down)
-    game.paused!(true)
-    game.paused!(false)
-    pad.onpointerup!.call(pad, up)
-    expect(send).not.toHaveBeenCalled()
-    pad.onpointerdown!.call(pad, down)
-    setTime(5000)
-    pad.onpointerup!.call(pad, up)
-    tick()
-    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'launch', attempt: 0, height: 0 })
-  } finally {
-    game.stop!()
-  }
+  game.receive!({ type: 'begin', attempts: 1, used: 0, max: 30, deadline: 5000, height: 0 })
+  expect(elements.get('mo-pad')!.onclick).toBeFalsy()
+  setTime(5000)
+  tick()
+  expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'launch', attempt: 0, height: 0 })
+  game.stop!()
 })
 
 it('keeps a drag on its original scale and never spills the same elapsed time twice', () => {
@@ -412,7 +399,7 @@ it('keeps a drag on its original scale and never spills the same elapsed time tw
       game.receive!({ type: 'begin', score: 100, rate: 0.5, tolerance: 8 })
       pad.onpointerdown!.call(pad, point(100))
       if (resize) Object.assign(pad, { clientHeight: 270 })
-      pad.onpointermove!.call(pad, point(150))
+      pad.onpointermove!.call(pad, point(50))
       for (const ms of rewind ? [500, 300, 600] : [500, 600]) {
         setTime(ms)
         tick()
@@ -428,11 +415,31 @@ it('keeps a drag on its original scale and never spills the same elapsed time tw
   expect(drag(true, false)).toEqual(steady)
   expect(drag(false, true)).toEqual(steady)
 })
-
-it('rewards quick full swipes without maxing every brisk swipe', () => {
-  const swing = (speed: number, travel = 0.8) => swipePower(speed, travel, 1700)
-  expect(swing(3000)).toBeGreaterThan(swing(1500))
-  expect(swing(4500)).toBeGreaterThan(swing(3000))
-  expect(swing(3000, 0.15)).toBeLessThan(swing(1500))
-  expect(swing(3000) ** 2).toBeGreaterThan(swing(2000) ** 2 * 1.14)
+it('calibrates at Go, retains quiet sensors, and penalizes a stationary glass', async () => {
+  vi.useFakeTimers()
+  const { events, game, elements, setTime, send, tick } = controllerRig(dontSpill)
+  try {
+    Object.assign(events, { DeviceOrientationEvent: {}, screen: { orientation: { angle: 0 } } })
+    const mode = elements.get('mo-mode')!
+    await mode.onclick!.call(mode, {} as PointerEvent)
+    const tilt = (beta: number, gamma: number) =>
+      events.dispatchEvent(Object.assign(new Event('deviceorientation'), { beta, gamma }))
+    tilt(36, 19)
+    game.receive!({ type: 'begin', score: 100, rate: 0.5, tolerance: 8 })
+    setTime(80)
+    tick()
+    expect(send.mock.lastCall?.[0]).toMatchObject({ score: 100, angle: 0 })
+    vi.advanceTimersByTime(4000)
+    expect(elements.get('mo-note')!.textContent).toBe('Motion active')
+    setTime(1250)
+    tick()
+    expect(send.mock.lastCall?.[0].score).toBeLessThan(100)
+    tilt(47, 33)
+    setTime(1330)
+    tick()
+    expect(send.mock.lastCall?.[0].angle).toBeGreaterThan(12)
+  } finally {
+    game.stop!()
+    vi.useRealTimers()
+  }
 })

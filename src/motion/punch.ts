@@ -11,7 +11,7 @@ import {
   numeric,
   letter,
   reducedMotion,
-  vector,
+  acceleration,
   type XYZ,
 } from './shared'
 import { timed } from './timed'
@@ -30,14 +30,19 @@ export function detector(peak: number, reset: number, gap: number) {
     },
     sample(v: XYZ, ms: number) {
       const mag = Math.hypot(v.x, v.y, v.z)
-      if (mag < reset) {
+      const projection = axis ? axis.x * v.x + axis.y * v.y + axis.z * v.z : mag
+      if (mag < reset || projection < -reset) {
         armed = true
         return false
       }
       if (mag < peak || !armed) return false
+      // A low-rate sensor can skip the zero crossing on the return.
+      // Follow gradual grip changes without counting a backswing.
+      if (axis && projection < mag * 0.35 && ms - last < 1000) return false
+      if (!this.tap(ms)) return false
       armed = false
-      if (!axis) axis = { x: v.x / mag, y: v.y / mag, z: v.z / mag }
-      return axis.x * v.x + axis.y * v.y + axis.z * v.z >= peak && this.tap(ms)
+      axis = { x: v.x / mag, y: v.y / mag, z: v.z / mag }
+      return true
     },
   }
 }
@@ -83,7 +88,7 @@ export const punching: Game = {
     if (punching.genieAssistPercentPerHuman > 0 && punching.maxAssistPercent > 0)
       return 'The Genie can land quicker, lighter jabs.'
   },
-  instructions: 'Tap Punch or grip your phone and jab gently.',
+  instructions: 'Grip firmly. Make short, gentle jabs. Don’t shake. Tap if interrupted.',
   modifierOptions: () => [
     { id: 'speed', label: 'Quick hands · shorter recovery' },
     { id: 'power', label: 'Featherweight · easier jabs and taps' },
@@ -139,11 +144,13 @@ export const punching: Game = {
       started = false
     let strikes: ReturnType<typeof detector>
     const active = () => !paused && started && !done && phone.now() < c.durationSeconds * 1000
+    const sample = acceleration()
     const ui = controls(phone, {
       type: 'motion',
       read(e) {
-        if (!vector(e.acceleration)) return false
-        if (active() && strikes.sample(e.acceleration, phone.now())) score()
+        const v = sample(e)
+        if (!v) return false
+        if (active() && strikes.sample(v, performance.now())) score()
         return true
       },
     })
@@ -153,7 +160,7 @@ export const punching: Game = {
     letter(ui.value, '0 hits')
     letter(ui.time, clock(c.durationSeconds))
     ui.pad.disabled = true
-    ui.help.textContent = 'Tap fast or jab gently with motion. Keep a firm grip.'
+    ui.help.textContent = 'Gentle jabs only. Tap if shaking opens a menu.'
     function score() {
       count++
       letter(ui.value, count === 1 ? '1 hit' : count + ' hits')
@@ -161,10 +168,10 @@ export const punching: Game = {
       phone.send({ score: count, final: false }, 'fast')
     }
     ui.pad.onpointerdown = () => {
-      if (active() && strikes.tap(phone.now())) score()
+      if (active() && strikes.tap(performance.now())) score()
     }
     ui.pad.onclick = (e) => {
-      if (e.detail === 0 && active() && strikes.tap(phone.now())) score()
+      if (e.detail === 0 && active() && strikes.tap(performance.now())) score()
     }
     const cancel = frame(() => {
       if (paused || !started || done) return

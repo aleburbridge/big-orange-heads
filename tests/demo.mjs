@@ -127,17 +127,21 @@ export async function checkDemo(host, shot) {
     await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
     await pad.locator('.phone-bar .role .hash-brown').waitFor()
     await demo.locator('.score-message').filter({ hasText: '3/4' }).waitFor()
-    for (const icon of [
-      demo.locator('.playbill .sticker-horseRace .prop'),
-      pad.locator('.phone-title .sticker-horseRace .prop'),
-    ]) {
-      const sprite = await icon.evaluate((el) => {
-        const style = getComputedStyle(el)
-        return [style.backgroundImage, style.imageRendering, style.animationName]
-      })
-      assert.match(sprite[0], /race\/runners\.png/)
-      assert.deepEqual(sprite.slice(1), ['pixelated', 'race-run'])
-    }
+    const horse = demo.locator('.playbill .sticker-horseRace .prop')
+    assert.match(
+      await horse.evaluate((el) => getComputedStyle(el, '::before').backgroundImage),
+      /race\/genie\.webp/,
+    )
+    assert.match(
+      await horse.evaluate((el) => getComputedStyle(el, '::after').backgroundImage),
+      /oni\/genieHorse\.webp/,
+    )
+    assert.match(
+      await pad
+        .locator('.phone-title .sticker-horseRace .prop')
+        .evaluate((el) => getComputedStyle(el).backgroundImage),
+      /race\/runners\.png/,
+    )
     assert.equal(await demo.locator('.stage-ready p').count(), 0)
     assert.equal(await pad.locator('.phone-title p').count(), 0)
     await shot(demo, 'demo-ready')

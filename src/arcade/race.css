@@ -75,7 +75,11 @@
   font:
     bold min(8cqw, 9cqh)/1.25 'Race Gothic',
     monospace;
-  width: min(88cqw, 65cqh);
+  width: min(90cqw, 82cqh);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  font-size: min(6.4cqw, 5.8cqh);
+  overflow-wrap: anywhere;
   padding: min(6cqw, 4cqh) min(9cqw, 7cqh);
 }
 .phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner svg {

@@ -34,6 +34,9 @@ try {
     await ctx.addInitScript(() => {
       Object.defineProperty(window, 'RTCPeerConnection', { value: undefined })
     })
+  await ctx.addInitScript(() => {
+    window.DeviceMotionEvent.requestPermission = async () => 'granted'
+  })
   ctx.setDefaultTimeout(14000)
   const defaults = JSON.parse(
     await readFile(new URL('../spec/big-orange-heads-options.json', import.meta.url), 'utf8'),
@@ -391,13 +394,15 @@ try {
       await human.locator('.ar-square').nth(16).click()
     } else if (name === 'throw') {
       for (const p of phones) {
-        const pad = p.locator('.mo-launch')
-        await pad.click()
-        const b = await pad.boundingBox()
-        await p.mouse.move(b.x + 40, b.y + b.height - 15)
-        await p.mouse.down()
-        await p.mouse.move(b.x + 50, b.y + 15, { steps: 3 })
-        await p.mouse.up()
+        await p.evaluate(() =>
+          window.dispatchEvent(
+            Object.assign(new Event('devicemotion'), {
+              acceleration: { x: 0, y: 0, z: 5 },
+              accelerationIncludingGravity: { x: 0, y: 0, z: 14.8 },
+            }),
+          ),
+        )
+        await p.locator('.mo-call').filter({ hasText: 'Launched' }).waitFor()
       }
     } else if (name === 'arena') {
       await host.locator('.thing-canvas').waitFor()

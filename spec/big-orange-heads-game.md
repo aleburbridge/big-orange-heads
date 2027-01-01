@@ -24,7 +24,7 @@ Connect the shared screen and phones to the same Wi-Fi. Open the game on the hos
 
 Choose an available mask in the lobby. Wave to identify your seat. During play, only the current Genie’s character wears a mask. At handoff the previous Genie returns to human artwork and the new Genie wears their chosen mask. Keep everyone’s selection for future turns.
 
-**Touch works for the entire game.** Motion controls are optional. Use trusted HTTPS for sensors. If a permission is denied or a reading stops, switch to touch and keep your progress. Keep hold of the phone throughout play.
+**Allow motion on joining.** Use trusted HTTPS for sensors. Touch is available for Punching and Don’t Spill. Phone Throw requires motion and times out if no lift is detected. Keep hold of the phone throughout play.
 
 The first seat or the host can start once 3–8 phones are connected. Seats keep their unique masks through reconnects. The lobby Genie always wears Bejeweled.
 
@@ -127,7 +127,7 @@ Humans win by taking the white king or reaching the far edge. White wins by capt
 
 ### Throw Your Phone in the Air
 
-**The throw is virtual. Never let go.** Tap Start within ten seconds, then swipe up or lift gently within five seconds. You get one attempt. A longer, faster swipe launches higher, with diminishing returns for speed. The highest simulated throw wins. Strength and the Genie bonus raise launch height.
+**The throw is virtual. Never let go.** Lift gently once within ten seconds after the countdown. A stronger lift launches higher. A missed attempt scores zero. The highest simulated throw wins. Strength and the Genie bonus raise launch height.
 
 **One-off.** No modifier vote.
 
@@ -135,7 +135,7 @@ Humans win by taking the white king or reaching the far edge. White wins by capt
 
 Show one masked boxer in the active Genie’s lane and on that player’s phone. Give each human the Steeplechase Face boxer on both screens.
 
-Tap or make gentle forward jabs for 15 seconds. A return movement never scores. Strength and the Genie bonus shorten recovery and make jabs easier to detect.
+Make gentle forward jabs or tap for 15 seconds. A return movement never scores. Strength and the Genie bonus shorten recovery and make jabs easier to detect.
 
 **The higher average wins.** Include humans who scored zero and compare without rounding. Three humans with 14, 10 and 6 average 10 and lose to a Genie with 12. Scores of 13, 13 and 13 average 13 and beat that same Genie.
 
@@ -143,13 +143,13 @@ Tap or make gentle forward jabs for 15 seconds. A return movement never scores. 
 
 ### Don’t Spill the Liquid
 
-Keep the phone level, screen up, or drag a drifting dot back to the center. After 40 seconds the fullest glass wins. Strength and the Genie bonus widen the safe angle.
+Start in a comfortable position. Tilt from that angle to follow the moving ring with the dot. Drag if motion is unavailable. After 40 seconds the fullest glass wins. Strength and the Genie bonus widen the safe angle.
 
 **One-off.** No modifier vote.
 
 ### Horse Race
 
-Start on either hoof and alternate left and right. Repeating a hoof does nothing. Each valid tap advances your horse one unit. Strength and the Genie bonus give a head start. The first horse to reach 80 units wins for its side.
+Start on either hoof and alternate left and right. Repeating a hoof does nothing. Each valid tap advances your horse one unit. Strength and the Genie bonus give a head start. The first horse to reach 160 units wins for its side.
 
 **Modifier choice** — Start an extra eighth of a track ahead or double every sixth valid step.
 

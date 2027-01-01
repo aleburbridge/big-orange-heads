@@ -66,6 +66,7 @@ export function controller(phone: Phone) {
     }
     pad.onpointerdown = (e) => {
       if (!active() || s.id !== -1 || e.button !== 0) return
+      e.preventDefault()
       pad.setPointerCapture(e.pointerId)
       s.id = e.pointerId
       drag(e)

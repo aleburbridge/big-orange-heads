@@ -10,6 +10,7 @@ const options = JSON.parse(await readFile('spec/big-orange-heads-options.json', 
 const sizes = [
   [320, 568],
   [390, 844],
+  [812, 375],
   [568, 320],
 ]
 const player = {
@@ -48,6 +49,7 @@ async function connect(page, origin) {
   const inputs = []
   await page.addInitScript(() => {
     window.RTCPeerConnection = undefined
+    window.DeviceMotionEvent.requestPermission = async () => 'granted'
   })
   await page.routeWebSocket('**/ws', (ws) => {
     socket = ws
@@ -187,8 +189,8 @@ async function checkOrientation(page, { send }) {
     ['heartAttack', 'ready', 'grant', true],
     ['thingThing', 'ready', 'pip', true],
     ['thingThing', 'ready', 'grant', true],
-    ['horseRace', 'ready', 'pip', true],
-    ['horseRace', 'ready', 'grant', true],
+    ['horseRace', 'ready', 'pip', false],
+    ['horseRace', 'ready', 'grant', false],
     ['punching', 'ready', 'pip', false],
     ['punching', 'ready', 'grant', false],
     ['dontSpill', 'ready', 'pip', false],
@@ -388,6 +390,7 @@ async function checkOffers(page, { send }) {
 }
 
 async function checkPlaying(page, phone) {
+  await page.setViewportSize({ width: 568, height: 320 })
   const ready = { ...state, phase: 'ready', ready: false, roundId: 'ready-throw' }
   phone.send(ready)
   const actions = page.locator('.mo-mode, .ready-cta')
@@ -404,7 +407,7 @@ async function checkPlaying(page, phone) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 320)
 
   const games = {
-    phoneThrow: { type: 'begin', attempts: 1, max: 30, deadline: 30000, used: 0, height: 0, armed: true },
+    phoneThrow: { type: 'begin', attempts: 1, max: 30, deadline: 30000, used: 0, height: 0 },
     punching: { type: 'begin', score: 0, sensitivity: 1, gap: 150 },
     dontSpill: { type: 'begin', score: 100, tolerance: 8, rate: 1 },
     horseRace: { taps: 0, distance: 0 },
@@ -453,25 +456,17 @@ async function checkNotice(page, { send, inputs }, match, data) {
       if (expiry === 'before') await expire()
       if (match.game !== 'phoneThrow') continue
 
-      // Keep browser input and pointer capture real, with a repeatable swipe duration.
-      await pad.evaluate((el) => {
-        for (const [event, timeStamp] of [
-          ['pointerdown', 1000],
-          ['pointerup', 1200],
-        ])
-          el.addEventListener(event, (e) => Object.defineProperty(e, 'timeStamp', { value: timeStamp }), {
-            once: true,
-            capture: true,
-          })
-      })
-      const x = start.x + start.width / 2,
-        y = start.y + start.height - 20
-      await page.mouse.move(x, y)
-      await page.mouse.down()
+      await pad.evaluate((el) => el.click())
+      await page.evaluate(() =>
+        window.dispatchEvent(
+          Object.assign(new Event('devicemotion'), {
+            acceleration: { x: 0, y: 0, z: 6 },
+            accelerationIncludingGravity: { x: 0, y: 0, z: 15.8 },
+          }),
+        ),
+      )
       if (expiry === 'during') await expire()
-      await page.mouse.move(x, y - 150)
-      await page.mouse.up()
-      await page.locator('.mo-pad:disabled').waitFor()
+      await page.locator('.mo-call').filter({ hasText: 'Launched' }).waitFor()
       if (expiry === 'after') await expire()
       const launches = inputs.filter((m) => m.roundId === roundId && m.data?.type === 'launch')
       assert.equal(launches.length, 1)

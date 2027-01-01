@@ -1,3 +1,4 @@
+import { unlockCountdown } from './hostAudio'
 import { isMask, maskStyle, moodOf, masks, defaultMask, type Mask } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { stepGenieMotion } from './genie/timing'
@@ -140,6 +141,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     })
   }
   useEffect(() => {
+    document.addEventListener('click', unlockCountdown, { once: true })
     const host = createHost({
       lobby(room, origin) {
         setRoom(room.slice(0, 8))
@@ -207,6 +209,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     const close = () => host.close()
     window.addEventListener('pagehide', close)
     return () => {
+      document.removeEventListener('click', unlockCountdown)
       close()
       session.current?.dispose()
       clearInterval(timer)
@@ -500,7 +503,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                     ? 'Join with the link or scan the code.'
                     : link.startsWith('https:')
                       ? 'Motion controls require a certificate trusted by each phone. Touch is always available.'
-                      : 'Touch mode works for every game. Start a new HTTPS server with a trusted certificate for motion controls.'}
+                      : 'Phone Throw needs motion. Use trusted HTTPS or missed lifts will time out.'}
                 </p>
                 {!seats.length && <p>No phones connected yet.</p>}
               </div>

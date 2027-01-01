@@ -48,7 +48,7 @@ const shots = [
   { progress: 0.25, frame: 2130 }, // first turn
   { progress: 0.5, frame: 3400 }, // back straight
   { progress: 0.7, frame: 4420 }, // far bend
-  { progress: 0.875, frame: 6840 }, // last ten strides of an 80-unit heat
+  { progress: 0.875, frame: 6840 }, // final eighth
 ]
 
 export function raceCamera() {
@@ -252,7 +252,7 @@ export function broadcast(
         drawShadow(c, row)
         c.shadowOffsetY = scale
         c.shadowColor = '#001a17a8'
-        c.drawImage(horse, pose * 192, row * 144, 192, 144, -29, -25, 58, 50)
+        c.drawImage(horse, pose * 192, row * 144, 192, 144, -30, -22.5, 60, 45)
       } else {
         const pose = (Math.floor(stride / 7) + i) % 4
         c.drawImage(runners, pose * 48, (row * 8 + i) * 48, 48, 48, -24, -24, 48, 48)

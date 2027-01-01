@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { countdownBeep } from './hostAudio'
 import { HashBrown } from './HashBrown'
 import { Gem } from 'lucide-react'
 import { CutType } from './Lettering'
@@ -5,6 +7,10 @@ import type { RoundCue } from './messages'
 import './round-panel.css'
 
 export function RoundPanel({ cue, phone = false }: { cue: RoundCue; phone?: boolean }) {
+  const count = cue.kind === 'countdown' ? cue.count : 0
+  useEffect(() => {
+    if (!phone && count) countdownBeep(count)
+  }, [phone, count])
   if (!phone && cue.kind === 'enter') return null
   return (
     <div className={'round-panel cue-' + cue.kind} role="status">
