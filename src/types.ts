@@ -21,7 +21,7 @@ export type Wish = PickOption & {
   extraIqLoss?: number
   unique?: boolean
   rare?: boolean
-  requires?: { minHumans?: number; wishes?: readonly string[] }
+  requires?: { minHumans?: number; wishes?: readonly string[]; anyWish?: readonly string[] }
 }
 export type Round = {
   screen: HTMLElement

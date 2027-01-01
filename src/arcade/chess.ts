@@ -802,7 +802,10 @@ export const asyncChess: Game = {
         ]
       : [
           pick('study', 'Field Study', 'Earn 5 extra IQ each time you capture a piece.'),
-          once('trade', 'Trade Places', 'Swap two neighboring friendly pieces instead of moving.'),
+          {
+            ...once('trade', 'Trade Places', 'Swap two neighboring friendly pieces instead of moving.'),
+            requires: { anyWish: ['rook', 'queen', 'theft', 'project'] },
+          },
           once('flat', 'Flat Earth', 'Your pieces can cross between the left and right edges.'),
           once('reckless', 'Too Dumb to Know Better', 'Below 40 IQ, your pawns can capture straight ahead.'),
           once('alley', 'Alley-Oop', 'Your wait ends if a teammate captures with a piece you just moved.'),

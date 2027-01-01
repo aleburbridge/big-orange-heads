@@ -452,10 +452,22 @@ describe('Async Chess', () => {
     expect(winners).toEqual(['humans'])
     game.stop!()
   })
+  it('offers Trade Places once after any pawn transformation wish', () => {
+    const { players } = fixture(4)
+    const offered = (...wishIds: string[]) =>
+      eligibleWishes(asyncChess, { ...players[1], wishIds }, '0', 3).some((w) => w.id === 'trade')
+    expect(offered()).toBe(false)
+    expect(offered('mitosis', 'alley')).toBe(false)
+    for (const id of ['rook', 'queen', 'theft', 'project']) {
+      expect(offered(id)).toBe(true)
+      expect(offered(id, 'trade')).toBe(false)
+    }
+  })
+
   it('requires a deliberate adjacent trade, preserves pawn wishes and charges the normal clock', () => {
     const { r, states, players, advance } = fixture()
-    players[1].wishIds = ['trade', 'rook', 'study', 'march']
-    players[2].wishIds = ['trade']
+    players[1].wishIds = ['rook', 'trade', 'study', 'march']
+    players[2].wishIds = ['queen', 'trade']
     const game = asyncChess.start(r)
     const swap = (id: string, from: number, to: number) => game.input!(id, { from, to, trade: true })
     swap('1', 3, 14)

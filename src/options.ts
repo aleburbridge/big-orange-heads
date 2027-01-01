@@ -32,9 +32,14 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
         )
           throw Error('Need five repeatable wishes for ' + game.title)
         for (const w of wishes) {
-          const { minHumans, wishes: required = [] } = w.requires ?? {}
+          const { minHumans, wishes: required = [], anyWish } = w.requires ?? {}
           if (minHumans !== undefined) positive(w.id + '.minHumans', minHumans, true)
-          if (required.some((id) => id === w.id || !wishes.some((other) => other.id === id)))
+          if (
+            anyWish?.length === 0 ||
+            [...required, ...(anyWish ?? [])].some(
+              (id) => id === w.id || !wishes.some((other) => other.id === id),
+            )
+          )
             throw Error('Invalid prerequisite for ' + w.id)
         }
       }
