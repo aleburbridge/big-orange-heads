@@ -148,6 +148,11 @@ export const heartAttack: Game = {
             'Emergency Reserves',
             'Taking damage immediately refills your magazine, even during a reload.',
           ),
+          pick(
+            'belt',
+            'Belt Fed',
+            'Hold Shoot through each reload for 10 more rounds per copy. Release to reset.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

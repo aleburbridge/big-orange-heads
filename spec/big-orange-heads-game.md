@@ -68,6 +68,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Sawed Off | Carry 10 rounds per magazine. Fire three bullets in a spread per round. | No |
 | Muscle Memory | Tap Shoot during the gold flash halfway through a reload to finish it. | No |
 | Emergency Reserves | Taking damage immediately refills your magazine, even during a reload. | No |
+| Belt Fed | Hold Shoot through each reload for 10 more rounds per copy. Release to reset. | Yes |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

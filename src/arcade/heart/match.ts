@@ -180,6 +180,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     !!r.reload &&
     has(r, 'muscle') &&
     Math.abs(r.reload - s.tick - ticks(c.reloadSeconds) / 2) <= ticks(tuning.reloadWindowSeconds) / 2
+  function resetBelt(r: Runner) {
+    r.capacity = capacity(r.cards)
+    r.ammo = Math.min(r.ammo, r.capacity)
+  }
 
   function changeIq(r: Runner, delta: number) {
     if (round.players[r.index].hasOrangeHead) return
@@ -194,6 +198,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       errorUntil = 0
     } else {
       const r = runners.find((r) => r.id === p.id)!
+      resetBelt(r)
       r.tapDir = 0
       r.move = 0
       r.fire = false
@@ -280,6 +285,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       )
         return
       if (m.fire && !r.fire && inWindow(r)) finishReload(r)
+      if (!m.fire && r.fire) resetBelt(r)
       if (r.dash && m.move && !r.move && s.tick >= r.dashUntil) {
         if (m.move === r.tapDir && s.tick - r.tapAt <= ticks(c.dashTapSeconds)) {
           r.dashDir = m.move
@@ -343,6 +349,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   function finishReload(r: Runner) {
     if (!r.reload) return
     r.reload = 0
+    if (r.fire) r.capacity += 10 * count(r, 'belt')
 
     r.ammo = r.capacity
     r.chamber = false

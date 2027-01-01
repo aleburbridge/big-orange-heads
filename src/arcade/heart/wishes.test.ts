@@ -122,3 +122,19 @@ it('Emergency Reserves', () => {
   expect(r.reload).toBe(0)
   expect(r.ammo).toBe(30)
 })
+
+it('Belt Fed', () => {
+  const { game, r, step, run } = fight(['belt'])
+  r.ammo = 1
+  run(true)
+  step(181)
+  expect(r.capacity).toBe(40)
+  run()
+  expect(r.capacity).toBe(30)
+  expect(r.ammo).toBe(30)
+  r.ammo = 1
+  run(true)
+  step(186)
+  game.clear(r)
+  expect(r.capacity).toBe(30)
+})
