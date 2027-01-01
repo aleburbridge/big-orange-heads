@@ -29,6 +29,10 @@ The game wraps the hedge, rail and turf tiles from frame 1025 around a single ov
 
 Human picks use the original silk rows 1, 3 and 4, the matching discs and five views from `field.png` with their reflections. The Ready icon on human phones plays the red-silk jockey’s four side-on poses from row three of [the runner sheet](../public/race/runners.png). [DotGothic16](../public/race/OFL.txt) supplies the lettering. The posts and rails use the top 11 pixels of the [wood frame](../public/race/wood.png). Each jumping horse leaves its turf shadow on the ground. After a missed jump the horse and rider blink three times in one second over a steady shadow. Reduced motion dims the sprite throughout the slowdown. The Genie’s horse breaks apart the rails in lane 2. The [wooden snap](../public/race/hurdle-break.wav) was generated with OpenAI Sound, trimmed to the impact and mixed down to mono at 32 kHz.
 
+The [bonk](../public/race/bonk.wav) on a missed jump comes from OpenAI Sound, trimmed and pitched down. The Genie’s [explosion](../public/race/explosion.wav) comes from the supplied Roblox Explosion Sound Effect MP4 (Y2A43FW0fb4), trimmed to 0.430–1.546 seconds and mixed to mono at 32 kHz. It plays with the wood snap. Check distribution rights before publishing the supplied recording.
+
+The [blast strip](../public/race/hurdle-blast.webp) has 18 transparent 144 × 144 frames at 24 fps. To print the [editable fireball, smoke and embers](../assets/race/hurdle-blast.blend) in Blender 4.5, run `blender -b assets/race/hurdle-blast.blend --python-exit-code 1 -P scripts/print-hurdle-blast.py`. The [script](../scripts/print-hurdle-blast.py) can rebuild the scene from scratch using `--factory-startup` in place of the scene path.
+
 The [editable Blender scene](../assets/race/ganondorf-horse.blend) contains the rig, textures and animations imported from the supplied `ganondorf-horse.glb` at 30 fps. To render frames 0–23 of the `Gallop` action, run the [printer](../scripts/print-ganondorf-horse.py) from the project root with Blender 4.5.
 
 ```sh

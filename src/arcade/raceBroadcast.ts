@@ -2,7 +2,7 @@ import { hurdleSound } from './raceAudio'
 import { drawResults } from './raceResults'
 import { element } from './shared'
 import { slowdownAt, standings, type Runner } from './raceField'
-import { fences, hurdle, rail } from './raceHurdles'
+import { blast, contacts, fences, hurdle, rail } from './raceHurdles'
 import { scenery } from './raceScenery'
 import { lanes, lap, progressAt, raceCamera, raceView, runningTime, trackPoint } from './raceTrack'
 
@@ -32,6 +32,7 @@ function load() {
     image('numbers.png'),
     image('results.png'),
     image('wood.png'),
+    image('hurdle-blast.webp').catch(() => undefined),
   ])
 }
 
@@ -81,6 +82,8 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
   ctx.scale(scale, scale)
   ctx.imageSmoothingEnabled = false
   const sound = hurdleSound()
+  // Remember first contact per lane and fence across repaints and reconnects.
+  const hits = lanes.map(() => new Map<number, number>())
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let map: ReturnType<typeof scenery>
   let art: Art | undefined
@@ -93,7 +96,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
   fallback.hidden = true
 
   function paint(c: CanvasRenderingContext2D, assets: Art, field: Runner[], elapsed: number) {
-    const [, , runners, horse, discs, , wood] = assets
+    const [, , runners, horse, discs, , wood, fire] = assets
     const still = reduced.matches
     const positions = field.map((h) => progressAt(h, elapsed, total))
     const front = Math.max(...positions)
@@ -122,6 +125,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
     for (const { h, x, y, progress, side, angle } of pack) {
       const { row, mirror } = raceView(angle, h.genie ? (horse.height / 144 - 1) / 2 : 2)
       const slow = slowdownAt(h, elapsed)
+      const struck = hits[h.number - 1]
       let lift = 0
       let offset = 0
       for (const [i, fence] of fences.entries()) {
@@ -130,12 +134,24 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
         const screenY = camera.y + post.y * camera.scale
         if (screenX < -64 || screenX > 320 || screenY < -64 || screenY > 288) continue
         const gap = (progress - fence) * lap
-        const { jump, impact } = hurdle(gap, h.genie ? 'smash' : h.jumps[i] ? 'jump' : 'miss')
+        const action = h.genie ? 'smash' : h.jumps[i] ? 'jump' : 'miss'
+        const { jump, impact } = hurdle(gap, action)
         if (jump) {
           lift = still ? 24 : jump
           offset = gap
         }
-        if (impact) sound?.hit(fence)
+        if (action !== 'jump' && progress >= contacts[i] && !struck.has(i)) {
+          struck.set(i, elapsed)
+          if (h.genie) sound?.smash()
+          else sound?.bonk(h.number)
+        }
+        const hitAt = struck.get(i)
+        if (h.genie && fire && hitAt !== undefined) {
+          sprites.push({
+            depth: Math.min(post.y, y) - 1,
+            draw: () => blast(c, fire, post.x, post.y, elapsed - hitAt, still),
+          })
+        }
         const dx = still ? -0.45 : -Math.sin(post.angle)
         sprites.push({
           depth: jump ? y - 1 : post.y,

@@ -58,3 +58,23 @@ export function rail(
   }
   ctx.restore()
 }
+
+// Keep the fireball at the broken rail as the camera follows the horses.
+// The last few frames of smoke fade out without obscuring the next lane.
+export function blast(
+  ctx: CanvasRenderingContext2D,
+  sheet: HTMLImageElement,
+  x: number,
+  y: number,
+  age: number,
+  still: boolean,
+) {
+  const frame = Math.floor((age * 24) / 1000)
+  const cell = sheet.height
+  if (frame >= sheet.width / cell) return
+  const size = still ? 88 : 144
+  ctx.save()
+  ctx.globalAlpha = Math.min(1, (sheet.width / cell - frame) / 8)
+  ctx.drawImage(sheet, (still ? 7 : frame) * cell, 0, cell, cell, x - size / 2, y - size * 0.695, size, size)
+  ctx.restore()
+}

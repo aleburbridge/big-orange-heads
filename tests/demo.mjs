@@ -185,17 +185,17 @@ export async function checkDemo(host, shot) {
     }
     await demo.locator('.ar-paddock').filter({ hasText: '3 / 4 picked' }).waitFor()
     await demo.evaluate(() => {
-      // In this short race #2 reaches two rails before #1 wins. Count real
-      // Web Audio starts to catch repeated cracks or sounds on normal jumps.
+      // Check the decoded buffers. One miss and two smashes must play once
+      // each even when the host paints the same collision on several frames.
       const start = AudioBufferSourceNode.prototype.start
-      let breaks = 0
+      const hits = []
       AudioBufferSourceNode.prototype.start = function (...args) {
         start.apply(this, args)
-        if (this.context.state === 'running') breaks++
+        if (this.context.state === 'running') hits.push(Math.round(this.buffer.duration * 1000))
       }
-      window.countBreaks = () => {
+      window.hurdleCues = () => {
         AudioBufferSourceNode.prototype.start = start
-        return breaks
+        return hits.sort((a, b) => a - b)
       }
       // #1 misses the first rail, then clears the other three.
       window.paces = [0, 0.97, 0.8, 0.9, 0.75, ...Array(11).fill(0.25)]
@@ -209,7 +209,8 @@ export async function checkDemo(host, shot) {
     await demo.locator('.ar-broadcast[aria-label]').waitFor()
     await shot(demo, 'demo-race')
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
-    assert.equal(await demo.evaluate(() => window.countBreaks()), 2)
+    // One short bonk, two wood cracks and two explosions.
+    assert.deepEqual(await demo.evaluate(() => window.hurdleCues()), [317, 716, 716, 1116, 1116])
     for (const screen of [demo, pad]) {
       await screen.locator('.cue-result .hash-brown').waitFor({ state: 'attached' })
       assert.equal(await screen.locator('.cue-result .lucide-gem').count(), 0)
