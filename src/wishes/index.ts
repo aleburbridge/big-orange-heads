@@ -45,8 +45,17 @@ export function menu(playerId: string, list: readonly PickOption[]): Offer {
     },
   }
 }
-export function eligibleWishes(game: Game, player: PlayerState, genie: string) {
-  return catalogFor(game, player, genie).filter((w) => !w.unique || !player.wishIds.includes(w.id))
+export function canTake(wish: Wish, owned: readonly string[], humans: number) {
+  const { minHumans = 0, wishes = [] } = wish.requires ?? {}
+  return (
+    humans >= minHumans &&
+    (!wish.unique || !owned.includes(wish.id)) &&
+    wishes.every((id) => owned.includes(id))
+  )
+}
+
+export function eligibleWishes(game: Game, player: PlayerState, genie: string, humans: number) {
+  return catalogFor(game, player, genie).filter((w) => canTake(w, player.wishIds, humans))
 }
 export function offer(
   player: PlayerState,

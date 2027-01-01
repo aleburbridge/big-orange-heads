@@ -165,7 +165,7 @@ export class Progression {
       return
     }
     const offers = this.players.map((p) => {
-      const eligible = eligibleWishes(game, p, s.genie)
+      const eligible = eligibleWishes(game, p, s.genie, this.players.length - 1)
       return offer(
         p,
         eligible,

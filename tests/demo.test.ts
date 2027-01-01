@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { DemoTable } from '../src/demo/table'
+import { DemoBot } from '../src/demo/bots'
+import { setup } from '../src/arcade/chess'
 import { scenario, omegaWishes, omegaRunners } from '../src/demo/scenario'
 import { midgame } from '../src/demo/midgame'
 import { type Snapshot } from '../src/messages'
@@ -76,6 +78,19 @@ it.each([
   expect(seconds).toBeLessThan(43)
   expect(race.frame(runner).xp).toBeGreaterThan(race.course.orbs.length / 2)
   expect(templeMove(race.frame(runner), index, race.tick + 1)).toBeUndefined()
+})
+
+it.each(['r', 'q'])('uses a shared black %s to take the king before promoting a pawn', (piece) => {
+  const board = setup(2).fill(null)
+  board[48] = { piece: 'p' }
+  board[36] = { piece }
+  board[60] = { piece: 'K' }
+  const bot = new DemoBot(1)
+  const view = { phase: 'playing', game: 'asyncChess', roundId: 'chess', roundStart: 0 } as Snapshot
+  bot.receive(view.roundId, { board, side: 'humans', until: 0 })
+  const moves: unknown[] = []
+  for (const now of [0, 1000]) bot.tick(view, defaults, now, (input) => moves.push(input))
+  expect(moves).toEqual([{ type: 'control', roundId: 'chess', data: { from: 36, to: 60 } }])
 })
 
 it('keeps scenario tuning local to a fresh match', () => {

@@ -23,7 +23,7 @@ it('keeps Omega Genie damage wishes repeatable and retires fixed upgrades after 
     const wishIds = game.wishes(side).map((w) => w.id)
     expect(wishIds).not.toContain('power')
     const player = { id: side, name: 'Pip', iq: 100, hasOrangeHead: false, wishIds }
-    const next = eligibleWishes(game, player, 'genie').map((w) => w.id)
+    const next = eligibleWishes(game, player, 'genie', 3).map((w) => w.id)
     const unique =
       side === 'genie' ? ['goo', 'efficient', 'rhythm', 'reserves', 'pierce'] : ['dash', 'helium']
     for (const id of unique) {
@@ -35,6 +35,30 @@ it('keeps Omega Genie damage wishes repeatable and retires fixed upgrades after 
     )
     expect(next.length).toBeGreaterThanOrEqual(5)
   }
+})
+it('requires the room size and every prerequisite before offering an upgrade', () => {
+  const base = games.horseRace.wishes('humans')
+  const upgrade = {
+    id: 'extra',
+    name: 'Extra',
+    text: 'Upgrade',
+    unique: true,
+    requires: { minHumans: 3, wishes: [base[0].id, base[1].id] },
+  }
+  const game = { ...games.horseRace, wishes: () => [...base, upgrade] }
+  const player = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: [base[0].id] }
+  const offered = (n: number) => eligibleWishes(game, player, 'g', n).includes(upgrade)
+  expect(offered(3)).toBe(false)
+  player.wishIds.push(base[1].id)
+  expect(offered(2)).toBe(false)
+  expect(offered(3)).toBe(true)
+  player.wishIds.push('extra')
+  expect(offered(3)).toBe(false)
+  validateOptions(defaults, { game })
+  upgrade.requires.wishes.push('missing')
+  expect(() => validateOptions(defaults, { game })).toThrow(/prerequisite/)
+  game.wishes = () => [...base.slice(1), { ...upgrade, unique: false }]
+  expect(() => validateOptions(defaults, { game })).toThrow(/five/)
 })
 it('checks the tuning used by the host', () => {
   for (const key of ['start', 'loss'] as const)
@@ -77,7 +101,7 @@ it('skips owned one-offs and leaves other options available on every later deal'
   }
   validateOptions(defaults, { game })
   const player = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: ['extra', 'gate'] }
-  const eligible = eligibleWishes(game, player, 'g').map((w) => w.id)
+  const eligible = eligibleWishes(game, player, 'g', 3).map((w) => w.id)
   expect(eligible).toHaveLength(5)
   expect(eligible).toContain('gate')
   expect(eligible).not.toContain('extra')
