@@ -10,7 +10,7 @@ Read the request, [game rules](../spec/big-orange-heads-game.md) and [technical 
 
 - What does each side see and control? What can a human do after losing a life, falling behind or finishing early?
 - What wins the round? Cover timeout, ties, conflicting outcomes and how individual results become a team win. Decide the set length and stat changes.
-- How do strength, modifiers and the Genie’s advantage work with three humans and with seven? Check both extremes in a normal 4–8 player room.
+- How do strength, modifiers and the Genie’s advantage work with two humans and with seven? Check both extremes in a normal 3–8 player room.
 - For an adaptation, which rules carry over and which change for multiplayer? Identify the source level, controls and feedback players will recognize.
 
 Follow [when to clarify game design](../AGENTS.md#when-to-clarify-game-design) for consequential gaps. Use answers already given. Keep minor choices local.
@@ -18,7 +18,7 @@ Follow [when to clarify game design](../AGENTS.md#when-to-clarify-game-design) f
 | Game | What players recognize | What the multiplayer brief adds |
 | --- | --- | --- |
 | Arena | The Boiler map, weapons and hit effects | The Genie must find a keycard and escape while human players control respawning zombies. |
-| Bumper Balls 64 | Riders balancing on patterned balls and knocking each other into the sea | Three to seven humans compete on a shrinking island. The outgoing Genie earns tokens on a private Pachinko board and spends them to throw metal balls. |
+| Bumper Balls 64 | Riders balancing on patterned balls and knocking each other into the sea | Two to seven humans compete on a shrinking island. The outgoing Genie earns tokens on a private Pachinko board and spends them to throw metal balls. |
 
 ## Time the countdown and victory screen
 

@@ -121,6 +121,7 @@ it('charges exactly one magazine and reloads only on empty, including while jump
   expect(r.ammo).toBe(30)
 })
 it('scales with the roster and applies starting Strength to all three weak spots', () => {
+  expect(setup(2).s.maxHp).toBe(1200)
   const { s, step } = setup(7, 20)
   expect(s.maxHp).toBe(4200)
   s.boss.hp = 1051

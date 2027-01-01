@@ -22,7 +22,7 @@ import { readOptions } from './catalog'
 import { record } from './messages'
 import { Session } from './session'
 import { isLive, isShowdown } from './messages'
-import { validSize, createGame } from './gameState'
+import { createGame, maxPlayers, minPlayers, playerRange, validSize } from './gameState'
 import { games } from './catalog'
 import { Mascot, Modal, Star } from './common'
 import { Arena } from './Arena'
@@ -112,6 +112,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const active = session.current?.view()
   const previewMask = preview ? choices.current.get(preview) : undefined
   const seats = peers.current
+  const needed = minPlayers - seats.length
   const canStart = validSize(seats.length) && seats.every((p) => p.connected) && !starting
 
   function lobbyUpdate() {
@@ -333,7 +334,10 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             </div>
             <aside className="seats">
               <h2>
-                <CutType stock="book">Players</CutType> <span className="seat-count">{seats.length}/8</span>
+                <CutType stock="book">Players</CutType>{' '}
+                <span className="seat-count">
+                  {seats.length}/{maxPlayers}
+                </span>
               </h2>
               <div className="lineup">
                 <span
@@ -345,7 +349,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   <GenieArt part="palm" mask={previewMask} />
                   <span className="cuff" />
                 </span>
-                {Array.from({ length: 8 }, (_, i) => {
+                {Array.from({ length: maxPlayers }, (_, i) => {
                   const seat = seats[i]
                   const hit = seat && signals.current.get(seat.id)
                   return seat ? (
@@ -385,9 +389,9 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             </button>
             <span role="status">
               {seats.length === 0
-                ? '4–8 players · One phone each'
-                : seats.length < 4
-                  ? 4 - seats.length + ' more ' + (seats.length === 3 ? 'player' : 'players') + ' needed'
+                ? `${playerRange} players · One phone each`
+                : needed > 0
+                  ? `${needed} more ${needed === 1 ? 'player' : 'players'} needed`
                   : seats.some((s) => !s.connected)
                     ? 'Waiting for disconnected phones'
                     : null}
@@ -438,7 +442,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           ) : panel === 'rules' ? (
             <div className="rules">
               <h3>One Genie against the humans</h3>
-              <p>Join with 4–8 phones. Watch the big screen and play on your phone.</p>
+              <p>Join with {playerRange} phones. Watch the big screen and play on your phone.</p>
               <p>
                 <b>Win a round</b> to choose a wish. In best-of-three sets, the losing side picks a perk for
                 the next round. One-off games skip perks.

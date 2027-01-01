@@ -206,8 +206,8 @@ describe('Session lifecycle', () => {
     expect(validate).toHaveBeenCalledExactlyOnceWith(defaults)
   })
 
-  it('requires 4–8 unique seats and initializes every player from the same settings', () => {
-    expect(() => setup(3)).toThrow()
+  it('requires 3–8 unique seats and initializes every player from the same settings', () => {
+    expect(() => setup(2)).toThrow()
     expect(() => setup(1)).toThrow()
     expect(() => setup(9)).toThrow()
     const { s, send, state } = setup(8, undefined, (o) => {
@@ -784,7 +784,7 @@ describe('Immediate victory and rematch', () => {
     if (phase === 'playing') expect(stop).toHaveBeenCalledOnce()
   })
 
-  it.each([3, 7])(
+  it.each([2, 3, 7])(
     'ends play when the final one of %i humans takes a head, even with other effects pending',
     (humans) => {
       const { s, begin, state, lockAll, advance, send } = setup(humans + 1)

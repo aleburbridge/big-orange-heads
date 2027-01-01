@@ -1,6 +1,6 @@
 # Run a local game
 
-Use one shared screen and 4–8 phones on the same private Wi-Fi. Extract the whole server archive and open its launcher. From source, run `npm ci`, `npm run build`, then `npm start`. The server prints the host address. Open that link on the shared screen and leave both the host tab and server running.
+Use one shared screen and 3–8 phones on the same private Wi-Fi. Extract the whole server archive and open its launcher. From source, run `npm ci`, `npm run build`, then `npm start`. The server prints the host address. Open that link on the shared screen and leave both the host tab and server running.
 
 Each phone scans the lobby QR, enters a name and tests its seat. Check that a tap lights the correct seat before starting. A host refresh, lost host signaling socket or server shutdown ends the room. Stop the server with Ctrl+C.
 
@@ -44,4 +44,4 @@ npm run test:server
 
 The integration test uses eight Chromium controllers on port 18544 (override with `TEST_PORT`). It checks direct and local fallback routes, private replies, stale connections, reconnect, removal and shutdown. Set the environment variable `BOH_LOCAL_ONLY=1` to repeat the full suite on HTTP with WebRTC disabled.
 
-Repeat with 4–8 physical phones. Record each route, browser and application round trip. Test touch, permission denial, motion, backgrounding and reconnect. Film a finger touching a controller and the shared-screen response together. Multiply the frame difference by 1,000 and divide by frame rate. Compare median and 95th-percentile times with the 50 ms and 80 ms targets separately by route and player count. Browser echo timing excludes touch and display delay.
+Repeat with 3–8 physical phones. Record each route, browser and application round trip. Test touch, permission denial, motion, backgrounding and reconnect. Film a finger touching a controller and the shared-screen response together. Multiply the frame difference by 1,000 and divide by frame rate. Compare median and 95th-percentile times with the 50 ms and 80 ms targets separately by route and player count. Browser echo timing excludes touch and display delay.
