@@ -326,6 +326,11 @@ export const heartAttack: Game = {
             'Mutually Assured Destruction',
             'When hit, explode for 2 damage per unspent round and reload. Triple the damage on death.',
           ),
+          once(
+            'insurance',
+            'Life Insurance',
+            'Survive lethal damage for 5 seconds with invulnerability and unlimited ammo. Then die.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

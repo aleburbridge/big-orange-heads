@@ -84,6 +84,7 @@ export type Runner = Seat & {
   safe: number
   reserve: number
   echo?: 'wave' | 'locked' | 'slam'
+  expiry: number
 }
 type Shot = {
   x: number
@@ -193,6 +194,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         crash: -100,
         safe: 0,
         reserve: 0,
+        expiry: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -762,6 +764,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     r.muzzle = s.tick
     s.sounds.add('shot')
     r.nextShot = nextFire(r.nextShot, c.shotsPerSecond * r.haste)
+    if (r.expiry) return
 
     if (--r.ammo === 0 && !overdraw(r)) startReload(r)
   }
@@ -776,8 +779,14 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       return false
     }
     if (s.tick < r.safe) return false
+    if (r.expiry) return false
     damageSeat(r, damage * boss.power, pierce)
-    if (has(r, 'mad') && r.ammo) {
+    if (!r.hp && has(r, 'insurance')) {
+      r.hp = 1
+      r.expiry = s.tick + 5 * hz
+      r.reload = 0
+      r.ammo = r.capacity
+    } else if (has(r, 'mad') && r.ammo) {
       damageBoss(r, r.ammo * (r.hp ? 2 : 6) * count(r, 'mad'))
       r.explosion = s.tick + 15
       r.ammo = 0
@@ -994,6 +1003,12 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (Math.abs(s.energy - threshold) < 1e-8) s.energy = threshold
     if (s.energy > s.maxEnergy - 1e-8) s.energy = s.maxEnergy
     // All shots use the same tick’s positions, regardless of seat order.
+    for (const r of runners)
+      if (r.hp && r.expiry && s.tick >= r.expiry) {
+        r.hp = 0
+        die(r)
+        s.sounds.add('out')
+      }
     for (const r of runners) if (r.hp) move(r)
     for (const r of runners)
       r.linked = !!(
@@ -1102,6 +1117,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       cannon: r && r.charge >= ticks(tuning.gooChargeSeconds),
       bank: r?.reserve,
       echo: r?.echo,
+      insured: r?.expiry ? Math.ceil((r.expiry - s.tick) / hz) : 0,
       ammo: r?.ammo,
       capacity: r?.capacity,
       iq: r?.iq,

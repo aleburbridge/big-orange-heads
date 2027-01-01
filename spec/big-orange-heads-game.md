@@ -110,6 +110,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Glass Cannon | Bank a bullet per weak spot hit. Start reloading to fire the reserve. Taking damage destroys it. | Yes |
 | Adrenaline Junkie | Escape a locked laser, slam or wave. Your next shot echoes the attack against the Genie. | Yes |
 | Mutually Assured Destruction | When hit, explode for 2 damage per unspent round and reload. Triple the damage on death. | Yes |
+| Life Insurance | Survive lethal damage for 5 seconds with invulnerability and unlimited ammo. Then die. | No |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

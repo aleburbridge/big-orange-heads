@@ -7,6 +7,7 @@ function instruction(f: Frame) {
   if (f.winner) return f.winner === 'genie' ? 'Genie wins' : 'Humans win'
   if (!f.hp) return 'You’re out'
   if (!f.genie) {
+    if (f.insured) return 'Unlimited · ' + f.insured + 's'
     if (f.chamber) return f.chamber === 'armed' ? 'Double damage' : 'Jump for ×2'
     if (f.loan) return 'Double-tap Shoot · 20 IQ'
     if (f.spending) return 'Firing with IQ'
