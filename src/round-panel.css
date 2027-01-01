@@ -101,3 +101,10 @@
 .phone:has(.paused) .round-panel * {
   animation-play-state: paused;
 }
+
+.match .round-banner .cut-word {
+  max-width: 100%;
+}
+.match .round-banner .cut-letter {
+  flex-shrink: 1;
+}

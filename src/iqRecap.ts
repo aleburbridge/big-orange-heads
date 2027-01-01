@@ -12,7 +12,7 @@ type Result = Pick<RoundPlayer, 'id' | 'name' | 'face'> & {
 
 export type IqRecap = {
   at: number
-  stage: 'opening' | 'reason' | 'hit' | 'total'
+  stage: 'opening' | 'reason' | 'hit'
   label: string
   progress: number
   maximum: number
@@ -23,9 +23,10 @@ const entrance = 900
 const credit = 800
 const suspense = 600
 const beat = 1500
-const readTotals = 2300
+const rollMs = 400
+const hold = 2000
 export const iqRecapMs = (losses: number, gains = false) =>
-  entrance + (gains && losses ? credit : 0) + losses * beat + readTotals
+  entrance + (losses ? (gains ? credit : 0) + (losses - 1) * beat + suspense : 0) + rollMs + hold
 
 export function shownIq(player: Result, progress: number) {
   return player.current - Math.round(player.delta * (1 - progress))
@@ -53,8 +54,8 @@ export function iqResults(
   const frames: IqRecap[] = []
   function frame(at: number, stage: IqRecap['stage'], label: string, roll = false) {
     const snapshot = humans.map((p) => ({ ...p }))
-    // Eight 50 ms clock ticks for the digits and the lights beneath them.
-    const ticks = roll ? 8 : 0
+    // The lamps move for eight 50 ms ticks while the digits hold the signed change.
+    const ticks = roll ? rollMs / 50 : 0
     for (let i = 0; i <= ticks; i++)
       frames.push({
         at: at + i * 50,
@@ -66,21 +67,16 @@ export function iqResults(
       })
   }
   const gains = humans.some((p) => p.earned > 0)
-  let at = 0
-  if (losses.size || gains) {
-    frame(at, 'opening', '')
-    at += entrance
-  }
+  frame(0, 'opening', '')
+  let at = entrance
   if (gains) {
     for (const p of humans) {
       p.delta = p.earned
       p.current += p.earned
     }
-    if (losses.size) {
-      frame(at, 'opening', '', true)
-      for (const p of humans) p.delta = 0
-      at += credit
-    }
+    frame(at, 'opening', '', true)
+    for (const p of humans) p.delta = 0
+    at += credit
   }
   for (const [reason, costs] of losses) {
     frame(at, 'reason', reason)
@@ -95,7 +91,5 @@ export function iqResults(
     for (const p of humans) p.count = p.delta = 0
     at += beat
   }
-  for (const p of humans) p.delta = p.after - p.before
-  frame(at, 'total', 'Final IQ', gains && !losses.size)
   return { frames, duration: iqRecapMs(losses.size, gains), index: -1 }
 }

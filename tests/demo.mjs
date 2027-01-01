@@ -97,21 +97,30 @@ export async function checkDemo(host, shot) {
     assert.equal(await pad.locator('.iq-recap').count(), 0)
     assert.equal(await recap.locator('h1').textContent(), 'Results')
     assert.match(await recap.locator('footer').textContent(), /Wishes/)
-    const tally = async (stage, label, score) => {
-      const panel = demo.locator(`.iq-recap[data-stage="${stage}"]`)
-      await panel.locator('h2').filter({ hasText: label }).waitFor()
-      await panel.locator(`[role="meter"][aria-valuenow="${score}"]`).first().waitFor()
-      assert.deepEqual(
-        await panel.locator('.iq-digits title').allTextContents(),
-        Array(3).fill(String(score)),
+    // Sample on animation frames. Locator backoff can miss the 400 ms signed readout.
+    const tally = (stage, label, score) =>
+      demo.waitForFunction(
+        ([stage, label, score]) => {
+          const panel = document.querySelector('.iq-recap')
+          if (panel?.dataset.stage !== stage || panel.querySelector('h2')?.textContent.trim() !== label)
+            return false
+          const meters = Array.from(panel.querySelectorAll('[role="meter"]'))
+          return (
+            meters.length === 3 &&
+            meters.every(
+              (el) =>
+                el.querySelector('.iq-digits title').textContent === String(score) &&
+                el.getAttribute('aria-valuetext') === score + ' IQ',
+            )
+          )
+        },
+        [stage, label, score],
       )
-      assert.equal(await panel.getByRole('meter').first().getAttribute('aria-valuetext'), score + ' IQ')
-    }
     assert.deepEqual(await recap.locator('.iq-digits title').allTextContents(), Array(3).fill('100'))
     await tally('reason', 'Horse lost', 100)
     assert.equal(await recap.locator('.iq-ticket b').count(), 0)
+    await tally('hit', 'Horse lost', -5)
     await tally('hit', 'Horse lost', 95)
-    assert.deepEqual(await recap.locator('.iq-ticket b').allTextContents(), Array(3).fill('−5 IQ'))
     await tally('reason', 'Last place predicted', 95)
     await tally('hit', 'Last place predicted', 90)
     await tally('reason', 'Humans lost', 90)
@@ -126,13 +135,27 @@ export async function checkDemo(host, shot) {
       })
       observer.observe(el, { attributes: true, attributeFilter: ['aria-valuenow'] })
     })
+    await tally('hit', 'Humans lost', -20)
+    await shot(demo, 'iq-impact')
     await tally('hit', 'Humans lost', 70)
     const readings = await demo.evaluate(() => window.readings)
-    assert.ok(readings.some(([n]) => n < 90 && n > 70))
-    assert.ok(readings.every(([n, lamps], i) => n === lamps && (!i || n < readings[i - 1][0])))
-    await shot(demo, 'iq-impact')
-    await tally('total', 'Final IQ', 70)
-    assert.deepEqual(await recap.locator('.iq-ticket b').allTextContents(), Array(3).fill('−30 IQ'))
+    assert.ok(readings.some(([n, lamps]) => n === -20 && lamps < 90 && lamps > 70))
+    assert.ok(
+      readings.every(
+        ([n, lamps], i) => n === (lamps === 70 ? 70 : -20) && (!i || lamps < readings[i - 1][1]),
+      ),
+    )
+    assert.deepEqual(readings.at(-1), [70, 70])
+    assert.equal(await recap.locator('.iq-ticket b').count(), 0)
+    for (const selector of [
+      'h1',
+      '.iq-round',
+      'h2',
+      '.iq-ticket strong',
+      '.iq-genie',
+      'footer > span:last-child',
+    ])
+      assert.ok(await recap.locator(selector + ' .cut-letter').count())
     await shot(demo, 'human-iq')
     await demo.getByRole('button', { name: 'New demo' }).click()
     await demo.locator('dialog').getByRole('button', { name: 'Playing the Ponies', exact: true }).click()
@@ -177,8 +200,8 @@ export async function checkDemo(host, shot) {
     assert.deepEqual(await demo.evaluate(() => window.hurdleCues()), [317, 716, 716, 1116, 1116])
     await demo.emulateMedia({ reducedMotion: 'reduce' })
     const still = demo.locator('.iq-recap[data-stage="hit"]').filter({ hasText: 'Hit a fence' })
-    await still.waitFor()
-    assert.ok((await still.locator('.iq-ticket b').allTextContents()).includes('−2 IQ'))
+    await demo.waitForFunction(() => document.querySelector('.iq-recap [aria-valuetext="-2 IQ"]'))
+    assert.ok((await still.locator('.iq-digits title').allTextContents()).includes('-2'))
     assert.deepEqual(
       await still.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.animationName)),
       [],

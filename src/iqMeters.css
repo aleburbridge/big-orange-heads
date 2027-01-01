@@ -24,9 +24,8 @@
   top: 17%;
   background: var(--parchment) center / cover;
   clip-path: var(--rag);
-  font: 850 min(3.6cqh, 3.6cqw) / 1.2 var(--hand);
-  letter-spacing: 0.045em;
-  padding: 0.08em 0.55em 0.14em;
+  font-size: min(2.8cqh, 3.6cqw);
+  padding: 0.2em 0.55em;
   rotate: 1.8deg;
 }
 .iq-eyes {
@@ -112,14 +111,11 @@
 }
 .iq-call h2 {
   white-space: nowrap;
-  font-size: min(6.5cqh, 6cqw);
+  font-size: min(5.8cqh, 6cqw, 78cqw / var(--letters), 91cqh / var(--letters));
   padding: 0.16em 0.86em 0.23em;
   background: var(--sun) var(--brass) center / cover;
   clip-path: var(--ribbon);
   rotate: -1deg;
-}
-.iq-call h2.wide {
-  font-size: min(5.6cqh, 5.4cqw);
 }
 .iq-call .cut-star {
   position: relative;
@@ -147,7 +143,7 @@
   display: grid;
   justify-items: center;
   align-items: center;
-  grid-template: 25% 13% 44% 15% / 100%;
+  grid-template: 32% 16% 52% / 100%;
   padding-block: 3cqh;
   filter: drop-shadow(0.4cqh 0.9cqh 0.5cqh #100a2288);
 }
@@ -184,36 +180,47 @@
   background-position: left;
 }
 .iq-ticket .scrap {
-  width: min(75cqw, 24cqh);
+  width: min(74cqw, 29cqh);
   filter: drop-shadow(0.36cqh 0.7cqh 0.4cqh #100a2277);
 }
 @container (aspect-ratio > 0.58) {
   .iq-ticket::after {
     content: '';
     position: absolute;
-    inset: 0.4% 0 75%;
+    inset: 0.4% 0 69%;
     z-index: -1;
-    background: url('/art/butterfly.webp') center / 52cqh 24cqh no-repeat;
+    background: url('/art/butterfly.webp') center / 61cqh 29cqh no-repeat;
   }
 }
 .iq-ticket strong {
-  font: min(9.6cqh, 15.5cqw) / 1.18 var(--display);
-  max-width: 95%;
-  max-height: 100%;
-  text-overflow: ellipsis;
-  overflow: hidden;
+  font-size: min(8.2cqh, 18cqw, 104cqw / var(--letters));
+  max-width: 93%;
   white-space: nowrap;
 }
+.iq-ticket .cut-word {
+  max-width: 100%;
+}
+.iq-ticket .cut-letter {
+  flex-shrink: 1;
+}
 .iq-ticket strong.long-name {
-  font-size: min(5.45cqh, 9.4cqw);
-  line-height: 1.07;
+  font-size: min(5.2cqh, 9.4cqw, 174cqw / var(--letters));
   white-space: normal;
-  overflow-wrap: anywhere;
   text-wrap: balance;
 }
+.iq-ticket strong.long-name .cut-word {
+  display: inline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.iq-ticket strong.long-name .cut-letter {
+  display: inline-block;
+  height: 1em;
+  margin-inline: 0.015em;
+}
 .iq-gauge {
-  width: min(83cqw, 52cqh);
-  height: min(76cqw, 37cqh);
+  width: min(83cqw, 61cqh);
+  height: min(93cqw, 42cqh);
   display: grid;
   grid-template-rows: 20% 48% 20%;
   align-content: space-between;
@@ -243,27 +250,20 @@
   color: #ffae26;
   stroke-width: 0.78;
 }
-.iq-ticket b,
-.iq-count {
-  font: min(9.5cqh, 17cqw) / 1 var(--display);
-  white-space: nowrap;
-  background: var(--ink) var(--dark) center / cover;
-  color: var(--ivory);
-  padding: 0.19em 0.4em 0.23em;
-  clip-path: var(--rag);
-  rotate: -3deg;
+.iq-gauge[data-change='loss'] .iq-digits {
+  color: #ff8372;
 }
-.iq-ticket [data-change='loss'] {
-  background: #962f25 var(--red) center / cover;
-}
-.iq-ticket [data-change='gain'] {
-  background: #136258 url('/art/teal.webp') center / cover;
+.iq-gauge[data-change='gain'] .iq-digits {
+  color: #74ffd9;
 }
 .iq-count {
   position: absolute;
   z-index: 1;
-  font-size: min(7cqh, 13cqw);
-  top: 37%;
+  font-size: min(6cqh, 11cqw);
+  background: var(--sun) var(--brass) center / cover;
+  padding: 0.2em 0.38em;
+  clip-path: var(--rag);
+  top: 45%;
   right: 0;
   rotate: 9deg;
 }
@@ -274,24 +274,25 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  font: min(3.8cqh, 4cqw) / 1.15 var(--display);
+  font-size: min(3.1cqh, 3cqw);
   color: var(--ivory);
   filter: drop-shadow(0.25cqh 0.45cqh 0.25cqh #0e0522a6);
 }
-.iq-stage footer span {
+.iq-stage footer > span {
   padding: 0.34em 0.58em;
   clip-path: var(--rag);
-  background: var(--dark) center / cover;
+  background: var(--parchment) center / cover;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 42%;
 }
-.iq-stage footer .long-name {
-  font-size: 0.76em;
-  padding-block: 0.65em;
+.iq-stage footer .iq-genie {
+  font-size: min(1em, 43cqw / var(--letters), 46cqh / var(--letters));
 }
-.iq-stage footer span[role] {
+.iq-stage footer > span[role] {
+  color: var(--ivory);
   background-image: var(--red);
   display: flex;
   gap: 0.18em;
@@ -299,10 +300,11 @@
   rotate: 1deg;
 }
 .iq-stage footer svg {
-  width: 1em;
-  height: 1em;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: middle;
 }
-.iq-stage footer span:last-child {
+.iq-stage footer > span:last-child {
   background-image: var(--brass);
   color: var(--ink);
   rotate: -1.4deg;
@@ -333,12 +335,6 @@
   .iq-eyes::after {
     top: 19%;
   }
-  .iq-call h2 {
-    font-size: 7.5cqw;
-  }
-  .iq-call h2.wide {
-    font-size: 5.6cqw;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -363,9 +359,6 @@
   }
   .iq-seat[data-hit] .scrap {
     animation: iq-kick 290ms ease-out;
-  }
-  .iq-seat[data-hit] b {
-    animation: iq-stamp 180ms cubic-bezier(0.24, 0.73, 0.21, 1.3) both;
   }
   .iq-seat[data-hit] .iq-gauge {
     animation: iq-pulse 400ms ease-out;

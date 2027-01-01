@@ -25,9 +25,9 @@ Wish choices time out after 30 seconds. The game keeps any selected slots and fi
 
 ## IQ and orange heads
 
-After the winner appears, **Results** opens with each human’s starting IQ on a retro dot-matrix display. The counter and the bank of lights beneath it move together. Earned points count up first. Each cause of lost IQ appears once. After a short pause, the screen flashes and shakes as the affected counters tick down. Repeat hits add up on the same ticket, with a multiplier beside the meter. Skip any cause that cost nobody IQ. The team loss comes last.
+After the winner appears, **Results** opens with each human’s starting IQ. The TV uses the game’s cut-paper lettering throughout the winner banner and results, except inside the retro digital IQ meters. Earned points appear first. Each cause of lost IQ appears once. After a short pause, the screen flashes and shakes. Each affected display shows the signed change while the lights fill or drain, then switches to the updated IQ. Repeat hits add up on the same ticket, with a multiplier beside the meter. Skip any cause that cost nobody IQ. The team loss comes last.
 
-The counters settle on each player’s final IQ. A stamp below each display shows the net change. The Genie’s strip shows the remaining hearts and whether wishes or a showdown come next. With no deductions, go straight from opening scores to final totals. Show this recap even on the last heart loss. The showdown itself goes from its winner to the new Genie.
+Keep the last callout and updated scores visible for two seconds before the results leave the screen. With no changes, hold the starting scores. The Genie’s strip shows the remaining hearts and whether wishes or a showdown come next. Show this recap even on the last heart loss. The showdown itself goes from its winner to the new Genie.
 
 Only humans gain or lose IQ. The following changes apply during play, in addition to wishes and the team penalty for losing to the Genie. IQ cannot fall below zero. If several humans tie for the first death, draw one of them at random for the first-death penalty.
 

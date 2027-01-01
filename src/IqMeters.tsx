@@ -7,8 +7,8 @@ import { shownIq, type IqRecap } from './iqRecap'
 import type { MatchView } from './views'
 import './iqMeters.css'
 
-function change(delta: number) {
-  return (delta < 0 ? '−' : delta > 0 ? '+' : '±') + Math.abs(delta) + ' IQ'
+function signed(delta: number) {
+  return (delta > 0 ? '+' : '') + delta
 }
 
 type Props = {
@@ -22,19 +22,31 @@ const lamps = Array.from(
   (_, i) => 'M' + (Math.floor(i / 4) + 0.1) + ' ' + (3.5 - (i % 4)) + 'h.8',
 )
 
-function Meter({ name, value, maximum }: { name: string; value: number; maximum: number }) {
+function Meter({
+  name,
+  value,
+  maximum,
+  change,
+}: {
+  name: string
+  value: number
+  maximum: number
+  change: number
+}) {
   const grid = useId()
-  const width = Math.max(3, String(maximum).length) * 6 + 1
+  const digits = change ? signed(change) : String(value)
+  const width = Math.max(3, String(maximum).length, digits.length) * 6 + 1
   const lit = Math.ceil((100 * value) / maximum)
   return (
     <div
       className="iq-gauge"
+      data-change={change < 0 ? 'loss' : change > 0 ? 'gain' : undefined}
       role="meter"
       aria-label={name + ' IQ'}
       aria-valuemin={0}
       aria-valuemax={maximum}
       aria-valuenow={value}
-      aria-valuetext={value + ' IQ'}
+      aria-valuetext={digits + ' IQ'}
     >
       <svg className="iq-unit" viewBox="-120 -20 240 40" aria-hidden="true">
         <path d="M-114 0H-34M34 0H114" stroke="currentColor" strokeWidth="5" strokeDasharray="5 4" />
@@ -48,7 +60,7 @@ function Meter({ name, value, maximum }: { name: string; value: number; maximum:
         </defs>
         <rect x={-width / 2} y="-3.5" width={width} height="7" fill={'url(#' + grid + ')'} />
         <g transform={'scale(' + 1 / pitch + ')'}>
-          <DotType>{value}</DotType>
+          <DotType>{digits}</DotType>
         </g>
       </svg>
       <svg className="iq-bank" viewBox="0 0 25 4" aria-hidden="true">
@@ -69,19 +81,24 @@ function Ticket({
   progress: number
 }) {
   const { name, face, delta, count } = player
-  const { stage, maximum } = recap
-  const hit = stage === 'hit' && delta < 0
+  // The signed amount lasts for the whole beat of the lamps, even with motion reduced.
+  const change = recap.progress < 1 ? delta : 0
+  const length = Array.from(name).length
   return (
-    <div className="iq-seat" data-hit={hit || undefined}>
+    <div className="iq-seat" data-hit={change < 0 || undefined}>
       <div className="iq-ticket">
         <Scrap kind="human" face={face} />
-        <strong className={Array.from(name).length > 10 ? 'long-name' : undefined}>{name}</strong>
-        <Meter name={name} value={shownIq(player, progress)} maximum={maximum} />
-        {count > 1 && <span className="iq-count">×{count}</span>}
-        {(stage === 'total' || delta !== 0) && (
-          <b key={stage} data-change={delta < 0 ? 'loss' : delta > 0 ? 'gain' : 'same'}>
-            {change(delta)}
-          </b>
+        <strong
+          className={length > 10 ? 'long-name' : undefined}
+          style={{ '--letters': length } as CSSProperties}
+        >
+          <CutType>{name}</CutType>
+        </strong>
+        <Meter name={name} value={shownIq(player, progress)} maximum={recap.maximum} change={change} />
+        {count > 1 && (
+          <span className="iq-count">
+            <CutType>{'×' + count}</CutType>
+          </span>
         )}
       </div>
     </div>
@@ -93,8 +110,15 @@ export function IqMeters({ recap, game }: Props) {
   const { reign, number, genieName, hearts, cue } = game
   const progress = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : recap.progress
   const status = humans
-    .filter((p) => stage === 'total' || p.delta)
-    .map((p) => p.name + (p.count > 1 ? ' ×' + p.count : '') + ' ' + change(p.delta))
+    .filter((p) => p.delta)
+    .map(
+      (p) =>
+        p.name +
+        (p.count > 1 ? ' ×' + p.count : '') +
+        ' ' +
+        (recap.progress === 1 ? p.current : signed(p.delta)) +
+        ' IQ',
+    )
     .join(', ')
   return (
     <section
@@ -112,14 +136,16 @@ export function IqMeters({ recap, game }: Props) {
           <CutType stock="sky">Results</CutType>
         </h1>
         <div className="iq-round">
-          Reign {reign} / Round {number}
+          <CutType>{'Reign ' + reign + ' / Round ' + number}</CutType>
         </div>
         <div className="iq-mouth">
           <div className="iq-call" key={label}>
             {label && (
               <>
                 <Star />
-                <h2 className={label.length > 16 ? 'wide' : undefined}>{label}</h2>
+                <h2 style={{ '--letters': label.length } as CSSProperties}>
+                  <CutType stock="book">{label}</CutType>
+                </h2>
                 <Star />
               </>
             )}
@@ -131,8 +157,11 @@ export function IqMeters({ recap, game }: Props) {
           </div>
         </div>
         <footer>
-          <span className={Array.from(genieName).length > 12 ? 'long-name' : undefined}>
-            Genie · {genieName}
+          <span
+            className="iq-genie"
+            style={{ '--letters': Array.from(genieName).length + 7 } as CSSProperties}
+          >
+            <CutType>{'Genie / ' + genieName}</CutType>
           </span>
           <span role="img" aria-label={hearts + ' of 3 hearts'}>
             {[0, 1, 2].map((i) => (
@@ -140,7 +169,8 @@ export function IqMeters({ recap, game }: Props) {
             ))}
           </span>
           <span>
-            Next <ArrowRight aria-hidden="true" /> {hearts ? 'Wishes' : 'Showdown'}
+            <CutType>Next</CutType> <ArrowRight aria-hidden="true" />{' '}
+            <CutType>{hearts ? 'Wishes' : 'Showdown'}</CutType>
           </span>
         </footer>
       </div>

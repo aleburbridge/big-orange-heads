@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Gem } from 'lucide-react'
 import { countdownBeep } from './hostAudio'
+import { CutType } from './Lettering'
 import { HashBrown } from './HashBrown'
 import { countingHand, props } from './genie/props'
 import { paintProp } from './genie/render'
@@ -83,7 +84,17 @@ export function RoundPanel({
       ) : (
         <div className="round-banner">
           {'winner' in cue && (cue.side === 'humans' ? <HashBrown /> : <Gem aria-hidden="true" />)}
-          <strong>{'winner' in cue ? cue.winner : 'Get ready'}</strong>
+          <strong>
+            {'winner' in cue ? (
+              phone ? (
+                cue.winner
+              ) : (
+                <CutType stock="book">{cue.winner}</CutType>
+              )
+            ) : (
+              'Get ready'
+            )}
+          </strong>
         </div>
       )}
     </div>

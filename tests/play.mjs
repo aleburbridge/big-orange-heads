@@ -298,12 +298,12 @@ try {
   await resultBoard.waitFor()
   assert.match(await resultBoard.getAttribute('aria-label'), /^Sakura Dash won in .*s\. #1 Sakura Dash 6\/6/)
   await shot(host, 'horse-results')
-  // Everyone backed the winning horse and cleared all fences. Skip straight to the settled scores.
-  const totals = host.locator('.iq-recap[data-stage="total"]')
+  // Everyone backed the winning horse and cleared all fences. Keep the opening IQ on screen.
+  const totals = host.locator('.iq-recap[data-stage="opening"]')
   await totals.waitFor()
   assert.deepEqual(
-    await totals.locator('.iq-ticket b').allTextContents(),
-    Array(phones.length - 1).fill('±0 IQ'),
+    await totals.locator('.iq-digits title').allTextContents(),
+    Array(phones.length - 1).fill('100'),
   )
   assert.equal(await totals.locator('footer svg[fill="currentColor"]').count(), 2)
   await shot(host, 'unchanged-iq')

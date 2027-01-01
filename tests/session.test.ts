@@ -570,16 +570,17 @@ it('announces each real loss once, pauses before impact and settles gains and th
     [0, -2],
     [70, -20],
   ])
-  p.advance(900)
-  expect(results().stage).toBe('total')
-  expect(scores()).toEqual([
-    [0, -8],
-    [70, -30],
-  ])
+  p.advance(400)
+  const final = results()
+  expect(final).toMatchObject({ stage: 'hit', label: 'Humans lost', progress: 1 })
+  expect(displayed()).toEqual([0, 70])
+  p.advance(1999)
+  expect(results()).toBe(final)
+  expect(p.view().cue?.kind).toBe('result')
   expect(p.phones.a.player.iq).toBe(0)
   expect(p.phones.b.player.iq).toBe(70)
   expect(p.save()).not.toHaveProperty('losses')
-  p.advance(2300)
+  p.advance(1)
   expect(p.view().cue?.kind).toBe('return')
 })
 
@@ -600,7 +601,7 @@ it('skips all deduction beats on a gains-only win and carries no results into th
   p.advance(1300)
   expect(p.view().iqRecap).toMatchObject({
     progress: 1,
-    stage: 'total',
+    stage: 'opening',
     humans: [
       { current: 102, delta: 2 },
       { current: 100, delta: 0 },
