@@ -91,11 +91,14 @@ try {
   const atRest = await qr.boundingBox()
   const moon = palace.locator('.copper-moon')
   const before = await moon.boundingBox()
+  const title = host.locator('.masthead')
+  const centered = await title.boundingBox()
   await host.mouse.move(20, 360)
-  await host.locator('.backdrop-camera .layers').evaluate(async (sky) => {
-    await Promise.all(sky.getAnimations().map((motion) => motion.finished))
+  await host.locator('.backdrop-camera .layers, .masthead').evaluateAll(async (layers) => {
+    await Promise.all(layers.flatMap((layer) => layer.getAnimations().map((motion) => motion.finished)))
   })
   assert.ok((await moon.boundingBox()).x > before.x)
+  assert.ok((await title.boundingBox()).x < centered.x)
   assert.deepEqual(await qr.boundingBox(), atRest)
   assert.equal(await jumbotron.count(), 0)
   await checkMaskMotion(host)

@@ -14,7 +14,7 @@
   color: var(--ivory);
   background: var(--ocean);
 }
-/* Only the scenery tilts in the lobby. Keep the QR and controls on the screen plane. */
+/* Keep the QR and controls on the screen plane. */
 .lobby-show .depth-scene {
   flex: 1;
   display: flex;
@@ -145,6 +145,12 @@
   aspect-ratio: 7.85;
   margin: 0.4vh auto 0.5vh;
   flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lobby-show .masthead {
+    /* Project the title just in front of the screen plane. */
+    transform: translate(calc(4cqw * sin(var(--roll, 0deg))), calc(-4cqw * sin(var(--pitch, 0deg))));
+  }
 }
 .host .masthead .cut-word {
   height: 92%;
