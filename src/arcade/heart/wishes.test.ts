@@ -702,3 +702,13 @@ it('bounds repeated jumps even when the player never stops bouncing', () => {
   step(hz)
   expect(r.jumps).toBe(0)
 })
+
+it('reversing every tick does not spawn an army', () => {
+  const { s, run, step } = fight(['afterimage'])
+  for (let i = 0; i < 250; i++) {
+    run(false, false, i % 2 ? 1 : -1)
+    step()
+    expect(s.copies.length).toBeLessThanOrEqual(1)
+  }
+  expect(s.copies).toHaveLength(1)
+})

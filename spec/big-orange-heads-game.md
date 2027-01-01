@@ -93,7 +93,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Recycling | Walk over a discarded magazine to load 15 rounds immediately. Includes your own. | Yes |
 | Reverse Engineering | Start reloading to fire 5 homing rounds. Absorb machine gun fire during reloads and return it as homing rounds. | Yes |
 | Overtime | Finish reloading to leave a gun firing one magazine from that spot. | Yes |
-| Afterimage | Reverse direction to leave a copy shooting for 2 seconds. Dashes leave an extra copy. 0.5s cooldown per effect. | Yes |
+| Afterimage | Reverse direction to leave a copy shooting for 2 seconds. Dashes leave an extra copy. 2s cooldown per effect. | Yes |
 | Bravery | Charge inside a slam or locked beam warning. Escape before impact to return a laser worth 60 damage per second charged. | Yes |
 | Seismic Activity | Land to send a shockwave in each direction. Each wall hit deals 6 damage. | Yes |
 | Firing Squad | Overlap another firing human to turn your gun into a continuous double-damage laser. | No |

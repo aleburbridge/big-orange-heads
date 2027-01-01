@@ -307,7 +307,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (has(r, 'adrenaline')) r.echo = kind
   }
   function echo(r: Runner) {
-    copyGun(r, Math.ceil(2 * c.shotsPerSecond * r.haste), count(r, 'afterimage'))
+    copyGun(r, Math.ceil(tuning.echoSeconds * c.shotsPerSecond * r.haste), count(r, 'afterimage'))
   }
   const covering = (r: Runner) => has(r, 'cover') && runners.some((p) => touching(r, p) && p.reload > s.tick)
   function inherit(p: Runner, id: string) {
@@ -490,7 +490,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
           r.dashDir = m.move
           if (has(r, 'afterimage') && s.tick >= r.dashEcho) {
             echo(r)
-            r.dashEcho = s.tick + hz / 2
+            r.dashEcho = s.tick + ticks(tuning.echoSeconds)
           }
 
           r.dashUntil = s.tick + ticks(c.dashSeconds)
@@ -596,7 +596,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (r.move && has(r, 'afterimage')) {
       if (r.move === -r.echoDir && s.tick >= r.echoAt) {
         echo(r)
-        r.echoAt = s.tick + hz / 2
+        r.echoAt = s.tick + ticks(tuning.echoSeconds)
       }
       r.echoDir = r.move
     }

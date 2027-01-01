@@ -248,7 +248,7 @@ export const heartAttack: Game = {
           pick(
             'afterimage',
             'Afterimage',
-            'Reverse direction to leave a copy shooting for 2 seconds. Dashes leave an extra copy. 0.5s cooldown per effect.',
+            'Reverse direction to leave a copy shooting for 2 seconds. Dashes leave an extra copy. 2s cooldown per effect.',
           ),
           pick(
             'bravery',
