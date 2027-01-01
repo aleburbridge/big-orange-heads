@@ -237,7 +237,8 @@
     animation: ride 1.2s linear infinite;
   }
   :is(.host, .match, .phone[data-genie]) .sticker-horseRace .hat {
-    /* Lift ahead of the sideways sweep. Ease only at the two ends of the arc. */
+    /* Pivot at the jeweled cuff as the hand lifts into the sweep. */
+    transform-origin: 54% 88%;
     animation:
       wave-across 0.75s cubic-bezier(0.47, 0, 0.72, 1) infinite alternate,
       wave-up 0.75s cubic-bezier(0.28, 0, 0.53, 1) infinite alternate;
@@ -314,10 +315,10 @@
 }
 @keyframes wave-up {
   from {
-    transform: translateY(5%);
+    transform: translateY(5%) rotate(-6deg);
   }
   to {
-    transform: translateY(-14%);
+    transform: translateY(-14%) rotate(6deg);
   }
 }
 @keyframes leap {
