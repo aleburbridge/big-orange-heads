@@ -149,6 +149,18 @@ test('the five countdown poses and closed fist show exactly the expected fingers
   }
 })
 
+test('the countdown bangle covers both sides of the wrist below the top rim', () => {
+  const { mesh, width } = props.count
+  const wrist = mesh.filter((f) => f.surface === 'shell')
+  const cuff = mesh.filter((f) => f.surface === 'gold' || f.surface === 'band')
+  for (const y of [350, 365]) {
+    expect(covered(wrist, width / 2, y)).toBe(true)
+    for (let x = 0; x < width; x++) {
+      if (covered(wrist, x, y)) expect(covered(cuff, x, y)).toBe(true)
+    }
+  }
+})
+
 test('Bejeweled leaves a gap between the lips as the smile widens', () => {
   for (const smile of [0, 0.5, 1]) {
     const mesh = mask(0, smile)
