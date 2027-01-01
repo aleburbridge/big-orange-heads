@@ -78,6 +78,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Reloading Is for Cowards | Hold Shoot past empty to spend 1 IQ per shot. Release or run out of IQ to reload. | No |
 | Lobotomy | Fire automatically through reloads at half speed. At zero IQ, fire at full speed. | No |
 | Ignorance Is Bliss | Jump out of goo at any IQ. Below 50 IQ, jump again in midair. | No |
+| Monkey See, Monkey Do | A teammate jumping refreshes a midair jump. If smarter, they also load a shotgun blast for your next jump. | No |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

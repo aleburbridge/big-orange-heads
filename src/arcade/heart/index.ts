@@ -186,6 +186,11 @@ export const heartAttack: Game = {
             'Ignorance Is Bliss',
             'Jump out of goo at any IQ. Below 50 IQ, jump again in midair.',
           ),
+          once(
+            'monkey',
+            'Monkey See, Monkey Do',
+            'A teammate jumping refreshes a midair jump. If smarter, they also load a shotgun blast for your next jump.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

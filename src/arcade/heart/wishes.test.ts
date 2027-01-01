@@ -236,3 +236,15 @@ it('Ignorance Is Bliss', () => {
     expect(r.jumping).toBe(iq < 50 ? 15 : 0)
   }
 })
+
+it('Monkey See, Monkey Do', () => {
+  const { s, r, a, run, step } = fight(['monkey'])
+  a.iq = 110
+  run(false, true)
+  step(10)
+  run(false, true, 0, a)
+  run(false, true)
+  expect(r.jumping).toBe(10)
+  expect(s.shots).toHaveLength(5)
+  expect(r.primed).toBe(false)
+})

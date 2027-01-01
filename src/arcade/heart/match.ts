@@ -53,6 +53,8 @@ export type Runner = Seat & {
   shootTap: number
   doubleUsed: boolean
   takeoff: number
+  mimic: boolean
+  primed: boolean
 }
 type Shot = {
   x: number
@@ -128,6 +130,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         shootTap: -100,
         doubleUsed: false,
         takeoff: 803,
+        mimic: false,
+        primed: false,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -335,12 +339,23 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   function jump(r: Runner) {
     if (inGoo(r) && !has(r, 'ignorance')) return
     if (r.jumping >= 0) {
-      if (has(r, 'ignorance') && r.iq < 50 && !r.doubleUsed) r.doubleUsed = true
+      if (r.mimic) r.mimic = false
+      else if (has(r, 'ignorance') && r.iq < 50 && !r.doubleUsed) r.doubleUsed = true
       else return
     }
     r.takeoff = r.y
     r.jumping = s.tick
     if (has(r, 'chamber') && r.ammo > 0 && r.ammo < 10) r.chamber = true
+    if (r.primed) {
+      spread(r, 1)
+      r.primed = false
+    }
+    r.mimic = false
+    for (const p of runners)
+      if (p !== r && p.hp && has(p, 'monkey')) {
+        p.mimic = true
+        if (r.iq > p.iq) p.primed = true
+      }
 
     s.sounds.add('jump')
   }
@@ -434,6 +449,13 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         r.guided = s.tick + 3 * hz
       }
     }
+  }
+  function spread(r: Runner, n: number) {
+    for (let i = -2; i <= 2; i++)
+      s.shots.push({
+        ...bullet(r, n * c.bulletDamage * r.power, r.x, r.y - 100, c.bulletSpeed * 0.27 * i),
+        extra: true,
+      })
   }
 
   function shoot(r: Runner) {
