@@ -60,12 +60,12 @@
     "moonHorse.webp": [38,39,40,41,42,43,44,45,10,11,12,25,5,6,7,46,46],
     "planetHorse.webp": [38,39,40,41,42,43,44,45,10,11,12,26,5,6,7,46,46],
     "black-pawn.webp": [47],
-    "pawn.webp": [48],
-    "king.webp": [49],
-    "queen.webp": [50],
-    "rook.webp": [51],
-    "bishop.webp": [52],
-    "knight.webp": [215],
+    "pawn.webp": [240],
+    "king.webp": [242],
+    "queen.webp": [243],
+    "rook.webp": [241],
+    "bishop.webp": [244],
+    "knight.webp": [245],
     "chess.webp": [215],
     "keycard.webp": [216],
     "glove.webp": [],
@@ -324,6 +324,12 @@
     ["https://stock.adobe.com/images/141669980",[0,0,100,100],null],
     ["0362u.tif",[3.1206,1.2228,90.0236,4.2799],null],
     ["0348u.tif",[14.8737,38.8672,68.4752,11.7188],null],
-    ["1679u.tif",[31.2053,8.3106,47.6417,3.1335],null]
+    ["1679u.tif",[31.2053,8.3106,47.6417,3.1335],null],
+    ["white-pieces.png",[4.5,49.4645,12.1,39.9221],null],
+    ["white-pieces.png",[17.5,43.8169,14.1,45.667],null],
+    ["white-pieces.png",[32.75,17.1373,16.8,72.0545],null],
+    ["white-pieces.png",[50.85,29.0166,15.5,59.591],null],
+    ["white-pieces.png",[67.95,38.9484,13.3,49.6592],null],
+    ["white-pieces.png",[82.75,40.8958,14.3,47.1276],null]
   ]
 }
