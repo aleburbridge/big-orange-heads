@@ -61,7 +61,7 @@ class Playbill extends Component<{ game: MatchView }> {
             <Illustration game={g} />
           </Suspense>
         )}
-        <Sticker mask={g.genieMask} game={g.game} />
+        {(!Illustration || g.game !== 'horseRace') && <Sticker mask={g.genieMask} game={g.game} />}
       </div>
     )
   }
@@ -184,8 +184,8 @@ function VictoryCelebration({ game }: { game?: MatchView }) {
   const elapsed = useRef(0)
   const [burst, setBurst] = useState<string>()
   const banner = game?.cue?.kind === 'result' && !game.heartLoss && !game.iqRecap
-  const victory = game?.phase === 'victory' && !game.newHeads
-  const screen = victory ? game.id : banner ? game.roundId : undefined
+  const finalWin = game?.phase === 'victory' && !game.newHeads
+  const screen = finalWin ? game.id : banner ? game.roundId : undefined
   useEffect(() => {
     if (game?.id) prepareVictory()
   }, [game?.id])
@@ -193,8 +193,8 @@ function VictoryCelebration({ game }: { game?: MatchView }) {
     elapsed.current = 0
   }, [screen])
   useLayoutEffect(() => {
-    if (screen && !game?.paused) return playVictory(elapsed, () => setBurst(screen))
-  }, [screen, game?.paused])
+    if (screen && !game?.paused) return playVictory(elapsed, finalWin, () => setBurst(screen))
+  }, [screen, finalWin, game?.paused])
   return screen && burst === screen ? <Confetti /> : null
 }
 

@@ -67,7 +67,7 @@ const chessBot: BotMove = ({ data, elapsed, send, random, example, index, step }
   return choice ? 1250 : 350
 }
 
-const raceBot: BotMove = ({ data, index, send, options, example, step }) => {
+const raceBot: BotMove = ({ data, index, send, options }) => {
   const ticket = data as Ticket
   if ('choices' in ticket) {
     if (!ticket.horse) send({ horse: ticket.choices[index % ticket.choices.length] })
@@ -75,13 +75,11 @@ const raceBot: BotMove = ({ data, index, send, options, example, step }) => {
   }
   const progress = ticket.distance / options.minigames.horseRace.trackUnits
   // Take turns showing each button in the space of a few strides.
-  const peel = example === undefined ? progress > 0.18 + 0.04 * index : step >= 2 + index * 3
-  const nitro = example === undefined ? progress > 0.35 + 0.04 * index : step >= 1 + index * 3
-  if (ticket.targets.length && peel) {
+  if (ticket.targets.length && progress > 0.18 + 0.04 * index) {
     const target = ticket.horse === 2 ? ticket.targets.find((n) => n !== 2) : 2
     if (target && ticket.targets.includes(target)) send({ peel: target, peels: ticket.peels })
   }
-  if (ticket.nitro && !ticket.rocket && nitro) send({ nitro: ticket.nitro })
+  if (ticket.nitro && !ticket.rocket && progress > 0.35 + 0.04 * index) send({ nitro: ticket.nitro })
   return 400
 }
 

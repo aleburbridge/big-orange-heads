@@ -28,18 +28,20 @@ export default function ReadyPreview({ game }: { game: MatchView }) {
   return (
     <>
       <div className="preview-screen" ref={screen} inert />
-      <div
-        className="preview-label"
-        data-frozen={frozen || undefined}
-        style={{ '--preview-ms': previewMs + 'ms' } as CSSProperties}
-      >
-        Demo
-        <span>
-          {Array.from({ length: exampleCount }, (_, i) => (
-            <i key={i} data-active={i === index || undefined} />
-          ))}
-        </span>
-      </div>
+      {game.game !== 'horseRace' && (
+        <div
+          className="preview-label"
+          data-frozen={frozen || undefined}
+          style={{ '--preview-ms': previewMs + 'ms' } as CSSProperties}
+        >
+          Demo
+          <span>
+            {Array.from({ length: exampleCount }, (_, i) => (
+              <i key={i} data-active={i === index || undefined} />
+            ))}
+          </span>
+        </div>
+      )}
     </>
   )
 }

@@ -46,6 +46,8 @@ The [host player](../src/gameMusic.ts) starts the selected game's loop at Ready.
 
 ### Ready previews
 
+The Playing the Ponies preview shows three stretches of a flat race without hurdles, item wishes, a corner sticker or a Demo tab. The playable race defaults to hurdles when the setting is omitted.
+
 The [preview player](../src/demo/preview.ts) cycles through three seven-second [examples](../src/demo/examples.ts) of the selected game and twist on the shared screen. Each example runs in its own silent session with standard settings, a synthetic roster, the active Genie mask and a separate random source. The bots exchange ordinary packets locally. No preview messages go to the room. The example clock can skip ahead to an action without advancing the match clock.
 
 Pause playback when the match pauses or the tab is hidden. Freeze the picture as the palace leaves. Dispose of each example before the next one starts and release the last one when the playbill unmounts. When `round.silent` is set, skip host sound setup.

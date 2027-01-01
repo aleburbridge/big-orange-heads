@@ -225,6 +225,10 @@ async function checkDeductions(demo, origin, pad, ready) {
   })
   await demo.goto(new URL('?demo', origin).href)
   await ready.click()
+  await demo.waitForFunction(() => {
+    const track = document.querySelector('audio[loop]')
+    return track && !track.paused && track.currentTime > 0
+  })
   await demo.locator('[data-flight="enter"]').waitFor()
   await demo.clock.fastForward(1900)
   const genie = pad.locator('.ar-pick')
@@ -249,11 +253,11 @@ async function checkDeductions(demo, origin, pad, ready) {
   await pad.locator('.ar-book').getByText('Epona').waitFor()
   await demo.clock.fastForward(7000)
   await demo.locator('.ar-result-board[aria-label*="Correct last-place pick"]').waitFor()
-  await demo.waitForFunction(() => window.winCues.length === 2)
-  const [success, music] = await demo.evaluate(() => window.winCues)
-  assert.ok(success.duration > 2 && success.duration < 3)
-  assert.ok(music.duration > 41)
-  assert.ok(Math.abs(music.at - success.at - success.duration - 1) < 0.000001)
+  await demo.waitForFunction(() => window.winCues.length > 0)
+  const cues = await demo.evaluate(() => window.winCues)
+  assert.equal(cues.length, 1)
+  assert.ok(cues[0].duration > 41)
+  assert.ok(await demo.locator('audio[loop]').evaluate((track) => track.paused))
   // Freeze during the winner banner so rendering delays cannot skip a signed readout.
   await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 1000)))
   await demo.clock.fastForward(5200)

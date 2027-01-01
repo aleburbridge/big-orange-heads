@@ -214,10 +214,15 @@ try {
     checkMask(human.locator('.buzz .genie-face[data-mask="bejeweled"]')),
   ])
   const lobbyTrack = await music.elementHandle()
+  const lobbyTime = await lobbyTrack.evaluate((track) => {
+    window.musicEvents = []
+    for (const event of ['pause', 'seeking'])
+      track.addEventListener(event, () => window.musicEvents.push(event))
+    return track.currentTime
+  })
+  assert.ok(lobbyTime > 0)
+  assert.match(await lobbyTrack.getAttribute('src'), /music\/baiana\.mp3$/)
   await host.locator('.start').click()
-  await music.waitFor({ state: 'detached' })
-  assert.ok(await lobbyTrack.evaluate((track) => track.paused))
-  await lobbyTrack.dispose()
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
   async function checkField() {
     assert.equal(await host.locator('.scores, .statblock, .cloud-palace').count(), 0)
@@ -231,10 +236,10 @@ try {
     assert.equal(await host.locator('.copper-moon').count(), 0)
     const example = host.locator('.stage-ready .preview-screen .ar-broadcast')
     await example.waitFor()
-    await host.locator('.preview-label i:first-child[data-active]').waitFor()
+    assert.equal(await host.locator('.preview :is(.preview-label, .sticker)').count(), 0)
     const opening = await example.elementHandle()
     await ctx.clock.fastForward(7000)
-    await host.locator('.preview-label i:nth-child(2)[data-active]').waitFor()
+    await example.waitFor()
     assert.equal(await opening.evaluate((node) => node.isConnected), false)
     assert.equal(await example.count(), 1)
     assert.equal(await host.locator('.game-screen > *').count(), 0)
@@ -282,6 +287,14 @@ try {
   )
   assert.match(peaches, /human-coaster\.webp/)
   await play()
+  assert.ok(
+    await lobbyTrack.evaluate(
+      (track, time) => track.isConnected && !track.paused && track.currentTime > time,
+      lobbyTime,
+    ),
+  )
+  assert.deepEqual(await host.evaluate(() => window.musicEvents), [])
+  await lobbyTrack.dispose()
   await human.getByRole('heading', { name: 'Playing the Ponies', exact: true }).waitFor()
   assert.ok(await host.getByRole('region', { name: 'Playing the Ponies', exact: true }).isVisible())
   const race = host.locator('.ar-broadcast')

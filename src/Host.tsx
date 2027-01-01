@@ -220,7 +220,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               </button>
             </>
           )}
-          {!active && <LobbyMusic />}
+          <LobbyMusic game={active} />
           {active && (
             <button
               className="icon"

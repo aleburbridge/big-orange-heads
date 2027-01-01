@@ -8,6 +8,7 @@ import { pick, wish } from '../wishes'
 
 function validate(o: Options) {
   const c = o.minigames.horseRace
+  requireValue('horseRace.hurdles', c.hurdles === undefined || typeof c.hurdles === 'boolean')
   for (const key of ['trackUnits', 'strideMs'] as const) {
     requireValue('horseRace.' + key, Number.isSafeInteger(c[key]) && c[key] > 0)
   }

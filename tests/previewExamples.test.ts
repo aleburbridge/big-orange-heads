@@ -25,7 +25,9 @@ it.each([...Object.keys(games), 'bumperBalls', 'templeRun'])(
         expect(state.phase).toBe(twist ? 'ready' : 'showdownReady')
         expect(state.game).toBe(id)
         expect(state.twist).toBe(twist?.id ?? '')
-        expect(state.options).toEqual(defaults)
+        const expected = structuredClone(defaults)
+        if (id === 'horseRace') expected.minigames.horseRace.hurdles = false
+        expect(state.options).toEqual(expected)
         expect(state.options).not.toBe(defaults)
       }
       expect(new Set(examples.map((state) => state.players)).size).toBe(exampleCount)
@@ -105,11 +107,14 @@ it('moves both chess armies and shows a rook and queen promotion', () => {
   expect(queen.some((f) => f.board.some((p) => p?.piece === 'q'))).toBe(true)
 })
 
-it('starts racing immediately and shows the nitro and banana effects', () => {
-  const [start, nitro, peels] = watch<Ticket>('horseRace')
-  expect(start.some((f) => 'distance' in f && f.distance > 0)).toBe(true)
-  expect(nitro.some((f) => 'rocket' in f && f.rocket)).toBe(true)
-  expect(peels.some((f) => 'banana' in f && f.banana)).toBe(true)
+it('runs all three race clips without obstacles or items', () => {
+  for (const frames of watch<Ticket>('horseRace')) {
+    const racing = frames.filter((f) => 'distance' in f)
+    expect(racing.some((f) => f.distance > 0)).toBe(true)
+    for (const f of racing) {
+      expect(f).toMatchObject({ nitro: 0, peels: 0, rocket: false, banana: false, slowed: false })
+    }
+  }
 })
 
 it('scores berries and shows the Queen dashing through three hive layouts', () => {
