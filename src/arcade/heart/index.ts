@@ -132,6 +132,11 @@ export const heartAttack: Game = {
           ),
           pick('dumb', 'Dumb Strength', 'Deal (80 − your IQ)% extra damage, with a minimum bonus of 5%.'),
           pick('last', 'Last Laugh', 'Fire a giant final bullet worth 15 shots per copy.'),
+          once(
+            'chamber',
+            'One in the Chamber',
+            'Jump with 1–9 rounds left to double damage for the rest of that magazine.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

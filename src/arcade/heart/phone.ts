@@ -7,6 +7,8 @@ function instruction(f: Frame) {
   if (f.winner) return f.winner === 'genie' ? 'Genie wins' : 'Humans win'
   if (!f.hp) return 'You’re out'
   if (!f.genie) {
+    if (f.chamber) return f.chamber === 'armed' ? 'Double damage' : 'Jump for ×2'
+
     if (f.stuck) return 'Goo! Move to jump'
     if (f.burning) return 'On fire!'
     return f.dash ? 'Double-tap to dash' : 'Hold Shoot to fire'

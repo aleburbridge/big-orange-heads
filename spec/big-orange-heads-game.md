@@ -64,6 +64,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Air Cooled AK | Shots fired while airborne deal 25% more damage per copy. | Yes |
 | Stone Form | Stand still for 5% more damage per half second, up to 50% per copy. Moving or jumping resets the bonus. | Yes |
 | Last Laugh | Fire a giant final bullet worth 15 shots per copy. | Yes |
+| One in the Chamber | Jump with 1–9 rounds left to double damage for the rest of that magazine. | No |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

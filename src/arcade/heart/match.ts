@@ -42,6 +42,7 @@ export type Runner = Seat & {
   nextBurn: number
   cards: string[]
   capacity: number
+  chamber: boolean
 }
 type Shot = {
   x: number
@@ -106,6 +107,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         iq,
         cards: [...wishIds],
         capacity: c.magazine,
+        chamber: false,
+
         dash: wishIds.includes('dash'),
         tapDir: 0,
         tapAt: 0,
@@ -290,6 +293,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   function jump(r: Runner) {
     if (r.jumping >= 0 || inGoo(r)) return
     r.jumping = s.tick
+    if (has(r, 'chamber') && r.ammo > 0 && r.ammo < 10) r.chamber = true
 
     s.sounds.add('jump')
   }
@@ -333,6 +337,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     r.reload = 0
 
     r.ammo = r.capacity
+    r.chamber = false
   }
   function startReload(r: Runner) {
     if (r.reload) return
@@ -351,6 +356,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     let damage = (r.power + shotBonus(r) / 100) * c.bulletDamage
     const last = r.ammo === 1 ? count(r, 'last') : 0
     if (last) damage *= 15 * last
+    if (r.chamber) damage *= 2
 
     const shot = bullet(r, damage)
     if (last) shot.giant = true
@@ -540,6 +546,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         (s.action?.kind === 'blast' || s.action?.kind === 'goo') &&
         s.tick - s.action.start >= ticks(c.blastHoldSeconds),
       error: p === boss && s.tick < errorUntil ? error : '',
+      chamber:
+        r && (r.chamber ? 'armed' : has(r, 'chamber') && r.ammo > 0 && r.ammo < 10 ? 'jump' : undefined),
       ammo: r?.ammo,
       capacity: r?.capacity,
       iq: r?.iq,

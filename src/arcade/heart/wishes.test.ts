@@ -68,3 +68,19 @@ it('Last Laugh', () => {
   expect(s.shots.map((b) => b.damage)).toEqual([1, 30])
   expect(s.shots[1].giant).toBe(true)
 })
+
+it('One in the Chamber', () => {
+  const { s, r, step, run, game } = fight(['chamber', 'last'])
+  r.ammo = 10
+  run(false, true)
+  expect(r.chamber).toBe(false)
+  step(hz)
+  r.ammo = 1
+  expect(game.frame(r).chamber).toBe('jump')
+  run(true, true)
+  step()
+  expect(s.shots[0].damage).toBe(30)
+  run()
+  step(3 * hz)
+  expect(r.chamber).toBe(false)
+})
