@@ -438,6 +438,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   }
   function startReload(r: Runner) {
     if (r.reload) return
+    r.chamber = false
     r.reload = s.tick + ticks(c.reloadSeconds)
     if (has(r, 'potato')) s.shots.push({ ...bullet(r, 12 * count(r, 'potato')), magazine: true, extra: true })
     if (runners.some((p) => p.hp && has(p, 'recycle')))
@@ -567,7 +568,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     r.nextShot = nextFire(r.nextShot, c.shotsPerSecond * r.haste)
     if (r.expiry) return
 
-    if (--r.ammo === 0 && !overdraw(r)) startReload(r)
+    if (--r.ammo === 0) {
+      r.chamber = false
+      if (!overdraw(r)) startReload(r)
+    }
   }
   // Preserve fractional damage bonuses without leaving a rounding residue at zero.
   function damageSeat(p: Seat, amount: number, pierce = 0) {
@@ -586,6 +590,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (!r.hp && has(r, 'insurance')) {
       r.hp = 1
       r.expiry = s.tick + 5 * hz
+      r.chamber = false
       r.reload = 0
       r.ammo = r.capacity
     } else if (has(r, 'mad') && r.ammo) {

@@ -753,3 +753,12 @@ it('skips an already-owned unique wish when inheriting from another runner', () 
   expect(r.cards).toEqual(['dash', 'donor', 'air'])
   expect(r.air).toBe(1)
 })
+
+it('One in the Chamber ends before the first shot bought with IQ', () => {
+  const { s, r, run, step, game } = fight(['chamber', 'coward', 'last'])
+  r.ammo = 1
+  run(true, true)
+  step(7)
+  expect(s.shots.map((b) => b.damage)).toEqual([30, 1])
+  expect(game.frame(r)).toMatchObject({ spending: true, chamber: undefined, iq: 99 })
+})
