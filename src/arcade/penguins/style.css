@@ -58,16 +58,6 @@ body:has(.penguin-pad:not([hidden])) {
 .phone[data-phase='playing']:has(.penguin-pad) > :is(.round-panel, .paused) {
   width: 100%;
 }
-.phone[data-phase='playing']:has(.penguin-pad) .phone-bonus:not(:empty) {
-  position: absolute;
-  inset: var(--top) var(--right) auto var(--left);
-  width: min(64%, 480px);
-  margin-inline: auto;
-  height: auto;
-  padding: 0;
-  z-index: 1;
-  pointer-events: none;
-}
 .phone .phone-root:has(.penguin-pad:not([hidden])),
 .penguin-pad,
 .penguin-eyes {

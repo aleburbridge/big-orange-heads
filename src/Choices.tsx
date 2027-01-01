@@ -3,30 +3,26 @@ import { Check } from 'lucide-react'
 import { Countdown, Mascot, Modal, Scrap, Sticker } from './common'
 import { moodOf } from './genie/selection'
 import { CutType } from './Lettering'
-import { StatIcon } from './StatIcon'
 import type { Snapshot } from './messages'
 import type { Prompt } from './prompts'
-import { showdownThreshold } from './progressionRules'
 import './choices.css'
 
 function choiceLabels(view: Snapshot, picks: number) {
-  if (view.phase === 'partner') return ['Choose a partner', 'Confirm partner']
-  if (view.phase === 'wish')
-    return picks === 2 ? ['Pick two wishes', 'Take both wishes'] : ['Make a wish', 'Take this wish']
-  return view.genie === view.player.id ? ['Pick a perk', 'Take this perk'] : ['Vote for a perk', 'Cast vote']
+  if (view.phase === 'game') return ['Choose a game', 'Choose game']
+  if (view.phase === 'twist') return ['Pick a twist', 'Begin reign']
+  return picks === 2 ? ['Pick two wishes', 'Take both wishes'] : ['Make a wish', 'Take this wish']
 }
 
 function SlipMark({ index, rarity, phase }: { index: number; rarity?: string; phase: Snapshot['phase'] }) {
-  if (phase === 'partner') return <Scrap kind="hand" />
   if (rarity === 'head') return <Scrap kind="orange" />
   const stamps =
     phase === 'wish'
       ? (['genie', 'hand', 'eye', 'coin', 'dragon'] as const)
-      : (['human', 'planet', 'eye', 'coin', 'saturn'] as const)
-  return <Scrap kind={rarity === 'legendary' ? 'lamp' : stamps[index % stamps.length]} />
+      : (['chess', 'eye', 'planet', 'horse', 'saturn'] as const)
+  return <Scrap kind={stamps[index % stamps.length]} />
 }
 
-// Rotation and popup notices resize the list without firing another focus event.
+// Rotation and viewport changes resize the list without firing another focus event.
 function keepFocusedPickVisible(cards: HTMLDivElement | null) {
   if (!cards) return
   const observer = new ResizeObserver(() => {
@@ -57,10 +53,7 @@ export function Choices({
     send(next, false)
   }
   const wish = view.phase === 'wish'
-  const partner = view.phase === 'partner'
-  const humanVote = view.phase === 'vote' && view.genie !== view.player.id
   const head = prompt.items[0]?.rarity === 'head'
-  // Position-dependent wishes need the original slot even when both picks are marked.
   const numbered = wish && !head
   if (prompt.locked) {
     const showGenie = view.genie === view.player.id || view.genieMask === 'drama'
@@ -70,7 +63,7 @@ export function Choices({
         <Mascot
           mask={view.genieMask}
           mood={moodOf(view)}
-          kind={wish ? 'wish' : humanVote ? 'human' : showGenie ? 'palace' : 'tiger'}
+          kind={wish ? 'wish' : showGenie ? 'palace' : 'tiger'}
         />
         <h2>
           <CutType stock="sky">Locked in!</CutType>
@@ -83,7 +76,7 @@ export function Choices({
   return (
     <section className="choices" aria-labelledby="choice-title" inert={view.paused}>
       <header>
-        {wish || partner ? (
+        {wish || view.phase === 'game' ? (
           <Mascot
             mask={view.genieMask}
             mood={moodOf(view)}
@@ -100,8 +93,7 @@ export function Choices({
         </div>
         <Countdown now={now} until={view.until} />
       </header>
-      {partner && <p>Partners stay together all game.</p>}
-      {head && <p>An orange head holds your IQ at zero until you become Genie. Pick two wishes next time.</p>}
+      {head && <p>An orange head holds your IQ at zero until this reign ends. Pick two wishes next time.</p>}
       <div className="cards" ref={keepFocusedPickVisible}>
         {prompt.items.map((item, i) => (
           <button
@@ -121,9 +113,6 @@ export function Choices({
               </span>
               <span className="description">
                 {numbered && <span className="read-title">Wish {i + 1}. </span>}
-                {item.rarity && item.rarity !== 'head' && item.rarity !== 'common' && (
-                  <small>{item.rarity}</small>
-                )}
                 <b>{item.name}</b>
                 {item.text && !head && <span>{item.text}</span>}
               </span>
@@ -143,31 +132,8 @@ export function WishBook({ view, close }: { view: Snapshot; close: () => void })
   for (const id of view.player.wishIds) copies.set(id, (copies.get(id) ?? 0) + 1)
   return (
     <Modal title="Your wishes" close={close}>
-      <dl className="balances">
-        <div>
-          <dt>
-            <StatIcon stat="gold" />
-          </dt>
-          <dd>{view.player.stats.gold}</dd>
-        </div>
-        <div>
-          <dt>
-            <StatIcon stat="strength" />
-          </dt>
-          <dd>{view.player.stats.strength}</dd>
-        </div>
-        <div>
-          <dt>Humanity</dt>
-          <dd>{view.humanity}</dd>
-        </div>
-        <div>
-          <dt>Genieousness</dt>
-          <dd>
-            {view.genieousness}/{showdownThreshold}
-          </dd>
-        </div>
-      </dl>
-      {!view.wishes.length && <p>Win a round to pick a wish.</p>}
+      <p>Wishes last for this reign. Copies of the same wish stack.</p>
+      {!view.wishes.length && <p>Play a round to pick your first wish.</p>}
       <div className="wish-list">
         {view.wishes.map((w) => (
           <div className={view.player.hasOrangeHead ? 'entry cipher' : 'entry'} key={w.id}>
@@ -176,7 +142,6 @@ export function WishBook({ view, close }: { view: Snapshot; close: () => void })
             </b>
             <br />
             {w.text}
-            {w.rarity === 'legendary' && <small> · Legendary · One per match</small>}
           </div>
         ))}
       </div>

@@ -1,90 +1,59 @@
-import { it, expect } from 'vitest'
-import defaults from '../spec/big-orange-heads-options.json'
+import { expect, it } from 'vitest'
 import { games, validateOptions } from '../src/catalog'
-import { createCatalog } from '../src/wishes'
-import { createPlayer, rewardStats } from '../src/players'
-import { applyResult, penalty } from '../src/roundEffects'
-import type { Options } from '../src/types'
+import defaults from '../spec/big-orange-heads-options.json'
+import { wingdingsChance } from '../src/wishes/options'
+import { displayWish, symbols, eligibleWishes } from '../src/wishes'
 
-it('accepts all nine catalog defaults and reports active feature keys', () => {
-  expect(Object.keys(games)).toHaveLength(9)
-  expect(games).not.toHaveProperty('pachinko')
-  expect(Object.keys(defaults.minigames).sort()).toEqual(Object.keys(games).sort())
-  expect(() => validateOptions(defaults)).not.toThrow()
-  expect(() => validateOptions(defaults, {})).toThrow('wheel')
-  const rejects = (key: string, change: (o: Options) => void) => {
-    const o = structuredClone(defaults)
-    change(o)
-    expect(() => validateOptions(o)).toThrow(key)
+it('offers four regular games with five repeatable wishes and a penalty wish each', () => {
+  validateOptions(defaults)
+  expect(Object.keys(games).sort()).toEqual(['asyncChess', 'heartAttack', 'horseRace', 'penguins'])
+  for (const game of Object.values(games)) {
+    expect(game.twists.length).toBeGreaterThan(1)
+    expect(game.wishes('genie').some((w) => w.extraIqLoss === 5)).toBe(true)
+    expect(game.wishes('humans').every((w) => !w.extraIqLoss)).toBe(true)
   }
-  rejects('wheel.disabled', (o) => o.wheel.disabled.push('unknown'))
-  rejects('No minigames available for wheel', (o) => (o.wheel.disabled = Object.keys(games)))
-  rejects('balance.dragonPriceGold', (o) => (o.balance.dragonPriceGold = 0))
-  rejects('startingStats.gold', (o) => (o.startingStats.gold = -1))
-  rejects('templeRun.blocksPerSecond', (o) => (o.minigames.templeRun.blocksPerSecond = 4))
-  rejects('templeRun.extraSpeedPerHuman', (o) => (o.minigames.templeRun.extraSpeedPerHuman = 1))
-  rejects('templeRun.pickupRangePerStrength', (o) => (o.minigames.templeRun.pickupRangePerStrength = -1))
-  rejects('templeRun.speedPerLevel', (o) => (o.minigames.templeRun.speedPerLevel = NaN))
-  rejects('templeRun.speedPerLevel', (o) => (o.minigames.templeRun.speedPerLevel = 0.24))
-  rejects('penguins.reloadSeconds', (o) => (o.minigames.penguins.reloadSeconds = 0))
-  rejects('penguins.durationSeconds', (o) => (o.minigames.penguins.durationSeconds = Infinity))
-  rejects(
-    'penguins.knockbackPercentPerStrength',
-    (o) => (o.minigames.penguins.knockbackPercentPerStrength = -1),
+  expect(() => validateOptions(defaults, { broken: { ...games.horseRace, wishes: () => [] } })).toThrow(
+    /five/,
   )
-  rejects('thingThing.contactSeconds', (o) => (o.minigames.thingThing.contactSeconds = 0))
-  rejects('heartAttack.magazine', (o) => (o.minigames.heartAttack.magazine = 1.5))
-  rejects('heartAttack.gunCost', (o) => (o.minigames.heartAttack.gunCost = 101))
-  rejects('heartAttack.boostBelowPercent', (o) => (o.minigames.heartAttack.boostBelowPercent = 0))
-  rejects(
-    'heartAttack.waveHeight',
-    (o) => (o.minigames.heartAttack.waveHeight = o.minigames.heartAttack.jumpHeight),
-  )
-  rejects('startingStats.iq', (o) => (o.startingStats.iq = -1))
-  rejects('startingStats.strength', (o) => (o.startingStats.strength = 0.5))
-  for (const key of ['strenght', 'genieousness', 'humanity'])
-    rejects('startingStats.' + key, (o) => Object.assign(o.startingStats, { [key]: 1 }))
-  rejects('choices.timeoutSeconds', (o) => (o.choices.timeoutSeconds = -1))
-  rejects('minigames.punching.resetAccelerationMps2', (o) => (o.minigames.punching.resetAccelerationMps2 = 6))
-  rejects('minigames.horseRace.trackUnits', (o) => (o.minigames.horseRace.trackUnits = 1.5))
-  rejects('popups.simonSays.responseSeconds', (o) => (o.popups.simonSays.responseSeconds = -1))
-  rejects('testing.tapToScreenP95Ms', (o) => (o.testing.tapToScreenP95Ms = 0))
 })
-
-it('matches the playtest wish catalog and personal reward pool to their settings', () => {
-  const catalog = createCatalog(defaults.wishes)
-  expect(catalog.map((card) => card.id).sort()).toEqual(Object.keys(defaults.wishes).sort())
-  const player = createPlayer('p', 'Chris', defaults.startingStats)
-  expect(rewardStats(player).sort()).toEqual(Object.keys(defaults.startingStats).sort())
+it('checks the tuning used by the host', () => {
+  for (const key of ['start', 'loss'] as const)
+    expect(() => validateOptions({ ...defaults, iq: { ...defaults.iq, [key]: 0 } })).toThrow(key)
+  const copy = structuredClone(defaults)
+  copy.iq.wingdingsPercentByIQ[70] = 25
+  expect(() => validateOptions(copy)).toThrow(/70/)
 })
-
-it('keeps short wheel labels with the games and suppresses disabled Ready advantages', () => {
-  const options = structuredClone(defaults)
-  const { phoneThrow, punching, dontSpill } = options.minigames
-  expect(games.asyncChess.wheelLabel).toBe('Chess')
-  expect(games.phoneThrow.wheelLabel).toBe('Throw')
-  expect(games.horseRace.readyCue?.(options)).toBeUndefined()
-  expect(games.horseRace.instructions).toBe('')
-  const motion = [games.phoneThrow, games.punching, games.dontSpill]
-  for (const game of motion) expect(game.readyCue?.(options)).toBeTruthy()
-  phoneThrow.genieBoostPercentPerHuman = 0
-  punching.genieAssistPercentPerHuman = 0
-  dontSpill.genieDegreesPerHuman = 0
-  for (const game of motion) expect(game.readyCue?.(options)).toBeUndefined()
-  punching.genieAssistPercentPerHuman = 5
-  punching.maxAssistPercent = 0
-  expect(games.punching.readyCue?.(options)).toBeUndefined()
-})
-
-it('tunes a single motion game without moving its neighbors', () => {
-  const options = structuredClone(defaults)
-  options.minigames.punching.iqLossGrowthPercentPerRound = 20
-  const entries = ['phoneThrow', 'punching', 'dontSpill'] as const
-  const remaining = entries.map((key) => {
-    const player = createPlayer('p', 'Chris', options.startingStats)
-    const effect = penalty({ players: [player], roundNumber: 11 }, options.minigames[key])
-    applyResult([player], () => {}, effect)
-    return player.stats.iq
+it('uses the original logarithmic curve per non-space character', () => {
+  for (const [iq, chance] of [
+    [0, 1],
+    [20, 0.36],
+    [40, 0.2],
+    [70, 0.05],
+    [71, 0],
+    [105, 0],
+  ])
+    expect(wingdingsChance(defaults.iq, iq)).toBeCloseTo(chance, 2)
+  const rolls = [0.2, 0.8, 0.1]
+  expect(displayWish({ id: 'id', name: 'a b', text: 'c' }, 0.5, () => rolls.shift()!)).toEqual({
+    name: symbols('a') + ' b',
+    text: symbols('c'),
+    wingdings: true,
   })
-  expect(remaining).toEqual([86, 82, 94])
+})
+
+it('skips owned one-offs and leaves other options available on every later deal', () => {
+  const base = games.horseRace
+  const game = {
+    ...base,
+    wishes: () => [
+      ...base.wishes('humans'),
+      { id: 'extra', name: 'Extra', text: 'One per player', unique: true },
+    ],
+  }
+  validateOptions(defaults, { game })
+  const player = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: ['extra', 'gate'] }
+  const eligible = eligibleWishes(game, player, 'g').map((w) => w.id)
+  expect(eligible).toHaveLength(5)
+  expect(eligible).toContain('gate')
+  expect(eligible).not.toContain('extra')
 })

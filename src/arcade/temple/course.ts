@@ -16,12 +16,11 @@ export function createCourse(seed: number) {
 
   const gaps: number[] = []
   const volleys: number[] = []
-  const anvils: { z: number; lane: number }[] = []
   const pits = new Set<number>()
   const streams = new Set<number>()
   const bridges = new Map<number, number>()
   const orbs: { z: number; lane: number }[] = []
-  // Every third section has a clear landing zone for a falling anvil.
+  // Every third section keeps a stretch of open ground.
   // Other bends force a side lane while rolling, so a jump cannot skip both.
   const dropOffset = 1 + pick(2)
   const streamOffset = pick(2)
@@ -33,9 +32,7 @@ export function createCourse(seed: number) {
     pits.add(gap).add(gap + 1)
     if (section && section % 2 === streamOffset) streams.add(gap).add(gap + 1)
     const side = pick(2) ? 1 : -1
-    if (section % 3 === dropOffset) {
-      anvils.push({ z: start + 7 + pick(2), lane: pick(3) ? 0 : -side })
-    } else if (section) {
+    if (section && section % 3 !== dropOffset) {
       for (let i = 5; i <= 9; i++) bridges.set(start + i, side)
     }
     if (section > 1 && section < sections - 1 && pick(2)) {
@@ -53,7 +50,6 @@ export function createCourse(seed: number) {
   return {
     volleys,
     gaps,
-    anvils,
     orbs,
     respawn(row: number, lane: number) {
       // A narrow bridge can begin on the far bank or within two rows of it.

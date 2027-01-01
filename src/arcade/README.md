@@ -1,29 +1,15 @@
-# Arcade rules for playtesting
+# Arcade games
 
-For new games and adaptations, see [Implementing a minigame](../../docs/minigames.md).
-
-Arcade games read the host’s per-game settings from [the options file](../../spec/big-orange-heads-options.json). They sample strength at the start of the round. Modifiers benefit whoever belongs to the chosen side when play begins. Each game applies IQ only inside its accepted finish callback.
+See the [minigame guide](../../docs/minigames.md), [rules](../../spec/big-orange-heads-game.md) and [catalog](../catalog.ts). Each regular game owns its balance, twists and wish behavior. Game-specific options live under `minigames` in the [options file](../../spec/big-orange-heads-options.json).
 
 ## Async Chess
 
-White starts with a full army. Black has eight shared pawns. The board has the same orientation everywhere, with Black moving down. Select a piece and tap a highlighted destination. The host processes moves in arrival order, checking the current board, the player’s side and the player’s own timer. A rejected move costs no time. A moved Black pawn rests for the same duration as its mover, so ready teammates can keep playing other pawns.
-
-Pieces follow ordinary chess movement, including initial two-square pawn moves and diagonal captures. There is no check, castling or en passant. A White pawn reaching the top becomes a queen. Black wins immediately on reaching the bottom or capturing the White king. White wins on capturing or permanently blocking every pawn, or surviving the clock.
-
-The clock starts at 60 seconds. Each additional human beyond the first takes two seconds off. Each point by which mean human strength exceeds Genie strength adds half a second, or subtracts it when the Genie is stronger. The clock modifier changes the time by a quarter of its base in the winning direction for that side. The combined limit stays between half and twice the base duration. The other modifier shortens the usual three-second wait by 25%. Chess grants one IQ at any round number, subject to the orange-head lock.
+[Chess](chess.ts) gives each player a separate clock. The humans share black pawns. Validate the source and destination against the current board on arrival. Capture the king or promote a pawn for a human win. The Genie wins on timeout or when no pawn can advance. The white rank changes for Chess960 and Shogi. The phone uses the same move rules for highlighting.
 
 ## Horse Race
 
-Begin with either hoof, then alternate. Each reliable message carries the foot and the next tap number. Repeated feet, gaps and replays have no effect. The first horse to reach 80 units wins for its side. The host resolves simultaneous finishes in arrival order.
+[Horse Race](race.ts) accepts either hoof first, then alternate taps with consecutive sequence numbers. The host awards distance and personal bonuses, then passes the new position to the [broadcast](raceBroadcast.ts). The first finisher wins for their side. A reconnect restores foot, count and position.
 
-The Genie gets 1% of the track per human. Every rider gets 0.5% per strength point above starting strength. Flying Start adds ⅛ of a track. The total lead is capped at 40% then rounded to whole units. Gallop doubles every sixth valid step.
+## Other games
 
-## Thing-Thing Arena Classic
-
-Open `/?demo=thing` on the local server. Grant starts as the Genie. Use the left stick to move and jump and the right stick to aim and fire. Find the keycard and reach the fixed exit within 90 seconds. Switch seats at Ready to try a zombie. Check contact damage, individual respawns and returning ahead of the Genie after leaving the screen.
-
-Compare the [rules](../../spec/big-orange-heads-game.md#thing-thing-arena-classic) with the [simulation](thing/match.ts) and [source artwork notes](../../assets/thing/README.md). Check escape, death and timeout separately. The result should stay visible on both screens before the match advances.
-
-## Checking the games
-
-Run `npm test -- src/arcade` from the project root. The tests drive host input, reconnect snapshots, IQ, tuning, scoring, simultaneous play and pause behavior using a manually advanced clock. The phone controllers and artwork still warrant playtesting on physical devices.
+[Heart Attack](heart/match.ts) resolves shots, boss attacks and jumps. [Penguin’s Arena](penguins/match.ts) resolves throws, pickups and ring-outs. [Temple Run](temple/match.ts) is a succession showdown alongside [Bumper Balls](../showdown/index.ts). Test both roles from the [solo demo](../../README.md#solo-demo).

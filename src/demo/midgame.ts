@@ -1,32 +1,15 @@
-import { setReward } from '../progressionRules'
 import type { Options } from '../types'
-import { readyScenario } from './scenario'
+import { scenario } from './scenario'
 
-// Three human sweeps against Pip.
 export function midgame(options: Options) {
-  const stats = { iq: 72 }
-  const human = {
-    stats,
-    wishes: [
-      'severancePay',
-      'theComebackKid',
-      'middleManagement',
-      'leftmostWish',
-      'thoughtsAndPrayers',
-      'freshlySqueezed',
-    ],
-  } as const
-  return readyScenario(options, {
-    game: 'horseRace',
-    round: 7,
-    set: 4,
-    genieousness: 3 * setReward.genieousness,
-    genie: 'Pip',
-    players: {
-      Grant: human,
-      Peaches: human,
-      Olive: human,
-      Pip: { stats },
-    },
-  })
+  const state = scenario(options, 'horseRace')
+  state.genie = state.players[3].id
+  state.number = 4
+  state.hearts = 2
+  state.players[0].iq = 0
+  state.players[0].hasOrangeHead = true
+  state.players[1].iq = 60
+  state.players[2].iq = 65
+  for (const p of state.players) p.wishIds = ['gate', 'gallop', 'gallop']
+  return state
 }

@@ -7,7 +7,6 @@ import { GenieArt } from './GenieArt'
 import type { Mask } from './genie/selection'
 import { playerRange } from './gameState'
 import { hosted, type LobbySeat } from './lobby'
-import { setReward, showdownThreshold } from './progressionRules'
 
 type InvitationProps = { link: string } & (
   | { rejoin: true; mask?: never; openConnections?: never }
@@ -90,24 +89,25 @@ export function HowToPlay({ close }: { close: () => void }) {
       <div className="rules">
         <h3>One Genie against the humans</h3>
         <p>{playerRange} players. Watch the big screen and play on your phone.</p>
-        <p>Each Genie spins once. Keep playing that game until the Genie changes.</p>
         <p>
-          <b>Win a round</b> to choose a wish. If the set continues, the losing side picks a perk at the same
-          time.
+          The Genie chooses the game and twist for their reign. Three losses cost them all three hearts. Each
+          Genie win costs every human 20 IQ, plus any wish penalties.
+        </p>
+        <p>
+          <b>Make a wish.</b> Pick from three options after a win or five after a loss. Your wishes stack
+          until the next reign.
         </p>
         <p>
           <b>Protect your IQ.</b> Low IQ scrambles wishes. At zero, a human’s next wish gives them a big
-          orange head.
+          orange head. Then they pick two wishes in symbols.
         </p>
         <p>
           <b>Only the Genie can win.</b> Every human must have a big orange head at the same time.
         </p>
         <p>
-          <b>Steal the role.</b> Humans earn {setReward.genieousness} Genieousness per set win. At{' '}
-          {showdownThreshold} Genieousness, win the showdown to become the Genie. The Genie earns{' '}
-          {setReward.humanity} Humanity per set win for Pachinko.
-        </p>
-        <p>Hold on to your phone. Every throw is virtual.</p>
+          <b>Steal the role.</b> Take the last heart to trigger a showdown. The winning human becomes Genie
+          and everyone starts fresh.
+        </p>{' '}
         <button className="action" onClick={close}>
           <span>Got it</span> <Check />
         </button>

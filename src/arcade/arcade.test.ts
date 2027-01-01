@@ -1,11 +1,9 @@
-import { createPlayer } from '../players'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Game, Options, Player, Round, Side } from '../types'
+import type { Game, Options, PlayerState, Round, Side } from '../types'
 import defaults from '../../spec/big-orange-heads-options.json'
 import { asyncChess, horseRace } from './index'
 import { raceCamera, raceView } from './raceBroadcast'
 import { legal, setup } from './chess'
-import { applyResult } from '../roundEffects'
 
 // Drive the actual host instances without a browser, using a manually stepped clock.
 function fixture(count = 3) {
@@ -24,9 +22,13 @@ function fixture(count = 3) {
   vi.stubGlobal('cancelAnimationFrame', () => {
     frame = () => {}
   })
-  const players: Player[] = Array.from({ length: count }, (_, i) =>
-    createPlayer(String(i), 'Player ' + i, defaults.startingStats),
-  )
+  const players: PlayerState[] = Array.from({ length: count }, (_, i) => ({
+    id: String(i),
+    name: 'Player ' + i,
+    hasOrangeHead: false,
+    iq: 100,
+    wishIds: [],
+  }))
   const states: Record<string, Record<string, unknown>> = {}
   const winners: Side[] = []
   let now = 0
@@ -38,13 +40,13 @@ function fixture(count = 3) {
     genieId: '0',
     roundNumber: 11,
     random: () => 0.4,
-    emit: vi.fn(),
+    adjustIq: vi.fn(),
+    twist: 'classic',
     send: (id, message) => {
       states[id] = structuredClone(message) as Record<string, unknown>
     },
-    finish: (winner, accepted) => {
+    finish: (winner) => {
       winners.push(winner)
-      applyResult(players, r.emit, accepted)
     },
   }
   return {
@@ -61,6 +63,43 @@ function fixture(count = 3) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Async Chess', () => {
+  it('keeps bishops on opposite colors and the king between rooks in Chess960', () => {
+    for (const roll of [0, 0.16, 0.25, 0.52, 0.74, 0.99]) {
+      const rank = setup(4, '960', () => roll)
+        .slice(-8)
+        .map((s) => s!.piece)
+        .join('')
+      expect(rank.split('').sort().join('')).toBe('BBKNNQRR')
+      expect(rank.indexOf('B') % 2).not.toBe(rank.lastIndexOf('B') % 2)
+      expect(rank.indexOf('K')).toBeGreaterThan(rank.indexOf('R'))
+      expect(rank.indexOf('K')).toBeLessThan(rank.lastIndexOf('R'))
+    }
+  })
+  it('uses distinct Gold and Silver moves for the Shogi twist', () => {
+    const b = setup(1, 'shogi')
+    const gold = b[58],
+      silver = b[57]
+    expect(gold?.piece).toBe('G')
+    expect(silver?.piece).toBe('S')
+    b[35] = gold
+    expect(legal(b, 35, 34)).toBe(true)
+    expect(legal(b, 35, 44)).toBe(false)
+    b[35] = silver
+    expect(legal(b, 35, 34)).toBe(false)
+    expect(legal(b, 35, 44)).toBe(true)
+  })
+  it('halves both move clocks and stacks personal discounts independently', () => {
+    const { r, states, players } = fixture()
+    r.twist = 'bullet'
+    players[1].wishIds = ['quick', 'quick']
+    const game = asyncChess.start(r)
+    game.input!('1', { from: 8, to: 24 })
+    game.input!('0', { from: 48, to: 32 })
+    expect(states[1].until).toBeCloseTo(1215)
+    expect(states[0].until).toBe(1500)
+    expect(states[2].until).toBe(0)
+    game.stop!()
+  })
   it('blocks sliding and diagonal pawn walks, allows knights to jump and captures diagonally', () => {
     const b = setup()
     expect(b.filter(Boolean)).toHaveLength(24)
@@ -76,10 +115,10 @@ describe('Async Chess', () => {
     expect(legal(b, 8, 16)).toBe(false)
     expect(legal(b, 8, 8)).toBe(false)
   })
-  it('accepts teammate moves, resolves conflicts, restores waits and awards IQ once', () => {
+  it('accepts teammate moves, resolves conflicts, restores waits without altering IQ', () => {
     const { r, states, players, winners, advance } = fixture()
     players[2].hasOrangeHead = true
-    players[2].stats.iq = 0
+    players[2].iq = 0
     const game = asyncChess.start(r)
     const move = (id: string, from: number, to: number) => game.input!(id, { from, to })
     move('0', 8, 24)
@@ -102,8 +141,8 @@ describe('Async Chess', () => {
     move('1', 49, 56)
     advance(60000)
     expect(winners).toEqual(['humans'])
-    expect(players.map((p) => p.stats.iq)).toEqual([101, 101, 0])
-    expect(r.emit).toHaveBeenCalledTimes(2)
+    expect(players.map((p) => p.iq)).toEqual([100, 100, 0])
+    expect(r.adjustIq).not.toHaveBeenCalled()
     game.stop!()
   })
   it.each([2, 3, 4, 5, 6, 7])('fields one pawn rank per human for %i humans', (n) => {
@@ -186,7 +225,7 @@ describe('Horse Race', () => {
     press(3, 'right')
     press(1, 'left', '0')
     expect(winners).toEqual(['humans'])
-    expect(players.map((p) => p.stats.iq)).toEqual([90, 90, 90])
+    expect(players.map((p) => p.iq)).toEqual([100, 100, 100])
   })
   it('keeps the same race number and distance when a rider reconnects', () => {
     const { r, states } = fixture(8)
@@ -197,22 +236,23 @@ describe('Horse Race', () => {
     expect(states[7]).toMatchObject({ number: 8, distance: 1, resync: true })
     race.stop!()
   })
-  it('double stride follows the current side', () => {
-    const { r, states } = fixture(2)
-    r.modifier = { side: 'humans', id: 'gallop' }
+  it('stacks copies only on the rider who chose them', () => {
+    const { r, states, players } = fixture(3)
+    players[1].wishIds.push('gallop', 'gallop')
     const game = horseRace.start(r)
     for (let i = 1; i <= 6; i++) game.input!('1', { tap: i, foot: i % 2 ? 'left' : 'right' })
-    expect(states[1].distance).toBe(7)
+    expect(states[1].distance).toBe(8)
+    expect(states[2].distance).toBe(0)
   })
 })
 
-it.each([2, 3, 4, 5, 6, 7, 8])('adjusts each Genie benefit and strength for %i players', (count) => {
-  const { r, states, players } = fixture(count)
-  players[0].stats.strength += 10
+it.each([2, 3, 4, 5, 6, 7, 8])('adjusts each Genie benefit for %i players', (count) => {
+  const { r, states } = fixture(count)
+
   asyncChess.start(r).stop!()
-  expect(states[0].deadline).toBe((60 - (count - 2) * 2 - 5) * 1000)
+  expect(states[0].deadline).toBe((60 - (count - 2) * 2) * 1000)
   horseRace.start(r).stop!()
-  expect(states[0].lead).toBe(Math.round((count - 1 + 5) * 1.6))
+  expect(states[0].lead).toBe(Math.round((count - 1) * 1.6))
 })
 
 it('reports the exact invalid key before play', () => {
@@ -228,4 +268,19 @@ it('reports the exact invalid key before play', () => {
     (o) => (o.minigames.asyncChess.moveCooldownSeconds = -1),
   )
   check(horseRace, 'horseRace.trackUnits', (o) => (o.minigames.horseRace.trackUnits = 0))
+})
+
+it('doubles each Sprint stride and awards Pace Notes only on the twentieth accepted tap', () => {
+  const { r, players, states } = fixture()
+  r.twist = 'sprint'
+  players[1].wishIds = ['pace', 'pace', 'gallop']
+  const race = horseRace.start(r)
+  for (let i = 1; i <= 21; i++) {
+    const tap = { tap: i, foot: i % 2 ? 'left' : 'right' }
+    race.input!('1', tap)
+    race.input!('1', tap)
+  }
+  expect(states[1].distance).toBe(48)
+  expect(r.adjustIq).toHaveBeenCalledExactlyOnceWith('1', 10)
+  race.stop!()
 })

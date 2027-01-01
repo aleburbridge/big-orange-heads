@@ -1,6 +1,6 @@
+import { penaltyWish, pick } from '../../wishes'
 import type { Game, Round } from '../../types'
-import { penalty } from '../../roundEffects'
-import { element, requireValue, validateLoss } from '../shared'
+import { element, requireValue } from '../shared'
 import { createMatch, endingTicks, hz } from './match'
 import { controller } from './phone'
 import { display } from './view'
@@ -39,7 +39,7 @@ function start(round: Round) {
     if (s.winner && s.ending >= endingTicks) {
       stopped = true
       round.result?.(s.summary)
-      round.finish(s.winner, penalty(round, round.options.minigames.penguins))
+      round.finish(s.winner)
       return
     }
     if (!s.winner && s.tick - lastSent >= 3) {
@@ -81,24 +81,30 @@ function start(round: Round) {
 }
 export const penguins: Game = {
   title: 'Penguin’s Arena',
-  wheelLabel: 'Penguins',
+  twists: [
+    pick('classic', 'Classic', 'Push the other side off the ice.'),
+    pick('blizzard', 'Blizzard', 'Everyone reloads twice as fast.'),
+    pick('launch', 'Thin Ice', 'Snowballs push twice as hard.'),
+  ],
+  wishes: (side) => [
+    pick('push', 'Packed Snow', 'Push opponents 20% harder.'),
+    pick('reload', 'Snow Factory', '15% shorter reloads.'),
+    pick('reach', 'Long Flippers', 'Collect weapons from farther away.'),
+    pick('skate', 'Skates', 'Move 10% faster.'),
+    side === 'genie'
+      ? penaltyWish('chips', 'Ice Chips', 'Push opponents 10% harder.')
+      : pick('loot', 'Ice Fishing', 'Earn 5 IQ each time you pick up a weapon.'),
+  ],
+
   phoneReady: { landscape: true },
-  bestOf: 1,
+
   instructions: 'Move with your left thumb. Aim and throw with your right. Collect a weapon, then tap Use.',
-  readyCue: ({ minigames: { penguins: c } }) =>
-    c.durationSeconds +
-    's · Genie reloads 2× faster · +' +
-    c.knockbackPercentPerStrength +
-    '% push per Strength',
+  readyCue: ({ minigames: { penguins: c } }) => c.durationSeconds + 's · Genie reloads twice as fast',
   validate(options) {
     const c = options.minigames.penguins
-    validateLoss('penguins', c)
+
     requireValue('penguins.durationSeconds', Number.isFinite(c.durationSeconds) && c.durationSeconds >= 1)
     requireValue('penguins.reloadSeconds', Number.isFinite(c.reloadSeconds) && c.reloadSeconds >= 2 / hz)
-    requireValue(
-      'penguins.knockbackPercentPerStrength',
-      Number.isFinite(c.knockbackPercentPerStrength) && c.knockbackPercentPerStrength > 0,
-    )
   },
   start,
   controller,

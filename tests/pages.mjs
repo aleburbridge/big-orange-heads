@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { checkTemple } from './temple.mjs'
 import { waitForIsland } from './demo.mjs'
 import { preview } from 'vite'
 
@@ -79,23 +80,22 @@ try {
   }
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
   const stats = page.locator('.statblock').first().locator('.stats')
-  const names = ['IQ', 'Strength', 'Gold', 'Piousness', 'Love', 'Respect', 'Luck']
+  const names = ['IQ']
   assert.deepEqual(await stats.getByRole('img').evaluateAll((icons) => icons.map((icon) => icon.alt)), names)
   await stats.locator('img').evaluateAll((icons) => Promise.all(icons.map((icon) => icon.decode())))
   assert.equal(await stats.locator('b').count(), names.length)
   await phone.locator('.phone-bar').getByRole('img', { name: 'IQ' }).waitFor()
   await phone.getByLabel('My wishes').click()
-  for (const name of ['Strength', 'Gold'])
-    await phone.locator('.balances').getByRole('img', { name }).waitFor()
+  await phone.getByText(/Play a round to pick/).waitFor()
   await phone.getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('button', { name: 'Lobby' }).waitFor()
   const display = page.locator('.scores header')
   const sides = display.locator('.score-side')
   assert.deepEqual(await sides.locator('.team-panel > text').allTextContents(), ['Genie', 'Humans'])
-  assert.deepEqual(await sides.locator('.meter-panel > text').allTextContents(), ['Humanity', 'Genieousness'])
-  assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['0', '0', '0', '0/100'])
+  assert.deepEqual(await sides.locator('.meter-panel > text').allTextContents(), ['Hearts', 'Heads'])
+  assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['3/3', '0/3'])
   const message = display.locator('.score-message')
-  assert.deepEqual(await message.locator('.dot-type').allTextContents(), ['Best of 3', '3/4 players ready'])
+  assert.deepEqual(await message.locator('.dot-type').allTextContents(), ['Reign 1', '3/4 players ready'])
   const left = await sides.first().boundingBox()
   const right = await sides.last().boundingBox()
   const front = await display.locator('.forum-face').first().boundingBox()
@@ -159,83 +159,81 @@ try {
   assert.equal(await sky.evaluate((el) => el.getAnimations({ subtree: true }).length), 0)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   assert.ok((await sky.evaluate((el) => el.getAnimations({ subtree: true }).length)) > 0)
-  for (const title of [
-    'Horse Race',
-    'Heart Attack',
-    'Penguin’s Arena',
-    'Async Chess',
-    'Temple Run',
-    'Bumper Balls 64',
-  ]) {
-    if (title !== 'Horse Race') {
-      await page.getByRole('button', { name: 'New demo' }).click()
-      await page.locator('dialog').getByRole('button', { name: title, exact: true }).click()
-    }
-    await page.getByRole('heading', { name: title, exact: true }).waitFor()
-    assert.equal(await sides.locator('.team-panel .dot-type').count(), title === 'Bumper Balls 64' ? 0 : 2)
-    assert.equal(await sides.locator('.meter-panel .dot-type').count(), 2)
-    const format =
-      title === 'Bumper Balls 64'
-        ? 'Genie showdown'
-        : ['Horse Race', 'Async Chess'].includes(title)
-          ? 'Best of 3'
-          : 'Single round'
-    assert.equal(await message.locator('.dot-type').first().textContent(), format)
-
-    await ready.waitFor()
-    for (const [width, height] of [
-      [568, 320],
-      [320, 568],
+  for (const human of [false, true])
+    for (const title of [
+      'Horse Race',
+      'Heart Attack',
+      'Penguin’s Arena',
+      'Async Chess',
+      'Temple Run',
+      'Bumper Balls 64',
     ]) {
-      await sizePhone(width, height)
-      for (const control of await phone.locator('.ready-cta, .mo-mode').all()) {
-        assert.ok(
-          await control.evaluate((node) => {
-            const r = node.getBoundingClientRect()
-            return r.top >= 0 && r.bottom <= innerHeight && r.height >= 44
-          }),
-          title + ' Ready clipped at ' + width,
-        )
+      if (human || title !== 'Horse Race') {
+        await page.getByRole('button', { name: 'New demo' }).click()
+        await page.locator('dialog').getByRole('button', { name: title, exact: true }).click()
       }
-    }
-    const reduce = title === 'Horse Race'
-    if (reduce) await page.emulateMedia({ reducedMotion: 'reduce' })
-    // Capture the short entrance while the game initializes its renderer.
-    const flight = page.locator('.round-palace[data-flight="enter"]')
-    const [animations] = await Promise.all([
-      flight.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.animationName)),
-      ready.click(),
-    ])
-    assert.ok(animations.includes('sky-dissolve'))
-    for (const name of ['forum-fall', 'pass-camera', 'sky-push', 'bank-near', 'bank-far'])
-      assert.equal(animations.includes(name), !reduce, title + ' ' + name)
-    await page.locator('.match:not(:has([data-flight], .round-panel)) > .game-screen:visible').waitFor()
-    assert.ok(await page.getByRole('region', { name: title, exact: true }).isVisible())
-    assert.equal(await page.locator('.scores, .night-sky, .cloud-palace').count(), 0)
-    if (reduce) await page.emulateMedia({ reducedMotion: 'no-preference' })
-    if (title === 'Bumper Balls 64') await waitForIsland(page)
-    await page.waitForLoadState('networkidle')
+      await page.getByRole('heading', { name: title, exact: true }).waitFor()
+      if (human) await page.locator('.demo-phone select').selectOption('demo-1')
+      assert.equal(await sides.locator('.team-panel .dot-type').count(), 2)
 
-    await phone.locator('.phone-root > :visible').first().waitFor()
-    await phone.getByRole('heading', { name: title, exact: true }).waitFor()
-    for (const [width, height] of [
-      [320, 568],
-      [568, 320],
-    ]) {
-      await sizePhone(width, height)
-      const fits = await phone
-        .locator(title === 'Async Chess' ? '.ar-board' : '.phone-root')
-        .evaluate(
-          (node) =>
-            document.documentElement.scrollWidth <= innerWidth &&
-            node.getBoundingClientRect().bottom <= innerHeight + 1,
-        )
-      assert.ok(fits, title + ' controls overflow at ' + width)
+      const format = ['Bumper Balls 64', 'Temple Run'].includes(title) ? 'Genie showdown' : 'Reign 1'
+      assert.equal(await message.locator('.dot-type').first().textContent(), format)
+
+      await ready.waitFor()
+      for (const [width, height] of [
+        [568, 320],
+        [320, 568],
+      ]) {
+        await sizePhone(width, height)
+        for (const control of await phone.locator('.ready-cta').all()) {
+          assert.ok(
+            await control.evaluate((node) => {
+              const r = node.getBoundingClientRect()
+              return r.top >= 0 && r.bottom <= innerHeight && r.height >= 44
+            }),
+            title + ' Ready clipped at ' + width,
+          )
+        }
+      }
+      const reduce = title === 'Horse Race'
+      if (reduce) await page.emulateMedia({ reducedMotion: 'reduce' })
+      // Capture the short entrance while the game initializes its renderer.
+      const flight = page.locator('.round-palace[data-flight="enter"]')
+      const [animations] = await Promise.all([
+        flight.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.animationName)),
+        ready.click(),
+      ])
+      assert.ok(animations.includes('sky-dissolve'))
+      for (const name of ['forum-fall', 'pass-camera', 'sky-push', 'bank-near', 'bank-far'])
+        assert.equal(animations.includes(name), !reduce, title + ' ' + name)
+      await page.locator('.match:not(:has([data-flight], .round-panel)) > .game-screen:visible').waitFor()
+      assert.ok(await page.getByRole('region', { name: title, exact: true }).isVisible())
+      assert.equal(await page.locator('.scores, .night-sky, .cloud-palace').count(), 0)
+      if (reduce) await page.emulateMedia({ reducedMotion: 'no-preference' })
+      if (title === 'Bumper Balls 64') await waitForIsland(page)
+      await page.waitForLoadState('networkidle')
+
+      await phone.locator('.phone-root > :visible').first().waitFor()
+      await phone.getByRole('heading', { name: title, exact: true }).waitFor()
+      for (const [width, height] of [
+        [320, 568],
+        [568, 320],
+      ]) {
+        await sizePhone(width, height)
+        const fits = await phone
+          .locator(title === 'Async Chess' ? '.ar-board' : '.phone-root')
+          .evaluate(
+            (node) =>
+              document.documentElement.scrollWidth <= innerWidth &&
+              node.getBoundingClientRect().bottom <= innerHeight + 1,
+          )
+        assert.ok(fits, title + ' controls overflow at ' + width)
+      }
+      await page.locator('iframe').evaluate((frame) => frame.removeAttribute('style'))
+      assert.deepEqual(errors, [])
+      if (title === 'Temple Run') await checkTemple(page, phone, human)
+      console.log('Passed · static demo', title, human ? 'human' : 'Genie')
     }
-    await page.locator('iframe').evaluate((frame) => frame.removeAttribute('style'))
-    assert.deepEqual(errors, [])
-    console.log('Passed · static demo', title)
-  }
 } finally {
   await browser?.close()
   await server.close()

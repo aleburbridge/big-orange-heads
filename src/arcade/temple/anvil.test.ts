@@ -1,7 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { drawAnvils } from './anvil'
 import { blocks, drawBlock } from './blocks'
-import { createCourse } from './course'
 import { shatterTicks, type Frame } from './match'
 
 vi.mock('./art', () => ({ texture: (key: string) => key, anvilShadow: () => 'shadow' }))
@@ -50,8 +49,7 @@ function channelCount(pixels: Uint8ClampedArray, channel: number) {
 }
 
 it('grows the warning, textures all four anvil parts and replaces the model with debris on impact', () => {
-  const course = createCourse(3915)
-  const drop = course.anvils[0]
+  const drop = { lane: 0, z: 35 }
   const project = (_lane: number, ahead: number, y = 0, x = 0) => {
     const scale = 566 / (5.9 + ahead)
     return { x: 240 + x * scale, y: 104 + (5.5 - y) * scale, scale }
@@ -67,9 +65,15 @@ it('grows the warning, textures all four anvil parts and replaces the model with
       drawImage: vi.fn(),
       scale: vi.fn(),
     }
-    const f = { distance: drop.z - ahead, speed: 8, shatter } as Frame
+    const f = {
+      anvil: { lane: 0, impact: (60 * ahead) / 8 },
+      tick: 0,
+      distance: drop.z - ahead,
+      speed: 8,
+      shatter,
+    } as Frame
     for (const front of [false, true]) {
-      drawAnvils(operations as unknown as CanvasRenderingContext2D, project, course, f, false, front)
+      drawAnvils(operations as unknown as CanvasRenderingContext2D, project, f, false, front)
     }
     const block = operations.drawImage.mock.calls.find(([img]) => img.pixels)
     return { ...operations, pixels: block?.[0].pixels }

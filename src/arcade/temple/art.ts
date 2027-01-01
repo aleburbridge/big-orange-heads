@@ -1,5 +1,3 @@
-import compactJake from '../../../assets/temple/jake-small.webp?inline'
-
 // Bundle only the supplied textures used by the race. Inlining avoids dozens
 // of tiny requests when all phones enter play at once.
 const files = import.meta.glob<string>('../../../assets/temple/26.2/textures/**/*.png', {
@@ -12,7 +10,7 @@ let pending = 0
 
 export function loadArt() {
   if (images.size) return
-  for (const [path, url] of Object.entries({ ...files, 'jake-small.webp': compactJake })) {
+  for (const [path, url] of Object.entries(files)) {
     const key = path.slice(path.lastIndexOf('/') + 1, path.lastIndexOf('.'))
     const image = new Image()
     pending++

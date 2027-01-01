@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../../../spec/big-orange-heads-options.json'
-import type { Round, RoundEffect, Side } from '../../types'
-import { templeRun } from './index'
+import type { Showdown } from '../../showdown/types'
+import { startTemple } from './index'
 import { endTicks, hz, introTicks, type Frame } from './match'
 
 vi.mock('./draw', () => ({
@@ -14,7 +14,7 @@ vi.mock('./draw', () => ({
 vi.mock('./media', () => ({ cutaways: () => ({ image: vi.fn(), pause: vi.fn(), stop: vi.fn() }) }))
 afterEach(() => vi.unstubAllGlobals())
 
-function host(stride: number, roundNumber: number) {
+function host(stride: number) {
   const node = () => ({
     append() {},
     remove() {},
@@ -37,29 +37,26 @@ function host(stride: number, roundNumber: number) {
     frame = () => {}
   })
   const messages = new Map<string, Frame>()
-  const finish = vi.fn<(winner: Side, effect?: RoundEffect) => void>()
-  const result = vi.fn()
-  const round: Round = {
+  const finish = vi.fn()
+  const round: Showdown = {
     options: structuredClone(defaults),
     players: ['Genie', 'H1', 'H2', 'H3'].map((id) => ({
       id,
       name: id,
-      stats: defaults.startingStats,
+      iq: 100,
+      wishIds: [],
       hasOrangeHead: false,
     })),
     genieId: 'Genie',
-    roundNumber,
     screen: node() as unknown as HTMLElement,
     random: () => 0.3,
-    emit: vi.fn(),
     now: () => (now * 1000) / hz + 1e-6,
-    result,
     finish,
     send(id, data) {
       messages.set(id, data as Frame)
     },
   }
-  const handle = templeRun.start(round)
+  const handle = startTemple(round)
   const last = () => messages.get('H1')!
   function advance(ticks: number) {
     const until = now + ticks
@@ -79,7 +76,7 @@ function host(stride: number, roundNumber: number) {
   expect(last().epoch).toBeGreaterThan(paused.epoch)
   for (let i = 0; i < 180 * hz && !last().winner; i += stride) advance(stride)
   const final = last()
-  expect(final.winner).toBe('genie')
+  expect(final.winner).toBe('H1')
   expect(finish).not.toHaveBeenCalled()
   advance(endTicks - final.ending - 1)
   handle.paused!(true)
@@ -90,15 +87,10 @@ function host(stride: number, roundNumber: number) {
   advance(1)
   advance(hz)
   handle.stop!()
-  expect(result).toHaveBeenCalledOnce()
-  expect(finish).toHaveBeenCalledOnce()
-  const adjust = vi.fn()
-  finish.mock.calls[0][1]!(adjust)
-  expect(adjust).toHaveBeenCalledTimes(4)
-  expect(adjust).toHaveBeenCalledWith('H1', 'iq', roundNumber === 1 ? -4 : -8)
+  expect(finish).toHaveBeenCalledExactlyOnceWith({ winner: 'H1' })
   return final.tick
 }
 
-it('locks the same finish at different drawing rates, resumes the last ending tick and applies IQ once', () => {
-  expect(host(1, 1)).toBe(host(17, 11))
+it('locks the same finish at different drawing rates, resumes the last ending tick and settles once', () => {
+  expect(host(1)).toBe(host(17))
 })

@@ -1,18 +1,17 @@
 import type { Mask } from './genie/selection'
 import type { Options, PlayerState, Side } from './types'
-import type { WishView } from './wishes'
+import type { PickOption } from './types'
 import type { Prompt } from './prompts'
 
 export type Phase =
-  | 'spin'
+  | 'game'
+  | 'twist'
   | 'ready'
   | 'showdownReady'
   | 'showdown'
   | 'playing'
   | 'wish'
-  | 'partner'
   | 'reveal'
-  | 'vote'
   | 'handoff'
   | 'victory'
 export const isShowdown = (phase?: Phase) => phase === 'showdownReady' || phase === 'showdown'
@@ -32,18 +31,16 @@ export type Snapshot = {
   roundId: string
   number: number
   game: string
-  modifier?: { id: string; side: Side; label: string }
+  twist?: PickOption
   genie: string
   genieName: string
   genieMask?: Mask
-  humanity: number
-  genieousness: number
+  hearts: number
   winner?: Side
   iqChange?: number
   player: PlayerState
-  wishes: WishView[]
+  wishes: PickOption[]
   prompt?: Prompt
-  bonus?: unknown
   now: number
   until: number
   roundStart: number

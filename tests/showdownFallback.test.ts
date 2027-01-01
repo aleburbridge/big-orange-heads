@@ -126,6 +126,7 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
     next = undefined
   })
   const state = showdownScenario(defaults)
+  Object.assign(state.players[1], { iq: 0, hasOrangeHead: true, mask: 'oni' })
   const frames: Frame[] = []
   const game = new Session(state, {
     screen,
@@ -149,19 +150,26 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
   await vi.dynamicImportSettled()
   const control = (seq: number, kind: string, x: number) =>
     game.input(state.genie, { type: 'control', roundId, data: { kind, x, y: 0, epoch: 0, seq } })
-  // With fixed rolls these drops earn one token and one gold prize.
-  control(1, 'drop', 0.12)
-  control(2, 'drop', 0.01)
+  control(1, 'target', 0)
+  advance(200)
+  expect(frames.at(-1)?.arena.metal).toHaveLength(0)
   advance(8100)
-  expect(frames.at(-1)?.board?.tokens).toBe(1)
+  expect(frames.at(-1)?.cooldown).toBe(0)
   control(3, 'target', 0)
   advance(100)
-  expect(frames.at(-1)?.board?.tokens).toBe(0)
+  expect(frames.at(-1)?.cooldown).toBeGreaterThan(7)
   expect(frames.at(-1)?.arena.metal).toHaveLength(1)
   advance(45000)
   const saved = game.checkpoint()
   expect(saved.phase).toBe('handoff')
-  expect(saved.players[0].stats.gold).toBe(state.players[0].stats.gold + 25)
+  expect(saved).toMatchObject({ hearts: 3, game: '', twist: '', number: 1, reign: 2 })
+  expect(saved.genie).not.toBe(state.genie)
+  expect(saved.players[1].mask).toBe('oni')
+  for (const player of saved.players)
+    expect(player).toMatchObject({ iq: 100, hasOrangeHead: false, wishIds: [] })
+  now += 3600
+  game.tick()
+  expect(game.checkpoint()).toMatchObject({ phase: 'game', offers: [{ playerId: saved.genie }] })
   expect(next).toBeUndefined()
   expect(draw).toHaveBeenCalledOnce()
   expect(dispose).toHaveBeenCalledOnce()

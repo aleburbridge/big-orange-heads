@@ -14,18 +14,18 @@ import {
   recoveryTicks,
   respawnTicks,
   rollTicks,
-  trailTicks,
 } from './match'
 
 function setup(count = 4, roll = 0.13) {
-  const players = Array.from({ length: count }, (_, i) => ({
+  const players = Array.from({ length: count + 1 }, (_, i) => ({
     id: String(i),
     name: 'Runner ' + i,
     hasOrangeHead: false,
-    stats: { ...defaults.startingStats },
+    iq: 100,
+    wishIds: [],
   }))
   const options = structuredClone(defaults)
-  return { players, options, genieId: '0', random: vi.fn(() => roll) }
+  return { players, options, genieId: String(count), random: vi.fn(() => roll) }
 }
 
 type Race = ReturnType<typeof createRace>
@@ -43,7 +43,6 @@ it('shares a reproducible course with broken centers, marked safe lanes and full
     expect(state).not.toHaveProperty('seats')
     const copy = createCourse(state.seed)
     expect(copy.orbs).toEqual(course.orbs)
-    expect(copy.anvils).toEqual(course.anvils)
     expect(copy.gaps).toEqual(course.gaps)
     expect(copy.volleys).toEqual(course.volleys)
   }
@@ -51,7 +50,6 @@ it('shares a reproducible course with broken centers, marked safe lanes and full
   for (let seed = 0; seed < 128; seed++) {
     const map = createCourse(seed)
     expect(map.gaps.filter(map.streamAt)).toHaveLength(7)
-    expect(map.anvils).toHaveLength(5)
     let broken = 0
     for (const { z, lane } of map.orbs) {
       if (map.jumpAt(z)) {
@@ -62,10 +60,6 @@ it('shares a reproducible course with broken centers, marked safe lanes and full
       }
     }
     expect(broken).toBeGreaterThanOrEqual(45)
-    for (const { z, lane } of map.anvils) {
-      expect(map.floorAt(z, lane)).toBe(true)
-      expect(map.orbs[z - 1].lane).not.toBe(lane)
-    }
     for (const lane of [-1, 0, 1]) expect(map.floorAt(finish - 4, lane)).toBe(true)
     map.gaps.forEach((z, i) => {
       for (const lane of [-1, 0, 1]) {
@@ -87,9 +81,8 @@ it.each(['minimum', 'default', 'maximum'])('can clear every obstacle at %s speed
   for (let seed = 0; seed < 32; seed++) {
     const round = setup(seed % 2 ? 4 : 8, seed / 32)
     const settings = round.options.minigames.templeRun
-    if (mode === 'minimum')
-      Object.assign(settings, { blocksPerSecond: 5, speedPerLevel: 0, extraSpeedPerHuman: 0 })
-    if (mode === 'maximum') Object.assign(settings, { blocksPerSecond: 8, extraSpeedPerHuman: 2 / 7 })
+    if (mode === 'minimum') Object.assign(settings, { blocksPerSecond: 5, speedPerLevel: 0 })
+    if (mode === 'maximum') Object.assign(settings, { blocksPerSecond: 8 })
     const race = createRace(round)
     const seat = race.seats[seed % 2]
     const p = seat.runner
@@ -127,100 +120,8 @@ it.each(['minimum', 'default', 'maximum'])('can clear every obstacle at %s speed
   }
 })
 
-it.each([3, 4, 8])('sends the delayed Genie pose only to humans at %i seats', (count) => {
-  const round = setup(count)
-  round.genieId = String(count - 1)
-  const race = createRace(round)
-  const genie = race.seats[count - 1]
-  const human = race.seats[0]
-  advance(race, introTicks)
-  race.input(genie.id, { epoch: 0, seq: 1, swipe: 'right' })
-  race.input(genie.id, { epoch: 0, seq: 2, swipe: 'up' })
-  advance(race, 3)
-  const { lane, x, distance, speed, jump, roll } = genie.runner
-  expect(race.frame(human).trail).toBeUndefined()
-  advance(race, trailTicks)
-  const expected = { lane, x, distance, speed, jump, roll }
-  for (const seat of race.seats) {
-    const f = race.frame(seat)
-    expect(f.genie).toBe(seat === genie)
-    expect(f.trail).toEqual(seat === genie ? undefined : expected)
-    if (f.trail) f.trail.x = -1
-  }
-  race.reset(human)
-  expect(race.frame(human).trail).toEqual(expected)
-  for (let i = 0; i < hz && !genie.runner.recovering; i++) race.step()
-  expect(genie.runner.hit).toBe('arrow')
-  expect(race.frame(human).trail).toBeUndefined()
-  advance(race, recoveryTicks + trailTicks)
-  expect(race.frame(human).trail?.distance).toBeGreaterThan(distance)
-  advance(race, hz * 180)
-  expect(race.winner).toBeDefined()
-  expect(race.frame(human).trail).toBeUndefined()
-})
-
-it('sends all current human positions only to the Genie and keeps input and scoring private', () => {
-  const round = setup(8)
-  round.genieId = '3'
-  const race = createRace(round)
-  const genie = race.seats[3]
-  expect(race.frame(genie).humans).toBeUndefined()
-  advance(race, introTicks)
-  race.input('2', { epoch: 0, seq: 1, swipe: 'right' })
-  race.input('7', { epoch: 0, seq: 1, swipe: 'up' })
-  advance(race, 4)
-  const frame = race.frame(genie)
-  const humans = race.seats.filter((s) => !s.genie)
-  expect(frame.humans).toEqual(
-    humans.map(({ runner: { lane, x, distance, speed, jump, roll, recovering } }) => ({
-      lane,
-      x,
-      distance,
-      speed,
-      jump,
-      roll,
-      recovering,
-    })),
-  )
-  expect(frame.humans).toHaveLength(7)
-  for (const human of humans) expect(race.frame(human).humans).toBeUndefined()
-  frame.humans![2].x = -1
-  race.reset(genie)
-  expect(race.frame(genie).humans![2].x).toBeGreaterThan(0)
-  advance(race, hz)
-  expect(race.frame(genie).humans!.every((h) => h.recovering > 0)).toBe(true)
-  advance(race, hz * 180)
-  expect(race.frame(genie).humans).toBeUndefined()
-})
-
-it('applies the Genie speed bonus and Strength pickup range independently', () => {
-  for (const count of [3, 4, 8]) {
-    const round = setup(count)
-    round.players[2].stats.strength += 3
-    const race = createRace(round)
-    const [genie, ordinary, strong] = race.seats
-    const c = round.options.minigames.templeRun
-    expect(genie.runner.speed).toBeCloseTo(c.blocksPerSecond + (count - 1) * c.extraSpeedPerHuman)
-    expect(ordinary.runner.speed).toBe(strong.runner.speed)
-    expect(genie.reach).toBe(ordinary.reach)
-    expect(strong.reach - ordinary.reach).toBeCloseTo(3 * c.pickupRangePerStrength)
-    // Six ticks into a nine-tick swipe, the cat is a third of a lane
-    // from the second orb. Strength can still help a late lane change.
-    advance(race, introTicks)
-    for (const seat of [ordinary, strong]) race.input(seat.id, { seq: 1, epoch: 0, swipe: 'right' })
-    advance(race, 14)
-    for (const seat of [ordinary, strong]) race.input(seat.id, { seq: 2, epoch: 0, swipe: 'left' })
-    advance(race, 6)
-    expect(race.frame(strong).collected).toEqual([2])
-    expect(race.frame(ordinary).collected).toEqual([])
-    expect(strong.runner.xp).toBe(1)
-    expect(ordinary.runner.xp).toBe(0)
-  }
-})
-
-it('never collects from a neighboring lane, even at maximum pickup reach', () => {
+it('never collects from a neighboring lane, even after a turn', () => {
   const round = setup()
-  round.players[1].stats.strength += 100
   const race = createRace(round)
   const seat = race.seats[1]
   advance(race, introTicks)
@@ -253,7 +154,7 @@ it('fills the meter one orb at a time and changes speed only at a new level', ()
   expect(p.xp).toBe(27)
 })
 
-it('compounds every level through level 15 for humans and the fastest Genie', () => {
+it('compounds every level through level 15 for all runners', () => {
   const race = createRace(setup(8))
   advance(race, introTicks)
   for (let level = 1; level <= 15; level++) {
@@ -326,20 +227,22 @@ it('blocks only the struck runner and resumes after either hazard without losing
   expect(q.distance).toBeGreaterThan(14.5)
 })
 
-it.each([0.49, 0.51])('breaks exact ties between sides once with roll %f and freezes all runners', (roll) => {
-  const round = setup(8, roll)
-  round.options.minigames.templeRun.extraSpeedPerHuman = 0
-  const race = createRace(round)
-  advance(race, hz * 180)
-  expect(race.winner).toBe(roll < 0.5 ? 'genie' : 'humans')
-  expect(round.random).toHaveBeenCalledTimes(2)
-  expect(race.ending).toBe(endTicks)
-  const frozen = race.seats.map(race.frame)
-  expect(frozen.filter((f) => f.won)).toHaveLength(roll < 0.5 ? 1 : 7)
-  race.input('1', { swipe: 'right', seq: 1, epoch: 0 })
-  race.step()
-  expect(race.seats.map(race.frame)).toEqual(frozen)
-})
+it.each([0.49, 0.51])(
+  'breaks exact ties between humans once with roll %f and freezes all runners',
+  (roll) => {
+    const round = setup(8, roll)
+    const race = createRace(round)
+    advance(race, hz * 180)
+    expect(race.winner).toBe(String(Math.floor(roll * 8)))
+    expect(round.random).toHaveBeenCalledTimes(2)
+    expect(race.ending).toBe(endTicks)
+    const frozen = race.seats.map(race.frame)
+    expect(frozen.filter((f) => f.won)).toHaveLength(1)
+    race.input('1', { swipe: 'right', seq: 1, epoch: 0 })
+    race.step()
+    expect(race.seats.map(race.frame)).toEqual(frozen)
+  },
+)
 
 it('compares precise arrival times inside a tick, even when the last seat wins', () => {
   const round = setup()
@@ -350,7 +253,7 @@ it('compares precise arrival times inside a tick, even when the last seat wins',
   race.step()
   expect(race.first).toBe(race.seats[3])
   expect(round.random).toHaveBeenCalledTimes(1)
-  expect(race.winner).toBe('humans')
+  expect(race.winner).toBe('3')
   expect(race.ending).toBe(0)
   advance(race, endTicks - 1)
   expect(race.ending).toBe(endTicks - 1)
@@ -367,27 +270,6 @@ it('requires a roll at every volley, even while airborne', () => {
   expect(jump.runner.hit).toBe('arrow')
   expect(roll.runner.hit).toBeNull()
   expect(stumble.runner.hit).toBe('arrow')
-})
-
-it('shatters each anvil for all runners but strikes only its lane, including rolls and jumps', () => {
-  const race = createRace(setup())
-  advance(race, introTicks)
-  const { lane, z } = race.course.anvils[0]
-  const [, jump, roll, evade] = race.seats
-  for (const seat of [jump, roll, evade]) {
-    seat.nextVolley = race.course.volleys.filter((v) => v < z).length
-    seat.runner.distance = z - 0.04
-    seat.runner.x = seat.runner.lane = seat === evade ? (lane === 0 ? 1 : 0) : lane
-  }
-  race.input(jump.id, { seq: 1, epoch: 0, swipe: 'up' })
-  race.input(roll.id, { seq: 1, epoch: 0, swipe: 'down' })
-  race.step()
-  for (const seat of [jump, roll, evade]) expect(race.frame(seat).shatter).toBeGreaterThan(0)
-  expect(evade.runner.hit).toBeNull()
-  for (const seat of [jump, roll])
-    expect(seat.runner).toMatchObject({ hit: 'anvil', recovering: recoveryTicks })
-  advance(race, recoveryTicks + 1)
-  expect(jump.runner).toMatchObject({ shatter: 0, recovering: 0 })
 })
 
 it('returns a fallen cat to the surviving bridge instead of running above missing blocks', () => {
@@ -563,3 +445,44 @@ it('requires a jump across a lava stream and charges only once for the crossing'
   expect(roll.runner.distance).toBeGreaterThan(z + 1.5)
   expect(roll.runner.recovering).toBe(0)
 })
+
+it.each([false, true])(
+  'targets one runner on a narrow bridge with a timed attack, rolling = %s',
+  (rolling) => {
+    const race = createRace(setup())
+    expect(race.seats.map((s) => s.id)).toEqual(['0', '1', '2', '3'])
+    const [seat, other] = race.seats
+    const target = (seq: number, epoch = 0) => race.input('4', { target: '0', seq, epoch })
+    advance(race, 8 * hz - 1)
+    target(1)
+    expect(race.frame(seat).anvil).toBeUndefined()
+    race.step()
+    race.resetGenie()
+    target(2)
+    expect(race.frame(seat).anvil).toBeUndefined()
+    const bridge = race.course.orbs.find(({ z }) => !race.course.jumpAt(z) && !race.course.floorAt(z, 0))!
+    Object.assign(seat.runner, {
+      speed: 0.01,
+      distance: bridge.z,
+      x: bridge.lane,
+      lane: bridge.lane,
+      recovering: 0,
+      hit: null,
+    })
+    seat.nextVolley = race.course.volleys.length
+    seat.nextOrb = race.course.orbs.length
+    target(1, 1)
+    expect(race.frame(seat).anvil).toEqual({ lane: bridge.lane, impact: race.tick + hz * 1.5 })
+    expect(race.genieFrame().cooldown).toBe(8)
+    race.input('4', { target: '1', seq: 2, epoch: 1 })
+    expect(race.frame(other).anvil).toBeUndefined()
+    advance(race, hz * 1.5 - 10)
+    if (rolling) race.input('0', { swipe: 'down', seq: 1, epoch: 0 })
+    advance(race, 10)
+    expect(seat.runner.hit).toBe(rolling ? null : 'anvil')
+    expect(seat.runner.shatter).toBeGreaterThan(0)
+    expect(race.genieFrame().cooldown).toBe(6.5)
+    advance(race, 6.5 * hz)
+    expect(race.genieFrame().cooldown).toBe(0)
+  },
+)

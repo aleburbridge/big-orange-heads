@@ -1,7 +1,6 @@
 import type { Mask } from './selection'
 import { facets, type Facet } from './mask'
 import count from './pieces/count.json'
-import glove from './pieces/glove.json'
 import lamp from './pieces/lamp.json'
 import palm from './pieces/palm.json'
 import pinch from './pieces/pinch.json'
@@ -9,7 +8,6 @@ import point from './pieces/point.json'
 
 export const props = {
   count: { width: 320, height: 450, mesh: facets(count) },
-  glove: { width: 200, height: 240, mesh: facets(glove) },
   lamp: { width: 600, height: 340, mesh: facets(lamp) },
   pinch: { width: 420, height: 420, mesh: facets(pinch) },
   point: { width: 510, height: 190, mesh: facets(point) },

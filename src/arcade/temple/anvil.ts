@@ -1,27 +1,20 @@
 import { blocks, drawBlock } from './blocks'
 import { anvilShadow, texture } from './art'
-import type { Course } from './course'
-import { shatterTicks, type Frame } from './match'
+import { hz, shatterTicks, type Frame } from './match'
 import type { drawWorld } from './world'
 
 type Context = CanvasRenderingContext2D
 type Project = ReturnType<typeof drawWorld>
 
-export function drawAnvils(
-  c: Context,
-  project: Project,
-  course: Course,
-  f: Frame,
-  reduced: boolean,
-  front: boolean,
-) {
-  for (const drop of course.anvils) {
-    const ahead = drop.z - f.distance
-    const seconds = ahead / f.speed
-    if (seconds > 1.5 || seconds < -0.55) continue
+export function drawAnvils(c: Context, project: Project, f: Frame, reduced: boolean, front: boolean) {
+  const drop = f.anvil
+  if (drop) {
+    const seconds = (drop.impact - f.tick) / hz
+    const ahead = seconds * f.speed
+    if (seconds > 1.5 || seconds < -0.55) return
     const p = project(drop.lane, ahead)
     if (ahead <= 0) {
-      if (!front || !f.shatter) continue
+      if (!front || !f.shatter) return
       // The host starts this timer on impact. It keeps running even when
       // the cat has stopped, and a reconnect sees only the remaining shards.
       const t = 1 - f.shatter / shatterTicks
@@ -42,7 +35,7 @@ export function drawAnvils(
         c.fillRect(x, y, w, w / 3)
       }
       c.restore()
-      continue
+      return
     }
     const approach = 1 - seconds / 1.5
     if (!front) {
@@ -56,7 +49,7 @@ export function drawAnvils(
       c.restore()
     }
     const foreground = seconds < 0.25
-    if (front !== foreground) continue
+    if (front !== foreground) return
     // Rotate the falling block about its vertical axis. Looking up from
     // the bridge exposes its underside until it passes below the eye.
     const height = 9.45 * (1 - approach * approach)

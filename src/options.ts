@@ -1,13 +1,6 @@
 import type { Game, Options } from './types'
-import { validateWishes } from './wishes/options'
-import { validateBonuses } from './extras/validate'
-import { validateStartingStats } from './players'
-
-export function wheelIds(catalog: Record<string, Game>, wheel: Options['wheel']) {
-  const ids = Object.keys(catalog).filter((id) => !wheel.disabled.includes(id))
-  if (!ids.length) throw Error('No minigames available for wheel')
-  return ids
-}
+import { validateIq } from './wishes/options'
+import { validateTemple } from './arcade/temple/rules'
 
 export function validateSettings(options: Options, catalog: Record<string, Game>) {
   if (!options || typeof options !== 'object') throw Error('Expected a settings object')
@@ -15,24 +8,28 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
     if (!Number.isFinite(n) || n <= 0 || (integer && !Number.isSafeInteger(n)))
       throw Error('Invalid option ' + key)
   }
-  positive('wheel.spinSeconds', options.wheel?.spinSeconds)
+  positive('iq.start', options.iq?.start, true)
+  positive('iq.loss', options.iq?.loss, true)
   positive('choices.timeoutSeconds', options.choices?.timeoutSeconds)
   positive('testing.applicationRttTargetMs', options.testing?.applicationRttTargetMs)
   positive('testing.tapToScreenMedianMs', options.testing?.tapToScreenMedianMs)
   positive('testing.tapToScreenP95Ms', options.testing?.tapToScreenP95Ms)
-  validateStartingStats(options.startingStats)
-  if (!options.minigames) throw Error('Missing minigames')
-  const { disabled } = options.wheel
-  if (
-    !Array.isArray(disabled) ||
-    disabled.some((id) => typeof id !== 'string' || !Object.hasOwn(options.minigames, id))
-  )
-    throw Error('Invalid option wheel.disabled')
-  wheelIds(catalog, options.wheel)
+  validateIq(options)
+  if (!options.minigames || !Object.keys(catalog).length) throw Error('Missing minigames')
+  validateTemple(options)
   for (const game of Object.values(catalog)) {
-    if (![1, 3, 5].includes(game.bestOf ?? 3)) throw Error('Invalid bestOf')
+    const distinct = (items: readonly { id: string }[]) =>
+      new Set(items.map((i) => i.id)).size === items.length && items.every((i) => i.id)
+    if (!game.twists.length || !distinct(game.twists)) throw Error('Invalid twists for ' + game.title)
+    for (const side of ['humans', 'genie'] as const) {
+      const wishes = game.wishes(side)
+      if (
+        wishes.some((w) => w.id === 'head') ||
+        !distinct(wishes) ||
+        wishes.filter((w) => !w.unique).length < 5
+      )
+        throw Error('Need five repeatable wishes for ' + game.title)
+    }
     game.validate(options)
   }
-  validateWishes(options)
-  validateBonuses(options)
 }

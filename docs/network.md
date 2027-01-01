@@ -4,11 +4,9 @@ Use one shared screen and 3–8 phones on the same private Wi-Fi. Extract the wh
 
 Each phone scans the lobby QR, enters a name and tests its seat. Check that a tap lights the correct seat before starting. A host refresh, lost host signaling socket or server shutdown ends the room. Stop the server with Ctrl+C.
 
-## Touch and sensors
+## Touch and connections
 
-The launcher and `npm start` default to **touch on a trusted private network**. HTTP is unencrypted and exposes traffic, including seat credentials, to anyone able to inspect that connection. Do not expose the server to the internet. Motion controls require HTTPS trusted by the phones. The Join button requests sensor access. A permission grant still needs usable readings. The phone shows whether readings are active. Quiet periods leave the listener connected. Retry on the phone if needed. Without motion, Punching and Don’t Spill still accept touch. Phone Throw stays in the game and a missed attempt times out with zero.
-
-Changing browsers cannot supply a trusted connection or missing readings. Chrome on iOS [uses WebKit](https://chromium.googlesource.com/chromium/src.git/%2B/refs/heads/main/ios/web/). Some browsers [require a user gesture](https://developer.mozilla.org/en-US/docs/Web/API/DeviceMotionEvent/requestPermission_static). Use short, gentle jabs and keep a firm grip. If iOS or the browser opens a shake menu, switch to tapping. Apple documents [Shake to Undo](https://support.apple.com/guide/iphone/adjust-how-iphone-responds-to-your-touch-iph77bcdd132/ios) under Accessibility → Touch. A reported “contact team” prompt has no matching game string. Capture the exact dialog, browser version and motion status if it recurs.
+The launcher defaults to HTTP on a trusted private network. Touch works without motion access. Trusted HTTPS can enable the optional tilt effect on supported phones.
 
 For HTTPS, run the binary from the extracted game folder with a PEM certificate chain and matching unencrypted private key. Keep the key outside `dist`. The certificate must cover the DNS name or IP on the QR code. Use a name reachable from every phone on your Wi-Fi.
 
@@ -46,4 +44,4 @@ npm run test:server
 
 The integration test uses eight Chromium controllers on port 18544 (override with `TEST_PORT`). It checks direct and local fallback routes, private replies, stale connections, reconnect, removal and shutdown. Set the environment variable `BOH_LOCAL_ONLY=1` to repeat the full suite on HTTP with WebRTC disabled.
 
-Repeat with 3–8 physical phones. Record each route, browser and application round trip. Test touch, permission denial, motion, backgrounding and reconnect. Film a finger touching a controller and the shared-screen response together. Multiply the frame difference by 1,000 and divide by frame rate. Compare median and 95th-percentile times with the 50 ms and 80 ms targets separately by route and player count. Browser echo timing excludes touch and display delay.
+Repeat with 3–8 physical phones. Record each route, browser and application round trip. Test touch, optional lobby tilt, permission denial, backgrounding and reconnect. Film a finger touching a controller and the shared-screen response together. Multiply the frame difference by 1,000 and divide by frame rate. Compare median and 95th-percentile times with the 50 ms and 80 ms targets separately by route and player count. Browser echo timing excludes touch and display delay.

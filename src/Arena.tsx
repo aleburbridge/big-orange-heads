@@ -2,7 +2,7 @@ import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { prepareShowdown, showdownTitle } from './showdown'
-import { useEffect, useRef, type CSSProperties, type Ref } from 'react'
+import { useEffect, type CSSProperties, type Ref } from 'react'
 import { RoundPanel } from './RoundPanel'
 import { CloudPalace } from './sky/CloudPalace'
 import { GenieName } from './GenieName'
@@ -13,127 +13,49 @@ import { Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
 import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
-import { wheelIds } from './options'
-import { wheelClicks, wheelSpin } from './wheel'
 import './arena.css'
 import './flight.css'
 
-function Wheel({ game: g }: { game: MatchView }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const pointer = useRef<HTMLDivElement>(null)
-  const ids = wheelIds(games, g.wheel)
-  const step = 360 / ids.length
-  const halfAngle = (step * Math.PI) / 360
-  const offset = 50 * Math.tan(halfAngle)
-  // Fit two-line names at the narrow, inner edge of the label.
-  const labelWidth = 55 * Math.tan(halfAngle) + '%'
-  const { spinSeconds } = g.wheel
-  const { now, until, paused } = g
-  const winner = ids.indexOf(g.game)
-  useEffect(() => {
-    let frame: number
-    let stopClicks: (() => void) | undefined
-    const ms = spinSeconds * 1000
-    const { pose, contacts } = wheelSpin(step, winner, ms)
-    const elapsed = () => Math.max(0, ms - (until - now()))
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)')
-    function draw() {
-      const time = still.matches ? ms : elapsed()
-      const { angle, kick } = pose(time)
-      ref.current?.style.setProperty('--spin', angle + 'deg')
-      pointer.current?.style.setProperty('--kick', kick + 'deg')
-      if (!paused && time < ms) frame = requestAnimationFrame(draw)
-    }
-    function stop() {
-      cancelAnimationFrame(frame)
-      stopClicks?.()
-      stopClicks = undefined
-    }
-    function turn() {
-      stop()
-      if (document.hidden) return
-      draw()
-      if (!paused && !still.matches) stopClicks = wheelClicks(contacts, elapsed)
-    }
-    still.addEventListener('change', turn)
-    document.addEventListener('visibilitychange', turn)
-    turn()
-    return () => {
-      still.removeEventListener('change', turn)
-      document.removeEventListener('visibilitychange', turn)
-      stop()
-    }
-  }, [step, winner, spinSeconds, now, until, paused])
-  return (
-    <div className="wheel-rig">
-      <div ref={pointer} className="pointer" />
-      <div ref={ref} className="wheel">
-        {ids.map((key, i) => (
-          <div
-            key={key}
-            className="wedge"
-            style={
-              {
-                '--slice': step * (i + 0.5) + 'deg',
-                clipPath: 'polygon(50% 100%,' + (50 - offset - 0.25) + '% 0,' + (50 + offset + 0.25) + '% 0)',
-              } as CSSProperties
-            }
-          >
-            <b style={{ width: labelWidth }}>
-              <CutType>{games[key].wheelLabel ?? games[key].title}</CutType>
-            </b>
-          </div>
-        ))}
-        {ids.map((key, i) => (
-          <i key={key} className="wheel-peg" style={{ rotate: step * i + 'deg' }} />
-        ))}
-      </div>
-    </div>
-  )
-}
 function titleOf(g: MatchView) {
-  return isShowdown(g.phase) ? showdownTitle : games[g.game].title
+  return g.game === 'templeRun'
+    ? 'Temple Run'
+    : isShowdown(g.phase)
+      ? showdownTitle
+      : (games[g.game]?.title ?? 'Choose a game')
 }
 
 function Stage({ game: g }: { game: MatchView }) {
   useEffect(() => {
-    if (g.phase === 'showdownReady') prepareShowdown()
+    if (g.phase === 'showdownReady' && g.game === 'bumperBalls') prepareShowdown()
   }, [g.phase])
   const title = titleOf(g)
-  const setWon = g.target > 1 && Math.max(g.genieWins, g.humanWins) === g.target
-  const result = sideName(g.winner) + (setWon ? ' won the set' : ' won the round')
+  const result = sideName(g.winner) + ' won the round'
+  const temple = g.game === 'templeRun'
   const person = g.genieName
   const choice = g.locks.size > 0
   return (
     <div className={'stage stage-' + g.phase}>
-      {g.phase === 'spin' && (
-        <div className="draw">
-          <div className="barker">
-            <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
-            <p>
-              <Gem /> {person} is Genie
-            </p>
-          </div>
-          <Wheel game={g} />
-        </div>
-      )}
       {isReady(g.phase) && (
         <>
           <div className="playbill" aria-hidden="true">
-            <Sticker mask={g.genieMask} game={isShowdown(g.phase) ? 'showdown' : g.game} />
+            <Sticker mask={g.genieMask} game={isShowdown(g.phase) && !temple ? 'showdown' : g.game} />
           </div>
           <div className="announcement">
             <h1>
               <CutType stock="sky">{title}</CutType>
             </h1>
             {isShowdown(g.phase) ? (
-              <p>Last one standing becomes Genie.</p>
+              <p>
+                {temple
+                  ? 'First to the fish becomes Genie. Roll under anvils.'
+                  : 'Last one standing becomes Genie.'}
+              </p>
             ) : (
               games[g.game].instructions && <p>{games[g.game].instructions}</p>
             )}
             {isShowdown(g.phase) ? (
               <div className="advantage">
-                <Gem /> {person} can throw metal balls.
+                <Gem /> {person} {temple ? 'drops an anvil' : 'throws a metal ball'} every 8s.
               </div>
             ) : (
               g.readyCue && (
@@ -142,9 +64,9 @@ function Stage({ game: g }: { game: MatchView }) {
                 </div>
               )
             )}
-            {g.modifier && (
+            {g.twist && (
               <b className="perk">
-                <Flame /> {sideName(g.modifier.side)} · {g.modifier.label}
+                <Flame /> {g.twist.name} · {g.twist.text}
               </b>
             )}
             <strong>Tap “I’m ready” on your phone</strong>
@@ -153,40 +75,40 @@ function Stage({ game: g }: { game: MatchView }) {
       )}
       {choice && (
         <>
-          <Mascot
-            mask={g.genieMask}
-            mood={moodOf(g)}
-            kind={
-              g.phase === 'wish'
-                ? 'wish'
-                : g.phase === 'vote' && g.losingSide === 'humans'
-                  ? 'human'
-                  : 'palace'
-            }
-          />
+          <Mascot mask={g.genieMask} mood={moodOf(g)} kind={g.phase === 'wish' ? 'wish' : 'palace'} />
           <div className="announcement">
             <div className="timed-head">
               <span className="tag">
-                {g.phase !== 'vote' && g.winner === 'humans' && <HashBrown />}
-                {g.phase === 'vote' ? title : result}
+                {g.phase === 'wish' ? (
+                  <>
+                    {g.winner === 'humans' && <HashBrown />}
+                    {result}
+                  </>
+                ) : (
+                  <>
+                    <Gem />
+                    {person} is Genie
+                  </>
+                )}
               </span>
               <Countdown now={g.now} until={g.until} />
             </div>
             <h1>
               <CutType stock="sky">
-                {g.phase === 'vote'
-                  ? g.losingSide === 'genie'
-                    ? 'Genie, pick a perk'
-                    : 'Humans, vote!'
-                  : g.phase === 'partner'
-                    ? 'Choose a partner'
-                    : g.locks.size === g.players.length
-                      ? 'Wishes & perks'
-                      : 'Make a wish'}
+                {g.phase === 'game' ? 'Choose a game' : g.phase === 'twist' ? 'Pick a twist' : 'Make a wish'}
               </CutType>
             </h1>
-            {g.phase === 'partner' && <p>Partners stay together all game.</p>}
-            {g.phase === 'wish' && g.summary && <p>{g.summary}</p>}
+            {g.phase === 'wish' ? (
+              <>
+                {g.summary && <p>{g.summary}</p>}
+                <strong>Everyone picks on their phone</strong>
+              </>
+            ) : (
+              <>
+                <p>{g.phase === 'twist' ? title : 'One game for the whole reign'}</p>
+                <strong>{person}, choose on your phone</strong>
+              </>
+            )}
           </div>
         </>
       )}
@@ -279,17 +201,8 @@ export function Arena({
 function Scene({ game: g }: { game: MatchView }) {
   const flight = g.cue?.kind === 'enter' || g.cue?.kind === 'return' ? g.cue.kind : undefined
   // Keep the Ready artwork mounted while the field appears behind it.
-  // Show the result while winners choose. The match records the point after the reveal.
   const scene: MatchView =
-    flight === 'enter'
-      ? { ...g, phase: isShowdown(g.phase) ? 'showdownReady' : 'ready' }
-      : g.phase === 'wish' || g.phase === 'partner'
-        ? {
-            ...g,
-            genieWins: g.genieWins + Number(g.winner === 'genie'),
-            humanWins: g.humanWins + Number(g.winner === 'humans'),
-          }
-        : g
+    flight === 'enter' ? { ...g, phase: isShowdown(g.phase) ? 'showdownReady' : 'ready' } : g
   const palace = flight || (!g.cue && !isLive(g.phase))
   return (
     <>

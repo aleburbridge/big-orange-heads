@@ -4,9 +4,7 @@ import type { Snapshot } from '../messages'
 import type { Options } from '../types'
 import { legal, type ChessState } from '../arcade/chess'
 import type { Stride } from '../arcade/race'
-import type { ThrowState } from '../motion/throw'
-import { arenaMove } from './thingBot'
-import type { Frame as ArenaFrame } from '../arcade/thing/match'
+import type { TargetFrame } from '../arcade/temple/target'
 import { penguinMove } from './penguinBot'
 import type { Frame as PenguinFrame } from '../arcade/penguins/match'
 import { templeMove } from './templeBot'
@@ -51,29 +49,6 @@ const raceBot: BotMove = ({ data, index, send }) => {
   return 315 + index * 45 + Math.random() * 95
 }
 
-const throwBot: BotMove = ({ data, step, send }) => {
-  const { attempts, max, used } = data as ThrowState
-  const attempt = Math.max(used, step)
-  if (attempt >= attempts) return
-  send({ type: 'launch', attempt, height: max * (0.3 + Math.random() * 0.52) })
-  return 1300
-}
-
-const punchBot: BotMove = ({ options, elapsed, index, send }) => {
-  const duration = options.minigames.punching.durationSeconds * 1000
-  const final = elapsed >= duration
-  send({ score: Math.floor(Math.min(duration, elapsed) / (350 + 45 * index)), final })
-  if (!final) return 100
-}
-
-const spillBot: BotMove = ({ options, elapsed, index, send }) => {
-  const final = elapsed >= options.minigames.dontSpill.durationSeconds * 1000
-  const angle = 16 * Math.sin(elapsed / 540 + index)
-  const score = Math.max(0, 100 - (elapsed / 1000) * (1.2 + index * 0.35))
-  send({ score, angle, final })
-  if (!final) return 100
-}
-
 const moves: Record<GameId, BotMove> = {
   heartAttack: ({ data, index, step, send, options }) => {
     const f = data as HeartFrame
@@ -105,20 +80,8 @@ const moves: Record<GameId, BotMove> = {
     if (move) send(move)
     return 100
   },
-  thingThing: ({ data, send, step }) => {
-    send(arenaMove(data as ArenaFrame, step))
-    return 50
-  },
-  templeRun: ({ data, send, index, step }) => {
-    const move = templeMove(data as TempleFrame, index, step + 1)
-    if (move) send(move)
-    return 100
-  },
   asyncChess: chessBot,
   horseRace: raceBot,
-  phoneThrow: throwBot,
-  punching: punchBot,
-  dontSpill: spillBot,
 }
 
 export class DemoBot {
@@ -152,13 +115,29 @@ export class DemoBot {
     }
     if (this.control?.roundId !== roundId) return
     if (view.phase === 'showdown') {
-      const { arena, board, epoch } = this.control.data as Frame
+      if (view.game === 'templeRun') {
+        const data = this.control.data as TargetFrame | TempleFrame
+        const seq = ++this.step
+        const action =
+          'runners' in data
+            ? !data.cooldown && !data.finished
+              ? {
+                  seq,
+                  epoch: data.epoch,
+                  target: data.runners[Math.floor(Math.random() * data.runners.length)].id,
+                }
+              : undefined
+            : templeMove(data, this.index, seq)
+        if (action) send({ type: 'control', roundId, data: action })
+        this.next = now + 100
+        return
+      }
+      const { arena, cooldown, epoch } = this.control.data as Frame
       const act = (kind: string, x: number, y = 0) =>
         send({ type: 'control', roundId, data: { kind, x, y, epoch, seq: ++this.step } })
-      if (board) {
+      if (cooldown !== undefined) {
         const target = arena.players[0]
-        if (board.tokens && target) act('target', target.x, target.y)
-        else if (board.remaining) act('drop', Math.random())
+        if (!cooldown && target) act('target', target.x, target.y)
         this.next = now + 380
       } else {
         const me = arena.players.find((p) => p.id === view.player.id)

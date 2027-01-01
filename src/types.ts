@@ -4,35 +4,27 @@ export type Options = typeof settings
 export type Random = () => number
 export type PlayerId = string
 export type Side = 'genie' | 'humans'
-export type Stat = keyof Options['startingStats']
-type PlayerData = {
+export type PlayerState = {
   readonly id: PlayerId
   name: string
   readonly mask?: Mask
-  stats: Record<Stat, number>
+  iq: number
   hasOrangeHead: boolean
   wishIds: string[]
 }
-// Live records enforce stat invariants. Wire data and checkpoints are plain values.
-export type PlayerState = PlayerData & { readonly checkpoint?: never }
-export type Player = PlayerData & { checkpoint(): PlayerState }
-export type Emit = (name: string, data?: unknown) => void
-export type On = <T = unknown>(name: string, listener: (data: T) => void) => () => void
 export type Delivery = 'reliable' | 'fast'
-export type RoundPlayer = Readonly<Pick<PlayerState, 'id' | 'name' | 'mask' | 'hasOrangeHead'>> & {
-  readonly stats: Readonly<PlayerState['stats']>
-}
-export type RoundEffect = (adjust: (id: PlayerId, stat: Stat, delta: number) => void) => void
+export type RoundPlayer = Readonly<Omit<PlayerState, 'wishIds'>> & { readonly wishIds: readonly string[] }
+export type PickOption = { id: string; name: string; text: string }
+export type Wish = PickOption & { extraIqLoss?: number; unique?: boolean }
 export type Round = {
   screen: HTMLElement
   roundNumber: number
   players: readonly RoundPlayer[]
   genieId: PlayerId
-  modifier?: { id: string; side: Side }
+  twist: string
   send: (to: PlayerId, message: unknown, delivery?: Delivery) => void
-  // Local facts reach match listeners under minigame.<name>.
-  emit: Emit
-  finish: (winner: Side, onAccepted?: RoundEffect) => void
+  adjustIq: (id: string, delta: number) => void
+  finish: (winner: Side) => void
   options: Options
   random: Random
   result?: (summary: string) => void
@@ -46,14 +38,13 @@ export type Phone = {
   now: () => number
 }
 export type Game = {
-  bestOf?: 1 | 3 | 5
+  twists: readonly PickOption[]
+  wishes: (side: Side) => readonly Wish[]
   title: string
   instructions: string
   phoneReady?: { landscape?: boolean; genie?: string; humans?: string }
-  wheelLabel?: string
   readyCue?: (options: Options) => string | undefined
   validate: (o: Options) => void
-  modifierOptions?: (side: Side) => readonly { id: string; label: string }[]
   start(round: Round): {
     input?: (from: PlayerId, message: unknown) => void
     reconnect?: (playerId: PlayerId) => void

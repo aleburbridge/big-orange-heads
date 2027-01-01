@@ -6,12 +6,11 @@ import { Gamepad2, House, RotateCcw } from 'lucide-react'
 import { Arena } from '../Arena'
 import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
-import { wheelIds } from '../options'
 import { MaskPicker } from '../MaskPicker'
 import { Modal } from '../common'
 import { DemoTable } from './table'
 import { isReady, isShowdown } from '../messages'
-import { showdownScenario, players, scenario, nakamaScenario } from './scenario'
+import { showdownScenario, players, scenario } from './scenario'
 import { midgame } from './midgame'
 import type { GameState } from '../gameState'
 import type { Options } from '../types'
@@ -22,10 +21,10 @@ const lobby = () => location.assign(import.meta.env.BASE_URL)
 function initialDemo(settings: Options) {
   const preset = new URLSearchParams(location.search).get('demo')
   if (preset === 'showdown') return showdownScenario(settings)
-  if (preset === 'nakama') return nakamaScenario(settings)
   if (preset === 'midgame') return midgame(settings)
   if (preset === 'penguins') return scenario(settings, 'penguins')
-  if (preset === 'thing') return scenario(settings, 'thingThing')
+  if (preset === 'reign') return scenario(settings, 'reign')
+  if (preset === 'chess') return scenario(settings, 'asyncChess')
   if (preset === 'heart') return scenario(settings, 'heartAttack')
   if (preset === 'temple') return scenario(settings, 'templeRun')
   return scenario(settings, 'horseRace')
@@ -47,11 +46,6 @@ export default function Demo() {
     setTable(new DemoTable(screen.current, state, () => render((n) => n + 1)))
   }
 
-  // A standalone showdown has a placeholder wheel game. Replay the preset after the handoff.
-  useEffect(() => {
-    if (options && table?.standaloneShowdown && game?.phase === 'spin') start(showdownScenario(options))
-  }, [options, table, game?.phase])
-
   useEffect(() => {
     document.title = 'Demo · Big Orange Heads'
     void readOptions()
@@ -69,7 +63,7 @@ export default function Demo() {
           <Gamepad2 /> Demo
           {game && (
             <small>
-              Set {game.set} · {isShowdown(game.phase) ? 'Showdown' : 'Round ' + game.number}
+              Reign {game.reign} · {isShowdown(game.phase) ? 'Showdown' : 'Round ' + game.number}
             </small>
           )}
         </div>
@@ -158,7 +152,13 @@ export default function Demo() {
             <button className="action" onClick={() => start(showdownScenario(options))}>
               <span>{showdownTitle}</span>
             </button>
-            {wheelIds(games, options.wheel).map((id) => (
+            <button className="action" onClick={() => start(scenario(options, 'templeRun'))}>
+              <span>Temple Run</span>
+            </button>
+            <button className="action" onClick={() => start(scenario(options, 'reign'))}>
+              <span>Full reign</span>
+            </button>
+            {Object.keys(games).map((id) => (
               <button className="action" key={id} onClick={() => start(scenario(options, id))}>
                 <span>{games[id].title}</span>
               </button>

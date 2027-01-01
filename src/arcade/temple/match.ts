@@ -1,4 +1,5 @@
-import type { Round, Side } from '../../types'
+import { attackSeconds } from '../../showdown/types'
+import type { Round } from '../../types'
 import { record } from '../shared'
 import { createCourse, finish } from './course'
 
@@ -46,16 +47,13 @@ type Runner = Stride & {
 // Keep missed orbs visible as they pass the camera. Only the last three
 // rows can still be in view behind the cat.
 export const trailBehind = 3
-export const trailTicks = 6
 export type Frame = Runner & {
-  genie: boolean
   reach: number
-  trail?: Stride
-  humans?: (Stride & { recovering: number })[]
   collected: number[]
   seed: number
   tick: number
-  winner?: Side
+  winner?: string
+  anvil?: { lane: number; impact: number }
   first?: string
   won: boolean
   ending: number
@@ -85,77 +83,69 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
   const seed = Math.floor(round.random() * 2 ** 32)
   const course = createCourse(seed)
   const c = round.options.minigames.templeRun
-  const seats = round.players.map(({ id, name, stats }) => {
-    const genie = id === round.genieId
-    const strength = Math.max(0, stats.strength - round.options.startingStats.strength)
-    const base = c.blocksPerSecond + (genie ? c.extraSpeedPerHuman * (round.players.length - 1) : 0)
-    const runner: Runner = {
-      lane: 0,
-      x: 0,
-      xp: 0,
-      speed: base,
-      distance: 0,
-      jump: 0,
-      roll: 0,
-      hit: null,
-      shatter: 0,
-      recovering: 0,
-      epoch: 0,
-    }
-    return {
-      id,
-      name,
-      genie,
-      base,
-      runner,
-      reach: Math.min(0.45, 0.3 + strength * c.pickupRangePerStrength),
-      nextOrb: 0,
-      collected: [] as number[],
-      nextVolley: 0,
-      seq: -1,
-    }
-  })
+  const seats = round.players
+    .filter((p) => p.id !== round.genieId)
+    .map(({ id, name }) => {
+      const base = c.blocksPerSecond
+      const runner: Runner = {
+        lane: 0,
+        x: 0,
+        xp: 0,
+        speed: base,
+        distance: 0,
+        jump: 0,
+        roll: 0,
+        hit: null,
+        shatter: 0,
+        recovering: 0,
+        epoch: 0,
+      }
+      return {
+        id,
+        name,
+        base,
+        runner,
+        reach: 0.3,
+        nextOrb: 0,
+        collected: [] as number[],
+        nextVolley: 0,
+        seq: -1,
+      }
+    })
   type Seat = (typeof seats)[number]
   let tick = 0,
     ending = 0
-  let leaders: Seat[] = []
-  let winner: Side | undefined
-
-  // Retain only the Genie's public movement for a short afterimage. A
-  // reconnect sees the same trail as a phone that was present at the start.
-  const tracks: Stride[] = []
-  function stride({ lane, x, distance, speed, jump, roll }: Runner): Stride {
-    return { lane, x, distance, speed, jump, roll }
-  }
-  function recordStride(p: Runner) {
-    if (p.recovering) {
-      tracks.length = 0
-      return
+  let first: Seat | undefined
+  let next = attackSeconds * hz,
+    genieEpoch = 0,
+    sequence = -1
+  let drop: { target: string; lane: number; impact: number } | undefined
+  function genieFrame() {
+    return {
+      epoch: genieEpoch,
+      tick,
+      cooldown: Math.max(0, (next - tick) / hz),
+      runners: seats.map((p) => ({ id: p.id, name: p.name, distance: p.runner.distance })),
+      finished: !!first,
     }
-    tracks.push(stride(p))
-    if (tracks.length > trailTicks + 1) tracks.shift()
   }
-
+  function resetGenie() {
+    genieEpoch++
+    sequence = -1
+  }
   function frame(seat: Seat): Frame {
     return {
       ...seat.runner,
-      genie: seat.genie,
       reach: seat.reach,
-      trail: !seat.genie && !winner && tracks.length > trailTicks ? { ...tracks[0] } : undefined,
-      humans:
-        seat.genie && tick >= introTicks && !winner
-          ? seats
-              .filter((s) => !s.genie)
-              .map(({ runner }) => ({ ...stride(runner), recovering: runner.recovering }))
-          : undefined,
+      anvil: drop?.target === seat.id ? { lane: drop.lane, impact: drop.impact } : undefined,
       fall: seat.runner.fall && { ...seat.runner.fall },
       collected: seat.collected.slice(),
       seed,
       tick,
-      winner,
+      winner: first?.id,
       ending,
-      first: leaders.length > 1 ? 'Humans' : leaders[0]?.name,
-      won: leaders.includes(seat),
+      first: first?.name,
+      won: seat === first,
     }
   }
 
@@ -170,6 +160,10 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     const p = seat.runner
     const before = p.distance
     move(p)
+    if (drop?.target === seat.id && drop.impact === tick) {
+      p.shatter = shatterTicks
+      if (!p.recovering && !p.roll && Math.round(p.x) === drop.lane) hit(seat, 'anvil')
+    }
     if (p.distance === before) return
     const row = Math.round(p.distance)
     const lane = Math.round(p.x)
@@ -187,11 +181,6 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
       p.lane = p.x = landing.lane
       while (course.orbs[seat.nextOrb]?.z <= p.distance) seat.nextOrb++
       return
-    }
-    const drop = course.anvils.find((a) => before < a.z && p.distance >= a.z)
-    if (drop) {
-      p.shatter = shatterTicks
-      if (lane === drop.lane) hit(seat, 'anvil')
     }
     const orb = course.orbs[seat.nextOrb]
     if (orb && p.distance >= orb.z) {
@@ -211,38 +200,44 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
   }
 
   function step() {
-    if (winner) {
+    if (first) {
       if (ending < endTicks) ending++
       return
     }
     if (++tick <= introTicks) return
-    // Resolve everyone on this tick before locking the side. Compare the actual
+    if (drop && tick > drop.impact + shatterTicks) drop = undefined
+    // Resolve every arrival on this tick. Compare the actual
     // crossing fraction so roster order cannot decide a close finish.
     let best = Infinity
     const arrivals: Seat[] = []
     for (const seat of seats) {
       const fraction = run(seat)
-      if (seat.genie) recordStride(seat.runner)
       if (fraction === undefined || fraction > best) continue
       if (fraction < best) arrivals.length = 0
       best = fraction
       arrivals.push(seat)
     }
     if (!arrivals.length) return
-    const genie = arrivals.find((p) => p.genie)
-    const humans = arrivals.filter((p) => !p.genie)
-    // Teammates crossing together share the finish. Only a tie between sides needs a draw.
-    if (genie && (!humans.length || round.random() < 0.5)) {
-      leaders = [genie]
-      winner = 'genie'
-    } else {
-      leaders = humans
-      winner = 'humans'
-    }
+    first = arrivals.length === 1 ? arrivals[0] : arrivals[Math.floor(round.random() * arrivals.length)]
   }
-
   function input(id: string, message: unknown) {
-    if (winner || tick < introTicks || !record(message)) return
+    if (first || tick < introTicks || !record(message)) return
+    if (id === round.genieId) {
+      const target = seats.find((p) => p.id === message.target)
+      if (
+        !target ||
+        message.epoch !== genieEpoch ||
+        typeof message.seq !== 'number' ||
+        !Number.isSafeInteger(message.seq) ||
+        message.seq <= sequence
+      )
+        return
+      sequence = message.seq
+      if (tick < next) return
+      next = tick + attackSeconds * hz
+      drop = { target: target.id, lane: target.runner.lane, impact: tick + hz * 1.5 }
+      return
+    }
     const seat = seats.find((p) => p.id === id)
     if (!seat) return
     const p = seat.runner
@@ -274,14 +269,13 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     get tick() {
       return tick
     },
+    genieFrame,
+    resetGenie,
     get first() {
-      return leaders[0]
-    },
-    get tied() {
-      return leaders.length > 1
+      return first
     },
     get winner() {
-      return winner
+      return first?.id
     },
     get ending() {
       return ending

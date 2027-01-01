@@ -66,7 +66,6 @@
 .stage > .mascot {
   transform-style: preserve-3d;
 }
-.round-palace:has(.stage-vote .spirit-human) .butterfly,
 .round-palace:has(.stage-wish) .copper-moon {
   display: none;
 }
@@ -197,8 +196,7 @@
   transform: rotateY(12deg) rotateZ(-6deg);
   transform-style: preserve-3d;
 }
-.playbill::before,
-.wheel-rig::before {
+.playbill::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -229,131 +227,6 @@
 .timed-head .time.urgent {
   background-image: var(--red);
 }
-.stage-partner .mascot::before {
-  content: '';
-  position: absolute;
-  inset: 48% 0 0 46%;
-  background: url('/art/tiger.webp') center/contain no-repeat;
-  transform: translateZ(4cqw) rotate(12deg);
-}
-.draw {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2cqw;
-}
-.barker {
-  width: min(36cqw, 64cqh);
-  text-align: center;
-  rotate: -4deg;
-}
-.barker p {
-  rotate: 3deg;
-}
-.wheel-rig {
-  width: min(53cqw, 74cqh);
-  aspect-ratio: 1;
-  position: relative;
-  container-type: inline-size;
-  perspective: 1300px;
-  transform-style: preserve-3d;
-  transform: perspective(1400px) rotateX(7deg) rotateY(-6deg);
-}
-.wheel-rig::before {
-  inset: -7%;
-}
-.pointer {
-  position: absolute;
-  z-index: 1;
-  top: -19%;
-  left: 39.6%;
-  width: 23%;
-  height: 23%;
-  transform-origin: 50% 10%;
-  transform: translateZ(2px) rotate(var(--kick, 0deg));
-}
-.pointer::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--genie-point, url('/art/point.webp')) center/contain no-repeat;
-  transform: rotate(-90deg);
-  filter: drop-shadow(-2px 6px 3px #151318aa);
-}
-.wheel {
-  --spin: 0deg;
-  transform: rotate(var(--spin));
-  position: absolute;
-  inset: 0;
-  border: 1.3cqw solid transparent;
-  background: var(--brass) center/cover;
-  box-shadow:
-    0 0 0 0.55cqw var(--ink),
-    0 0 0 1.3cqw var(--ochre),
-    0 0 0 2cqw var(--ink);
-  border-radius: 50%;
-  overflow: hidden;
-}
-.wedge {
-  position: absolute;
-  width: 100%;
-  height: 50%;
-  top: 0;
-  left: 0;
-  transform-origin: center bottom;
-  transform: rotate(var(--slice));
-  background: var(--velvet) center/cover;
-}
-.wedge:nth-child(even) {
-  background-image: url('/art/teal.webp');
-}
-.wedge:nth-child(3n),
-.wedge:last-of-type {
-  background-image: url('/art/ruby.webp');
-}
-.wedge b {
-  position: absolute;
-  top: 30%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 5.4cqw;
-}
-.wedge .cut-type {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.12em;
-}
-.wedge .cut-word {
-  max-width: 100%;
-}
-.wedge .cut-letter {
-  flex-shrink: 1;
-}
-.wheel-peg {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 4.2cqw;
-  height: 4.2cqw;
-  transform: translateY(-45.9cqw);
-  border: 0.4cqw solid var(--ink);
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 25%, #fff8c5 8%, #efb844 38%, #a55118 76%);
-  box-shadow:
-    0 0.55cqw 0 var(--ink),
-    0 0.85cqw 0.55cqw #160c18a6;
-}
-.wheel::after {
-  content: '';
-  position: absolute;
-  inset: 45%;
-  border-radius: 50%;
-  border: 0.6cqw solid var(--ink);
-  background: var(--brass) center/cover;
-  box-shadow: 0 0 0 0.45cqw var(--ochre);
-}
-
 .showdown-arena {
   display: block;
   width: 100%;
@@ -510,19 +383,6 @@
   }
   .stage h1 {
     font-size: 6cqw;
-  }
-  .draw {
-    flex-direction: column-reverse;
-    gap: 6cqh;
-  }
-  .wheel-rig {
-    width: min(72cqw, 56cqh);
-  }
-  .barker {
-    width: 70cqw;
-  }
-  .barker .mascot {
-    display: none;
   }
 }
 /* Keep the animation timeline alive while the stage rechecks its layout. */

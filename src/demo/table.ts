@@ -23,7 +23,6 @@ export class DemoTable {
     private readonly screen: HTMLElement,
     state: GameState,
     private changed: () => void,
-    readonly standaloneShowdown = state.phase === 'showdownReady',
   ) {
     this.seats = new Map(state.players.map(({ id }, i) => [id, new DemoBot(i)]))
     const available = isReady(state.phase) && state.players.find((p) => !state.ready.includes(p.id))
@@ -31,7 +30,7 @@ export class DemoTable {
     this.options = structuredClone(state.options)
     this.session = new Session(state, {
       roundScreens: true,
-      games: { [state.game]: games[state.game] },
+      games,
       screen,
       changed,
       send: (id, packet) => {
@@ -50,7 +49,7 @@ export class DemoTable {
     if (!isReady(game.phase) || game.cue || (game.genieMask ?? defaultMask) === mask) return this
     const state = this.session.checkpoint()
     state.players = state.players.map((p) => (p.id === state.genie ? { ...p, mask } : p))
-    const next = new DemoTable(this.screen, state, this.changed, this.standaloneShowdown)
+    const next = new DemoTable(this.screen, state, this.changed)
     next.current = this.current
     return next
   }

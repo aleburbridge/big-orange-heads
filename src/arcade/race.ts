@@ -1,8 +1,8 @@
+import { copies, penaltyWish, pick } from '../wishes'
 import './race.css'
 import type { Game, Round, Phone, Options } from '../types'
-import { element, side, bonus, requireValue, validateLoss, record } from './shared'
+import { element, side, requireValue, record } from './shared'
 import { broadcast } from './raceBroadcast'
-import { penalty } from '../roundEffects'
 
 type Foot = 'left' | 'right'
 export type Stride = { foot?: Foot; distance: number; taps: number }
@@ -14,11 +14,11 @@ function row(index: number) {
 
 function validate(o: Options) {
   const c = o.minigames.horseRace
-  validateLoss('horseRace', c)
+
   for (const key of ['trackUnits', 'unitsPerValidTap'] as const) {
     requireValue('horseRace.' + key, Number.isSafeInteger(c[key]) && c[key] > 0)
   }
-  for (const key of ['genieLeadPercentPerHuman', 'leadPercentPerStrength'] as const) {
+  for (const key of ['genieLeadPercentPerHuman'] as const) {
     requireValue('horseRace.' + key, Number.isFinite(c[key]) && c[key] >= 0)
   }
 }
@@ -29,12 +29,10 @@ function start(r: Round) {
   const field = new Map(
     r.players.map((player, index) => {
       const genie = player.id === r.genieId
-      const advantage = bonus(r, player)
-      const strength = Math.max(0, player.stats.strength - r.options.startingStats.strength)
+
+      const count = (id: string) => copies(player.wishIds, id)
       const lead =
-        (genie ? c.genieLeadPercentPerHuman * (r.players.length - 1) : 0) +
-        c.leadPercentPerStrength * strength +
-        (advantage === 'flying-start' ? 12.5 : 0)
+        (genie ? c.genieLeadPercentPerHuman * (r.players.length - 1) : 0) + 12.5 * count('flying-start')
       const distance = Math.round(c.trackUnits * Math.min(0.4, lead / 100))
       const state: Stride = { distance, taps: 0 }
       function update(resync = false) {
@@ -43,11 +41,10 @@ function start(r: Round) {
           resync,
           number: index + 1,
           lead: distance,
-          gallop: advantage === 'gallop',
         })
       }
       update()
-      return [player.id, { player, state, update, advantage }] as const
+      return [player.id, { player, state, update, count }] as const
     }),
   )
 
@@ -68,19 +65,26 @@ function start(r: Round) {
     input(id: string, message: unknown) {
       const entry = field.get(id)
       if (paused || closed || !entry || !record(message)) return
-      const { state, player, update, advantage } = entry
+      const { state, player, update, count } = entry
       const { foot, tap } = message
       if ((foot !== 'left' && foot !== 'right') || foot === state.foot || tap !== state.taps + 1) return
       state.foot = foot
       state.taps++
-      const extra = advantage === 'gallop' && state.taps % 6 === 0
-      state.distance = Math.min(c.trackUnits, state.distance + c.unitsPerValidTap * (extra ? 2 : 1))
+
+      const extra =
+        (state.taps % 6 === 0 ? count('gallop') : 0) +
+        (state.taps % 12 === 0 ? count('dark') : 0) +
+        (state.taps <= 6 ? count('gate') : 0) +
+        (state.distance >= c.trackUnits * 0.75 && state.taps % 2 === 0 ? count('finish') : 0)
+      const stride = c.unitsPerValidTap * (r.twist === 'sprint' ? 2 : 1)
+      state.distance = Math.min(c.trackUnits, state.distance + stride * (1 + extra))
+      if (state.taps === 20 && count('pace')) r.adjustIq(id, 5 * count('pace'))
       update()
       tv?.update()
       if (state.distance < c.trackUnits) return
       closed = true
       r.result?.(player.name + ' crossed first in ' + (r.now() / 1000).toFixed(1) + 's')
-      r.finish(side(r, player), penalty(r, c))
+      r.finish(side(r, player))
     },
     stop() {
       closed = true
@@ -181,11 +185,22 @@ function controller(phone: Phone) {
 
 export const horseRace: Game = {
   title: 'Horse Race',
-  instructions: '',
-  modifierOptions: () => [
-    { id: 'flying-start', label: 'Start ⅛ of a track ahead' },
-    { id: 'gallop', label: 'Double every sixth step' },
+
+  instructions: 'Alternate left and right hooves to reach the finish first.',
+  twists: [
+    pick('classic', 'Classic', 'Race the full distance.'),
+    pick('sprint', 'Sprint', 'Every stride covers double distance.'),
   ],
+  wishes: (side) => [
+    pick('flying-start', 'Flying Start', 'Start ⅛ of the track ahead, up to 40% total.'),
+    pick('gallop', 'Gallop', 'Gain a stride every six taps.'),
+    pick('gate', 'Gate Crasher', 'Gain a stride on each of your first six taps.'),
+    pick('finish', 'Photo Finish', 'Gain a stride every other tap in the last quarter.'),
+    side === 'genie'
+      ? penaltyWish('dark', 'Dark Horse', 'Gain a stride every twelve taps.')
+      : pick('pace', 'Pace Notes', 'Earn 5 IQ on your twentieth tap.'),
+  ],
+
   validate,
   start,
   controller,

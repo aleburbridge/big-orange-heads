@@ -1,25 +1,11 @@
-import { isShowdown, isReady } from './messages'
-import type { ShowdownResult } from './showdown/types'
-import {
-  showdownThreshold,
-  setReward,
-  winsRequired,
-  isVictory,
-  losingSide,
-  resolveModifier,
-  setWinner,
-  sideOf,
-} from './progressionRules'
-import type { GameState, Intermission, Reveal } from './gameState'
-import type { Game, Player, Options, Random, Side } from './types'
-import { wheelIds } from './options'
-import { createBus } from './events'
-import { createWishes } from './wishes'
-import { createBonuses } from './extras/host'
-import { wishReward, type ProgressReward } from './wishes/catalog'
-import { adjustStat, restorePlayer } from './players'
-import { drawVote, fill, updateDraft, type Prompt } from './prompts'
-import { enterPhase, savePhase, type Decision, type Stage } from './phases'
+import { isReady, isShowdown } from './messages'
+import type { Decision, GameState, Intermission, Position } from './gameState'
+import { newReign, gameChoice } from './gameState'
+import type { Game, Random, Side } from './types'
+import { sideOf } from './progressionRules'
+import { catalogFor, eligibleWishes, menu, offer } from './wishes'
+import { wingdingsChance } from './wishes/options'
+import { fill, updateDraft } from './prompts'
 
 type Dependencies = {
   id: string
@@ -28,274 +14,182 @@ type Dependencies = {
   now: () => number
   stopRound: () => void
 }
+type Stage = Intermission | { phase: 'playing' | 'showdown'; started: number; before: number[] }
 
-const ids = (players: Player[]) => players.map((p) => p.id)
-const noPrompts: ReadonlyMap<string, Prompt> = new Map()
-const noSeats: ReadonlySet<string> = new Set()
-
-// Owns the sequence of play. No transport, browser clocks or controller lifecycle.
 export class Progression {
-  readonly bus = createBus()
-  readonly wishes: ReturnType<typeof createWishes>
-  readonly bonus: ReturnType<typeof createBonuses>
-  readonly options: Options
-  readonly players: Player[]
+  readonly state: Position
+  readonly ready: Set<string>
   private stage: Stage
-  until: number
-  game: string
-  number: number
-  set: number
-  genie: string
-  genieousness: number
-  humanity: number
-  private stopRewards: () => void
-  genieWins: number
-  humanWins: number
-  winner?: Side
-  modifier: ReturnType<typeof resolveModifier>
-
   constructor(
     saved: GameState,
     private deps: Dependencies,
   ) {
-    this.options = structuredClone(saved.options)
-    this.players = saved.players.map(restorePlayer)
-    this.genie = saved.genie
-    this.genieousness = saved.genieousness
-    this.humanity = saved.humanity
-    this.stopRewards = this.bus.on<ProgressReward>('wish.progress', ({ playerId, copies }) => {
-      if (playerId === this.genie) this.humanity += wishReward.humanity * copies
-      else this.genieousness += wishReward.genieousness * copies
+    const { players, options, game, genie, number, reign, hearts, twist, until, winner, ready } = saved
+    this.state = structuredClone({
+      players,
+      options,
+      game,
+      genie,
+      number,
+      reign,
+      hearts,
+      twist,
+      until,
+      winner,
     })
-    this.genieWins = saved.genieWins
-    this.humanWins = saved.humanWins
-    this.number = saved.number
-    this.set = saved.set
-    this.game = saved.game
-    this.until = saved.until
-    this.winner = saved.winner
-    this.modifier = resolveModifier(this.currentGame, saved.modifier)
-    this.wishes = createWishes(this.options, this.players, this.bus, deps.random, saved.wishes)
-    this.bonus = createBonuses(
-      {
-        players: this.players,
-        genie: () => this.genie,
-        options: this.options,
-        random: deps.random,
-        now: deps.now,
-        emit: this.bus.emit,
-      },
-      saved.bonuses,
-    )
-    this.stage = enterPhase(this, saved, saved.ready)
-    if (saved.phase === 'showdownReady') this.bonus.enterShowdown()
-    if (saved.phase === 'victory') this.dispose()
-  }
-
-  checkpoint(disconnected: readonly string[]): GameState {
-    const elapsed = this.deps.now()
-    return {
-      ...structuredClone(savePhase(this.stage)),
-      options: structuredClone(this.options),
-      players: this.players.map((p) => p.checkpoint()),
-      wishes: this.wishes.checkpoint(),
-      bonuses: this.bonus.checkpoint(elapsed),
-      elapsed,
-      until: this.until,
-      disconnected: [...disconnected],
-      ready: [...this.ready],
-      game: this.game,
-      number: this.number,
-      set: this.set,
-      genie: this.genie,
-      genieousness: this.genieousness,
-      humanity: this.humanity,
-      genieWins: this.genieWins,
-      humanWins: this.humanWins,
-      winner: this.winner,
-      modifier: this.modifier && { id: this.modifier.id, side: this.modifier.side },
-    }
+    this.ready = new Set(ready)
+    this.stage =
+      'offers' in saved
+        ? structuredClone({
+            phase: saved.phase,
+            offers: saved.offers,
+            iqChanges: saved.iqChanges,
+            summary: saved.summary,
+          })
+        : saved.phase === 'reveal'
+          ? { phase: 'reveal', reveal: structuredClone(saved.reveal) }
+          : { phase: saved.phase }
+    this.keyPrompts()
   }
   get phase() {
     return this.stage.phase
   }
-  get previousGenie() {
-    return this.stage.phase === 'handoff' ? this.stage.previousGenie : ''
+  get players() {
+    return this.state.players
   }
-  get summary() {
-    return this.stage.phase === 'wish' ? this.stage.summary : ''
+  get options() {
+    return this.state.options
   }
-  get reveal() {
-    return this.stage.phase === 'reveal' ? this.stage.reveal : []
+  get genie() {
+    return this.state.genie
   }
-  get roundId() {
-    return this.deps.id + '/' + this.number + (isShowdown(this.stage?.phase) ? '/showdown' : '')
-  }
-  get roundStart() {
-    return 'started' in this.stage ? this.stage.started : 0
+  get until() {
+    return this.state.until
   }
   get leader() {
     return this.players.find((p) => p.id === this.genie)!
   }
-  get losingSide(): Side {
-    return losingSide(this.winner)
+  get currentGame() {
+    return this.deps.games[this.state.game]
   }
-  private get winners() {
-    return this.players.filter((p) => sideOf(p.id, this.genie) === this.winner)
+  get roundId() {
+    return [
+      this.deps.id,
+      this.state.reign,
+      this.state.number,
+      isShowdown(this.phase) ? 'showdown' : 'round',
+    ].join('/')
   }
-  get losers() {
-    return this.players.filter((p) => sideOf(p.id, this.genie) === this.losingSide)
+  get roundStart() {
+    return 'started' in this.stage ? this.stage.started : 0
   }
-  get ready() {
-    return 'ready' in this.stage ? this.stage.ready : noSeats
+  get offers() {
+    return 'offers' in this.stage ? this.stage.offers : []
   }
-  get prompts() {
-    return 'prompts' in this.stage ? this.stage.prompts : noPrompts
+  get summary() {
+    return this.stage.phase === 'wish' ? (this.stage.summary ?? '') : ''
+  }
+  get reveal() {
+    return this.stage.phase === 'reveal' ? this.stage.reveal : []
   }
   iqChange(id: string) {
-    return this.stage.phase === 'wish' ? this.stage.iqChanges.get(id) : undefined
+    return this.stage.phase === 'wish' ? this.stage.iqChanges?.find(([pid]) => pid === id)?.[1] : undefined
   }
-  private enter(state: Intermission, ms = 0) {
-    this.until = ms ? this.deps.now() + ms : 0
-    this.stage = enterPhase(this, state)
+  checkpoint(disconnected: readonly string[]): GameState {
+    if ('started' in this.stage) throw Error('Cannot checkpoint a running round')
+    return structuredClone({
+      ...this.state,
+      ...this.stage,
+      ready: [...this.ready],
+      disconnected: [...disconnected],
+      elapsed: this.deps.now(),
+    })
   }
-  private decision(state: Extract<Intermission, { choices: unknown }>) {
-    this.enter(state, this.options.choices.timeoutSeconds * 1000)
+  private keyPrompts() {
+    for (const o of this.offers) o.prompt.id = this.roundId + '/' + this.phase + '/' + o.playerId
   }
-  private prepare() {
-    this.enter({ phase: 'ready' })
+  private enter(stage: Intermission, ms = 0) {
+    this.stage = stage
+    this.ready.clear()
+    this.state.until = ms ? this.deps.now() + ms : 0
+    this.keyPrompts()
+  }
+  private ask(stage: Decision) {
+    this.enter(stage, this.options.choices.timeoutSeconds * 1000)
   }
   markReady(id: string) {
-    if (!('ready' in this.stage) || this.stage.ready.has(id)) return false
-    this.stage.ready.add(id)
+    if ((!isReady(this.phase) && !('started' in this.stage)) || this.ready.has(id)) return false
+    this.ready.add(id)
     return true
   }
   disconnect(id: string) {
-    if ('ready' in this.stage) this.stage.ready.delete(id)
+    this.ready.delete(id)
   }
-
   begin() {
-    if (!isReady(this.stage.phase) || this.ready.size !== this.players.length) return false
+    if (!isReady(this.phase) || this.ready.size !== this.players.length) return false
     this.stage = {
-      phase: this.phase === 'showdownReady' ? 'showdown' : 'playing',
+      phase: this.phase === 'ready' ? 'playing' : 'showdown',
       started: this.deps.now(),
-      ready: new Set(this.ready),
+      before: this.players.map((p) => p.iq),
     }
-    this.bonus.tick(true)
     return true
   }
-  finish(winner: Side, apply: () => void, summary = '') {
-    this.modifier = undefined
-    this.winner = winner
-    const before = this.players.map((p) => p.stats.iq)
-    apply()
-    if (this.victory()) return
-    const iqChanges = this.players.map((p, i): [string, number] => [p.id, p.stats.iq - before[i]])
-    this.bus.emit('round.ended', { winners: ids(this.winners), losers: ids(this.losers) })
-    this.bonus.roundEnded(ids(this.losers))
+  adjustIq(id: string, amount: number) {
+    const p = this.players.find((p) => p.id === id)
+    if (this.phase === 'playing' && p && !p.hasOrangeHead && Number.isSafeInteger(amount))
+      p.iq = Math.max(0, p.iq + amount)
+  }
+  finish(winner: Side, summary: string) {
+    if (this.stage.phase !== 'playing') return
+    const { before } = this.stage,
+      s = this.state,
+      game = this.currentGame
+    s.winner = winner
     this.deps.stopRound()
-    for (const p of this.winners) this.wishes.offer(p, winner)
-    this.decision({ phase: 'wish', choices: [], iqChanges, summary })
-    this.bonus.tick(false)
-  }
-
-  private victory = () => {
-    if (!isVictory(this.players, this.genie)) return false
-    this.enter({ phase: 'victory' })
-    this.deps.stopRound()
-    this.dispose()
-    return true
-  }
-  private resolvePerk({ ballots, prompts }: Extract<Decision, { ballots: unknown }>) {
-    if (!ballots.length) return
-    const votesByPlayer: Record<string, string> = Object.fromEntries(
-      this.losers.map(({ id }) => [id, ballots[prompts.get(id)!.draft[0]].id]),
-    )
-    const selectedId =
-      this.losingSide === 'genie' ? votesByPlayer[this.genie] : drawVote(votesByPlayer, this.deps.random)
-    this.modifier = { ...ballots.find((b) => b.id === selectedId)!, side: this.losingSide }
-    this.bus.emit('modifier.drawn', { selectedId, votesByPlayer })
-  }
-  private resolve(decision: Decision) {
-    let reveal: Reveal
-    switch (decision.phase) {
-      case 'wish': {
-        reveal = this.wishes.resolveAll(decision.prompts, this.victory)
-        if (this.phase === 'victory') return
-        this.resolvePerk(decision)
-        if (this.wishes.partnerChoices().length) {
-          this.decision({ phase: 'partner', choices: [], reveal })
-          return
-        }
-        break
-      }
-      case 'partner':
-        reveal = decision.reveal
-        for (const [id, p] of decision.prompts)
-          this.wishes.choosePartner(id, decision.candidates.get(id)![p.draft[0]])
-        break
-      case 'vote': {
-        this.resolvePerk(decision)
-        this.prepare()
-        return
-      }
-    }
-    this.enter({ phase: 'reveal', reveal }, 3500)
-  }
-  private score() {
-    if (this.winner === 'genie') this.genieWins++
-    else this.humanWins++
-    const score = { genieWins: this.genieWins, humanWins: this.humanWins }
-    this.bus.emit('set.scored', score)
-    this.number++
-    const game = this.currentGame
-    if (!setWinner(this, game)) {
-      this.prepare()
+    if (winner === 'genie') {
+      const cards = game.wishes('genie')
+      const loss = this.leader.wishIds.reduce(
+        (n, id) => n + (cards.find((c) => c.id === id)?.extraIqLoss ?? 0),
+        this.options.iq.loss,
+      )
+      for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss)
+    } else if (--s.hearts === 0) {
+      s.game = this.deps.random() < 0.5 ? 'bumperBalls' : 'templeRun'
+      s.twist = ''
+      for (const p of this.players) p.wishIds = []
+      this.enter({ phase: 'showdownReady' })
       return
     }
-    if (this.winner === 'humans') this.genieousness += setReward.genieousness
-    else this.humanity += setReward.humanity
-    this.bus.emit('set.ended', { ...score, losers: ids(this.losers) })
-    this.succession()
+    const offers = this.players.map((p) => {
+      const eligible = eligibleWishes(game, p, s.genie)
+      return offer(
+        p,
+        eligible,
+        sideOf(p.id, s.genie) === winner ? 3 : 5,
+        this.deps.random,
+        wingdingsChance(this.options.iq, p.iq),
+        p.id !== s.genie && !p.iq && !p.hasOrangeHead,
+      )
+    })
+    this.ask({
+      phase: 'wish',
+      offers,
+      summary,
+      iqChanges: this.players.map((p, i) => [p.id, p.iq - before[i]]),
+    })
   }
-  get currentGame() {
-    return this.deps.games[this.game]
-  }
-  get target() {
-    return winsRequired(this.currentGame)
-  }
-  private nextSet(spin: boolean) {
-    this.set++
-    this.genieWins = this.humanWins = 0
-    this.winner = undefined
-    if (!spin) return this.prepare()
-    const wheel = wheelIds(this.deps.games, this.options.wheel)
-    this.game = wheel[Math.floor(this.deps.random() * wheel.length)]
-    this.enter({ phase: 'spin' }, this.options.wheel.spinSeconds * 1000)
-  }
-  private succession() {
-    if (this.genieousness < showdownThreshold) return this.nextSet(false)
-    this.bonus.enterShowdown()
-    this.enter({ phase: 'showdownReady' })
-  }
-  finishShowdown({ winner, prizes }: ShowdownResult) {
+  finishShowdown(winner: string) {
     if (this.phase !== 'showdown' || winner === this.genie || !this.players.some((p) => p.id === winner))
       return false
     this.deps.stopRound()
-    this.bonus.leaveShowdown()
-    for (const { stat, amount } of prizes) adjustStat(this.leader, this.bus.emit, stat, amount)
-    this.bonus.nextGenie(winner)
-    const previousGenie = this.genie
-    this.genie = winner
-    this.leader.hasOrangeHead = false
-    this.genieousness = this.humanity = 0
-    this.bus.emit('genie.changed', { previousId: previousGenie, nextId: winner })
-    this.enter({ phase: 'handoff', previousGenie }, 3600)
+    const fresh = newReign(this.players, winner, this.options)
+    Object.assign(this.state, fresh)
+    this.state.reign++
+    this.enter({ phase: 'handoff' }, 3600)
     return true
   }
   choose(id: string, promptId: unknown, slots: unknown, confirm: unknown) {
-    if (!('prompts' in this.stage)) return false
-    const prompt = this.stage.prompts.get(id)
+    const prompt = this.offers.find((o) => o.playerId === id)?.prompt
     if (
       !prompt ||
       prompt.id !== promptId ||
@@ -303,38 +197,63 @@ export class Progression {
       !updateDraft(prompt, slots, confirm)
     )
       return false
-    if ([...this.stage.prompts.values()].every((p) => p.locked)) this.resolve(this.stage)
+    if (
+      this.phase === 'wish' &&
+      this.players.every(
+        (p) =>
+          p.id === this.genie ||
+          p.hasOrangeHead ||
+          (!p.iq && this.offers.find((o) => o.playerId === p.id)?.prompt.locked),
+      )
+    ) {
+      for (const p of this.players) if (p.id !== this.genie) p.hasOrangeHead = true
+      this.enter({ phase: 'victory' })
+    } else if (this.offers.every((o) => o.prompt.locked)) this.resolve()
     return true
+  }
+  private resolve() {
+    const s = this.state
+    const first = this.offers[0]
+    const choice = first.ids[first.prompt.draft[0]]
+    if (this.phase === 'game') {
+      s.game = choice
+      this.ask({
+        phase: 'twist',
+        offers: [menu(this.genie, this.currentGame.twists)],
+      })
+    } else if (this.phase === 'twist') {
+      s.twist = choice
+      this.enter({ phase: 'ready' })
+    } else {
+      const reveal = this.offers.map(({ playerId, ids, prompt }) => {
+        const p = this.players.find((p) => p.id === playerId)!
+        const catalog = catalogFor(this.currentGame, p, this.genie)
+        const cards = prompt.draft.map((slot) => {
+          const id = ids[slot]
+          if (id === 'head') {
+            p.hasOrangeHead = true
+            return 'BIG ORANGE HEAD!!!'
+          }
+          p.wishIds.push(id)
+          return catalog.find((w) => w.id === id)!.name
+        })
+        return { name: p.name, cards }
+      })
+      if (this.players.every((p) => p.id === this.genie || p.hasOrangeHead)) this.enter({ phase: 'victory' })
+      else this.enter({ phase: 'reveal', reveal }, 3500)
+    }
   }
   tick() {
-    if (this.phase === 'victory') return false
-    if (isShowdown(this.phase)) return this.bonus.tick(true)
-    if (this.victory()) return true
-    const changed = this.bonus.tick(this.phase === 'playing')
-    if (!this.until || this.deps.now() < this.until) return changed
-    const { random } = this.deps
-    switch (this.stage.phase) {
-      case 'spin':
-        this.prepare()
-        break
-      case 'reveal':
-        this.score()
-        break
-      case 'handoff':
-        this.nextSet(true)
-        break
-      case 'wish':
-      case 'partner':
-      case 'vote':
-        for (const p of this.stage.prompts.values()) if (!p.locked) fill(p, random)
-        this.resolve(this.stage)
+    if (!this.until || this.deps.now() < this.until) return false
+    if (this.phase === 'reveal') {
+      this.state.number++
+      this.enter({ phase: 'ready' })
+    } else if (this.phase === 'handoff') {
+      this.ask(gameChoice(this.genie, this.deps.games))
+    } else {
+      for (const { prompt } of this.offers) if (!prompt.locked) fill(prompt, this.deps.random)
+      this.resolve()
     }
     return true
-  }
-  dispose() {
-    this.stopRewards()
-    this.wishes.dispose()
-    this.bonus.dispose()
-    if ('prompts' in this.stage) this.stage.prompts.clear()
   }
 }

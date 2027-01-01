@@ -1,14 +1,7 @@
 {
-  "startingStats": {
-    "iq": 100,
-    "strength": 1,
-    "piousness": 0,
-    "love": 0,
-    "respect": 0,
-    "luck": 1,
-    "gold": 100
-  },
   "iq": {
+    "start": 100,
+    "loss": 20,
     "wingdingsPercentByIQ": {
       "0": 100,
       "40": 20,
@@ -16,77 +9,11 @@
     },
     "lowIqLogScale": 24
   },
-  "balance": {
-    "dragonPriceGold": 3000,
-    "dragonStrengthBonus": 25
-  },
   "choices": {
     "timeoutSeconds": 30
   },
-  "deck": {
-    "startingCommonCopies": 12,
-    "randomAdditions": 4,
-    "humanOfferSize": 3,
-    "genieOfferSize": 5,
-    "rarityWeights": {
-      "common": 60,
-      "uncommon": 27,
-      "rare": 10,
-      "legendary": 3
-    }
-  },
-  "wishes": {
-    "leftmostWish": {
-      "rarity": "common",
-      "iq": 2
-    },
-    "middleManagement": {
-      "rarity": "common",
-      "gold": 25
-    },
-    "illHaveWhatTheyreHaving": {
-      "rarity": "common",
-      "respect": 2
-    },
-    "fluentInWingdings": {
-      "rarity": "legendary"
-    },
-    "freshlySqueezed": {
-      "rarity": "common",
-      "gold": 40
-    },
-    "severancePay": {
-      "rarity": "common",
-      "gold": 100,
-      "luck": 2
-    },
-    "theComebackKid": {
-      "rarity": "common",
-      "strength": 2
-    },
-    "iVotedForTheOtherOne": {
-      "rarity": "uncommon"
-    },
-    "thoughtsAndPrayers": {
-      "rarity": "common",
-      "lossesRequired": 3,
-      "piousness": 100
-    },
-    "myNakama": {
-      "rarity": "legendary",
-      "strength": 1,
-      "strengthPerIqLoss": 2
-    }
-  },
-  "wheel": {
-    "spinSeconds": 12,
-    "disabled": ["phoneThrow", "thingThing", "dontSpill", "punching"]
-  },
   "minigames": {
     "heartAttack": {
-      "baseIqLoss": 4,
-      "iqLossGrowthPercentPerRound": 10,
-      "damagePercentPerStrength": 1,
       "runnerHealth": 100,
       "genieHealth": 1800,
       "healthPerExtraHuman": 600,
@@ -123,126 +50,23 @@
       "waveHeight": 55
     },
     "penguins": {
-      "baseIqLoss": 4,
-      "iqLossGrowthPercentPerRound": 10,
       "durationSeconds": 90,
-      "reloadSeconds": 1.2,
-      "knockbackPercentPerStrength": 1
+      "reloadSeconds": 1.2
     },
     "templeRun": {
-      "baseIqLoss": 4,
-      "iqLossGrowthPercentPerRound": 10,
       "blocksPerSecond": 6,
-      "extraSpeedPerHuman": 0.065,
-      "speedPerLevel": 0.05,
-      "pickupRangePerStrength": 0.04
-    },
-    "thingThing": {
-      "baseIqLoss": 4,
-      "iqLossGrowthPercentPerRound": 10,
-      "durationSeconds": 90,
-      "genieHealth": 100,
-      "healthPerExtraHuman": 20,
-      "healthPack": 15,
-      "zombieHealth": 45,
-      "contactDamage": 10,
-      "contactSeconds": 1,
-      "respawnSeconds": 3,
-      "damagePercentPerStrength": 1
+      "speedPerLevel": 0.05
     },
     "asyncChess": {
-      "iqGain": 1,
       "moveCooldownSeconds": 3,
       "durationSeconds": 60,
-      "genieSecondsPerExtraHuman": 2,
-      "secondsPerStrength": 0.5
-    },
-    "phoneThrow": {
-      "baseIqLoss": 7,
-      "attempts": 1,
-      "iqLossGrowthPercentPerRound": 10,
-      "startWindowSeconds": 10,
-      "peakAccelerationMps2": 1.8,
-      "maxAccelerationMps2": 12,
-      "maxHeightMeters": 30,
-      "genieBoostPercentPerHuman": 2,
-      "boostPercentPerStrength": 0.75,
-      "tailwindPercent": 12
-    },
-    "punching": {
-      "baseIqLoss": 6,
-      "durationSeconds": 15,
-      "peakAccelerationMps2": 3.8,
-      "resetAccelerationMps2": 2,
-      "minPunchIntervalMs": 180,
-      "iqLossGrowthPercentPerRound": 10,
-      "genieAssistPercentPerHuman": 2,
-      "assistPercentPerStrength": 0.5,
-      "maxAssistPercent": 40,
-      "modifierAssistPercent": 15
-    },
-    "dontSpill": {
-      "baseIqLoss": 3,
-      "durationSeconds": 40,
-      "tiltToleranceDegrees": 8,
-      "spillPercentPerSecondPerExcessDegree": 0.5,
-      "iqLossGrowthPercentPerRound": 10,
-      "genieDegreesPerHuman": 0.3,
-      "degreesPerStrength": 0.1,
-      "extraToleranceDegrees": 3,
-      "spillReductionPercent": 35,
-      "touchDriftDegrees": 14,
-      "touchDriftPeriodSeconds": 5
+      "genieSecondsPerExtraHuman": 2
     },
     "horseRace": {
-      "baseIqLoss": 5,
       "trackUnits": 160,
       "unitsPerValidTap": 1,
-      "iqLossGrowthPercentPerRound": 10,
-      "genieLeadPercentPerHuman": 1,
-      "leadPercentPerStrength": 0.5
+      "genieLeadPercentPerHuman": 1
     }
-  },
-  "popups": {
-    "checkIntervalSeconds": 5,
-    "chancePerPlayerPercent": 5,
-    "cooldownSeconds": 10,
-    "luckBonusPercentPerPoint": 2,
-    "luckMaxBonusPercent": 100,
-    "betNow": {
-      "weight": 1,
-      "wagerStepGold": 1,
-      "doubleWeight": 75,
-      "tripleWeight": 25
-    },
-    "simonSays": {
-      "weight": 1,
-      "sequenceLength": 7,
-      "cueMs": 450,
-      "gapMs": 150,
-      "responseSeconds": 10,
-      "randomStatBonus": 10
-    },
-    "bopIt": {
-      "weight": 1,
-      "actionCount": 5,
-      "secondsPerAction": 2,
-      "randomStatBonus": 10,
-      "swipeDistancePx": 28
-    },
-    "confusingColorTap": {
-      "weight": 1,
-      "responseSeconds": 3,
-      "randomStatBonus": 10
-    },
-    "popAllTheBubbles": {
-      "weight": 1,
-      "count": 10,
-      "spawnIntervalMs": 450,
-      "lifetimeSeconds": 2,
-      "randomStatBonus": 10
-    },
-    "offerSeconds": 12
   },
   "testing": {
     "tapToScreenMedianMs": 50,

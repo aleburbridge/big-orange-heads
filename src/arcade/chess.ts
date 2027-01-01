@@ -1,3 +1,4 @@
+import { copies, penaltyWish, pick } from '../wishes'
 import type { Game, Round, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record } from './shared'
 
@@ -19,6 +20,8 @@ const artwork: Record<string, string> = {
   Q: 'queen',
   K: 'king',
   R: 'rook',
+  G: 'bishop',
+  S: 'knight',
 }
 const pieces: Record<string, string> = {
   p: 'Black pawn',
@@ -28,6 +31,8 @@ const pieces: Record<string, string> = {
   Q: 'Queen',
   K: 'King',
   R: 'Rook',
+  G: 'Gold general',
+  S: 'Silver general',
 }
 function coord(i: number, board: Board) {
   return 'abcdefgh'[i % 8] + (board.length / 8 - Math.floor(i / 8))
@@ -36,11 +41,24 @@ function owner(s: Square) {
   return s.piece === 'p' ? 'humans' : 'genie'
 }
 
-export function setup(humans = 1): Board {
+function shuffledRank(random: () => number) {
+  const rank = Array(8).fill('')
+  const place = (options: number[], piece: string) => {
+    rank[options[Math.floor(random() * options.length)]] = piece
+  }
+  const empty = () => rank.flatMap((v, i) => (v ? [] : [i]))
+  place([0, 2, 4, 6], 'B')
+  place([1, 3, 5, 7], 'B')
+  for (const piece of 'QNN') place(empty(), piece)
+  empty().forEach((n, i) => (rank[n] = 'RKR'[i]))
+  return rank.join('')
+}
+export function setup(humans = 1, twist = 'classic', random = Math.random): Board {
   const black = 'p'.repeat(8 * humans)
   const clearRanks = Math.max(2, 6 - humans)
   const ranks = humans === 1 ? '........' + black + '.'.repeat(32) : black + '.'.repeat(8 * clearRanks)
-  return Array.from(ranks + 'PPPPPPPPRNBQKBNR', (piece) => (piece === '.' ? null : { piece, opening: true }))
+  const rank = twist === '960' ? shuffledRank(random) : twist === 'shogi' ? 'RSGQKGSR' : 'RNBQKBNR'
+  return Array.from(ranks + 'PPPPPPPP' + rank, (piece) => (piece === '.' ? null : { piece, opening: true }))
 }
 
 // Capturing the king ends the game. There is no check, castling or en passant.
@@ -69,6 +87,10 @@ export function legal(board: Board, from: number, to: number) {
       if (target) return x === 1 && dy === dir
       return !dx && (dy === dir || (dy === 2 * dir && !!unit.opening && !board[from + 8 * dir]))
     }
+    case 'S':
+      return (x === 1 && y === 1) || (!dx && dy === -1)
+    case 'G':
+      return Math.max(x, y) === 1 && !(dy === 1 && x === 1)
     case 'K':
       return Math.max(x, y) === 1
     case 'N':
@@ -112,6 +134,7 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       const image = code ? `url('${import.meta.env.BASE_URL}art/${artwork[code]}.webp')` : ''
       if (cell.ariaLabel !== coord(i, state.board) + ' ' + (pieces[code] ?? 'empty'))
         cell.style.backgroundImage = image
+      cell.textContent = code === 'S' ? '銀' : code === 'G' ? '金' : ''
       cell.classList.toggle('ar-occupied', !!code)
       cell.ariaLabel = [coord(i, state.board), pieces[code] ?? 'empty'].join(' ')
       cell.classList.toggle('ar-white', !!square && owner(square) === 'genie')
@@ -124,27 +147,21 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
 
 function validate(o: Options) {
   const c = o.minigames.asyncChess
-  requireValue('asyncChess.iqGain', Number.isSafeInteger(c?.iqGain) && c.iqGain >= 0)
   for (const key of ['moveCooldownSeconds', 'durationSeconds'] as const)
     requireValue('asyncChess.' + key, Number.isFinite(c[key]) && c[key] > 0)
-  for (const key of ['genieSecondsPerExtraHuman', 'secondsPerStrength'] as const)
+  for (const key of ['genieSecondsPerExtraHuman'] as const)
     requireValue('asyncChess.' + key, Number.isFinite(c[key]) && c[key] >= 0)
 }
 
 function start(r: Round) {
   const c = r.options.minigames.asyncChess
-  const board = setup(r.players.length - 1)
+  const board = setup(r.players.length - 1, r.twist, r.random)
   const humans = r.players.filter((p) => p.id !== r.genieId)
   const genie = r.players.find((p) => p.id === r.genieId)!
-  const teamStrength = humans.reduce((total, p) => total + p.stats.strength, 0) / humans.length
-  const offset =
-    (teamStrength - genie.stats.strength) * c.secondsPerStrength -
-    c.genieSecondsPerExtraHuman * (humans.length - 1)
-  const mod = r.modifier
-  const timeBonus = mod?.id === 'clock' ? ((mod.side === 'humans' ? 1 : -1) * c.durationSeconds) / 4 : 0
   const deadline =
     1000 *
-    Math.min(2 * c.durationSeconds, Math.max(c.durationSeconds / 2, c.durationSeconds + offset + timeBonus))
+    Math.max(c.durationSeconds / 2, c.durationSeconds - c.genieSecondsPerExtraHuman * (humans.length - 1))
+  const turns = new Map<string, number>()
   const waits = new Map<string, number>()
   let last: number[] = [],
     paused = false,
@@ -181,9 +198,7 @@ function start(r: Round) {
     if (ended) return
     ended = true
     r.result?.(summary)
-    r.finish(winner, (adjust) => {
-      for (const p of r.players) adjust(p.id, 'iq', c.iqGain)
-    })
+    r.finish(winner)
   }
   function timeout(now: number) {
     if (now < deadline) return false
@@ -228,10 +243,20 @@ function start(r: Round) {
       const unit = board[from]
       if (!unit || owner(unit) !== side(r, player) || !legal(board, from, to) || (waits.get(id) ?? 0) > now)
         return sync(id, 'Board changed. Try again.')
-      const quick = mod?.id === 'quick' && side(r, player) === mod.side
-      const until = now + c.moveCooldownSeconds * (quick ? 750 : 1000)
-      waits.set(id, until)
+
       const captured = board[to]
+      const count = (key: string) => copies(player.wishIds, key)
+      const turn = (turns.get(id) ?? 0) + 1
+      turns.set(id, turn)
+      const speed =
+        0.9 ** count('quick') *
+        0.95 ** count('gambit') *
+        (turn <= 2 ? 0.6 ** count('opening') : 1) *
+        (captured ? 0.7 ** count('capture') : 1) *
+        (unit.piece.toLowerCase() === 'p' ? 0.85 ** count('march') : 1)
+      const delay = c.moveCooldownSeconds * (r.twist === 'bullet' ? 500 : 1000)
+      waits.set(id, now + delay * speed)
+      if (captured && count('study')) r.adjustIq(id, 5 * count('study'))
       board[from] = null
       board[to] = {
         piece: unit.piece === 'P' && to < 8 ? 'Q' : unit.piece,
@@ -336,13 +361,24 @@ function controller(phone: Phone) {
 
 export const asyncChess: Game = {
   title: 'Async Chess',
-  wheelLabel: 'Chess',
+  twists: [
+    pick('classic', 'Classic', 'Defend the king against the pawn swarm.'),
+    pick('bullet', 'Bullet Time', 'Everyone waits half as long after a move.'),
+    pick('960', 'Chess960', 'Shuffle the white back rank each round.'),
+    pick('shogi', 'Shogi', 'Gold 金 and Silver 銀 generals replace bishops and knights.'),
+  ],
+  wishes: (side) => [
+    pick('quick', 'Blitz', '10% shorter waits on every move.'),
+    pick('opening', 'Opening Book', '40% shorter waits on your first two moves.'),
+    pick('capture', 'Take Five', '30% shorter waits after a capture.'),
+    pick('march', 'March', '15% shorter waits on pawn moves.'),
+    side === 'genie'
+      ? penaltyWish('gambit', 'Gambit', '5% shorter waits.')
+      : pick('study', 'Field Study', 'Earn 5 IQ each time you capture a piece.'),
+  ],
+
   readyCue: () => 'Black wins by taking the king or reaching the bottom.',
   instructions: 'Tap a piece, then its destination.',
-  modifierOptions: (side) => [
-    { id: 'clock', label: side === 'genie' ? 'Shorten the clock by 25%' : 'Extend the clock by 25%' },
-    { id: 'quick', label: '25% shorter move waits' },
-  ],
   validate,
   start,
   controller,

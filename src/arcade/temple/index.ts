@@ -1,6 +1,6 @@
-import type { Game, Round } from '../../types'
-import { penalty } from '../../roundEffects'
-import { element, requireValue, validateLoss } from '../shared'
+import type { Showdown } from '../../showdown/types'
+import { targetController } from './target'
+import { element } from '../shared'
 import { finish } from './course'
 import { artReady, describe, draw, drawXp, preload } from './draw'
 import { createRace, endTicks, hz } from './match'
@@ -8,7 +8,7 @@ import { cutaways } from './media'
 import { controller } from './phone'
 import './style.css'
 
-function start(round: Round) {
+export function startTemple(round: Showdown) {
   const race = createRace(round)
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const film = cutaways(reduced)
@@ -17,14 +17,12 @@ function start(round: Round) {
   board.style.setProperty('--seats', String(race.seats.length))
   const panels = race.seats.map((seat) => {
     const panel = element(board, 'section', 'temple-seat')
-    if (seat.genie) panel.classList.add('temple-genie')
     const canvas = element(panel, 'canvas', 'temple-view')
     canvas.width = 240
     canvas.height = 427
     canvas.setAttribute('aria-hidden', 'true')
     const ctx = canvas.getContext('2d', { alpha: false })!
     const header = element(panel, 'header', '')
-    if (seat.genie) element(header, 'b', '', 'Genie')
     element(header, 'strong', '', seat.name)
     const status = element(panel, 'footer', '')
     const meter = element(status, 'canvas', 'temple-xp')
@@ -51,9 +49,8 @@ function start(round: Round) {
     const wasPlaying = !race.winner
     while (race.tick + race.ending < until && race.ending < endTicks) race.step()
     if (wasPlaying && race.first) {
-      result.textContent = race.tied
-        ? 'Humans reached the fish together'
-        : race.first.name + ' reached the fish · ' + (race.winner === 'genie' ? 'Genie wins' : 'Humans win')
+      result.textContent = race.first.name + ' becomes Genie!'
+      round.send(round.genieId, race.genieFrame())
       result.hidden = false
       for (const seat of race.seats) send(seat)
     }
@@ -62,18 +59,17 @@ function start(round: Round) {
     if (stopped || paused) return
     advance()
     if (race.first && race.ending >= endTicks) {
-      const f = race.frame(race.first)
       stopped = true
-      round.result?.(
-        race.tied
-          ? 'Humans reached the fish together'
-          : race.first.name + ' reached the fish first with ' + f.xp + ' XP',
-      )
-      round.finish(race.winner!, penalty(round, round.options.minigames.templeRun))
+      round.finish({ winner: race.first.id })
       return
     }
     if (!race.winner && race.tick - lastSent >= 4) {
       for (const seat of race.seats) send(seat, Math.floor(race.tick / hz) === Math.floor(lastSent / hz))
+      round.send(
+        round.genieId,
+        race.genieFrame(),
+        Math.floor(race.tick / hz) === Math.floor(lastSent / hz) ? 'fast' : 'reliable',
+      )
       lastSent = race.tick
     }
     // The wall of runners has its own render cadence. Simulate and send at
@@ -87,7 +83,7 @@ function start(round: Round) {
         if (alreadyFinished && !f.won) continue
         draw(ctx, race.course, f, reduced.matches, true, f.winner && !f.won ? undefined : clip)
         panel.classList.toggle('temple-first', f.won)
-        panel.setAttribute('aria-label', seat.name + (seat.genie ? ' · Genie' : '') + ' · ' + describe(f))
+        panel.setAttribute('aria-label', seat.name + ' · ' + describe(f))
         drawXp(xp, f.xp, true)
         bar.style.transform = 'scaleX(' + f.distance / finish + ')'
       }
@@ -99,6 +95,7 @@ function start(round: Round) {
     send(seat)
   }
   for (const seat of race.seats) send(seat)
+  round.send(round.genieId, race.genieFrame())
   raf = requestAnimationFrame(loop)
   return {
     input(id: string, data: unknown) {
@@ -109,12 +106,15 @@ function start(round: Round) {
     reconnect(id: string) {
       const seat = race.seats.find((p) => p.id === id)
       if (seat && !stopped) sync(seat)
+      if (id === round.genieId) round.send(id, race.genieFrame())
     },
     paused(value: boolean) {
       if (stopped || paused === value) return
       paused = value
       cancelAnimationFrame(raf)
       for (const seat of race.seats) sync(seat)
+      race.resetGenie()
+      round.send(round.genieId, race.genieFrame())
       if (paused) film.pause()
       else raf = requestAnimationFrame(loop)
     },
@@ -127,41 +127,4 @@ function start(round: Round) {
   }
 }
 
-export const templeRun: Game = {
-  title: 'Temple Run',
-  wheelLabel: 'Temple',
-  bestOf: 1,
-  instructions:
-    'Race to the fish. Follow XP for speed. Swipe sideways around shadows, up over lava, down under arrows.',
-  readyCue: ({ minigames: { templeRun: c } }) =>
-    c.extraSpeedPerHuman
-      ? 'Genie starts faster' + (c.pickupRangePerStrength ? ' · Strength attracts XP' : '')
-      : undefined,
-  validate(options) {
-    const c = options.minigames.templeRun
-    validateLoss('templeRun', c)
-    requireValue(
-      'templeRun.blocksPerSecond',
-      Number.isFinite(c.blocksPerSecond) && c.blocksPerSecond >= 5 && c.blocksPerSecond <= 8,
-    )
-    requireValue(
-      'templeRun.extraSpeedPerHuman',
-      Number.isFinite(c.extraSpeedPerHuman) &&
-        c.extraSpeedPerHuman >= 0 &&
-        c.blocksPerSecond + 7 * c.extraSpeedPerHuman <= 10,
-    )
-    // Up to 15 boosts at the fastest supported start (10 blocks/s).
-    requireValue(
-      'templeRun.speedPerLevel',
-      Number.isFinite(c.speedPerLevel) && c.speedPerLevel >= 0 && c.speedPerLevel <= 0.05,
-    )
-    requireValue(
-      'templeRun.pickupRangePerStrength',
-      Number.isFinite(c.pickupRangePerStrength) &&
-        c.pickupRangePerStrength >= 0 &&
-        c.pickupRangePerStrength <= 1,
-    )
-  },
-  start,
-  controller,
-}
+export const templeController = (genie: boolean) => (genie ? targetController : controller)

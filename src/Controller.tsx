@@ -1,4 +1,3 @@
-import { requestSensors } from './motion/access'
 import { HashBrown } from './HashBrown'
 import { maskStyle, moodOf } from './genie/selection'
 import { useEffect, useState } from 'react'
@@ -6,7 +5,6 @@ import { ArrowRight, Backpack, Check, Gem, RotateCcw, Smartphone } from 'lucide-
 import { savedName } from './net'
 import { games } from './catalog'
 import { maxPlayers } from './gameState'
-import { BonusPanel } from './extras'
 import { usePhone, type ControllerProps } from './usePhone'
 import { MaskPicker } from './MaskPicker'
 import { GenieName } from './GenieName'
@@ -16,17 +14,12 @@ import { StatIcon } from './StatIcon'
 import { RoundPanel } from './RoundPanel'
 import { showdownTitle, showdownReady } from './showdown'
 import { isLive, isReady, isShowdown, type Snapshot } from './messages'
-import { Sticker, Mascot, sideName, Scrap } from './common'
+import { Sticker, Mascot, Scrap } from './common'
 import { Masthead, CutType } from './Lettering'
 import './phone.css'
 import { Choices, WishBook } from './Choices'
 
 export function Controller(props: ControllerProps) {
-  const [motionStatus, setMotionStatus] = useState('Enable motion')
-  function enableSensors() {
-    setMotionStatus('Checking motion…')
-    void requestSensors().then(setMotionStatus)
-  }
   const { room } = props
   const { root, lobby, match, name, setName, join, status, error, send } = usePhone(props)
   const view = match?.view
@@ -41,9 +34,7 @@ export function Controller(props: ControllerProps) {
   }, [view?.session, view?.player.id, view?.phase])
   const isGenie = view && view.genie === view.player.id
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
-  const phone = useDepthTilt<HTMLElement>(
-    !bag && !view?.paused && (!view || isReady(view.phase) || view.phase === 'spin'),
-  )
+  const phone = useDepthTilt<HTMLElement>(!bag && !view?.paused && (!view || isReady(view.phase)))
   return (
     <main
       ref={phone}
@@ -71,7 +62,6 @@ export function Controller(props: ControllerProps) {
               className="paper stamp"
               onSubmit={(e) => {
                 e.preventDefault()
-                enableSensors()
                 join(name)
               }}
             >
@@ -80,7 +70,6 @@ export function Controller(props: ControllerProps) {
                   type="button"
                   className="action secondary"
                   onClick={() => {
-                    enableSensors()
                     join(resumeName, true)
                   }}
                 >
@@ -139,9 +128,6 @@ export function Controller(props: ControllerProps) {
               <CutType>Start game</CutType>
             </button>
           )}
-          <button className="motion-access" onClick={enableSensors} aria-live="polite">
-            {motionStatus}
-          </button>
           <span className="admission">
             Seat {lobby.index + 1} · {lobby.count}/{maxPlayers}
           </span>
@@ -155,7 +141,7 @@ export function Controller(props: ControllerProps) {
             <span className="role">
               {isGenie ? (
                 <>
-                  <Gem size={17} /> Genie
+                  <Gem size={17} /> Genie · {view.hearts} ♥
                 </>
               ) : view.player.hasOrangeHead ? (
                 'Orange head'
@@ -167,7 +153,7 @@ export function Controller(props: ControllerProps) {
               {!isLive(view.phase) && (
                 <>
                   {' '}
-                  · <StatIcon stat="iq" /> {view.player.stats.iq}
+                  · <StatIcon stat="iq" /> {view.player.iq}
                   {view.iqChange !== undefined && view.iqChange !== 0 && (
                     <b className="iq-shift">
                       {' '}
@@ -182,16 +168,6 @@ export function Controller(props: ControllerProps) {
               <Backpack />
             </button>
           </header>
-          <div className="phone-bonus">
-            <BonusPanel
-              key={view.session}
-              value={view.bonus}
-              options={match.options}
-              now={match.now}
-              paused={view.paused || !!view.cue}
-              send={(data) => send({ type: 'bonus', session: view.session, data })}
-            />
-          </div>
           {controlled && <RoundTitle view={view} />}
         </>
       )}
@@ -249,21 +225,29 @@ export function Controller(props: ControllerProps) {
 }
 
 function RoundTitle({ view }: { view: Snapshot }) {
+  const temple = view.game === 'templeRun'
   const showdown = isShowdown(view.phase)
   const game = games[view.game]
-  const title = showdown ? showdownTitle : game.title
+  const title = temple ? 'Temple Run' : showdown ? showdownTitle : game.title
   if (isLive(view.phase)) return <h2 className="read-title">{title}</h2>
   const isGenie = view.genie === view.player.id
-  const { landscape, instructions } = showdown
-    ? showdownReady(isGenie, view.humanity)
-    : {
-        landscape: game.phoneReady?.landscape,
-        instructions: game.phoneReady?.[isGenie ? 'genie' : 'humans'] ?? game.instructions,
+  const { landscape, instructions } = temple
+    ? {
+        landscape: false,
+        instructions: isGenie
+          ? 'Choose a runner to drop an anvil every 8 seconds.'
+          : 'Race to the fish. Swipe sideways to steer, up to jump, down to roll under arrows and anvils.',
       }
+    : showdown
+      ? showdownReady(isGenie)
+      : {
+          landscape: game.phoneReady?.landscape,
+          instructions: game.phoneReady?.[isGenie ? 'genie' : 'humans'] ?? game.instructions,
+        }
   return (
     <div className="phone-title">
       <DepthScene>
-        {showdown ? (
+        {showdown && !temple ? (
           <Mascot mask={view.genieMask} mood={moodOf(view)} kind={isGenie ? 'palace' : 'tiger'} />
         ) : (
           <Sticker mask={view.genieMask} game={view.game} />
@@ -287,9 +271,9 @@ function RoundTitle({ view }: { view: Snapshot }) {
           Hold your phone sideways
         </div>
       )}
-      {view.modifier && (
+      {view.twist && (
         <div className="perk">
-          {sideName(view.modifier.side)} · {view.modifier.label}
+          {view.twist.name} · {view.twist.text}
         </div>
       )}
     </div>
@@ -298,11 +282,10 @@ function RoundTitle({ view }: { view: Snapshot }) {
 
 function Idle({ view: v }: { view: Snapshot }) {
   const title = {
-    spin: 'Watch the wheel',
-    wish: v.winner === 'humans' ? 'Humans are wishing' : 'The Genie is wishing',
-    partner: 'Choosing partners',
+    game: 'Genie is choosing a game',
+    twist: 'Genie is picking a twist',
+    wish: 'Make a wish',
     reveal: 'Wishes granted',
-    vote: 'Choosing a perk',
     handoff: '',
     victory: v.genieName + ' wins!',
     showdownReady: '',
@@ -312,7 +295,7 @@ function Idle({ view: v }: { view: Snapshot }) {
   }[v.phase]
   const showGenie =
     v.genie === v.player.id || v.genieMask === 'drama' || v.phase === 'victory' || v.phase === 'handoff'
-  const kind = v.phase === 'wish' ? 'wish' : showGenie ? 'palace' : v.phase === 'vote' ? 'human' : 'oracle'
+  const kind = v.phase === 'wish' ? 'wish' : showGenie ? 'palace' : 'oracle'
   return (
     <div className="idle" role="status">
       <DepthScene>

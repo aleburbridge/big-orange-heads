@@ -211,51 +211,6 @@
 .sticker-asyncChess .prop {
   background-image: var(--genie-chess, url('/art/chess.webp'));
 }
-.sticker-phoneThrow .prop {
-  /* The flying Nokia passes between the open palm and the thumb. */
-  z-index: 1;
-  inset: 1% 39% 46% 31%;
-  transform: rotate(-24deg);
-  background-image: url('/art/phone.webp');
-}
-.sticker-phoneThrow .gesture {
-  background-image: var(--genie-throw, url('/art/throw.webp'));
-  inset: 12% 6% -2% 13%;
-  transform-origin: 50% 75%;
-  background-size: 200% 200%;
-  background-position: left top;
-}
-.sticker-phoneThrow .gesture.thumb {
-  z-index: 2;
-  background-position-y: bottom;
-  filter: none;
-}
-.sticker-dontSpill .prop {
-  background-image: var(--genie-glass, url('/art/glass.webp'));
-  transform-origin: 45% 64%;
-}
-.sticker-punching .prop {
-  inset: 0 10% 21%;
-  background-image: var(--genie-icon, url('/art/genie.webp'));
-}
-.phone:not([data-genie]) .sticker-punching .prop {
-  background-image: url('/art/human.webp');
-}
-.sticker-punching :is(.guard, .jab) {
-  background-image: var(--genie-glove, url('/art/glove.webp'));
-}
-.phone:not([data-genie]) .sticker-punching :is(.guard, .jab) {
-  background-image: url('/art/humanGlove.webp');
-}
-.sticker-punching .guard {
-  inset: 48% 58% 0 2%;
-  rotate: 12deg;
-}
-.sticker-punching .jab {
-  inset: 38% 0 6% 52%;
-  scale: -1 1;
-  rotate: -15deg;
-}
 .sticker-showdown :is(.prop, .ball) {
   z-index: 1;
   border-radius: 50%;
@@ -280,14 +235,6 @@
   .sticker-asyncChess .prop {
     animation: move-knight 2.4s ease-in-out infinite alternate;
   }
-  .sticker-phoneThrow .prop {
-    animation: toss 2s ease-in-out infinite;
-  }
-  .sticker-phoneThrow .gesture {
-    animation:
-      lift-palm 2s ease-in-out infinite,
-      grip-phone 2s steps(1) infinite;
-  }
   .sticker-templeRun .prop {
     animation: leap 1.6s ease-in-out infinite;
   }
@@ -309,21 +256,11 @@
       wave-across 0.75s cubic-bezier(0.47, 0, 0.72, 1) infinite alternate,
       wave-up 0.75s cubic-bezier(0.28, 0, 0.53, 1) infinite alternate;
   }
-  .sticker-thingThing .gesture {
-    animation: snatch 2s ease-in-out infinite;
-  }
   .sticker-penguins .ball,
   .sticker-showdown .ball {
     animation: bounce 1.6s ease-in-out infinite;
   }
-  .sticker-punching .jab {
-    animation: jab 1.8s ease-out infinite;
-  }
-  .sticker-dontSpill .prop {
-    animation: balance-glass 1.8s ease-in-out infinite alternate;
-  }
-  :is(.spirit-palace, .spirit-wish) .genie-portrait,
-  .sticker-punching .prop {
+  :is(.spirit-palace, .spirit-wish) .genie-portrait {
     animation-timing-function: var(--genie-spring);
   }
   .genie-orbit {
@@ -340,65 +277,9 @@
   }
 }
 /* Only the free phone moves independently. The closed pose already holds it. */
-@keyframes toss {
-  0%,
-  19%,
-  75%,
-  100% {
-    visibility: hidden;
-    transform: translate(0, 32%) rotate(-6deg);
-  }
-  20% {
-    visibility: visible;
-    transform: translate(0, 31%) rotate(-6deg);
-    animation-timing-function: ease-out;
-  }
-  48% {
-    transform: translate(-6%, -12%) rotate(-35deg);
-    animation-timing-function: ease-in;
-  }
-  74% {
-    visibility: visible;
-    transform: translate(0, 31%) rotate(-6deg);
-  }
-}
-@keyframes lift-palm {
-  0%,
-  90%,
-  100% {
-    transform: none;
-  }
-  10% {
-    transform: translateY(8%) rotate(-5deg);
-    animation-timing-function: ease-in;
-  }
-  20%,
-  76% {
-    transform: translateY(-8.5%) rotate(5deg);
-  }
-  29% {
-    transform: translateY(-11.5%) rotate(11deg);
-  }
-  53% {
-    transform: translateY(2%) rotate(-3deg);
-  }
-  82% {
-    transform: translateY(7%) rotate(-4deg);
-  }
-}
 @keyframes race-run {
   to {
     background-position-x: calc(400% / 3);
-  }
-}
-@keyframes grip-phone {
-  0%,
-  75%,
-  100% {
-    background-position-x: right;
-  }
-  20% {
-    background-position-x: left;
   }
 }
 @keyframes gallop {
@@ -472,17 +353,6 @@
     transform: translate(4%, -12%) rotate(5deg);
   }
 }
-@keyframes snatch {
-  0%,
-  90%,
-  100% {
-    transform: translate(-6%, 10%);
-  }
-  40%,
-  65% {
-    transform: translate(5%, -6%) rotate(8deg);
-  }
-}
 @keyframes bounce {
   0%,
   90%,
@@ -491,25 +361,6 @@
   }
   45% {
     transform: translate(8%, -40%) rotate(20deg);
-  }
-}
-@keyframes jab {
-  0%,
-  22%,
-  60%,
-  100% {
-    transform: none;
-  }
-  34% {
-    transform: translate(22%, -16%) scale(1.35);
-  }
-}
-@keyframes balance-glass {
-  from {
-    transform: rotate(-7deg);
-  }
-  to {
-    transform: rotate(8deg);
   }
 }
 @keyframes move-knight {
