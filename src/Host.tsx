@@ -2,7 +2,6 @@ import { isMask, maskStyle, moodOf, defaultMask, type Mask } from './genie/selec
 import { GenieArt } from './GenieArt'
 import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
-import { showdownTitle } from './showdown'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
@@ -18,12 +17,10 @@ import {
 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { createHost, type Seat, type HostLink } from './net'
-import { readOptions } from './catalog'
-import { record } from './messages'
+import { games, readOptions } from './catalog'
 import { Session } from './session'
-import { isLive, isShowdown } from './messages'
+import { isLive, isShowdown, record } from './messages'
 import { validSize, createGame } from './gameState'
-import { games } from './catalog'
 import { Mascot, Modal, Star } from './common'
 import { Arena } from './Arena'
 import { CloudPalace } from './sky/CloudPalace'
@@ -395,16 +392,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           </footer>
         </CloudPalace>
       )}
-      <div hidden={!active} className="match">
-        {active && <Arena game={active} start={start} lobby={lobby} canStart={canStart} />}
-        <div
-          className="game-screen"
-          role="region"
-          aria-label={active && (isShowdown(active.phase) ? showdownTitle : games[active.game].title)}
-          ref={screen}
-          hidden={!isLive(active?.phase) && !active?.cue}
-        />
-      </div>
+      <Arena game={active} screen={screen} rematch={canStart ? start : undefined} lobby={lobby} />
       {panel && (
         <Modal
           title={

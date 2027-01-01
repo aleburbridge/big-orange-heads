@@ -9,7 +9,7 @@ import { games, readOptions } from '../catalog'
 import { MaskPicker } from '../MaskPicker'
 import { Modal } from '../common'
 import { DemoTable } from './table'
-import { isReady, isLive, isShowdown } from '../messages'
+import { isReady, isShowdown } from '../messages'
 import { showdownScenario, players, scenario, nakamaScenario } from './scenario'
 import { midgame } from './midgame'
 import type { GameState } from '../gameState'
@@ -95,17 +95,12 @@ export default function Demo() {
         </div>
       )}
       <div className="demo-layout">
-        <div className="match">
-          {game && table && (
-            <Arena
-              game={isReady(game.phase) ? { ...game, ready: table.botSeats } : game}
-              canStart
-              start={() => options && start(scenario(options, game.game))}
-              lobby={lobby}
-            />
-          )}
-          <div hidden={!isLive(game?.phase) && !game?.cue} ref={screen} className="game-screen" />
-        </div>
+        <Arena
+          screen={screen}
+          game={game && table && isReady(game.phase) ? { ...game, ready: table.botSeats } : game}
+          rematch={game && options ? () => start(scenario(options, game.game)) : undefined}
+          lobby={lobby}
+        />
         <aside className="demo-phone">
           <label>
             Play as

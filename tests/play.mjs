@@ -213,6 +213,7 @@ try {
   }
   await play()
   await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
+  assert.ok(await host.getByRole('region', { name: 'Horse Race', exact: true }).isVisible())
   const race = host.locator('.ar-broadcast')
   assert.equal((await race.getAttribute('aria-label')).split('/6').length - 1, 4)
   await host.waitForFunction(() => {
