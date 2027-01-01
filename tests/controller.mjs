@@ -184,7 +184,20 @@ async function checkHeart(page, { send, inputs }) {
       await page.locator('.ha-left').tap()
     } else {
       await page.keyboard.down('ArrowLeft')
-      await page.locator('.ha-shoot').tap()
+      const shoot = page.locator('.ha-shoot')
+      const update = (tick, reload) =>
+        send({
+          type: 'control',
+          roundId,
+          data: { genie, tick, epoch: 4, hp: 100, ammo: reload ? 0 : 30, reload },
+        })
+      update(2, options.minigames.heartAttack.reloadSeconds / 2)
+      await page.locator('.ha-reload').waitFor()
+      assert.equal(await shoot.evaluate((b) => b.style.getPropertyValue('--loaded')), '0.5')
+      await shoot.tap()
+      update(3, 0)
+      await page.locator('.ha-reload').waitFor({ state: 'detached' })
+      assert.equal(await shoot.textContent(), 'Shoot')
       await page.locator('.ha-jump').tap()
       await page.keyboard.up('ArrowLeft')
     }

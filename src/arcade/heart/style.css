@@ -104,6 +104,35 @@
 .heart-pad .ha-shoot {
   grid-area: 1/4;
 }
+.heart-pad .ha-reload {
+  position: relative;
+  background-image: url('/art/black.webp');
+  color: #ffd05b;
+  font-size: clamp(14px, 4vmin, 26px);
+}
+.ha-reload::after {
+  content: '';
+  position: absolute;
+  bottom: 16%;
+  width: 80%;
+  height: 6%;
+  background: url('/art/gold.webp') center/cover;
+  transform-origin: left;
+  transform: scaleX(var(--loaded));
+}
+.ha-reload::before {
+  content: '';
+  position: absolute;
+  top: 6%;
+  width: 26%;
+  height: 26%;
+  background: url('/art/omega/magazine.webp') center/contain no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ha-reload::before {
+    transform: translateY(calc(40% - var(--loaded) * 40%)) rotate(calc(-30deg + var(--loaded) * 30deg));
+  }
+}
 .heart-pad .ha-jump {
   grid-area: 2/4;
 }

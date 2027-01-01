@@ -8,7 +8,13 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 ## Omega Genie
 
-The monster combines the active Genie mask with the existing butterfly, photographed eyes, eclipse, orange, grin, chart and glove cutouts. The runners use the Steeplechase Face. The [clipping register](clippings.json) records the two additional sources. The shipped [credits](../public/art/heart-credits.txt) include their licenses.
+The active mask and its matching hands sit in front of a deep-sky print. Two coils of shell ribs connect the eyes to the gloves. During the split the eye sockets close, the jaws separate and the heart appears. Runners keep the Steeplechase Face. The [clipping register](clippings.json) records the crops in [art/omega](../public/art/omega). The [credits](../public/art/heart-credits.txt) ship with the game.
+
+The six new source images are public domain. The renderer uses the artwork in separate layers. It does not include frames from the supplied motion reference.
+
+- [Helix Nebula in Infrared](https://commons.wikimedia.org/wiki/File:Helix_Nebula_in_Infrared.jpg) by NASA/JPL-Caltech/J. Hora (Harvard-Smithsonian CfA). The color-shifted central crop supplies both the distant sky and reflected light along the beam.
+- [The Sun at 304 Å](https://commons.wikimedia.org/wiki/File:AIA_photos_of_the_Sun_at_304_%C3%85.jpg) by NASA/SDO. A disk with the black sky keyed out supplies the muzzle, fire and impact. A horizontal slice of the solar surface runs along the laser.
+- Four plates from Ernst Haeckel’s *Kunstformen der Natur* supply the moving parts. [Discomedusae](https://commons.wikimedia.org/wiki/File:Haeckel_Discomedusae_8.jpg) supplies the blue jellyfish and trailing filaments, with white paper keyed out. Scan by Ragesoss, cleaned by Ilmari Karonen. The red rosette comes from [Actiniae](https://commons.wikimedia.org/wiki/File:Haeckel_Actiniae.jpg). [Acanthophracta](https://commons.wikimedia.org/wiki/File:Haeckel_Acanthophracta.jpg) supplies the starburst and smaller sparks. The jaws, articulated ribs, eye rims, coils and dart are separate cuts from [Ammonitida](https://commons.wikimedia.org/wiki/File:Haeckel_Ammonitida.jpg). The two monochrome plates have their dark backgrounds keyed out.
 
 - [Heart Model](https://commons.wikimedia.org/wiki/File:Heart_Model.png) by BruceBlaus, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The renderer clips away the white background and scales the heart to pulse. The adapted heart remains under the same license.
 - [AK-47 type II](https://commons.wikimedia.org/wiki/File:AK-47_type_II.png) by Cpl. D.A. Haynes, public domain, US federal work. The game rotates and scales the transparent cutout.

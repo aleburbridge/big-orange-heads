@@ -8,3 +8,21 @@ The game masks the background and animates the scale. The adapted heart is also 
 AK-47 type II by Cpl. D.A. Haynes, 1988
 https://commons.wikimedia.org/wiki/File:AK-47_type_II.png
 Public domain US federal work. Rotated and scaled.
+The rifle and removable magazine are separate crops of the same public-domain photograph.
+
+Public-domain sky and laser textures
+Helix Nebula in Infrared, NASA/JPL-Caltech/J. Hora (Harvard-Smithsonian CfA). Cropped and tinted.
+https://commons.wikimedia.org/wiki/File:Helix_Nebula_in_Infrared.jpg
+The Sun at 304 Å, NASA/SDO. Solar disk and strip of plasma.
+https://commons.wikimedia.org/wiki/File:AIA_photos_of_the_Sun_at_304_%C3%85.jpg
+
+Public-domain plates from Kunstformen der Natur, Ernst Haeckel
+Discomedusae, plate 8. Scan by Ragesoss, cleaned by Ilmari Karonen. Jellyfish with filaments.
+https://commons.wikimedia.org/wiki/File:Haeckel_Discomedusae_8.jpg
+Acanthophracta, plate 41. Spines and sparks.
+https://commons.wikimedia.org/wiki/File:Haeckel_Acanthophracta.jpg
+Ammonitida, plate 44. Shells, ribs, jaws and darts.
+https://commons.wikimedia.org/wiki/File:Haeckel_Ammonitida.jpg
+Actiniae, plate 49. Red anemone.
+https://commons.wikimedia.org/wiki/File:Haeckel_Actiniae.jpg
+The prints are cropped, keyed, mirrored and layered. The two colored plates use increased saturation.
