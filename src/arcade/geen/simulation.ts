@@ -140,7 +140,7 @@ export function createMatch(round: Setup, audio?: Emit) {
   }
 
   function endDash() {
-    // A wall or thrown berry can shorten the dash, never the promised bomb count.
+    // A wall or berry hit can shorten the dash, never the promised bomb count.
     dropBombs(dashTime)
     dropped = 0
     if (!queen.glance) q.vx = q.vy = 0
@@ -176,7 +176,8 @@ export function createMatch(round: Setup, audio?: Emit) {
     if (q.dash) dropBombs(dashTime - q.dash)
     // Split relative motion into short segments for players and projectiles.
     // Acceleration, timers and action edges advance exactly once per host tick.
-    let speed = 20
+    // A kick can start partway through the tick.
+    let speed = berries.speedLimit
     for (const p of state.players) speed = Math.max(speed, Math.abs(p.vx), Math.abs(p.vy))
     const parts = Math.ceil(speed / (hz * 0.125))
     for (let part = 0; part < parts; part++) {

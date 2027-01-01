@@ -237,6 +237,86 @@ it('kicks loose berries for both the Queen and a Worker already carrying', () =>
   }
 })
 
+function punt(worker: string[] = [], queen: string[] = [], twist = 'classic') {
+  const cues: Cue[] = []
+  const game = playground(queen, worker, twist, (cue) => cues.push(cue))
+  const { w, floor, berry, step, send } = game
+  berry(w.x, floor - berryRadius)
+  step()
+  const kicked = berry(w.x + 2, floor - berryRadius)
+  send(w, { x: 1 })
+  for (let i = 0; i < 30 && !cues.includes('kick'); i++) step()
+  expect(cues).toContain('kick')
+  expect(w.carrying).toBe(true)
+  send(w, { x: 0 })
+  return { ...game, kicked, cues }
+}
+
+it('stacks kick launch speed beyond the loose berry cap and travels farther', () => {
+  const normal = punt()
+  const fast = punt(['punt'])
+  const faster = punt(['punt', 'punt'])
+  for (const axis of ['vx', 'vy'] as const) {
+    expect(fast.kicked[axis]).toBeCloseTo(normal.kicked[axis] * 2)
+    expect(faster.kicked[axis]).toBeCloseTo(normal.kicked[axis] * 3)
+  }
+  for (const game of [normal, fast, faster]) game.advance(10)
+  expect(fast.kicked.vx).toBeGreaterThan(20)
+  expect(fast.kicked.x).toBeGreaterThan(normal.kicked.x)
+  expect(faster.kicked.x).toBeGreaterThan(fast.kicked.x)
+})
+
+it('only the kicked berry knocks the Queen back, with kick power, armor and no throw IQ', () => {
+  function hit(worker: string[], queen: string[] = []) {
+    const { q, kicked, step, cues, adjustIq, advance } = punt(['bullseye', ...worker], queen)
+    expect(q.vx).toBe(0)
+    Object.assign(q, { x: kicked.x + 2, y: kicked.y - 0.5 })
+    for (let i = 0; i < 15 && !cues.includes('hit'); i++) step()
+    const speed = q.vx
+    advance(30)
+    expect(cues.filter((cue) => cue === 'hit')).toHaveLength(1)
+    expect(adjustIq).not.toHaveBeenCalled()
+    return speed
+  }
+  const base = hit([])
+  expect(base).toBeGreaterThan(0)
+  expect(hit(['boot'])).toBeCloseTo(1.5 * base)
+  expect(hit(['boot', 'boot'])).toBeCloseTo(2 * base)
+  expect(hit(['impact', 'pitch'])).toBeCloseTo(base)
+  expect(hit(['boot'], ['armor'])).toBeCloseTo(1.5 * 0.75 * base)
+})
+
+it('interrupts a dash with a kicked berry and lets teammates catch one safely', () => {
+  const { q, kicked, send, advance } = punt()
+  Object.assign(q, { x: kicked.x + 2, y: kicked.y - 0.5 })
+  send(q, { x: -1, action: 'dash' })
+  advance(6)
+  expect(q.dash).toBe(0)
+  expect(q.vx).toBeGreaterThan(0)
+  const game = punt(['boot', 'rubber'])
+  game.other.x = game.kicked.x + 2
+  game.advance(10)
+  expect(game.other.carrying).toBe(true)
+  expect(game.cues).not.toContain('hit')
+})
+
+it('boosts scenery rebounds only on the kicked berry, including Pinball', () => {
+  function rebound(ids: string[], twist = 'classic') {
+    const { kicked, berry, state, step } = punt(ids, [], twist)
+    kicked.x += 4 // Leave room for the rebound to clear the kicker.
+    const wall = kicked.x + berryRadius + 0.01
+    state.arena.platforms.push({ x: wall, y: kicked.y - 4, w: 1, h: 4.2 })
+    const loose = berry(kicked.x, kicked.y - 2, kicked.vx)
+    step()
+    expect(loose.vx).toBeLessThan(0)
+    return kicked.vx / loose.vx
+  }
+  expect(rebound([])).toBeCloseTo(1)
+  expect(rebound(['rubber'])).toBeCloseTo(2)
+  expect(rebound(['rubber', 'rubber'])).toBeCloseTo(3)
+  expect(rebound(['rubber'], 'pinball')).toBeCloseTo(2)
+})
+
 it('ricochets off scenery, other berries and live bombs', () => {
   for (const twist of ['classic', 'pinball']) {
     const { berry, floor, step } = playground([], [], twist)

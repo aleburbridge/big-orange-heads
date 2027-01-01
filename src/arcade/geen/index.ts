@@ -11,8 +11,10 @@ export const geen: Game = {
   instructions:
     'Workers fill the hive with berries. The Queen dashes through Workers to knock them all out at once.',
   phoneReady: {
-    genie: 'Aim with the stick. Dash through Workers to knock them out. Land to recharge in flying twists.',
-    humans: 'Run over berries to pick them up. Hold Jump for height. Carry or throw berries into the hive.',
+    genie:
+      'Drag on the left to steer. Tap the right half to dash. In Grounded, tap to jump and use Dash in the corner.',
+    humans:
+      'Drag on the left to run. Hold the right half to jump higher. Carry or throw berries into the hive.',
   },
   readyCue: (options, seats) =>
     options.minigames.geen.berryGoals[seats - 3] +

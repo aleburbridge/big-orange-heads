@@ -51,11 +51,11 @@ A head locks your IQ at zero for the rest of the reign. Future offers contain or
 
 The Genie is the Queen. All other players are Workers. **Workers win as soon as they fill one shared hive. The Queen wins when every Worker is down at the same time.** There is no time limit. The sides of each map connect.
 
-Your phone shows the full arena in both orientations. A small triangle points to your character, blue for a Worker and gold for the Queen. The stick and buttons fade when you move under them.
+Your phone shows the full arena in both orientations. A small triangle points to your character, blue for a Worker and gold for the Queen. Drag anywhere on the left half to steer. The stick appears under your thumb and follows long drags. The action labels fade when you move under them.
 
-- **Queen.** In every twist except Grounded, steer in any direction. You have three seconds of flight between landings. Aim and press Dash to strike, or centre the stick to dash in the direction you face. A dash lasts 0.3 seconds and takes 0.3 seconds to recharge. A solid wall stops it. Only dashes can kill. Ordinary contact bumps players apart.
-- **Workers.** Run left or right. Tap Jump for a short hop or hold it to reach higher ledges. Touch a loose berry to pick it up. Carry it into the hive or press Throw to launch it in the direction you face. Run or jump first to add momentum. An empty-handed teammate can catch a pass.
-- **Loose berries.** The Queen and Workers already holding a berry kick other berries. Throws can knock the Queen out of a dash. Berries bounce off the scenery, each other and bombs. A knockout drops the carried berry. Every berry that touches the hive scores once, even after a ricochet or while carried. A deposited berry stays put.
+- **Queen.** In every twist except Grounded, steer in any direction. You have three seconds of flight between landings. Aim and tap anywhere on the right half to dash, or centre the stick to dash in the direction you face. A dash lasts 0.3 seconds and takes 0.3 seconds to recharge. A solid wall stops it. Only dashes can kill. Ordinary contact bumps players apart.
+- **Workers.** Drag left or right to run. Tap the right half for a short hop or hold it to reach higher ledges. Touch a loose berry to pick it up. Carry it into the hive or press Throw in the bottom right to launch it in the direction you face. Run or jump first to add momentum. An empty-handed teammate can catch a pass.
+- **Loose berries.** The Queen and Workers already holding a berry kick other berries. A berry kicked or thrown by a Worker can knock the Queen back and interrupt a dash. Only throws earn Bullseye IQ. Berries bounce off the scenery, each other and bombs. A knockout drops the carried berry. Every berry that touches the hive scores once, even after a ricochet or while carried. A deposited berry stays put.
 - **Respawns.** A Worker returns to their own ledge with 2.2 seconds of protection. Each additional Worker adds 2.6 seconds to the respawn delay. No wish or twist changes it.
 
 | Players | Workers | Map | Berries needed | Respawn |
@@ -69,7 +69,7 @@ Your phone shows the full arena in both orientations. A small triangle points to
 
 **Twists.** Classic uses the regular rules. Pinball doubles the rebound speed of loose berries off scenery. Heavy Air increases gravity by 12%. Bombs Away drops an extra bomb on every dash. Overdrive shortens throw and dash cooldowns by one third. Bombs bounce and explode after one second, scattering nearby loose berries. Players and carried berries are safe.
 
-**Grounded.** The Queen starts on the hive ledge and cannot fly. Use the horizontal stick and the Jump button beside Dash. She runs at twice her usual speed and jumps with twice a Worker’s takeoff speed. Hold Jump to go higher. Dashes are horizontal, including in midair. Only dashes can knock out Workers. Long Wings is unavailable in this twist.
+**Grounded.** The Queen starts on the hive ledge and cannot fly. Use the same run and jump controls as a Worker. Dash replaces Throw in the corner. She runs at twice her usual speed and jumps with twice a Worker’s takeoff speed. Hold Jump to go higher. Dashes are horizontal, including in midair. Only dashes can knock out Workers. Long Wings is unavailable in this twist.
 
 **Wishes.** Each copy adds the listed effect to its owner. Knockback resistance and cooldown reductions apply to the remaining value. Double Dash is available once.
 
@@ -78,6 +78,9 @@ Your phone shows the full arena in both orientations. A small triangle points to
 | Fastball | Throw 25% faster. |
 | Heavy Pulp | Knock the Queen back 40% harder with a throw. |
 | Bullseye | Gain 5 IQ for hitting the Queen, at most once per throw. |
+| Power Punt | Kick berries 100% faster while carrying a berry. |
+| Heavy Boots | Kicked berries knock the Queen back 50% harder. |
+| Rubber Soles | Kicked berries rebound 100% faster off scenery. |
 | Running Start | Run 15% faster. |
 | Spring Legs | Jump with 12% more upward speed. |
 | Sugar Rush | Run 50% faster and lose 5 IQ each time you die. |

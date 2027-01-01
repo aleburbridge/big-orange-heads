@@ -89,7 +89,7 @@ export function monitor(canvas: HTMLCanvasElement, first: Frame) {
     const left = rect.left + (width - unit * arena.width) / 2
     const top = rect.top + (height - unit * arena.height) / 2
     const controls = canvas.parentElement!.querySelectorAll<HTMLElement>(
-      '.geen-stick, .geen-actions button, .geen-status, .geen-hud',
+      '.geen-hint, .geen-disc, .geen-status, .geen-hud',
     )
     for (const node of controls) {
       const box = node.getBoundingClientRect()

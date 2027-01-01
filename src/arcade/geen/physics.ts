@@ -117,10 +117,10 @@ export function contact(a: Arena, ball: Point, radius: number, p: Point, rx: num
   return { x: 0, y: Math.sign(dy) || 1, depth: radius + ry - Math.abs(dy) }
 }
 
-export function accelerateBall(a: Arena, b: Body, r: number, gravity: number) {
+export function accelerateBall(a: Arena, b: Body, r: number, gravity: number, limit = 20) {
   const grounded = b.vy === 0 && supported(a, b, 0, r)
-  b.vx = clamp(b.vx * (1 - (grounded ? 3 : 0.8) / hz), 20)
-  b.vy = clamp(b.vy + (10 * gravity - (grounded ? 0 : 0.8 * b.vy)) / hz, 20)
+  b.vx = clamp(b.vx * (1 - (grounded ? 3 : 0.8) / hz), limit)
+  b.vy = clamp(b.vy + (10 * gravity - (grounded ? 0 : 0.8 * b.vy)) / hz, limit)
   if (Math.abs(b.vx) < 0.001) b.vx = 0
 }
 
@@ -194,7 +194,15 @@ export function sweepBall(a: Arena, b: Point, r: number, dx: number, dy: number)
   if (nx || ny) return { time, nx, ny }
 }
 
-export function moveBall(a: Arena, b: Body, r: number, dt: number, bounce = 0.4, emit?: Emit) {
+export function moveBall(
+  a: Arena,
+  b: Body,
+  r: number,
+  dt: number,
+  bounce = 0.4,
+  emit?: Emit,
+  limit = Infinity,
+) {
   // Travel the unused part of the interval after a rebound. The bound is
   // only for degenerate contacts between several surfaces at the same point.
   for (let i = 0; i < 4 && dt > epsilon; i++) {
@@ -204,8 +212,9 @@ export function moveBall(a: Arena, b: Body, r: number, dt: number, bounce = 0.4,
     const inward = -(b.vx * nx + b.vy * ny)
     if (inward > 4) emit?.('bounce')
     const impulse = inward * (inward < 0.5 ? 1 : 1 + bounce)
-    b.vx += nx * impulse
-    b.vy += ny * impulse
+    // Pinball and stacked Rubber Soles can return more energy than the impact.
+    b.vx = clamp(b.vx + nx * impulse, limit)
+    b.vy = clamp(b.vy + ny * impulse, limit)
     dt *= 1 - time
   }
 }

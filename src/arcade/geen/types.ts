@@ -17,6 +17,9 @@ export type Build = {
   speed: number
   jump: number
   size: number
+  kickSpeed: number
+  kickPower: number
+  kickBounce: number
   throwSpeed: number
   power: number
   hitIq: number

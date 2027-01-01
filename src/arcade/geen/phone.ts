@@ -14,7 +14,6 @@ export function controller(phone: Phone) {
   canvas.setAttribute('aria-label', 'Live arena')
   let screen: ReturnType<typeof monitor> | undefined
   const header = element(panel, 'div', 'geen-hud')
-  const role = element(header, 'strong', 'geen-role')
   const score = element(header, 'span', 'geen-score')
   const alive = element(header, 'span', 'geen-alive')
   const flight = element(header, 'progress', 'geen-fuel')
@@ -23,14 +22,16 @@ export function controller(phone: Phone) {
   status.setAttribute('role', 'status')
   const stick = element(panel, 'button', 'geen-stick')
   stick.type = 'button'
-  const grip = element(stick, 'span', 'geen-grip')
+  const hint = element(stick, 'span', 'geen-hint')
+  const ring = element(stick, 'span', 'geen-ring')
+  const grip = element(ring, 'span', 'geen-grip')
   const buttons = element(panel, 'div', 'geen-actions')
   const help = element(panel, 'div', 'geen-keys')
   const keys = new Set<string>()
   const fingers = new Map<Action, number>()
   const actions = new Map<Action, HTMLButtonElement>()
   const axis = { x: 0, y: 0 }
-  let pointer: number | undefined,
+  let pointer: { id: number; x: number; y: number; reach: number } | undefined,
     latest: Frame | undefined,
     paused = false,
     seq = 0,
@@ -72,14 +73,18 @@ export function controller(phone: Phone) {
   }
 
   function drag(e: PointerEvent) {
-    if (e.pointerId !== pointer) return
-    const box = stick.getBoundingClientRect()
-    const reach = box.width * 0.3
-    const dx = (e.clientX - box.left - box.width / 2) / reach
-    const dy = canFly ? (e.clientY - box.top - box.height / 2) / reach : 0
-    // Preserve diagonal aim. Ignore small resting movements and clamp the knob
-    // to the gate while continuing to track a thumb outside the hit target.
+    if (!pointer || e.pointerId !== pointer.id) return
+    const { reach } = pointer
+    const dx = (e.clientX - pointer.x) / reach
+    const dy = canFly ? (e.clientY - pointer.y) / reach : 0
+    // Follow long drags so reversing direction only takes a short thumb movement.
     const distance = Math.hypot(dx, dy)
+    if (distance > 1) {
+      pointer.x = e.clientX - (dx / distance) * reach
+      if (canFly) pointer.y = e.clientY - (dy / distance) * reach
+    }
+    ring.style.left = pointer.x + 'px'
+    ring.style.top = pointer.y + 'px'
     const gain = distance <= 0.14 ? 0 : Math.min(1, (distance - 0.14) / 0.86) / distance
     const x = dx * gain,
       y = dy * gain
@@ -93,7 +98,7 @@ export function controller(phone: Phone) {
     if (e.button !== 0 || pointer !== undefined || !live()) return
     e.preventDefault()
     stick.setPointerCapture(e.pointerId)
-    pointer = e.pointerId
+    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, reach: ring.offsetWidth * 0.28 }
     stick.classList.add('held')
     drag(e)
   }
@@ -102,21 +107,29 @@ export function controller(phone: Phone) {
     stick.onlostpointercapture =
     stick.onpointerup =
       (e) => {
-        if (pointer !== e.pointerId) return
+        if (pointer?.id !== e.pointerId) return
         pointer = undefined
         axis.x = axis.y = 0
         grip.style.translate = ''
         stick.classList.remove('held')
         send()
       }
-  function button(action: Action, label: string) {
-    const b = element(buttons, 'button', 'geen-' + action, label)
+  function button(action: Action, label: string, zone: boolean) {
+    const b = element(buttons, 'button', 'geen-' + action)
     b.type = 'button'
+    b.setAttribute('aria-label', label)
+    b.classList.add(zone ? 'geen-zone' : 'geen-corner')
+    element(b, 'span', action === 'jump' ? 'geen-hint' : 'geen-disc', label)
     actions.set(action, b)
     b.onpointerdown = (e) => {
       if (e.button !== 0 || !live() || held(action)) return
       e.preventDefault()
       b.setPointerCapture(e.pointerId)
+      if (action === 'jump') {
+        const box = b.getBoundingClientRect()
+        b.style.setProperty('--press-x', e.clientX - box.left + 'px')
+        b.style.setProperty('--press-y', e.clientY - box.top + 'px')
+      }
       fingers.set(action, e.pointerId)
       b.classList.add('held')
       send(action)
@@ -182,8 +195,6 @@ export function controller(phone: Phone) {
         genie = me.genie
         canFly = genie && f.twist !== 'grounded'
         panel.dataset.role = genie ? 'queen' : 'worker'
-        panel.classList.toggle('horizontal', !canFly)
-        role.textContent = genie ? 'Queen' : 'Worker'
         help.textContent = canFly
           ? 'WASD or arrows to fly · Space to dash'
           : genie
@@ -191,10 +202,10 @@ export function controller(phone: Phone) {
             : 'A / D to run · Space to jump · F to throw'
         flight.hidden = !canFly
         stick.setAttribute('aria-label', canFly ? 'Fly' : 'Move left or right')
-        if (canFly) element(stick, 'span', 'geen-vertical')
-        if (genie) button('dash', 'Dash')
-        else button('throw', 'Throw')
-        if (!canFly) button('jump', 'Jump')
+        hint.textContent = canFly ? 'Drag to fly' : 'Drag to run'
+        if (!canFly) button('jump', 'Jump', true)
+        if (genie) button('dash', 'Dash', canFly)
+        else button('throw', 'Throw', false)
       }
       if (latest) screen?.receive(f)
       if (latest?.epoch !== f.epoch || me.out || f.winner) clear()
@@ -214,6 +225,8 @@ export function controller(phone: Phone) {
       text(score, f.score + ' / ' + f.goal)
       const left = f.players.filter((p) => !p.genie && !p.out).length
       text(alive, left + ' alive')
+      // Keep routine feedback available to screen readers without covering the arena.
+      status.classList.toggle('quiet', !f.winner && !me.out && !me.protection && !(canFly && me.flight <= 0))
       text(status, feedback(f, me))
     },
     paused(value: boolean) {

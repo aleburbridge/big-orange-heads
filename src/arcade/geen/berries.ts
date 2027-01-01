@@ -22,7 +22,7 @@ import {
 } from './physics'
 import type { Actor } from './motion'
 import type { twistRules } from './wishes'
-import type { Field, Point, Setup } from './types'
+import type { Build, Field, Point, Setup } from './types'
 
 type Berry = Field['berries'][number]
 const angle = (13 * Math.PI) / 180
@@ -35,8 +35,16 @@ export function berryPhysics(
   emit?: Emit,
 ) {
   const { arena, berries, bombs, blasts } = state
-  // Throw credit is simulation-only. Changing hands ends a throw immediately.
+  // Both kinds of credit stay on the host. Only throws can earn Bullseye.
   const throws = new WeakMap<Berry, Actor>()
+  const kicks = new WeakMap<Berry, Build>()
+
+  // Allow the full launch and one full rebound even in Pinball, but bound
+  // repeated high-energy ricochets between two walls.
+  function limitFor(kick?: Build) {
+    return kick ? 20 * kick.kickSpeed * Math.max(1, rules.bounce * kick.kickBounce) : 20
+  }
+  const speedLimit = Math.max(...actors.map((a) => limitFor(a.perks)))
 
   // A shrunken Worker or a Queen against a wall can be narrower than
   // the object being released. Keep its centre clear of the side face.
@@ -60,6 +68,7 @@ export function berryPhysics(
     b.vy = p.vy
     sweepBall(arena, b, radius, 0.2 * facing * p.size, -0.9 * p.size)
     throws.delete(b)
+    kicks.delete(b)
   }
 
   function release(a: Actor, direction = 0) {
@@ -122,27 +131,38 @@ export function berryPhysics(
     }
     const n = contact(arena, b, radius, p, halfWidth(p), halfHeight(p))!
     const closing = (b.vx - p.vx) * n.x + (b.vy - p.vy) * n.y
-    if (thrower && closing > 0) {
+    const kick = kicks.get(b)
+    const power = thrower?.perks.power ?? (p.genie && kick?.kickPower)
+    if (closing > 0 && power) {
       // Restitution 1.4, mass 60 against a player of mass 100.
-      const force = 0.9 * closing * (p.genie ? thrower.perks.power * target.perks.resistance : 1)
-      p.vx = clamp(p.vx + force * n.x, 20)
-      p.vy = clamp(p.vy + force * n.y, 20)
+      const force = 0.9 * closing * (p.genie ? power * target.perks.resistance : 1)
+      const limit = 20 * (kick?.kickPower ?? 1)
+      p.vx = clamp(p.vx + force * n.x, limit)
+      p.vy = clamp(p.vy + force * n.y, limit)
       b.vx -= 1.5 * closing * n.x
       b.vy -= 1.5 * closing * n.y
       target.glance = 21
       emit?.('hit')
       throws.delete(b)
-      if (p.genie && thrower.perks.hitIq) round.adjustIq(thrower.p.id, thrower.perks.hitIq)
+      kicks.delete(b)
+      if (p.genie && thrower?.perks.hitIq) round.adjustIq(thrower.p.id, thrower.perks.hitIq)
     } else if (closing > 0) {
-      if (p.grounded && supported(arena, b, 0, radius)) {
-        b.vy -= 5
-        emit?.('kick')
-      }
       b.vx -= 2 * closing * n.x
       b.vy -= 2 * closing * n.y
+      kicks.delete(b)
+      if (p.grounded && supported(arena, b, 0, radius)) {
+        b.vy -= 5
+        if (!p.genie) {
+          kicks.set(b, target.perks)
+          b.vx *= target.perks.kickSpeed
+          b.vy *= target.perks.kickSpeed
+        }
+        emit?.('kick')
+      }
     }
-    b.vx = clamp(b.vx, 20)
-    b.vy = clamp(b.vy, 20)
+    const limit = limitFor(kicks.get(b))
+    b.vx = clamp(b.vx, limit)
+    b.vy = clamp(b.vy, limit)
     sweepBall(arena, b, radius, -n.x * n.depth, -n.y * n.depth)
   }
 
@@ -174,8 +194,11 @@ export function berryPhysics(
     for (const bomb of bombs) accelerateBall(arena, bomb, bombRadius, rules.gravity)
     for (const b of berries)
       if (b.carrier === undefined) {
-        if (Math.hypot(b.vx, b.vy) < 5) throws.delete(b)
-        accelerateBall(arena, b, radius, rules.gravity)
+        if (Math.hypot(b.vx, b.vy) < 5) {
+          throws.delete(b)
+          kicks.delete(b)
+        }
+        accelerateBall(arena, b, radius, rules.gravity, limitFor(kicks.get(b)))
       }
   }
 
@@ -188,7 +211,10 @@ export function berryPhysics(
           b,
           actors.find((a) => a.p.id === b.carrier)!,
         )
-      else moveBall(arena, b, radius, dt, rules.bounce, emit)
+      else {
+        const kick = kicks.get(b)
+        moveBall(arena, b, radius, dt, rules.bounce * (kick?.kickBounce ?? 1), emit, limitFor(kick))
+      }
     }
     for (let i = berries.length - 1; i >= 0 && state.score < state.goal; i--) {
       const b = berries[i]
@@ -207,5 +233,5 @@ export function berryPhysics(
       }
     }
   }
-  return { begin, advance, bomb, release }
+  return { begin, advance, bomb, release, speedLimit }
 }

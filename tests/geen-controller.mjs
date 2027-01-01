@@ -51,6 +51,7 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
     await act.waitFor()
     assert.equal(await pad.locator('button').count(), flies ? 2 : 3)
     assert.equal(await pad.locator('progress').isVisible(), flies)
+    assert.doesNotMatch(await pad.locator('.geen-hud').innerText(), /worker|queen/i)
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
       const canvas = pad.locator('.geen-monitor')
@@ -65,6 +66,10 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
         )
       })
       assert.deepEqual(await canvas.boundingBox(), { x: 0, y: 0, width, height })
+      assert.deepEqual(await stick.boundingBox(), { x: 0, y: 0, width: width / 2, height })
+      const zone = pad.locator('.geen-zone')
+      assert.deepEqual(await zone.boundingBox(), { x: width / 2, y: 0, width: width / 2, height })
+      assert.equal(await zone.getAttribute('aria-label'), flies ? 'Dash' : 'Jump')
       for (const b of await pad.locator('button').all()) {
         const r = await b.boundingBox()
         assert.ok(
@@ -82,13 +87,16 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
     }
     // Keep one pointer on the stick while a different pointer presses the action.
     const box = await stick.boundingBox()
-    await page.mouse.move(box.x + box.width * 0.84, box.y + box.height * 0.23)
+    const x = box.width - 18
+    await page.mouse.move(x, 100)
     await page.mouse.down()
+    await page.mouse.move(x + 48, 60)
     update(7, 5)
-    await page.waitForFunction(() => document.querySelector('.geen-grip').style.translate !== '')
+    await page.waitForTimeout(60)
     if (mode === 'grounded') await pad.getByRole('button', { name: 'Jump' }).tap()
     await act.tap()
     if (!genie) await pad.getByRole('button', { name: 'Throw' }).tap()
+    await page.mouse.move(x - 48, 60)
     await page.mouse.up()
     const data = () =>
       inputs.filter((msg) => msg.type === 'control' && msg.roundId === roundId).map((msg) => msg.data)
@@ -100,7 +108,29 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
       flies ? ['dash'] : genie ? ['jump', 'dash'] : ['jump', 'throw'],
     )
     assert.ok(commands.every((c) => c.epoch === 5 && c.x > 0.6 && (flies ? c.y < -0.4 : c.y === 0)))
+    assert.ok(data().some((c) => c.x < -0.6))
     assert.equal(data().at(-1).x, 0)
+    assert.ok(await pad.locator('.geen-ring').isHidden())
+    // Two simultaneous touch contacts, including a press away from the Dash disc.
+    const client = await page.context().newCDPSession(page)
+    const touch = (type, ...touchPoints) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
+    const steer = { id: 1, x: 105, y: 195 }
+    await touch('touchStart', { id: 1, x: 75, y: 220 })
+    await touch('touchMove', steer)
+    await touch('touchStart', steer, { id: 2, x: 360, y: 182 })
+    await pad.locator('.geen-zone.held').waitFor()
+    await page.screenshot({ path: 'test-results/' + roundId + '-held.png' })
+    await touch('touchCancel')
+    await client.detach()
+    await pad.locator('.geen-ring').waitFor({ state: 'hidden' })
+    await page.waitForTimeout(60)
+    const pressed = data()
+      .filter((input) => input.action)
+      .at(-1)
+    assert.equal(pressed.action, flies ? 'dash' : 'jump')
+    assert.ok(pressed.x > 0.65 && (flies ? pressed.y < -0.4 : pressed.y === 0))
+    assert.equal(data().at(-1).x, 0)
+    if (!flies) assert.equal(data().at(-1).jumpHeld, false)
     if (!genie) {
       assert.ok(commands[0].jumpHeld && !commands[1].jumpHeld)
       update(10, 6, { out: 420, carrying: false })
