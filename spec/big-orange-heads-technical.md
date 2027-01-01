@@ -10,7 +10,7 @@ Big Orange Heads is a local party game for 4–8 players. One Genie faces a team
 
 The [solo demo](../README.md#solo-demo) at `/?demo` runs one host session and an embedded controller in the same tab. The four seats are temporary. The player can change seats at Ready while three bots submit ordinary game inputs and required choices. The demo creates no network room and stores no phone identity. Joining a real room through `/join/<room>` still opens a phone controller.
 
-The `/?demo=showdown` preset uses a validated `showdownReady` checkpoint with 100 Genieousness and 12 Humanity. After the handoff the standalone demo reloads that preset. For regular games, the demo supplies a single game to the session so every spin repeats Horse Race or the game selected through **New demo**. It caps the wheel spin at 1.5 seconds, Async Chess at a base of 25 seconds, and Punching and Don’t Spill at 10 seconds each. These caps apply only to the demo’s in-memory settings. Scoring, wishes and subsequent spins use the shared match logic.
+The `/?demo=showdown` preset uses a validated `showdownReady` checkpoint with 100 Genieousness and 12 Humanity. After the handoff the standalone demo reloads that preset. For regular games, the demo supplies a single game to the session so every spin repeats Horse Race or the game selected through **New demo**. It caps the wheel spin at 1.5 seconds, Async Chess at a base of 25 seconds, Don’t Spill at 20 seconds and Punching at 10 seconds. These caps apply only to the demo’s in-memory settings. Scoring, wishes and subsequent spins use the shared match logic.
 
 The `/?demo=temple` preset selects Temple Run with Grant as the Genie. The normal course length and speed apply. Bots steer, roll and jump from the same snapshots as the selected player. Each deliberately misses one jump and three rolls to keep the demo close to 45 seconds.
 
@@ -452,7 +452,7 @@ For a swipe, let v be upward speed in CSS pixels per second and d be upward dist
 
 ### Don’t Spill the Liquid
 
-Start full. Over 20 seconds lose 0.5 percentage points of the original volume per second for every degree beyond 8°. Clamp at zero. Add 0.1° per S and 0.3° per H for the Genie. Taller Rim adds 3°. Thick Juice reduces the loss rate by 35%. Touch players counter a drifting target. Keep the same score and elapsed time on mode changes.
+Start full. Over 40 seconds lose 0.5 percentage points of the original volume per second for every degree beyond 8°. Clamp at zero. Add 0.1° per S and 0.3° per H for the Genie. Taller Rim adds 3°. Thick Juice reduces the loss rate by 35%. Touch players counter a drifting target. Keep the same score and elapsed time on mode changes. The host plays [N. Sanity Island](../public/music/dont-spill.mp3) after the countdown, pauses it with the round and fades it out over the final second.
 
 ### Horse Race
 

@@ -6,6 +6,10 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 [The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
 
+## Don’t Spill music
+
+The [round music](../public/music/dont-spill.mp3) uses the first 40 seconds of the supplied *Crash Twinsanity Soundtrack – N. Sanity Island* video, converted to stereo MP3 with the level reduced by 8 dB. Review distribution rights before publishing the track.
+
 ## Player stats
 
 The [black stat icons](../public/art/stats/) use rounded outlines. [Lucide](https://lucide.dev/icons/) supplies the brain, flexed biceps, heart, handshake and clover from `lucide-react` 1.96.0 with a 2.25-unit stroke. Love pairs the same heart in two sizes, with a 2-unit stroke on the smaller heart. [Phosphor](https://github.com/phosphor-icons/core) supplies the stacked coins and praying hands from its bold set in `@phosphor-icons/core` 2.1.1. The [license notices](../public/art/stats/LICENSE.txt) ship with the artwork.

@@ -158,6 +158,42 @@ it('settles Punching from the last valid running score when final packets never 
   game.stop!()
 })
 
+it('plays Don’t Spill music only while the 40-second round clock runs', () => {
+  const { round, advance, elements } = rig(2)
+  vi.stubGlobal('window', new EventTarget())
+  const track = {
+    paused: true,
+    play: vi.fn().mockResolvedValue(undefined),
+    pause: vi.fn(),
+    remove: vi.fn(),
+    volume: 1,
+  }
+  vi.stubGlobal('Audio', function () {
+    return track
+  })
+  const game = dontSpill.start(round)
+  try {
+    advance(0)
+    expect(track.play).not.toHaveBeenCalled()
+    advance(20_000)
+    expect(track.play).toHaveBeenCalledOnce()
+    expect(elements.get('mo-time')!.textContent).toBe('20.0s')
+    game.paused!(true)
+    expect(track.pause).toHaveBeenCalledOnce()
+    game.paused!(false)
+    advance(19_500)
+    expect(track.play).toHaveBeenCalledTimes(2)
+    expect(track.volume).toBe(0.5)
+    advance(500)
+    expect(track.pause).toHaveBeenCalledTimes(2)
+    advance(2000)
+    expect(track.play).toHaveBeenCalledTimes(2)
+  } finally {
+    game.stop!()
+  }
+  expect(track.remove).toHaveBeenCalledOnce()
+})
+
 it('keeps the last Liquid reading, never crediting a silent phone with a full glass', () => {
   const { round, wins, advance, messages } = rig(2)
   const game = dontSpill.start(round)

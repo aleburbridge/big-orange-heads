@@ -2,6 +2,7 @@ import type { Round, RoundPlayer, Side } from '../types'
 import { record } from '../messages'
 import { frame, numeric, scoreboard, letter } from './shared'
 import { penalty } from '../roundEffects'
+import { spillMusic } from './spillMusic'
 
 export function timed(
   r: Round,
@@ -13,6 +14,7 @@ export function timed(
 ) {
   const cfg = r.options.minigames[kind === 'punch' ? 'punching' : 'dontSpill']
   const board = scoreboard(r, kind, typeof heading === 'string' ? heading : '')
+  const music = kind === 'spill' ? spillMusic(r.screen) : undefined
   const lanes = board.columns.map(({ p, number, scene }) => ({
     p,
     number,
@@ -44,6 +46,7 @@ export function timed(
   function finish() {
     if (ended || paused || !lanes.every((l) => l.done)) return
     ended = true
+    music?.pause()
     const result = decide(scores(), genieIndex)
     r.result?.(result.summary)
     r.finish(result.winner, penalty(r, cfg))
@@ -63,7 +66,10 @@ export function timed(
   lanes.forEach((l) => reconnect(l.p.id))
   const cancel = frame(() => {
     if (paused || ended) return
-    board.update(cfg.durationSeconds - r.now() / 1000, cfg.durationSeconds)
+    const elapsed = r.now() / 1000
+    const remaining = cfg.durationSeconds - elapsed
+    board.update(remaining, cfg.durationSeconds)
+    if (elapsed > 0) music?.update(remaining)
     expire()
   })
   return {
@@ -85,10 +91,12 @@ export function timed(
     reconnect,
     paused(v: boolean) {
       paused = v
+      if (v) music?.pause()
     },
     stop() {
       ended = true
       cancel()
+      music?.stop()
       board.remove()
     },
   }

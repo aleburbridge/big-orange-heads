@@ -120,7 +120,7 @@ Tap or make gentle forward jabs for 15 seconds. A return movement never scores. 
 
 ### Don’t Spill the Liquid
 
-Keep the phone level, screen up, or drag a drifting dot back to the center. After 20 seconds the fullest glass wins. Strength and the Genie bonus widen the safe angle.
+Keep the phone level, screen up, or drag a drifting dot back to the center. After 40 seconds the fullest glass wins. Strength and the Genie bonus widen the safe angle.
 
 **One-off.** No modifier vote.
 
