@@ -445,7 +445,7 @@ async function checkHandoff(page, { send }) {
     const lamp = mascot.querySelector('.genie-lamp')
     const animations = mascot.getAnimations({ subtree: true })
     for (const animation of animations) animation.pause()
-    return [0, 700, 900, 1600].map((time) => {
+    return [0, 600, 1100, 1600, 1750, 2400].map((time) => {
       for (const animation of animations) animation.currentTime = time
       const box = player.getBoundingClientRect()
       return {
@@ -457,8 +457,10 @@ async function checkHandoff(page, { send }) {
       }
     })
   })
-  const [start, arrived, turning, revealed] = poses
+  const [start, arrived, midway, beforeTurn, turning, revealed] = poses
   assert.ok(start.y > arrived.y && start.width < arrived.width)
+  assert.deepEqual(midway, arrived)
+  assert.deepEqual(beforeTurn, arrived, 'Hold the human portrait still for one second before turning')
   assert.ok(turning.width < arrived.width)
   assert.equal(arrived.human, 'visible')
   assert.equal(arrived.mask, 'hidden')
