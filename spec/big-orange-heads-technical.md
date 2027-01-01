@@ -31,7 +31,7 @@ My Nakama needs a second private selection. Preserve the locked wish slots in `O
 
 ## Button audio
 
-Play [button sounds](../docs/art.md#button-sounds) on the device that received the input, including the embedded demo controller. Hovering, ordinary button presses and choosing a teammate are silent. On activation, a mask plays its assigned recording and Ready plays one of five random pitches. Selecting or deselecting a wish plays a soft click. Locking in wishes plays a single chime for the highest selected rarity. Common and forced orange head cards use one of five random brightness variants. Rare and legendary cards use their dedicated clips. Restoring a draft or updating another seat never triggers a selection sound.
+Play [button sounds](../docs/art.md#button-sounds) on the device that received the input, including the embedded demo controller. Each screen cycles through `tarot-1`, `tarot-2` and `tarot-3` on enabled buttons without a dedicated sound, including teammate selection. Hovering is silent. Dedicated sounds leave the cycle in place. On activation, a mask plays its assigned recording and Ready plays one of five random pitches. Selecting or deselecting a wish plays a soft click. Locking in wishes plays a single chime for the highest selected rarity. Common and forced orange head cards use one of five random brightness variants. Rare and legendary cards use their dedicated clips. Restoring a draft or updating another seat never triggers a selection sound.
 
 ## Match flow
 

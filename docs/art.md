@@ -10,7 +10,9 @@ The six icons in the supplied `IMG_5840.jpg` were isolated with ImageGen and tra
 
 ## Button sounds
 
-The supplied `new-audio` recordings provide all [selection sounds](../src/selectionSounds.ts). The mask recordings follow picker order from 1 through 8 (Tiki, Drama, Japanese Oni, Stephane, Plague Doctor, Cat, Majora’s Mask and Batman). The selection files are stereo 48 kHz PCM WAVs with quiet tails trimmed for phone downloads.
+Ordinary button presses cycle through the supplied `new-audio-2` recordings [tarot-1](../assets/sound/tarot-1.wav), [tarot-2](../assets/sound/tarot-2.wav) and [tarot-3](../assets/sound/tarot-3.wav) in order.
+
+The supplied `new-audio` recordings provide the [selection sounds](../src/selectionSounds.ts). The mask recordings follow picker order from 1 through 8 (Tiki, Drama, Japanese Oni, Stephane, Plague Doctor, Cat, Majora’s Mask and Batman). The selection files are stereo 48 kHz PCM WAVs with quiet tails trimmed for phone downloads.
 
 - Ready uses the supplied `ready-select-1.wav` at −5, −2.5, 0, +2.5 and +5 semitones. The [middle variant](../assets/sound/ready-select-3.wav) keeps the original pitch.
 - Selecting or deselecting a wish uses the [original button click](../assets/sound/wish-click.wav) lowered one octave at 55% amplitude. Lock-in plays one chime for the highest rarity selected.

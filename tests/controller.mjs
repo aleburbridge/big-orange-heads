@@ -52,7 +52,9 @@ async function connect(page, origin) {
     const play = HTMLMediaElement.prototype.play
     window.buttonSounds = []
     HTMLMediaElement.prototype.play = function () {
-      const sound = this.src.match(/\/(hover-\d|wish-click|(?:mask|ready|wish)-select-\w+?)-[^/]+\.wav$/)
+      const sound = this.src.match(
+        /\/(tarot-\d|hover-\d|wish-click|(?:mask|ready|wish)-select-\w+?)-[^/]+\.wav$/,
+      )
       if (sound) window.buttonSounds.push(sound[1])
       return play.call(this)
     }
@@ -110,18 +112,22 @@ async function connect(page, origin) {
   const join = page.locator('form button:not(.secondary)')
   await join.hover()
   await join.locator('svg').hover()
+  assert.equal(await takeClicks(page), '')
   await join.tap()
-  assert.deepEqual(await page.evaluate(() => window.buttonSounds.splice(0)), [])
+  assert.equal(await takeClicks(page), 'tarot-1')
   const masks = page.locator('.mask-picker button')
   await masks.first().waitFor()
   for (const button of await masks.all()) await button.tap()
   assert.equal(await takeClicks(page), Array.from({ length: 8 }, (_, i) => 'mask-select-' + (i + 1)).join())
-  await page.locator('.buzz').waitFor()
+  const wave = page.locator('.buzz')
+  await wave.tap()
   const exit = page.getByRole('button', { name: 'Exit fullscreen' })
   await exit.waitFor()
   assert.ok(await page.evaluate(() => document.fullscreenElement === document.documentElement))
   await exit.tap()
   await page.getByRole('button', { name: 'Fullscreen', exact: true }).waitFor()
+  await wave.tap()
+  assert.equal(await takeClicks(page), 'tarot-2,tarot-3,tarot-1')
   // Orientation still tilts the lobby independently of the game inputs.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   // Media query listeners can run a frame after the preference changes.
@@ -647,7 +653,7 @@ async function checkChoiceChanges(page, { send, inputs }) {
   await takeClicks(page)
   await page.locator('.pick').last().tap()
   await link.tap()
-  assert.equal(await takeClicks(page), '')
+  assert.match(await takeClicks(page), /^tarot-[1-3],tarot-[1-3]$/)
   await page.evaluate(() => new Promise(requestAnimationFrame))
   assert.deepEqual(inputs.filter((m) => m.type === 'choice').at(-1), {
     type: 'choice',

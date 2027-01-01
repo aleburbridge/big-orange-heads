@@ -1,5 +1,8 @@
 import { selectionSound } from './selectionSounds'
 import highlight from '../assets/sound/highlight-1.wav'
+import tarot1 from '../assets/sound/tarot-1.wav'
+import tarot2 from '../assets/sound/tarot-2.wav'
+import tarot3 from '../assets/sound/tarot-3.wav'
 import foil1 from '../assets/sound/instruments/foil-1.wav'
 import foil2 from '../assets/sound/instruments/foil-2.wav'
 import foil3 from '../assets/sound/instruments/foil-3.wav'
@@ -48,9 +51,12 @@ export function playPauseSound() {
   return () => clip.pause()
 }
 
+const buttonClips = [tarot1, tarot2, tarot3]
+
 export function installButtonSounds(doc = document) {
   const win = doc.defaultView!
   const selection = new Audio()
+  let nextButton = 0
 
   doc.addEventListener(
     'click',
@@ -58,9 +64,13 @@ export function installButtonSounds(doc = document) {
       // WebKit can keep the parent window's prototypes on nodes portaled into the demo phone.
       const target = event.target
       if (sessionMuted || !(target instanceof Element || target instanceof win.Element)) return
-      const button = target.closest<HTMLButtonElement>('button:enabled[data-selection-sound]')
-      const url = selectionSound(button?.dataset.selectionSound)
-      if (!url) return
+      const button = target.closest<HTMLButtonElement>('button:enabled')
+      if (!button) return
+      let url = selectionSound(button.dataset.selectionSound)
+      if (!url) {
+        url = buttonClips[nextButton]
+        nextButton = (nextButton + 1) % buttonClips.length
+      }
       // Reuse one player so rapidly browsing masks or wishes doesn't stack their tails.
       if (selection.getAttribute('src') !== url) selection.src = url
       selection.currentTime = 0
