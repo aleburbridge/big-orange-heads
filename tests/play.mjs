@@ -190,17 +190,26 @@ try {
   }
   await play()
   await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
-  assert.equal(await host.locator('.ar-steed.scrap-horse').count(), 4)
+  const race = host.locator('.ar-broadcast')
+  assert.equal((await race.getAttribute('aria-label')).split('/6').length - 1, 4)
+  await host.waitForFunction(() => {
+    const screen = document.querySelector('.ar-broadcast')
+    return screen?.getContext('2d').getImageData(480, 160, 1, 1).data[3] === 255
+  })
+  const gate = await race.evaluate((el) => el.getContext('2d').getImageData(480, 160, 1, 1).data[2])
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
-  assert.match(await background(host.locator('.ar-genie .ar-steed')), /masks\/drama\/genieHorse\.webp/)
-  assert.match(await background(genie.locator('.ar-steed')), /masks\/drama\/genieHorse\.webp/)
-  assert.match(await background(human.locator('.ar-steed')), /horse\.webp/)
+  assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
+  assert.match(await background(human.locator('.ar-steed')), /race\/runners\.png/)
   await shot(human, 'mobile-horse')
   await human.setViewportSize({ width: 568, height: 320 })
   await shot(human, 'short-horse')
   await human.setViewportSize({ width: 390, height: 844 })
   await human.locator('.ar-hoof').first().click()
   await human.waitForSelector('.ar-tag:text("1 / 6")')
+  await host.waitForFunction((blue) => {
+    const tv = document.querySelector('.ar-broadcast')
+    return tv.getContext('2d').getImageData(480, 160, 1, 1).data[2] !== blue
+  }, gate)
   await human.reload()
   await human.waitForSelector('.ar-tag:text("1 / 6")')
   assert.equal(
@@ -215,6 +224,10 @@ try {
       .locator('.ar-hoof')
       .nth(i % 2)
       .click()
+  const resultBoard = host.locator('.ar-result-board')
+  await resultBoard.waitFor()
+  assert.match(await resultBoard.getAttribute('aria-label'), /^Peaches won in .*s\. #1 Peaches 6\/6/)
+  await shot(host, 'horse-results')
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
   await host.locator('.stage-wish [data-mood="tragedy"]').waitFor()
   await genie.locator('.idle [data-mood="tragedy"]').waitFor()
@@ -251,7 +264,8 @@ try {
   iq = 100
   await host.locator('.replay button').first().click()
   await waitReady()
-  assert.match(await genie.locator('.phone-bar').innerText(), /100 IQ/)
+  await genie.locator('.phone-bar').getByRole('img', { name: 'IQ' }).waitFor()
+  assert.match(await genie.locator('.phone-bar .role').innerText(), /\b100\b/)
   const vote = async () => {
     await host.waitForSelector('.stage-vote')
     // The losing Genie picks directly. Other seats leave the vote immediately.

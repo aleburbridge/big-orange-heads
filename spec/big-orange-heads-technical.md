@@ -10,7 +10,7 @@ Big Orange Heads is a local party game for 4–8 players. One Genie faces a team
 
 The [solo demo](../README.md#solo-demo) at `/?demo` runs one host session and an embedded controller in the same tab. The four seats are temporary. The player can change seats at Ready while three bots submit ordinary game inputs and required choices. The demo creates no network room and stores no phone identity. Joining a real room through `/join/<room>` still opens a phone controller.
 
-The `/?demo=showdown` preset uses a validated `showdownReady` checkpoint with 100 Genieousness and 12 Humanity. After the handoff the standalone demo reloads that preset. For regular games, the demo supplies a single game to the session so every spin repeats Horse Race or the game selected through **New demo**. It caps the wheel spin at 1.5 seconds, Horse Race at 24 units, Async Chess at a base of 25 seconds, and Punching and Don’t Spill at 10 seconds each. These caps apply only to the demo’s in-memory settings. Scoring, wishes and subsequent spins use the shared match logic.
+The `/?demo=showdown` preset uses a validated `showdownReady` checkpoint with 100 Genieousness and 12 Humanity. After the handoff the standalone demo reloads that preset. For regular games, the demo supplies a single game to the session so every spin repeats Horse Race or the game selected through **New demo**. It caps the wheel spin at 1.5 seconds, Async Chess at a base of 25 seconds, and Punching and Don’t Spill at 10 seconds each. These caps apply only to the demo’s in-memory settings. Scoring, wishes and subsequent spins use the shared match logic.
 
 The `/?demo=temple` preset selects Temple Run with Grant as the Genie. The normal course length and speed apply. Bots steer, roll and jump from the same snapshots as the selected player.
 
@@ -474,7 +474,7 @@ Start full. Over 20 seconds lose 0.5 percentage points of the original volume pe
 
 ### Horse Race
 
-Start with either hoof. Reject repeats, gaps and replayed numbers. Each valid alternating tap moves one unit. The first horse to reach 80 wins. Start ahead by 0.5% of the track per S and 1% per H for the Genie. Flying Start adds 12.5 percentage points. Cap the total lead at 40% and round to whole units. Gallop doubles every sixth accepted step. Resume the same lane, distance, tap sequence and last hoof.
+Start with either hoof. Reject repeats, gaps and replayed numbers. Each valid alternating tap moves one unit. The first horse to reach 80 wins. Start ahead by 0.5% of the track per S and 1% per H for the Genie. Flying Start adds 12.5 percentage points. Cap the total lead at 40% and round to whole units. Gallop doubles every sixth accepted step. Resume with the same number, distance, tap sequence and last hoof. The demo uses the configured track length, also 80 by default. The camera runs on the pausable round clock. The leader’s progress cues cuts to later sections of the course without speeding up the footage.
 
 ### Temple Run
 

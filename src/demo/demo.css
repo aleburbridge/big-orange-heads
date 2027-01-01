@@ -90,9 +90,6 @@
   .demo .match {
     height: max(460px, 60dvh);
   }
-  .demo .ar-lane {
-    grid-template-columns: 34% 1fr 10%;
-  }
   .demo-phone {
     height: max(555px, 100dvh - 205px);
     border: none;

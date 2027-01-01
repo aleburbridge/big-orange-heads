@@ -6,6 +6,20 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 [The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
 
+## Player stats
+
+The [black stat icons](../public/art/stats/) use rounded outlines. [Lucide](https://lucide.dev/icons/) supplies the brain, flexed biceps, heart, handshake and clover from `lucide-react` 1.96.0 with a 2.25-unit stroke. Love pairs the same heart in two sizes, with a 2-unit stroke on the smaller heart. [Phosphor](https://github.com/phosphor-icons/core) supplies the stacked coins and praying hands from its bold set in `@phosphor-icons/core` 2.1.1. The [license notices](../public/art/stats/LICENSE.txt) ship with the artwork.
+
+## Horse Race
+
+The [track and phone artwork](../public/race/) comes from the Horse Race prototype and the user-supplied Japanese *Winning Post 2* cartridge image. The TV rebuilds the 256 × 224 course from `course.png` and `course.bin`. The latter is the prototype’s tile map compressed with gzip. Each sample contains 32 × 28 little-endian 16-bit indices into a sheet of 8 × 8 tiles, taken every fifth video frame starting at frame 550. The camera advances one sample every five original video frames (about 12 samples per second). The leader cues cuts to the bends, back straight and finish. The pack uses five views from `field.png` and their reflections. The phone keeps the side view, wood menu, wallpaper, notebook and paddock. [DotGothic16](../public/race/OFL.txt) supplies its lettering. Both screens use the same eight number discs with the turf-colored fringe removed and a light numeral on the dark second disc.
+
+The supplied `model.glb` provides the 24 poses of `gHorseIngoGallopingAnim`. Three.js rendered them with the model’s textures, flat shading and nearest-neighbor sampling. The [phone strip](../public/race/genie.webp) has 192 × 144 cells. The [TV sheet](../public/race/turns.webp) uses five 192 × 144 views and reflections to cover eight headings. Its side view restores the earlier angled camera. Epona and her polygon shadow use the full 4× canvas resolution above the pixelated course. The stall doors mask the full-size horses as they emerge. Reduced motion holds the camera on the straight and uses still poses.
+
+The [result board](../public/race/results.png) combines the race board, lamps and digits from the prototype window sheet. The TV fills it with live standings, the finish time and the times the leader reached three quarters and halfway. The horse names come from the prototype and its captured race, with エポナ for the Genie. The private screen uses the notebook and paddock for the winning side.
+
+These game assets are for the local adaptation. Check distribution rights before publishing. Neither the original cartridge nor the GLB ships with the build.
+
 ## Bumper Balls 64
 
 The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 cartridge image (Nintendo and Hudson Soft). This is an exception to the collage sources below. The assets are for this local adaptation. They are not public-domain art. Review rights before distributing a build with these assets. The game does not load or distribute the cartridge image.
@@ -130,9 +144,15 @@ The host uses [Cloud Palace, cut 1](backgrounds.html#clouds-1) in the lobby, bet
 
 The [Forum scoreboard](../src/Jumbotron.tsx) uses flat SVG layers on two angled faces. Both use the same live score. The narrower nameplate sits behind the cabinet. The board hangs from a [single rope](../src/forum-rope.svg) and sways gently unless reduced motion is enabled.
 
-The four WebP files in [src/sky](../src/sky/) come from the [paper sky study](backdrops.js). To reprint them after changing the study, run `node scripts/print-cloud-palace.mjs` with Playwright Chromium installed. The script uses the local clippings and keeps the extra paper around the edges for tilt. The regular build uses the checked-in prints.
+The four Cloud Palace prints in [src/sky](../src/sky/) come from the [paper sky study](backdrops.js). To reprint them after changing the study, run `node scripts/print-cloud-palace.mjs` with Playwright Chromium installed. The script uses the local clippings and keeps the extra paper around the edges for tilt. The regular build uses the checked-in prints.
 
 Inspect the [Forum layers](host.html#forum) and [Cloud Palace planes](host.html#palace) in the [Ready composition](host.html). The study uses the game’s stylesheets and artwork with a fixed public scene. [Refresh the study](development.md#ui-studies) when the scene changes.
+
+## Orrery
+
+The phone uses [Orrery, cut 4](backgrounds.html#orrery-4). Run `node scripts/print-cloud-palace.mjs --orrery` to print the meteor field, atlas and orbit rings at 1080 × 1920 with the same bleed. The [phone layout](../src/sky/orrery.css) places the original Jupiter and Saturn clippings separately so the rings stay circular when the phone turns. At Ready on a short landscape screen, Saturn moves to the left of the instructions.
+
+The sky and foreground share the phone’s tilt. Grain stays on the glass behind the artwork and controls. During play and private choices, the camera holds still and only the meteor field and faint orbits remain.
 
 ### Small portraits and minigames
 

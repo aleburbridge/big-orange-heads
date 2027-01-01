@@ -86,7 +86,7 @@ try {
   })
   await host.locator('.start').click()
   for (const p of phones) await p.locator('.ready-cta:enabled').click()
-  await host.locator('.ar-steed').first().waitFor()
+  await host.locator('.ar-broadcast').waitFor()
   await host.locator('.match:not(:has([data-flight], .round-panel)) > .game-screen:visible').waitFor()
   if (await host.evaluate(() => document.fullscreenEnabled))
     await host.getByRole('button', { name: 'Fullscreen' }).waitFor()

@@ -4,6 +4,7 @@ import { Scrap } from './common'
 import { isReady, isShowdown } from './messages'
 import type { MatchView } from './views'
 import { Jumbotron } from './Jumbotron'
+import { StatIcon, statOrder } from './StatIcon'
 import './scoreboard.css'
 
 export function Scoreboard({ game: g }: { game: MatchView }) {
@@ -51,19 +52,9 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
                 {ready ? <Check className="check" /> : ready === false && <Clock3 />}
               </div>
               <div className="stats">
-                {(
-                  [
-                    ['IQ', 'iq'],
-                    ['STR', 'strength'],
-                    ['Gold', 'gold'],
-                    ['Pious', 'piousness'],
-                    ['Love', 'love'],
-                    ['Respect', 'respect'],
-                    ['Luck', 'luck'],
-                  ] as const
-                ).map(([label, key]) => (
-                  <span key={key} title={key}>
-                    {label} <b>{p.stats[key]}</b>
+                {statOrder.map((stat) => (
+                  <span key={stat} title={stat}>
+                    <StatIcon stat={stat} /> <b>{p.stats[stat]}</b>
                   </span>
                 ))}
               </div>
