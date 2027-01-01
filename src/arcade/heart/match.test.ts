@@ -136,20 +136,25 @@ it('charges exactly one magazine and reloads only on empty, including while jump
   step(1)
   expect(r.ammo).toBe(30)
 })
-it('scales with the roster and applies Double Beat to all three weak spots', () => {
+it.each(['classic', 'storm', 'laser'])('moves the weak spots from both eyes to the heart in %s', (twist) => {
   expect(setup(2).s.maxHp).toBe(1200)
-  const { s, step } = setup(7, {}, [[], ['hybrid']])
+  const { s, step, game, r } = setup(7, {}, [[], ['hybrid']], 100, twist)
   expect(s.maxHp).toBe(4200)
-  s.boss.hp = 1051
-  const hit = (x: number) => {
-    s.shots.push({ human: true, x, y: targetY + 1, vx: 0, vy: -600, damage: s.runners[0].power })
+  const threshold = (s.maxHp * s.c.heartPercent) / 100
+  s.boss.hp = threshold + 1
+  function volley(...xs: number[]) {
+    const before = s.boss.hp
+    for (const x of xs) s.shots.push({ human: true, x, y: targetY + 1, vx: 0, vy: -600, damage: r.power })
     step(1)
+    return before - s.boss.hp
   }
-  hit(800)
-  expect(s.boss.hp).toBeCloseTo(1049.93)
+  expect(game.frame(r).weakSpots).toEqual([375, 1225])
+  // Crossing the threshold does not change the other hits in the same tick.
+  expect(volley(375, 800, 1225)).toBeCloseTo(1.07 * (4 + 1 + 4))
   expect(s.opened).toBe(1)
-  for (const x of [375, 800, 1225]) hit(x)
-  expect(s.boss.hp).toBeCloseTo(1037.09)
+  expect(game.frame(r).weakSpots).toEqual([800])
+  expect(volley(375, 1225)).toBeCloseTo(1.07 * 2)
+  expect(volley(800)).toBeCloseTo(1.07 * 4)
   expect(s.opened).toBe(1)
 })
 it.each([true, false])('awards the humans simultaneous lethal shots in either order (%s)', (reverse) => {

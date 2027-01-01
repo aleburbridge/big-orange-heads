@@ -364,6 +364,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       s.sounds.add('slam')
     }
   }
+  const weakSpots = () => (s.opened < 0 ? eyes : [width / 2])
   function projectiles() {
     s.blobs = s.blobs.filter((b) => {
       if (s.tick === b.lands) {
@@ -387,7 +388,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       return w.x >= 0 && w.x <= width
     })
     // Every shot in this time step sees the same targets, including at the reveal.
-    const targets = s.opened < 0 ? eyes : [...eyes, width / 2]
+    const targets = weakSpots()
     s.shots = s.shots.filter((b) => {
       b.x += b.vx / hz
       b.y += b.vy / hz
@@ -469,6 +470,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       reload: r ? Math.max(0, r.reload - s.tick) / hz : 0,
       x: r?.x,
       targets: r ? undefined : runners.filter((r) => r.hp).map((r) => r.x),
+      weakSpots: r ? weakSpots() : undefined,
       waves: r ? s.waves.map((w) => w.x) : undefined,
     }
   }

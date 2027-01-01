@@ -10,7 +10,7 @@ import type { Frame as PenguinFrame } from '../arcade/penguins/match'
 import { templeMove } from './templeBot'
 import type { Frame as TempleFrame } from '../arcade/temple/match'
 import type { Frame as HeartFrame } from '../arcade/heart/match'
-import { eyes, width } from '../arcade/heart/rules'
+import { width } from '../arcade/heart/rules'
 
 // A demo move uses the game's own controller data and returns the delay until its next action.
 type BotMove = (turn: {
@@ -67,7 +67,12 @@ const moves: Record<GameId, BotMove> = {
         send({ ...packet, type: 'gun', aim })
     } else {
       const x = f.x!,
-        dx = eyes[(index + Math.floor(step / 67)) % 2] + (index - 2) * 38 - x
+        spots = f.weakSpots!
+      const target =
+        spots.length === 1
+          ? spots[0]
+          : spots[(index + Math.floor(step / 67)) % spots.length] + (index - 2) * 38
+      const dx = target - x
       const jump = f.waves?.some((w) => Math.abs(w - x) < 165) ?? false
       send({ ...packet, type: 'run', move: Math.abs(dx) > 40 ? Math.sign(dx) : 0, jump, fire: !jump })
     }

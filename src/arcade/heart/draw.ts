@@ -206,9 +206,12 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       cut('chart', x, targetY, 265, 265, -t * 0.22 * side)
       cut('orange', x, targetY, 225, 219)
       const blink = reduced ? 1 : 1 - 0.77 * Math.max(0, Math.cos(t * 1.45 + i * 0.6)) ** 100
-      cut('eye', x, targetY, s.c.weakSpotWidth * 1.32, 130 * blink, 0.055 * side, side)
-      tape('ruby', x, targetY + 107, 109, 44, side * 0.08)
-      label('×' + s.c.weakSpotMultiplier, x, targetY + 107, 34, paper)
+      const lid = s.opened < 0 ? blink : Math.max(0.065, blink * (1 - split))
+      cut('eye', x, targetY, s.c.weakSpotWidth * 1.32, 130 * lid, 0.055 * side, side)
+      if (s.opened < 0) {
+        tape('ruby', x, targetY + 107, 109, 44, side * 0.08)
+        label('×' + s.c.weakSpotMultiplier, x, targetY + 107, 34, paper)
+      }
       if (wind) {
         const left = i ? width - s.c.slamWidth : 0
         box(left, 440, s.c.slamWidth, floor - 440, '#ff382942')

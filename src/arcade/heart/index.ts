@@ -12,7 +12,7 @@ function start(round: Round) {
   const fight = battle(round)
   const s = fight.state
   const canvas = element(round.screen, 'canvas', 'heart-field')
-  canvas.setAttribute('aria-label', 'Omega Genie · Shoot the eyes and heart')
+  canvas.setAttribute('aria-label', 'Omega Genie · Shoot the eyes, then the heart')
   const draw = renderer(canvas, round.players.find((p) => p.id === round.genieId)?.mask)
   const audio = effects()
   let stopped = false,
@@ -130,11 +130,11 @@ export const heartAttack: Game = {
         ]),
   ],
 
-  instructions: 'Shoot up at the eyes and heart. Jump the waves. Genie, take out every runner.',
+  instructions: 'Shoot the eyes, then the exposed heart. Jump the waves. Genie, take out every runner.',
   phoneReady: {
     landscape: true,
     genie: 'Hold and drag to aim. Release the laser to fire. Slam either side.',
-    humans: 'Hold Shoot under the eyes and heart. Jump the shockwaves.',
+    humans: 'Hold Shoot under an eye. Move to the heart when the eyes close. Jump the waves.',
   },
   readyCue: ({ minigames: { heartAttack: c } }) =>
     'Genie gets +' +
