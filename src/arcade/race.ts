@@ -39,6 +39,7 @@ function start(r: Round) {
     if (horse && race) {
       const runner = race.field[horse - 1]
       const power = race.powers.get(id)!
+      const slowdown = slowdownAt(runner, elapsed)
       ticket = {
         horse,
         prediction: predicting ? prediction : undefined,
@@ -50,9 +51,9 @@ function start(r: Round) {
             : [],
         rocket: elapsed < runner.nitroUntil,
         banana: elapsed < runner.bananaUntil,
-        cause: slowdownAt(runner, elapsed)?.cause,
+        cause: slowdown?.cause,
         distance: runner.distance,
-        slowed: !!slowdownAt(runner, elapsed),
+        slowed: !!slowdown,
         place: 1 + race.field.filter((other) => standings(other, runner) < 0).length,
       }
     } else {
