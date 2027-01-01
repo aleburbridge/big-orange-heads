@@ -5,24 +5,23 @@ import { handMesh, props } from '../../genie/props'
 import { paintProp } from '../../genie/render'
 import { defaultMask, genieFinish, type Mask } from '../../genie/selection'
 
-// Sample the existing Blender grip between the two end poses for one frame.
-const curl = facets(palm, [palm.grip, 0.45])
+// Blend the two Blender poses through one closing frame at contact.
+const poses = {
+  palm: facets(palm, [palm.snowRelease, 1]),
+  curl: facets(palm, [palm.snowRelease, 0.5], [palm.snowCup, 0.5]),
+  grip: facets(palm, [palm.snowCup, 1]),
+}
 
-// Palm panels 36–71 are the three near fingers, 72–80 are the thumb.
-// As in Phone Throw, draw just the panels cupping the object over it.
-const firstFrontPanel = { palm: 72, curl: 48, grip: 36 }
-
-function Hand({ pose, mask, front }: { pose: keyof typeof firstFrontPanel; mask: Mask; front?: boolean }) {
+function Hand({ pose, mask, front }: { pose: keyof typeof poses; mask: Mask; front?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const part = pose === 'curl' ? 'palm' : pose
-  const { width, height } = props[part]
+  const { width, height } = props.palm
   useLayoutEffect(() => {
-    const mesh = handMesh(part, mask)
-    const panels =
-      pose === 'curl' ? mesh.map(({ surface }, i) => ({ surface, points: curl[i].points })) : mesh
-    const layer = front ? panels.slice(firstFrontPanel[pose], 81) : panels
-    paintProp(ref.current!.getContext('2d')!, genieFinish(), 0, part, mask, layer)
-  }, [part, pose, mask, front])
+    const mesh = handMesh('palm', mask)
+    const panels = poses[pose].map(({ points }, i) => ({ points, surface: mesh[i].surface }))
+    // Wrap the heel, knuckles and two nearest fingers over the ball in one continuous layer.
+    const layer = front ? [...panels.slice(8, 10), ...panels.slice(12, 18), ...panels.slice(24, 48)] : panels
+    paintProp(ref.current!.getContext('2d')!, genieFinish(), 0, 'palm', mask, layer)
+  }, [pose, mask, front])
   return <canvas ref={ref} className={pose} width={width} height={height} />
 }
 

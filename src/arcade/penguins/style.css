@@ -3,15 +3,14 @@
   background-image: url('/penguins/korora.webp');
   filter: drop-shadow(0 3px 3px #05204088);
 }
-/* The hand pivots at the ball centre, (230, 48) in the mirrored 460 × 256 pose. */
+/* The hand pivots at the ball centre, (252, 106) in the 460 × 256 pose. */
 .snow-toss canvas {
   position: absolute;
-  width: 73.6%;
-  left: 30.2%;
-  top: 57.32%;
-  transform-origin: 50% 18.75%;
-  transform: scaleX(-1);
-  rotate: -22deg;
+  width: 68.51%;
+  left: 29.47%;
+  top: 49.21%;
+  transform-origin: 54.78% 41.41%;
+  rotate: -6deg;
 }
 .snow-toss .palm {
   opacity: var(--snow-open, 0);
@@ -220,22 +219,22 @@ body:has(.penguin-pad:not([hidden])) {
     0%,
     90%,
     100% {
-      rotate: -22deg;
+      rotate: -6deg;
     }
     10%,
     80% {
-      rotate: -32deg;
+      rotate: 3deg;
     }
     20%,
     70% {
-      rotate: -12deg;
+      rotate: -10deg;
     }
     27.5% {
-      rotate: -4deg;
+      rotate: -15deg;
       translate: 0 -7%;
     }
     47.5% {
-      rotate: -25deg;
+      rotate: -1deg;
       translate: 0 26%;
     }
     0%,

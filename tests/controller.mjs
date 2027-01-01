@@ -198,11 +198,18 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   const match = { ...state, game: 'penguins', roundId }
   send({ ...match, phase: 'ready', ready: false })
   const toss = page.locator('.snow-toss')
-  // Reduced motion starts with a solid grip on either side of the ball.
+  // The still pose has palm underneath, curled fingers on the right and an exposed centre.
   const grip = await toss.evaluate((el) =>
     [...el.children].filter((part) => getComputedStyle(part).opacity === '1').map((part) => part.className),
   )
   assert.deepEqual(grip, ['grip', 'ball', 'grip'])
+  const coverage = await toss.evaluate((el) => {
+    const [back, front] = [...el.querySelectorAll('.grip')].map((canvas) => canvas.getContext('2d'))
+    const solid = (ctx, x, y) => ctx.getImageData(x, y, 1, 1).data[3] > 128
+    // Ball centre (252, 106), radius 94 in the hand's local coordinates.
+    return [solid(back, 252, 204), solid(front, 290, 106), solid(front, 252, 106)]
+  })
+  assert.deepEqual(coverage, [true, true, false])
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.waitForFunction(() =>
     document
