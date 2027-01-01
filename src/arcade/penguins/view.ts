@@ -1,5 +1,5 @@
 import { hz, knockback, type Frame } from './match'
-import { coast, halfDepth, halfWidth } from './ice'
+import { coast, genieScale, halfDepth, halfWidth, snowballRadius } from './ice'
 import { asset } from './audio'
 import type { scene } from './scene'
 
@@ -83,6 +83,7 @@ function fallback(c: Pen, cam: Camera) {
   c.fillStyle = '#c5f1ff'
   c.fill()
 }
+
 export function display(canvas: HTMLCanvasElement) {
   const c = canvas.getContext('2d', { alpha: false })!
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -169,9 +170,9 @@ export function display(canvas: HTMLCanvasElement) {
       }
       if (!render) {
         const icon = icons[p.skin]
-        const span = p.genie ? 2.85 * k : 2 * k
+        const span = p.genie ? 2.85 * genieScale * k : 2 * k
         if (icon.naturalWidth) c.drawImage(icon, x - span / 2, y - 0.94 * span, span, span)
-        else disk(c, x, y - k, k * 0.7, inks[p.skin])
+        else disk(c, x, y - span / 2, span * 0.35, inks[p.skin])
       }
       if (!reduced.matches && time - p.hit < 15) {
         const age = (time - p.hit) / 15
@@ -184,14 +185,17 @@ export function display(canvas: HTMLCanvasElement) {
             'white',
           )
       }
-      const top = project(p.x, p.y, p.genie ? 3.35 : 2)[1]
+      const top = project(p.x, p.y, p.genie ? (render ? 2.45 : 2.85) * genieScale : 2)[1]
       const tag = me ? (p.genie ? '◆ Genie' : me.genie ? p.name : 'Ally') : (p.genie ? '◆ ' : '') + p.name
       const font = me ? size * 0.86 : Math.min(size, 1.12 * k)
       const short = tag.length > 12 ? tag.slice(0, 11) + '…' : tag
       const margin = font * (short.length * 0.3 + 0.55)
       if (x < 0 || x > w) continue
       const tx = Math.min(w - margin, Math.max(margin, x))
-      let ty = Math.max(size * 2.8, top - font * 0.62)
+      // Only the host has a score line. Let a close target's label leave the
+      // phone viewport instead of pinning it over the penguin's face.
+      let ty = top - font * 0.62
+      if (f.self === undefined) ty = Math.max(size * 2.8, ty)
       while (tags.some((t) => Math.abs(t.x - tx) < margin + t.margin && Math.abs(t.y - ty) < font * 1.2))
         ty -= font * 1.28
       if (ty < font) continue
@@ -201,7 +205,7 @@ export function display(canvas: HTMLCanvasElement) {
     for (const b of f.balls) {
       const [x, y, k] = project(b.x, b.y, 1.1)
       if (!k || (me && Math.hypot(b.x - me.x, b.y - me.y) <= 0.6)) continue
-      const r = Math.max(me ? 3 : 4, k * 0.19)
+      const r = Math.max(me ? 3 : 4, k * snowballRadius)
       if (b.tail && !reduced.matches) {
         const [tx, ty] = project(b.tail.x, b.tail.y, 1.1)
         c.beginPath()
@@ -213,7 +217,7 @@ export function display(canvas: HTMLCanvasElement) {
       }
       c.lineWidth = Math.max(1, r * 0.22)
       c.strokeStyle = b.genie ? '#00488f' : '#bc2559'
-      disk(c, x, y, r, render && k * 0.19 >= r ? 'transparent' : 'white')
+      disk(c, x, y, r, render && k * snowballRadius >= r ? 'transparent' : 'white')
       c.stroke()
     }
     if (me) {

@@ -131,6 +131,8 @@ async function checkOrientation(page, { send }) {
     ['thingThing', 'ready', 'pip', true],
     ['thingThing', 'ready', 'grant', true],
     ['horseRace', 'ready', 'pip', true],
+    ['penguins', 'ready', 'pip', true],
+    ['penguins', 'ready', 'grant', true],
     ['horseRace', 'showdownReady', 'grant', true],
     ['horseRace', 'showdownReady', 'pip', false],
     ['asyncChess', 'ready', 'pip', false],

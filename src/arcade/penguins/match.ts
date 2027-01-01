@@ -1,5 +1,5 @@
 import type { Round, Side } from '../../types'
-import { moveOnIce, reach, spawn } from './ice'
+import { genieScale, moveOnIce, reach, snowballRadius, spawn } from './ice'
 import { record } from '../shared'
 
 export const hz = 60
@@ -31,7 +31,7 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       genie,
       skin: genie ? 0 : 1 + ((human - 1) % 3),
       index,
-      power: 1 + (stats.strength * config.knockbackPercentPerStrength) / 100,
+      power: (genie ? 1 : 0.5) * (1 + (stats.strength * config.knockbackPercentPerStrength) / 100),
       reload: quick * (genie ? 1 : 2),
       shot: -10000,
       hit: -10000,
@@ -88,7 +88,8 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       const x = p.x - b.x,
         y = p.y - b.y
       const along = x * b.dx + y * b.dy
-      const chord = 0.79 ** 2 - (x * b.dy - y * b.dx) ** 2
+      const radius = 0.6 * (p.genie ? genieScale : 1) + snowballRadius
+      const chord = radius ** 2 - (x * b.dy - y * b.dx) ** 2
       if (chord < 0) continue
       const half = Math.sqrt(chord)
       if (along + half < 0 || along - half > distance || along - half >= nearest) continue

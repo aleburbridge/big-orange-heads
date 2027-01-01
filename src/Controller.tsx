@@ -190,7 +190,10 @@ export function Controller({ room, connect }: ControllerProps) {
   }, [view?.session, view?.phase === 'victory'])
   const isGenie = view && view.genie === view.player.id
   const landscape =
-    view && (isShowdown(view.phase) ? !isGenie : view.game === 'thingThing' || view.game === 'horseRace')
+    view &&
+    (isShowdown(view.phase)
+      ? !isGenie
+      : view.game === 'thingThing' || view.game === 'horseRace' || view.game === 'penguins')
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
   const phone = useDepthTilt<HTMLElement>(
     !bag && !view?.paused && (!view || isReady(view.phase) || view.phase === 'spin'),

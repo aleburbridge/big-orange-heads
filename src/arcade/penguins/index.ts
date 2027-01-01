@@ -83,11 +83,10 @@ export const penguins: Game = {
   title: 'Penguin’s Arena',
   wheelLabel: 'Penguins',
   bestOf: 1,
-  instructions:
-    'Turn sideways. Move with your left thumb. Aim and throw with your right to knock opponents off the ice.',
+  instructions: 'Move with your left thumb. Aim and throw with your right to knock opponents off the ice.',
   readyCue: ({ minigames: { penguins: c } }) =>
     c.durationSeconds +
-    's · Genie reloads 2× faster · +' +
+    's · Genie has 2× push and reload speed · +' +
     c.knockbackPercentPerStrength +
     '% push per Strength',
   validate(options) {
