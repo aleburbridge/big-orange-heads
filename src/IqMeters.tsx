@@ -16,10 +16,12 @@ type Props = {
   game: Pick<MatchView, 'reign' | 'number' | 'genieName' | 'hearts' | 'cue'>
 }
 
-// A hundred lamps in 25 columns, lit from the bottom of each column up.
+// Fill each column from the bottom up.
+const columns = 20
+const rows = 5
 const lamps = Array.from(
-  { length: 100 },
-  (_, i) => 'M' + (Math.floor(i / 4) + 0.1) + ' ' + (3.5 - (i % 4)) + 'h.8',
+  { length: columns * rows },
+  (_, i) => 'M' + (Math.floor(i / rows) + 0.1) + ' ' + (rows - 0.5 - (i % rows)) + 'h.8',
 )
 
 function Meter({
@@ -36,10 +38,13 @@ function Meter({
   const grid = useId()
   const digits = change ? signed(change) : String(value)
   const width = Math.max(3, String(maximum).length, digits.length) * 6 + 1
-  const lit = Math.ceil((100 * value) / maximum)
+  // A new pass starts at 101, so exact hundreds still fill the entire bank.
+  const wrapped = value > lamps.length
+  const overflow = wrapped ? ((value - 1) % lamps.length) + 1 : 0
   return (
     <div
       className="iq-gauge"
+      data-wrapped={wrapped || undefined}
       data-change={change < 0 ? 'loss' : change > 0 ? 'gain' : undefined}
       role="meter"
       aria-label={name + ' IQ'}
@@ -48,10 +53,6 @@ function Meter({
       aria-valuenow={value}
       aria-valuetext={digits + ' IQ'}
     >
-      <svg className="iq-unit" viewBox="-120 -20 240 40" aria-hidden="true">
-        <path d="M-114 0H-34M34 0H114" stroke="currentColor" strokeWidth="5" strokeDasharray="5 4" />
-        <DotType message>IQ</DotType>
-      </svg>
       <svg className="iq-digits" viewBox={[-width / 2, -3.5, width, 7].join(' ')} aria-hidden="true">
         <defs>
           <pattern id={grid} width="1" height="1" x="-.5" y="-.5" patternUnits="userSpaceOnUse">
@@ -63,9 +64,15 @@ function Meter({
           <DotType>{digits}</DotType>
         </g>
       </svg>
-      <svg className="iq-bank" viewBox="0 0 25 4" aria-hidden="true">
+      <svg
+        className="iq-bank"
+        viewBox={`0 0 ${columns} ${rows}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
         <path d={lamps.join('')} stroke="#392826" />
-        <path d={lamps.slice(0, lit).join('')} stroke="currentColor" />
+        <path d={lamps.slice(overflow, value).join('')} stroke="currentColor" />
+        {wrapped && <path className="iq-overflow" d={lamps.slice(0, overflow).join('')} />}
       </svg>
     </div>
   )

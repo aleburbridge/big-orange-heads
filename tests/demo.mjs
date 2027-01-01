@@ -74,6 +74,7 @@ export async function checkDemo(browser, origin, options) {
     assert.equal(await demo.locator('.statblock ' + portrait).count(), 1)
     await demo.locator('.statblock').filter({ hasText: 'Grant' }).locator(portrait).waitFor()
     await checkGains(demo, origin, ready)
+    settings.iq.start = 105
     await checkDeductions(demo, origin, pad, ready)
     assert.deepEqual(errors, [])
   } finally {
@@ -196,14 +197,41 @@ async function checkDeductions(demo, origin, pad, ready) {
       )
     assert.deepEqual(readings, Array(3).fill([String(score), score + ' IQ']))
   }
-  assert.deepEqual(await recap.locator('.iq-digits title').allTextContents(), Array(3).fill('100'))
-  await tally(2100, 'reason', 'Horse lost', 100)
+  assert.deepEqual(await recap.locator('.iq-digits title').allTextContents(), Array(3).fill('105'))
+  await tally(2100, 'reason', 'Horse lost', 105)
+  const grid = await recap
+    .locator('.iq-bank')
+    .first()
+    .evaluate((bank) => {
+      const { width, height } = bank.viewBox.baseVal
+      const { x, y, height: span } = bank.querySelector('.iq-overflow').getBBox()
+      return { width, height, column: Math.floor(x), firstRow: y, lastRow: y + span }
+    })
+  assert.deepEqual(grid, { width: 20, height: 5, column: 0, firstRow: 0.5, lastRow: 4.5 })
+  const banks = await recap
+    .locator('.iq-bank')
+    .evaluateAll((banks) =>
+      banks.map((bank) =>
+        [...bank.querySelectorAll('path')]
+          .slice(1)
+          .map((path) => [getComputedStyle(path).stroke, path.getAttribute('d').split('M').length - 1]),
+      ),
+    )
+  assert.deepEqual(
+    banks,
+    Array(3).fill([
+      ['rgb(255, 174, 38)', 95],
+      ['rgb(56, 239, 120)', 5],
+    ]),
+  )
+  assert.equal(await recap.locator('.iq-gauge > svg').count(), 6)
   assert.equal(await recap.locator('.iq-ticket b').count(), 0)
   await tally(600, 'hit', 'Horse lost', -5)
-  await tally(800, 'hit', 'Horse lost', 95)
-  await tally(500, 'reason', 'Last place predicted', 95)
-  await tally(1400, 'hit', 'Last place predicted', 90)
-  await tally(500, 'reason', 'Humans lost', 90)
+  await tally(800, 'hit', 'Horse lost', 100)
+  assert.equal(await recap.locator('.iq-overflow').count(), 0)
+  await tally(500, 'reason', 'Last place predicted', 100)
+  await tally(1400, 'hit', 'Last place predicted', 95)
+  await tally(500, 'reason', 'Humans lost', 95)
   const meter = recap.getByRole('meter').first()
   await meter.evaluate((el) => {
     window.readings = []
@@ -211,18 +239,18 @@ async function checkDeductions(demo, origin, pad, ready) {
       const digits = Number(el.querySelector('.iq-digits title').textContent)
       const lamps = el.querySelector('.iq-bank path:last-child').getAttribute('d').split('M').length - 1
       window.readings.push([digits, lamps])
-      if (digits === 70) observer.disconnect()
+      if (digits === 75) observer.disconnect()
     })
     observer.observe(el, { attributes: true, attributeFilter: ['aria-valuenow'] })
   })
   await tally(600, 'hit', 'Humans lost', -20)
-  await tally(800, 'hit', 'Humans lost', 70)
+  await tally(800, 'hit', 'Humans lost', 75)
   const readings = await demo.evaluate(() => window.readings)
-  assert.ok(readings.some(([n, lamps]) => n === -20 && lamps < 90 && lamps > 70))
+  assert.ok(readings.some(([n, lamps]) => n === -20 && lamps < 95 && lamps > 75))
   assert.ok(
-    readings.every(([n, lamps], i) => n === (lamps === 70 ? 70 : -20) && (!i || lamps < readings[i - 1][1])),
+    readings.every(([n, lamps], i) => n === (lamps === 75 ? 75 : -20) && (!i || lamps < readings[i - 1][1])),
   )
-  assert.deepEqual(readings.at(-1), [70, 70])
+  assert.deepEqual(readings.at(-1), [75, 75])
   assert.equal(await recap.locator('.iq-ticket b').count(), 0)
   for (const selector of [
     'h1',

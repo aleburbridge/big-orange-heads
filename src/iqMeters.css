@@ -234,7 +234,7 @@
   width: min(83cqw, 61cqh);
   height: min(93cqw, 42cqh);
   display: grid;
-  grid-template-rows: 20% 48% 20%;
+  grid-template-rows: 56% 38%;
   align-content: space-between;
   justify-items: center;
   background: linear-gradient(158deg, #32252a, #140f15 45%, #20191c);
@@ -249,18 +249,20 @@
     0 0.5cqh 0 0.36cqh #5c4541,
     0.3cqh 0.9cqh 0.6cqh 0.55cqh #37201155;
 }
-.iq-gauge svg {
+.iq-gauge > svg {
   height: 100%;
-  width: 92%;
+  width: 95%;
   filter: drop-shadow(0 0 0.62cqh #ff780567);
 }
-.iq-gauge .iq-unit {
-  width: 85%;
-  color: #ffac59;
-}
-.iq-bank {
+.iq-gauge .iq-bank {
   color: #ffae26;
   stroke-width: 0.78;
+}
+.iq-gauge[data-wrapped] {
+  color: #55f58a;
+}
+.iq-overflow {
+  stroke: #38ef78;
 }
 .iq-gauge[data-change='loss'] .iq-digits {
   color: #ff8372;
