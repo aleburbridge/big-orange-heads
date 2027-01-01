@@ -18,6 +18,7 @@ export type Runtime = {
   changed: () => void
   // Screen hosts present the palace flight, countdown and winner over the game.
   roundScreens?: boolean
+  silent?: boolean
   clock?: () => number
   random?: Random
 }
@@ -141,6 +142,7 @@ export class Session {
     const open = () => !closed && this.running && m.phase === phase && m.roundId === roundId
     const round = {
       screen: this.io.screen,
+      silent: this.io.silent,
       players: roundRoster(m.players, m.genie),
       genieId: m.genie,
       random: this.random,

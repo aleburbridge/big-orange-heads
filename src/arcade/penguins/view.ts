@@ -50,7 +50,7 @@ function label(c: Pen, text: string, x: number, y: number, size: number, color =
   c.fillText(text, x, y)
 }
 
-export function display(canvas: HTMLCanvasElement) {
+export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
   const c = canvas.getContext('2d', { alpha: false })!
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const icons = [
@@ -89,7 +89,7 @@ export function display(canvas: HTMLCanvasElement) {
     try {
       const m = await import('./scene')
       if (abort.signal.aborted) return
-      const draw = await m.scene(abort.signal)
+      const draw = await m.scene(abort.signal, reuseFor)
       if (!abort.signal.aborted) render = draw
     } catch (error) {
       recover(error)

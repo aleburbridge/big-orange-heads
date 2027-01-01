@@ -20,7 +20,7 @@ function validate(o: Options) {
 function start(r: Round) {
   const c = r.options.minigames.horseRace
   const screen = element(r.screen, 'div', 'ar ar-host ar-race')
-  const tv = broadcast(screen, c.trackUnits, r.roundNumber)
+  const tv = broadcast(screen, c.trackUnits, r)
   const card = paddock(screen)
   const picks = new Map<string, number>()
   let prediction: number | undefined

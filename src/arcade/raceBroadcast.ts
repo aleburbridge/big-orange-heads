@@ -1,3 +1,4 @@
+import type { Round } from '../types'
 import { hurdleSound } from './raceAudio'
 import { drawResults } from './raceResults'
 import { element } from './shared'
@@ -84,7 +85,7 @@ function drawShadow(c: CanvasRenderingContext2D, angle: number) {
   c.restore()
 }
 
-export function broadcast(screen: HTMLElement, total: number, round: number) {
+export function broadcast(screen: HTMLElement, total: number, round: Pick<Round, 'roundNumber' | 'silent'>) {
   const tv = element(screen, 'canvas', 'ar-broadcast')
   const scale = 4
   tv.width = 256 * scale
@@ -94,7 +95,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
   if (!ctx) return
   ctx.scale(scale, scale)
   ctx.imageSmoothingEnabled = false
-  const sound = hurdleSound()
+  const sound = round.silent ? undefined : hurdleSound()
   // Remember first contact per lane and fence across repaints and reconnects.
   const hits = lanes.map(() => 0)
   let lastFront = 0,
@@ -318,7 +319,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
     latest = () => {
       if (!art || !ctx || stopped) return
       if (finish) {
-        drawResults(ctx, art[5], art[4], round, times, finish)
+        drawResults(ctx, art[5], art[4], round.roundNumber, times, finish)
         tv.classList.add('ar-result-board')
       } else paint(ctx, art, field, elapsed)
     }

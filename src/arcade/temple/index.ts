@@ -11,7 +11,7 @@ import './style.css'
 export function startTemple(round: Showdown) {
   const race = createRace(round)
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const film = cutaways(reduced)
+  const film = cutaways(reduced, !round.silent)
   preload()
   const board = element(round.screen, 'div', 'temple-board')
   board.style.setProperty('--seats', String(race.seats.length))

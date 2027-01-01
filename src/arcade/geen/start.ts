@@ -7,7 +7,7 @@ import { createMatch, hz } from './simulation'
 import type { Character } from './types'
 
 export const start: Game['start'] = (round: Round) => {
-  const audio = soundBank()
+  const audio = round.silent ? undefined : soundBank()
   const game = createMatch(round, audio?.cue)
   const { state } = game
   const canvas = element(round.screen, 'canvas', 'geen-field')
