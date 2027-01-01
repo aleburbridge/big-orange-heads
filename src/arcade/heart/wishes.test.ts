@@ -97,3 +97,16 @@ it('Sawed Off', () => {
   step(180)
   expect(r.ammo).toBe(10)
 })
+
+it('Muscle Memory', () => {
+  const { s, game, r, step, run } = fight(['muscle'])
+  r.ammo = 1
+  run(true)
+  step()
+  run()
+  step(90)
+  expect(game.frame(r).quick).toBe(true)
+  run(true)
+  expect(r.reload).toBe(0)
+  expect(r.ammo).toBe(30)
+})

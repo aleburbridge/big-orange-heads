@@ -66,6 +66,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Last Laugh | Fire a giant final bullet worth 15 shots per copy. | Yes |
 | One in the Chamber | Jump with 1–9 rounds left to double damage for the rest of that magazine. | No |
 | Sawed Off | Carry 10 rounds per magazine. Fire three bullets in a spread per round. | No |
+| Muscle Memory | Tap Shoot during the gold flash halfway through a reload to finish it. | No |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

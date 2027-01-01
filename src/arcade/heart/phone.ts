@@ -177,6 +177,7 @@ export function controller(phone: Phone) {
           ? 'Reload ' + f.reload.toFixed(1) + 's'
           : f.ammo + ' / ' + (f.capacity ?? c.magazine)
       hint.textContent = instruction(f)
+      buttons.get('shoot')?.classList.toggle('ha-ready', !!f.quick)
 
       if (!f.genie) {
         buttons.get('jump')!.classList.toggle('ha-low', !!f.stuck)
@@ -184,7 +185,13 @@ export function controller(phone: Phone) {
         shoot.classList.toggle('ha-reload', !!f.reload)
         if (f.reload)
           shoot.style.setProperty('--loaded', clamp(1 - f.reload / c.reloadSeconds, 0, 1).toString())
-        shoot.textContent = f.reload ? 'Reloading' : f.bonus ? 'Shoot +' + f.bonus + '%' : 'Shoot'
+        shoot.textContent = f.quick
+          ? 'Tap now'
+          : f.reload
+            ? 'Reloading'
+            : f.bonus
+              ? 'Shoot +' + f.bonus + '%'
+              : 'Shoot'
       } else
         for (const [key, button] of buttons) {
           const cost =

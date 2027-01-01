@@ -3,6 +3,8 @@ import type { Round, Side } from '../../types'
 import { record } from '../shared'
 import { clamp, eyes, floor, hz, mouthY, runnerRadius, targetY, ticks, width } from './rules'
 
+import { tuning } from './wishOptions'
+
 type Seat = {
   id: string
   epoch: number
@@ -174,6 +176,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   const touching = (a: Runner, b: Runner) =>
     a !== b && b.hp > 0 && Math.abs(a.x - b.x) < 2 * runnerRadius && Math.abs(a.y - b.y) < 2 * runnerRadius
   const nearest = (x: number) => weakSpots().reduce((a, b) => (Math.abs(x - a) <= Math.abs(x - b) ? a : b))
+  const inWindow = (r: Runner) =>
+    !!r.reload &&
+    has(r, 'muscle') &&
+    Math.abs(r.reload - s.tick - ticks(c.reloadSeconds) / 2) <= ticks(tuning.reloadWindowSeconds) / 2
 
   function changeIq(r: Runner, delta: number) {
     if (round.players[r.index].hasOrangeHead) return
@@ -273,6 +279,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         typeof m.fire !== 'boolean'
       )
         return
+      if (m.fire && !r.fire && inWindow(r)) finishReload(r)
       if (r.dash && m.move && !r.move && s.tick >= r.dashUntil) {
         if (m.move === r.tapDir && s.tick - r.tapAt <= ticks(c.dashTapSeconds)) {
           r.dashDir = m.move
@@ -551,6 +558,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       error: p === boss && s.tick < errorUntil ? error : '',
       chamber:
         r && (r.chamber ? 'armed' : has(r, 'chamber') && r.ammo > 0 && r.ammo < 10 ? 'jump' : undefined),
+      quick: r && inWindow(r),
       ammo: r?.ammo,
       capacity: r?.capacity,
       iq: r?.iq,

@@ -138,6 +138,11 @@ export const heartAttack: Game = {
             'Jump with 1–9 rounds left to double damage for the rest of that magazine.',
           ),
           once('saw', 'Sawed Off', 'Carry 10 rounds per magazine. Fire three bullets in a spread per round.'),
+          once(
+            'muscle',
+            'Muscle Memory',
+            'Tap Shoot during the gold flash halfway through a reload to finish it.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
