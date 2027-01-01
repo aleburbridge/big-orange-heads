@@ -7,7 +7,7 @@ from math import atan2, cos, sin
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 hand = bpy.data.objects["palm"]
 cx, cy, cz = hand["origin"]
@@ -15,7 +15,8 @@ keys = hand.data.shape_keys.key_blocks
 basis = keys[0]
 
 
-def pose(name, closed):
+def cup_pose():
+    name = "snowCup"
     key = keys.get(name) or hand.shape_key_add(name=name, from_mix=False)
 
     def put(i, x, y, depth):
@@ -48,15 +49,7 @@ def pose(name, closed):
         [(345, 165, 27, 37), (361, 115, 20, 32), (353, 78, 9, 28), (340, 63, 4, 17)],
         [(362, 161, -12, 31), (373, 129, -22, 28), (368, 102, -30, 25), (355, 82, -34, 15)],
     ]
-    # Fan the open fingers in depth and keep the last joints gently bent.
-    # The guides set directions only. match_lengths restores the rest lengths.
-    release = [
-        [(260, 185, 107, 41), (290, 174, 135, 34), (305, 160, 148, 29), (312, 149, 156, 18)],
-        [(318, 210, 16, 37), (348, 204, -18, 32), (368, 193, -42, 27), (375, 185, -54, 17)],
-        [(355, 190, -16, 34), (380, 173, -42, 29), (390, 157, -57, 25), (394, 148, -66, 16)],
-        [(354, 164, -29, 28), (366, 140, -49, 26), (368, 124, -61, 23), (367, 113, -69, 14)],
-    ]
-    for finger, rings in enumerate(cup if closed else release):
+    for finger, rings in enumerate(cup):
         a, b = roots[finger:finger + 2]
         for j, t in enumerate([0, .29, .71, 1]):
             x, y, z = [u + t * (v - u) for u, v in zip(a, b)]
@@ -101,13 +94,25 @@ def match_lengths(key):
                 key.data[vertex].co += joint - target[i]
 
 
-pose("snowCup", True)
-pose("snowRelease", False)
+def release_pose():
+    # Turn the entire default palm about the cuff. Never reposition its fingers.
+    key = keys.get("snowRelease") or hand.shape_key_add(name="snowRelease", from_mix=False)
+    pivot = Vector((75, 179, 44))
+    turn = Matrix.Rotation(-0.86, 3, 'Y') @ Matrix.Rotation(0.14, 3, 'X') @ Matrix.Rotation(0.14, 3, 'Z')
+    for point, original in zip(key.data, basis.data):
+        x, y, z = original.co * 100
+        local = Vector((cx + x, cy - z, cz - y)) - pivot
+        u, v, depth = turn @ local + pivot
+        point.co = ((u - cx) / 100, (cz - depth) / 100, (cy - v + 4) / 100)
+
+
+cup_pose()
+release_pose()
 # A straight blend shortens the fingers partway through the catch.
 curl = keys.get("snowCurl") or hand.shape_key_add(name="snowCurl", from_mix=False)
 for point, start, end in zip(curl.data, keys["snowRelease"].data, keys["snowCup"].data):
     point.co = start.co.lerp(end.co, .5)
-for name in ("snowCup", "snowRelease", "snowCurl"):
+for name in ("snowCup", "snowCurl"):
     match_lengths(keys[name])
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(Path(bpy.data.filepath)))

@@ -18,8 +18,13 @@ function Hand({ pose, mask, front }: { pose: keyof typeof poses; mask: Mask; fro
   useLayoutEffect(() => {
     const mesh = handMesh('palm', mask)
     const panels = poses[pose].map(({ points }, i) => ({ points, surface: mesh[i].surface }))
-    // Wrap the heel, knuckles and two nearest fingers over the ball in one continuous layer.
-    const layer = front ? [...panels.slice(8, 10), ...panels.slice(12, 18), ...panels.slice(24, 48)] : panels
+    // The default open palm shows the thumb in front. The cupped hand wraps
+    // the heel, knuckles and two near fingers around the ball.
+    const layer = !front
+      ? panels
+      : pose === 'palm'
+        ? panels.slice(72, 81)
+        : [...panels.slice(8, 10), ...panels.slice(12, 18), ...panels.slice(24, 48)]
     paintProp(ref.current!.getContext('2d')!, genieFinish(), 0, 'palm', mask, layer)
   }, [pose, mask, front])
   return <canvas ref={ref} className={pose} width={width} height={height} />
