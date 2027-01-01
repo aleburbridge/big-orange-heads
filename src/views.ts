@@ -35,7 +35,6 @@ export function controllerView(
       id,
       ...displayWish(match.wishes.describe(id, player.id), player.hasOrangeHead),
     })),
-    relics: match.bonus.relics.filter((r) => player.relicIds.includes(r.id)),
     prompt: match.prompts.get(player.id),
     bonus: match.bonus.view(player),
     now: clock.now(),

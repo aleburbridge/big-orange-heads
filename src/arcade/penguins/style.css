@@ -20,7 +20,7 @@
   height: 100%;
 }
 
-/* Keep the canvas, round panels, tasks and touch controls in one coordinate
+/* Keep the canvas, round panels, notices and touch controls in one coordinate
    system. The browser can refuse fullscreen or landscape independently. */
 iframe.penguin-expanded {
   position: fixed;
@@ -75,9 +75,6 @@ body:has(iframe.penguin-expanded, .penguin-pad:not([hidden])) {
   padding: 0;
   z-index: 1;
   pointer-events: none;
-}
-.phone:has(.penguin-pad) .extra-task {
-  pointer-events: auto;
 }
 .phone .phone-root:has(.penguin-pad:not([hidden])),
 .penguin-pad,

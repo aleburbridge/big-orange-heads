@@ -226,9 +226,6 @@
   .tt-sticks .tt-stick + .tt-stick {
     grid-column: 3;
   }
-  .phone-bonus[data-relics] ~ .phone-root .tt-stick {
-    width: min(100%, max(84px, 100dvh - 198px));
-  }
   .tt-pad {
     font-size: 15px;
   }

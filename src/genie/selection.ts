@@ -41,7 +41,6 @@ export function moodOf(game?: Pick<Snapshot, 'phase' | 'winner'>): Mood {
     case 'partner':
     case 'vote':
     case 'reveal':
-    case 'relic':
       return game.winner === 'humans' ? 'tragedy' : 'comedy'
     default:
       return 'comedy'

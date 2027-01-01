@@ -1,6 +1,6 @@
 import type { Options, Player } from '../types'
-import type { Services, CheckAttempt, Saved } from './services'
-import { check, time } from '../checkpoint'
+import type { Services, Saved } from './services'
+import { check, count, time } from '../checkpoint'
 import { adjustStat, rewardStats } from '../players'
 import { createDragons, initialDragons, validateDragons, type DragonState } from './dragons'
 import { createWagers, initialWagers, validateWagers, type Prediction, type WagerState } from './wagers'
@@ -45,7 +45,7 @@ export function validatePopups(
   ids: string[],
   options: Options,
   ended: boolean,
-  attempt: CheckAttempt,
+  serial: number,
   genie: string,
 ) {
   const { popup } = saved
@@ -71,7 +71,7 @@ export function validatePopups(
   if (!popup) return
   const { offer, owner } = popup
   check(ids.includes(owner) && (offer.kind === 'dragon' || randomKinds.includes(offer.kind)), 'popup')
-  attempt(offer.id, offer.until)
+  check(count(offer.id) && offer.id > 0 && offer.id <= serial && time(offer.until), 'bonus attempt')
   if ('challenge' in offer && offer.challenge) validateChallenge(offer.challenge, offer.kind, options.popups)
 }
 

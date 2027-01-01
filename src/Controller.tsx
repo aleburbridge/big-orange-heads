@@ -317,11 +317,11 @@ export function Controller({ room, connect }: ControllerProps) {
                 </>
               )}
             </span>
-            <button className="icon" onClick={() => setBag(true)} aria-label="My wishes and relics">
+            <button className="icon" onClick={() => setBag(true)} aria-label="My wishes">
               <Backpack />
             </button>
           </header>
-          <div className="phone-bonus" data-relics={view.player.relicIds.length > 0 || undefined}>
+          <div className="phone-bonus">
             <BonusPanel
               key={view.session}
               value={view.bonus}
@@ -413,7 +413,7 @@ export function Controller({ room, connect }: ControllerProps) {
             !controlled && <Idle view={view} />
           )}
           {bag && (
-            <Modal title="Your collection" close={() => setBag(false)}>
+            <Modal title="Your wishes" close={() => setBag(false)}>
               <dl className="balances">
                 <div>
                   <dt>
@@ -436,33 +436,19 @@ export function Controller({ room, connect }: ControllerProps) {
                   <dd>{view.genieousness}/100</dd>
                 </div>
               </dl>
-              <h3>
-                <Scrap kind="lamp" />
-                Wishes
-              </h3>
               {!view.wishes.length && <p>Win a round to pick a wish.</p>}
-              {view.wishes.map((w) => (
-                <div className={view.player.hasOrangeHead ? 'entry cipher' : 'entry'} key={w.id}>
-                  <b>
-                    {view.player.wishIds.filter((id) => id === w.id).length}× {w.name}
-                  </b>
-                  <br />
-                  {w.text}
-                  {w.rarity === 'legendary' && <small> · Legendary · One per match</small>}
-                </div>
-              ))}
-              <h3>
-                <Scrap kind="coin" />
-                Relics
-              </h3>
-              {!view.relics.length && <p>Win a set to collect a relic.</p>}
-              {view.relics.map((r) => (
-                <p className="entry" key={r.id}>
-                  <b>{r.name}</b>
-                  <br />
-                  {r.text}
-                </p>
-              ))}
+              <div className="wish-list">
+                {view.wishes.map((w) => (
+                  <div className={view.player.hasOrangeHead ? 'entry cipher' : 'entry'} key={w.id}>
+                    <b>
+                      {view.player.wishIds.filter((id) => id === w.id).length}× {w.name}
+                    </b>
+                    <br />
+                    {w.text}
+                    {w.rarity === 'legendary' && <small> · Legendary · One per match</small>}
+                  </div>
+                ))}
+              </div>
             </Modal>
           )}
           {view.paused && (
@@ -489,7 +475,6 @@ function Idle({ view: v }: { view: Snapshot }) {
     partner: 'Choosing partners',
     reveal: 'Wishes granted',
     vote: 'Choosing a perk',
-    relic: 'Claiming relics',
     handoff: '',
     victory: v.genieName + ' wins!',
     showdownReady: '',
@@ -532,13 +517,12 @@ function Idle({ view: v }: { view: Snapshot }) {
 
 function SlipMark({ index, rarity, phase }: { index: number; rarity?: string; phase: Snapshot['phase'] }) {
   if (phase === 'partner') return <Scrap kind="hand" />
-  if (phase === 'relic') return <Scrap kind="coin" />
   if (rarity === 'head') return <Scrap kind="orange" />
   const stamps = ['human', 'planet', 'eye', 'coin', 'saturn'] as const
   return <Scrap kind={rarity === 'legendary' ? 'lamp' : stamps[index % stamps.length]} />
 }
 
-// Rotation and task notices resize the list without firing another focus event.
+// Rotation and popup notices resize the list without firing another focus event.
 function keepFocusedPickVisible(cards: HTMLDivElement | null) {
   if (!cards) return
   const observer = new ResizeObserver(() => {
@@ -566,7 +550,6 @@ function Choose({
     send(next, false)
   }
   const wish = v.phase === 'wish'
-  const relic = v.phase === 'relic'
   const partner = v.phase === 'partner'
   const head = p.items[0]?.rarity === 'head'
   // Position-dependent wishes need the original slot even when both picks are marked.
@@ -590,13 +573,11 @@ function Choose({
     ? p.picks === 2
       ? 'Pick two wishes'
       : 'Make a wish'
-    : relic
-      ? 'Take a relic'
-      : partner
-        ? 'Choose a partner'
-        : v.genie === v.player.id
-          ? 'Pick a perk'
-          : 'Vote for a perk'
+    : partner
+      ? 'Choose a partner'
+      : v.genie === v.player.id
+        ? 'Pick a perk'
+        : 'Vote for a perk'
   return (
     <section className="choices" aria-labelledby="choice-title">
       <header>
@@ -606,8 +587,6 @@ function Choose({
             mood={moodOf(v)}
             kind={v.genie === v.player.id ? 'palace' : partner ? 'tiger' : 'oracle'}
           />
-        ) : relic ? (
-          <Scrap kind="coin" />
         ) : (
           <Sticker game={v.game} />
         )}
@@ -652,13 +631,11 @@ function Choose({
             ? p.picks === 2
               ? 'Take both wishes'
               : 'Take this wish'
-            : relic
-              ? 'Take this relic'
-              : partner
-                ? 'Confirm partner'
-                : v.genie === v.player.id
-                  ? 'Take this perk'
-                  : 'Cast vote'}
+            : partner
+              ? 'Confirm partner'
+              : v.genie === v.player.id
+                ? 'Take this perk'
+                : 'Cast vote'}
         </CutType>
       </button>
     </section>

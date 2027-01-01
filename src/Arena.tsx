@@ -70,7 +70,8 @@ function Stage({ game: g }: { game: MatchView }) {
     if (g.phase === 'showdownReady') prepareShowdown()
   }, [g.phase])
   const title = isShowdown(g.phase) ? showdownTitle : games[g.game].title
-  const won = sideName(g.winner)
+  const setWon = g.target > 1 && Math.max(g.genieWins, g.humanWins) === g.target
+  const result = sideName(g.winner) + (setWon ? ' won the set' : ' won the round')
   const person = g.genieName
   const choice = g.locks.size > 0
   return (
@@ -139,13 +140,7 @@ function Stage({ game: g }: { game: MatchView }) {
           />
           <div className="announcement">
             <div className="timed-head">
-              <span className="tag">
-                {g.phase === 'vote'
-                  ? title
-                  : g.phase === 'relic'
-                    ? won + ' won the set'
-                    : won + ' won the round'}
-              </span>
+              <span className="tag">{g.phase === 'vote' ? title : result}</span>
               <Countdown now={g.now} until={g.until} />
             </div>
             <h1>
@@ -154,11 +149,9 @@ function Stage({ game: g }: { game: MatchView }) {
                   ? g.losingSide === 'genie'
                     ? 'Genie, pick a perk'
                     : 'Humans, vote!'
-                  : g.phase === 'relic'
-                    ? 'Claim a relic'
-                    : g.phase === 'partner'
-                      ? 'Choose a partner'
-                      : 'Make a wish'}
+                  : g.phase === 'partner'
+                    ? 'Choose a partner'
+                    : 'Make a wish'}
               </CutType>
             </h1>
             {g.phase === 'partner' && <p>Partners stay together all game.</p>}
@@ -239,8 +232,17 @@ export function Arena({
     )
   const flight = g.cue?.kind === 'enter' || g.cue?.kind === 'return' ? g.cue.kind : undefined
   // Keep the Ready artwork mounted while the field appears behind it.
+  // Show the result while winners choose. The match records the point after the reveal.
   const scene: MatchView =
-    flight === 'enter' ? { ...g, phase: isShowdown(g.phase) ? 'showdownReady' : 'ready' } : g
+    flight === 'enter'
+      ? { ...g, phase: isShowdown(g.phase) ? 'showdownReady' : 'ready' }
+      : g.phase === 'wish' || g.phase === 'partner'
+        ? {
+            ...g,
+            genieWins: g.genieWins + Number(g.winner === 'genie'),
+            humanWins: g.humanWins + Number(g.winner === 'humans'),
+          }
+        : g
   const palace = flight || (!g.cue && !isLive(g.phase))
   return (
     <>

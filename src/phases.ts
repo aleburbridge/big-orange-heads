@@ -1,7 +1,6 @@
 import type { GameState, Intermission, Reveal } from './gameState'
 import type { Player } from './types'
 import { updateDraft, type Prompt, type Choice } from './prompts'
-import type { Relic } from './bonus'
 import { type createWishes, displayWish } from './wishes'
 
 type Prompts = Map<string, Prompt>
@@ -10,7 +9,6 @@ export type Decision =
   | { phase: 'wish'; prompts: Prompts; iqChanges: Map<string, number>; summary: string }
   | { phase: 'partner'; prompts: Prompts; candidates: Map<string, string[]>; reveal: Reveal }
   | { phase: 'vote'; prompts: Prompts; ballots: Ballot[] }
-  | { phase: 'relic'; prompts: Prompts; rewards: Map<string, Relic[]> }
 
 export type Stage =
   | { phase: 'spin' | 'victory' }
@@ -86,12 +84,6 @@ export function enterPhase(context: Context, state: Intermission, ready: string[
         )
       decision = { phase: 'vote', prompts, ballots: structuredClone(state.ballots) }
       break
-    case 'relic': {
-      const rewards = new Map(structuredClone(state.rewards))
-      for (const [id, items] of rewards) prompt(id, items)
-      decision = { phase: 'relic', prompts, rewards }
-      break
-    }
   }
   for (const [id, choice] of state.choices) {
     const p = prompts.get(id)
@@ -123,8 +115,6 @@ export function savePhase(stage: Stage): Intermission {
       return stage
     case 'vote':
       return { phase: 'vote', choices: drafts(stage.prompts), ballots: stage.ballots }
-    case 'relic':
-      return { phase: 'relic', choices: drafts(stage.prompts), rewards: [...stage.rewards] }
     default:
       return { phase: stage.phase }
   }

@@ -17,7 +17,6 @@ const player = {
   stats: options.startingStats,
   hasOrangeHead: false,
   wishIds: [],
-  relicIds: ['battleCry', 'rockTheBaby'],
 }
 const state = {
   type: 'state',
@@ -37,15 +36,10 @@ const state = {
   paused: false,
   player,
   wishes: [],
-  relics: [],
 }
-const cry = { id: 1, kind: 'battleCry', start: 0, until: 6000 }
-const baby = { id: 2, kind: 'rockTheBaby', start: 0, until: 8000 }
 const bonus = {
-  tasks: [cry, baby],
-  gold: 100,
-  boostUntil: 15000,
-  notice: { text: 'Battle Cry · +8 strength', until: 2600 },
+  gold: 90,
+  notice: { text: 'Bet placed · 10 gold', until: 2600 },
 }
 
 async function connect(page, origin) {
@@ -186,7 +180,7 @@ async function checkOrientation(page, { send }) {
       }
     }
   }
-  // In landscape the thumbs flank the meters, including when relics arrive.
+  // In landscape the thumbs flank the meters even with a receipt on screen.
   const match = { ...state, game: 'thingThing', roundId: 'sticks' }
   send(match)
   send({
@@ -201,7 +195,7 @@ async function checkOrientation(page, { send }) {
   const meter = await page.locator('.tt-meters').boundingBox()
   assert.ok(left.x + left.width <= meter.x && right.x >= meter.x + meter.width)
   send({ ...match, bonus })
-  await page.locator('.extra-tasks').waitFor()
+  await page.locator('.extra-notice').waitFor()
   assert.deepEqual(await sticks.first().boundingBox(), left)
   assert.deepEqual(await sticks.last().boundingBox(), right)
   const controls = await page.locator('.tt-pad').boundingBox()
@@ -283,15 +277,14 @@ async function checkPlaying(page, phone) {
     const match = { ...state, game, roundId: game, genie: 'grant', genieName: 'Grant' }
     phone.send(match)
     phone.send({ type: 'control', roundId: game, data })
-    await checkTaskSpace(page, phone, match)
+    await checkPadSpace(page, match)
     assert.equal(await page.locator('.orrery .planets').isVisible(), false)
-    await checkNotice(page, phone, { ...match, player: { ...player, relicIds: [] } }, data)
+    await checkNotice(page, phone, match, data)
   }
 }
 
 // An accepted bet can leave a receipt on screen for the first 2.6 seconds of play.
 async function checkNotice(page, { send, inputs }, match, data) {
-  const bonus = { tasks: [], gold: 90, notice: { text: 'Bet placed · 10 gold', until: 2600 } }
   const notice = page.locator('.extra-notice')
   const pad = page.locator('.mo-pad, .ar-hooves, .ar-board')
   for (const [width, height] of sizes) {
@@ -343,28 +336,17 @@ async function checkNotice(page, { send, inputs }, match, data) {
   }
 }
 
-async function checkTaskSpace(page, { send }, match) {
+async function checkPadSpace(page, match) {
   const pad = page.locator('.mo-pad, .ar-hooves, .ar-board')
   await pad.waitFor()
   await page.evaluate(() => document.fonts.ready)
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     const initial = await pad.boundingBox()
-    for (const extras of [{ tasks: [cry], gold: 100 }, bonus]) {
-      send({ ...match, bonus: extras })
-      await page
-        .locator('.extra-task')
-        .nth(extras.tasks.length - 1)
-        .waitFor()
-      assert.deepEqual(await pad.boundingBox(), initial)
-      const controls = await page.locator('.mo-controls, .ar-hooves, .ar-board').boundingBox()
-      const tasks = await page.locator('.extra-tasks').boundingBox()
-      assert.ok(tasks.y + tasks.height <= controls.y || tasks.x >= controls.x + controls.width)
-      assert.ok(controls.y + controls.height <= height)
-      assert.ok(initial.height >= (match.game === 'horseRace' ? 44 : 130))
-      if (extras === bonus)
-        await page.screenshot({ path: 'test-results/' + match.game + '-tasks-' + width + '.png' })
-    }
+    const controls = await page.locator('.mo-controls, .ar-hooves, .ar-board').boundingBox()
+    assert.ok(controls.y + controls.height <= height)
+    assert.ok(initial.height >= (match.game === 'horseRace' ? 44 : 130))
+    await page.screenshot({ path: 'test-results/' + match.game + '-pad-' + width + '.png' })
     if (match.game === 'asyncChess') {
       await page.getByRole('button', { name: 'a7 Black pawn' }).tap()
       assert.deepEqual(await pad.boundingBox(), initial)
@@ -372,8 +354,6 @@ async function checkTaskSpace(page, { send }, match) {
       const note = await page.locator('.ar-note').boundingBox()
       assert.ok(note.y + note.height <= height)
     }
-    send(match)
-    await page.locator('.extra-task').first().waitFor({ state: 'hidden' })
     assert.deepEqual(await pad.boundingBox(), initial)
   }
 }
@@ -408,14 +388,13 @@ async function checkPenguinFallback(page, { send, inputs }) {
   assert(inputs.some((m) => m.type === 'ready' && m.roundId === roundId))
   assert.deepEqual(await eyes.boundingBox(), { x: 0, y: 0, width: 320, height: 568 })
   await page.getByLabel('Aim & throw').tap()
-  const cheer = page.locator('.extra-touch').first()
-  await cheer.click({ trial: true })
+  await page.locator('.extra-notice').waitFor()
   assert.equal(await page.locator('.phone-bar, .penguin-pad .icon').filter({ visible: true }).count(), 0)
   assert(inputs.some((m) => m.roundId === roundId && m.data?.fire))
-  await page.screenshot({ path: 'test-results/penguins-relics.png' })
+  await page.screenshot({ path: 'test-results/penguins-notice.png' })
 }
 
-async function checkTempleRelics(page, { send, inputs }) {
+async function checkTempleNotice(page, { send, inputs }) {
   const match = { ...state, game: 'templeRun', roundId: 'temple' }
   const data = {
     tick: 180,
@@ -435,27 +414,17 @@ async function checkTempleRelics(page, { send, inputs }) {
   send(match)
   send({ type: 'control', roundId: match.roundId, data })
   const pad = page.locator('.temple-pad')
-  const cheer = page.locator('.extra-touch').first()
+  const receipt = page.locator('.extra-notice')
   await pad.waitFor()
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     const bounds = await pad.boundingBox()
     send({ ...match, bonus })
-    await cheer.waitFor()
+    await receipt.waitFor()
     assert.deepEqual(await pad.boundingBox(), bounds)
-    // Rock the Baby consumes its own arrow presses before the runner sees them.
-    await page.locator('.extra-touch').nth(1).press('ArrowRight')
-    const button = await cheer.boundingBox()
-    await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2)
-    await page.mouse.down()
-    try {
-      await cheer.getByText('Keep holding…').waitFor()
-    } finally {
-      await page.mouse.up()
-    }
+    assert.ok(await pad.evaluate((el) => document.elementFromPoint(innerWidth / 2, 42) === el))
     send(match)
-    await cheer.waitFor({ state: 'hidden' })
-    // The player still owns two relics. Their empty tray must pass swipes through.
+    await receipt.waitFor({ state: 'hidden' })
     assert.ok(await pad.evaluate((el) => document.elementFromPoint(innerWidth / 2, 42) === el))
     assert.deepEqual(await pad.boundingBox(), bounds)
   }
@@ -561,6 +530,34 @@ const wish = {
   until: 30000,
 }
 
+async function checkCollection(page, { send }) {
+  const wishes = items.map((item, i) => ({ ...item, id: String(i) }))
+  send({
+    ...state,
+    phase: 'reveal',
+    wishes,
+    player: { ...player, wishIds: ['0', ...wishes.map((w) => w.id)] },
+  })
+  await page.getByLabel('My wishes').click()
+  const dialog = page.getByRole('dialog', { name: 'Your wishes' })
+  await dialog.getByText('2× Leftmost Wish').waitFor()
+  const entries = dialog.locator('.entry')
+  assert.equal(await entries.count(), items.length)
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    await dialog.evaluate((el) => (el.scrollTop = 0))
+    const first = await entries.first().boundingBox(),
+      second = await entries.nth(1).boundingBox()
+    assert.equal(first.y === second.y, width > height)
+    assert.ok(await dialog.evaluate((el) => el.scrollWidth === el.clientWidth))
+    await entries.last().scrollIntoViewIfNeeded()
+    const end = await entries.last().boundingBox()
+    assert.ok(end.y + end.height <= height)
+    assert.ok((await dialog.getByLabel('Close').boundingBox()).y >= 0)
+  }
+  await dialog.getByLabel('Close').click()
+}
+
 async function checkWishSlips(page, { send, inputs }) {
   await page.setViewportSize({ width: 390, height: 844 })
   send(wish)
@@ -605,10 +602,10 @@ async function checkChoiceLayout(page, send, take) {
   const cards = page.locator('.cards')
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
-    for (const extras of [undefined, { tasks: [cry], gold: 100 }, busy]) {
+    for (const extras of [undefined, bonus, busy]) {
       send({ ...wish, bonus: extras })
       if (extras === busy) await page.locator('.extra-invite').waitFor()
-      else if (extras) await page.locator('.extra-task').first().waitFor()
+      else if (extras) await page.locator('.extra-notice').waitFor()
       else await page.locator('.extra-feed').waitFor({ state: 'hidden' })
       const ribbon = await take.boundingBox()
       const list = await cards.boundingBox()
@@ -618,7 +615,7 @@ async function checkChoiceLayout(page, send, take) {
       assert.ok(ribbon.height >= 44 && ribbon.y + ribbon.height <= height)
       assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), height)
       assert.equal(await page.locator('.pick[aria-pressed=true]').count(), 2)
-      // Slot five still has keyboard focus after rotating or receiving a new task.
+      // Slot five stays focused through rotations, receipts and offers.
       await page.waitForFunction(() => {
         const current = document.querySelector('.pick:last-child:focus')
         if (!current) return false
@@ -632,7 +629,7 @@ async function checkChoiceLayout(page, send, take) {
     await page.locator('.pick').last().scrollIntoViewIfNeeded()
     assert.ok(await cards.evaluate((el) => el.scrollTop > 0))
     assert.deepEqual(await take.boundingBox(), before)
-    await page.screenshot({ path: 'test-results/wish-tasks-' + width + '.png' })
+    await page.screenshot({ path: 'test-results/wish-offer-' + width + '.png' })
   }
 }
 
@@ -663,64 +660,10 @@ async function checkHandoff(page, { send }) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 }
 
-async function checkSuspendedTasks(page, { send, inputs }) {
-  const tasks = [
-    { ...cry, id: 71 },
-    { ...baby, id: 72 },
-  ]
-  const before = { ...state, phase: 'relic', genie: 'grant', now: 3000, bonus: { tasks, gold: 90 } }
-  send(before)
-  const cheer = page.locator('.extra-touch').first()
-  const rock = page.locator('.extra-touch').last()
-  const completed = () => inputs.filter((m) => m.data?.op === 'complete').map((m) => m.data.id)
-  await page.locator('.extra-task').nth(1).waitFor()
-  for (const direction of ['Left', 'Right', 'Left', 'Right']) await rock.press('Arrow' + direction)
-  await page.clock.fastForward(2000)
-  const press = async () => {
-    const b = await cheer.boundingBox()
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
-    await page.mouse.down()
-  }
-  await press()
-  await page.clock.runFor(500)
-  send({ ...state, phase: 'showdownReady', roundId: 'suspend', now: 5500, genie: 'grant' })
-  await cheer.waitFor({ state: 'hidden' })
-  await page.mouse.up()
-  await page.clock.fastForward(10000)
-  const shifted = tasks.map((t) => ({ ...t, start: t.start + 10000, until: t.until + 10000 }))
-  send({ ...before, phase: 'handoff', now: 15500, bonus: { tasks: shifted, gold: 90 } })
-  await cheer.waitFor()
-  await rock.press('ArrowLeft')
-  await rock.press('ArrowRight')
-  await page.clock.runFor(50)
-  assert.deepEqual(completed(), [])
-  await press()
-  await page.clock.runFor(410)
-  await page.mouse.up()
-  assert.deepEqual(completed(), [71])
-  await page.clock.runFor(100)
-  await rock.press('ArrowLeft')
-  await page.clock.runFor(50)
-  assert.deepEqual(completed(), [71, 72])
-
-  // New task IDs never inherit the previous hold or rocking cycles.
-  send({ ...before, now: 4000, bonus: { tasks: [cry, baby], gold: 90 } })
-  await page.locator('.extra-touch:enabled').nth(1).waitFor()
-  await rock.press('ArrowRight')
-  await press()
-  await page.clock.runFor(500)
-  await page.mouse.up()
-  await press()
-  await page.clock.runFor(500)
-  await page.mouse.up()
-  assert.deepEqual(completed(), [71, 72])
-}
-
 async function checkTimedBonuses(page, phone) {
   await page.clock.install({ time: new Date(0) })
   await page.clock.pauseAt(new Date(10000))
   await page.setViewportSize({ width: 390, height: 844 })
-  await checkSuspendedTasks(page, phone)
   await checkBubbles(page, phone)
   await page.clock.resume()
 }
@@ -742,7 +685,7 @@ async function checkBubbles(page, { send, inputs }) {
   for (const reducedMotion of ['reduce', 'no-preference']) {
     await page.emulateMedia({ reducedMotion })
     const offer = { id: 3, kind, until: 12000, challenge }
-    send({ ...state, phase: 'reveal', bonus: { tasks: [], gold: 100, offer } })
+    send({ ...state, phase: 'reveal', bonus: { gold: 100, offer } })
     await first.waitFor()
     const hit = await first.boundingBox()
     const start = await art.boundingBox()
@@ -771,31 +714,26 @@ async function checkBubbles(page, { send, inputs }) {
     inputs.filter((m) => m.data?.op === 'answer').map((m) => m.data.value),
     [0, 0],
   )
-  // The last cell must stay reachable while a pending wish and two tasks coexist.
+  // Keep the target fixed if a receipt arrives while the bubble is held.
   challenge.cells.reverse()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     const offer = { id: width, kind, until: 12000, challenge }
-    send({ ...wish, bonus: { tasks: [], gold: 100, offer } })
+    send({ ...wish, bonus: { gold: 100, offer } })
     await first.waitFor()
     const hit = await first.boundingBox()
     assert.ok(hit.y + hit.height <= height && hit.x + hit.width <= width)
     assert.ok(hit.width >= 44 && hit.height >= 44)
     await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2)
     await page.mouse.down()
-    for (const tasks of [[cry], [cry, baby]]) {
-      send({ ...wish, bonus: { tasks, gold: 100, offer } })
-      await page
-        .locator('.extra-task')
-        .nth(tasks.length - 1)
-        .waitFor()
-      assert.deepEqual(await first.boundingBox(), hit)
-      const tray = await page.locator('.extra-tasks').boundingBox()
-      const grid = await page.locator('.extra-bubbles').boundingBox()
-      assert.ok(grid.x >= 0 && grid.y >= 0 && grid.y + grid.height <= height)
-      assert.ok(tray.x + tray.width <= grid.x || tray.y + tray.height <= grid.y)
-    }
+    send({ ...wish, bonus: { ...bonus, offer } })
+    await page.locator('.extra-notice').waitFor()
+    assert.deepEqual(await first.boundingBox(), hit)
+    const tray = await page.locator('.extra-notice').boundingBox()
+    const grid = await page.locator('.extra-bubbles').boundingBox()
+    assert.ok(grid.x >= 0 && grid.y >= 0 && grid.y + grid.height <= height)
+    assert.ok(tray.x + tray.width <= grid.x || tray.y + tray.height <= grid.y)
     await page.mouse.up()
     await page.clock.fastForward(100)
     const answers = inputs.filter((m) => m.data?.op === 'answer' && m.data.id === offer.id)
@@ -806,13 +744,13 @@ async function checkBubbles(page, { send, inputs }) {
     send(wish)
     await first.waitFor({ state: 'hidden' })
 
-    // Deal the first bubble into every cell with both tasks present. A grid
+    // Deal the first bubble into every cell with a receipt visible. A grid
     // inside the viewport can still be clipped or covered by another control.
     const positions = new Set()
     for (const cell of challenge.cells) {
       const cells = [cell, ...challenge.cells.filter((n) => n !== cell)]
       const deal = { ...offer, id: width + 1 + cell, challenge: { ...challenge, cells } }
-      send({ ...wish, bonus: { tasks: [cry, baby], gold: 100, offer: deal } })
+      send({ ...wish, bonus: { ...bonus, offer: deal } })
       const position = await first.evaluate((button) => {
         const { x, y, width, height } = button.getBoundingClientRect()
         const target = document.elementFromPoint(x + width / 2, y + height / 2)
@@ -841,8 +779,9 @@ try {
   await checkOffers(page, phone)
   await checkPlaying(page, phone)
   await checkPenguinFallback(page, phone)
-  await checkTempleRelics(page, phone)
+  await checkTempleNotice(page, phone)
   await checkPachinko(page, phone)
+  await checkCollection(page, phone)
   await checkWishSlips(page, phone)
   await checkHandoff(page, phone)
   await checkTimedBonuses(page, phone)

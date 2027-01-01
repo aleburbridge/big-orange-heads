@@ -159,26 +159,6 @@ export function createCatalog(w: Options['wishes']): Card[] {
     ),
   )
 
-  const employee = w.employeeOfTheMonth
-  add(
-    'employeeOfTheMonth',
-    'Employee of the Month',
-    `Complete ${employee.tasksRequired} relic tasks to earn ${wishReward.genieousness} shared Genieousness or ${wishReward.humanity} Humanity as Genie. Repeat for more!`,
-    stateful(
-      () => ({ tasks: 0 }),
-      (s) => count(s.tasks) && s.tasks < employee.tasksRequired,
-      (owner, on, emit, copies, progress) => {
-        on<{ playerId: string }>('relic.completed', (event) => {
-          if (event.playerId !== owner.id) return
-          progress.tasks++
-          if (progress.tasks < employee.tasksRequired) return
-          progress.tasks = 0
-          emit('wish.progress', { playerId: owner.id, copies: copies() } satisfies ProgressReward)
-        })
-      },
-    ),
-  )
-
   const nakama = w.myNakama
   add(
     'myNakama',

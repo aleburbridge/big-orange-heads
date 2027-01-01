@@ -12,7 +12,6 @@ type PlayerData = {
   stats: Record<Stat, number>
   hasOrangeHead: boolean
   wishIds: string[]
-  relicIds: string[]
 }
 // Live records enforce stat invariants. Wire data and checkpoints are plain values.
 export type PlayerState = PlayerData & { readonly checkpoint?: never }

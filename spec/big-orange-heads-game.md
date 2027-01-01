@@ -6,7 +6,7 @@ Big Orange Heads is a party game for 4–8 people. The first Genie is chosen at 
 
 **Spin → Play → Wish → Rematch or finish the set.** Win together as humans, then compete for the Genie’s jewel. The Genie can throw a round to force a human at 0 IQ to take a head. Humans can spot the trap and try to lose first. Keep that choice possible, even when losing a round would cost the set.
 
-**Playtest baseline.** Eight regular minigames, one Genie Showdown, eleven active wishes, two recurring relics and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
+**Playtest baseline.** Eight regular minigames, one Genie Showdown, ten active wishes and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
 
 ## Art direction
 
@@ -24,9 +24,9 @@ Connect the shared screen and phones to the same Wi-Fi. Open the game on the hos
 
 Choose a mask in the lobby and wave to preview it. During play, only the current Genie’s character wears a mask. At handoff the previous Genie returns to human artwork and the new Genie wears their chosen mask. Keep everyone’s selection for future turns.
 
-**Touch works for the entire game.** Motion and microphone controls are optional. Use trusted HTTPS for sensors. If a permission is denied or a reading stops, switch to touch and keep your progress. Keep hold of the phone throughout play.
+**Touch works for the entire game.** Motion controls are optional. Use trusted HTTPS for sensors. If a permission is denied or a reading stops, switch to touch and keep your progress. Keep hold of the phone throughout play.
 
-The shared screen shows the current Genie, teams, set score and player stats. Before each game, explain how to win, the Genie’s advantage and the modifier in one short cue. Each phone shows its owner’s controls, wishes and relics. Play starts when every phone is ready. Afterward, show the decisive score or move and the IQ change before players pick wishes.
+The shared screen shows the current Genie, teams, set score and player stats. Before each game, explain how to win, the Genie’s advantage and the modifier in one short cue. Each phone shows its owner’s controls and wishes. Play starts when every phone is ready. Afterward, show the decisive score or move and the IQ change before players pick wishes.
 
 A disconnected phone pauses play for everyone. Reopen the room in the same browser or scan again and resume the saved seat. Keep the score, private choices and time remaining. The host can restart or return to the lobby during a pause. Refreshing the host page ends the session.
 
@@ -38,10 +38,10 @@ Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw
 2. **The winners choose wishes.** Each winning human draws three cards from the deck. A winning Genie gets five eligible options from the catalog. Repeatable picks also enter the deck. Choose one card, or two different cards if you already had a big orange head when the offer appeared. There’s no need to rank your picks. Two separate copies of the same wish are valid picks. Once all winners confirm or time out, resolve their picks. If a wish needs a partner, its owner chooses privately before the shared reveal.
 3. **Score the round.** A one-off ends now. In a best of three or five, the first side to two or three wins respectively wins the set.
 4. **If there’s a rematch**, the losing side chooses a perk for that round only. A losing Genie picks directly. Losing humans each vote and the host draws one ballot at random. Skip this if the game has no modifiers. Replay the selected game from step 1. Each new set starts without a perk.
-5. **Award the set.** A human win adds 25 shared Genieousness. A Genie win adds 3 Humanity. These amounts are the same for every set length. For multi-round sets only, each winner chooses one personal relic from up to three unowned options, if any remain. Players can own the same relic.
+5. **Award the set.** A human win adds 25 shared Genieousness. A Genie win adds 3 Humanity. These amounts are the same for every set length.
 6. **Check for a showdown.** At 100 or more Genieousness, play a Genie Showdown. Otherwise keep the Genie. Spin for a new set at 0–0.
 
-**Taking your time is allowed.** You can change your picks or vote until you confirm. Relic tasks and popups can still pay out while players deliberate. For the first playtest, you have 30 seconds per required choice, including wish offers, modifier votes and relic offers. When time runs out, keep valid drafts and fill the remaining slots at random from the legal choices. Dragon purchases and wagers always require confirmation.
+**Taking your time is allowed.** You can change your picks or vote until you confirm. Popups can still pay out while players deliberate. For the first playtest, you have 30 seconds per required choice, including wish offers, partner choices and modifier votes. When time runs out, keep valid drafts and fill the remaining slots at random from the legal choices. Dragon purchases and wagers always require confirmation.
 
 **Victory can interrupt any step.** If the last human without a head gets one, the current Genie wins on the spot. Deliberately losing a minigame to make a human at 0 IQ pick a wish is a valid strategy.
 
@@ -106,7 +106,7 @@ Humans win by taking the white king or reaching the far edge. White wins by capt
 
 **The throw is virtual. Never let go.** Tap Start within ten seconds, then swipe up or lift gently within five seconds. You get one attempt. A longer, faster swipe launches higher, with diminishing returns for speed. The highest simulated throw wins. Strength and the Genie bonus raise launch height.
 
-**One-off.** No modifier vote or relic.
+**One-off.** No modifier vote.
 
 ### Punch as Many Times as Possible in 15 Seconds
 
@@ -116,13 +116,13 @@ Tap or make gentle forward jabs for 15 seconds. A return movement never scores. 
 
 **The higher average wins.** Include humans who scored zero and compare without rounding. Three humans with 14, 10 and 6 average 10 and lose to a Genie with 12. Scores of 13, 13 and 13 average 13 and beat that same Genie.
 
-**One-off.** No modifier vote or relic.
+**One-off.** No modifier vote.
 
 ### Don’t Spill the Liquid
 
 Keep the phone level, screen up, or drag a drifting dot back to the center. After 20 seconds the fullest glass wins. Strength and the Genie bonus widen the safe angle.
 
-**One-off.** No modifier vote or relic.
+**One-off.** No modifier vote.
 
 ### Horse Race
 
@@ -142,7 +142,7 @@ Only the outgoing Genie plays Pachinko with **10 free balls plus 3 per Humanity*
 
 Each ✦ earns one **Terrorize the Game** token. Switch between Pachinko and the live arena at any time. Tap a spot on the platform to spend one token. A metal ball arcs up from below the screen and lands on the marked spot. It sends out a shockwave and rolls until it falls off or play ends.
 
-The showdown pauses relic tasks. It gives no ordinary round or set rewards and never advances the IQ penalty. When a winner emerges, controls close and unused balls and tokens expire. Finish falling Pachinko balls and pay stat prizes to the outgoing Genie, including separate gains for each hit. Late tokens expire. Settle bets, change roles and reset both meters.
+The showdown gives no ordinary round or set rewards and never advances the IQ penalty. When a winner emerges, controls close and unused balls and tokens expire. Finish falling Pachinko balls and pay stat prizes to the outgoing Genie, including separate gains for each hit. Late tokens expire. Settle bets, change roles and reset both meters.
 
 **Changing roles leaves your IQ unchanged.** The first Genie starts at 100 IQ like everyone else. If you become the Genie at 25 IQ, you keep 25 IQ and each wish has the same 65% chance of appearing in Wingdings as it would for a human.
 
@@ -154,7 +154,7 @@ While you have a big orange head, your **IQ is locked at 0**. You cannot wish fo
 
 You can still become the Genie at 0 IQ. Your head comes off immediately and you go back to one wish per offer. Your IQ stays at 0, but you can earn IQ again.
 
-## Wishes and relics
+## Wishes
 
 ### Building the wish deck
 
@@ -170,7 +170,7 @@ Start each game with **12 common cards and four random cards from the larger wis
 
 Deal each card copy to only one person at a time. Two players can see the same wish if the deck contains two copies. After the choices are made, discard all drawn cards except claimed Legendaries. Unchosen Legendaries remain available. When the deck runs out, shuffle the discard pile to refill it. Keep any cards still in players’ hands out of the shuffle.
 
-For the four extra starting cards, draw from Uncommon, Rare and Legendary wishes with relative weights of 27, 10 and 3. Extra Common copies rotate through a shuffled list of the seven Commons.
+For the four extra starting cards, draw from Uncommon, Rare and Legendary wishes with relative weights of 27, 10 and 3. Skip empty tiers for every draw. The current catalog has no Rare wishes. Extra Common copies rotate through a shuffled list of the seven Commons.
 
 The Genie draws five eligible options from the catalog separately. The starting weights are 60 for Common, 27 for Uncommon, 10 for Rare and 3 for Legendary. The Genie gains the chosen wish immediately. For a repeatable wish, insert a new copy at a random position in the remaining draw pile. Discarding a card never removes a wish a player already owns.
 
@@ -180,7 +180,7 @@ The Genie draws five eligible options from the catalog separately. The starting 
 
 **Wishes last for the rest of the game. Common, Uncommon and Rare wishes stack.** You keep them across minigames, sets and changes of Genie. Each copy gives you its full effect. If you own three copies of a wish that grants 2 IQ for picking the leftmost card, your next leftmost pick grants 6 IQ.
 
-Picking up a wish never triggers the new copy. Copies share progress. If you’ve completed two relic tasks with **Employee of the Month** and pick it again, the third task pays out both copies for 10 shared Genieousness as a human or 2 Humanity as Genie. Wishes can also trigger other wishes. The game handles simultaneous effects internally. You never have to rank your picks.
+Picking up a wish never triggers the new copy. Copies share progress. If you lose twice with **Thoughts and Prayers** and pick a second copy, your next loss pays out both copies for 200 piousness. Wishes can also trigger other wishes. The game handles simultaneous effects internally. You never have to rank your picks.
 
 Every wish must work across several minigames. For example, a comeback can start with a loss in Async Chess and end with a win in Horse Race. The same wish works if those games are swapped.
 
@@ -199,32 +199,20 @@ Each row describes one copy. On a stacked phone layout the first card counts as 
 | 5 | **Freshly Squeezed** | Common | Whenever another player gets a big orange head, collect 40 gold. |
 | 6 | **Severance Pay** | Common | Whenever you stop being the Genie, collect 100 gold and gain 2 luck. |
 
-#### Results, votes, relics and partnerships
+#### Results, votes and partnerships
 
 | # | Wish | Rarity | Card text |
 | --- | --- | --- | --- |
 | 7 | **The Comeback Kid** | Common | Win a minigame immediately after losing one to gain 2 strength. |
 | 8 | **I Voted for the Other One** | Uncommon | Whenever you vote for one modifier and your side draws another, gain 5 shared Genieousness. |
 | 9 | **Thoughts and Prayers** | Common | Every third minigame you lose, gain 100 piousness. |
-| 10 | **Employee of the Month** | Rare | Every third relic task you complete earns 5 shared Genieousness as a human or 1 Humanity as Genie. |
-| 11 | **My Nakama** | Legendary | Choose another player. Whenever they gain strength, gain 1 permanent strength. Lose 1 IQ for every 2 strength earned this way. |
+| 10 | **My Nakama** | Legendary | Choose another player. Whenever they gain strength, gain 1 permanent strength. Lose 1 IQ for every 2 strength earned this way. |
 
-Your partner stays with you across sets and Genie changes. Each gain counts once regardless of its size. For example, your partner's Battle Cry grants them 8 temporary strength and you 1 permanent strength. A second completion earns you another point and costs you 1 IQ. Other sources of your own strength never count toward that cost.
-
-### Relic tasks
-
-Each relic gives you a recurring task. Earn its bonus every time you complete the task. Several relics may demand your attention at once, even during a minigame. The growing chaos is intentional.
-
-| Relic | What you do | Reward |
-| --- | --- | --- |
-| **Rock the Baby** | Rock gently or drag back and forth to lull a virtual baby to sleep while you keep playing the minigame. | Gain 3 IQ after three seconds of rocking, subject to the IQ lock. |
-| **Battle Cry** | Cheer into the microphone or hold the touch control when prompted. | Gain 8 strength for 15 seconds. |
-
-For the first playtest, Rock the Baby returns every 35–55 seconds and Battle Cry every 40–60 seconds. You have eight seconds to rock and six seconds to cheer. Missing a task costs nothing. Each boost expires separately. Active strength counts at a game’s start and at the start of Bumper Balls 64. A boost earned mid-game can help at the next start if it is still active.
+Your partner stays with you across sets and Genie changes. Each gain counts once regardless of its size. If your partner buys the dragon, they gain 25 strength and you gain 1. If they later gain strength from The Comeback Kid, you gain another point and lose 1 IQ. Other sources of your own strength never count toward that cost.
 
 ## Player stats
 
-Everyone starts with the same stats, including the first Genie. Wishes, relic tasks, minigames and popups can change them. IQ can rise above 100. IQ and gold cannot fall below zero. Each effect decides whether other stats can go negative.
+Everyone starts with the same stats, including the first Genie. Wishes, minigames and popups can change them. IQ can rise above 100. IQ and gold cannot fall below zero. Each effect decides whether other stats can go negative.
 
 | Stat | Start | What it does |
 | --- | --- | --- |
@@ -274,7 +262,7 @@ A bet costs its stake immediately. A win pays the displayed total including the 
 
 Play a four-person game before adding more minigames. Record the first laugh, the first deliberate loss and the first lull. Ask each player what they were trying to achieve at those moments.
 
-* **Pacing.** Track minutes, rounds, sets, IQ by player, first and last heads, and how often heads arrive together. If everyone hits zero together, test ways for individual choices to change IQ. If nobody builds a combination, slow the penalties. If the ending drags, check how often Chess and relics restore IQ.
+* **Pacing.** Track minutes, rounds, sets, IQ by player, first and last heads, and how often heads arrive together. If everyone hits zero together, test ways for individual choices to change IQ. If nobody builds a combination, slow the penalties. If the ending drags, check how often Chess and wishes restore IQ.
 * **Rivalry.** Note how the team earned its showdown, when the jewel changed hands and whether the new Genie understood why. Compare Genie win rates by game and team size before changing individual advantages.
 * **Replay.** Prioritize wishes that interact across games and force a choice between helping a teammate and protecting yourself. Keep the round loop short.
 

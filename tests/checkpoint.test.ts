@@ -181,11 +181,7 @@ it('continues through every intermission, reclaiming the same hands and resolvin
     expect(m.s.view().humanWins).toBe(n)
     expect(m.s.view().modifier?.id).toBe('two')
   }
-  m.choose('b')
-  m.resume('relic')
-  m.choose('d')
-  m.choose('c')
-  expect(m.s.players.slice(1).map((p) => p.relicIds.length)).toEqual([1, 1, 1])
+  expect(m.s.view().genieousness).toBe(25)
   m.resume('spin')
   m.expire()
   expect(m.s.view()).toMatchObject({ set: 2, number: 3, humanWins: 0, genieWins: 0, phase: 'ready' })
@@ -235,51 +231,42 @@ it('preserves a paused deadline, a two-card draft and a Genie offer without draw
 it('preserves stacked wish progress across restore and reconnect', () => {
   const m = match()
   const p = m.s.players[0]
-  for (const id of ['employeeOfTheMonth', 'theComebackKid', 'thoughtsAndPrayers']) m.s.wishes.grant(p, id)
+  for (const id of ['theComebackKid', 'thoughtsAndPrayers']) m.s.wishes.grant(p, id)
   const lost = { winners: ['b', 'c'], losers: ['a'] }
   for (let i = 0; i < 2; i++) {
-    m.s.bus.emit('relic.completed', { playerId: 'a' })
     m.s.bus.emit('round.ended', lost)
   }
   m.expire()
-  m.s.wishes.grant(p, 'employeeOfTheMonth')
+  m.s.wishes.grant(p, 'thoughtsAndPrayers')
   m.resume('ready')
   m.ready('a')
   m.s.connections(new Set(['b', 'c']))
   m.resume('ready')
   m.s.connections(new Set(['a', 'b', 'c', 'd']))
   expect(m.views.get('a')!.ready).toBe(false)
-  m.s.bus.emit('relic.completed', { playerId: 'a' })
   m.s.bus.emit('round.ended', lost)
   m.s.bus.emit('round.ended', { winners: ['a'], losers: ['b', 'c'] })
-  expect(m.s.view().humanity).toBe(2)
   expect(m.s.players[0].stats).toMatchObject({
     strength: defaults.startingStats.strength + defaults.wishes.theComebackKid.strength,
-    piousness: defaults.startingStats.piousness + defaults.wishes.thoughtsAndPrayers.piousness,
+    piousness: defaults.startingStats.piousness + 2 * defaults.wishes.thoughtsAndPrayers.piousness,
   })
 })
 
-it('restores an active relic, its expiring boost and a wager against the new player objects', () => {
+it('restores and settles a wager against the new player objects', () => {
   const m = match((o) => {
     o.popups.chancePerPlayerPercent = 100
-    o.relics.battleCry.intervalSeconds = [4, 4]
   })
-  m.s.bonus.acquire(m.s.players[0], 'battleCry')
   m.advance(5000)
   m.resume('ready')
   const bonus = () => m.views.get('a')!.bonus as BonusView
   const send = (data: unknown) => m.s.input('a', { type: 'bonus', session: m.s.view().id, data })
   send({ op: 'bet', id: bonus().offer!.id, value: 20 })
   m.advance(1000)
-  send({ op: 'complete', id: bonus().tasks[0].id })
-  const until = bonus().boostUntil!
   m.resume('ready')
-  expect(m.s.players[0].stats).toMatchObject({ gold: 80, strength: 9 })
+  expect(m.s.players[0].stats.gold).toBe(80)
   m.begin().finish('humans')
   expect(m.s.players[0].stats.gold).toBe(120)
   m.resume('wish')
-  m.advance(until - m.s.view().now())
-  expect(m.s.players[0].stats.strength).toBe(1)
   expect(m.s.players[0].stats.gold).toBe(120)
 })
 
@@ -351,12 +338,9 @@ it('keeps the last half second of a wish through a delayed start', () => {
   s.dispose()
 })
 
-it('restores a private partner draft and keeps exactly one permanent point per Battle Cry', () => {
-  const m = match((o) => {
-    o.relics.battleCry.intervalSeconds = [1, 1]
-  })
+it('restores a private partner draft and keeps exactly one point per partner strength gain', () => {
+  const m = match()
   m.expire()
-  m.s.bonus.acquire(m.s.players[1], 'battleCry')
   m.random.mockReturnValue(0.999)
   const round = m.begin()
   round.result!('One point ahead')
@@ -389,25 +373,18 @@ it('restores a private partner draft and keeps exactly one permanent point per B
   expect(m.s.view().phase).toBe('reveal')
   expect(m.resume('reveal').view().reveal).toEqual(upcoming)
   expect(m.views.get('a')!.wishes[0].text).toContain('Partner: b')
-  const cry = () => {
-    const task = (m.views.get('b')!.bonus as BonusView).tasks[0]
-    const msg = { type: 'bonus', session: m.s.view().id, data: { op: 'complete', id: task.id } }
-    m.s.input('b', msg)
-    m.s.input('b', msg)
-  }
+  const gain = () => m.s.bus.emit('strength.gained', { playerId: 'b', gain: 8 })
   m.expire()
   expect(m.s.checkpoint()).not.toHaveProperty('reveal')
   expect(m.s.checkpoint()).not.toHaveProperty('summary')
   m.advance(1000)
-  cry()
-  expect(m.s.players[1].stats.strength).toBe(9)
+  gain()
   expect(m.s.players[0].stats).toMatchObject({ strength: 2, iq: 100 })
   m.resume('vote')
   m.advance(15001)
-  expect(m.s.players[1].stats.strength).toBe(1)
   expect(m.s.players[0].stats.strength).toBe(2)
   m.advance(1000)
-  cry()
+  gain()
   expect(m.s.players[0].stats).toMatchObject({ strength: 3, iq: 99 })
   m.resume('vote')
   expect(m.s.checkpoint().wishes.activations[0].partnerId).toBe('b')

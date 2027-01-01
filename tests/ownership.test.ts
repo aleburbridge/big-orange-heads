@@ -37,19 +37,17 @@ it('can restore the same wish listeners and pending hands after disposal', () =>
     const bus = createBus()
     const wishes = createWishes(state.options, state.players.map(restorePlayer), bus, random, saved)
     expect(wishes.checkpoint()).toEqual(before)
-    bus.emit('relic.completed', { playerId: players[0].id })
+    bus.emit('round.ended', { winners: [], losers: [players[0].id] })
     wishes.dispose()
     expect(saved).toEqual(before)
   }
 })
 
-it('leaves a restored boost and challenge untouched when play advances', () => {
+it('leaves a restored challenge untouched when play advances', () => {
   const state = midgame(defaults)
   const players = state.players.map(restorePlayer)
   const { options, bonuses } = state
   const owner = players[0]
-  owner.stats.strength += options.relics.battleCry.strengthBonus
-  bonuses.boosts = [[owner.id, [500]]]
   const challenge = startChallenge('bopIt', options.popups, 0, random)
   if (challenge.kind !== 'bopIt') throw Error('expected Bop It')
   bonuses.serial = 1
@@ -61,7 +59,6 @@ it('leaves a restored boost and challenge untouched when play advances', () => {
   )
   live.input(owner, { op: 'answer', id: 1, step: 0, value: challenge.actions[0] })
   live.tick(false)
-  expect(live.checkpoint().boosts).toEqual([])
   expect(live.checkpoint().popup?.offer).toMatchObject({ challenge: { step: 1 } })
   live.dispose()
   expect(bonuses).toEqual(before)
