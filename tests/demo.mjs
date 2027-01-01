@@ -37,10 +37,13 @@ export async function checkDemo(browser, origin, options) {
       .locator('.sticker-geen .prop')
       .evaluate((prop) => getComputedStyle(prop, '::after').backgroundImage)
     assert.match(face, /genie\.webp/)
-    const readySound = demo.waitForResponse(/\/ready-select-[1-5]-[^/]+\.wav$/)
-    await ready.click()
-    assert.ok((await readySound).ok())
-    await demo.locator('[data-flight="enter"]').waitFor()
+    // The short entrance can finish before the sound request completes.
+    const [readySound] = await Promise.all([
+      demo.waitForResponse(/\/ready-select-[1-5]-[^/]+\.wav$/),
+      demo.locator('[data-flight="enter"]').waitFor(),
+      ready.click(),
+    ])
+    assert.ok(readySound.ok())
     await demo.clock.fastForward(1900)
     const hands = [demo, pad].map((screen) => screen.locator('.cue-countdown canvas.round-count'))
     for (const hand of hands) {
