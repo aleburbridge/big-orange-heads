@@ -239,7 +239,7 @@ export function paintProp(
   const turn = prop === 'lamp' ? 0 : sway(seconds, 8)
   const phase = Math.PI * turn
   const yaw = 0.1 * turn
-  const pitch = prop === 'lamp' ? 0.18 : 0.06 + 0.07 * sway(seconds, 4)
+  const pitch = prop === 'spell' ? 0 : prop === 'lamp' ? 0.18 : 0.06 + 0.07 * sway(seconds, 4)
   const sin = Math.sin(yaw),
     cos = Math.cos(yaw),
     up = Math.sin(pitch),

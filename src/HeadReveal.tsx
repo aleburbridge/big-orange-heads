@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { props } from './genie/props'
+import { castingHand, props, spellFrames } from './genie/props'
 import { paintProp } from './genie/render'
 import { defaultMask, genieFinish, type Mask } from './genie/selection'
 import { paintSmoke, smokePalette } from './genie/smoke'
@@ -27,7 +27,7 @@ function Spell({ mask = defaultMask, paused }: Pick<Props, 'mask' | 'paused'>) {
     if (!motion || paused) return
     const finish = genieFinish()
     const palm = hand.current!
-    paintProp(palm.getContext('2d')!, finish, 0, 'spell', mask)
+    const handContext = palm.getContext('2d')!
     const palette = smokePalette(mask, finish)
     canvas.style.color = palette.glow
     const ctx = canvas.getContext('2d')!
@@ -37,31 +37,43 @@ function Spell({ mask = defaultMask, paused }: Pick<Props, 'mask' | 'paused'>) {
     function draw() {
       const timing = motion.effect!.getComputedTiming()
       const tick = genieFrame(Number(timing.localTime) - (timing.delay ?? 0))
-      if (tick >= Number(timing.duration)) return
-      if (tick >= 0 && tick !== last && canvas.clientWidth) {
+      if (tick !== last && canvas.clientWidth) {
         last = tick
-        ctx.clearRect(0, 0, 600, 600)
-        // Anchor the trails to both fingertips, even when the hand shrinks in a crowd.
-        // The wrist animation pivots at (86%, 64%) over (50%, 14%) of the portrait.
-        const scale = (600 / canvas.clientWidth) * (palm.clientWidth / palm.width)
-        const time = tick / 220
-        const left = 300 - 18 * scale
-        const right = 300 + 15 * scale
-        const low = 84 + 14 * scale
-        const high = 84 - 19 * scale
-        paintSmoke(ctx, [left, low, left, 197, 220, 230, 210, 339], 24, time, 'point', palette)
-        paintSmoke(ctx, [left, low, 300, 155, 287, 277, 303, 313], 18, time, 'palm', palette)
-        paintSmoke(ctx, [right, high, 365, 171, 358, 242, 392, 338], 23, time + 2, 'point', palette)
-        for (const [x, y] of [
-          [left, low],
-          [right, high],
-        ]) {
-          const light = ctx.createRadialGradient(x, y, 0, x, y, 40)
-          light.addColorStop(0, 'white')
-          light.addColorStop(0.24, palette.glow)
-          light.addColorStop(1, 'transparent')
-          ctx.fillStyle = light
-          ctx.fillRect(x - 40, y - 40, 80, 80)
+        const frameIndex = Math.max(0, Math.min(spellFrames.length - 1, tick / 50))
+        const { tips, panels } = castingHand(mask, frameIndex)
+        paintProp(handContext, finish, 0, 'spell', mask, panels)
+        if (tick >= Number(timing.duration)) return
+        if (tick >= 0) {
+          ctx.clearRect(0, 0, 600, 600)
+          // The zap canvas starts 32% above the portrait. The palm pivots at
+          // (81%, 68%) around a point 9% down the portrait in every layout.
+          const scale = (600 / canvas.clientWidth) * (palm.clientWidth / palm.width)
+          const [[left, low], [right, high]] = tips.map(({ x, y }) => [
+            300 + (x - palm.width * 0.81) * scale,
+            246 + (y - palm.height * 0.68) * scale,
+          ])
+          const time = tick / 220
+          paintSmoke(ctx, [left, low, left - 18, low + 80, 220, 425, 210, 531], 24, time, 'point', palette)
+          paintSmoke(ctx, [left, low, left + 15, low + 84, 287, 469, 303, 505], 18, time, 'palm', palette)
+          paintSmoke(
+            ctx,
+            [right, high, right + 43, high + 99, 358, 434, 392, 530],
+            23,
+            time + 2,
+            'point',
+            palette,
+          )
+          for (const [x, y] of [
+            [left, low],
+            [right, high],
+          ]) {
+            const light = ctx.createRadialGradient(x, y, 0, x, y, 40)
+            light.addColorStop(0, 'white')
+            light.addColorStop(0.24, palette.glow)
+            light.addColorStop(1, 'transparent')
+            ctx.fillStyle = light
+            ctx.fillRect(x - 40, y - 40, 80, 80)
+          }
         }
       }
       frame = requestAnimationFrame(draw)
@@ -129,12 +141,6 @@ export function HeadReveal({ players, mask, paused }: Props) {
           <feColorMatrix values="0.82 0 0 0 0.18  0 0.82 0 0 0.18  0 0 0.82 0 0.18  0.82 0.82 0.82 0 -0.04" />
         </filter>
       </svg>
-      <div className="head-rays" aria-hidden="true" />
-      <div className="head-stars" aria-hidden="true">
-        {Array.from({ length: 22 }, (_, i) => (
-          <i key={i} style={{ '--i': i } as CSSProperties} />
-        ))}
-      </div>
       <h1>
         <CutType stock="sky">{count === 1 ? 'Big Orange Head!!!' : 'Big Orange Heads!!!'}</CutType>
       </h1>
@@ -143,6 +149,15 @@ export function HeadReveal({ players, mask, paused }: Props) {
           <div className="head-player" key={id} style={{ '--delay': i * 95 + 'ms' } as CSSProperties}>
             <div className="head-suit" />
             <div className="head-portrait">
+              <div className="head-burst" aria-hidden="true">
+                {Array.from({ length: count === 1 ? 32 : 14 }, (_, i) => (
+                  <i
+                    key={i}
+                    className={i % 3 === 1 ? 'head-butterfly' : 'head-star'}
+                    style={{ '--i': i } as CSSProperties}
+                  />
+                ))}
+              </div>
               <Scrap kind="human" face={face} />
               <Scrap kind="orange" />
               <Spell mask={mask} paused={paused} />

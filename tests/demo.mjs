@@ -167,6 +167,13 @@ export async function checkDemo(host, shot) {
       const smoke = document.querySelector('.head-smoke')
       return smoke?.currentTime > 0 && smoke.videoWidth > 0
     })
+    assert.equal(await demo.locator('.head-rays').count(), 0)
+    assert.ok((await demo.locator('.head-butterfly').count()) > 0)
+    assert.ok((await demo.locator('.head-star').count()) > 0)
+    assert.equal(
+      await demo.locator('.head-zap').evaluate((el) => el.getAnimations()[0].effect.getTiming().duration),
+      1300,
+    )
     const frames = await demo.locator('.head-portrait').evaluate((head) => {
       const hand = head.querySelector('.head-hand')
       const zap = head.querySelector('.head-zap')
@@ -177,7 +184,7 @@ export async function checkDemo(host, shot) {
       const painted = (canvas) =>
         canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean)
       const animations = head.getAnimations({ subtree: true })
-      return [700, 1050, 1650, 3000].map((time) => {
+      return [600, 1050, 1700, 2300, 3900].map((time) => {
         for (const motion of animations) {
           motion.pause()
           motion.currentTime = time
@@ -193,6 +200,7 @@ export async function checkDemo(host, shot) {
     })
     assert.deepEqual(frames, [
       [true, true, false, false, false],
+      [true, true, true, false, false],
       [true, true, true, false, false],
       [false, false, false, true, false],
       [false, false, false, false, true],

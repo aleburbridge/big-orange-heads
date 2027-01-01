@@ -6,12 +6,18 @@ import palm from './pieces/palm.json'
 import pinch from './pieces/pinch.json'
 import point from './pieces/point.json'
 
+// Each Blender frame rotates the original finger bones without stretching them.
+export const spellFrames = palm.spell.frames.map((digits) => {
+  const vertices = [...palm.spell.base, ...digits, ...palm.spell.cuff]
+  return { vertices, mesh: facets({ vertices, faces: palm.faces }) }
+})
+
 export const props = {
   count: { width: 320, height: 450, mesh: facets(count) },
   lamp: { width: 600, height: 340, mesh: facets(lamp) },
   pinch: { width: 420, height: 420, mesh: facets(pinch) },
   point: { width: 510, height: 190, mesh: facets(point) },
-  spell: { width: 460, height: 280, mesh: facets(palm, [palm.spell, 1]) },
+  spell: { width: 460, height: 280, mesh: spellFrames[0].mesh },
   grip: { width: 460, height: 256, mesh: facets(palm, [palm.grip, 1]) },
   palm: { width: 460, height: 256, mesh: facets(palm) },
 }
@@ -36,6 +42,16 @@ export function handMesh(part: Hand, id: Mask) {
     hands.set(key, mesh)
   }
   return mesh
+}
+
+export function castingHand(id: Mask, frame: number) {
+  const { vertices, mesh } = spellFrames[frame]
+  // The end of each digit is a single edge on the palm mesh.
+  const tips = [45, 59].map((i) => ({
+    x: (vertices[i][0] + vertices[i + 1][0]) / 2,
+    y: (vertices[i][1] + vertices[i + 1][1]) / 2,
+  }))
+  return { tips, panels: colorHand(mesh, id) }
 }
 
 function colorHand(mesh: Facet[], id: Mask): Facet[] {

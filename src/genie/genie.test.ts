@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { drama } from './drama'
 import { mask, type Facet } from './mask'
-import { props, handMesh, countingHand } from './props'
+import palm from './pieces/palm.json'
+import { props, handMesh, countingHand, castingHand, spellFrames } from './props'
 import gems from './pieces/gems.json'
 import { loadMask } from './render'
 import { masks, moodOf, type Mask } from './selection'
@@ -132,20 +133,41 @@ function covered(mesh: Facet[], x: number, y: number) {
   })
 }
 
-test('the spell curls two fingertips down over the zap and keeps the thumb clear', () => {
-  const { mesh } = props.spell
-  for (const [x, y] of [
-    [378, 190],
-    [411, 154],
-    [273, 209],
+test('every cast frame preserves the original finger lengths and knuckle spacing', () => {
+  const ring = (i: number) => [i, i + 1, i + 2, i + 3]
+  const digits = Array.from({ length: 4 }, (_, finger) => {
+    const i = 33 + finger * 14
+    return [ring(20 + finger * 3), ring(i), ring(i + 4), ring(i + 8), [i + 12, i + 13]]
+  })
+  digits.push([
+    [3, 89, 92, 10],
+    [91, 90, 93, 94],
+    [96, 95, 97, 98],
+    [99, 100],
   ])
-    expect(covered(mesh, x, y)).toBe(true)
-  for (const [x, y] of [
-    [378, 204],
-    [411, 170],
-    [335, 195],
-  ])
-    expect(covered(mesh, x, y)).toBe(false)
+  function lengths(vertices: number[][]) {
+    const center = (indices: number[]) =>
+      [0, 1, 2].map((axis) => indices.reduce((sum, i) => sum + vertices[i][axis], 0) / indices.length)
+    const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]))
+    const chains = digits.map((digit) => digit.map(center))
+    return chains.flatMap((chain, i) => [
+      ...chain.slice(1).map((point, j) => distance(point, chain[j])),
+      ...chains.slice(0, i).map((other) => distance(chain[0], other[0])),
+    ])
+  }
+  const rest = lengths(palm.vertices)
+  for (const { vertices } of spellFrames) {
+    // The exporter rounds each coordinate to 0.01 canvas units.
+    lengths(vertices).forEach((length, i) => expect(Math.abs(length - rest[i])).toBeLessThan(0.02))
+  }
+})
+
+test('both trail origins move down as the fingers curl', () => {
+  const poses = [0, 9, 18].map((frame) => castingHand('oni', frame).tips)
+  for (let i = 0; i < 2; i++) {
+    expect(poses[0][i].y).toBeLessThan(poses[1][i].y)
+    expect(poses[1][i].y).toBeLessThan(poses[2][i].y)
+  }
 })
 
 test('the five countdown poses and closed fist show exactly the expected fingers', () => {

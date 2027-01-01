@@ -33,6 +33,13 @@ def export(obj):
     result = dict(vertices=vertices, faces=faces)
     if mesh.shape_keys:
         for key in mesh.shape_keys.key_blocks[1:]:
+            if key.name.startswith("spell."):
+                # Only the digits move. Share the rigid palm and cuff across frames.
+                points = [position(point) for point in key.data]
+                if "spell" not in result:
+                    result["spell"] = dict(base=points[:33], frames=[], cuff=points[101:])
+                result["spell"]["frames"].append(points[33:101])
+                continue
             changes = []
             for i, point in enumerate(key.data):
                 delta = [compact(a - b) for a, b in zip(position(point), vertices[i])]
