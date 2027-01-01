@@ -634,7 +634,13 @@ async function checkChess(page, { send, inputs }) {
   const bar = page.getByRole('progressbar', { name: 'Cooldown' })
   await bar.waitFor()
   assert.equal(await page.locator('.ar-cooling').count(), 2)
-  assert.equal(await page.locator('.ar-note').innerText(), 'Cooldown')
+  assert.match(await bar.innerText(), /^\d+\.\ds$/)
+  const track = bar.locator('.cc-progress-bar-component')
+  assert.equal((await track.boundingBox()).height, 16)
+  assert.equal(
+    await track.evaluate((el) => getComputedStyle(el.firstChild).backgroundColor),
+    'rgb(129, 182, 76)',
+  )
   assert.deepEqual(await square(3).boundingBox(), before)
   await bar.waitFor({ state: 'hidden' })
   assert.equal(await page.locator('.ar-cooling').count(), 0)

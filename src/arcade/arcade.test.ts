@@ -131,9 +131,14 @@ describe('Async Chess', () => {
     phone.receive!(frame)
     tap(24)
     const bar = nodes.find((n) => n.className === 'ar-cooldown')!
-    expect(bar.textContent).toBe('Cooldown')
+    const timer = nodes.find((n) => n.className === 'ar-cooldown-time')!
+    const fill = nodes.find((n) => n.className === 'cc-progress-bar-complete')!
+    expect(timer.textContent).toBe('3.0s')
     expect(bar.ariaValueNow).toBe('100')
-    advance(1500)
+    advance(500)
+    expect(timer.textContent).toBe('2.5s')
+    advance(1000)
+    expect(fill.style.width).toBe('50%')
     expect(bar.ariaValueNow).toBe('50')
     advance(1460)
     expect(bar.hidden).toBe(false)
@@ -146,6 +151,7 @@ describe('Async Chess', () => {
     expect(send).toHaveBeenCalledWith({ from: 24, to: 32 })
     phone.receive!({ ...frame, now: 3810, rejected: 'wait' })
     expect(bar.ariaValueNow).toBe('2')
+    expect(timer.textContent).toBe('0.1s')
     advance(40)
     expect(cells()[32].classList.contains('ar-legal')).toBe(true)
     expect(bar.hidden).toBe(true)

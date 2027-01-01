@@ -674,9 +674,12 @@ function controller(phone: Phone) {
   const view = grid(panel, tap)
   const note = element(panel, 'div', 'ar-note')
   const message = element(note, 'span', '')
-  const cooldown = element(note, 'div', 'ar-cooldown', 'Cooldown')
+  const cooldown = element(note, 'div', 'ar-cooldown')
   cooldown.role = 'progressbar'
   cooldown.ariaLabel = 'Cooldown'
+  const track = element(cooldown, 'div', 'cc-progress-bar-component')
+  const fill = element(track, 'div', 'cc-progress-bar-complete')
+  const timer = element(cooldown, 'span', 'ar-cooldown-time')
   const trade = element(panel, 'button', 'ar-trade', 'Trade places')
   trade.hidden = true
   let trading = false
@@ -710,11 +713,17 @@ function controller(phone: Phone) {
     if (!state) return
     const now = phone.now() + offset
     view.time(state.deadline - now)
-    const waiting = state.until > now
+    const remaining = state.until - now
+    const waiting = remaining > 0
     if (waiting) {
-      const left = Math.min(1, (state.until - now) / state.moveCooldown)
-      cooldown.style.setProperty('--remaining', left * 100 + '%')
-      cooldown.ariaValueNow = String(Math.ceil(left * 100))
+      const percent = Math.min(1, remaining / state.moveCooldown) * 100
+      fill.style.width = percent + '%'
+      cooldown.ariaValueNow = String(Math.ceil(percent))
+      const seconds = (Math.ceil(remaining / 100) / 10).toFixed(1)
+      if (timer.textContent !== seconds + 's') {
+        timer.textContent = seconds + 's'
+        cooldown.ariaValueText = seconds + ' seconds remaining'
+      }
     }
     // Refresh legal destinations when either kind of wait expires, even without a new packet.
     if (!force && cooldown.hidden === !waiting && !view.updateRings(now, state.pieceCooldown)) return
