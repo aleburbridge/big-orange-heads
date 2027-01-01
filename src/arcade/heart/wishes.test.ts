@@ -110,3 +110,15 @@ it('Muscle Memory', () => {
   expect(r.reload).toBe(0)
   expect(r.ammo).toBe(30)
 })
+
+it('Emergency Reserves', () => {
+  const { r, hit } = fight(['emergency'])
+  r.ammo = 3
+  hit()
+  expect(r.ammo).toBe(30)
+  r.ammo = 0
+  r.reload = 100
+  hit()
+  expect(r.reload).toBe(0)
+  expect(r.ammo).toBe(30)
+})

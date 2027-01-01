@@ -143,6 +143,11 @@ export const heartAttack: Game = {
             'Muscle Memory',
             'Tap Shoot during the gold flash halfway through a reload to finish it.',
           ),
+          once(
+            'emergency',
+            'Emergency Reserves',
+            'Taking damage immediately refills your magazine, even during a reload.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

@@ -386,6 +386,13 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   }
   function hurt(r: Runner, damage: number, pierce = 0) {
     damageSeat(r, damage * boss.power, pierce)
+    if (has(r, 'emergency') && r.hp) {
+      if (r.reload) finishReload(r)
+      else {
+        r.ammo = r.capacity
+        r.chamber = false
+      }
+    }
 
     r.hit = s.tick
     s.sounds.add(r.hp ? 'hit' : 'out')
