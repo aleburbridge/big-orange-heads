@@ -147,6 +147,9 @@ export async function checkDemo(host, shot) {
     await pad.locator('.ar-peel').waitFor({ state: 'hidden' })
     await demo.locator('.ar-broadcast[aria-label*="LEAD"][aria-label*="m,"]').waitFor()
     await shot(demo, 'pony-powers')
+    await demo.goto(new URL('?demo=penguins', demo.url()).href)
+    await ready.click()
+    await Promise.all([demo, pad].map((screen) => screen.locator('.cue-countdown canvas.round-count').waitFor()))
     assert.deepEqual(errors, [])
   } finally {
     await demo.close()
