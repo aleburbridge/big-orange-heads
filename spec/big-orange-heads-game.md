@@ -54,7 +54,7 @@ A head locks your IQ at zero for the rest of the reign. Future offers contain or
 | Game | How to win | Twists and examples |
 | --- | --- | --- |
 | Async Chess | The Genie controls White. Humans share Black’s pieces and must capture the white king. The Genie wins when Black has no legal move or time runs out. Each player has a separate move cooldown. | Classic, Bullet Time for half cooldowns, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 extra IQ per capture. |
-| Omega Genie | The Genie controls the boss. Runners shoot the eyes and dodge attacks. Move out from under a raised fist before it lands, then jump the shockwave. When the heart opens, the eyes close and only the heart takes bonus damage. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupifying Laser drains 5 extra IQ from each runner hit by the laser. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
+| Omega Genie | The Genie controls the boss. Runners shoot the eyes and dodge attacks. Each slam costs 20 energy. Move out from under a raised fist before it lands, then jump the shockwave. When the heart opens, the eyes close and only the heart takes bonus damage. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupifying Laser drains 5 extra IQ from each runner hit by the laser. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
 | Playing the Ponies | The first horse backed by the Genie or a human wins for its side. | Classic or Sprint, which doubles stride distance. |
 | Killer Geen Black | Fill the hive with berries, or dash through every Worker before anyone respawns. | Classic, Pinball, Heavy Air, Bombs Away, Overdrive or Grounded. Bullseye rewards hitting the Queen with a berry. |
 | Penguin’s Arena | Steer, aim and throw snowballs to push the other side off the ice. Pick up weapons for special throws. | Classic, Blizzard for twice as fast reloads or Thin Ice for double push. Ice Fishing grants 5 IQ per pickup. |
@@ -157,7 +157,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds. Th
 | Efficient Laser | Halve laser cost and base damage. IQ loss stays the same. | No |
 | Heated Shots | Firing the laser heats the machine gun for 4 seconds. A hot bullet burns its target for 1 damage per copy every half second for 2 seconds. Further hits refresh the burn. | Yes |
 | Armor Piercing Rounds | Machine gun bullets bypass 80% of the runner’s combined resistance. Burn damage still faces full resistance. | No |
-| Slam Rhythm | Chain slams less than 3 seconds apart on either side. The second costs half and subsequent slams cost a quarter until the chain breaks. | No |
+| Slam Rhythm | Chain slams less than 3 seconds apart on either side. The second costs half (10 energy) and subsequent slams cost a quarter (5 energy) until the chain breaks. | No |
 | Increased Reserves | Raise the energy cap from 100 to 150. | No |
 
 | Runner wish | Effect | Repeatable |

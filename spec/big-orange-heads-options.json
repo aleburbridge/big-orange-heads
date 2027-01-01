@@ -52,7 +52,7 @@
       "blastWarningSeconds": 0.4,
       "blastWidth": 175,
       "blastDamage": 75,
-      "slamCost": 40,
+      "slamCost": 20,
       "slamWarningSeconds": 0.6,
       "slamWidth": 240,
       "slamDamage": 40,
