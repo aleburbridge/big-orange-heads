@@ -330,7 +330,8 @@ dialog {
   z-index: -1;
 }
 @media (prefers-reduced-motion: no-preference) {
-  dialog[open] .sheet,
+  /* Move the scroll container with the paper so its corners don't resize the scroll area. */
+  dialog[open],
   .paused .stamp {
     animation: open-sheet 320ms cubic-bezier(0.17, 0.8, 0.22, 1.13);
   }

@@ -458,20 +458,23 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               </button>
             </div>
           ) : panel === 'network' ? (
-            <>
-              <p>
-                Room <b>{room}</b>
-              </p>
-              <p className="join-link">{link}</p>
+            <div className="connections">
+              <div className="connection-info">
+                <p>
+                  Room <b>{room}</b>
+                </p>
+                <p className="join-link">{link}</p>
+                <p>Keep this tab open. Refreshing it ends the session.</p>
+                <p>
+                  {hosted
+                    ? 'Join with the link or scan the code.'
+                    : link.startsWith('https:')
+                      ? 'Motion controls require a certificate trusted by each phone. Touch is always available.'
+                      : 'Touch mode works for every game. Start a new HTTPS server with a trusted certificate for motion controls.'}
+                </p>
+                {!seats.length && <p>No phones connected yet.</p>}
+              </div>
               {active && <QR link={link} />}
-              <p>Keep this tab open. Refreshing it ends the session.</p>
-              <p>
-                {hosted
-                  ? 'Join with the link or scan the code.'
-                  : link.startsWith('https:')
-                    ? 'Motion controls require a certificate trusted by each phone. Touch is always available.'
-                    : 'Touch mode works for every game. Start a new HTTPS server with a trusted certificate for motion controls.'}
-              </p>
               {seats.map((p) => (
                 <p key={p.id} className="network-row">
                   <b>
@@ -484,8 +487,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                     : ''}
                 </p>
               ))}
-              {!seats.length && <p>No phones connected yet.</p>}
-            </>
+            </div>
           ) : (
             <>
               <p>

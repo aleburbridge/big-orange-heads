@@ -102,12 +102,32 @@
   display: grid;
   gap: 16px;
 }
-.join-link {
-  overflow-wrap: anywhere;
+.sheet:has(.connections) {
+  padding-block: clamp(18px, 3vh, 35px);
+  gap: 8px;
+}
+.connections,
+.connection-info {
+  display: grid;
+  gap: min(1vh, 12px);
+  align-content: center;
+}
+@media (min-width: 800px) {
+  .host dialog:has(.connections) {
+    width: min(850px, 94vw);
+  }
+  .connections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+  .connections:not(:has(.invitation)) .connection-info {
+    grid-column: 1 / -1;
+  }
 }
 .network-row {
   border-top: 1px solid;
-  padding-top: 10px;
+  padding-top: 4px;
+  line-height: 1.25;
 }
 .host .masthead {
   flex-wrap: nowrap;
@@ -496,12 +516,15 @@
   height: 1em;
 }
 .host dialog .invitation {
-  align-self: center;
+  place-self: center;
   max-width: 21em;
+  font-size: clamp(13px, 1.85vh, 17px);
+  padding-block: 1em;
+  gap: 0.4em;
   box-shadow: none;
 }
 .host dialog .qr {
-  width: min(200px, 37vh);
+  width: min(200px, 23vh);
   max-width: 100%;
 }
 @media (max-aspect-ratio: 13/10), (max-width: 580px) {

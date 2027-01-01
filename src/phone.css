@@ -7,6 +7,8 @@
   align-items: center;
   gap: clamp(7px, 1.65dvh, 17px);
   min-height: 100dvh;
+  /* Keep the tilted artwork inside the phone without restricting vertical scrolling. */
+  overflow-x: clip;
   padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
     max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   position: relative;

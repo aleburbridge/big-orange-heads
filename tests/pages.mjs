@@ -11,7 +11,8 @@ const server = await preview({
 })
 let browser
 try {
-  browser = await chromium.launch()
+  // A horizontal scrollbar can take enough height to cause a second, vertical one.
+  browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
   const page = await browser.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -39,6 +40,32 @@ try {
     await phone.locator('body').evaluate(() => document.fonts.ready.then(() => true))
   }
   await ready.waitFor()
+  const monitor = page.viewportSize()
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  assert.ok(
+    await phone
+      .locator('html')
+      .evaluate((el) => el.scrollWidth === el.clientWidth && el.scrollHeight === el.clientHeight),
+    'Ready should fit the embedded controller without scrollbars',
+  )
+  await page.setViewportSize(monitor)
+  for (const title of ['Genie mask', 'New demo']) {
+    await page.getByRole('button', { name: title, exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: title })
+    const fits = await dialog.evaluate((el) => {
+      // Inspect the opening pose as well as the settled sheet.
+      const motion = el.getAnimations({ subtree: true }).find((a) => a.animationName === 'open-sheet')
+      const fits = () => el.scrollWidth === el.clientWidth && el.scrollHeight === el.clientHeight
+      if (!motion) return fits()
+      motion.pause()
+      motion.currentTime = 0
+      const start = fits()
+      motion.finish()
+      return start && fits()
+    })
+    assert.ok(fits, title + ' should open without scrollbars')
+    await dialog.getByRole('button', { name: 'Close' }).click()
+  }
   // The controller runs in a separate document and needs both local font files too.
   for (const screen of [page, phone]) {
     const handwriting = await screen.locator('body').evaluate(async (body) => {
@@ -126,7 +153,7 @@ try {
   assert.deepEqual(await centers(), before)
   const viewport = page.viewportSize()
   await page.setViewportSize({ width: 390, height: 844 })
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+  assert.ok(await page.locator('html').evaluate((el) => el.scrollWidth === el.clientWidth))
   await page.setViewportSize(viewport)
   const sky = page.locator('.match .night-sky')
   assert.equal(await sky.evaluate((el) => el.getAnimations({ subtree: true }).length), 0)

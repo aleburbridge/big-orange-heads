@@ -197,7 +197,12 @@ export async function checkDemo(host, shot) {
     await demo.setViewportSize({ width: 1280, height: 720 })
     await pad.locator('.pick:not(.legendary)').first().click()
     await pad.locator('.choices .action').click()
-    await demo.locator('.stage-reveal').waitFor()
+    assert.ok(
+      await demo
+        .locator('.stage-reveal .reveal')
+        .evaluate((list) => list.scrollWidth === list.clientWidth && list.scrollHeight === list.clientHeight),
+      'Tilted wish slips should fit without scrollbars',
+    )
     await ready.waitFor()
     assert.match(await demo.locator('.room-mark').innerText(), /Round 2/i)
     await select.selectOption({ index: 0 })

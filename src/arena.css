@@ -430,6 +430,8 @@
   display: grid;
   gap: 1.1cqh;
   width: 100%;
+  /* Reserve room for the tilted corners, including the last slip as it arrives. */
+  padding: 0.55cqw 2px;
   overflow: auto;
 }
 .reveal div {
@@ -459,6 +461,7 @@
 }
 .stage-reveal:has(.reveal div:nth-child(5)) .reveal div {
   font-size: clamp(12px, min(1.55cqw, 2.6cqh), 34px);
+  padding-block: 0.38em;
 }
 .wishing-lamp {
   rotate: -6deg;
@@ -591,7 +594,7 @@
 }
 @keyframes grant {
   from {
-    translate: 0 22%;
+    translate: 0 5%;
     scale: 0.9;
     opacity: 0.35;
   }
