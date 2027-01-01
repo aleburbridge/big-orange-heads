@@ -147,7 +147,7 @@ export function HeadReveal({ players, mask, paused }: Props) {
       </h1>
       <div className="head-cast">
         {players.map(({ id, name, face }, i) => (
-          <div className="head-player" key={id} style={{ '--delay': i * 95 + 'ms' } as CSSProperties}>
+          <div className="head-player" key={id} style={{ '--delay': i * 200 + 'ms' } as CSSProperties}>
             <div className="head-suit" />
             <div className="head-portrait">
               <div className="head-burst" aria-hidden="true">
