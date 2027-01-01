@@ -7,6 +7,7 @@ it('requires the room size and every prerequisite before offering an upgrade', (
   const base = games.horseRace.wishes('humans')
   const upgrade = {
     id: 'extra',
+    tags: ['upgrade'],
     rarity: 'rare' as const,
     name: 'Extra',
     text: 'Upgrade',
@@ -65,7 +66,7 @@ it('validates host tuning and game-specific ready cues', () => {
 })
 
 it('converts one in five non-space characters across the name and description only with a head', () => {
-  const card = { id: 'id', rarity: 'legendary' as const, name: 'ab c', text: 'de fg hij' }
+  const card = { id: 'id', tags: ['test'], rarity: 'legendary' as const, name: 'ab c', text: 'de fg hij' }
   expect(displayWish(card, false)).toMatchObject({ name: card.name, text: card.text, wingdings: false })
   expect(displayWish(card, true)).toEqual({
     rarity: 'legendary',

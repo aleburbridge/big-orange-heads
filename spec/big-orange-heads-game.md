@@ -23,7 +23,13 @@ If a phone disconnects, the game pauses. The shared screen plays `highlight-1` o
 
 **Each wish has a fixed rarity.** Common wishes come on white paper, rare wishes on blue construction paper and legendary wishes on orange paper with rotating sunbeams behind them. The rays stay still with reduced motion. The same paper appears in the Wish Book and on the TV when wishes are granted.
 
-For each slot, the game rolls a tier first. Common has four chances in seven, rare has two and legendary has one. Each remaining eligible wish in that tier has an equal chance. When a tier runs out, the remaining tiers keep their relative weights. A five-choice offer with only five eligible wishes always includes all five. Forced orange heads skip the roll.
+For each slot, the game rolls a tier first. Common has four chances in seven, rare has two and legendary has one. When a tier runs out, the remaining tiers keep their relative weights. A five-choice offer with only five eligible wishes always includes all five. Forced orange heads skip the roll.
+
+**Your wishes influence future offers.** Every wish has hidden tags. Each copy you own adds one vote split equally among its tags. For example, Stupifying Laser gives half a vote to lasers and half to low IQ. High IQ and low IQ are separate tags. Wishes that spend IQ count toward both.
+
+The first wish has a small effect. At five wishes, tags guide about 28% of draws. At eight, that share reaches its 40% cap. Further copies still shift the mix of tags. If lasers normally make up 10% of a tier and all your votes favor lasers, your chance of drawing one from that tier is about 12% after one wish, 35% after five and 46% after eight.
+
+Within the chosen tier, the game divides the guided share in proportion to your votes. Each tag favors all remaining matches equally. If a tag has no match, its share goes back to the ordinary draw, where every remaining wish in that tier has the same chance.
 
 Each wish takes effect next round and lasts until the reign ends. A Genie penalty wish trades some immediate power for a bigger IQ loss on future wins. Playing the Ponies offers a last-place prediction instead of a penalty wish.
 

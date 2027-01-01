@@ -4,7 +4,7 @@ import type { Decision, GameState, Intermission, Position } from './gameState'
 import { newReign, gameChoice } from './gameState'
 import type { Game, Random, Side } from './types'
 import { sideOf, teammates } from './progressionRules'
-import { catalogFor, eligibleWishes, menu, offer } from './wishes'
+import { catalogFor, menu, offer } from './wishes'
 import { fill, updateDraft } from './prompts'
 
 type Dependencies = {
@@ -195,10 +195,10 @@ export class Progression {
       return changes
     }
     const offers = this.players.map((p) => {
-      const eligible = eligibleWishes(game, p, s.genie, this.players.length - 1, s.twist)
       return offer(
         p,
-        eligible,
+        catalogFor(game, p, s.genie, s.twist, true),
+        this.players.length - 1,
         sideOf(p.id, s.genie) === winner ? 3 : 5,
         this.deps.random,
         p.id !== s.genie && !p.iq && !p.hasOrangeHead,

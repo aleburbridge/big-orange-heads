@@ -166,7 +166,7 @@ function clearTheRail(owned: number, offering: boolean) {
   const from = jumpChance(next ? owned : 0)
   const to = jumpChance(next ? owned + 1 : owned)
   const change = from === to ? '100% (max)' : from + '% → ' + to + '%'
-  return wish('common', 'jump', 'Clear the Rail', 'Jump chance: ' + change + '.')
+  return wish('common', 'jump', ['hurdle'], 'Clear the Rail', 'Jump chance: ' + change + '.')
 }
 
 export const horseRace: Game = {
@@ -182,21 +182,30 @@ export const horseRace: Game = {
       ? wish(
           'rare',
           'shock',
+          ['hurdle', 'slow'],
           'Shockwave',
           'Smash a hurdle to halve speed within 5 m for 1s. Extra copies add 5 m.',
         )
       : clearTheRail(copies(owned, 'jump'), offering),
-    wish('common', 'speed', 'Top Speed', 'Raise your horse’s top speed by 15%.'),
-    wish('common', 'banana', 'Banana Boost', 'Peels give 50% more speed for 1s per copy.'),
+    wish('common', 'speed', ['speed'], 'Top Speed', 'Raise your horse’s top speed by 15%.'),
+    wish(
+      'common',
+      'banana',
+      ['banana', 'speed'],
+      'Banana Boost',
+      'Peels give 50% more speed for 1s per copy.',
+    ),
     wish(
       'rare',
       'nitro',
+      ['speed', 'hurdle'],
       'Nitro Boost',
       'Go 50% faster and break through hurdles for 2s. One charge per copy.',
     ),
     wish(
       'legendary',
       'peel',
+      ['banana', 'slow'],
       'Banana Peel',
       'Slow any horse to half speed for 1s. One throw per copy each race.',
     ),
@@ -205,6 +214,7 @@ export const horseRace: Game = {
           wish(
             'common',
             'hurdles',
+            ['hurdle'],
             'More Hurdles',
             'Each copy has an 80% chance to add a hurdle for all horses.',
           ),

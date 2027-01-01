@@ -19,6 +19,7 @@ export type RoundPlayer = Readonly<Omit<PlayerState, 'wishIds'>> & { readonly wi
 export type PickOption = { id: string; name: string; text: string }
 export type Rarity = 'common' | 'rare' | 'legendary'
 export type Wish = PickOption & {
+  tags: readonly string[]
   extraIqLoss?: number
   unique?: boolean
   rarity: Rarity

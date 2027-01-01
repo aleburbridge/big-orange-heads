@@ -38,7 +38,7 @@ it('includes every arsenal card in the Genie catalog with a valid offer tier', (
   const catalog = wishes('genie')
   expect(catalog).toEqual(expect.arrayContaining(arsenal))
   const { genie } = room([])
-  const { ids, prompt } = offer(genie, arsenal, arsenal.length, () => 0, false)
+  const { ids, prompt } = offer(genie, arsenal, 3, arsenal.length, () => 0, false)
   expect(new Set(ids)).toEqual(new Set(arsenal.map((w) => w.id)))
   const tier = (id: string) => prompt.items[ids.indexOf(id)].rarity
   expect(tier('prism')).toBe('common')

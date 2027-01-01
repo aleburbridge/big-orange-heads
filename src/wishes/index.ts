@@ -13,13 +13,26 @@ export function symbols(value: string) {
 
 export const pick = (id: string, name: string, text: string): PickOption => ({ id, name, text })
 export const copies = (ids: readonly string[], id: string) => ids.filter((w) => w === id).length
-export const wish = (rarity: Rarity, id: string, name: string, text: string): Wish => ({
+export const wish = (
+  rarity: Rarity,
+  id: string,
+  tags: readonly string[],
+  name: string,
+  text: string,
+): Wish => ({
   ...pick(id, name, text),
   rarity,
+  tags,
 })
 export const once = (...args: Parameters<typeof wish>): Wish => ({ ...wish(...args), unique: true })
-export const penaltyWish = (rarity: Rarity, id: string, name: string, text: string): Wish => ({
-  ...wish(rarity, id, name, text + ' Humans lose 5 more IQ on each of your wins.'),
+export const penaltyWish = (
+  rarity: Rarity,
+  id: string,
+  tags: readonly string[],
+  name: string,
+  text: string,
+): Wish => ({
+  ...wish(rarity, id, [...tags, 'low-iq'], name, text + ' Humans lose 5 more IQ on each of your wins.'),
   extraIqLoss: 5,
 })
 export function catalogFor(game: Game, player: PlayerState, genie: string, twist?: string, offering = false) {
@@ -85,24 +98,81 @@ export function isRarity(value: unknown): value is Rarity {
   return tiers.some((tier) => tier.rarity === value)
 }
 
+// With a 10% baseline, guided shares of 1/45, 2/15 and 5/18 give
+// 12%, 22% and 35% matches. Interpolate between milestones.
+const milestones = [
+  [0, 0],
+  [1, 1 / 45],
+  [3, 2 / 15],
+  [5, 5 / 18],
+  [8, 0.4],
+] as const
+
+function influence(count: number) {
+  for (let i = 1; i < milestones.length; i++) {
+    const [end, high] = milestones[i]
+    if (count > end) continue
+    const [start, low] = milestones[i - 1]
+    return low + ((count - start) / (end - start)) * (high - low)
+  }
+  return milestones[milestones.length - 1][1]
+}
+
+function tagShares(catalog: readonly Wish[], owned: readonly string[]) {
+  const shares = new Map<string, number>()
+  if (!owned.length) return shares
+  const perCopy = influence(owned.length) / owned.length
+  // Count copies against the full catalog, including uniques no longer eligible.
+  for (const id of owned) {
+    const { tags } = catalog.find((w) => w.id === id)!
+    for (const tag of tags) shares.set(tag, (shares.get(tag) ?? 0) + perCopy / tags.length)
+  }
+  return shares
+}
+
+// Give each matched tag a slice of the same roll. The rest, including any
+// unmatched shares, is uniform across all cards remaining in this tier.
+function selectCard(cards: Wish[], shares: ReadonlyMap<string, number>, roll: number) {
+  let ordinary = 1
+  for (const [tag, share] of shares) {
+    const matches = cards.filter((w) => w.tags.includes(tag))
+    if (!matches.length) continue
+    if (roll < share) return matches[Math.floor((roll / share) * matches.length)]
+    ordinary -= share
+    roll -= share
+  }
+  return cards[Math.min(cards.length - 1, Math.floor((roll / ordinary) * cards.length))]
+}
+
 // Weight nonempty tiers, regardless of how many wishes each contains.
-function draw(pools: { weight: number; cards: Wish[] }[], random: Random) {
+function draw(
+  pools: { weight: number; cards: Wish[] }[],
+  shares: ReadonlyMap<string, number>,
+  random: Random,
+) {
   const available = pools.filter(({ cards }) => cards.length)
   let roll = random() * available.reduce((sum, pool) => sum + pool.weight, 0)
   for (const { weight, cards } of available) {
     roll -= weight
-    if (roll < 0) return cards.splice(Math.floor(random() * cards.length), 1)[0]
+    if (roll < 0) {
+      const card = selectCard(cards, shares, random())
+      cards.splice(cards.indexOf(card), 1)
+      return card
+    }
   }
   throw Error('No wishes available')
 }
 
 export function offer(
   player: PlayerState,
-  choices: readonly Wish[],
+  catalog: readonly Wish[],
+  humans: number,
   size: number,
   random: Random,
   head: boolean,
 ): Offer {
+  const shares = tagShares(catalog, head ? [] : player.wishIds)
+  const choices = catalog.filter((w) => canTake(w, player.wishIds, humans))
   const pools = tiers.map(({ rarity, weight }) => ({
     weight,
     cards: choices.filter((w) => w.rarity === rarity),
@@ -115,7 +185,7 @@ export function offer(
       items.push({ name: 'BIG ORANGE HEAD!!!', rarity: 'head' })
       continue
     }
-    const item = draw(pools, random)
+    const item = draw(pools, shares, random)
     ids.push(item.id)
     items.push(displayWish(item, player.hasOrangeHead))
   }
