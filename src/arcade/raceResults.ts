@@ -83,20 +83,18 @@ export function drawResults(
     digit(t % 10, 240, y)
   })
 
-  if (winner.genie) {
-    ink.fillStyle = '#112118'
-    ink.fillRect(0, 90, 256, 19)
-    ink.textAlign = 'center'
-    label(
-      'Predicted last #' + prediction + (bonus ? ' · Humans lose 5 extra IQ' : ' · Missed'),
-      128,
-      100,
-      244,
-      gold,
-      13,
-    )
-    ink.textAlign = 'left'
-  }
+  ink.fillStyle = '#112118'
+  ink.fillRect(0, 90, 256, 19)
+  ink.textAlign = 'center'
+  label(
+    'Predicted last #' + prediction + (bonus ? ' · Humans lose 5 IQ' : ' · Missed'),
+    128,
+    100,
+    244,
+    gold,
+    13,
+  )
+  ink.textAlign = 'left'
   label('着順', 9, 119, 32)
   label('Horse', 57, 119, 65)
   label('Picks', 159, 119, 44)

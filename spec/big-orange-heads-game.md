@@ -229,7 +229,7 @@ All four horses run automatically and change pace randomly. Epona is 50% bigger,
 
 The first backed horse to cross the 640-unit finish wins for its side. An unbacked horse can finish first without ending the race. Break exact ties between backed winners at random.
 
-If Epona wins and the predicted horse is last at that instant, each human loses 5 extra IQ on top of the horse and team losses. An exact tie for last counts. The prediction can include an unbacked horse and never makes it eligible to win.
+If the Genie correctly predicts which regular horse is last when the race ends, each human loses 5 IQ regardless of who wins. This adds to any other IQ losses. An exact tie for last counts. The prediction can include an unbacked horse and never makes it eligible to win.
 
 The camera follows the leading horse at fixed zoom. The top strip points toward each trailing horse and shows its gap in meters. After an unpicked horse finishes, follow the next running leader.
 

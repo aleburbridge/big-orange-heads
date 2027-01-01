@@ -46,7 +46,8 @@ export function finishOrder(field: Runner[], at: number, total: number, winner: 
     progressAt(b, at, total) - progressAt(a, at, total) || standings(a, b)
   const order = field.slice().sort(compare)
   const places = order.map((horse) => 1 + order.filter((other) => compare(other, horse) < 0).length)
-  const bonus = winner.genie && compare(field[prediction - 1], order.at(-1)!) === 0
+  const lastRegular = order.filter((horse) => !horse.genie).at(-1)!
+  const bonus = compare(field[prediction - 1], lastRegular) === 0
   return { winner, order, places, prediction, bonus }
 }
 

@@ -120,8 +120,7 @@ export function controller(phone: Phone) {
       if (!ticket.horse && 'choices' in ticket) {
         if (buttons.length) return
         hint.textContent = ticket.predicting ? 'Predict last place' : 'Pick the winner'
-        if (ticket.predicting)
-          element(hint, 'small', '', 'If #2 wins and you’re right, humans lose 5 extra IQ.')
+        if (ticket.predicting) element(hint, 'small', '', 'If you’re right, each human loses 5 IQ.')
         book.hidden = true
         for (const horse of ticket.choices) {
           const button = element(picks, 'button', 'ar-pick')
