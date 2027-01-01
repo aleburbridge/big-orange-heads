@@ -20,6 +20,13 @@ async function swipe(phone, dx, dy) {
   }
 }
 
+// The opening hit lasts less than a second. Check each frame so a busy browser
+// cannot skip that recovery and wait until the runner is on a later bridge.
+export async function waitForRecovery(page, selector = '.temple-pad') {
+  await page.waitForFunction((s) => / · (Hit by|Fell)/.test(document.querySelector(s)?.ariaLabel), selector)
+  await page.waitForFunction((s) => document.querySelector(s)?.ariaLabel?.endsWith(' · Running'), selector)
+}
+
 export async function checkTemple(host, phones, shot) {
   const human = phones[0]
   const genie = phones.at(-1)
@@ -27,21 +34,18 @@ export async function checkTemple(host, phones, shot) {
   await human.emulateMedia({ reducedMotion: 'reduce' })
   await Promise.all(phones.map((phone) => phone.locator('.temple-pad').waitFor()))
   const seats = host.locator('.temple-seat')
-  assert.equal(await seats.count(), phones.length)
-  for (const seat of await seats.all()) {
-    const field = await seat.locator('.temple-view').boundingBox()
+  const fields = await seats
+    .locator('.temple-view')
+    .evaluateAll((views) => views.map((view) => view.getBoundingClientRect().toJSON()))
+  assert.equal(fields.length, phones.length)
+  for (const field of fields) {
     assert.ok(field.width > 0 && field.height > 0 && field.y >= 0 && field.x >= 0)
     assert.ok(field.y + field.height <= host.viewportSize().height + 1)
     assert.ok(field.x + field.width <= host.viewportSize().width + 1)
   }
   // Miss the opening volley deliberately. Swipe after both runners regain control
   // so the slower of the eight browsers cannot send a move during recovery.
-  await Promise.all(
-    [human, genie].map(async (p) => {
-      await p.locator('.temple-pad[aria-label*="Hit"]').waitFor()
-      await p.locator('.temple-pad[aria-label*="Running"]').waitFor()
-    }),
-  )
+  await Promise.all([waitForRecovery(human), waitForRecovery(genie)])
   await Promise.all([swipe(human, -90, 0), swipe(genie, 90, 0)])
   await host.locator('.temple-seat[aria-label*="Peaches"][aria-label*="Left"]').waitFor()
   await host
@@ -60,8 +64,7 @@ export async function checkTemple(host, phones, shot) {
   await human.locator('.temple-pad[aria-label*="Left"]').waitFor()
   // Reconnection can finish just before impact. Wait for the runner to
   // recover from a missed obstacle before making the next swipe.
-  await human.locator('.temple-pad:is([aria-label*="Hit"], [aria-label*="Fell"])').waitFor()
-  await human.locator('.temple-pad[aria-label*="Running"]').waitFor()
+  await waitForRecovery(human)
   // A narrow bridge can put the runner on either bank during recovery.
   // Choose an inward swipe from the actual landing lane.
   const lane = (await human.locator('.temple-pad').getAttribute('aria-label')).split(' · ')[0]
