@@ -1,7 +1,7 @@
 import type { Phone } from '../../types'
 import { element } from '../shared'
 import { createCourse, type Course } from './course'
-import { hz, introTicks, move, type Frame, type Swipe } from './match'
+import { advanceStride, hz, introTicks, move, type Frame, type Swipe } from './match'
 import { describe, draw, preload } from './draw'
 import { cutaways, sound } from './media'
 
@@ -86,11 +86,20 @@ export function controller(phone: Phone) {
 
   function paint() {
     if (!last || stopped || paused) return
-    const f = { ...last }
+    const f = { ...last, trail: last.trail && { ...last.trail }, humans: last.humans?.map((h) => ({ ...h })) }
     const elapsed = Math.max(0, Math.floor(((phone.now() - receivedAt) * hz) / 1000))
     if (f.winner) f.ending += elapsed
-    else for (let i = 0; i < Math.min(6, elapsed); i++) if (++f.tick > introTicks) move(f)
-    draw(ctx, course, f, reduced.matches, false, film.image(f))
+    else
+      for (let i = 0; i < Math.min(6, elapsed); i++) {
+        if (++f.tick <= introTicks) continue
+        move(f)
+        if (f.trail) advanceStride(f.trail)
+        for (const h of f.humans ?? []) {
+          if (h.recovering) h.recovering--
+          else advanceStride(h)
+        }
+      }
+    draw(ctx, course, f, reduced.matches, false, f.genie ? undefined : film.image(f))
     raf = requestAnimationFrame(paint)
   }
   return {
