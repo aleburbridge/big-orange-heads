@@ -1,28 +1,29 @@
 import { Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { lobbyMuted, muteOnLaunch, setLobbyMuted } from './hostAudio'
-import { createGameMusic, gameMusicMode } from './gameMusic'
+import { gameMusic, mixMusic } from './gameMusic'
 import type { MatchView } from './views'
 
 export function LobbyMusic({ game, demoPhone }: { game?: MatchView; demoPhone?: Document }) {
-  const audio = useRef<HTMLAudioElement>(null)
-  const mix = useRef<ReturnType<typeof createGameMusic> | undefined>(undefined)
+  const baiana = useRef<HTMLAudioElement>(null)
+  const penguins = useRef<HTMLAudioElement>(null)
+  const wishes = useRef<HTMLAudioElement>(null)
   const [muted, setMuted] = useState(() => (!demoPhone || muteOnLaunch) && lobbyMuted())
   const [blocked, setBlocked] = useState(false)
 
   const lobby = !game && !demoPhone
-  const mode = gameMusicMode(game, !!demoPhone)
-  const enabled = !muted && mode !== 'off'
+  const music = gameMusic(game, !!demoPhone)
+  const tracks = { baiana, 'metallic-madness': penguins, 'sacred-springs': wishes }
+  const audio = music && !muted && !game?.paused ? tracks[music.song] : undefined
+  const muffled = music?.muffled ?? false
 
   useEffect(() => {
-    if (!enabled) return
-    const setMix = (mix.current ??= createGameMusic(audio.current!))
-    setMix(mode === 'playing')
-  }, [enabled, mode])
+    if (audio) mixMusic(audio.current!, muffled)
+  }, [audio, muffled])
 
   useEffect(() => {
+    if (!audio) return
     const track = audio.current!
-    if (!enabled) return
 
     function sync() {
       if (document.hidden) track.pause()
@@ -43,11 +44,11 @@ export function LobbyMusic({ game, demoPhone }: { game?: MatchView; demoPhone?: 
       demoPhone?.removeEventListener('click', sync, true)
       track.pause()
     }
-  }, [enabled, demoPhone])
+  }, [audio, demoPhone])
 
   function toggle() {
     if (blocked) {
-      void audio.current!.play().catch(() => {})
+      void audio?.current?.play().catch(() => {})
       return
     }
     setMuted(!muted)
@@ -63,13 +64,16 @@ export function LobbyMusic({ game, demoPhone }: { game?: MatchView; demoPhone?: 
           {muted || blocked ? <VolumeX /> : <Volume2 />}
         </button>
       )}
-      <audio
-        ref={audio}
-        src={import.meta.env.BASE_URL + 'music/baiana.mp3'}
-        loop
-        preload="none"
-        onPlaying={() => setBlocked(false)}
-      />
+      {Object.entries(tracks).map(([song, ref]) => (
+        <audio
+          key={song}
+          ref={ref}
+          src={import.meta.env.BASE_URL + 'music/' + song + '.mp3'}
+          loop
+          preload="none"
+          onPlaying={() => setBlocked(false)}
+        />
+      ))}
     </>
   )
 }

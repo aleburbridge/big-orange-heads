@@ -106,7 +106,7 @@ try {
   assert.notEqual(await qr.evaluate((img) => getComputedStyle(img).clipPath), 'none')
   assert.equal(await jumbotron.count(), 0)
   await checkMask(host.locator('.hero .genie-face'))
-  const music = host.locator('audio[loop]')
+  const music = host.locator('audio[src$="baiana.mp3"]')
   const playing = () =>
     host.waitForFunction(() => {
       const track = document.querySelector('audio')
@@ -365,6 +365,12 @@ try {
   assert.equal(await loss.evaluate((el) => getComputedStyle(el).opacity), '1')
   await ctx.clock.fastForward(1900)
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
+  const wishes = host.locator('audio[src$="sacred-springs.mp3"]')
+  await host.waitForFunction(() => {
+    const track = document.querySelector('audio[src$="sacred-springs.mp3"]')
+    return track && !track.paused && track.currentTime > 0
+  })
+  assert.ok(await music.evaluate((track) => track.paused))
   assert.equal(await jumbotron.locator('.heart-on').count(), 1)
   assert.equal(await host.locator('.statblock:has(.scrap-genie) .stats').innerText(), 'Genie')
   async function toLobby() {
@@ -392,6 +398,7 @@ try {
     ),
   )
   await host.locator('.grant[data-rarity="legendary"]').filter({ hasText: chosen }).first().waitFor()
+  assert.ok(await wishes.evaluate((track) => track.paused))
   await shot(host, 'granted-wishes')
   await ctx.clock.fastForward(3600)
   await waitReady()

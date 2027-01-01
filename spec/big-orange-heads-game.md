@@ -27,6 +27,8 @@ For each slot, the game rolls a tier first. Common has four chances in seven, ra
 
 Each wish takes effect next round and lasts until the reign ends. A Genie penalty wish trades some immediate power for a bigger IQ loss on future wins. Playing the Ponies offers a last-place prediction instead of a penalty wish.
 
+The TV plays Sacred Springs while players choose wishes. It pauses with the game and stops when selection ends.
+
 Wish choices time out after 30 seconds. The game keeps any selected slots and fills missing picks at random from the remaining slots. This also applies when the Genie is choosing a game or twist.
 
 ## IQ and orange heads
@@ -68,6 +70,8 @@ The TV plays the success effect only on the final Genie win screen, when the Gen
 | Playing the Ponies | The first horse backed by the Genie or a human wins for its side. | Classic or Sprint, which doubles stride distance. |
 | Killer Geen Black | Fill the hive with berries, or dash through every Worker before anyone respawns. | Classic, Pinball, Heavy Air, Bombs Away, Overdrive or Grounded. Bullseye rewards hitting the Queen with a berry. |
 | Penguin’s Arena | Steer, aim and throw snowballs to push the other side off the ice. Pick up weapons for special throws. | Classic, Blizzard for twice as fast reloads or Thin Ice for double push. Ice Fishing grants 5 IQ per pickup. |
+
+In Penguin’s Arena, the TV plays a muffled version of Metallic Madness during Ready and the countdown. The music comes through clearly as play begins, continuing from the same position.
 
 ### Killer Geen Black
 
