@@ -54,7 +54,7 @@ If Ganonhorse wins and the predicted horse is last at that instant, each human l
 
 The camera follows the leading horse at fixed zoom. The top strip points toward each trailing horse and shows its gap in meters. After an unpicked horse finishes, follow the next running leader.
 
-Your wishes follow the horse you back each round. The Genie’s wishes stay on Ganonhorse. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Each ordinary offer has a 10% chance to replace one slot with Banana Boost.
+Your wishes follow the horse you back each round. The Genie’s wishes stay on Ganonhorse. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Banana Boost has the same chance as any other wish.
 
 | Wish | Effect |
 | --- | --- |
@@ -63,8 +63,7 @@ Your wishes follow the horse you back each round. The Genie’s wishes stay on G
 | Top Speed | Raise maximum speed by 15% per copy. |
 | Nitro Boost | Press Nitro to go 50% faster for two seconds and leave a blue trail. Each copy gives one charge per race. |
 | Banana Peel | Each copy lets you throw one peel per race in front of any unfinished horse, including your own. It runs at half speed for one second. |
-| Peel Resistance | Cancel the slowdown from peels. |
-| Banana Boost · rare | A peel increases speed by 50% for one second per copy. This takes priority over resistance. |
+| Banana Boost | Instead of slowing your horse, a peel increases its speed by 50% for one second per copy. |
 
 ## Becoming the Genie
 

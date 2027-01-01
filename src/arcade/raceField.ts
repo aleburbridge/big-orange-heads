@@ -29,7 +29,6 @@ export type Runner = {
   slowdowns: { start: number; end: number; cause: Slow }[]
   speed: number
   shockRange: number
-  resistant: boolean
   slipBoost: number
   nitroUntil: number
   bananaUntil: number
@@ -154,7 +153,6 @@ export function heat(r: Round, picks: Map<string, number>) {
       slowdowns: [],
       speed,
       shockRange: shock ? 10 + (shock - 1) * 5 : 0,
-      resistant: best('resist') > 0,
       slipBoost: best('banana'),
       nitroUntil: 0,
       bananaUntil: 0,
@@ -196,7 +194,7 @@ export function heat(r: Round, picks: Map<string, number>) {
       if (peel.hit !== undefined || peel.progress > progress + epsilon) continue
       peel.hit = at
       if (h.slipBoost) h.bananaUntil = Math.max(at, h.bananaUntil) + 1000 * h.slipBoost
-      else if (!h.resistant) slow(h, at, 'banana')
+      else slow(h, at, 'banana')
     }
   }
 

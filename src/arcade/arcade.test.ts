@@ -318,8 +318,8 @@ describe('Playing the Ponies', () => {
     expect(states[1]).toMatchObject({ nitro: 1, rocket: false })
     game.stop!()
   })
-  it('puts a peel ahead of the target and resolves resistance or the rare self-boost at contact', () => {
-    for (const wishes of [[], ['resist'], ['resist', 'banana', 'banana']]) {
+  it('puts a peel ahead of the target and applies a slowdown or stacked Banana Boost at contact', () => {
+    for (const wishes of [[], ['banana'], ['banana', 'banana']]) {
       const { r, players } = fixture()
       r.random = () => 0.5
       players[1].wishIds = ['peel', ...wishes]
@@ -337,10 +337,10 @@ describe('Playing the Ponies', () => {
       race.advance(599)
       expect(h.rate).toBe(1)
       race.advance(600)
-      expect(h.rate).toBe(wishes.length === 0 ? 0.5 : wishes.includes('banana') ? 1.5 : 1)
+      expect(h.rate).toBe(wishes.length ? 1.5 : 0.5)
       race.advance(2600)
       expect(h.rate).toBe(1)
-      expect(h.distance).toBe(wishes.length === 0 ? 21 : wishes.includes('banana') ? 36 : 26)
+      expect(h.distance).toBe(wishes.length ? 26 + 5 * wishes.length : 21)
     }
   })
   it('applies nitro mid-stride without changing the clock or rerolling jumps', () => {

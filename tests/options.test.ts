@@ -53,12 +53,12 @@ it('skips owned one-offs and leaves other options available on every later deal'
   validateOptions(defaults, { game })
   const player = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: ['extra', 'speed'] }
   const eligible = eligibleWishes(game, player, 'g').map((w) => w.id)
-  expect(eligible).toHaveLength(6)
+  expect(eligible).toHaveLength(5)
   expect(eligible).toContain('speed')
   expect(eligible).not.toContain('extra')
 })
 
-it('rolls a rare peel bonus once for either offer size without changing head deals', () => {
+it('deals Banana Boost as an ordinary wish for both sides and keeps forced heads intact', () => {
   const p = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: [] }
   for (const side of ['genie', 'humans'] as const)
     for (const size of [3, 5]) {
@@ -66,15 +66,15 @@ it('rolls a rare peel bonus once for either offer size without changing head dea
       expect(choices.map((c) => c.id)).toEqual([
         side === 'genie' ? 'shock' : 'jump',
         'speed',
-        'resist',
+        'banana',
         'nitro',
         'peel',
-        'banana',
       ])
-      for (const roll of [0.099, 0.1]) {
+      expect(choices.some((w) => w.rare)).toBe(false)
+      for (const roll of [0, 0.5, 0.99]) {
         const ids = offer(p, choices, size, () => roll, 0, false).ids
         expect(new Set(ids).size).toBe(size)
-        expect(ids.includes('banana')).toBe(roll < 0.1)
+        if (size === 5 || roll === 0.5) expect(ids).toContain('banana')
       }
       expect(
         offer(
