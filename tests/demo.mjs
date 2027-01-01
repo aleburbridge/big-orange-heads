@@ -106,8 +106,7 @@ export async function checkDemo(host, shot) {
     }
     await demo.locator('.ar-paddock').filter({ hasText: '3 / 4 picked' }).waitFor()
     await demo.evaluate(() => {
-      // Check the decoded buffers. One miss and two smashes must play once
-      // each even when the host paints the same collision on several frames.
+      // Count each impact once even when the host repaints the same collision.
       const start = AudioBufferSourceNode.prototype.start
       const hits = []
       AudioBufferSourceNode.prototype.start = function (...args) {
@@ -131,8 +130,9 @@ export async function checkDemo(host, shot) {
     await demo.locator('.ar-broadcast[aria-label]').waitFor()
     await shot(demo, 'demo-race')
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
-    // One short bonk, two wood cracks and two explosions.
-    assert.deepEqual(await demo.evaluate(() => window.hurdleCues()), [317, 716, 716, 1116, 1116])
+    // Epona breaks three rails before Sakura Dash finishes. Each break plays
+    // one wood crack and one explosion, alongside the single missed jump.
+    assert.deepEqual(await demo.evaluate(() => window.hurdleCues()), [317, 716, 716, 716, 1116, 1116, 1116])
     const scene = demo.locator('.heart-loss .loss-scene')
     await scene.waitFor()
     const sky = () => scene.evaluate((node) => getComputedStyle(node, '::before').opacity)
