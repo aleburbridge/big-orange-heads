@@ -502,6 +502,8 @@ function start(r: Round) {
   const turns = new Map<string, number>()
   const waits = new Map<string, { until: number; duration: number }>()
   const delay = c.moveCooldownSeconds * (r.twist === 'bullet' ? 500 : 1000)
+  // Scale the 2.4–3 second human schedule with the configured round speed.
+  const humanDelay = (delay * Math.min(3000, 2000 + 200 * humans.length)) / 3000
   const pieceCooldown = delay / 2
   let last: number[] = [],
     paused = false,
@@ -612,7 +614,7 @@ function start(r: Round) {
         (turn <= 2 ? 0.6 ** count('opening') : 1) *
         (captured ? 0.7 ** count('capture') : 1) *
         (!trading && unit.piece.toLowerCase() === 'p' ? 0.85 ** count('march') : 1)
-      const duration = delay * speed
+      const duration = (id === r.genieId ? delay : humanDelay) * speed
       waits.set(id, { until: now + duration, duration })
       if (trading) {
         board[from] = board[to]

@@ -193,6 +193,31 @@ describe('Async Chess', () => {
     phone.stop!()
   })
 
+  it.each([
+    [3, 2400],
+    [4, 2600],
+    [5, 2800],
+    [6, 3000],
+    [7, 3000],
+    [8, 3000],
+  ])('scales only human personal waits at %i seats', (seats, wait) => {
+    const { r, states, advance } = fixture(seats)
+    const game = asyncChess.start(r)
+    const front = (seats - 2) * 8
+    const white = front + 40
+    game.input!('0', { from: white, to: white - 8 })
+    game.input!('1', { from: front, to: front + 8 })
+    expect(states[0].until).toBe(3000)
+    expect(states[1]).toMatchObject({ until: wait, moveCooldown: wait, pieceCooldown: 1500 })
+    advance(wait - 1)
+    game.input!('1', { from: front + 8, to: front + 16 })
+    expect(states[1].rejected).toBe('wait')
+    advance(1)
+    game.input!('1', { from: front + 8, to: front + 16 })
+    expect(states[1].last).toEqual([front + 8, front + 16])
+    game.stop!()
+  })
+
   it('scales shared waits with the round default and Bullet Time, independently of personal wishes', () => {
     const { r, players, states, advance, nodes } = fixture(4)
     r.options.minigames.asyncChess.moveCooldownSeconds = 4
@@ -201,8 +226,8 @@ describe('Async Chess', () => {
     game.input!('2', { from: 3, to: 11, trade: true })
     expect(states[2].rejected).toBe('changed')
     game.input!('1', { from: 16, to: 24 })
-    expect(states[1].until).toBe(1800)
-    expect(states[1].moveCooldown).toBe(1800)
+    expect(states[1].until).toBe(1560)
+    expect(states[1].moveCooldown).toBe(1560)
     expect(states[2].board).toMatchObject({ 24: { piece: 'r', readyAt: 1000 } })
     game.input!('2', { from: 17, to: 25 })
     expect(states[2].last).toEqual([17, 25])
@@ -274,7 +299,7 @@ describe('Async Chess', () => {
     expect(states[2].rejected).toBe('wait')
     advance(1500)
     move('2', 24, 32)
-    expect(states[2].until).toBe(4500)
+    expect(states[2].until).toBe(3900)
     advance(1499)
     move('1', 24, 32)
     game.reconnect!('1')
@@ -411,7 +436,7 @@ describe('Async Chess', () => {
     expect(states[2].rejected).toBe('wait')
     swap('2', 11, 10)
     expect(states[2].rejected).toBe('wait')
-    expect(states[1].until).toBe(3000)
+    expect(states[1].until).toBe(2400)
     expect(r.adjustIq).not.toHaveBeenCalled()
     advance(3000)
     game.input!('1', { from: 8, to: 24 })

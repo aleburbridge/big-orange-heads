@@ -115,6 +115,8 @@ The hive fills as berries arrive. Only phones show the berry and surviving Worke
 
 ### Async Chess promotions
 
+At the default speed, the Genie waits 3 seconds after moving. Humans wait 2.4 seconds with three players, 2.6 with four, 2.8 with five and 3 with six or more, counting the Genie. These times scale with the configured move cooldown. Personal wishes apply after room scaling.
+
 Each black piece has a shared cooldown of half the round's base move cooldown after it moves. This is 1.5 seconds by default and 0.75 seconds in Bullet Time. Personal wishes only change the player's wait. Trading moves both pieces, so both must be ready and both start a cooldown. White can capture a cooling piece.
 
 In every twist, Black starts with one full rank of pawns per human. Four empty ranks separate the armies. On either side, a pawn reaching the far rank becomes a queen and play continues.
