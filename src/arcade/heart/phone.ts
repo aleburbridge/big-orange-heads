@@ -1,5 +1,5 @@
 import type { Phone } from '../../types'
-import { element } from '../shared'
+import { element, setText } from '../shared'
 import type { Frame } from './match'
 import { clamp } from './rules'
 
@@ -177,34 +177,34 @@ export function controller(phone: Phone) {
       f = next
       panel.hidden = false
       panel.classList.toggle('ha-out', !f.hp || !!f.winner)
-      health.textContent = f.hp + ' HP'
-      meter.textContent = f.genie
-        ? Math.floor(f.energy) + ' / ' + f.maxEnergy + ' ENERGY'
-        : f.reload
-          ? 'Reload ' + f.reload.toFixed(1) + 's'
-          : f.ammo + ' / ' + (f.capacity ?? c.magazine)
-      hint.textContent = instruction(f)
-      buttons.get('shoot')?.classList.toggle('ha-ready', !!f.quick)
-      if (!f.genie && f.iq !== undefined) health.textContent = f.hp + ' HP · ' + f.iq + ' IQ'
+      const iq = !f.genie && f.iq !== undefined ? ' · ' + f.iq + ' IQ' : ''
+      setText(health, f.hp + ' HP' + iq)
+      setText(
+        meter,
+        f.genie
+          ? Math.floor(f.energy) + ' / ' + f.maxEnergy + ' ENERGY'
+          : f.reload
+            ? 'Reload ' + f.reload.toFixed(1) + 's'
+            : f.ammo + ' / ' + (f.capacity ?? c.magazine),
+      )
+      setText(hint, instruction(f))
 
       if (!f.genie) {
         buttons.get('jump')!.classList.toggle('ha-low', !!f.stuck)
         const shoot = buttons.get('shoot')!
+        shoot.classList.toggle('ha-ready', !!f.quick)
         shoot.classList.toggle('ha-reload', !!f.reload)
         if (f.reload)
           shoot.style.setProperty('--loaded', clamp(1 - f.reload / c.reloadSeconds, 0, 1).toString())
-        shoot.textContent = f.quick
-          ? 'Tap now'
-          : f.reload
-            ? 'Reloading'
-            : f.bonus
-              ? 'Shoot +' + f.bonus + '%'
-              : 'Shoot'
+        setText(
+          shoot,
+          f.quick ? 'Tap now' : f.reload ? 'Reloading' : f.bonus ? 'Shoot +' + f.bonus + '%' : 'Shoot',
+        )
       } else
         for (const [key, button] of buttons) {
           const cost =
             key === 'gun' ? c.gunCost : key === 'blast' ? f.blastCost : key === 'goo' ? c.gooCost : f.slamCost
-          button.querySelector('small')!.textContent = cost + (key === 'gun' ? ' / shot' : ' energy')
+          setText(button.querySelector('small')!, cost + (key === 'gun' ? ' / shot' : ' energy'))
           button.classList.toggle('ha-hot', key === 'gun' && f.heated)
           button.classList.toggle('ha-low', f.energy < cost && !held.has(key))
           button.classList.toggle('ha-ready', key === f.action && f.ready)

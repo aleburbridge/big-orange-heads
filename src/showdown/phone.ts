@@ -1,6 +1,7 @@
 import type { Game } from '../types'
 import type { Frame } from './index'
 import { arenaDisplay } from './view'
+import { setText } from '../arcade/shared'
 export const showdownTitle = 'Bumper Balls 64'
 export function showdownReady(isGenie: boolean) {
   return {
@@ -29,6 +30,7 @@ export const showdownController: Game['controller'] = (phone) => {
   const display = arenaDisplay(pen, phone.playerId)
   const joystick = doc.createElement('div')
   joystick.className = 'showdown-stick'
+  joystick.hidden = true
   joystick.setAttribute('aria-hidden', 'true')
   const knob = doc.createElement('span')
   joystick.append(knob)
@@ -45,17 +47,12 @@ export const showdownController: Game['controller'] = (phone) => {
   function paint(frame: Frame) {
     const { arena, cooldown } = frame
     display.draw(arena, frame.time, frame.genieSeat)
-    panel.classList.toggle('steering', cooldown === undefined)
     if (cooldown !== undefined) {
-      joystick.hidden = true
-      status.textContent = cooldown ? 'Metal ball · ' + Math.ceil(cooldown) + 's' : 'Metal ball ready'
-      hint.textContent = 'Tap the arena to throw'
-      canvas.setAttribute('aria-label', 'Choose impact point')
+      setText(status, cooldown ? 'Metal ball · ' + Math.ceil(cooldown) + 's' : 'Metal ball ready')
     } else {
       const me = arena.players.find((p) => p.id === phone.playerId)
-      status.textContent = me ? me.name + ' · You’re ball ' + me.seat : 'You rolled out!'
-      hint.textContent = me ? 'Drag to steer.' : 'Watch the arena.'
-      canvas.setAttribute('aria-label', 'Drag to steer')
+      setText(status, me ? me.name + ' · You’re ball ' + me.seat : 'You rolled out!')
+      setText(hint, me ? 'Drag to steer.' : 'Watch the arena.')
       joystick.hidden = !me || !!arena.winner
     }
   }
@@ -117,8 +114,14 @@ export const showdownController: Game['controller'] = (phone) => {
         stick = undefined
         positionStick()
       }
+      if (!last) {
+        const genie = f.cooldown !== undefined
+        panel.hidden = false
+        panel.classList.toggle('steering', !genie)
+        canvas.setAttribute('aria-label', genie ? 'Choose impact point' : 'Drag to steer')
+        if (genie) hint.textContent = 'Tap the arena to throw'
+      }
       last = f
-      panel.hidden = false
       paint(f)
     },
     paused(value) {

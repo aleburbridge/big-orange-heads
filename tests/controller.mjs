@@ -176,25 +176,32 @@ async function checkHeart(page, { send, inputs }) {
   for (const genie of [true, false]) {
     const roundId = genie ? 'heart-genie' : 'heart-human'
     send({ ...state, game: 'heartAttack', roundId, genie: genie ? 'pip' : 'grant' })
-    send({
-      type: 'control',
-      roundId,
-      data: {
-        genie,
-        tick: 1,
-        epoch: 4,
-        hp: 100,
-        energy: 100,
-        ammo: 30,
-        goo: genie,
-        slamCost: 20,
-        blastCost: 50,
-        maxEnergy: 150,
-        dash: !genie,
-        bonus: 10,
-      },
-    })
+    const first = {
+      genie,
+      tick: 1,
+      iq: 90,
+      epoch: 4,
+      hp: 100,
+      energy: 100,
+      ammo: 30,
+      goo: genie,
+      slamCost: 20,
+      blastCost: 50,
+      maxEnergy: 150,
+      dash: !genie,
+      bonus: 10,
+    }
+    send({ type: 'control', roundId, data: first })
     await page.locator(genie ? '.ha-blast' : '.ha-shoot').waitFor()
+    // Another tick with the same instructions must leave the live region alone.
+    const message = await page.locator('.ha-status [role="status"]').evaluateHandle((el) => el.firstChild)
+    send({ type: 'control', roundId, data: { ...first, hp: 99 } })
+    await page
+      .locator('.ha-status strong')
+      .filter({ hasText: genie ? /^99 HP$/ : /^99 HP · 90 IQ$/ })
+      .waitFor()
+    assert.ok(await message.evaluate((node) => node.isConnected))
+    await message.dispose()
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
       for (const box of await page

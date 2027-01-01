@@ -122,7 +122,8 @@ export function controller(phone: Phone) {
       last = f
       receivedAt = phone.now()
       pad.hidden = false
-      pad.setAttribute('aria-label', describe(f))
+      const label = describe(f)
+      if (pad.ariaLabel !== label) pad.ariaLabel = label
       if (f.winner) {
         result.hidden = false
         result.textContent = f.first + ' becomes Genie!'
