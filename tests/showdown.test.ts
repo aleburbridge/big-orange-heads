@@ -13,6 +13,21 @@ const roster = Array.from({ length: 8 }, (_, i) => ({
   hasOrangeHead: false,
 }))
 
+it('uses the shrinking island rim for both rider centers and metal targets', () => {
+  const a = createArena(roster.slice(0, 4), '0', () => 0)
+  a.step(1)
+  const [p] = a.view.players
+  p.x = a.view.radius - 0.01
+  p.y = 0
+  a.step(STEP)
+  expect(a.view.players).toContain(p)
+  expect(a.target({ x: p.x, y: 0 })).toBe(true)
+  p.x = a.view.radius + 0.01
+  a.step(STEP)
+  expect(a.view.players).not.toContain(p)
+  expect(a.target({ x: p.x, y: 0 })).toBe(false)
+})
+
 it('only draws from simultaneous finalists', () => {
   for (const roll of [0, 0.49, 0.5, 0.999]) {
     const a = createArena(roster.slice(0, 4), '0', () => roll)
@@ -90,6 +105,10 @@ it('protects the arena from other seats, replays, stale controls and duplicate f
     now = 50000
     frame()
     expect(finish).toHaveBeenCalledOnce()
+    for (const { arena } of frames.values()) {
+      expect(arena.winner).toBe(finish.mock.calls[0][0].winner)
+      expect(arena.players.length).toBeLessThanOrEqual(1)
+    }
     live.stop!()
     frame()
     expect(finish).toHaveBeenCalledOnce()

@@ -35,23 +35,22 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
     s.send(id, data, reliable ? 'reliable' : 'fast')
   }
   function update() {
-    if (stopped || paused) return
+    if (stopped || paused || arena.view.winner) return
     const until = Math.floor((s.now() * hz) / 1000)
-    while (tick < until) {
+    while (tick < until && !arena.view.winner) {
       tick++
       arena.step(1 / hz)
-      if (arena.view.winner) {
-        s.finish({ winner: arena.view.winner })
-        return
-      }
     }
     display.draw(arena.view, tick / hz, genieSeat)
-    if (tick - lastSent >= hz / 24) {
+    // The last snapshot starts the eliminated rider's fall on both displays.
+    const { winner } = arena.view
+    if (winner || tick - lastSent >= hz / 24) {
       const snapshot = arenaFrame(arena.view)
-      for (const p of s.players) send(p.id, lastSent === -Infinity, snapshot)
+      for (const p of s.players) send(p.id, !!winner || lastSent === -Infinity, snapshot)
       lastSent = tick
     }
-    frame = requestAnimationFrame(update)
+    if (winner) s.finish({ winner })
+    else frame = requestAnimationFrame(update)
   }
   update()
   return {

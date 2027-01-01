@@ -128,11 +128,12 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
     island.scale.set(a.radius / 500, 1 / 500, a.radius / 500)
     sea.update(reduced.matches ? 0 : time)
     used = 0
-    disc(ripple, 0, 0, a.radius)
+    let falling = false
     for (const [seat, rider] of riders) {
       if (!a.players.some((p) => p.seat === seat)) {
         if (reduced.matches) rider.group.visible = false
         else rider.fall(time, a.radius, sea.height)
+        falling ||= rider.group.visible
       }
     }
     // Skip the Genie in seat order, even after a reconnect or elimination.
@@ -164,6 +165,7 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
     c.scale(height / 1000, height / 1000)
     labels(c, camera, a, time, self)
     if (clockImage.complete) lastTime = time
+    return falling
   }
   return {
     draw,
