@@ -107,6 +107,7 @@ The hive fills as berries arrive. Only phones show the berry and surviving Worke
 | Fast Fall | Fall 50% faster. |
 | Endurance | Fly 0.5 seconds longer between landings. Three copies give 4.5 seconds of flight. |
 | Fastball | Throw 50% faster. |
+| Bouncy Balls | Thrown berries rebound 100% faster off scenery. |
 | Heavy Pulp | Knock the Queen back 50% farther with a throw. |
 | Bullseye | Gain 5 IQ for hitting the Queen, at most once per throw. |
 | Power Punt | Kick berries 100% faster while carrying a berry. |

@@ -60,17 +60,24 @@ export function berryPhysics(
 
   // Allow the full launch and one full rebound even in Pinball, but bound
   // repeated high-energy ricochets between two walls.
-  function kickLimit(kick: Build) {
-    return normalSpeed * kick.kickSpeed * Math.max(1, rules.bounce * kick.kickBounce)
+  function reboundLimit(speed: number, bounce: number) {
+    return normalSpeed * speed * Math.max(1, rules.bounce * bounce)
   }
   function limitFor(b: Berry) {
     if (b.burning) return launchSpeed
     const kick = kicks.get(b)
-    return kick ? kickLimit(kick) : normalSpeed * (throws.get(b)?.perks.throwSpeed ?? 1)
+    if (kick) return reboundLimit(kick.kickSpeed, kick.kickBounce)
+    const thrown = throws.get(b)?.perks
+    return thrown ? reboundLimit(thrown.throwSpeed, thrown.throwBounce) : normalSpeed
   }
   const speedLimit = Math.max(
     queen.perks.fireball ? launchSpeed : normalSpeed,
-    ...actors.map(({ perks }) => Math.max(kickLimit(perks), normalSpeed * perks.throwSpeed)),
+    ...actors.map(({ perks }) =>
+      Math.max(
+        reboundLimit(perks.kickSpeed, perks.kickBounce),
+        reboundLimit(perks.throwSpeed, perks.throwBounce),
+      ),
+    ),
   )
 
   // A shrunken Worker or a Queen against a wall can be narrower than
@@ -284,8 +291,8 @@ export function berryPhysics(
           actors.find((a) => a.p.id === b.carrier)!,
         )
       else {
-        const kick = kicks.get(b)
-        moveBall(arena, b, radius, dt, rules.bounce * (kick?.kickBounce ?? 1), emit, limitFor(b))
+        const bounce = kicks.get(b)?.kickBounce ?? throws.get(b)?.perks.throwBounce ?? 1
+        moveBall(arena, b, radius, dt, rules.bounce * bounce, emit, limitFor(b))
       }
     }
     for (let i = berries.length - 1; i >= 0 && state.score < state.goal; i--) {

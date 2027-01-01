@@ -224,7 +224,7 @@ export function moveBall(
     const inward = -(b.vx * nx + b.vy * ny)
     if (inward > 4) emit?.('bounce')
     const impulse = inward * (inward < 0.5 ? 1 : 1 + bounce)
-    // Pinball and stacked Rubber Soles can return more energy than the impact.
+    // Pinball and stacked bounce wishes can return more energy than the impact.
     b.vx = clamp(b.vx + nx * impulse, limit)
     b.vy = clamp(b.vy + ny * impulse, limit)
     dt *= 1 - time

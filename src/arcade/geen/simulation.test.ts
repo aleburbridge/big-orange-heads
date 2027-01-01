@@ -392,6 +392,26 @@ it('charges Brain Dowery on every knockout and keeps the first-death penalty sep
   ])
 })
 
+it('boosts thrown berry rebounds with Bouncy Balls and keeps Rubber Soles specific to kicks', () => {
+  function rebound(wishes: string[], twist = 'classic') {
+    const { w, floor, state, berry, step, send } = playground([], wishes, twist)
+    state.arena.platforms.push({ x: w.x + 1.25, y: floor - 4, w: 1, h: 4 })
+    const b = berry(w.x, floor - berryRadius)
+    step()
+    send(w, { action: 'throw', x: 1 })
+    step()
+    for (let i = 0; i < 10 && b.vx > 0; i++) step()
+    return -b.vx
+  }
+  const base = rebound([])
+  expect(base).toBeGreaterThan(0)
+  expect(rebound(['rubber'])).toBeCloseTo(base)
+  expect(rebound(['bouncy'])).toBeCloseTo(2 * base)
+  expect(rebound(['bouncy', 'bouncy'])).toBeCloseTo(3 * base)
+  expect(rebound(['bouncy'], 'pinball')).toBeCloseTo(4 * base)
+  expect(rebound(['bouncy', 'bouncy'], 'pinball')).toBeGreaterThan(20)
+})
+
 it('applies Heavy Pulp and Royal Jelly to the actual impact on the Queen', () => {
   function knockback(queen: string[], worker: string[]) {
     const { q, w, floor, berry, send, step } = playground(queen, worker)
