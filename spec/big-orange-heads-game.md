@@ -53,6 +53,10 @@ Humans can each take these wishes once per reign. Each triggers once per round o
 
 If both wishes apply to the same move, you get a queen and keep Fortify for your next pawn move. A pawn reaching the far rank always becomes a queen.
 
+### More Async Chess wishes
+
+- **Mitosis** leaves a pawn on the starting square of your first pawn capture each round. The copy moves one square at a time.
+
 ### Omega Genie wishes
 
 Fixed upgrades appear once per player. Repeatable wishes stack across rounds.

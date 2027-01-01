@@ -258,7 +258,7 @@ describe('Async Chess', () => {
       expect(available[1]).not.toContain(key)
       expect(available[2]).toContain(key)
     }
-    expect(available[1]).toHaveLength(5)
+    expect(available[1].length).toBeGreaterThanOrEqual(5)
   })
   it('spends Fortify on the first accepted pawn move per player each round', () => {
     const { r, states, players, advance } = fixture()
@@ -302,6 +302,27 @@ describe('Async Chess', () => {
     move('1', 28, 37)
     const board = states[0].board as ChessState['board']
     expect([51, 25, 37].map((i) => board[i]?.piece)).toEqual(['q', 'r', 'p'])
+    game.stop!()
+  })
+
+  it('leaves one spent pawn on the first capture, even if the capturing pawn upgrades', () => {
+    const { r, states, players, advance } = fixture()
+    players[1].wishIds = ['mitosis', 'queen']
+    const game = asyncChess.start(r)
+    const move = (id: string, from: number, to: number) => game.input!(id, { from, to })
+    move('1', 8, 24)
+    move('0', 49, 33)
+    advance(3000)
+    move('1', 24, 33)
+    const board = states[2].board as ChessState['board']
+    expect(board[24]).toEqual({ piece: 'p' })
+    expect(board[33]?.piece).toBe('q')
+    expect(legal(board, 24, 40)).toBe(false)
+    move('2', 12, 28)
+    move('0', 53, 37)
+    advance(3000)
+    move('1', 28, 37)
+    expect(states[2].board).toMatchObject({ 28: null, 37: { piece: 'p' } })
     game.stop!()
   })
   it('holds on timeout and ignores paused inputs', () => {

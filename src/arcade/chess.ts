@@ -166,6 +166,7 @@ function start(r: Round) {
   const humans = r.players.filter((p) => p.id !== r.genieId)
   const holders = (wish: string) => new Set(humans.filter((p) => p.wishIds.includes(wish)).map((p) => p.id))
   const rookWishes = holders('rook')
+  const mitosis = holders('mitosis')
   const queenWishes = holders('queen')
   const genie = r.players.find((p) => p.id === r.genieId)!
   const deadline =
@@ -275,7 +276,7 @@ function start(r: Round) {
         if ((captured && queenWishes.delete(id)) || to >= board.length - 8) piece = 'q'
         else if (rookWishes.delete(id)) piece = 'r'
       }
-      board[from] = null
+      board[from] = captured && unit.piece === 'p' && mitosis.delete(id) ? { piece: 'p' } : null
       board[to] = { piece }
       last = [from, to]
       log.textContent =
@@ -374,6 +375,8 @@ function controller(phone: Phone) {
   }
 }
 
+const once = (id: string, name: string, text: string) => ({ ...pick(id, name, text), unique: true })
+
 export const asyncChess: Game = {
   title: 'Async Chess',
   twists: [
@@ -391,15 +394,9 @@ export const asyncChess: Game = {
       ? [penaltyWish('gambit', 'Gambit', '5% shorter waits.')]
       : [
           pick('study', 'Field Study', 'Earn 5 IQ each time you capture a piece.'),
-          { ...pick('rook', 'Fortify', 'The first pawn you move each round becomes a rook.'), unique: true },
-          {
-            ...pick(
-              'queen',
-              'Crowning Glory',
-              'Your first pawn capture each round turns that pawn into a queen.',
-            ),
-            unique: true,
-          },
+          once('mitosis', 'Mitosis', 'Your first pawn capture each round leaves a pawn behind.'),
+          once('rook', 'Fortify', 'The first pawn you move each round becomes a rook.'),
+          once('queen', 'Crowning Glory', 'Your first pawn capture each round turns that pawn into a queen.'),
         ]),
   ],
 
