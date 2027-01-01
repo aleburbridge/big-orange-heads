@@ -274,7 +274,22 @@ try {
   await resultBoard.waitFor()
   assert.match(await resultBoard.getAttribute('aria-label'), /^Peaches won in .*s\. #1 Peaches 6\/6/)
   await shot(host, 'horse-results')
+  const returning = host.locator('.round-palace[data-flight="return"]')
+  const loss = returning.locator('.heart-lost')
+  await loss.waitFor()
+  assert.equal(await loss.evaluate((el) => getComputedStyle(el).opacity), '1')
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
+  assert.equal(await jumbotron.locator('.heart-on').count(), 2)
+  assert.equal(await host.locator('.statblock.genie .stats svg[fill="currentColor"]').count(), 2)
+  const effects = jumbotron.locator('.heart-lost, .forum-flash')
+  assert.deepEqual(
+    await effects.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationName)),
+    ['heart-pop', 'forum-flash'],
+  )
+  await effects.evaluateAll((nodes) =>
+    Promise.all(nodes.flatMap((node) => node.getAnimations().map((animation) => animation.finished))),
+  )
+  assert.equal(await jumbotron.locator('.heart-lost').evaluate((el) => getComputedStyle(el).opacity), '0')
   async function toLobby() {
     await host.getByRole('button', { name: 'Lobby', exact: true }).click()
     await host.locator('dialog .action').click()

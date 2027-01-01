@@ -7,7 +7,7 @@ import { Arena } from '../Arena'
 import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
 import { MaskPicker } from '../MaskPicker'
-import { Modal } from '../common'
+import { Modal, playSurface } from '../common'
 import { DemoTable } from './table'
 import { isReady, isShowdown } from '../messages'
 import { showdownScenario, players, scenario, omegaWishes, omegaRunners } from './scenario'
@@ -59,7 +59,7 @@ export default function Demo() {
   }, [])
 
   return (
-    <main className="host live demo" style={maskStyle(game?.genieMask, moodOf(game))}>
+    <main {...playSurface} className="host live demo" style={maskStyle(game?.genieMask, moodOf(game))}>
       <header className="topline">
         <div className="room-mark">
           <Gamepad2 /> Demo

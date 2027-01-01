@@ -79,7 +79,11 @@ try {
     assert.ok(handwriting, 'Expected regular and bold handwriting on both screens')
   }
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
-  const stats = page.locator('.statblock').first().locator('.stats')
+  const stats = page.locator('.statblock:not(.genie)').first().locator('.stats')
+  const health = page.locator('.statblock.genie .stats')
+  assert.equal(await health.getByRole('img', { name: '3 of 3 hearts' }).count(), 1)
+  assert.equal(await health.locator('svg[fill="currentColor"]').count(), 3)
+  assert.equal(await health.locator('.stat-icon').count(), 0)
   const names = ['IQ']
   assert.deepEqual(await stats.getByRole('img').evaluateAll((icons) => icons.map((icon) => icon.alt)), names)
   await stats.locator('img').evaluateAll((icons) => Promise.all(icons.map((icon) => icon.decode())))
@@ -93,9 +97,36 @@ try {
   const sides = display.locator('.score-side')
   assert.deepEqual(await sides.locator('.team-panel > text').allTextContents(), ['Genie', 'Humans'])
   assert.deepEqual(await sides.locator('.meter-panel > text').allTextContents(), ['Hearts', 'Heads'])
-  assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['3/3', '0/3'])
+  const strip = await display
+    .locator('.forum-face')
+    .first()
+    .evaluate((face) => {
+      const screen = face.querySelector('.fascia path').getBBox()
+      const labels = [...face.querySelectorAll('.meter-panel text, .round-panel text')]
+      return labels.map((label) => ({
+        y: label.getAttribute('y'),
+        below: label.getBBox().y > screen.y + screen.height,
+      }))
+    })
+  assert.equal(strip.length, 3)
+  assert.ok(strip.every((label) => label.below && label.y === strip[0].y))
+  assert.deepEqual(await sides.locator('.dot-type').allTextContents(), ['3 of 3 hearts', '0/3'])
+  const meter = sides.first().locator('.dot-type')
+  assert.equal(await meter.locator('.heart-on').count(), 3)
+  // Measure each lit dot in cabinet units, before the whole sign tilts in 3D.
+  const lamps = await display.locator('.dot-type path').evaluateAll((paths) =>
+    paths.map((path) => {
+      const local = path.ownerSVGElement.getCTM().inverse().multiply(path.getCTM())
+      return [local.a, local.d, parseFloat(getComputedStyle(path).strokeWidth)]
+    }),
+  )
+  assert.equal(lamps.length, 7)
+  for (const [x, y, width] of lamps) {
+    assert.ok(Math.abs(x - 118 / 17) < 0.001 && Math.abs(y - x) < 0.001)
+    assert.equal(width, 0.81)
+  }
   const message = display.locator('.score-message')
-  assert.deepEqual(await message.locator('.dot-type').allTextContents(), ['Reign 1', '3/4 players ready'])
+  assert.deepEqual(await message.locator('.dot-type').allTextContents(), ['Reign 1', '3/4 ready'])
   const left = await sides.first().boundingBox()
   const right = await sides.last().boundingBox()
   const front = await display.locator('.forum-face').first().boundingBox()
@@ -178,6 +209,10 @@ try {
 
       const format = ['Bumper Balls 64', 'Temple Run'].includes(title) ? 'Genie showdown' : 'Reign 1'
       assert.equal(await message.locator('.dot-type').first().textContent(), format)
+      const empty = format === 'Genie showdown' ? 3 : 0
+      assert.equal(await meter.locator('.heart-off').count(), empty)
+      assert.equal(await health.locator('svg[fill="none"]').count(), empty)
+      assert.equal(await meter.locator('.heart-lost').count(), 0)
 
       await ready.waitFor()
       for (const [width, height] of [
