@@ -6,7 +6,7 @@ The shared screen uses the supplied [highlight-1.wav](../assets/sound/highlight-
 
 ## Handwritten icons
 
-The seven drawings in the supplied `IMG_5840.jpg` were isolated with ImageGen and traced into both Orange Hand weights. The [icon component](../src/HandIcon.tsx) uses private-use glyphs U+E000 through U+E006. The wider house and heavier arrow mark Lobby and Restart in the header. The narrow house marks Lobby on the win screen. The thinner arrow appears on Spin and the phone rotation hint. The shaded gem marks the active Genie and the outline marks the incoming Genie. The gamepad marks the demo.
+The six icons in the supplied `IMG_5840.jpg` were isolated with ImageGen and traced with smooth quadratic curves in both Orange Hand weights. The [icon component](../src/HandIcon.tsx) uses private-use glyphs U+E000 through U+E005. The wider house and heavier arrow mark Lobby and Restart in the header. The narrow house marks Lobby on the win screen. The thinner arrow appears on Spin and the phone rotation hint. The outline gem marks the active and incoming Genie. The gamepad marks the demo.
 
 ## Button sounds
 

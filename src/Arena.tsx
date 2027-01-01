@@ -125,7 +125,7 @@ function Stage({ game: g }: { game: MatchView }) {
                   </>
                 ) : (
                   <>
-                    <HandIcon name="shadedGem" />
+                    <HandIcon name="gem" />
                     {person} is Genie
                   </>
                 )}

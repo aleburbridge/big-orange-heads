@@ -142,7 +142,7 @@ export function Controller(props: ControllerProps) {
             <span className="role">
               {isGenie ? (
                 <>
-                  <HandIcon name="shadedGem" /> Genie · {view.hearts} ♥
+                  <HandIcon name="gem" /> Genie · {view.hearts} ♥
                 </>
               ) : view.player.hasOrangeHead ? (
                 'Orange head'
