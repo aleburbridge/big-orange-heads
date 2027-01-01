@@ -592,6 +592,8 @@ async function checkChess(page, { send, inputs }) {
     side: 'humans',
     now: 850,
     until: 0,
+    moveCooldown: 0,
+    pieceCooldown: 1500,
     deadline: 60000,
     last: [],
     moves: { trade: true },
@@ -599,8 +601,18 @@ async function checkChess(page, { send, inputs }) {
   send({ type: 'control', roundId, data })
   const trade = page.locator('.ar-trade')
   const square = (i) => page.locator('.ar-square').nth(i)
+  await trade.waitFor()
+  const pieceArt = (i) =>
+    square(i)
+      .locator('.ar-piece')
+      .evaluate((el) => getComputedStyle(el).backgroundImage)
+  assert.match(await pieceArt(3), /art\/chess\/br\.png/)
+  assert.match(await pieceArt(11), /art\/chess\/bp\.png/)
+  assert.equal(await page.locator('.ar-clock').count(), 2)
+  assert.equal(await square(7).locator('.ar-file').textContent(), 'h')
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
+    assert.ok((await square(3).boundingBox()).y > (await square(11).boundingBox()).y)
     await trade.tap()
     await square(3).tap()
     assert.ok(await square(11).evaluate((el) => el.classList.contains('ar-legal')))
@@ -611,20 +623,62 @@ async function checkChess(page, { send, inputs }) {
   await square(3).tap()
   await square(11).tap()
   await page.locator('.ar-note').filter({ hasText: 'Checking' }).waitFor()
+  const before = await square(3).boundingBox()
+  const swapped = [...board]
+  swapped[3] = { ...board[11], readyAt: 11500 }
+  swapped[11] = { ...board[3], readyAt: 11500 }
   send({
     type: 'control',
     roundId,
     data: {
       ...data,
-      board: board.map((s, i) => (i === 3 ? board[11] : i === 11 ? board[3] : s)),
+      now: 10000,
+      until: 13000,
+      moveCooldown: 3000,
+      board: swapped,
       last: [3, 11],
     },
   })
   await trade.filter({ hasText: 'Trade places' }).waitFor()
+  const bar = page.getByRole('progressbar', { name: 'Cooldown' })
+  await bar.waitFor()
+  assert.equal(await page.locator('.ar-cooling').count(), 2)
+  assert.match(await bar.innerText(), /^\d+\.\ds$/)
+  assert.equal(await bar.locator('.ar-cooldown-time').evaluate((el) => getComputedStyle(el).fontSize), '14px')
+  const track = bar.locator('.cc-progress-bar-component')
+  assert.equal((await track.boundingBox()).height, 16)
+  assert.equal(
+    await track.evaluate((el) => getComputedStyle(el.firstChild).backgroundColor),
+    'rgb(129, 182, 76)',
+  )
+  assert.deepEqual(await square(3).boundingBox(), before)
+  await bar.waitFor({ state: 'hidden' })
+  assert.equal(await page.locator('.ar-cooling').count(), 0)
+  assert.deepEqual(await square(3).boundingBox(), before)
   assert.deepEqual(
     inputs.filter((i) => i.type === 'control' && i.roundId === roundId).map((i) => i.data),
     [{ from: 3, to: 11, trade: true }],
   )
+  const genieRound = 'chess-genie'
+  send({ ...state, game: 'asyncChess', roundId: genieRound })
+  const tall = Array(104).fill(null)
+  tall[100] = { piece: 'K' }
+  send({ type: 'control', roundId: genieRound, data: { ...data, side: 'genie', board: tall, moves: {} } })
+  await square(103).waitFor()
+  assert.match(await pieceArt(100), /art\/king\.webp/)
+  assert.equal(await square(0).locator('.ar-rank').textContent(), '13')
+  const avatar = (side) =>
+    page.locator('.ar-team .scrap-' + side).evaluate((el) => getComputedStyle(el).backgroundImage)
+  assert.notEqual(await avatar('genie'), await avatar('human'))
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const bar = await page.locator('.phone-bar').boundingBox()
+    const grid = await page.locator('.ar-board').boundingBox()
+    assert.ok(grid.y >= bar.y + bar.height && grid.y + grid.height <= height)
+    assert.ok((await square(100).boundingBox()).y > (await square(0).boundingBox()).y)
+    await square(100).tap()
+    await square(100).tap()
+  }
 }
 
 async function checkHandoff(page, { send }) {

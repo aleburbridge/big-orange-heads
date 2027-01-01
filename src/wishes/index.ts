@@ -46,11 +46,12 @@ export function menu(playerId: string, list: readonly PickOption[]): Offer {
   }
 }
 export function canTake(wish: Wish, owned: readonly string[], humans: number) {
-  const { minHumans = 0, wishes = [] } = wish.requires ?? {}
+  const { minHumans = 0, wishes = [], anyWish } = wish.requires ?? {}
   return (
     humans >= minHumans &&
     (!wish.unique || !owned.includes(wish.id)) &&
-    wishes.every((id) => owned.includes(id))
+    wishes.every((id) => owned.includes(id)) &&
+    (!anyWish || anyWish.some((id) => owned.includes(id)))
   )
 }
 

@@ -28,6 +28,15 @@ it('requires the room size and every prerequisite before offering an upgrade', (
   game.wishes = () => [...base.slice(1), { ...upgrade, unique: false }]
   expect(() => validateOptions(defaults, { game })).toThrow(/five/)
 })
+it('rejects empty, unknown or self-referencing wish alternatives', () => {
+  const base = games.horseRace.wishes('humans')
+  for (const anyWish of [[], ['extra'], [base[0].id, 'missing']]) {
+    const extra = { ...base[0], id: 'extra', requires: { anyWish } }
+    const game = { ...games.horseRace, wishes: () => [...base, extra] }
+    expect(() => validateOptions(defaults, { game })).toThrow(/prerequisite/)
+  }
+})
+
 it('validates host tuning and game-specific ready cues', () => {
   validateOptions(defaults)
   expect(games.penguins.readyCue!(defaults, 3)).toEqual(games.penguins.readyCue!(defaults, 8))

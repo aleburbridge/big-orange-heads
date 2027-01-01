@@ -2,7 +2,7 @@ import type { Frame } from '../showdown'
 import type { GameId } from '../catalog'
 import type { Snapshot } from '../messages'
 import type { Options } from '../types'
-import { canTrade, legal, owner, type ChessState } from '../arcade/chess'
+import { canTrade, cooling, legal, owner, type ChessState } from '../arcade/chess'
 import type { Ticket } from '../arcade/racePhone'
 import type { TargetFrame } from '../arcade/temple/target'
 import { geenBot } from './geen'
@@ -30,11 +30,17 @@ const chessBot: BotMove = ({ data, elapsed, send }) => {
   let best = -1
   let choice
   for (const [from, unit] of board.entries()) {
-    if (!unit || owner(unit) !== side) continue
+    if (!unit || owner(unit) !== side || cooling(unit, elapsed)) continue
     for (let to = 0; to < board.length; to++) {
       if (canTrade(board, from, to, moves)) {
         // Use a trade to bring a trapped piece forward through the pawn wall.
-        if (unit.piece !== 'p' && board[to]?.piece === 'p' && to >= from + 7 && best < 1) {
+        if (
+          unit.piece !== 'p' &&
+          board[to]?.piece === 'p' &&
+          to >= from + 7 &&
+          best < 1 &&
+          !cooling(board[to], elapsed)
+        ) {
           best = 1
           choice = { from, to, trade: true }
         }

@@ -1,14 +1,18 @@
+import './chess.css'
+import chessTabs from './chessTabs.html?raw'
 import { copies, penaltyWish, pick } from '../wishes'
 import type { Game, Round, RoundPlayer, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record } from './shared'
 
-type Square = { piece: string; opening?: boolean }
+type Square = { piece: string; opening?: boolean; readyAt?: number }
 type MoveRules = { straight?: boolean; wrap?: boolean; trade?: boolean }
 type Board = (Square | null)[]
 export type ChessState = {
   board: Board
   side: Side
   until: number
+  moveCooldown: number
+  pieceCooldown: number
   deadline: number
   last: number[]
   now: number
@@ -18,15 +22,19 @@ export type ChessState = {
   rejected?: 'wait' | 'changed'
 }
 const artwork: Record<string, string> = {
-  p: 'black-pawn',
-  P: 'pawn',
-  N: 'knight',
-  B: 'bishop',
-  Q: 'queen',
-  K: 'king',
-  R: 'rook',
-  G: 'bishop',
-  S: 'knight',
+  p: 'chess/bp.png',
+  r: 'chess/br.png',
+  q: 'chess/bq.png',
+  n: 'chess/bn.png',
+  b: 'chess/bb.png',
+  P: 'pawn.webp',
+  N: 'knight.webp',
+  B: 'bishop.webp',
+  Q: 'queen.webp',
+  K: 'king.webp',
+  R: 'rook.webp',
+  G: 'bishop.webp',
+  S: 'knight.webp',
 }
 const pieces: Record<string, string> = {
   p: 'Black pawn',
@@ -52,6 +60,10 @@ export function owner(s: Square) {
   return s.piece === s.piece.toLowerCase() ? 'humans' : 'genie'
 }
 
+export function cooling(square: Square | null, now: number) {
+  return (square?.readyAt ?? 0) > now
+}
+
 function shuffledRank(random: () => number) {
   const rank = Array(8).fill('')
   const place = (options: number[], piece: string) => {
@@ -65,9 +77,8 @@ function shuffledRank(random: () => number) {
   return rank.join('')
 }
 export function setup(humans = 1, twist = 'classic', random = Math.random): Board {
-  const black = 'ppprrppp' + 'p'.repeat(8 * (humans - 1))
-  const clearRanks = Math.max(2, 6 - humans)
-  const ranks = humans === 1 ? '........' + black + '.'.repeat(32) : black + '.'.repeat(8 * clearRanks)
+  const black = 'p'.repeat(8 * humans)
+  const ranks = (humans === 1 ? '........' : '') + black + '.'.repeat(4 * 8)
   const rank = twist === '960' ? shuffledRank(random) : twist === 'shogi' ? 'RSGQKGSR' : 'RNBQKBNR'
   return Array.from(ranks + 'PPPPPPPP' + rank, (piece) => (piece === '.' ? null : { piece, opening: true }))
 }
@@ -150,6 +161,7 @@ export function canTrade(board: Board, from: number, to: number, moves?: MoveRul
 }
 
 export function canMoveBlack(board: Board, moves: MoveRules = {}) {
+  // Temporary waits never count as a blocked position.
   return board.some(
     (s, from) =>
       s &&
@@ -177,47 +189,271 @@ export function bodyguard(board: Board) {
   return guard
 }
 
-const symbols: Record<string, string> = { r: '♜', q: '♛', n: '♞', b: '♝', s: '銀', g: '金', S: '銀', G: '金' }
+const generals: Record<string, string> = { S: '銀', G: '金' }
+const figurines: Record<string, string> = {
+  P: '\ue907',
+  R: '\ue90b',
+  N: '\ue905',
+  B: '\ue900',
+  Q: '\ue909',
+  K: '\ue903',
+  p: '\ue908',
+  r: '\ue90c',
+  n: '\ue906',
+  b: '\ue901',
+  q: '\ue90a',
+}
+
+// Character assignments in the supplied Chess V3 icon font.
+const glyph = {
+  crown: '\u1f32',
+  flag: 'Y',
+  down: '<',
+  search: '\u2013',
+  first: '#',
+  previous: ',',
+  play: 'J',
+  next: '\u2026',
+  last: '@',
+  draw: '+',
+  remove: '&',
+  gear: '\u00b7',
+  book: 'o',
+  compass: '\u0121',
+  smile: '\u03c2',
+}
+
+function clockText(ms: number) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000))
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+}
 
 function grid(parent: HTMLElement, tap?: (square: number) => void) {
+  const white = teamRow(parent, 'genie', 'Genie')
   const board = element(parent, 'div', 'ar-board')
-  const cells: HTMLElement[] = []
-  function add(i: number) {
+  const black = teamRow(parent, 'human', 'Humans')
+  const cells: { cell: HTMLElement; piece: HTMLElement }[] = []
+  const rings = new Map<HTMLElement, number>()
+  let previousMove: number[] | undefined
+  function add(i: number, squares: Board, flipped: boolean) {
     const cell = element(board, tap ? 'button' : 'div', 'ar-square')
+    const position = flipped ? squares.length - 1 - i : i
+    cell.style.order = String(position)
     cell.classList.toggle('ar-dark', !!((i + Math.floor(i / 8)) % 2))
+    const name = coord(i, squares)
+    if (position % 8 === 0) element(cell, 'span', 'ar-rank', name.slice(1))
+    if (position >= squares.length - 8) element(cell, 'span', 'ar-file', name[0])
+    const piece = element(cell, 'span', 'ar-piece')
     if (tap) cell.onclick = () => tap(i)
-    cells.push(cell)
+    cells.push({ cell, piece })
   }
-  return (
-    state: Pick<ChessState, 'board' | 'last' | 'moves' | 'guard'>,
+  function updateRings(now: number, duration: number) {
+    let expired = false
+    for (const [cell, end] of rings) {
+      if (now >= end) {
+        rings.delete(cell)
+        cell.classList.toggle('ar-cooling', false)
+        cell.ariaDescription = null
+        expired = true
+      } else {
+        cell.style.setProperty('--cooldown-left', Math.min(1, (end - now) / duration) + 'turn')
+      }
+    }
+    return expired
+  }
+  function draw(
+    state: Pick<ChessState, 'board' | 'last' | 'moves' | 'guard' | 'side' | 'pieceCooldown'>,
+    now: number,
     selected = -1,
     ready = true,
     trading = false,
-  ) => {
+  ) {
+    const flipped = state.side === 'humans'
     if (!cells.length) {
+      parent.classList.toggle('ar-white-view', !flipped)
       board.style.setProperty('--ranks', String(state.board.length / 8))
-      while (cells.length < state.board.length) add(cells.length)
+      while (cells.length < state.board.length) add(cells.length, state.board, flipped)
     }
-    for (const [i, cell] of cells.entries()) {
+    const [from, to] = state.last
+    const showMoves = ready && selected >= 0 && !cooling(state.board[selected], now)
+    rings.clear()
+    for (const [i, { cell, piece }] of cells.entries()) {
       const square = state.board[i]
+      const end = square?.readyAt ?? 0
+      const waiting = end > now
+      if (waiting) rings.set(cell, end)
+      cell.classList.toggle('ar-cooling', waiting)
+      cell.ariaDescription = waiting ? 'Piece cooling down' : null
       const code = square?.piece ?? ''
       const label = coord(i, state.board) + ' ' + (pieces[code] ?? 'empty')
       if (cell.ariaLabel !== label) {
         const image = artwork[code]
-        cell.style.backgroundImage = image ? `url('${import.meta.env.BASE_URL}art/${image}.webp')` : ''
-        cell.textContent = symbols[code] ?? ''
+        piece.style.backgroundImage = image ? `url('${import.meta.env.BASE_URL}art/${image}')` : ''
+        piece.textContent = generals[code.toUpperCase()] ?? ''
         cell.classList.toggle('ar-occupied', !!code)
         cell.classList.toggle('ar-white', !!square && owner(square) === 'genie')
         cell.ariaLabel = label
       }
+      // Animate the piece only. The underlying tap targets never move.
+      if (previousMove && previousMove !== state.last) {
+        const arrived = i === to && (previousMove[0] !== from || previousMove[1] !== to)
+        piece.classList.toggle('ar-arrived', arrived)
+        if (arrived) {
+          const step = flipped ? -100 : 100
+          piece.style.setProperty('--dx', ((from % 8) - (to % 8)) * step + '%')
+          piece.style.setProperty('--dy', (Math.floor(from / 8) - Math.floor(to / 8)) * step + '%')
+        }
+      }
       cell.classList.toggle('ar-guard', state.guard === i)
       cell.classList.toggle('ar-last', state.last.includes(i))
       cell.classList.toggle('ar-source', i === selected)
+      if (tap) cell.ariaPressed = String(i === selected)
       cell.classList.toggle(
         'ar-legal',
-        ready && selected >= 0 && (trading ? canTrade : legal)(state.board, selected, i, state.moves),
+        showMoves &&
+          !(trading && waiting) &&
+          (trading ? canTrade : legal)(state.board, selected, i, state.moves),
       )
     }
+    previousMove = state.last
+    updateRings(now, state.pieceCooldown)
+  }
+  function result(winner: Side, squares: Board, to: number) {
+    for (const cell of rings.keys()) {
+      cell.classList.toggle('ar-cooling', false)
+      cell.ariaDescription = null
+    }
+    rings.clear()
+    parent.classList.toggle('ar-finished', true)
+    const genieWon = winner === 'genie'
+    badge(white.avatar, genieWon)
+    badge(black.avatar, !genieWon)
+    // Black has no king. Mark the capturing piece or a surviving attacker.
+    const king = squares.findIndex((s) => s?.piece === 'K')
+    const attacker =
+      squares[to] && owner(squares[to]) === 'humans'
+        ? to
+        : squares.findIndex((s) => s && owner(s) === 'humans')
+    if (king >= 0) badge(cells[king].cell, genieWon)
+    if (attacker >= 0) badge(cells[attacker].cell, !genieWon)
+  }
+  function time(ms: number) {
+    const value = clockText(ms)
+    if (black.clock.textContent !== value) black.clock.textContent = white.clock.textContent = value
+  }
+  function capture(team: Side, taken: Square) {
+    const { captures } = team === 'genie' ? white : black
+    element(captures, 'span', 'ar-glyph', figurines[taken.piece] ?? taken.piece).ariaLabel =
+      pieces[taken.piece]
+  }
+  return { draw, time, result, capture, updateRings }
+}
+
+function badge(parent: HTMLElement, won: boolean) {
+  const mark = element(parent, 'span', won ? 'ar-win' : 'ar-loss', won ? glyph.crown : glyph.flag)
+  mark.ariaLabel = won ? 'Winner' : 'Defeated'
+}
+
+function teamRow(parent: HTMLElement, icon: string, name: string) {
+  const row = element(parent, 'div', 'ar-team')
+  const content = element(row, 'div', 'player-playerContent')
+  const avatar = photo(content, icon, 'ar-avatar')
+  const tagline = element(content, 'div', 'player-tagline')
+  element(tagline, 'b', '', name)
+  const captures = element(tagline, 'div', 'ar-captures')
+  const timer = element(row, 'div', 'clock-component')
+  const clock = element(timer, 'span', 'ar-clock')
+  clock.role = 'timer'
+  return { avatar, clock, captures }
+}
+
+// The TV mimics a chess site. Only the phones accept input.
+function siteMenu(table: HTMLElement) {
+  const menu = element(table, 'div', 'ar-menu')
+  menu.ariaHidden = 'true'
+  element(menu, 'img', 'ar-brand').src = import.meta.env.BASE_URL + 'art/chess/logo.svg'
+  for (const [icon, label] of [
+    ['play-white', 'Play'],
+    ['puzzle-piece', 'Puzzles'],
+    ['lessons', 'Learn'],
+  ]) {
+    const item = element(menu, 'div', 'ar-link')
+    element(item, 'img', '').src = import.meta.env.BASE_URL + 'art/chess/' + icon + '.svg'
+    element(item, 'b', '', label)
+  }
+  for (const [icon, label] of [
+    [glyph.down, 'More'],
+    [glyph.search, 'Search'],
+  ]) {
+    const item = element(menu, 'div', 'ar-link')
+    element(item, 'span', 'ar-glyph', icon)
+    element(item, 'b', '', label)
+  }
+  element(menu, 'button', 'ar-signup', 'Sign Up').disabled = true
+  element(menu, 'button', 'ar-login', 'Log In').disabled = true
+}
+
+function movePanel(table: HTMLElement, twist: string, duration: number) {
+  const strip = element(table, 'div', 'ar-strip')
+  const tabs = element(strip, 'div', 'tabs-component')
+  tabs.ariaHidden = 'true'
+  // Static local markup only. Game and player data always use textContent.
+  tabs.innerHTML = chessTabs
+  const opening = element(strip, 'div', 'ar-opening')
+  element(opening, 'span', '', 'Async Chess · ' + twist)
+  for (const icon of [glyph.book, glyph.compass])
+    element(opening, 'span', 'ar-glyph', icon).ariaHidden = 'true'
+  const log = element(strip, 'div', 'ar-moves')
+  log.role = 'log'
+  log.ariaLabel = 'Moves'
+  const footer = element(strip, 'div', 'ar-replay')
+  footer.ariaHidden = 'true'
+  const actions = element(footer, 'div', 'ar-draw-resign')
+  for (const [icon, label] of [
+    [glyph.draw, 'Draw'],
+    [glyph.flag, 'Resign'],
+  ]) {
+    element(actions, 'span', 'ar-glyph', icon)
+    element(actions, 'b', '', label)
+  }
+  for (const icon of [glyph.first, glyph.previous, glyph.next, glyph.last, glyph.play])
+    element(footer, 'span', 'ar-glyph', icon)
+  const chat = element(strip, 'div', 'ar-chat')
+  chat.ariaHidden = 'true'
+  element(chat, 'b', '', 'NEW GAME')
+  element(chat, 'div', '', 'Genie vs Humans (' + clockText(duration) + ')')
+  const send = element(chat, 'div', 'ar-message', 'Send a message…')
+  element(send, 'span', 'ar-glyph', glyph.smile)
+
+  let moveNumber = 0,
+    row: HTMLElement | undefined,
+    selected: HTMLElement | undefined
+  const previous = { genie: 0, humans: 0 }
+  return (piece: Square, notation: string, detail: string, now: number) => {
+    const team = owner(piece)
+    const black = team === 'humans'
+    // Only consecutive White → Black moves share a row in an asynchronous game.
+    if (!row || !black) {
+      row = element(log, 'div', 'ar-move')
+      element(row, 'span', 'ar-number', ++moveNumber + '.')
+    }
+    selected?.classList.toggle('ar-current', false)
+    const node = element(row, 'b', 'ar-notation', notation)
+    node.ariaLabel = (black ? 'Humans' : 'Genie') + ' · ' + detail
+    node.title = node.ariaLabel
+    node.classList.toggle('ar-black-move', black)
+    node.classList.toggle('ar-current', true)
+    selected = node
+    const icon = figurines[piece.piece]
+    if (icon && piece.piece.toUpperCase() !== 'P' && !notation.includes('↔'))
+      node.style.setProperty('--figure', '"' + icon + '"')
+    const elapsed = now - previous[team]
+    previous[team] = now
+    const time = element(row, 'small', 'ar-elapsed', (elapsed / 1000).toFixed(1))
+    time.classList.toggle('ar-black-move', black)
+    time.style.setProperty('--elapsed', String(elapsed / 1000))
+    if (black) row = undefined
+    log.scrollTop = log.scrollHeight
   }
 }
 
@@ -260,39 +496,51 @@ function start(r: Round) {
   const genie = r.players.find((p) => p.id === r.genieId)!
   let protectedKing = genie.wishIds.includes('guard')
   const guard = () => (protectedKing ? bodyguard(board) : undefined)
+  const msPerSecond = r.twist === 'bullet' ? 500 : 1000
   const deadline =
-    1000 *
+    msPerSecond *
     Math.max(c.durationSeconds / 2, c.durationSeconds - c.genieSecondsPerExtraHuman * (humans.length - 1))
   const turns = new Map<string, number>()
-  const waits = new Map<string, number>()
+  const waits = new Map<string, { until: number; duration: number }>()
+  const delay = c.moveCooldownSeconds * msPerSecond
+  // Scale the 2.4–3 second human schedule with the configured round speed.
+  const humanDelay = (delay * Math.min(3000, 2000 + 200 * humans.length)) / 3000
+  const pieceCooldown = delay / 2
   let last: number[] = [],
     paused = false,
     ended = false,
     frame = 0
   const panel = element(r.screen, 'div', 'ar ar-host ar-chess')
-  const rack = element(panel, 'div', 'ar-rack')
-  const draw = grid(rack)
-  const strip = element(panel, 'div', 'ar-strip')
-  photo(strip, 'chess', 'ar-cutout')
-  const clock = element(strip, 'strong', 'ar-countdown')
-  const remaining = element(strip, 'b', 'ar-tag')
-  element(strip, 'b', 'ar-rule', 'White · Protect the king')
-  element(strip, 'b', 'ar-rule', 'Black · Capture the king')
-  const log = element(strip, 'div', 'ar-note', 'Tap a piece, then a square.')
+  const table = element(panel, 'div', 'ar-table')
+  siteMenu(table)
+  const rack = element(table, 'div', 'ar-rack')
+  const view = grid(rack)
+  element(rack, 'span', 'ar-glyph ar-settings', glyph.gear).ariaHidden = 'true'
+  const logMove = movePanel(table, asyncChess.twists.find((t) => t.id === r.twist)?.name ?? r.twist, deadline)
+  const ad = element(table, 'div', 'ar-ad')
+  ad.ariaHidden = 'true'
+  element(ad, 'b', '', 'Playing the Ponies')
+  photo(ad, 'horse', 'ar-ad-horse')
+  const remove = element(ad, 'span', 'ar-remove')
+  element(remove, 'span', 'ar-glyph', glyph.remove)
+  element(remove, 'b', '', 'Remove Ads')
 
   function paint() {
-    draw({ board, last, guard: guard() })
-    remaining.textContent = board.filter((s) => s && owner(s) === 'humans').length + ' black pieces left'
+    view.draw({ board, last, guard: guard(), side: 'humans', pieceCooldown }, r.now())
+    for (const p of r.players) sync(p.id)
   }
   function sync(id: string, rejected?: ChessState['rejected']) {
     const player = r.players.find((p) => p.id === id)
+    const wait = waits.get(id)
     if (player)
       r.send(id, {
         board,
         side: side(r, player),
         moves: movesFor(player),
         guard: guard(),
-        until: waits.get(id) ?? 0,
+        until: wait?.until ?? 0,
+        moveCooldown: wait?.duration ?? 0,
+        pieceCooldown,
         deadline,
         last,
         now: r.now(),
@@ -305,6 +553,8 @@ function start(r: Round) {
   function finish(winner: Side, summary: string) {
     if (ended) return
     ended = true
+    view.time(deadline - r.now())
+    view.result(winner, board, last[1])
     r.result?.(summary)
     r.finish(winner)
   }
@@ -313,22 +563,18 @@ function start(r: Round) {
     finish('genie', genie.name + ' held the line until time ran out')
     return true
   }
-  let nextRefresh = 0
+  paint()
   function tick() {
     if (ended) return
     if (!paused) {
       const now = r.now()
       if (timeout(now)) return
-      clock.textContent = Math.ceil((deadline - now) / 1000) + 's'
-      if (now >= nextRefresh) {
-        paint()
-        nextRefresh = now + 150
-      }
+      view.time(deadline - now)
+      view.updateRings(now, pieceCooldown)
     }
     frame = requestAnimationFrame(tick)
   }
   tick()
-  for (const player of r.players) sync(player.id)
   return {
     reconnect(id: string) {
       sync(id)
@@ -353,7 +599,8 @@ function start(r: Round) {
       const valid = trading ? canTrade : legal
       if (!unit || owner(unit) !== side(r, player) || !valid(board, from, target, movesFor(player)))
         return sync(id, 'changed')
-      if ((waits.get(id) ?? 0) > now) return sync(id, 'wait')
+      if ((waits.get(id)?.until ?? 0) > now || cooling(unit, now) || (trading && cooling(board[target], now)))
+        return sync(id, 'wait')
 
       const sacrifice = board[target]?.piece === 'K' ? guard() : undefined
       if (sacrifice !== undefined) protectedKing = false
@@ -368,11 +615,12 @@ function start(r: Round) {
         (turn <= 2 ? 0.6 ** count('opening') : 1) *
         (captured ? 0.7 ** count('capture') : 1) *
         (!trading && unit.piece.toLowerCase() === 'p' ? 0.85 ** count('march') : 1)
-      const delay = c.moveCooldownSeconds * (r.twist === 'bullet' ? 500 : 1000)
-      waits.set(id, now + delay * speed)
+      const duration = (id === r.genieId ? delay : humanDelay) * speed
+      waits.set(id, { until: now + duration, duration })
       if (trading) {
         board[from] = board[to]
         board[to] = unit
+        board[from]!.readyAt = now + pieceCooldown
         lastMover.set(board[from]!, player)
       } else {
         if (captured) {
@@ -396,18 +644,27 @@ function start(r: Round) {
         if (count('alley')) assists.set(board[to], id)
         if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
       }
+      if (owner(unit) === 'humans') board[to]!.readyAt = now + pieceCooldown
       lastMover.set(board[to]!, player)
       last = [from, to]
-      log.textContent =
-        (sacrifice === undefined ? '' : 'Bodyguard · ') +
-        player.name +
-        ' · ' +
-        coord(from, board) +
-        (trading ? ' ↔ ' : captured ? ' × ' : ' → ') +
-        coord(to, board) +
-        (board[to]?.piece === unit.piece ? '' : ' · ' + pieces[board[to]!.piece])
+      const origin = coord(from, board)
+      const destination = coord(to, board)
+      const kind = unit.piece.toUpperCase()
+      if (captured) view.capture(owner(unit), captured)
+      const prefix = kind === 'P' ? (captured ? origin[0] : '') : (generals[kind] ?? '')
+      const promoted = board[to]!.piece !== unit.piece ? board[to]!.piece : ''
+      const notation = trading
+        ? origin + ' ↔ ' + destination
+        : prefix + (captured ? 'x' : '') + destination + (promoted ? '=' + promoted.toUpperCase() : '')
+      const detail = origin + (trading ? ' ↔ ' : captured ? ' × ' : ' → ') + destination
+      const guardLabel = sacrifice === undefined ? '' : 'Bodyguard · '
+      logMove(
+        unit,
+        guardLabel + notation,
+        guardLabel + detail + (promoted ? ' · ' + pieces[promoted] : ''),
+        now,
+      )
       paint()
-      for (const p of r.players) sync(p.id)
       if (captured?.piece === 'K') finish('humans', player.name + ' captured the king')
       else if (!humans.some((p) => canMoveBlack(board, movesFor(p))))
         finish('genie', genie.name + ' stopped every black piece')
@@ -418,9 +675,16 @@ function start(r: Round) {
 function controller(phone: Phone) {
   const panel = element(phone.root, 'div', 'ar ar-pad ar-chess-pad')
   panel.hidden = true
-  const banner = element(panel, 'div', 'ar-heading')
-  const role = element(banner, 'b', '', 'Get ready')
-  const trade = element(banner, 'button', 'ar-trade', 'Trade places')
+  const view = grid(panel, tap)
+  const note = element(panel, 'div', 'ar-note')
+  const message = element(note, 'span', '')
+  const cooldown = element(note, 'div', 'ar-cooldown')
+  cooldown.role = 'progressbar'
+  cooldown.ariaLabel = 'Cooldown'
+  const track = element(cooldown, 'div', 'cc-progress-bar-component')
+  const fill = element(track, 'div', 'cc-progress-bar-complete')
+  const timer = element(cooldown, 'span', 'ar-cooldown-time')
+  const trade = element(panel, 'button', 'ar-trade', 'Trade places')
   trade.hidden = true
   let trading = false
   trade.onclick = () => {
@@ -429,9 +693,6 @@ function controller(phone: Phone) {
     selected = -1
     render()
   }
-  const status = element(banner, 'span', 'ar-tag')
-  const draw = grid(panel, tap)
-  const note = element(panel, 'p', 'ar-note')
   let selected = -1,
     state: ChessState | undefined
   let frame = 0,
@@ -455,30 +716,34 @@ function controller(phone: Phone) {
   function render(force = true) {
     if (!state) return
     const now = phone.now() + offset
-    const waiting = state.until > now
-    const text = waiting
-      ? 'Wait ' + (Math.ceil((state.until - now) / 100) / 10).toFixed(1) + ' s'
-      : Math.max(0, Math.ceil((state.deadline - now) / 1000)) + ' s left'
-    if (!force && status.textContent === text) return
-    status.textContent = text
+    view.time(state.deadline - now)
+    const remaining = state.until - now
+    const waiting = remaining > 0
+    if (waiting) {
+      const percent = Math.min(1, remaining / state.moveCooldown) * 100
+      fill.style.width = percent + '%'
+      cooldown.ariaValueNow = String(Math.ceil(percent))
+      const seconds = (Math.ceil(remaining / 100) / 10).toFixed(1)
+      if (timer.textContent !== seconds + 's') {
+        timer.textContent = seconds + 's'
+        cooldown.ariaValueText = seconds + ' seconds remaining'
+      }
+    }
+    // Refresh legal destinations when either kind of wait expires, even without a new packet.
+    if (!force && cooldown.hidden === !waiting && !view.updateRings(now, state.pieceCooldown)) return
+    cooldown.hidden = !waiting
+    message.textContent = waiting ? '' : hint(state)
     trade.hidden = !state.moves?.trade
-    role.hidden = !trade.hidden
+    trade.ariaPressed = String(trading)
     trade.textContent = trading ? 'Cancel trade' : 'Trade places'
-    note.textContent = hint(state, waiting)
-    draw(state, selected, !waiting && !pending, trading)
+    view.draw(state, now, selected, !waiting && !pending, trading)
   }
-  function hint(s: ChessState, waiting: boolean) {
+  function hint(s: ChessState) {
     if (pending) return 'Checking move…'
-    if (waiting) return 'Wait for your clock.'
     if (trading) return selected < 0 ? 'Select a piece to trade.' : 'Tap a highlighted neighbor to swap.'
-    if (selected >= 0)
-      return s.project?.includes(selected)
-        ? 'Group Project · Move to make a queen.'
-        : 'Tap a highlighted square.'
-    if (s.rejected === 'changed') return 'Board changed. Try again.'
-    return s.side === 'genie'
-      ? 'Keep your king safe until time runs out.'
-      : 'Capture the king. Pawns become queens at the bottom.'
+    if (s.project?.includes(selected)) return 'Group Project · Move to make a queen.'
+    if (s.rejected === 'changed' && selected < 0) return 'Board changed. Try again.'
+    return ''
   }
   function tick() {
     if (stopped) return
@@ -501,7 +766,6 @@ function controller(phone: Phone) {
       offset = Math.max(0, state.now - phone.now())
       pending = false
       if (state.rejected === 'changed' || (!state.rejected && state.last.includes(selected))) selected = -1
-      role.textContent = state.side === 'genie' ? 'White · Defend' : 'Black · Attack'
       render()
     },
     stop() {
@@ -517,8 +781,8 @@ const once = (id: string, name: string, text: string) => ({ ...pick(id, name, te
 export const asyncChess: Game = {
   title: 'Async Chess',
   twists: [
-    pick('classic', 'Classic', 'Defend the king against pawns and two rooks.'),
-    pick('bullet', 'Bullet Time', 'Everyone waits half as long after a move.'),
+    pick('classic', 'Classic', 'Defend the king against an army of pawns.'),
+    pick('bullet', 'Bullet Time', 'Half the time to defend. Half the wait between moves.'),
     pick('960', 'Chess960', 'Shuffle the white back rank each round.'),
     pick('shogi', 'Shogi', 'Gold 金 and Silver 銀 generals replace bishops and knights.'),
   ],
@@ -538,7 +802,10 @@ export const asyncChess: Game = {
         ]
       : [
           pick('study', 'Field Study', 'Earn 5 extra IQ each time you capture a piece.'),
-          once('trade', 'Trade Places', 'Swap two neighboring friendly pieces instead of moving.'),
+          {
+            ...once('trade', 'Trade Places', 'Swap two neighboring friendly pieces instead of moving.'),
+            requires: { anyWish: ['rook', 'queen', 'theft', 'project'] },
+          },
           once('flat', 'Flat Earth', 'Your pieces can cross between the left and right edges.'),
           once('reckless', 'Too Dumb to Know Better', 'Below 40 IQ, your pawns can capture straight ahead.'),
           once('alley', 'Alley-Oop', 'Your wait ends if a teammate captures with a piece you just moved.'),
