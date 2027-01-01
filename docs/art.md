@@ -239,7 +239,9 @@ Public domain, U.S. government photograph and worldwide public domain release by
 
 ## Big Orange Head
 
-The [supplied painting](../assets/portraits/big-orange-head.png) is the source for both the [floating head](../public/art/human-orange.webp) and [suit](../public/art/human-suit.webp). The [clipping register](clippings.json) traces the sphere and jacket in the original 668 × 800 coordinates. Run `node scripts/print-humans.mjs` to rebuild both sprites. The Steeplechase portrait and orange head form the two sides of one cutout. It flips and grows above the suit against the Cloud Palace sky. The same head marks forced wishes and replaces that player’s portrait for the reign. Distribution rights for the supplied image are unverified.
+The [supplied painting](../assets/portraits/big-orange-head.png) is the source for both the [floating head](../public/art/human-orange.webp) and [suit](../public/art/human-suit.webp). The [clipping register](clippings.json) traces the sphere and jacket in the original 668 × 800 coordinates. Run `node scripts/print-humans.mjs` to rebuild both sprites. The active Genie’s pointing hand zaps the Steeplechase portrait with the [cuff trail](../src/genie/smoke.ts). Smoke covers the face before the orange head grows into place above the suit. The same head marks forced wishes and replaces that player’s portrait for the reign. Distribution rights for the supplied image are unverified.
+
+The [smoke clip](../public/art/head-smoke.mp4) comes from an [original Blender gas simulation](../assets/head-smoke.blend). Ten jets expand around a dense core. The [render script](../scripts/print-head-smoke.py) bakes the gas, lights the volume from above and from the right, and encodes 32 frames at 20 fps. The host keys out the black background. To rebuild the clip, make SciPy available to Blender 4.5’s Python and put FFmpeg with libx264 on the path. Run `blender -b assets/head-smoke.blend --python-exit-code 1 -P scripts/print-head-smoke.py` from the project root.
 
 ## Steeplechase Face
 

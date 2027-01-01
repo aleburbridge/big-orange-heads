@@ -160,18 +160,40 @@ export async function checkDemo(host, shot) {
     const portrait = '.scrap-human[style*="human-orange.webp"]'
     await pad.locator('.phone-bar ' + portrait).waitFor()
     assert.equal(await pad.locator('.head-reveal').count(), 0)
-    const [front, edge, back] = await demo.locator('.head-flip').evaluate((head) => {
-      const [flip] = head.getAnimations()
-      flip.pause()
-      return [900, 1410, 2500].map((time) => {
-        flip.currentTime = time
-        const { width, bottom } = head.getBoundingClientRect()
-        return { width, bottom, facing: new DOMMatrix(getComputedStyle(head).transform).m11 }
+    await demo.waitForFunction(() => {
+      const smoke = document.querySelector('.head-smoke')
+      return smoke?.currentTime > 0 && smoke.videoWidth > 0
+    })
+    const frames = await demo.locator('.head-portrait').evaluate((head) => {
+      const hand = head.querySelector('.head-hand')
+      const zap = head.querySelector('.head-zap')
+      const smoke = head.querySelector('.head-smoke')
+      const human = head.querySelector('.scrap-human')
+      const orange = head.querySelector('.scrap-orange')
+      const visible = (el) => Number(getComputedStyle(el).opacity) > 0.9
+      const painted = (canvas) =>
+        canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean)
+      const animations = head.getAnimations({ subtree: true })
+      return [700, 1050, 1650, 3000].map((time) => {
+        for (const motion of animations) {
+          motion.pause()
+          motion.currentTime = time
+        }
+        return [
+          visible(human),
+          visible(hand) && painted(hand),
+          visible(zap) && painted(zap),
+          visible(smoke),
+          visible(orange),
+        ]
       })
     })
-    assert.ok(front.facing > 0 && back.facing < 0)
-    assert.ok(edge.width < front.width * 0.15 && back.width > front.width)
-    assert.ok(Math.abs(front.bottom - back.bottom) < 1)
+    assert.deepEqual(frames, [
+      [true, true, false, false, false],
+      [true, true, true, false, false],
+      [false, false, false, true, false],
+      [false, false, false, false, true],
+    ])
     await shot(demo, 'big-orange-head')
     await demo.locator('.stage-reveal').waitFor()
     await ready.waitFor()
