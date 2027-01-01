@@ -384,6 +384,15 @@
   .iq-seat[data-hit] .iq-gauge {
     animation: iq-pulse 800ms ease-out;
   }
+  .iq-seat[data-hit] .iq-bank {
+    animation: iq-strike 130ms ease-out;
+  }
+  @keyframes iq-strike {
+    from {
+      scale: 1.04;
+      filter: brightness(1.5) drop-shadow(0 0 0.8cqh #ff7805);
+    }
+  }
   @keyframes iq-pulse {
     0%,
     30% {

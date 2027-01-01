@@ -145,6 +145,19 @@ async function checkOmegaHud(demo, origin, pad, ready) {
   await demo.screenshot({ path: 'test-results/omega-hud.png' })
 }
 
+async function trackIqSounds(demo) {
+  await demo.evaluate(() => {
+    window.strikes = []
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (when = 0, offset = 0, ...args) {
+      if (document.querySelector('.iq-recap[data-stage="hit"]')) {
+        window.strikes.push({ duration: Math.round(this.buffer.duration * 1000), at: when - offset })
+      }
+      return start.call(this, when, offset, ...args)
+    }
+  })
+}
+
 async function checkGains(demo, origin, ready) {
   await demo.goto(new URL('?demo=geen&seats=3', origin).href)
   await ready.waitFor()
@@ -170,18 +183,27 @@ async function checkGains(demo, origin, ready) {
   await demo.clock.fastForward(2100)
   assert.equal(await recap.getAttribute('data-stage'), 'reason')
   assert.equal((await recap.locator('h2').textContent()).trim(), 'Berries Deposited')
-  await demo.clock.fastForward(600)
+  await trackIqSounds(demo)
+  await demo.clock.runFor(600)
   assert.equal(await recap.getAttribute('data-stage'), 'hit')
   const animations = await recap.evaluate((panel) => [
     getComputedStyle(panel, '::after').animationName,
     getComputedStyle(panel.querySelector('.iq-stage')).animationName,
     getComputedStyle(panel.querySelector('[data-change="gain"]')).animationName,
     getComputedStyle(panel.querySelector('[data-hit] .scrap')).animationName,
+    getComputedStyle(panel.querySelector('[data-hit] .iq-bank')).animationName,
   ])
-  assert.deepEqual(animations, ['iq-flare', 'iq-shock', 'iq-pulse', 'iq-kick'])
+  assert.deepEqual(animations, ['iq-flare', 'iq-shock', 'iq-pulse', 'iq-kick', 'iq-strike'])
   const digits = recap.locator('.iq-digits title')
   const gains = await digits.allTextContents()
   assert.ok(gains.every((n) => n.startsWith('+')))
+  const points = gains.map(Number)
+  const singles = Math.max(0, ...points.filter((n) => n <= 5))
+  const bursts = points.some((n) => n > 5) ? [685] : []
+  assert.deepEqual(await demo.evaluate(() => window.strikes.map((s) => s.duration).sort()), [
+    ...Array(singles).fill(587),
+    ...bursts,
+  ])
   assert.equal(
     gains.reduce((total, n) => total + Number(n), 0),
     10,
@@ -221,6 +243,7 @@ async function checkDeductions(demo, origin, pad, ready) {
   await demo.clock.runFor(100)
   const recap = demo.locator('.iq-recap')
   await recap.waitFor()
+  await trackIqSounds(demo)
   const entrance = () =>
     recap.evaluate((panel) => {
       const field = getComputedStyle(panel.closest('.match'))
@@ -242,8 +265,7 @@ async function checkDeductions(demo, origin, pad, ready) {
   assert.equal(await recap.locator('h1').textContent(), 'Results')
   assert.match(await recap.locator('footer').textContent(), /Wishes/)
   const tally = async (ms, stage, label, score) => {
-    await demo.clock.fastForward(ms - 100)
-    await demo.clock.runFor(100)
+    await demo.clock.runFor(ms)
     assert.equal(await recap.getAttribute('data-stage'), stage)
     assert.equal((await recap.locator('h2').textContent()).trim(), label)
     const readings = await recap
@@ -287,6 +309,15 @@ async function checkDeductions(demo, origin, pad, ready) {
   assert.equal(await recap.locator('.iq-ticket b').count(), 0)
   await tally(600, 'hit', 'Horse lost', -5)
   await tally(800, 'hit', 'Horse lost', 100)
+  const strikes = await demo.evaluate(() => window.strikes)
+  assert.deepEqual(
+    strikes.map((s) => s.duration),
+    Array(5).fill(587),
+  )
+  assert.deepEqual(
+    strikes.map((s) => Math.round((s.at - strikes[0].at) * 1000)),
+    [0, 150, 300, 450, 600],
+  )
   assert.equal(await recap.locator('.iq-overflow').count(), 0)
   await tally(500, 'reason', 'Last place predicted', 100)
   await tally(1400, 'hit', 'Last place predicted', 95)
@@ -298,18 +329,24 @@ async function checkDeductions(demo, origin, pad, ready) {
       const digits = Number(el.querySelector('.iq-digits title').textContent)
       const lamps = el.querySelector('.iq-bank path:last-child').getAttribute('d').split('M').length - 1
       window.readings.push([digits, lamps])
-      if (digits === 65) observer.disconnect()
+      if (lamps === 65) observer.disconnect()
     })
     observer.observe(el, { attributes: true, attributeFilter: ['aria-valuenow'] })
   })
   await tally(600, 'hit', 'Humans lost', -30)
   await tally(800, 'hit', 'Humans lost', 65)
+  assert.deepEqual(await demo.evaluate(() => window.strikes.map((s) => s.duration)), [
+    ...Array(10).fill(587),
+    685,
+  ])
   const readings = await demo.evaluate(() => window.readings)
   assert.ok(readings.some(([n, lamps]) => n === -30 && lamps < 95 && lamps > 65))
   assert.ok(
-    readings.every(([n, lamps], i) => n === (lamps === 65 ? 65 : -30) && (!i || lamps < readings[i - 1][1])),
+    readings.every(
+      ([n, lamps], i) => n === -30 && (95 - lamps) % 6 === 0 && (!i || lamps < readings[i - 1][1]),
+    ),
   )
-  assert.deepEqual(readings.at(-1), [65, 65])
+  assert.deepEqual(readings.at(-1), [-30, 65])
   assert.equal(await recap.locator('.iq-ticket b').count(), 0)
   for (const selector of [
     'h1',

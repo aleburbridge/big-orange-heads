@@ -4,6 +4,7 @@ import { ArrowRight, Heart } from 'lucide-react'
 import { Scrap, Star } from './common'
 import { CutType } from './Lettering'
 import { DotType, lampWidth, pitch } from './DotType'
+import { useIqSounds } from './iqAudio'
 import { shownIq, type IqRecap } from './iqRecap'
 import type { MatchView } from './views'
 import './iqMeters.css'
@@ -14,7 +15,7 @@ function signed(delta: number) {
 
 type Props = {
   recap: IqRecap
-  game: Pick<MatchView, 'reign' | 'number' | 'genieName' | 'hearts' | 'cue'>
+  game: Pick<MatchView, 'reign' | 'number' | 'genieName' | 'hearts' | 'cue' | 'paused'>
 }
 
 // Fill each column from the bottom up.
@@ -66,6 +67,7 @@ function Meter({
         </g>
       </svg>
       <svg
+        key={value}
         className="iq-bank"
         viewBox={`0 0 ${columns} ${rows}`}
         preserveAspectRatio="none"
@@ -114,6 +116,7 @@ function Ticket({
 }
 
 export function IqMeters({ recap, game }: Props) {
+  useIqSounds(recap, game.paused)
   const { humans, stage, label } = recap
   const { reign, number, genieName, hearts, cue } = game
   const progress = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : recap.progress

@@ -23,13 +23,27 @@ export const slamMs = 500
 export const hoverMs = 1500
 const entrance = slamMs + hoverMs
 const suspense = 600
-const rollMs = 800
+export const rollMs = 800
 const betweenReasons = 500
 const hold = 2000
 const teamHold = 5000
 
-export function shownIq(player: Result, progress: number) {
-  return player.current - Math.round(player.delta * (1 - progress))
+// The second recordings strike at about 0, 55, 142, 280 and 463 ms.
+// Snap to the host's 50 ms frames. Repeat the single strike once per point.
+const burst = [0, 50, 150, 300, 450]
+const singles = [0, 150, 300, 450, 600]
+export function iqHits(delta: number) {
+  const points = Math.abs(delta)
+  return points > singles.length
+    ? { variant: 2, impacts: burst }
+    : { variant: 1, impacts: singles.slice(0, points) }
+}
+
+export function shownIq({ current, delta }: Pick<Result, 'current' | 'delta'>, progress: number) {
+  if (!delta || progress === 1) return current
+  const { impacts } = iqHits(delta)
+  const hits = impacts.filter((ms) => ms <= progress * rollMs).length
+  return current - delta + Math.round((delta * hits) / impacts.length)
 }
 
 // Build the replay from actual changes and already settled scores. The clock only

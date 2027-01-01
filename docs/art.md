@@ -4,6 +4,10 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 The shared screen uses the supplied [highlight-1.wav](../assets/sound/highlight-1.wav) for the pause sound.
 
+## Results sounds
+
+The TV uses the supplied BOH_Audio recordings [high 1](../assets/sounds/multihit-high-1.wav) and [high 2](../assets/sounds/multihit-high-2.wav) for IQ gains, and [low 1](../assets/sounds/multihit-low-1.wav) and [low 2](../assets/sounds/multihit-low-2.wav) for IQ losses. The original files use the spelling `multhit`. The WAV data is unchanged.
+
 ## Genie heart loss
 
 The [editable heart](../assets/heart.blend) keeps both textured meshes from `source/HeartExportFriendly.blend` in the supplied `lowpoly-human-heart.zip`. Reference planes and the original lighting rig were removed. No license information accompanied the archive. Check distribution rights before publishing.
