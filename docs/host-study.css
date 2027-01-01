@@ -25,18 +25,8 @@
 .butterfly::after {
   background-image: url(../public/art/butterfly.webp);
 }
-.match .sticker-horseRace {
-  --genie-rider: url(../public/art/genieHorse.webp);
-  --genie-hat: url(../public/art/hat.webp);
-}
-.match .playbill .sticker-horseRace .prop::before {
-  background-image: url(../public/race/genie.webp);
-}
 .preview::before {
   background-image: var(--parchment);
-}
-.preview-label {
-  background-image: var(--brass);
 }
 .preview-screen {
   background-image: var(--dark);

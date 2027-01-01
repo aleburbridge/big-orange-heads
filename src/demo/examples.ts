@@ -41,8 +41,8 @@ const examples: Record<string, [Example, Example, Example]> = {
   ],
   horseRace: [
     { seats: 4 },
-    { seats: 4, offset: 5000, wishes: [['shock'], ['nitro'], ['jump'], ['nitro']] },
-    { seats: 4, offset: 11000, wishes: [['peel', 'banana'], ['peel'], ['nitro'], ['peel']] },
+    { seats: 4, offset: 5000 },
+    { seats: 4, offset: 11000 },
   ],
   bumperBalls: [{ seats: 4 }, { seats: 5, offset: 6500 }, { seats: 7, offset: 17000 }],
   templeRun: [
@@ -62,6 +62,7 @@ export function example(options: Options, game: string, twist: string | undefine
   const state = scenario(options, game, roster.slice(0, seats))
   // Keep the supplied clock. Only the solo demo shortens Chess.
   state.options.minigames.asyncChess.durationSeconds = options.minigames.asyncChess.durationSeconds
+  if (game === 'horseRace') state.options.minigames.horseRace.hurdles = false
   if (state.phase === 'ready') {
     if (twist) state.twist = twist
     state.number = index + 1

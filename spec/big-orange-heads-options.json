@@ -71,6 +71,7 @@
       "genieSecondsPerExtraHuman": 2
     },
     "horseRace": {
+      "hurdles": true,
       "trackUnits": 640,
       "strideMs": 50,
       "genieLeadPercentPerHuman": 1

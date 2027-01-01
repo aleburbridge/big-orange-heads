@@ -45,7 +45,6 @@ try {
       poster.setAttribute('src', 'host-preview.webp')
       poster.alt = ''
       copy.querySelector('.preview-screen').replaceChildren(poster)
-      copy.querySelector('.preview-label').setAttribute('data-frozen', 'true')
       for (const icon of copy.querySelectorAll('.scrap-human')) {
         const url = icon.style.getPropertyValue('--human-icon')
         if (url)

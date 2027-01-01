@@ -66,7 +66,7 @@ class Playbill extends Component<{ game: MatchView }> {
             <Illustration game={g} />
           </Suspense>
         )}
-        <Sticker mask={g.genieMask} game={g.game} />
+        {(!Illustration || g.game !== 'horseRace') && <Sticker mask={g.genieMask} game={g.game} />}
       </div>
     )
   }

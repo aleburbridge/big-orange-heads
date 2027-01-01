@@ -71,16 +71,8 @@ try {
   await page.locator('a[href="#scene"]').click()
   await page.waitForSelector('.roster:visible')
   assert.ok(await button('side').isHidden())
-  const tilt = await page.locator('.sticker-horseRace .hat').evaluate((hat) => {
-    const wave = hat.getAnimations().find((a) => a.animationName === 'wave-up')
-    wave.pause()
-    return [0, 750, 1500].map((time) => {
-      wave.currentTime = time
-      const matrix = new DOMMatrix(getComputedStyle(hat).transform)
-      return Math.round((Math.atan2(matrix.b, matrix.a) * 180) / Math.PI)
-    })
-  })
-  assert.deepEqual(tilt, [-24, 32, -24])
+  assert.ok(await page.locator('.preview-screen img').isVisible())
+  assert.equal(await page.locator('.preview :is(.preview-label, .sticker)').count(), 0)
   await open('wish-book')
   await checkControls(page.locator('.book'))
   await page.setViewportSize({ width: 320, height: 568 })

@@ -112,7 +112,8 @@ export function heat(r: Round, picks: Map<string, number>) {
   const c = r.options.minigames.horseRace
   const total = c.trackUnits
   const genieWishes = r.players.find((p) => p.id === r.genieId)!.wishIds
-  const course = courseFor(copies(genieWishes, 'hurdles'), r.random)
+  const course =
+    c.hurdles === false ? { fences: [], contacts: [] } : courseFor(copies(genieWishes, 'hurdles'), r.random)
   // Raise only the fastest end of the uniform stride-duration range.
   function pace(speed: number) {
     const fast = 0.8 / (1 + 0.15 * speed)
