@@ -1,9 +1,20 @@
 name: Deploy Big Orange Heads
 
 on:
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
   workflow_dispatch:
+    inputs:
+      version:
+        description: Existing game version to rebuild (for example v0.0.0)
+        type: string
+        required: true
+
+env:
+  VITE_GAME_VERSION: ${{ inputs.version }}
 
 concurrency:
   group: github-pages

@@ -38,6 +38,19 @@
   padding: clamp(9px, 1.8vh, 24px) 2.6vw;
   gap: 1.5vw;
 }
+.room-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+}
+.game-version {
+  color: var(--paper);
+  background: #221733df;
+  font: 700 clamp(13px, 1.1vw, 19px)/1.2 var(--hand);
+  padding: 0.26em 0.55em;
+  clip-path: var(--rag);
+  white-space: nowrap;
+}
 .topline nav,
 .topline button,
 .host .room-mark {

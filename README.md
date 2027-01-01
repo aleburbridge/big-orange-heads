@@ -41,7 +41,7 @@ Close the demo tab to return to your original room. **Lobby** opens a fresh mult
 
 ## Play on a local network
 
-1. Download your platform’s ZIP from a successful [Build Big Orange Heads run](https://github.com/aleburbridge/big-orange-heads/actions/workflows/server.yml). Extract the full game folder. The packaged Rust server and all assets run locally.
+1. Download your platform’s ZIP from a successful [Publish Big Orange Heads run](https://github.com/aleburbridge/big-orange-heads/actions/workflows/publish.yml). Extract the full game folder. The packaged Rust server and all assets run locally.
 2. Open **Play Big Orange Heads.command** on macOS, **Play Big Orange Heads.cmd** on Windows or **./play.sh** on Linux. Keep the launcher and shared browser tab open.
 3. Have each player scan the QR code, enter a name, pick a mask and tap **Tap to wave**. Check that the right seat responds. Start when everyone is connected.
 4. Read the objective, choose controls and tap **I’m ready** on each phone. Keep hold of your phone even during Phone Throw. Only the on-screen phone flies.
@@ -54,7 +54,7 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 
 - **Play.** Race horses, share a pawn army, throw a virtual phone, balance a drink, count punches, throw snowballs on an ice floe, chase a fish over lava or escape a zombie ambush. The Genie gets different advantages as the team grows.
 - **Wish.** Winners choose in private. Humans pick from three cards each. The Genie picks from five and adds a copy of any repeatable pick to the deck. Lower IQ makes text harder to read. A head locks IQ at zero and grants two picks on future offers.
-- **Rematch.** One wheel spin picks a game for the entire set. Chess and Horse Race are best of three. If another round remains, the losing Genie picks a perk or the losing humans vote and one ballot is drawn at random. The perk lasts one round.
+- **Rematch.** Each Genie spins once and keeps that game across sets until the jewel changes hands. Chess and Horse Race are best of three. If another round remains, the losing side chooses a perk while the winners choose wishes. The Genie picks directly or the humans vote and one ballot is drawn at random. The perk lasts one round.
 - **Set rewards.** Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.
 - **Genie Showdown.** At 100 shared Genieousness, finish the set and its rewards. All humans steer balls on a shrinking platform. Last one standing takes the jewel, loses any orange head and unlocks IQ. The outgoing Genie plays Pachinko with 10 balls plus 3 per Humanity. Keep stat prizes and spend tokens to throw metal balls onto the island. Both meters reset after the showdown.
 

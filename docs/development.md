@@ -39,7 +39,7 @@ After editing the game, press **⌘R** and confirm **Rebuild and Relaunch**. Thi
 
 ## GitHub Pages deployment
 
-The [Pages workflow](../.github/workflows/pages.yml) builds and deploys the web game on every push to `main`. You can also [run it manually](https://github.com/aleburbridge/big-orange-heads/actions/workflows/pages.yml) on `main`. The portfolio links to the game at its existing URL. All game changes belong in this repository.
+The [publish workflow](../.github/workflows/publish.yml) numbers pushes to `main` starting at `v0.0.0`. Each push increments the last number once. The [Pages workflow](../.github/workflows/pages.yml) and native builds display the same number in the lobby. Reruns keep the number. Supply the existing version for a manual rebuild or set `VITE_GAME_VERSION` locally. Unnumbered development builds default to `v0.0.0`. You can also [run it manually](https://github.com/aleburbridge/big-orange-heads/actions/workflows/pages.yml) on `main`. The portfolio links to the game at its existing URL. All game changes belong in this repository.
 
 Run `npm run build:pages` to create `release/pages/` for [stuffbyalex.net/big-orange-heads/](https://stuffbyalex.net/big-orange-heads/). This build opens the multiplayer lobby. QR codes use `#join=<room>`, which keeps phone navigation on the same static page. The `?demo` route runs without Firebase. The local server build in `dist/` remains independent.
 

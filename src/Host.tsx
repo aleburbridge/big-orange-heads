@@ -285,19 +285,22 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
       }
     >
       <header className="topline">
-        <div className="room-mark">
-          <Star className="live-dot" />
-          {active ? (
-            <>
-              <strong>Set {active.set}</strong>
-              <i />
-              {isShowdown(active.phase) ? 'Showdown' : 'Round ' + active.number}
-            </>
-          ) : room ? (
-            'Room ' + room
-          ) : (
-            'Opening room…'
-          )}
+        <div className="room-header">
+          <div className="room-mark">
+            <Star className="live-dot" />
+            {active ? (
+              <>
+                <strong>Set {active.set}</strong>
+                <i />
+                {isShowdown(active.phase) ? 'Showdown' : 'Round ' + active.number}
+              </>
+            ) : room ? (
+              'Room ' + room
+            ) : (
+              'Opening room…'
+            )}
+          </div>
+          {!active && <small className="game-version">{import.meta.env.VITE_GAME_VERSION || 'v0.0.0'}</small>}
         </div>
         <nav>
           {!active && lobbyActions}
