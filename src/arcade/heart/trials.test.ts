@@ -32,7 +32,7 @@ function trial(cards: string[], routine: Routine, ally: string[] = [], iq = 100)
     wishIds,
     nakama: wishIds.includes('nakama') ? (i === 1 ? '2' : '1') : undefined,
   }))
-  const game = battle({ players, genieId: '0', options, twist: 'classic', adjustIq() {} })
+  const game = battle({ players, genieId: '0', random: () => 0.5, options, twist: 'classic', adjustIq() {} })
   const s = game.state,
     [r, a] = s.runners
   r.x = eyes[0]

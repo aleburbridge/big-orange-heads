@@ -92,7 +92,8 @@ function start(r: Round) {
       tv?.update(race.field, elapsed, race.times, finish)
       notify()
       if (finish.bonus) {
-        for (const player of r.players) if (player.id !== r.genieId) r.adjustIq(player.id, -5)
+        for (const player of r.players)
+          if (player.id !== r.genieId) r.adjustIq(player.id, -5, 'Last place predicted')
       }
       r.result?.(
         winner.name +

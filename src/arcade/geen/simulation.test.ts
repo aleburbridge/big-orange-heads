@@ -168,7 +168,7 @@ it('stops at a wall and cannot strike a Worker through it', () => {
 })
 
 it('picks up automatically, passes to a teammate and scores only the carried berry', () => {
-  const { send, state, step, advance, berry, floor, w, other } = playground()
+  const { send, state, step, advance, berry, floor, w, other, adjustIq } = playground()
   const b = berry(w.x, floor - berryRadius)
   step()
   expect(w.carrying).toBe(true)
@@ -184,6 +184,8 @@ it('picks up automatically, passes to a teammate and scores only the carried ber
   state.arena.hive = { x: b.x - 0.1, y: b.y, w: 0.1, h: 0.1 }
   step()
   expect([other.carrying, state.score, state.berries.length]).toEqual([false, 1, 0])
+  advance(5)
+  expect(adjustIq).toHaveBeenCalledExactlyOnceWith(other.id, 2)
 })
 
 it('applies a 13 degree throw, inherits 75% of running velocity, and respects early jump lift', () => {
@@ -251,6 +253,15 @@ function punt(worker: string[] = [], queen: string[] = [], twist = 'classic') {
   send(w, { x: 0 })
   return { ...game, kicked, cues }
 }
+
+it('keeps hive credit on a kicked berry after it slows down, without paying for untouched fruit', () => {
+  const { kicked, w, berry, advance, state, adjustIq } = punt()
+  Object.assign(kicked, { x: 27.5, y: 9.5, vx: 0, vy: 0 })
+  berry(27.8, 9.5)
+  advance(3)
+  expect(state.score).toBe(2)
+  expect(adjustIq).toHaveBeenCalledExactlyOnceWith(w.id, 2)
+})
 
 it('stacks kick launch speed beyond the loose berry cap and travels farther', () => {
   const normal = punt()
@@ -372,7 +383,17 @@ it('only a dash kills, releases carried berries, charges death IQ once and clear
   send(q, { x: 1, action: 'dash' })
   step()
   expect([w.out, w.vx]).toEqual([0, 0])
-  expect(adjustIq).toHaveBeenCalledExactlyOnceWith(w.id, -10)
+  expect(adjustIq.mock.calls).toEqual([
+    [w.id, -15, 'Worker down'],
+    [w.id, -10, 'First to die'],
+  ])
+  advance(140)
+  Object.assign(q, { x: w.x, y: w.y })
+  send(q, { x: 1, action: 'dash' })
+  step()
+  expect(w.out).toBe(5 * hz)
+  expect(adjustIq).toHaveBeenCalledTimes(3)
+  expect(adjustIq).toHaveBeenLastCalledWith(w.id, -15, 'Worker down')
   expect(respawnTicks(8, hz)).toBe(20 * hz)
 })
 

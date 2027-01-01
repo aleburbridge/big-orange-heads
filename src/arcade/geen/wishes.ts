@@ -57,7 +57,7 @@ const worker: Wish[] = [
   pick('rubber', 'Rubber Soles', 'Your kicked berries bounce 100% harder off the scenery.'),
   pick('sprint', 'Running Start', 'Run 15% faster, even with a berry.'),
   pick('spring', 'Spring Legs', 'Take off 12% faster when you jump. Hold Jump to climb higher.'),
-  pick('rush', 'Sugar Rush', 'Run 50% faster. Lose 5 IQ each time you die.'),
+  pick('rush', 'Sugar Rush', 'Run 50% faster. Lose 5 extra IQ each time you die.'),
   pick('small', 'Fun Size', 'Shrink by 25% of your original size, down to half. Run 5% faster.'),
 ]
 const queen: Wish[] = [

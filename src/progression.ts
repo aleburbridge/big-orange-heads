@@ -139,7 +139,13 @@ export class Progression {
   }
   adjustIq(id: string, amount: number) {
     const p = this.players.find((p) => p.id === id)
-    if (this.phase === 'playing' && p && !p.hasOrangeHead && Number.isSafeInteger(amount))
+    if (
+      this.phase === 'playing' &&
+      p &&
+      id !== this.genie &&
+      !p.hasOrangeHead &&
+      Number.isSafeInteger(amount)
+    )
       p.iq = Math.max(0, p.iq + amount)
   }
   finish(winner: Side, summary: string) {

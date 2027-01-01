@@ -104,6 +104,7 @@ export function createMatch(round: Setup, audio?: Emit) {
     if (!state.winner) resetInput(actors[p.index])
   }
 
+  let firstDeaths: string[] | undefined = []
   function die(a: Actor) {
     const { p, perks } = a
     if (p.carrying) berries.release(a)
@@ -111,7 +112,8 @@ export function createMatch(round: Setup, audio?: Emit) {
     p.vx = p.vy = p.cooldown = a.glance = a.coyote = 0
     a.jumping = -1
     resetInput(a)
-    if (perks.deathCost) round.adjustIq(p.id, -perks.deathCost)
+    round.adjustIq(p.id, -5 - perks.deathCost, 'Worker down')
+    firstDeaths?.push(p.id)
     emit?.('death')
   }
 
@@ -210,6 +212,11 @@ export function createMatch(round: Setup, audio?: Emit) {
       }
       if (q.dash && queen.glance) endDash()
       for (const a of workers) confront(a)
+      if (firstDeaths?.length) {
+        const index = firstDeaths.length === 1 ? 0 : Math.floor(round.random() * firstDeaths.length)
+        round.adjustIq(firstDeaths[index], -10, 'First to die')
+        firstDeaths = undefined
+      }
       if (workers.every((a) => a.p.out)) {
         state.winner = 'genie'
         return

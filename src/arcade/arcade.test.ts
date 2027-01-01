@@ -216,7 +216,10 @@ describe('Async Chess', () => {
     advance(60000)
     expect(winners).toEqual(['humans'])
     expect(players.map((p) => p.iq)).toEqual([100, 100, 0])
-    expect(r.adjustIq).not.toHaveBeenCalled()
+    expect(vi.mocked(r.adjustIq).mock.calls).toEqual([
+      ['1', 1, undefined],
+      ['1', 1, undefined],
+    ])
     game.stop!()
   })
   it.each([2, 3, 4, 5, 6, 7])('starts %i humans with two center rooks and the remaining pawns', (n) => {
@@ -308,7 +311,7 @@ describe('Async Chess', () => {
     move('0', 49, 33)
     move('1', 24, 33)
     expect(states[2].board).toMatchObject({ 33: { piece: 'q' } })
-    expect(r.adjustIq).toHaveBeenCalledWith('1', 5)
+    expect(r.adjustIq).toHaveBeenCalledWith('1', 6, undefined)
     advance(3000)
     move('2', 33, 51)
     move('1', 9, 25)
@@ -415,6 +418,24 @@ describe('Async Chess', () => {
     expect(states[3].until).toBe(3000)
     game.input!('1', { from: 48, to: 56 })
     expect(states[1].last).toEqual([48, 56])
+    game.stop!()
+  })
+  it('charges only the last mover when White captures a shared piece, updating live move rights', () => {
+    const { r, players, states, advance } = fixture()
+    players[2].wishIds = ['reckless']
+    players[2].iq = 40
+    const game = asyncChess.start(r)
+    game.input!('1', { from: 8, to: 24 })
+    game.input!('2', { from: 24, to: 32 })
+    game.input!('0', { from: 49, to: 41 })
+    expect(states[2].moves).toMatchObject({ straight: false })
+    advance(3000)
+    game.input!('0', { from: 41, to: 32 })
+    game.input!('0', { from: 41, to: 32 })
+    expect(r.adjustIq).toHaveBeenCalledExactlyOnceWith('2', -1, 'Piece lost')
+    expect(states[2].moves).toMatchObject({ straight: true })
+    expect(states[0].board).toMatchObject({ 32: { piece: 'P' } })
+    expect(JSON.stringify(states[0].board)).not.toContain('lastMover')
     game.stop!()
   })
   it('shares the live IQ rule with the correct phone and disables it at 40 IQ', () => {
@@ -684,6 +705,14 @@ describe('Playing the Ponies', () => {
       race.advance(2600)
       expect(h.rate).toBe(1)
       expect(h.distance).toBe(wishes.length ? 26 + 5 * wishes.length : 21)
+      expect(vi.mocked(r.adjustIq).mock.calls).toEqual(
+        wishes.length
+          ? []
+          : [
+              ['1', -5, 'Banana slip'],
+              ['2', -5, 'Banana slip'],
+            ],
+      )
     }
   })
   it('applies nitro mid-stride without changing the clock or rerolling jumps', () => {
@@ -793,6 +822,21 @@ describe('Playing the Ponies', () => {
     expect(players.map((p) => p.iq)).toEqual([100, 100, 100])
     expect(r.adjustIq).not.toHaveBeenCalled()
   })
+  it('charges a losing horse even on a human victory, once for each of its backers', () => {
+    const { r, winners, advance } = fixture(4)
+    r.options.minigames.horseRace.trackUnits = 4
+    const draws = [0, 0.9, 0.6, 0.8]
+    r.random = () => draws.shift() ?? 0.25
+    const game = horseRace.start(r)
+    for (const [id, horse] of [4, 1, 3, 3].entries()) game.input!(String(id), { horse })
+    advance(500)
+    advance(500)
+    expect(winners).toEqual(['humans'])
+    expect(vi.mocked(r.adjustIq).mock.calls).toEqual([
+      ['2', -5, 'Horse lost'],
+      ['3', -5, 'Horse lost'],
+    ])
+  })
   it('waits for every pick, excludes picking time and accepts any exact tie for last', () => {
     const { r, states, advance, winners } = fixture()
     r.result = vi.fn()
@@ -817,7 +861,14 @@ describe('Playing the Ponies', () => {
     expect(states[0].distance).toBe(640)
     expect(winners).toEqual(['genie'])
     expect(r.result).toHaveBeenCalledWith(expect.stringContaining('Ganonhorse won in 62.7s'))
-    expect(r.adjustIq).toHaveBeenCalledTimes(2)
+    for (const id of ['1', '2']) {
+      const losses = vi.mocked(r.adjustIq).mock.calls.filter(([pid]) => pid === id)
+      expect(losses).toEqual([
+        ...Array(4).fill([id, -2, 'Hit a fence']),
+        [id, -5, 'Horse lost'],
+        [id, -5, 'Last place predicted'],
+      ])
+    }
   })
   it.each([1, 3, 4])(
     'scores prediction #%i at the finish between strides, including unbacked horses',
@@ -835,14 +886,16 @@ describe('Playing the Ponies', () => {
       advance(5000)
       expect(winners).toEqual(['genie'])
       expect(r.random).toHaveBeenCalledTimes(16)
-      expect(vi.mocked(r.adjustIq).mock.calls).toEqual(
-        horse === 4
+      expect(vi.mocked(r.adjustIq).mock.calls).toEqual([
+        ['1', -5, 'Horse lost'],
+        ['2', -5, 'Horse lost'],
+        ...(horse === 4
           ? [
-              ['1', -5],
-              ['2', -5],
+              ['1', -5, 'Last place predicted'],
+              ['2', -5, 'Last place predicted'],
             ]
-          : [],
-      )
+          : []),
+      ])
     },
   )
   it('varies pace every eight strides independently of rendering and reconnects', () => {

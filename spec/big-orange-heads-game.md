@@ -27,6 +27,16 @@ Wish choices time out after 30 seconds. The game keeps any selected slots and fi
 
 After every regular round, the shared screen shows each human’s starting IQ, final IQ and net change. A vertical gold meter drains from the top, leaving red stripes over the points lost. Gains fill upward. Unchanged scores stay still. This recap also plays before the showdown when the Genie loses the last heart.
 
+Only humans gain or lose IQ. The following changes apply during play, in addition to wishes and the team penalty for losing to the Genie. IQ cannot fall below zero. If several humans tie for the first death, draw one of them at random for the first-death penalty.
+
+| Game | IQ changes |
+| --- | --- |
+| Omega Genie | Lose 5 per laser hit, 20 per direct fist hit and 10 for dying first. A shockwave alone costs no IQ. Earn 5 for the shot that kills the boss if it hits an active eye or heart. Opening the heart earns nothing. |
+| Playing the Ponies | Each backer loses 2 per missed fence, 5 per banana slip and 5 if their horse loses, even when another human wins. Banana Boost prevents the slip. |
+| Async Chess | Earn 1 per capture. Lose 1 if White takes a piece you moved last. A trade moves both pieces. Untouched pieces cost nobody IQ. |
+| Killer Geen Black | Lose 5 per death and 10 more for dying first. Each hive deposit earns 2 for the last Worker to carry, throw or kick that berry. |
+| Penguin’s Arena | Lose 5 for falling off the ice. |
+
 IQ has no upper limit. A task can take you from 100 to 105 IQ. A standard loss then leaves you with 85. There is no passive protection against that loss.
 
 Above 70 IQ everything is readable. Each non-space character in a wish’s name and description has a 2.5% chance of turning into Wingdings at 70 IQ, 10% at 40, about 18% at 20 and 50% at zero.
@@ -41,8 +51,8 @@ A head locks your IQ at zero for the rest of the reign. Future offers contain or
 
 | Game | How to win | Twists and examples |
 | --- | --- | --- |
-| Async Chess | The Genie controls White. Humans share Black’s pieces and must capture the white king. The Genie wins when Black has no legal move or time runs out. Each player has a separate move cooldown. | Classic, Bullet Time for half cooldowns, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 IQ per capture. |
-| Omega Genie | The Genie controls the boss. Runners shoot the eyes and dodge attacks. When the heart opens, the eyes close and only the heart takes bonus damage. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupifying Laser drains 5 IQ from each runner hit by the laser. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
+| Async Chess | The Genie controls White. Humans share Black’s pieces and must capture the white king. The Genie wins when Black has no legal move or time runs out. Each player has a separate move cooldown. | Classic, Bullet Time for half cooldowns, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 extra IQ per capture. |
+| Omega Genie | The Genie controls the boss. Runners shoot the eyes and dodge attacks. When the heart opens, the eyes close and only the heart takes bonus damage. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupifying Laser drains 5 extra IQ from each runner hit by the laser. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
 | Playing the Ponies | The first horse backed by the Genie or a human wins for its side. | Classic or Sprint, which doubles stride distance. |
 | Killer Geen Black | Fill the hive with berries, or dash through every Worker before anyone respawns. | Classic, Pinball, Heavy Air, Bombs Away, Overdrive or Grounded. Bullseye rewards hitting the Queen with a berry. |
 | Penguin’s Arena | Steer, aim and throw snowballs to push the other side off the ice. Pick up weapons for special throws. | Classic, Blizzard for twice as fast reloads or Thin Ice for double push. Ice Fishing grants 5 IQ per pickup. |
@@ -88,7 +98,7 @@ The hive fills as berries arrive. Only phones show the berry and surviving Worke
 | Rubber Soles | Kicked berries rebound 100% faster off scenery. |
 | Running Start | Run 15% faster. |
 | Spring Legs | Jump with 12% more upward speed. |
-| Sugar Rush | Run 50% faster and lose 5 IQ each time you die. |
+| Sugar Rush | Run 50% faster and lose 5 extra IQ each time you die. |
 | Fun Size | Shrink by 25% of your starting size, down to half. Each copy also adds 5% running speed. |
 
 | Queen wish | Effect |
@@ -141,7 +151,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds. Th
 | Genie wish | Effect | Repeatable |
 | --- | --- | --- |
 | Goo Blob | Hold to aim, then release. Spend 30 energy to deal 5 splash damage and leave a puddle for 3 seconds. Runners standing in it cannot jump. | No |
-| Stupifying Laser | Each runner hit by the laser loses 5 IQ per copy. | Yes |
+| Stupifying Laser | Each runner hit by the laser loses 5 extra IQ per copy. | Yes |
 | Efficient Laser | Halve laser cost and base damage. IQ loss stays the same. | No |
 | Heated Shots | Firing the laser heats the machine gun for 4 seconds. A hot bullet burns its target for 1 damage per copy every half second for 2 seconds. Further hits refresh the burn. | Yes |
 | Armor Piercing Rounds | Machine gun bullets bypass 80% of the runner’s combined resistance. Burn damage still faces full resistance. | No |
@@ -217,7 +227,7 @@ All four horses run automatically and change pace randomly. Ganonhorse is 50% bi
 
 The first backed horse to cross the 640-unit finish wins for its side. An unbacked horse can finish first without ending the race. Break exact ties between backed winners at random.
 
-If Ganonhorse wins and the predicted horse is last at that instant, each human loses 5 extra IQ for a total of 25 at the default settings. An exact tie for last counts. The prediction can include an unbacked horse and never makes it eligible to win.
+If Ganonhorse wins and the predicted horse is last at that instant, each human loses 5 extra IQ on top of the horse and team losses. An exact tie for last counts. The prediction can include an unbacked horse and never makes it eligible to win.
 
 The camera follows the leading horse at fixed zoom. The top strip points toward each trailing horse and shows its gap in meters. After an unpicked horse finishes, follow the next running leader.
 

@@ -26,6 +26,7 @@ function fight(
     options,
     players,
     genieId: '0',
+    random: () => 0.5,
     twist: 'classic',
     adjustIq: (id, d) => {
       changes.push([id, d])
@@ -341,7 +342,7 @@ it('Brain Damage', () => {
   expect(s.shots.reduce((n, b) => n + b.damage, 0)).toBe(10)
   s.shots = []
   laser()
-  expect(r.iq).toBe(95)
+  expect(r.iq).toBe(90)
   expect(s.shots.reduce((n, b) => n + b.damage, 0)).toBe(30)
 })
 

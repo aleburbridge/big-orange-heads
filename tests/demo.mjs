@@ -94,7 +94,7 @@ export async function checkDemo(host, shot) {
     await demo.locator('.iq-recap').waitFor()
     assert.equal(await demo.getByRole('meter').count(), 3)
     assert.equal(await pad.locator('.iq-recap').count(), 0)
-    assert.deepEqual(await demo.locator('.iq-ticket b').allTextContents(), Array(3).fill('−25 IQ'))
+    assert.deepEqual(await demo.locator('.iq-ticket b').allTextContents(), Array(3).fill('−30 IQ'))
     const heights = await demo
       .locator('.iq-fill')
       .first()
@@ -109,7 +109,7 @@ export async function checkDemo(host, shot) {
       })
     const [full, halfway, final] = heights
     assert.ok(full.height > halfway.height && halfway.height > final.height)
-    assert.ok(Math.abs(final.height / full.height - 0.75) < 0.01)
+    assert.ok(Math.abs(final.height / full.height - 0.7) < 0.01)
     assert.ok(heights.every((h) => Math.abs(h.bottom - full.bottom) < 1))
     await shot(demo, 'human-iq')
     await demo.getByRole('button', { name: 'New demo' }).click()

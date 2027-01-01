@@ -18,7 +18,9 @@ type Sound = 'shot' | 'gun' | 'jump' | 'tear' | 'slam' | 'beam' | 'warn' | 'hit'
 export type Battle = ReturnType<typeof battle>
 export type Frame = ReturnType<Battle['frame']>
 
-export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 'twist' | 'adjustIq'>) {
+export function battle(
+  round: Pick<Round, 'players' | 'genieId' | 'options' | 'twist' | 'adjustIq' | 'random'>,
+) {
   const c = { ...round.options.minigames.heartAttack }
   if (round.twist === 'storm') {
     c.weakSpotWidth *= 1.35
@@ -124,7 +126,9 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     copyGun(r, Math.ceil(tuning.echoSeconds * c.shotsPerSecond * r.haste), count(r, 'afterimage'))
   }
   const covering = (r: Runner) => has(r, 'cover') && runners.some((p) => touching(r, p) && p.reload > s.tick)
+  let firstDeaths: Runner[] | undefined = []
   function die(r: Runner) {
+    firstDeaths?.push(r)
     donate(r)
     if (has(r, 'witness')) {
       r.crash = s.tick
@@ -138,15 +142,15 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (r) r.dealt += before - boss.hp
   }
 
-  function changeIq(r: Runner, delta: number, shared = false) {
+  function changeIq(r: Runner, delta: number, reason?: string, shared = false) {
     if (round.players[r.index].hasOrangeHead) return
     r.iq = Math.max(0, r.iq + delta)
-    round.adjustIq(r.id, delta)
+    round.adjustIq(r.id, delta, reason)
     if (delta > 0 && !shared)
       for (const p of runners) {
         if (p === r || !p.hp || !has(p, 'nepotism') || round.players[p.index].hasOrangeHead) continue
         const amount = delta * count(p, 'nepotism')
-        changeIq(p, amount, true)
+        changeIq(p, amount, undefined, true)
         p.copied += amount
         volley(p, Math.floor(p.copied / 20), nearest(p.x), tuning.missileDamage)
         p.copied %= 20
@@ -256,7 +260,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       if (!m.fire && r.fire) resetBelt(r)
       if (m.fire && !r.fire && r.reload && has(r, 'loans')) {
         if (s.tick - r.shootTap <= ticks(c.dashTapSeconds) && r.iq >= 20) {
-          changeIq(r, -20)
+          changeIq(r, -20, 'Student Loans')
           finishReload(r)
         } else r.shootTap = s.tick
       }
@@ -288,7 +292,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       if (r.jumping >= 0 && s.tick - r.jumpTap <= ticks(c.dashTapSeconds) && r.iq >= 5 && !r.hover) {
         r.hover = 2 * hz
         r.jumpTap = -100
-        changeIq(r, -5)
+        changeIq(r, -5, 'Mind Over Matter')
         return
       }
       r.jumpTap = s.tick
@@ -392,7 +396,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     r.still = dx || r.jumping >= 0 ? 0 : r.still + 1
     if (!r.still) r.emplacements = 0
     else if (has(r, 'room') && r.still % hz === 0 && r.iq >= 5 && r.emplacements < 6) {
-      changeIq(r, -5)
+      changeIq(r, -5, 'Room Temperature IQ')
       r.emplacements++
     }
     if (r.jumping >= 0) {
@@ -532,7 +536,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (!r.fire || s.tick < r.nextShot) return
     const borrowed = !r.ammo && !r.reload && overdraw(r)
     if (borrowed) {
-      changeIq(r, -1)
+      changeIq(r, -1, 'Reloading Is for Cowards')
       r.ammo = 1
     }
 
@@ -578,7 +582,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     p.hp -= amount * (p.guard + (1 - p.guard) * pierce)
     if (p.hp < 1e-8) p.hp = 0
   }
-  function hurt(r: Runner, damage: number, pierce = 0, iqLoss = 0) {
+  function hurt(r: Runner, damage: number, pierce = 0, attack?: 'laser' | 'fist') {
     if (r.shield) {
       r.shield.a.shield = r.shield.b.shield = undefined
       return false
@@ -607,7 +611,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       }
     }
     const before = r.iq
-    if (iqLoss) changeIq(r, -iqLoss)
+    if (attack === 'laser') changeIq(r, -5 - boss.bonus, 'Hit by lazer')
+    if (attack === 'fist') changeIq(r, -20, 'Hit by fist')
     volley(r, (r.iq < before ? 30 : 10) * count(r, 'brain'))
     if (has(r, 'martyr')) {
       for (const p of runners)
@@ -648,7 +653,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (a.kind === 'locked' && s.tick - a.start >= ticks(c.blastWarningSeconds)) {
       for (const r of runners) {
         if (!r.hp) continue
-        if (threatened(r, a)) hurt(r, c.blastDamage, 0, boss.bonus)
+        if (threatened(r, a)) hurt(r, c.blastDamage, 0, 'laser')
         else if (a.threatened?.has(r.id) || r.brave) evade(r, 'locked', !!a.threatened?.has(r.id))
       }
       if (heat) s.heatedUntil = s.tick + ticks(c.heatedSeconds)
@@ -661,7 +666,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       const wave: Wave = { x: a.x, direction: a.x === 0 ? 1 : -1, hit: new Set() }
       for (const r of runners)
         if (r.hp && threatened(r, a)) {
-          hurt(r, c.slamDamage)
+          hurt(r, c.slamDamage, 0, 'fist')
           wave.hit.add(r.id)
         } else if (r.hp && (a.threatened?.has(r.id) || r.brave)) evade(r, 'slam')
       s.waves.push(wave)
@@ -763,7 +768,9 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         const weak = spot !== undefined
         if (b.owner && !b.extra) onHit(b.owner, b, spot)
 
+        const alive = boss.hp > 0
         damageBoss(b.owner, b.damage * (weak ? c.weakSpotMultiplier : 1))
+        if (alive && !boss.hp && weak && b.owner) changeIq(b.owner, 5)
         s.hit = s.tick
         s.impactX = b.x
         continue
@@ -890,6 +897,12 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     }
     projectiles()
 
+    // All hits in a tick are simultaneous. Break a first-death tie independently of seat order.
+    if (firstDeaths?.length) {
+      const index = firstDeaths.length === 1 ? 0 : Math.floor(round.random() * firstDeaths.length)
+      changeIq(firstDeaths[index], -10, 'First to die')
+      firstDeaths = undefined
+    }
     if (!boss.hp) s.winner = 'humans'
     else if (runners.every((r) => !r.hp)) s.winner = 'genie'
   }

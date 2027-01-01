@@ -23,6 +23,7 @@ function setup(
   const game = battle({
     players,
     genieId: '0',
+    random: () => 0.5,
     twist,
     adjustIq: (id, d) => {
       changes.push([id, d])
@@ -236,6 +237,7 @@ it('resolves the last runner’s elimination once and takes no more controls', (
   step(24)
   expect(s.winner).toBe('genie')
   expect(s.runners.map((p) => p.hp)).toEqual([0, 0, 0])
+  expect(s.runners.map((p) => p.iq)).toEqual([95, 85, 95])
   run(true)
   step(60)
   expect(r.ammo).toBe(30)
@@ -262,13 +264,47 @@ it('keeps a configured rate that does not divide the simulation frequency', () =
   expect(r.ammo).toBe(13)
 })
 
+it('charges a direct fist hit and the first death, sparing wave hits and subsequent deaths', () => {
+  const { s, r, press, step, changes } = setup(3, { initialEnergy: 100, runnerHealth: 20 })
+  r.x = 100
+  press('left')
+  step(180)
+  expect(s.winner).toBe('genie')
+  expect(changes).toEqual([
+    ['1', -20],
+    ['1', -10],
+  ])
+  expect(r.iq).toBe(70)
+})
+it.each([375, 800, 1225])('only pays the owner of the killing weak-spot shot at x=%i', (x) => {
+  const { s, r, step, changes } = setup()
+  const shot = { human: true, x, y: targetY, vx: 0, vy: 0, damage: 1, owner: r }
+  s.boss.hp = (s.maxHp * s.c.heartPercent) / 100 + 1
+  s.shots.push({ ...shot, x: 375 })
+  step(1)
+  expect(changes).toEqual([])
+  if (x !== 800) s.opened = -100
+  s.boss.hp = 2
+  s.shots.push({ ...shot, extra: true }, { ...shot, owner: s.runners[1] })
+  step(2)
+  expect(changes).toEqual([['1', 5]])
+  expect(r.iq).toBe(105)
+})
+it('does not credit an eye hit arriving after a lethal body shot', () => {
+  const { s, r, step, changes } = setup()
+  s.boss.hp = 1
+  for (const x of [800, 375]) s.shots.push({ human: true, x, y: targetY, vx: 0, vy: 0, damage: 1, owner: r })
+  step(1)
+  expect(s.winner).toBe('humans')
+  expect(changes).toEqual([])
+})
 it('charges Stupifying Laser only to runners hit and stacks the IQ loss', () => {
   const { step, press, changes } = setup(3, { initialEnergy: 100 }, [['beam', 'beam']])
   press('blast')
   step(18)
   press('release', 0.5)
   step(25)
-  expect(changes).toEqual([['2', -10]])
+  expect(changes).toEqual([['2', -15]])
 })
 it('pays the first clean shockwave jump once per copy', () => {
   const { step, press, changes, run, r, s } = setup(3, { initialEnergy: 100 }, [[], ['jump', 'jump']])
@@ -331,7 +367,7 @@ it.each(['classic', 'storm', 'laser'])(
     step(24)
     const target = s.runners[1]
     expect(target.hp).toBe(62.5)
-    expect(changes).toEqual([['2', -5]])
+    expect(changes).toEqual([['2', -10]])
     expect(game.frame(s.boss).heated).toBe(true)
     press('gun')
     step(1)
@@ -412,7 +448,7 @@ it('recomputes Dumb Strength when the laser lowers IQ, with a minimum of five pe
   step(24)
   run(true)
   step(1)
-  expect(s.shots[0].damage).toBeCloseTo(1.2)
+  expect(s.shots[0].damage).toBeCloseTo(1.3)
   expect(game.frame(s.runners[1]).bonus).toBe(0)
 })
 it('pierces 80% of combined resistance on bullets alone, including when heated', () => {

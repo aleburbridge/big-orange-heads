@@ -38,6 +38,8 @@ export function berryPhysics(
   // Both kinds of credit stay on the host. Only throws can earn Bullseye.
   const throws = new WeakMap<Berry, Actor>()
   const kicks = new WeakMap<Berry, Build>()
+  // Hive credit survives drops, ricochets and the expiry of a throw's hit credit.
+  const lastWorker = new WeakMap<Berry, string>()
 
   // Allow the full launch and one full rebound even in Pinball, but bound
   // repeated high-energy ricochets between two walls.
@@ -62,6 +64,7 @@ export function berryPhysics(
 
   function hold(b: Berry, { p }: Actor, facing = p.facing) {
     b.carrier = p.id
+    lastWorker.set(b, p.id)
     p.carrying = true
     place(b, p, radius)
     b.vx = p.vx
@@ -102,6 +105,8 @@ export function berryPhysics(
     const center = { x: hive.x + hive.w / 2, y: hive.y + hive.h / 2 }
     if (!contact(arena, b, radius, center, hive.w / 2, hive.h / 2)) return false
     if (b.carrier !== undefined) actors.find((a) => a.p.id === b.carrier)!.p.carrying = false
+    const worker = lastWorker.get(b)
+    if (worker !== undefined) round.adjustIq(worker, 2)
     state.score++
     emit?.('score')
     return true
@@ -153,6 +158,7 @@ export function berryPhysics(
       if (p.grounded && supported(arena, b, 0, radius)) {
         b.vy -= 5
         if (!p.genie) {
+          lastWorker.set(b, p.id)
           kicks.set(b, target.perks)
           b.vx *= target.perks.kickSpeed
           b.vy *= target.perks.kickSpeed

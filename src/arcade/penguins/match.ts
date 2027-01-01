@@ -240,6 +240,7 @@ export function createMatch(
       p.vx *= 0.92
       p.vy *= 0.92
       if (!stayed) {
+        if (!p.genie) round.adjustIq(p.id, -5, 'Fell off the ice')
         p.weapon = undefined
         p.fishLeft = 0
         p.out = state.tick

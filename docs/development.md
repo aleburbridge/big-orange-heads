@@ -61,7 +61,7 @@ Open the requested [solo preset](../README.md#solo-demo) in a separate tab on th
 
 ### Playtest Playing the Ponies
 
-Open `/?demo`. Check that the Genie rides Ganonhorse on the TV and Genie phone. Go straight from the entrance to untimed picks on both screens. As a human, back a regular horse. As the Genie, predict which regular horse will be last. When everyone has picked, the field should run automatically. A correct prediction on a Genie win should cost each human 25 IQ with default settings. Listen for a bonk on each miss and look for a one-second slowdown with a flashing sprite. Each Genie impact should throw wood and a fireball with a crack and explosion. Check the stationary blast and steady dimming with reduced motion.
+Open `/?demo`. Check that the Genie rides Ganonhorse on the TV and Genie phone. Go straight from the entrance to untimed picks on both screens. As a human, back a regular horse. As the Genie, predict which regular horse will be last. When everyone has picked, the field should run automatically. A correct prediction on a Genie win should cost each human 30 IQ at default settings (20 team, 5 horse, 5 prediction), plus 2 per missed fence and 5 per slip, down to zero. Listen for a bonk on each miss and look for a one-second slowdown with a flashing sprite. Each Genie impact should throw wood and a fireball with a crack and explosion. Check the stationary blast and steady dimming with reduced motion.
 
 Open `/?demo=head` to start at Grant’s forced wish. Choose any card and tap **Take this wish** to watch the transformation. Check the new portrait on Grant’s phone and Ready ticket.
 

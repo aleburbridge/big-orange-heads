@@ -140,6 +140,17 @@ it('suspends disconnected matches, keeps the clock and private drafts and rekeys
   expect(next.save().hearts).toBe(2)
 })
 
+it('protects the Genie from in-round IQ changes and the round loss', () => {
+  const p = play()
+  p.begin()
+  p.round.adjustIq('g', -50, 'Hit by fist')
+  p.round.adjustIq('g', 5)
+  p.round.finish('genie')
+  expect(p.phones.g.player.iq).toBe(100)
+  expect(p.phones.g.iqChange).toBe(0)
+  expect(p.phones.a.player.iq).toBe(80)
+})
+
 it('only forces heads at the deal, allows recovery, and fills missing picks from different slots', () => {
   const p = play()
   p.begin()

@@ -30,7 +30,7 @@ export type Round = {
   genieId: PlayerId
   twist: string
   send: (to: PlayerId, message: unknown, delivery?: Delivery) => void
-  adjustIq: (id: string, delta: number) => void
+  adjustIq: (id: string, delta: number, reason?: string) => void
   finish: (winner: Side) => void
   options: Options
   random: Random

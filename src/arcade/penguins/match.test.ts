@@ -12,11 +12,12 @@ function game(count = 4, roll = 0.5) {
     hasOrangeHead: false,
   }))
   const random = vi.fn(() => roll)
+  const adjustIq = vi.fn()
   const match = createMatch({
     players,
     genieId: '0',
     twist: 'classic',
-    adjustIq: () => {},
+    adjustIq,
     options: defaults,
     random,
   })
@@ -24,7 +25,7 @@ function game(count = 4, roll = 0.5) {
   const advance = (ticks: number) => {
     for (let i = 0; i < ticks; i++) match.step()
   }
-  return { ...match, seats, random, advance }
+  return { ...match, seats, random, advance, adjustIq }
 }
 const shot = { seq: 1, epoch: 1, fire: true, strafe: 0, forward: 0, yaw: 0 }
 it.each([3, 4, 5, 6, 7, 8])('spawns %i distinct penguins with separate reload clocks', (count) => {
@@ -67,6 +68,17 @@ it.each([
   expect(genie.power).toBe(1)
   // Seat 1 starts with one Packed Snow wish.
   expect(human.power).toBeCloseTo(ratio * 1.2)
+})
+it('charges each human fall once and exempts the falling Genie', () => {
+  const { seats, step, advance, adjustIq } = game()
+  seats[1].x = halfWidth + 1
+  step()
+  seats[0].x = seats[2].x = halfWidth + 1
+  advance(30)
+  expect(adjustIq.mock.calls).toEqual([
+    ['1', -5, 'Fell off the ice'],
+    ['2', -5, 'Fell off the ice'],
+  ])
 })
 it('keeps starting team power after a fall and reconnect', () => {
   const { seats, step, input, reset, state } = game()
