@@ -15,6 +15,8 @@ At the start of every new chat, after checking status, run `git pull --ff-only o
 
 ## Interface design
 
+**Do not generate drawings.** Use drawings the user supplies or find existing artwork from a credited source. Prefer public-domain scans that fit the collage style. Verify reuse terms, show the original artwork with source links when offering options, and record the source and any crops in [art credits](docs/art.md) and the [clipping register](docs/clippings.json) when adding it to the game.
+
 Use the [UI design guidebook](docs/ui-design.html) for game screens and mockups. Give every visible control a physical form. Cut irregular paper edges and keep the invisible touch targets stable. Limit on-screen instructions to the next action. Retain read-only information only when players need it to act, understand a consequence or stay oriented. Keep the artwork accessible and test reduced motion.
 
 Sketch the main action, supporting objects and background at the intended viewing distance. Keep the host field clear during play. Compare the [Forum board](docs/host.html#forum) and [Cloud Palace](docs/host.html#palace) with the [phone study](docs/wish-book.html) and [motion curves](docs/motion.html). Use a reference for its construction and movement. Give each new screen its own composition. When the Ready scene markup changes, [refresh and check the studies](docs/development.md#ui-studies) with the same change.
