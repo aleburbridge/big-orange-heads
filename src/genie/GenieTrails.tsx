@@ -4,16 +4,17 @@ import { defaultMask, genieFinish, type Mask } from './selection'
 import { sway } from './spring'
 import { genieFrame } from './timing'
 
-// Measure from the cuffs so the palm can follow the next seat, even mid-transition.
-export function GenieTrails({ seats, mask = defaultMask }: { seats: number; mask?: Mask }) {
+// Follow the moving cuffs in both scenes. In the lobby a seat change also
+// moves the palm when reduced motion has stopped the animation loop.
+export function GenieTrails({ seats, mask = defaultMask }: { seats?: number; mask?: Mask }) {
   const palette = smokePalette(mask, genieFinish())
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current!
-    const hero = canvas.parentElement!
+    const scene = canvas.parentElement!
     const ctx = canvas.getContext('2d')!
-    const face = hero.querySelector('.genie-face')!
-    const cuffs = hero.querySelectorAll('.cuff')
+    const face = scene.querySelector('.genie-face')!
+    const cuffs = scene.querySelectorAll('.cuff')
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     let last = -Infinity
@@ -24,7 +25,8 @@ export function GenieTrails({ seats, mask = defaultMask }: { seats: number; mask
       const cx = bounds.left + bounds.width / 2 - box.left
       const cy = bounds.top + bounds.height * 0.62 - box.top
       const radius = bounds.width * 0.087 * 0.85
-      if (!radius) return
+      if (!radius || !box.width || !box.height) return
+      ctx.setTransform(canvas.width / box.width, 0, 0, canvas.height / box.height, 0, 0)
       ctx.clearRect(0, 0, box.width, box.height)
       const wave = sway(seconds, 4)
       cuffs.forEach((cuff, index) => {
@@ -36,11 +38,13 @@ export function GenieTrails({ seats, mask = defaultMask }: { seats: number; mask
         const reach = tip - x
         const bend = bounds.width * (0.35 + wave * 0.03)
         const [x1, y1, x2, y2] =
-          layout === 'columns' || layout === 'stacked'
-            ? [cx + side * bend * 2.3, cy + bend * 0.48, x, cy + bend * 1.9]
-            : index === 0
-              ? [tip - reach * 0.62, cy + bend * 0.45, x + reach * 0.59, y - bend * 0.15]
-              : [tip - reach * 0.42, cy + bend, x + reach * 0.22, y + bend * 1.1]
+          layout === 'wish'
+            ? [tip - reach * 0.46, cy + bend * 0.84, x + reach * 0.4, y + bend * 0.25]
+            : layout === 'columns' || layout === 'stacked'
+              ? [cx + side * bend * 2.3, cy + bend * 0.48, x, cy + bend * 1.9]
+              : index === 0
+                ? [tip - reach * 0.62, cy + bend * 0.45, x + reach * 0.59, y - bend * 0.15]
+                : [tip - reach * 0.42, cy + bend, x + reach * 0.22, y + bend * 1.1]
         paintSmoke(
           ctx,
           [tip, cy, x1, y1, x2, y2, x, y],
@@ -66,7 +70,6 @@ export function GenieTrails({ seats, mask = defaultMask }: { seats: number; mask
       const scale = Math.min(1, devicePixelRatio)
       canvas.width = Math.round(canvas.clientWidth * scale)
       canvas.height = Math.round(canvas.clientHeight * scale)
-      ctx.scale(scale, scale)
       last = -Infinity
       if (reduced.matches) paint(0)
       else draw(performance.now())

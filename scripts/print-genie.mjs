@@ -13,13 +13,13 @@ try {
   const images = await page.evaluate(async () => {
     const { masks, defaultMask } = await import('/src/genie/selection.ts')
     const { paint, paintProp, loadMask } = await import('/src/genie/render.ts')
-    const { props } = await import('/src/genie/props.ts')
+    const { props, handMesh } = await import('/src/genie/props.ts')
     const canvas = (width, height) => Object.assign(document.createElement('canvas'), { width, height })
     const face = canvas(900, 1060)
-    const render = (prop, id) => {
+    const render = (prop, id, panels) => {
       const { width, height } = props[prop]
       const c = canvas(width, height)
-      paintProp(c.getContext('2d'), 'opal', 0, prop, id)
+      paintProp(c.getContext('2d'), 'opal', 0, prop, id, panels)
       return c
     }
 
@@ -30,6 +30,27 @@ try {
       ctx.setTransform(-1, 0, 0, 1, hand.width, 0)
       ctx.drawImage(id === defaultMask ? palm : render('palm', id), 0, 0)
       return hand
+    }
+
+    function toss(id, hand) {
+      // Two frames share the cuff anchor. Leave room above the knuckles for the Nokia.
+      const frames = canvas(hand.width * 2, hand.height * 2)
+      const ctx = frames.getContext('2d')
+      ctx.drawImage(hand, 0, hand.height)
+      ctx.setTransform(-1, 0, 0, 1, frames.width, hand.height)
+      ctx.drawImage(render('grip', id), 0, 0)
+      ctx.save()
+      ctx.scale(-1, 1)
+      ctx.translate(-245, 137)
+      ctx.rotate(0.22)
+      ctx.drawImage(art.phone, -67, -300, 134, 300)
+      ctx.restore()
+      // The curled knuckles and thumb lie above the phone, the palm behind it.
+      const digits = handMesh('grip', id).filter(({ points }) =>
+        points.every(([x, , z]) => x > 130 && z >= 38),
+      )
+      ctx.drawImage(render('grip', id, digits), 0, 0)
+      return frames
     }
 
     const { paintPlume } = await import('/src/genie/smoke.ts')
@@ -62,7 +83,7 @@ try {
     paper.drawImage(print, 0, 0)
     art.human = human
 
-    // Face the finish line with the tenth pose from the race's 24-cell Epona strip.
+    // The static horse scrap uses pose ten. Ready animates the strip under a separate rider.
     const horse = canvas(384, 300)
     const mount = horse.getContext('2d')
     mount.setTransform(-1, 0, 0, 1, horse.width, 0)
@@ -164,6 +185,7 @@ try {
       const hand = ctx.getTransform()
       ctx.restore()
       ctx.scale(0.9, 0.9)
+      ctx.rotate(-0.11) // Tip the brim upward around the pinch, keeping the wrist still.
       ctx.translate(107, -70)
       ctx.rotate(-0.4)
       ctx.drawImage(stetson, -158, -89, 316, 178)
@@ -231,7 +253,6 @@ try {
       }
       const genieHorse = canvas(horse.width, horse.height)
       const rider = genieHorse.getContext('2d')
-      rider.drawImage(horse, 0, 0)
       rider.translate(180, 75)
       rider.rotate(0.12)
       paint(face.getContext('2d'), 'opal', 1, false, model, id)
@@ -245,6 +266,7 @@ try {
         genieHorse,
         boxer: boxer(genie, w * 0.372, glove),
         hand,
+        throw: toss(id, hand),
         glass: serve(hand),
         chess: pinch(id, knight, [-108, -108, 216, 216]),
         hat: wave(id),

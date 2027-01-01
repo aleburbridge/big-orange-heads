@@ -4,6 +4,7 @@ import { strict as assert } from 'node:assert'
 import { readFile, mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkTrails } from './genie.mjs'
 
 const options = JSON.parse(await readFile('spec/big-orange-heads-options.json', 'utf8'))
 const sizes = [
@@ -118,6 +119,57 @@ async function checkOrrery(page) {
   )
 }
 
+// Sample the actual sprite cells at 20 fps, independent of screen refresh rate.
+async function checkStickerMotion(icon, game) {
+  const page = icon.page()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: no-preference)').matches)
+  const frames = await icon.evaluate((root, race) => {
+    const prop = root.querySelector('.prop')
+    const hat = root.querySelector('.hat')
+    const hand = root.querySelector('.gesture')
+    const animations = root.getAnimations({ subtree: true })
+    for (const a of animations) a.pause()
+    return Array.from({ length: race ? 24 : 40 }, (_, i) => {
+      for (const a of animations) a.currentTime = i * 50
+      if (!race)
+        return {
+          cell: getComputedStyle(hand).backgroundPositionX,
+          phone: getComputedStyle(prop).visibility,
+          inFront: Number(getComputedStyle(prop).zIndex) > (Number(getComputedStyle(hand).zIndex) || 0),
+        }
+      const wave = new DOMMatrix(getComputedStyle(hat).transform)
+      return {
+        cell: getComputedStyle(prop, '::before').backgroundPositionX,
+        rider: new DOMMatrix(getComputedStyle(prop, '::after').transform).f,
+        base: getComputedStyle(prop).transform,
+        angle: wave.b,
+        lift: wave.f,
+        reach: parseFloat(getComputedStyle(hat).translate),
+      }
+    })
+  }, game === 'horseRace')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const cells = frames.map((f) => f.cell)
+  if (game === 'horseRace') {
+    assert.equal(new Set(cells).size, 24)
+    assert.ok(frames.every((f) => f.base === 'none' && f.angle === 0))
+    assert.ok(frames[0].rider > frames[7].rider)
+    // Neither axis should pause in the middle of a sweep.
+    for (let i = 1; i <= 15; i++) {
+      assert.ok(frames[i].lift < frames[i - 1].lift)
+      assert.ok(frames[i].reach > frames[i - 1].reach)
+    }
+  } else {
+    assert.ok(frames.every((f) => f.phone === 'hidden' || f.inFront))
+    assert.equal(new Set(cells).size, 2)
+    assert.equal(cells[0], cells[31])
+    assert.notEqual(cells[0], cells[10])
+    assert.ok(frames.every((f) => (f.phone === 'hidden') === (f.cell === cells[0])))
+  }
+}
+
 async function checkOrientation(page, { send }) {
   const turn = page.getByText('Hold your phone sideways')
   const ready = page.locator('.ready-cta:enabled')
@@ -149,7 +201,13 @@ async function checkOrientation(page, { send }) {
       const icon = page.locator('.phone-title ' + art)
       const layers = await icon
         .locator('> span')
-        .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundImage))
+        .evaluateAll((nodes) =>
+          nodes.map(
+            (node) =>
+              getComputedStyle(node, node.matches('.sticker-horseRace .prop') ? '::after' : null)
+                .backgroundImage,
+          ),
+        )
       assert.ok(
         layers.every((image) => image !== 'none'),
         roundId,
@@ -165,15 +223,22 @@ async function checkOrientation(page, { send }) {
         )
       }
       if (game === 'horseRace') {
+        const horse = await icon
+          .locator('.prop')
+          .evaluate((el) => getComputedStyle(el, '::before').backgroundImage)
+        assert.match(horse, /race\/genie\.webp/)
         const hat = icon.locator('.hat')
         assert.equal(await hat.evaluate((el) => getComputedStyle(el).display !== 'none'), genie === 'pip')
         assert.match(await hat.evaluate((el) => getComputedStyle(el).backgroundImage), /oni\/hat\.webp/)
       }
+      if (game === 'phoneThrow') assert.match(layers[1], /oni\/throw\.webp/)
       if (game === 'horseRace' || game === 'punching') {
-        const human = game === 'horseRace' ? 'horse.webp' : 'human.webp'
-        assert.equal(layers[0].includes('/art/' + human), genie !== 'pip', roundId)
+        assert.equal(layers[0].includes('/art/human.webp'), genie !== 'pip', roundId)
       }
       assert.equal(await icon.evaluate((el) => el.getAnimations({ subtree: true }).length), 0, roundId)
+      if (genie === 'pip' && (game === 'horseRace' || game === 'phoneThrow')) {
+        await checkStickerMotion(icon, game)
+      }
     }
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
@@ -606,6 +671,7 @@ async function checkWishSlips(page, { send, inputs }) {
   await take.waitFor()
   await choices.locator('.genie-face[data-mask="oni"]').waitFor()
   assert.equal(await choices.locator('.genie-palm:visible').count(), 2)
+  await checkTrails(choices)
   assert.equal(await choices.locator('.scrap-planet, .scrap-saturn, .scrap-human').count(), 0)
   assert.ok(await take.isDisabled())
   const slots = [0, 4]

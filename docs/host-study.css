@@ -23,8 +23,10 @@
   background-image: url(../public/art/butterfly.webp);
 }
 .sticker-horseRace .prop {
-  background: url(../public/art/genieHorse.webp) center/contain no-repeat;
-  image-rendering: auto;
+  --genie-rider: url(../public/art/genieHorse.webp);
+}
+.sticker-horseRace .prop::before {
+  background-image: url(../public/race/genie.webp);
 }
 .playbill::before {
   background-image: url(../public/art/chart.webp);

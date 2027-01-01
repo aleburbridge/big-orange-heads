@@ -1,5 +1,6 @@
 import type { Mask, Mood } from './genie/selection'
 import { stepGenieMotion } from './genie/timing'
+import { GenieTrails } from './genie/GenieTrails'
 import { GenieArt } from './GenieArt'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
@@ -30,7 +31,7 @@ export function Mascot({
   mood,
   followMouse,
 }: {
-  kind: 'oracle' | 'tiger' | 'palace' | 'wish'
+  kind: 'oracle' | 'tiger' | 'human' | 'palace' | 'wish'
   mask?: Mask
   mood?: Mood
   followMouse?: boolean
@@ -44,18 +45,20 @@ export function Mascot({
     >
       <div className="genie-scene">
         <GenieArt part="smoke" mask={mask} />
+        {kind === 'wish' && <GenieTrails mask={mask} />}
         <div className="genie-portrait">
           {genie && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
           {kind === 'oracle' && <i />}
         </div>
-        {kind !== 'tiger' && (
+        {(genie || kind === 'oracle') && (
           <div className="genie-orbit">
-            {kind === 'wish' && (
-              <>
-                <GenieArt part="palm" mask={mask} />
-                <GenieArt part="palm" mask={mask} />
-              </>
-            )}
+            {kind === 'wish' &&
+              ['left', 'right'].map((side) => (
+                <span className="wish-hand" key={side}>
+                  <GenieArt part="palm" mask={mask} />
+                  <span className="cuff" />
+                </span>
+              ))}
           </div>
         )}
         <GenieArt part="lamp" />

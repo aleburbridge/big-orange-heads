@@ -66,6 +66,7 @@
 .stage > .mascot {
   transform-style: preserve-3d;
 }
+.round-palace:has(.stage-vote .spirit-human) .butterfly,
 .round-palace:has(.stage-wish) .copper-moon {
   display: none;
 }
@@ -153,6 +154,11 @@
   rotate: -1deg;
   color: var(--ink);
   background: var(--brass) center/cover;
+}
+.timed-head .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
 }
 .stage .tag,
 .victory .tag {

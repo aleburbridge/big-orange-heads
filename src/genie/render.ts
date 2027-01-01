@@ -225,6 +225,7 @@ export function paintProp(
   seconds: number,
   prop: Prop,
   id?: Mask,
+  panels?: Facet[],
 ) {
   const { mesh, width, height } = props[prop]
   const turn = prop === 'lamp' ? 0 : sway(seconds, 8)
@@ -246,7 +247,7 @@ export function paintProp(
   const hand = prop !== 'lamp' && id !== undefined
   drawMesh(
     ctx,
-    hand ? handMesh(prop, id) : mesh,
+    panels ?? (hand ? handMesh(prop, id) : mesh),
     project,
     finish === 'amber',
     phase,

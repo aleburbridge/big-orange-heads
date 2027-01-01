@@ -147,7 +147,7 @@
     },
     "dontSpill": {
       "baseIqLoss": 3,
-      "durationSeconds": 20,
+      "durationSeconds": 40,
       "tiltToleranceDegrees": 8,
       "spillPercentPerSecondPerExcessDegree": 0.5,
       "iqLossGrowthPercentPerRound": 10,
