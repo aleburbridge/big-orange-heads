@@ -357,6 +357,7 @@ try {
     }
     await play()
     if (name === 'chess') {
+      assert.match(await background(host.locator('.ar-chess .ar-cutout')), /\/chess\.webp/)
       await human.locator('.ar-square').nth(8).click()
       await human.locator('.ar-square').nth(16).click()
     } else if (name === 'throw') {

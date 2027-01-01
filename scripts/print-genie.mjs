@@ -107,6 +107,32 @@ try {
       return piece
     }
 
+    const knight = await clipping('/assets/chess/knight.png')
+    // Keep the white piece legible on the light squares of both boards.
+    art.knight = canvas(320, 320)
+    const board = art.knight.getContext('2d')
+    board.shadowColor = '#2a182cd9'
+    board.shadowBlur = 10
+    board.shadowOffsetY = 4
+    board.drawImage(knight, 10, 8, 300, 300)
+
+    function chess(id) {
+      const grip = render('pinch', id)
+      const piece = canvas(420, 420)
+      const ctx = piece.getContext('2d')
+      ctx.drawImage(grip, 12, 0, 380, 380)
+      ctx.save()
+      ctx.translate(124, 303)
+      ctx.rotate(-0.24)
+      ctx.scale(-1, 1)
+      ctx.drawImage(knight, -108, -108, 216, 216)
+      ctx.restore()
+      // The knight sits in front of the index finger and behind the thumb.
+      ctx.clip(new Path2D('M148 196 H240 V298 H150 L147 252Z'))
+      ctx.drawImage(grip, 12, 0, 380, 380)
+      return piece
+    }
+
     function boxer(face, width, id) {
       const glove = render('glove', id)
       const piece = canvas(420, 435)
@@ -149,6 +175,7 @@ try {
         boxer: boxer(genie, w * 0.372, id),
         hand,
         glass: serve(hand),
+        chess: chess(id),
         point: render('point', id),
       }))
         art[path + pose] = c

@@ -57,6 +57,7 @@ export function maskStyle(mask: Mask = defaultMask, mood: Mood = 'preview') {
     '--genie-rider': 'url("' + portrait(mask, 'genieHorse') + '")',
     '--genie-hand': 'url("' + portrait(mask, 'hand') + '")',
     '--genie-point': 'url("' + portrait(mask, 'point') + '")',
+    '--genie-chess': 'url("' + portrait(mask, 'chess') + '")',
     '--genie-glass': 'url("' + portrait(mask, 'glass') + '")',
     '--genie-boxer': 'url("' + portrait(mask, 'boxer') + '")',
   } as CSSProperties

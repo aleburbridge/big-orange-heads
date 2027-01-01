@@ -103,7 +103,12 @@ export function Sticker({ game }: { game: string }) {
     <div aria-hidden="true" className={'sticker sticker-' + game}>
       <Star />
       <Star />
-      <span className="prop" />
+      <span
+        className="prop"
+        onAnimationStart={
+          game === 'asyncChess' || game === 'dontSpill' || game === 'punching' ? stepGenieMotion : undefined
+        }
+      />
     </div>
   )
 }

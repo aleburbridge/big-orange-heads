@@ -29,6 +29,9 @@
 .scrap-phone {
   background-image: url('/art/phone.webp');
 }
+.scrap-chess {
+  background-image: var(--genie-chess, url('/art/chess.webp'));
+}
 .scrap-glass {
   background-image: var(--genie-glass, url('/art/glass.webp'));
 }

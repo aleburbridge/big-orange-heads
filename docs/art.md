@@ -171,6 +171,7 @@ Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh
 - `genie.webp` shows the front of the mask on the roster, phone, motion scores and Thing-Thing player.
 - `genieHorse.webp` turns the mask towards the finish line over the same wings and saddle as the Steeplechase rider in `horse.webp`.
 - `boxer.webp` pairs the active Genie’s mask with two raised gloves in their Punching lane and on their phone. The Genie’s score badge uses the same mask.
+- `chess.webp` uses the [pinch pose](../assets/pinch.blend) adapted from the Genie’s pointing hand in Blender. The supplied photo guided the grip. The [printer](../scripts/print-genie.mjs) mirrors the [supplied white knight](../assets/chess/knight.png) to face left and places it behind the thumb and in front of the index finger. The wheel and Ready stickers lift and set down the piece. The host keeps it still beside the live board. Both boards use the original orientation with a shadow on the light squares.
 - `humanBoxer.webp` pairs the Steeplechase Face with the gloves for human lanes, phones and the shared Punching sticker. The Genie’s phone uses the active mask for both the rider and the boxer.
 - Each mask’s `point.webp` points at the wheel. Its mirrored `hand.webp` presents a game or partner choice. The studies use the same lamp and hand poses as the lobby.
 

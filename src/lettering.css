@@ -153,8 +153,7 @@
   background-image: var(--genie-rider, url('/art/genieHorse.webp'));
 }
 .sticker-asyncChess .prop {
-  background-image: url('/art/knight.webp');
-  rotate: 10deg;
+  background-image: var(--genie-chess, url('/art/chess.webp'));
 }
 .sticker-phoneThrow .prop {
   background-image: url('/art/phone.webp');
@@ -173,7 +172,11 @@
   .sticker .prop {
     animation: float-spirit 2.4s ease-in-out infinite alternate;
   }
+  .sticker-asyncChess .prop {
+    animation: move-knight 2.4s ease-in-out infinite alternate;
+  }
   .spirit-palace .genie-portrait,
+  .sticker-dontSpill .prop,
   .sticker-punching .prop {
     animation-timing-function: var(--genie-spring);
   }
@@ -188,6 +191,19 @@
   }
   .masthead .cut-letter {
     animation: arrive 0.38s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  }
+}
+@keyframes move-knight {
+  0%,
+  16% {
+    transform: translate(-8%, 3%) rotate(5deg);
+  }
+  48% {
+    transform: translate(-2%, -8%) rotate(-4deg);
+  }
+  84%,
+  100% {
+    transform: translate(8%, 2%) rotate(5deg);
   }
 }
 @keyframes float-spirit {
