@@ -42,7 +42,7 @@ export function Mascot({
       aria-hidden="true"
     >
       <div className="genie-scene">
-        <GenieArt part="smoke" />
+        <GenieArt part="smoke" mask={mask} />
         <div className="genie-portrait">
           {kind === 'palace' && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
           {kind === 'oracle' && <i />}

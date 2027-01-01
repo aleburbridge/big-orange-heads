@@ -6,27 +6,49 @@ export async function checkPenguins(host, phones, shot) {
   const eyes = human.locator('.penguin-eyes')
   await field.waitFor()
   await eyes.waitFor()
-  await human.setViewportSize({ width: 320, height: 568 })
+  for (const phone of [human, genie]) {
+    assert.deepEqual(
+      await phone
+        .getByRole('button')
+        .evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label'))),
+      ['Move', 'Aim & throw'],
+    )
+    assert.equal(await phone.locator('.penguin-eyes').getAttribute('aria-label'), 'First person')
+  }
+  await human.evaluate(() => document.exitFullscreen())
   await human.emulateMedia({ reducedMotion: 'reduce' })
   const sticks = human.locator('.penguin-stick')
   const session = await human.context().newCDPSession(human)
+  async function rotate(width, height) {
+    await human.setViewportSize({ width, height })
+    assert.deepEqual(await eyes.boundingBox(), { x: 0, y: 0, width, height })
+    assert.deepEqual(await eyes.evaluate((c) => [c.clientWidth, c.clientHeight]), [568, 320])
+  }
   try {
+    await rotate(320, 568)
     const touches = []
     for (let id = 0; id < 2; id++) {
       const b = await sticks.nth(id).boundingBox()
       assert(b.width >= 44 && b.y + b.height < 568)
-      touches.push({ id, x: b.x + b.width * (id ? 0.55 : 0.33), y: b.y + b.height * 0.5 })
+      touches.push({ id, x: b.x + b.width * 0.5, y: b.y + b.height * (id ? 0.55 : 0.33) })
       await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touches })
     }
     await human.getByText('Reloading…').waitFor()
+    const grips = await human
+      .locator('.penguin-grip')
+      .evaluateAll((elements) => elements.map((e) => new DOMMatrix(e.style.transform).m41))
+    assert(grips[0] < 0 && grips[1] > 0)
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: touches.slice(1) })
     await shot(human, 'penguins-small')
+    await rotate(568, 320)
+    await human.waitForFunction(() =>
+      [...document.querySelectorAll('.penguin-grip')].every((g) => !g.style.transform),
+    )
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await shot(human, 'penguins-landscape')
   } finally {
     await session.detach()
   }
-  await human.setViewportSize({ width: 568, height: 320 })
-  await shot(human, 'penguins-landscape')
   const url = human.url()
   await human.goto('about:blank')
   await host.locator('.paused').waitFor()
@@ -35,6 +57,8 @@ export async function checkPenguins(host, phones, shot) {
   await eyes.waitFor()
   await human.emulateMedia({ reducedMotion: 'no-preference' })
   await human.setViewportSize({ width: 390, height: 844 })
+  await human.getByLabel('Move').click()
+  await human.waitForFunction(() => document.fullscreenElement === document.documentElement)
   await shot(host, 'penguins-host')
   await shot(genie, 'penguins-genie')
   // The Genie backs over the north rim. The result locks on both phones.
@@ -43,4 +67,6 @@ export async function checkPenguins(host, phones, shot) {
   await genie.keyboard.up('s')
   await genie.getByText('Humans win', { exact: true }).waitFor()
   await shot(host, 'penguins-finish')
+  await eyes.waitFor({ state: 'detached' })
+  await human.waitForFunction(() => !document.fullscreenElement)
 }

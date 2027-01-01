@@ -115,3 +115,18 @@
     height: 38px;
   }
 }
+
+/* Keep the embedded controller horizontal when leaving native fullscreen. */
+.demo-layout:has(.penguin-field) .demo-phone {
+  justify-content: center;
+}
+.demo-layout:has(.penguin-field) iframe:not(:fullscreen, .penguin-expanded) {
+  flex: none;
+  aspect-ratio: 16 / 9;
+  max-height: 100%;
+}
+@media (min-width: 761px) {
+  .demo-layout:has(.penguin-field) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr);
+  }
+}

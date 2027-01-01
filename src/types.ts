@@ -62,6 +62,8 @@ export type Game = {
   }
   controller(phone: Phone): {
     ready?: Promise<void>
+    // Runs synchronously in the user gesture before the Ready packet leaves.
+    onReadyPress?: () => void
     receive?: (message: unknown) => void
     paused?: (value: boolean) => void
     stop?: () => void

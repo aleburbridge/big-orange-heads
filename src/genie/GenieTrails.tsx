@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { paintSmoke } from './smoke'
+import { paintSmoke, smokePalette } from './smoke'
+import { defaultMask, genieFinish, type Mask } from './selection'
 import { sway } from './spring'
 import { genieFrame } from './timing'
 
 // Measure from the cuffs so the palm can follow the next seat, even mid-transition.
-export function GenieTrails({ seats }: { seats: number }) {
+export function GenieTrails({ seats, mask = defaultMask }: { seats: number; mask?: Mask }) {
+  const palette = smokePalette(mask, genieFinish())
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current!
@@ -17,11 +19,11 @@ export function GenieTrails({ seats }: { seats: number }) {
     let last = -Infinity
     function paint(seconds: number) {
       const box = canvas.getBoundingClientRect()
-      const mask = face.getBoundingClientRect()
+      const bounds = face.getBoundingClientRect()
       const layout = getComputedStyle(canvas).getPropertyValue('--trail-layout').trim()
-      const cx = mask.left + mask.width / 2 - box.left
-      const cy = mask.top + mask.height * 0.62 - box.top
-      const radius = mask.width * 0.087 * 0.85
+      const cx = bounds.left + bounds.width / 2 - box.left
+      const cy = bounds.top + bounds.height * 0.62 - box.top
+      const radius = bounds.width * 0.087 * 0.85
       if (!radius) return
       ctx.clearRect(0, 0, box.width, box.height)
       const wave = sway(seconds, 4)
@@ -30,16 +32,23 @@ export function GenieTrails({ seats }: { seats: number }) {
         const x = wrist.left - box.left
         const y = wrist.top - box.top
         const side = (index === 0 ? -1 : 1) * (layout === 'stacked' ? -1 : 1)
-        const tip = cx + side * mask.width * 0.1
+        const tip = cx + side * bounds.width * 0.1
         const reach = tip - x
-        const bend = mask.width * (0.35 + wave * 0.03)
+        const bend = bounds.width * (0.35 + wave * 0.03)
         const [x1, y1, x2, y2] =
           layout === 'columns' || layout === 'stacked'
             ? [cx + side * bend * 2.3, cy + bend * 0.48, x, cy + bend * 1.9]
             : index === 0
               ? [tip - reach * 0.62, cy + bend * 0.45, x + reach * 0.59, y - bend * 0.15]
               : [tip - reach * 0.42, cy + bend, x + reach * 0.22, y + bend * 1.1]
-        paintSmoke(ctx, [tip, cy, x1, y1, x2, y2, x, y], radius, seconds, index === 0 ? 'point' : 'palm')
+        paintSmoke(
+          ctx,
+          [tip, cy, x1, y1, x2, y2, x, y],
+          radius,
+          seconds,
+          index === 0 ? 'point' : 'palm',
+          palette,
+        )
       })
     }
     function draw(now: number) {
@@ -73,6 +82,6 @@ export function GenieTrails({ seats }: { seats: number }) {
       reduced.removeEventListener('change', sync)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [seats])
-  return <canvas ref={ref} className="genie-trails" aria-hidden="true" />
+  }, [seats, palette])
+  return <canvas ref={ref} className="genie-trails" style={{ color: palette.glow }} aria-hidden="true" />
 }

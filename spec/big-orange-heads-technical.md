@@ -204,6 +204,7 @@ type Game = {
   }
   controller(phone: Phone): {
     ready?: Promise<void>
+    onReadyPress?: () => void
     receive?: (message: unknown) => void
     paused?: (value: boolean) => void
     stop?: () => void
@@ -211,7 +212,7 @@ type Game = {
 }
 ```
 
-**Ready and start.** Mount `game.controller(phone)` once on each phone. A controller is ready when it returns, or when its optional `ready` promise resolves after setup such as a permission prompt. The phone application reports readiness for that round. The host waits for every player, then calls `game.start(round)` once and enables play. Never wait for a message from `start` to resolve `ready`. Each controller handles its own setup failures. The host can restart or return to the lobby.
+**Ready and start.** Mount `game.controller(phone)` once on each phone. A controller is ready when it returns, or when its optional `ready` promise resolves after setup such as a permission prompt. The phone application calls the optional `onReadyPress` synchronously during the player’s tap for browser features that require a gesture. It sends readiness immediately, without waiting for those features. Automatic readiness on reconnect skips the hook. The host waits for every player, then calls `game.start(round)` once and enables play. Never wait for a message from `start` to resolve `ready`. Each controller handles its own setup failures. The host can restart or return to the lobby.
 
 **Genie balance.** Each minigame uses `round.players` and `round.genieId` to decide how its cheats work against three to seven humans in a 4–8 player room. It also decides how strength helps a player. The framework supplies the roster and raw stats. It never calculates an advantage or adjusts the result. If a game needs a tuning value, give it a name specific to that mechanic under `minigames.<id>` in the options file. Other games need no matching field.
 
@@ -488,9 +489,11 @@ Run at 60 fixed steps per second. Accept one reliable `{epoch, seq, swipe}` per 
 
 ### Penguin’s Arena
 
-Use [Flow of Ice](../assets/penguins/README.md#flow-of-ice) at 80% of its original horizontal scale relative to the penguins. Use one level surface for horizontal shots. Share the shoreline across the 3D floor, overhead view, radar and fallback canvas. Eliminate a penguin the first time its center crosses that shoreline, including when a single hit carries it across an inlet. Snowballs pass over water and through teammates.
+Use [Flow of Ice](../assets/penguins/README.md#flow-of-ice) at 80% of its original horizontal scale relative to the penguins. Scale the kororā and its collision radius by 4. Use a body radius of 2.4 for the Genie, 0.6 for humans and a ball radius of 0.19 for both sides. Use one level surface for horizontal shots. Share the shoreline across the 3D floor, overhead view and fallback canvas. Eliminate a penguin the first time its center crosses that shoreline, including when a single hit carries it across an inlet. Snowballs pass over water and through teammates.
 
-The [arena simulation](../src/arcade/penguins/match.ts) owns movement, snowballs, reloads and elimination. At 60 Hz, round half the configured reload time to ticks for the Genie and double that count for each human. Multiply the shooter’s base knockback by 1 plus 1% per point of starting Strength and by the time multiplier at impact. Interpolate linearly through (0s, 1×), (15s, 2×), (30s, 3×) and (60s, 11×), then hold. Find the nearest opponent along each segment and apply every hit before checking falls.
+The [phone controller](../src/arcade/penguins/phone.ts) requests fullscreen and landscape on Ready. Keep the whole game in landscape inside the available viewport if either request fails. Rotate the interface clockwise in a portrait viewport and apply the inverse rotation to stick input. Clear held controls on rotation. After reconnect, request fullscreen on the first touch release. Respect a browser exit and release only the fullscreen session and orientation lock acquired for this round. The host keeps the overhead view, clock and knockback multiplier. Hide the header and minimap during play. Keep the two thumbsticks and dim the supplied crosshair during reload.
+
+The [arena simulation](../src/arcade/penguins/match.ts) owns movement, snowballs, reloads and elimination. At 60 Hz, round half the configured reload time to ticks for the Genie and double that count for each human. Start each human shot at 4.5 units of knockback and each Genie shot at 9. Multiply this by 1 plus 1% per point of starting Strength and by the time multiplier at impact. Interpolate linearly through (0s, 1×), (15s, 2×), (30s, 3×) and (60s, 11×), then hold. Find the nearest opponent along each segment and apply every hit before checking falls.
 
 Any fall removes that seat’s controls. Losing the Genie awards the round to humans. Losing the last human awards it to the Genie. Check these outcomes before timeout. If both sides fall in the same tick or both survive the deadline, draw once uniformly between sides. Lock play for two seconds of reactions and finish once with the progressive 4 IQ penalty. Clear held input and change control epochs on pause, resume and reconnect.
 

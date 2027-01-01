@@ -131,6 +131,8 @@ async function checkOrientation(page, { send }) {
     ['thingThing', 'ready', 'pip', true],
     ['thingThing', 'ready', 'grant', true],
     ['horseRace', 'ready', 'pip', true],
+    ['penguins', 'ready', 'pip', true],
+    ['penguins', 'ready', 'grant', true],
     ['horseRace', 'showdownReady', 'grant', true],
     ['horseRace', 'showdownReady', 'pip', false],
     ['asyncChess', 'ready', 'pip', false],
@@ -345,6 +347,43 @@ async function checkTaskSpace(page, { send }, match) {
     await page.locator('.extra-task').first().waitFor({ state: 'hidden' })
     assert.deepEqual(await pad.boundingBox(), initial)
   }
+}
+
+// Browser permission must never gate Ready or leave a portrait-only phone unplayable.
+async function checkPenguinFallback(page, { send, inputs }) {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.evaluate(() => {
+    document.documentElement.requestFullscreen = async () => {
+      throw new TypeError('Fullscreen denied')
+    }
+  })
+  const roundId = 'penguins'
+  const match = { ...state, game: 'penguins', roundId }
+  send({ ...match, phase: 'ready', ready: false })
+  await page.locator('.ready-cta:enabled').tap()
+  await page.evaluate(() => delete document.documentElement.requestFullscreen)
+  const data = {
+    tick: 60,
+    limit: 5400,
+    epoch: 1,
+    ending: 0,
+    self: 0,
+    reload: 36,
+    balls: [],
+    players: [{ name: 'Pip', x: 0, y: 0, yaw: 0, genie: true, skin: 0, shot: -100, hit: -100, out: 0 }],
+  }
+  send({ ...match, bonus })
+  send({ type: 'control', roundId, data })
+  const eyes = page.locator('.penguin-eyes')
+  await eyes.waitFor()
+  assert(inputs.some((m) => m.type === 'ready' && m.roundId === roundId))
+  assert.deepEqual(await eyes.boundingBox(), { x: 0, y: 0, width: 320, height: 568 })
+  await page.getByLabel('Aim & throw').tap()
+  const cheer = page.locator('.extra-touch').first()
+  await cheer.click({ trial: true })
+  assert.equal(await page.locator('.phone-bar, .penguin-pad .icon').filter({ visible: true }).count(), 0)
+  assert(inputs.some((m) => m.roundId === roundId && m.data?.fire))
+  await page.screenshot({ path: 'test-results/penguins-relics.png' })
 }
 
 async function checkTempleRelics(page, { send, inputs }) {
@@ -772,6 +811,7 @@ try {
   await checkOrientation(page, phone)
   await checkOffers(page, phone)
   await checkPlaying(page, phone)
+  await checkPenguinFallback(page, phone)
   await checkTempleRelics(page, phone)
   await checkPachinko(page, phone)
   await checkWishSlips(page, phone)
@@ -779,7 +819,7 @@ try {
   await checkTimedBonuses(page, phone)
   assert.deepEqual(errors, [])
   console.log(
-    'Passed · phone rotation, six games, timed offers, Pachinko aiming, wishes, Genie confetti and fixed bubble targets',
+    'Passed · phone rotation, seven games, timed offers, Pachinko aiming, wishes, Genie confetti and fixed bubble targets',
   )
 } finally {
   await browser?.close()

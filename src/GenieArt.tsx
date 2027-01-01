@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { paintPlume } from './genie/smoke'
+import { paintPlume, smokePalette } from './genie/smoke'
 import { props } from './genie/props'
-import { defaultMask, type Mask, type Mood } from './genie/selection'
+import { defaultMask, genieFinish, type Mask, type Mood } from './genie/selection'
 import type { Facet } from './genie/mask'
 import { loadMask, paint, paintProp, type Look, type Prop } from './genie/render'
 import { genieFrame, stepGenieMotion } from './genie/timing'
@@ -25,7 +25,8 @@ export function GenieArt({
         ? { width: 600, height: 600 }
         : props[part]
   const canvas = useRef<HTMLCanvasElement>(null)
-  const finish = new URLSearchParams(location.search).get('genie') === 'amber' ? 'amber' : 'opal'
+  const finish = genieFinish()
+  const smoke = part === 'smoke' ? smokePalette(mask, finish) : undefined
   // Keep the target through mask changes when a player waves in the lobby.
   const target = useRef<Look>({ x: 0, y: 0 })
   useEffect(() => {
@@ -65,7 +66,7 @@ export function GenieArt({
     const look = { x: 0, y: 0 }
     let previous = 0
     function render(time: number) {
-      if (part === 'smoke') return paintPlume(ctx, time)
+      if (part === 'smoke') return paintPlume(ctx, time, smoke)
       if (part !== 'face') return paintProp(ctx, finish, time, part, mask)
       if (followMouse) {
         // Ease toward the cursor at the same rate on fast and slow displays.
@@ -134,12 +135,13 @@ export function GenieArt({
       reduced.removeEventListener('change', sync)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [finish, part, width, height, mask, mood, followMouse])
+  }, [finish, smoke, part, width, height, mask, mood, followMouse])
   return (
     <canvas
       ref={canvas}
       onAnimationStart={stepGenieMotion}
       className={'genie-' + part}
+      style={smoke && { color: smoke.glow }}
       data-mood={part === 'face' && mask === 'drama' ? mood : undefined}
       data-mask={part === 'face' ? mask : undefined}
       width={width}

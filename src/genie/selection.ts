@@ -14,6 +14,10 @@ export const masks = {
 }
 export type Mask = keyof typeof masks
 export const defaultMask: Mask = 'bejeweled'
+export function genieFinish() {
+  return new URLSearchParams(location.search).get('genie') === 'amber' ? 'amber' : 'opal'
+}
+
 export function isMask(value: unknown): value is Mask {
   return typeof value === 'string' && Object.hasOwn(masks, value)
 }

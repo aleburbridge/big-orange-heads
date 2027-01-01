@@ -177,7 +177,7 @@ function Stage({ game: g }: { game: MatchView }) {
       {g.phase === 'reveal' && (
         <>
           <div className="wishing-lamp" aria-hidden="true">
-            <GenieArt part="smoke" />
+            <GenieArt part="smoke" mask={g.genieMask} />
             <GenieArt part="lamp" />
           </div>
           <div className="announcement">

@@ -55,15 +55,34 @@ it('scales each impact by starting Strength and time of impact, including the 11
     } = game()
     Object.assign(target, { x: 0, y: -1 })
     Object.assign(ally, { x: 0, y: 0 })
-    Object.assign(shooter, { x: 0, y: 1 })
+    Object.assign(shooter, { x: 0, y: 2.8 })
     state.tick = second * hz - 4
     input(shooter.id, shot)
     input(shooter.id, { ...shot, fire: false, seq: 2 })
     advance(4)
     expect(ally.hit).toBeLessThan(0)
     expect(target.hit).toBe(second * hz)
-    expect(target.vy).toBeCloseTo(-9 * 1.2 * knockback(second) * 0.92)
+    expect(target.vy).toBeCloseTo(-4.5 * 1.2 * knockback(second) * 0.92)
     expect(state.balls).toHaveLength(0)
+  }
+})
+it('keeps full Genie power and accounts for body and snowball radii separately', () => {
+  for (const genieShooting of [false, true]) {
+    // The ball grazes the target on the inside pass and misses by 0.01 on the other.
+    const reach = genieShooting ? 0.79 : 2.59
+    for (const offset of [-0.01, 0.01]) {
+      const { seats, input, advance } = game()
+      const [shooter, target] = genieShooting ? seats : [seats[1], seats[0]]
+      Object.assign(shooter, { x: 0, y: 2 })
+      Object.assign(target, { x: reach + offset, y: 0 })
+      input(shooter.id, shot)
+      advance(7)
+      expect(target.hit > 0).toBe(offset < 0)
+      if (offset < 0) {
+        const power = genieShooting ? 9 : 4.5 * 1.1
+        expect(target.vy).toBeCloseTo(-power * knockback(target.hit / hz) * 0.92 ** (8 - target.hit))
+      }
+    }
   }
 })
 it('rejects invalid samples, releases held input and invalidates stale reconnect packets', () => {
