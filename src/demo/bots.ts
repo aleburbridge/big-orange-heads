@@ -1,7 +1,7 @@
 import type { Frame } from '../showdown'
 import type { GameId } from '../catalog'
 import type { Snapshot } from '../messages'
-import type { Options } from '../types'
+import type { Options, Random } from '../types'
 import { canTrade, cooling, legal, owner, type ChessState } from '../arcade/chess'
 import type { Ticket } from '../arcade/racePhone'
 import type { TargetFrame } from '../arcade/temple/target'
@@ -20,13 +20,17 @@ type BotMove = (turn: {
   elapsed: number
   index: number
   step: number
+  example?: number
+  random: Random
   options: Options
   send: (message: unknown) => void
 }) => number | void
 
-const chessBot: BotMove = ({ data, elapsed, send }) => {
+const chessBot: BotMove = ({ data, elapsed, send, random, example, index, step }) => {
   const { board, side, until, moves } = data as ChessState
   if (elapsed < until) return until - elapsed + 100
+  // Open with opposing pawns in the centre so there's time for a capture.
+  const openingFile = example !== undefined && !step ? [4, 3, 5, 2, 6][index] : -1
   let best = -1
   let choice
   for (const [from, unit] of board.entries()) {
@@ -47,8 +51,12 @@ const chessBot: BotMove = ({ data, elapsed, send }) => {
         continue
       }
       if (!legal(board, from, to, moves)) continue
+      if (to % 8 === openingFile && Math.abs(to - from) === 16) {
+        send({ from, to })
+        return 500
+      }
       const promotes = (unit.piece === 'p' && to >= board.length - 8) || (unit.piece === 'P' && to < 8)
-      const value = (board[to]?.piece === 'K' ? 10 : promotes ? 5 : board[to] ? 3 : 0) + Math.random()
+      const value = (board[to]?.piece === 'K' ? 10 : promotes ? 5 : board[to] ? 3 : 0) + random()
       if (value > best) {
         best = value
         choice = { from, to }
@@ -59,23 +67,26 @@ const chessBot: BotMove = ({ data, elapsed, send }) => {
   return choice ? 1250 : 350
 }
 
-const raceBot: BotMove = ({ data, index, send, options }) => {
+const raceBot: BotMove = ({ data, index, send, options, example, step }) => {
   const ticket = data as Ticket
   if ('choices' in ticket) {
     if (!ticket.horse) send({ horse: ticket.choices[index % ticket.choices.length] })
     return 400
   }
   const progress = ticket.distance / options.minigames.horseRace.trackUnits
-  if (ticket.targets.length && progress > 0.18 + 0.04 * index) {
+  // Take turns showing each button in the space of a few strides.
+  const peel = example === undefined ? progress > 0.18 + 0.04 * index : step >= 2 + index * 3
+  const nitro = example === undefined ? progress > 0.35 + 0.04 * index : step >= 1 + index * 3
+  if (ticket.targets.length && peel) {
     const target = ticket.horse === 2 ? ticket.targets.find((n) => n !== 2) : 2
     if (target && ticket.targets.includes(target)) send({ peel: target, peels: ticket.peels })
   }
-  if (ticket.nitro && !ticket.rocket && progress > 0.35 + 0.04 * index) send({ nitro: ticket.nitro })
+  if (ticket.nitro && !ticket.rocket && nitro) send({ nitro: ticket.nitro })
   return 400
 }
 
 const moves = {
-  heartAttack: ({ data, index, step, send, options }) => {
+  heartAttack: ({ data, index, step, send, options, example }) => {
     const f = data as HeartFrame
     if (!f.hp || f.winner) return
     const packet = { seq: step + 1, epoch: f.epoch }
@@ -83,8 +94,10 @@ const moves = {
       const c = options.minigames.heartAttack
       const targets = f.targets ?? []
       const aim = (targets[Math.floor(step / 20) % targets.length] ?? width / 2) / width
-      if (f.action === 'blast' && f.ready) send({ ...packet, type: 'release', aim })
+      if (f.ready) send({ ...packet, type: 'release', aim })
       else if (f.action === 'gun') send({ ...packet, type: step % 10 === 0 ? 'release' : 'aim', aim })
+      else if (!f.action && example !== undefined && f.goo && step < 5 && f.energy >= c.gooCost)
+        send({ ...packet, type: 'goo', aim })
       else if (!f.action && f.energy >= f.blastCost) send({ ...packet, type: 'blast', aim })
       else if (!f.action && step % 120 < 50 && f.energy >= f.slamCost)
         send({ ...packet, type: aim < 0.5 ? 'left' : 'right', aim })
@@ -93,19 +106,20 @@ const moves = {
     } else {
       const x = f.x!,
         spots = f.weakSpots!
+      const switchEyes = example === undefined ? 67 : 25
       const target =
         spots.length === 1
           ? spots[0]
-          : spots[(index + Math.floor(step / 67)) % spots.length] + (index - 2) * 38
+          : spots[(index + Math.floor(step / switchEyes)) % spots.length] + (index - 2) * 38
       const dx = target - x
       const jump = f.waves?.some((w) => Math.abs(w - x) < 165) ?? false
       send({ ...packet, type: 'run', move: Math.abs(dx) > 40 ? Math.sign(dx) : 0, jump, fire: !jump })
     }
     return 100
   },
-  penguins: ({ data, send, step }) => {
+  penguins: ({ data, send, step, example }) => {
     const f = data as PenguinFrame
-    const move = penguinMove(f, step)
+    const move = penguinMove(f, step, example)
     if (move?.fire && f.weapon && !f.powerQueued) send({ type: 'power', epoch: f.epoch, pickup: f.pickup })
     if (move) send(move)
     return 100
@@ -115,7 +129,7 @@ const moves = {
 } satisfies Partial<Record<GameId, BotMove>>
 
 export class DemoBot {
-  private readonly playGeen = geenBot()
+  private readonly playGeen
   private readonly moves: Record<GameId, BotMove> = {
     ...moves,
     geen: ({ data, step, send }) => {
@@ -129,7 +143,13 @@ export class DemoBot {
   private stage = ''
   private control?: { roundId: string; data: unknown }
 
-  constructor(private index: number) {}
+  constructor(
+    private index: number,
+    private example?: number,
+    private random: Random = () => Math.random(),
+  ) {
+    this.playGeen = geenBot(random)
+  }
 
   receive(roundId: string, data: unknown) {
     this.control = { roundId, data }
@@ -141,17 +161,22 @@ export class DemoBot {
     if (stage !== this.stage) {
       this.stage = stage
       this.step = 0
-      // Avoid giving the first seat a head start in a short dash fight.
-      this.next =
-        now +
-        (view.game === 'geen' && view.phase === 'playing'
-          ? 200 + Math.random() * 400
-          : 800 + this.index * 160)
+      if (this.example !== undefined) {
+        // Pick horses before skipping ahead. Stagger chess moves so each one reads clearly.
+        this.next = now + (view.game === 'horseRace' ? 0 : view.game === 'asyncChess' ? this.index * 450 : 50)
+      } else {
+        // Avoid giving the first seat a head start in a short dash fight.
+        this.next =
+          now +
+          (view.game === 'geen' && view.phase === 'playing'
+            ? 200 + this.random() * 400
+            : 800 + this.index * 160)
+      }
     }
     if (now < this.next || view.paused) return
     const { prompt, roundId } = view
     if (prompt && !prompt.locked) {
-      const start = Math.floor(Math.random() * prompt.items.length)
+      const start = Math.floor(this.random() * prompt.items.length)
       const slots = Array.from({ length: prompt.picks }, (_, n) => (start + n) % prompt.items.length)
       this.next = Infinity
       send({ type: 'choice', id: prompt.id, slots, confirm: true })
@@ -168,7 +193,7 @@ export class DemoBot {
               ? {
                   seq,
                   epoch: data.epoch,
-                  target: data.runners[Math.floor(Math.random() * data.runners.length)].id,
+                  target: data.runners[Math.floor(this.random() * data.runners.length)].id,
                 }
               : undefined
             : templeMove(data, this.index, seq)
@@ -187,7 +212,7 @@ export class DemoBot {
         const me = arena.players.find((p) => p.id === view.player.id)
         if (!me) return
         const others = arena.players.filter((p) => p !== me)
-        const target = others[Math.floor(Math.random() * others.length)]
+        const target = others[Math.floor(this.random() * others.length)]
         if (target) act('steer', Math.tanh(2 * target.x - 3 * me.x), Math.tanh(2 * target.y - 3 * me.y))
         this.next = now + 480
       }
@@ -199,6 +224,8 @@ export class DemoBot {
       elapsed: now - view.roundStart,
       options,
       index: this.index,
+      example: this.example,
+      random: this.random,
       step: this.step++,
       send: (data) => send({ type: 'control', roundId, data }),
     })

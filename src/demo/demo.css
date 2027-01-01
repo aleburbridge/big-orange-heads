@@ -117,16 +117,16 @@
 }
 
 /* Keep the embedded controller horizontal beside the host view. */
-.demo-layout:has(.penguin-field) .demo-phone {
+.demo-layout:has(.game-screen .penguin-field) .demo-phone {
   justify-content: center;
 }
-.demo-layout:has(.penguin-field) iframe {
+.demo-layout:has(.game-screen .penguin-field) iframe {
   flex: none;
   aspect-ratio: 16 / 9;
   max-height: 100%;
 }
 @media (min-width: 761px) {
-  .demo-layout:has(.penguin-field) {
+  .demo-layout:has(.game-screen .penguin-field) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr);
   }
 }

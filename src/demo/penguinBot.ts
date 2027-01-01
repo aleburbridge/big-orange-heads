@@ -1,10 +1,11 @@
 import type { Frame } from '../arcade/penguins/match'
+import { pickups } from '../arcade/penguins/ice'
 
 // Drift across the target's line of fire and steer back toward safe ice.
-export function penguinMove(f: Frame, step: number) {
+export function penguinMove(f: Frame, step: number, example?: number) {
   const me = f.players[f.self!]
   if (me.out || f.winner) return
-  const distance = (p: typeof me) => Math.hypot(p.x - me.x, p.y - me.y)
+  const distance = (p: { x: number; y: number }) => Math.hypot(p.x - me.x, p.y - me.y)
   const target = f.players
     .filter((p) => !p.out && p.genie !== me.genie)
     .sort((a, b) => distance(a) - distance(b))[0]
@@ -14,7 +15,7 @@ export function penguinMove(f: Frame, step: number) {
   const c = Math.cos(angle),
     s = Math.sin(angle)
   const clamp = (v: number) => Math.max(-1, Math.min(1, v))
-  return {
+  const move = {
     epoch: f.epoch,
     seq: step + 1,
     yaw: Math.atan2(s, c),
@@ -22,4 +23,16 @@ export function penguinMove(f: Frame, step: number) {
     strafe: clamp(0.62 * Math.sin(phase) - (me.x * c + me.y * s) * 0.16),
     forward: clamp((me.y * c - me.x * s) * 0.25 - 0.73),
   }
+  // Skate toward a nearby weapon, keeping the aim on the opposing team.
+  if (example && !f.pickup) {
+    const weapon = example === 1 ? 'bomb' : 'burst'
+    const spot = pickups.find((p) => p.weapon === weapon)
+    if (spot && f.pickups.includes(weapon) && distance(spot) < 10) {
+      const dx = spot.x - me.x,
+        dy = spot.y - me.y
+      move.strafe = clamp(dx * c + dy * s)
+      move.forward = clamp(dx * s - dy * c)
+    }
+  }
+  return move
 }

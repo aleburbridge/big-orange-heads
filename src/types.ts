@@ -26,6 +26,8 @@ export type Wish = PickOption & {
 }
 export type Round = {
   screen: HTMLElement
+  /** Skip audio setup for a silent playback surface. */
+  silent?: boolean
   roundNumber: number
   players: readonly RoundPlayer[]
   genieId: PlayerId
