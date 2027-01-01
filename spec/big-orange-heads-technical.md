@@ -126,7 +126,7 @@ Read the keys in `iq.wingdingsPercentByIQ` as numbers, sort them by IQ and inter
 
 ## Implementation interfaces
 
-These TypeScript interfaces connect the host and phone applications. React supplies the containers. A minigame can mount React controls or use the supplied DOM elements directly.
+The [runtime types](../src/types.ts) connect the host and phone. React supplies the containers. Games can mount React controls or work directly with the DOM.
 
 ### Shared values
 
@@ -136,7 +136,7 @@ type Side = "genie" | "humans"
 type Stat = "iq" | "strength" | "piousness"
           | "love" | "respect" | "luck" | "gold"
 
-type PlayerState = {
+type PlayerData = {
   readonly id: PlayerId
   name: string
   readonly mask?: Mask
@@ -145,7 +145,8 @@ type PlayerState = {
   wishIds: string[]
 }
 
-type Player = PlayerState & { checkpoint(): PlayerState }
+type PlayerState = PlayerData & { readonly checkpoint?: never }
+type Player = PlayerData & { checkpoint(): PlayerState }
 type Emit = (name: string, data?: unknown) => void
 type On = <T = unknown>(name: string, listener: (data: T) => void) => () => void
 ```
@@ -156,7 +157,7 @@ A player retains the same identity across rounds and roles. The host keeps the l
 
 ### Minigame and phone controller
 
-A minigame needs only **two functions**, `start` on the host and `controller` on each phone. The optional `modifierOptions` function lists choices for that game. Only the game decides what belongs in its messages. The transport carries JSON-compatible data. The optional delivery argument defaults to `reliable`.
+Each game checks its settings in `validate`. During play the [host session](../src/session.ts) calls `start` and each [phone session](../src/phoneSession.ts) calls `controller`. A game can list perks in `modifierOptions`. It defines its own JSON messages. Delivery defaults to `reliable`.
 
 ```ts
 type Delivery = "reliable" | "fast"
@@ -232,7 +233,9 @@ type Game = {
 
 **Starting conditions.** Each game receives its own roster snapshot, settings and modifier. Bonuses can change a player’s live stats while play continues. The game chooses any rewards or penalties and passes them to `finish` as deltas so those live changes survive.
 
-**Finish once.** For the first valid finish of the active round, mark the round closed and capture the winning and losing players. Run `onAccepted(adjust)` synchronously once if provided. Only calls to `adjust(playerId, stat, delta)` during that callback affect the live roster. Ignore duplicate or stale finishes, including their callbacks. Immediate victory ends the match here. Otherwise emit `round.ended` once and resolve triggered wishes before dealing offers. In either case stop the round’s host and phone instances, release their resources and clear their display areas.
+**Finish once.** The session rejects results during the entrance, countdown or a pause. It closes the round on the first valid finish before calling back into the game. Run `onAccepted(adjust)` synchronously once if provided. Only calls to `adjust(playerId, stat, delta)` during that callback affect the live roster. Ignore duplicate or stale finishes, including their callbacks. Immediate victory ends the match here. Otherwise emit `round.ended` once and resolve triggered wishes before dealing offers.
+
+Stop the phone controls when play ends. Keep the host’s final frame through the victory screen, then release the renderer and clear its container after the return flight.
 
 | Example | Phone sends | Host implementation | Phone receives |
 | --- | --- | --- | --- |
