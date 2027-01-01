@@ -132,8 +132,8 @@ function Stage({ game: g }: { game: MatchView }) {
             kind={
               g.phase === 'wish'
                 ? 'wish'
-                : g.phase === 'vote' && g.losingSide !== 'genie' && g.genieMask !== 'drama'
-                  ? 'tiger'
+                : g.phase === 'vote' && g.losingSide === 'humans'
+                  ? 'human'
                   : 'palace'
             }
           />

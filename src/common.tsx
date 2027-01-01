@@ -31,7 +31,7 @@ export function Mascot({
   mood,
   followMouse,
 }: {
-  kind: 'oracle' | 'tiger' | 'palace' | 'wish'
+  kind: 'oracle' | 'tiger' | 'human' | 'palace' | 'wish'
   mask?: Mask
   mood?: Mood
   followMouse?: boolean
@@ -50,7 +50,7 @@ export function Mascot({
           {genie && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
           {kind === 'oracle' && <i />}
         </div>
-        {kind !== 'tiger' && (
+        {(genie || kind === 'oracle') && (
           <div className="genie-orbit">
             {kind === 'wish' &&
               ['left', 'right'].map((side) => (

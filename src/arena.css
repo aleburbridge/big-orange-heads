@@ -66,6 +66,7 @@
 .stage > .mascot {
   transform-style: preserve-3d;
 }
+.round-palace:has(.stage-vote .spirit-human) .butterfly,
 .round-palace:has(.stage-wish) .copper-moon {
   display: none;
 }
