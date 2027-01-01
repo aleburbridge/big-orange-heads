@@ -219,6 +219,20 @@ describe('Async Chess', () => {
     game.stop!()
   })
 
+  it('starts Black with one full rank of pawns per human in every twist', () => {
+    for (const { id } of asyncChess.twists) {
+      for (const humans of [1, 2, 3, 4, 5, 6, 7]) {
+        const board = setup(humans, id)
+        const black = board
+          .slice(0, -16)
+          .map((s) => s?.piece)
+          .join('')
+        expect(black).toBe('p'.repeat(8 * humans))
+        expect(board.filter((s) => s?.piece === 'R')).toHaveLength(2)
+      }
+    }
+  })
+
   it('applies the Chess960 and Shogi setup and movement rules', () => {
     for (const roll of [0, 0.16, 0.25, 0.52, 0.74, 0.99]) {
       const rank = setup(4, '960', () => roll)
@@ -387,7 +401,7 @@ describe('Async Chess', () => {
     swap('1', 11, 3)
     expect(states[2].board).toMatchObject({
       3: { piece: 'p', readyAt: 1500 },
-      11: { piece: 'r', readyAt: 1500 },
+      11: { piece: 'p', readyAt: 1500 },
     })
     swap('2', 2, 3)
     expect(states[2].rejected).toBe('wait')
@@ -397,7 +411,10 @@ describe('Async Chess', () => {
     expect(r.adjustIq).not.toHaveBeenCalled()
     advance(3000)
     game.input!('1', { from: 8, to: 24 })
-    expect(states[2].board).toMatchObject({ 24: { piece: 'r' } })
+    game.input!('2', { from: 9, to: 17 })
+    advance(3000)
+    swap('2', 17, 24)
+    expect(states[2].board).toMatchObject({ 17: { piece: 'r' }, 24: { piece: 'p' } })
     game.stop!()
   })
   it('allows White to capture a cooling piece without inheriting its wait', () => {
@@ -426,7 +443,7 @@ describe('Async Chess', () => {
       '0:00',
     ])
     expect(nodes.some((n) => n.className === 'ar-win')).toBe(true)
-    expect(nodes.some((n) => n.className === 'ar-loss')).toBe(true)
+    expect(nodes.filter((n) => n.className === 'ar-loss')).toHaveLength(2)
   })
 })
 

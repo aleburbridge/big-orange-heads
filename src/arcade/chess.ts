@@ -77,7 +77,7 @@ function shuffledRank(random: () => number) {
   return rank.join('')
 }
 export function setup(humans = 1, twist = 'classic', random = Math.random): Board {
-  const black = 'ppprrppp' + 'p'.repeat(8 * (humans - 1))
+  const black = 'p'.repeat(8 * humans)
   const clearRanks = Math.max(2, 6 - humans)
   const ranks = humans === 1 ? '........' + black + '.'.repeat(32) : black + '.'.repeat(8 * clearRanks)
   const rank = twist === '960' ? shuffledRank(random) : twist === 'shogi' ? 'RSGQKGSR' : 'RNBQKBNR'
@@ -332,7 +332,9 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
     // Black has no king. Mark the capturing piece or a surviving attacker.
     const king = squares.findIndex((s) => s?.piece === 'K')
     const attacker =
-      squares[to] && owner(squares[to]) === 'humans' ? to : squares.findIndex((s) => s?.piece === 'r')
+      squares[to] && owner(squares[to]) === 'humans'
+        ? to
+        : squares.findIndex((s) => s && owner(s) === 'humans')
     if (king >= 0) badge(cells[king].cell, genieWon)
     if (attacker >= 0) badge(cells[attacker].cell, !genieWon)
   }
@@ -777,7 +779,7 @@ const once = (id: string, name: string, text: string) => ({ ...pick(id, name, te
 export const asyncChess: Game = {
   title: 'Async Chess',
   twists: [
-    pick('classic', 'Classic', 'Defend the king against pawns and two rooks.'),
+    pick('classic', 'Classic', 'Defend the king against an army of pawns.'),
     pick('bullet', 'Bullet Time', 'Everyone waits half as long after a move.'),
     pick('960', 'Chess960', 'Shuffle the white back rank each round.'),
     pick('shogi', 'Shogi', 'Gold 金 and Silver 銀 generals replace bishops and knights.'),
