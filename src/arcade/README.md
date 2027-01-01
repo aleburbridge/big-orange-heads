@@ -8,7 +8,7 @@ See the [minigame guide](../../docs/minigames.md), [rules](../../spec/big-orange
 
 ## Playing the Ponies
 
-Humans pick #1 Sakura Dash, #3 Symboli Runner or #4 Gold Star. Multiple humans can pick the same horse. The Genie rides #2 Epona and predicts which regular horse will be last. Skip the opening countdown. Lock the first legal pick per player and wait for everyone without a timer. If #2 wins and the prediction is correct, each human loses 5 extra IQ. Count ties for last at the winning instant.
+Humans pick #1 Sakura Dash, #3 Symboli Runner or #4 Gold Star. Multiple humans can pick the same horse. The Genie rides #2 Epona and predicts which regular horse will be last. Skip the opening countdown. Lock the first legal pick per player and wait for everyone without a timer. A correct prediction costs each human 5 IQ regardless of who wins. Count ties for last at the winning instant.
 
 All four run automatically for one 640-unit lap. At the default pace, a clean lap in Classic without bonuses takes about 64 seconds. Each of the three regular horses has a 50% chance to jump each of the four hurdles. On a miss, the rail stays up and the horse flashes while it runs at half speed for one second, costing half a second on the clock. Its backers see “Missed hurdle!” on their phones. Epona is 50% bigger and smashes through its section of each hurdle. Keep racing past unpicked finishers. The first backed horse across wins for its side. Draw uniformly among backed horses that finish at exactly the same time.
 

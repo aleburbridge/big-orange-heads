@@ -424,14 +424,15 @@ describe('Playing the Ponies', () => {
     advance(60000)
     expect(winners).toEqual([])
   })
-  it('keeps racing after an unpicked horse crosses and reports the winning side once', () => {
-    const { r, states, players, winners, advance } = fixture()
+  it.each([3, 4])('scores prediction #%i on a human win after an unpicked horse crosses', (horse) => {
+    const { r, states, winners, advance } = fixture()
     r.options.minigames.horseRace.trackUnits = 4
+    // #2 trails the field, but #4 is last among the three regular horses.
     const draws = [0, 0.9, 0.25, 0.8, ...Array(12).fill(0.25)]
     r.random = vi.fn(() => draws.shift()!)
     r.result = vi.fn()
     const game = horseRace.start(r)
-    game.input!('0', { horse: 4 })
+    game.input!('0', { horse })
     game.input!('1', { horse: 3 })
     game.input!('2', { horse: 3 })
     advance(245)
@@ -445,10 +446,18 @@ describe('Playing the Ponies', () => {
     advance(20000)
     expect(r.random).toHaveBeenCalledTimes(16)
     expect(states[1]).toEqual(states[2])
-    expect(r.result).toHaveBeenCalledWith('Symboli Runner won in 0.3s')
     expect(winners).toEqual(['humans'])
-    expect(players.map((p) => p.iq)).toEqual([100, 100, 100])
-    expect(r.adjustIq).not.toHaveBeenCalled()
+    expect(r.result).toHaveBeenCalledWith(
+      'Symboli Runner won in 0.3s' + (horse === 4 ? ' · Last place predicted! Humans lose 5 IQ.' : ''),
+    )
+    expect(vi.mocked(r.adjustIq).mock.calls).toEqual(
+      horse === 4
+        ? [
+            ['1', -5],
+            ['2', -5],
+          ]
+        : [],
+    )
   })
   it('waits for every pick, excludes picking time and accepts any exact tie for last', () => {
     const { r, states, advance, winners } = fixture()

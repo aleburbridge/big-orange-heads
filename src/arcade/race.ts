@@ -99,7 +99,7 @@ function start(r: Round) {
           ' won in ' +
           (elapsed / 1000).toFixed(1) +
           's' +
-          (finish.bonus ? ' · Last place predicted! Humans lose 5 extra IQ.' : ''),
+          (finish.bonus ? ' · Last place predicted! Humans lose 5 IQ.' : ''),
       )
       r.finish(winner.genie ? 'genie' : 'humans')
       return
