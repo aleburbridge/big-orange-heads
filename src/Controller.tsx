@@ -13,7 +13,7 @@ import { Orrery } from './sky/Orrery'
 import { RoundPanel } from './RoundPanel'
 import { showdownTitle, showdownReady } from './showdown'
 import { isLive, isReady, isShowdown, type Snapshot } from './messages'
-import { Mascot, playSurface, Scrap } from './common'
+import { IqText, Mascot, playSurface, Scrap } from './common'
 import { Masthead, CutType } from './Lettering'
 import './phone.css'
 import { Choices, WishBook } from './Choices'
@@ -153,7 +153,7 @@ export function Controller(props: ControllerProps) {
               {!isGenie && !isLive(view.phase) && (
                 <>
                   {' '}
-                  · {view.player.iq} IQ
+                  · <IqText value={view.player.iq} />
                   {view.iqChange !== undefined && view.iqChange !== 0 && (
                     <b className="iq-shift">
                       {' '}

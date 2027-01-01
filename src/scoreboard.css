@@ -31,7 +31,13 @@
 }
 .statblock[data-muted] {
   opacity: 0.62;
-  filter: grayscale(1) drop-shadow(0.1em 0.18em 0.2em #0008);
+}
+.statblock[data-muted]::before,
+.statblock[data-muted] .royal {
+  filter: grayscale(1);
+}
+.statblock[data-muted] > .scrap {
+  filter: grayscale(1) drop-shadow(0.04em 0.08em 0.06em #15131866);
 }
 .statblock::before {
   content: '';

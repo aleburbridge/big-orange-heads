@@ -27,6 +27,13 @@ export const playSurface = {
   },
 }
 
+export function IqText({ value }: { value: number }) {
+  const score = Math.max(0, Math.min(100, value))
+  // Keep the midpoint amber and the lettering dark enough for the paper.
+  const hue = score <= 50 ? score * 0.8 : 40 + (score - 50) * 2
+  return <b style={{ color: `hsl(${hue} 85% 25%)` }}>{value} IQ</b>
+}
+
 export function Scrap({
   kind,
   label,

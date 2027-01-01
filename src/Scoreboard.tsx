@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Scrap } from './common'
+import { IqText, Scrap } from './common'
 import { isReady, isShowdown } from './messages'
 import type { MatchView } from './views'
 import { Jumbotron } from './Jumbotron'
@@ -46,7 +46,7 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
                 )}
               </div>
               <div className="stats">
-                {p.id === g.genie ? <b className="royal">Genie</b> : <b>{p.iq} IQ</b>}
+                {p.id === g.genie ? <b className="royal">Genie</b> : <IqText value={p.iq} />}
               </div>
             </div>
           )
