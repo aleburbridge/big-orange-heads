@@ -5,103 +5,8 @@ import { clamp, eyes, floor, hz, mouthY, runnerRadius, targetY, ticks, width } f
 
 import { tuning } from './wishOptions'
 
-type Seat = {
-  id: string
-  epoch: number
-  seq: number
-  power: number
-  guard: number
-  haste: number
-  bonus: number
-  hp: number
-  name: string
-  index: number
-}
-export type Runner = Seat & {
-  x: number
-  y: number
-  move: number
-  fire: boolean
-  jumping: number
-  ammo: number
-  reload: number
-  nextShot: number
-  hit: number
-  muzzle: number
-  iq: number
-  dash: boolean
-  tapDir: number
-  tapAt: number
-  dashDir: number
-  dashUntil: number
-  jumpHeight: number
-  warmth: number
-  air: number
-  stone: number
-  dumb: number
-  still: number
-  burnUntil: number
-  nextBurn: number
-  cards: string[]
-  capacity: number
-  chamber: boolean
-  misses: number
-  studied: number
-  remember: number
-  repeats: number
-  guided: number
-  shootTap: number
-  doubleUsed: boolean
-  takeoff: number
-  mimic: boolean
-  primed: boolean
-  jumpTap: number
-  hover: number
-  landed: number
-  jumps: number
-  dive: number
-  sprint: number
-  direction: number
-  charge: number
-  emplacements: number
-  echoDir: number
-  echoAt: number
-  dashEcho: number
-  brave: number
-  ray: number
-  linked: boolean
-  leaping: boolean
-  shield?: { a: Runner; b: Runner }
-  unionPartner?: Runner
-  together: number
-  contacts: Map<Runner, number>
-  explosion: number
-  review?: { shot: Shot; at: number; spot: number }
-  blood: number
-  copied: number
-  dealt: number
-  crash: number
-  safe: number
-  reserve: number
-  echo?: 'wave' | 'locked' | 'slam'
-  expiry: number
-  lastRun: number
-}
-type Shot = {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  damage: number
-  human: boolean
-  hot?: boolean
-  owner?: Runner
-  extra?: boolean
-  giant?: boolean
-  seek?: number
-  magazine?: boolean
-  echo?: Runner['echo']
-}
+import { combatants, has, count, type Seat, type Runner, type Shot } from './runners'
+export type { Runner } from './runners'
 type Wave = { x: number; direction: number; hit: Set<string> }
 type Action = {
   threatened?: Set<string>
@@ -126,20 +31,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   }
 
   const maxHp = c.genieHealth + c.healthPerExtraHuman * (round.players.length - 4)
-  const seats = round.players.map(({ id, name, wishIds }, index) => ({
-    id,
-    index,
-    name,
-    hp: id === round.genieId ? maxHp : c.runnerHealth,
-    power: 1 + 0.07 * (copies(wishIds, 'hybrid') + copies(wishIds, 'burn')),
-    guard: 0.85 ** copies(wishIds, 'shield') * 0.93 ** copies(wishIds, 'hybrid'),
-    haste: 1 + 0.15 * copies(wishIds, 'haste'),
-    bonus: 5 * copies(wishIds, id === round.genieId ? 'beam' : 'jump'),
-
-    epoch: 0,
-    seq: -1,
-  }))
-  const boss = seats.find((p) => p.id === round.genieId)!
+  const { runners, boss, capacity, resetBelt, donate } = combatants(round, c, maxHp)
   const wishes = round.players[boss.index].wishIds
   const goo = wishes.includes('goo')
   const rhythm = wishes.includes('rhythm')
@@ -149,80 +41,6 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     c.blastCost /= 2
     c.blastDamage /= 2
   }
-  const capacity = (ids: readonly string[]) => (ids.includes('saw') ? 10 : c.magazine)
-  const runners: Runner[] = seats
-    .filter((p) => p !== boss)
-    .map((p, i, all) => {
-      const { iq, wishIds } = round.players[p.index]
-      return {
-        ...p,
-        iq,
-        cards: [...wishIds],
-        capacity: capacity(wishIds),
-        chamber: false,
-        misses: 0,
-        studied: 0,
-        remember: 0,
-        repeats: 0,
-        guided: 0,
-        shootTap: -100,
-        doubleUsed: false,
-        takeoff: 803,
-        mimic: false,
-        primed: false,
-        jumpTap: -100,
-        hover: 0,
-        landed: -1,
-        jumps: 0,
-        dive: 0,
-        sprint: 0,
-        direction: 0,
-        charge: 0,
-        emplacements: 0,
-        echoDir: 0,
-        echoAt: 0,
-        dashEcho: 0,
-        brave: 0,
-        ray: 0,
-        linked: false,
-        leaping: false,
-        together: 0,
-        contacts: new Map(),
-        explosion: 0,
-        blood: 0,
-        copied: 0,
-        dealt: 0,
-        crash: -100,
-        safe: 0,
-        reserve: 0,
-        expiry: 0,
-        lastRun: -100,
-
-        dash: wishIds.includes('dash'),
-        tapDir: 0,
-        tapAt: 0,
-        dashDir: 0,
-        dashUntil: 0,
-        jumpHeight: c.jumpHeight * (wishIds.includes('helium') ? 1.5 : 1),
-        warmth: copies(wishIds, 'warmth'),
-        air: copies(wishIds, 'air'),
-        stone: copies(wishIds, 'stone'),
-        dumb: copies(wishIds, 'dumb'),
-        still: 0,
-        burnUntil: 0,
-        nextBurn: 0,
-        x: (width * (i + 1)) / (all.length + 1),
-        y: floor,
-        move: 0,
-        fire: false,
-        jumping: -1,
-        ammo: capacity(wishIds),
-        reload: 0,
-        nextShot: 0,
-        hit: -100,
-        muzzle: -100,
-      }
-    })
   const actors = [boss, ...runners]
   const s = {
     c,
@@ -269,8 +87,6 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   const inGoo = (r: Runner) =>
     r.jumping < 0 && s.blobs.some((b) => s.tick >= b.lands && Math.abs(b.x - r.x) <= c.gooRadius)
 
-  const has = (r: Runner, id: string) => r.cards.includes(id)
-  const count = (r: Runner, id: string) => copies(r.cards, id)
   const touching = (a: Runner, b: Runner) =>
     a !== b && b.hp > 0 && Math.abs(a.x - b.x) < 2 * runnerRadius && Math.abs(a.y - b.y) < 2 * runnerRadius
   const nearest = (x: number) => weakSpots().reduce((a, b) => (Math.abs(x - a) <= Math.abs(x - b) ? a : b))
@@ -278,10 +94,6 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     !!r.reload &&
     has(r, 'muscle') &&
     Math.abs(r.reload - s.tick - ticks(c.reloadSeconds) / 2) <= ticks(tuning.reloadWindowSeconds) / 2
-  function resetBelt(r: Runner) {
-    r.capacity = capacity(r.cards)
-    r.ammo = Math.min(r.ammo, r.capacity)
-  }
   const guns = (r: Runner) => r.emplacements + Math.floor(r.iq / 50) * count(r, 'galaxy')
   const overdraw = (r: Runner) => has(r, 'coward') && r.iq > 0 && r.fire
   function threatened(r: Runner, a: Action) {
@@ -312,49 +124,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     copyGun(r, Math.ceil(tuning.echoSeconds * c.shotsPerSecond * r.haste), count(r, 'afterimage'))
   }
   const covering = (r: Runner) => has(r, 'cover') && runners.some((p) => touching(r, p) && p.reload > s.tick)
-  function inherit(p: Runner, id: string) {
-    if (id === 'donor' || id === 'nakama') return
-
-    p.cards.push(id)
-    switch (id) {
-      case 'hybrid':
-        p.guard *= 0.93
-        p.power += 0.07
-        break
-      case 'shield':
-        p.guard *= 0.85
-        break
-      case 'haste':
-        p.haste += 0.15
-        break
-      case 'jump':
-        p.bonus += 5
-        break
-      case 'dash':
-        p.dash = true
-        break
-      case 'helium':
-        p.jumpHeight = c.jumpHeight * 1.5
-        break
-      case 'saw':
-        resetBelt(p)
-        break
-      case 'warmth':
-      case 'stone':
-      case 'dumb':
-      case 'air':
-        p[id]++
-        break
-    }
-  }
   function die(r: Runner) {
-    const alive = runners.filter((p) => p.hp && r !== p)
-    const originals = round.players[r.index].wishIds.filter((id) => id !== 'donor' && id !== 'nakama')
-    if (has(r, 'donor') && alive.length) {
-      const distance = (p: Runner) => Math.hypot(p.x - r.x, p.y - r.y)
-      const recipient = alive.reduce((a, b) => (distance(a) <= distance(b) ? a : b))
-      for (const id of originals) inherit(recipient, id)
-    } else if (originals.length) for (const p of alive) if (has(p, 'donor')) inherit(p, originals[0])
+    donate(r)
     if (has(r, 'witness')) {
       r.crash = s.tick
       damageSeat(boss, 0.3 * r.dealt * count(r, 'witness'))
@@ -1022,24 +793,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       s.sounds.add('tear')
     }
   }
-  function step() {
-    if (s.winner) return
-    s.tick++
-    const rate = (c.energyPerSecond * boss.haste) / hz,
-      threshold = (s.maxEnergy * c.boostBelowPercent) / 100
-    // Split a tick at the recharge boundary so a fractional step cannot overcharge.
-    const boost = Math.min(rate, Math.max(0, threshold - s.energy) / c.boostMultiplier)
-    s.energy = Math.min(s.maxEnergy, s.energy + rate + boost * (c.boostMultiplier - 1))
-    if (Math.abs(s.energy - threshold) < 1e-8) s.energy = threshold
-    if (s.energy > s.maxEnergy - 1e-8) s.energy = s.maxEnergy
-    // All shots use the same tick’s positions, regardless of seat order.
-    for (const r of runners)
-      if (r.hp && r.expiry && s.tick >= r.expiry) {
-        r.hp = 0
-        die(r)
-        s.sounds.add('out')
-      }
-    for (const r of runners) if (r.hp) move(r)
+  function updateTeams() {
     for (const r of runners)
       r.linked = !!(
         r.hp &&
@@ -1091,7 +845,26 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
           r.blood += n
         }
       }
-
+  }
+  function step() {
+    if (s.winner) return
+    s.tick++
+    const rate = (c.energyPerSecond * boss.haste) / hz,
+      threshold = (s.maxEnergy * c.boostBelowPercent) / 100
+    // Split a tick at the recharge boundary so a fractional step cannot overcharge.
+    const boost = Math.min(rate, Math.max(0, threshold - s.energy) / c.boostMultiplier)
+    s.energy = Math.min(s.maxEnergy, s.energy + rate + boost * (c.boostMultiplier - 1))
+    if (Math.abs(s.energy - threshold) < 1e-8) s.energy = threshold
+    if (s.energy > s.maxEnergy - 1e-8) s.energy = s.maxEnergy
+    // All shots use the same tick’s positions, regardless of seat order.
+    for (const r of runners)
+      if (r.hp && r.expiry && s.tick >= r.expiry) {
+        r.hp = 0
+        die(r)
+        s.sounds.add('out')
+      }
+    for (const r of runners) if (r.hp) move(r)
+    updateTeams()
     for (const r of runners) if (r.hp) shoot(r)
     for (const r of runners) {
       const a = s.action

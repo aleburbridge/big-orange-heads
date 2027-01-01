@@ -746,3 +746,10 @@ it('a hit cannot release a destroyed reserve using Mutually Assured Destruction'
   expect(r.reload).toBeGreaterThan(0)
   expect(s.shots).toHaveLength(0)
 })
+
+it('skips an already-owned unique wish when inheriting from another runner', () => {
+  const { r, a, hit } = fight(['dash', 'donor'], ['dash', 'air'])
+  hit(100, a)
+  expect(r.cards).toEqual(['dash', 'donor', 'air'])
+  expect(r.air).toBe(1)
+})
