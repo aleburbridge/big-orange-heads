@@ -1,3 +1,8 @@
+import trumpet1 from '../assets/sound/instruments/trumpet-1.wav'
+import trumpet2 from '../assets/sound/instruments/trumpet-2.wav'
+import trumpet3 from '../assets/sound/instruments/trumpet-3.wav'
+import trumpet4 from '../assets/sound/instruments/trumpet-4.wav'
+
 const key = 'big-orange-heads:lobby-muted'
 export const muteOnLaunch =
   typeof location !== 'undefined' && new URLSearchParams(location.search).has('muted')
@@ -27,6 +32,23 @@ export function setLobbyMuted(value: boolean) {
 export function hostAudioContext(options?: AudioContextOptions) {
   if (sessionMuted || !window.AudioContext) return
   return new AudioContext(options)
+}
+
+export function lobbyJoinSound() {
+  const clips = [trumpet1, trumpet2, trumpet3, trumpet4].map((url) => new Audio(url))
+  let next = 0
+  return {
+    play() {
+      if (lobbyMuted() || document.hidden) return
+      const clip = clips[next]
+      next = (next + 1) % clips.length
+      clip.currentTime = 0
+      void clip.play().catch(() => {})
+    },
+    stop() {
+      for (const clip of clips) clip.pause()
+    },
+  }
 }
 
 // Use one context unlocked by a host gesture. A remote start alone cannot
