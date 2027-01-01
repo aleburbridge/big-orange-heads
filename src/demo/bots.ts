@@ -2,7 +2,7 @@ import type { Frame } from '../showdown'
 import type { GameId } from '../catalog'
 import type { Snapshot } from '../messages'
 import type { Options } from '../types'
-import { legal, owner, type ChessState } from '../arcade/chess'
+import { canTrade, legal, owner, type ChessState } from '../arcade/chess'
 import type { Stride } from '../arcade/race'
 import type { TargetFrame } from '../arcade/temple/target'
 import { penguinMove } from './penguinBot'
@@ -30,6 +30,14 @@ const chessBot: BotMove = ({ data, elapsed, send }) => {
   for (const [from, unit] of board.entries()) {
     if (!unit || owner(unit) !== side) continue
     for (let to = 0; to < board.length; to++) {
+      if (canTrade(board, from, to, moves)) {
+        // Use a trade to bring a trapped piece forward through the pawn wall.
+        if (unit.piece !== 'p' && board[to]?.piece === 'p' && to >= from + 7 && best < 1) {
+          best = 1
+          choice = { from, to, trade: true }
+        }
+        continue
+      }
       if (!legal(board, from, to, moves)) continue
       const promotes = (unit.piece === 'p' && to >= board.length - 8) || (unit.piece === 'P' && to < 8)
       const value = (board[to]?.piece === 'K' ? 10 : promotes ? 5 : board[to] ? 3 : 0) + Math.random()

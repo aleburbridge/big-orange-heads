@@ -69,6 +69,8 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 - **Royal Bodyguard** protects the Genie once each round. The outlined neighboring white piece is sacrificed and the attacker lands on its square. A pawn guards first, then the first other neighbor in board order. An isolated king is unprotected.
 
+- **Trade Places** adds a Trade Places button above the board. Select two neighboring black pieces, including diagonals, to swap them for a normal turn. The pieces keep their histories. Swapping is neither a pawn move nor a capture.
+
 ### Omega Genie wishes
 
 Fixed upgrades appear once per player. Repeatable wishes stack across rounds.

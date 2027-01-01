@@ -3,7 +3,7 @@ import type { Game, Round, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record } from './shared'
 
 type Square = { piece: string; opening?: boolean }
-type MoveRules = { straight?: boolean; wrap?: boolean }
+type MoveRules = { straight?: boolean; wrap?: boolean; trade?: boolean }
 type Board = (Square | null)[]
 export type ChessState = {
   board: Board
@@ -134,9 +134,27 @@ export function legal(board: Board, from: number, to: number, moves: MoveRules =
   }
 }
 
+export function canTrade(board: Board, from: number, to: number, moves?: MoveRules) {
+  const a = board[from],
+    b = board[to]
+  return !!(
+    moves?.trade &&
+    Number.isInteger(from) &&
+    Number.isInteger(to) &&
+    a &&
+    b &&
+    owner(a) === 'humans' &&
+    owner(b) === 'humans' &&
+    adjacent(from, to, moves.wrap)
+  )
+}
+
 export function canMoveBlack(board: Board, moves: MoveRules = {}) {
   return board.some(
-    (s, from) => s && owner(s) === 'humans' && board.some((_, to) => legal(board, from, to, moves)),
+    (s, from) =>
+      s &&
+      owner(s) === 'humans' &&
+      board.some((_, to) => legal(board, from, to, moves) || canTrade(board, from, to, moves)),
   )
 }
 
@@ -170,7 +188,12 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
     if (tap) cell.onclick = () => tap(i)
     cells.push(cell)
   }
-  return (state: Pick<ChessState, 'board' | 'last' | 'moves' | 'guard'>, selected = -1, ready = true) => {
+  return (
+    state: Pick<ChessState, 'board' | 'last' | 'moves' | 'guard'>,
+    selected = -1,
+    ready = true,
+    trading = false,
+  ) => {
     if (!cells.length) {
       board.style.setProperty('--ranks', String(state.board.length / 8))
       while (cells.length < state.board.length) add(cells.length)
@@ -192,7 +215,7 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       cell.classList.toggle('ar-source', i === selected)
       cell.classList.toggle(
         'ar-legal',
-        ready && selected >= 0 && legal(state.board, selected, i, state.moves),
+        ready && selected >= 0 && (trading ? canTrade : legal)(state.board, selected, i, state.moves),
       )
     }
   }
@@ -216,6 +239,7 @@ function start(r: Round) {
   const iq = new Map(r.players.map((p) => [p.id, p.iq]))
   function movesFor(p: Round['players'][number]): MoveRules {
     return {
+      trade: p.wishIds.includes('trade'),
       wrap: p.wishIds.includes('flat'),
       straight: p.wishIds.includes('reckless') && iq.get(p.id)! < 40,
     }
@@ -319,14 +343,16 @@ function start(r: Round) {
       const { from, to: target } = msg
       if (typeof from !== 'number' || typeof target !== 'number') return
       const unit = board[from]
-      if (!unit || owner(unit) !== side(r, player) || !legal(board, from, target, movesFor(player)))
+      const trading = msg.trade === true
+      const valid = trading ? canTrade : legal
+      if (!unit || owner(unit) !== side(r, player) || !valid(board, from, target, movesFor(player)))
         return sync(id, 'changed')
       if ((waits.get(id) ?? 0) > now) return sync(id, 'wait')
 
       const sacrifice = board[target]?.piece === 'K' ? guard() : undefined
       if (sacrifice !== undefined) protectedKing = false
       const to = sacrifice ?? target
-      const captured = board[to]
+      const captured = trading ? null : board[to]
       const count = (key: string) => copies(player.wishIds, key)
       const turn = (turns.get(id) ?? 0) + 1
       turns.set(id, turn)
@@ -335,38 +361,43 @@ function start(r: Round) {
         0.95 ** count('gambit') *
         (turn <= 2 ? 0.6 ** count('opening') : 1) *
         (captured ? 0.7 ** count('capture') : 1) *
-        (unit.piece.toLowerCase() === 'p' ? 0.85 ** count('march') : 1)
+        (!trading && unit.piece.toLowerCase() === 'p' ? 0.85 ** count('march') : 1)
       const delay = c.moveCooldownSeconds * (r.twist === 'bullet' ? 500 : 1000)
       waits.set(id, now + delay * speed)
-      if (captured && count('study')) {
-        const gain = 5 * count('study')
-        if (!player.hasOrangeHead) iq.set(id, iq.get(id)! + gain)
-        r.adjustIq(id, gain)
+      if (trading) {
+        board[from] = board[to]
+        board[to] = unit
+      } else {
+        if (captured && count('study')) {
+          const gain = 5 * count('study')
+          if (!player.hasOrangeHead) iq.set(id, iq.get(id)! + gain)
+          r.adjustIq(id, gain)
+        }
+        const assist = assists.get(unit)
+        if (captured && assist && assist !== id) waits.delete(assist)
+        let piece = unit.piece
+        if (piece === 'P' && to < 8) piece = 'Q'
+        if (piece === 'p') {
+          // Only an accepted pawn move can spend the mover's wish. A queen takes priority.
+          if (to >= board.length - 8 || (count('project') && projectCount(unit, id) >= 3)) piece = 'q'
+          else if (captured && queenWishes.delete(id)) piece = 'q'
+          else if (rookWishes.delete(id)) piece = 'r'
+          else if (captured && captured.piece !== 'K' && count('theft')) piece = captured.piece.toLowerCase()
+        }
+        board[from] = captured && unit.piece === 'p' && mitosis.delete(id) ? { piece: 'p' } : null
+        board[to] = { piece }
+        if (count('alley')) assists.set(board[to], id)
+        if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
       }
-      const assist = assists.get(unit)
-      if (captured && assist && assist !== id) waits.delete(assist)
-      let piece = unit.piece
-      if (piece === 'P' && to < 8) piece = 'Q'
-      if (piece === 'p') {
-        // Only an accepted pawn move can spend the mover's wish. A queen takes priority.
-        if (to >= board.length - 8 || (count('project') && projectCount(unit, id) >= 3)) piece = 'q'
-        else if (captured && queenWishes.delete(id)) piece = 'q'
-        else if (rookWishes.delete(id)) piece = 'r'
-        else if (captured && captured.piece !== 'K' && count('theft')) piece = captured.piece.toLowerCase()
-      }
-      board[from] = captured && unit.piece === 'p' && mitosis.delete(id) ? { piece: 'p' } : null
-      board[to] = { piece }
-      if (count('alley')) assists.set(board[to], id)
-      if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
       last = [from, to]
       log.textContent =
         (sacrifice === undefined ? '' : 'Bodyguard · ') +
         player.name +
         ' · ' +
         coord(from, board) +
-        (captured ? ' × ' : ' → ') +
+        (trading ? ' ↔ ' : captured ? ' × ' : ' → ') +
         coord(to, board) +
-        (piece === unit.piece ? '' : ' · ' + pieces[piece])
+        (board[to]?.piece === unit.piece ? '' : ' · ' + pieces[board[to]!.piece])
       paint()
       for (const p of r.players) sync(p.id)
       if (captured?.piece === 'K') finish('humans', player.name + ' captured the king')
@@ -381,6 +412,15 @@ function controller(phone: Phone) {
   panel.hidden = true
   const banner = element(panel, 'div', 'ar-heading')
   const role = element(banner, 'b', '', 'Get ready')
+  const trade = element(banner, 'button', 'ar-trade', 'Trade places')
+  trade.hidden = true
+  let trading = false
+  trade.onclick = () => {
+    if (paused || stopped || pending || !state?.moves?.trade) return
+    trading = !trading
+    selected = -1
+    render()
+  }
   const status = element(banner, 'span', 'ar-tag')
   const draw = grid(panel, tap)
   const note = element(panel, 'p', 'ar-note')
@@ -394,11 +434,11 @@ function controller(phone: Phone) {
   function tap(i: number) {
     if (paused || stopped || pending || !state) return
     const square = state.board[i]
-    if (selected !== -1 && legal(state.board, selected, i, state.moves)) {
+    if (selected !== -1 && (trading ? canTrade : legal)(state.board, selected, i, state.moves)) {
       // Only the host knows when this tap will arrive. Keep the selection on an early reply.
       pending = true
       render()
-      phone.send({ from: selected, to: i })
+      phone.send(trading ? { from: selected, to: i, trade: true } : { from: selected, to: i })
       return
     }
     selected = square && owner(square) === state.side && i !== selected ? i : -1
@@ -413,20 +453,24 @@ function controller(phone: Phone) {
       : Math.max(0, Math.ceil((state.deadline - now) / 1000)) + ' s left'
     if (!force && status.textContent === text) return
     status.textContent = text
-    note.textContent = pending
-      ? 'Checking move…'
-      : waiting
-        ? 'Wait for your clock.'
-        : selected >= 0
-          ? state.project?.includes(selected)
-            ? 'Group Project · Move to make a queen.'
-            : 'Tap a highlighted square.'
-          : state.rejected === 'changed'
-            ? 'Board changed. Try again.'
-            : state.side === 'genie'
-              ? 'Keep your king safe until time runs out.'
-              : 'Capture the king. Pawns become queens at the bottom.'
-    draw(state, selected, !waiting && !pending)
+    trade.hidden = !state.moves?.trade
+    role.hidden = !trade.hidden
+    trade.textContent = trading ? 'Cancel trade' : 'Trade places'
+    note.textContent = hint(state, waiting)
+    draw(state, selected, !waiting && !pending, trading)
+  }
+  function hint(s: ChessState, waiting: boolean) {
+    if (pending) return 'Checking move…'
+    if (waiting) return 'Wait for your clock.'
+    if (trading) return selected < 0 ? 'Select a piece to trade.' : 'Tap a highlighted neighbor to swap.'
+    if (selected >= 0)
+      return s.project?.includes(selected)
+        ? 'Group Project · Move to make a queen.'
+        : 'Tap a highlighted square.'
+    if (s.rejected === 'changed') return 'Board changed. Try again.'
+    return s.side === 'genie'
+      ? 'Keep your king safe until time runs out.'
+      : 'Capture the king. Pawns become queens at the bottom.'
   }
   function tick() {
     if (stopped) return
@@ -445,6 +489,7 @@ function controller(phone: Phone) {
       if (stopped || !record(message) || !Array.isArray(message.board)) return
       panel.hidden = false
       state = message as ChessState
+      if (!state.moves?.trade || (pending && !state.rejected && state.last[0] === selected)) trading = false
       offset = Math.max(0, state.now - phone.now())
       pending = false
       if (state.rejected === 'changed' || (!state.rejected && state.last.includes(selected))) selected = -1
@@ -485,6 +530,7 @@ export const asyncChess: Game = {
         ]
       : [
           pick('study', 'Field Study', 'Earn 5 IQ each time you capture a piece.'),
+          once('trade', 'Trade Places', 'Swap two neighboring friendly pieces instead of moving.'),
           once('flat', 'Flat Earth', 'Your pieces can cross between the left and right edges.'),
           once('reckless', 'Too Dumb to Know Better', 'Below 40 IQ, your pawns can capture straight ahead.'),
           once('alley', 'Alley-Oop', 'Your wait ends if a teammate captures with a piece you just moved.'),

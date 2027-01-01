@@ -463,6 +463,52 @@ async function checkChoiceLayout(page, send, take) {
   }
 }
 
+async function checkChess(page, { send, inputs }) {
+  const roundId = 'chess'
+  send({ ...state, game: 'asyncChess', roundId, genie: 'grant' })
+  const board = Array(64).fill(null)
+  board[3] = { piece: 'r' }
+  board[11] = { piece: 'p' }
+  const data = {
+    board,
+    side: 'humans',
+    now: 850,
+    until: 0,
+    deadline: 60000,
+    last: [],
+    moves: { trade: true },
+  }
+  send({ type: 'control', roundId, data })
+  const trade = page.locator('.ar-trade')
+  const square = (i) => page.locator('.ar-square').nth(i)
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    await trade.tap()
+    await square(3).tap()
+    assert.ok(await square(11).evaluate((el) => el.classList.contains('ar-legal')))
+    await trade.tap()
+    assert.equal(await page.locator('.ar-legal').count(), 0)
+  }
+  await trade.tap()
+  await square(3).tap()
+  await square(11).tap()
+  await page.locator('.ar-note').filter({ hasText: 'Checking' }).waitFor()
+  send({
+    type: 'control',
+    roundId,
+    data: {
+      ...data,
+      board: board.map((s, i) => (i === 3 ? board[11] : i === 11 ? board[3] : s)),
+      last: [3, 11],
+    },
+  })
+  await trade.filter({ hasText: 'Trade places' }).waitFor()
+  assert.deepEqual(
+    inputs.filter((i) => i.type === 'control' && i.roundId === roundId).map((i) => i.data),
+    [{ from: 3, to: 11, trade: true }],
+  )
+}
+
 async function checkHandoff(page, { send }) {
   await page.setViewportSize({ width: 320, height: 568 })
   send({ ...state, phase: 'handoff', until: 3600 })
@@ -508,6 +554,7 @@ try {
   await checkCollection(page, phone)
   await checkWishSlips(page, phone)
   await checkChoiceChanges(page, phone)
+  await checkChess(page, phone)
   await checkHandoff(page, phone)
   assert.deepEqual(errors, [])
   console.log('Passed · phone rotation, controller input, personal wish selection and Genie handoff')
