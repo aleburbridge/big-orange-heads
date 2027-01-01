@@ -86,8 +86,7 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
           JSON.stringify(r),
         )
       }
-      if (width === 320 || width === 568)
-        await page.screenshot({ path: 'test-results/' + roundId + '-' + width + '.png' })
+      if (width === 320) await page.screenshot({ path: 'test-results/' + roundId + '-' + width + '.png' })
     }
     // Keep one pointer on the stick while a different pointer presses the action.
     const box = await stick.boundingBox()
@@ -123,7 +122,7 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
     await touch('touchMove', steer)
     await touch('touchStart', steer, { id: 2, x: 360, y: 182 })
     await pad.locator('.geen-zone.held').waitFor()
-    await page.screenshot({ path: 'test-results/' + roundId + '-held.png' })
+    if (mode === 'worker') await page.screenshot({ path: 'test-results/' + roundId + '-held.png' })
     await touch('touchCancel')
     await client.detach()
     await pad.locator('.geen-ring').waitFor({ state: 'hidden' })

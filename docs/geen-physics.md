@@ -41,4 +41,4 @@ The supplied game has a ground-only Runner and a flying Warrior. [Winged Worker 
 
 ## Checks
 
-Run `npx vitest run src/arcade/geen/simulation.test.ts` from the project root. The [regression tests](../src/arcade/geen/simulation.test.ts) cover movement, wrapping, throws, knockback, bombs, protection, stale input and close finishes. At the fixed tick rate a full Worker jump rises 3.83 units in Classic and 3.65 in Heavy Air. An unobstructed base dash travels 4.8 units.
+Run `npx vitest run src/arcade/geen/simulation.test.ts` from the project root. The [regression tests](../src/arcade/geen/simulation.test.ts) cover movement, flight, berry conservation, bomb collisions with terrain, respawn protection, stale input and close finishes. At the fixed tick rate a full Worker jump rises 3.83 units in Classic and 3.65 in Heavy Air. An unobstructed base dash travels 4.8 units.

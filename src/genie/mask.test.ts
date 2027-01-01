@@ -2,13 +2,12 @@ import { expect, test } from 'vitest'
 import { drama } from './drama'
 import { mask, type Facet } from './mask'
 
-test.each([0, 0.5, 1])(
-  'Stephane and Drama keep their mouths open through each expression (%s)',
-  (amount) => {
+test('Stephane and Drama keep their mouths open through each expression', () => {
+  for (const amount of [0, 0.5, 1]) {
     expect(countRims(mask(amount * 0.99, amount))).toBe(2)
     expect(countRims(drama(amount))).toBe(4)
-  },
-)
+  }
+})
 
 function countRims(mesh: Facet[]) {
   // Interior edges must have a neighbour running in the opposite direction.

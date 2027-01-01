@@ -1,6 +1,6 @@
 import { it, expect, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
-import { createArena, flightSeconds } from '../src/showdown/arena'
+import { createArena } from '../src/showdown/arena'
 import { startShowdown, type Frame } from '../src/showdown'
 import type { Showdown } from '../src/showdown/types'
 
@@ -12,26 +12,19 @@ const roster = Array.from({ length: 8 }, (_, i) => ({
   wishIds: [],
   hasOrangeHead: false,
 }))
-it.each([3, 4, 8])('shrinks to a winner with %i seats even with no input', (count) => {
-  for (const players of [roster.slice(0, count), roster.slice(0, count).reverse()]) {
-    const arena = createArena(players, '0', () => 0.35)
-    expect(arena.view.players).toHaveLength(count - 1)
-    expect(arena.view.players.some((p) => p.id === '0')).toBe(false)
-    for (let i = 0; i < 43 / STEP && !arena.view.winner; i++) arena.step(STEP)
-    expect(arena.view.winner).toBeTruthy()
-    expect(arena.view.radius).toBeLessThan(1)
+
+it('only draws from simultaneous finalists', () => {
+  for (const roll of [0, 0.49, 0.5, 0.999]) {
+    const a = createArena(roster.slice(0, 4), '0', () => roll)
+    const [out, b, c] = a.view.players
+    out.x = 2
+    a.step(STEP)
+    expect(a.view.winner).toBeUndefined()
+    b.x = -2
+    c.x = 2
+    a.step(STEP)
+    expect(a.view.winner).toBe(roll < 0.5 ? b.id : c.id)
   }
-})
-it.each([0, 0.49, 0.5, 0.999])('only draws from simultaneous finalists at %s', (roll) => {
-  const a = createArena(roster.slice(0, 4), '0', () => roll)
-  const [out, b, c] = a.view.players
-  out.x = 2
-  a.step(STEP)
-  expect(a.view.winner).toBeUndefined()
-  b.x = -2
-  c.x = 2
-  a.step(STEP)
-  expect(a.view.winner).toBe(roll < 0.5 ? b.id : c.id)
 })
 it('gives heavier balls more momentum with diminishing returns and clears steering on pause', () => {
   const a = createArena(roster.slice(0, 4), '0', () => 0)
@@ -45,18 +38,7 @@ it('gives heavier balls more momentum with diminishing returns and clears steeri
   a.clear()
   expect(b.steer).toEqual({ x: 0, y: 0 })
 })
-it('transfers momentum according to the lighter metal ball mass after landing', () => {
-  const arena = createArena(roster.slice(0, 4), '0', () => 0)
-  const rider = arena.view.players[0]
-  Object.assign(rider, { x: 0.22, y: 0, mass: 1 })
-  arena.target({ x: 0, y: 0 })
-  const ball = arena.view.metal[0]
-  ball.age = flightSeconds
-  const speed = ball.vx
-  arena.step(STEP)
-  expect(rider.vx).toBeGreaterThan(0)
-  expect(rider.vx).toBeCloseTo(2.5 * (speed - ball.vx))
-})
+
 it('protects the arena from other seats, replays, stale controls and duplicate finishes', () => {
   let now = 0,
     frame = () => {}

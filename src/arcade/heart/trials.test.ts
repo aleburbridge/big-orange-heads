@@ -88,28 +88,67 @@ function trial(cards: string[], routine: Routine, ally: string[] = [], iq = 100)
   }
   return [Math.round(s.maxHp - s.boss.hp), r.iq, Math.ceil(r.hp), Math.ceil(a.hp)]
 }
-it('compares all 50 Omega wishes under ten deterministic input sequences', () => {
+it('checks each Omega wish against a routine that triggers it or a targeted interaction', () => {
   const list = heartAttack.wishes('humans')
   const cards = list.slice(
     list.findIndex((w) => w.id === 'last'),
     list.findIndex((w) => w.id === 'nakama') + 1,
   )
   expect(cards).toHaveLength(50)
-  const run = (ids: string[]) => routines.map((mode) => trial(ids, mode))
-  const base = run([])
-  const rows = [['Baseline', ...base.map((x) => x.join('/'))]]
-  for (const card of cards) {
-    const outcomes = run([card.id])
-    expect(outcomes.flat().every(Number.isFinite), card.name).toBe(true)
-    rows.push([card.name, ...outcomes.map((x, i) => (x.join('/') === base[i].join('/') ? '—' : x.join('/')))])
+  // Match each card to a routine where it changes the outcome. The six
+  // situational cards below need the explicit setups in wishes.test.ts.
+  const damage: Record<Routine, string[]> = {
+    aim: [
+      'last',
+      'saw',
+      'belt',
+      'property',
+      'galaxy',
+      'coward',
+      'lobotomy',
+      'room',
+      'potato',
+      'overtime',
+      'peer',
+      'glass',
+    ],
+    bounce: ['chamber', 'pogo', 'lava', 'quake'],
+    turn: ['recycle', 'afterimage'],
+    pair: ['squad', 'blood'],
+    pressure: ['emergency', 'brain', 'reverse', 'witness', 'martyr', 'mad', 'insurance'],
+    linked: ['muscle', 'loans', 'nakama'],
+    wander: ['memory', 'diving', 'wall', 'running'],
+    rescue: ['cover', 'leap', 'flight'],
+    escape: ['enjoy', 'bravery', 'adrenaline'],
+    scavenge: ['incompetence'],
   }
-  expect(trial(['lava'], 'bounce')[0]).toBeLessThan(trial([], 'bounce')[0] * 2)
-  expect(trial(['afterimage'], 'turn')[0]).toBeLessThan(trial([], 'turn')[0] * 2)
+  const situational = ['ignorance', 'monkey', 'mind', 'union', 'space', 'donor']
+  const tested = [...Object.values(damage).flat(), ...situational, 'education', 'calculated', 'nepotism']
+  expect(cards.map((card) => card.id).sort()).toEqual(tested.sort())
+  for (const mode of routines) {
+    const [base] = trial([], mode)
+    for (const id of damage[mode]) {
+      const outcome = trial([id], mode)
+      expect(outcome.every(Number.isFinite), id).toBe(true)
+      const [total] = outcome
+      expect(total, id).toBeGreaterThan(base)
+      if (id === 'lava' || id === 'afterimage') expect(total, id).toBeLessThan(base * 2)
+    }
+  }
+  expect(trial(['education'], 'aim')[1]).toBe(145)
+  expect(trial(['calculated'], 'escape')[1]).toBe(140)
+  expect(trial(['reverse', 'saw'], 'pressure')[2]).toBeGreaterThan(0)
   expect(trial(['nakama', 'saw'], 'aim')[0]).toBeGreaterThan(trial(['saw'], 'aim')[0])
   expect(trial(['nepotism'], 'aim', ['nepotism', 'education'])[1]).toBe(145)
   if (process.env.OMEGA_TRIALS) {
     console.log(['Wish', ...routines].join('|'))
-    for (const row of rows) console.log(row.join('|'))
+    const report = (ids: string[]) => routines.map((mode) => trial(ids, mode).join('/'))
+    const base = report([])
+    console.log(['Baseline', ...base].join('|'))
+    for (const card of cards) {
+      const row = report([card.id]).map((outcome, i) => (outcome === base[i] ? '—' : outcome))
+      console.log([card.name, ...row].join('|'))
+    }
     for (const combo of [
       ['last', 'saw', 'chamber'],
       ['mad', 'emergency'],

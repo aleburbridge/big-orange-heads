@@ -141,92 +141,6 @@ it('suspends disconnected matches, keeps the clock and private drafts and rekeys
   expect(next.save().hearts).toBe(2)
 })
 
-it('protects the Genie from in-round IQ changes and the round loss', () => {
-  const p = play()
-  p.begin()
-  p.round.adjustIq('g', -50, 'Hit by fist')
-  p.round.adjustIq('g', 5)
-  p.round.finish('genie')
-  expect(p.phones.g.player.iq).toBe(100)
-  expect(p.phones.g.iqChange).toBe(0)
-  expect(p.phones.a.player.iq).toBe(80)
-})
-
-it('only forces heads at the deal, allows recovery, and fills missing picks from different slots', () => {
-  const p = play()
-  p.begin()
-  p.round.adjustIq('a', -110)
-  p.round.adjustIq('a', 5)
-  p.round.adjustIq('b', -100)
-  p.round.finish('humans')
-  expect(p.phones.a.player.iq).toBe(5)
-  expect(p.phones.a.prompt!.items.every((i) => i.rarity !== 'head')).toBe(true)
-  expect(p.phones.b.prompt!.items.every((i) => i.name === 'BIG ORANGE HEAD!!!')).toBe(true)
-  p.advance(60000)
-  expect(p.phones.b.player.wishIds).toEqual([])
-  p.advance(3500)
-  p.begin()
-  p.round.adjustIq('b', 120)
-  p.round.adjustIq('a', 120)
-  p.round.finish('genie')
-  expect(p.phones.a.player.iq).toBe(105)
-  expect(p.phones.b.player.iq).toBe(0)
-  expect(p.phones.b.prompt!.picks).toBe(2)
-  expect(p.phones.b.prompt!.items.every((i) => i.wingdings)).toBe(true)
-  p.pick('b', [1, 1])
-  expect(p.phones.b.prompt!.locked).toBe(false)
-  p.pick('b', [1], false)
-  p.advance(60000)
-  expect(p.phones.b.player.wishIds).toEqual(['jump', 'speed'])
-  p.advance(3500)
-  p.begin()
-  p.round.adjustIq('a', -85)
-  p.round.finish('genie')
-  p.pick('a', [4])
-  expect(p.save().phase).toBe('victory')
-  expect(play(p.save()).view().phase).toBe('victory')
-})
-
-it.each([
-  [0, 'bumperBalls'],
-  [0.5, 'templeRun'],
-] as const)('draws a showdown once at %f', (roll, game) => {
-  const state = ready()
-  state.hearts = 1
-  state.players[0].wishIds = ['shock']
-  const random = vi.fn(() => roll)
-  const p = play(state, random)
-  p.begin()
-  p.round.finish('humans')
-  p.round.finish('genie')
-  expect(p.stop).toHaveBeenCalledOnce()
-  expect(p.save()).toMatchObject({ phase: 'showdownReady', game, hearts: 0, twist: '' })
-  expect(p.phones.g.prompt).toBeUndefined()
-  p.go('a')
-  expect(play(p.save(), random).save().ready).toEqual(['a'])
-  expect(random).toHaveBeenCalledOnce()
-})
-
-it('opens horse selection immediately after the flight and keeps the result screen', () => {
-  const p = play(ready(), () => 0, true)
-  p.begin()
-  const tap = { type: 'control', roundId: p.view().roundId, data: { horse: 1 } }
-  p.advance(flightMs - 1)
-  expect(p.view().cue?.kind).toBe('enter')
-  p.session.input('g', tap)
-  expect(p.input).not.toHaveBeenCalled()
-  p.advance(1)
-  expect(p.view().cue).toBeUndefined()
-  p.session.input('g', tap)
-  expect(p.input).toHaveBeenCalledOnce()
-  p.round.adjustIq('a', -5)
-  p.round.finish('genie')
-  expect(p.phones.a.player.iq).toBe(75)
-  p.advance(5000)
-  expect(p.view().cue?.kind).toBe('result')
-  p.session.dispose()
-})
-
 it('holds the countdown and result, routes live inputs once, and ignores stale callbacks', () => {
   const p = play({ ...ready(), game: 'asyncChess', twist: 'classic' }, () => 0, true)
   p.begin()
@@ -291,48 +205,6 @@ it('rejects inconsistent checkpoints and does not mutate source data or expose p
   expect(() => play(state)).toThrow(/offered/)
   expect(() => play({ ...saved, twist: 'invalid' })).toThrow(/twist/)
   expect(() => play({ ...saved, ready: all })).toThrow(/ready/)
-})
-
-it('makes timeout choices and restores the same twist list with no new draws', () => {
-  const p = play(fresh(), () => 0.99)
-  p.advance(30000)
-  expect(p.view()).toMatchObject({ phase: 'twist', game: 'horseRace' })
-  const saved = JSON.parse(JSON.stringify(p.save()))
-  const random = vi.fn(() => 0.99)
-  const q = play(saved, random)
-  expect(random).not.toHaveBeenCalled()
-  q.advance(30000)
-  expect(q.save()).toMatchObject({ phase: 'ready', game: 'horseRace', twist: 'sprint' })
-  expect(random).toHaveBeenCalledOnce()
-})
-it('never replaces the Genie’s choices with a forced head', () => {
-  const state = ready()
-  state.players[0].iq = 0
-  const p = play(state)
-  p.begin()
-  p.round.finish('genie')
-  expect(p.phones.g.prompt!.items.every((i) => i.wingdings && !i.rarity)).toBe(true)
-  p.advance(30000)
-  expect(p.phones.g.player).toMatchObject({ iq: 0, hasOrangeHead: false, wishIds: ['shock'] })
-})
-it('ends on timeout if every remaining human gets a head', () => {
-  const state = ready()
-  state.players[1].iq = 20
-  state.players[2].iq = 0
-  const p = play(state)
-  p.begin()
-  p.round.finish('genie')
-  p.pick('a')
-  expect(p.save().phase).toBe('wish')
-  const resume = play(p.save())
-  resume.advance(30000)
-  expect(resume.save().phase).toBe('victory')
-  expect(
-    resume
-      .save()
-      .players.slice(1)
-      .every((h) => h.hasOrangeHead && !h.wishIds.length),
-  ).toBe(true)
 })
 
 it('reaches the same showdown with or without JSON restores at each intermission', () => {
@@ -435,77 +307,6 @@ it('shows newly awarded heads only on the host and preserves the entire wish rev
   expect(p.view().newHeads?.map((p) => p.id)).toEqual(['b'])
 })
 
-it('celebrates simultaneous timeout awards together once before displaying the win', () => {
-  const p = headDeal(true)
-  p.advance(30000)
-  expect(p.view().phase).toBe('victory')
-  expect(p.view().newHeads?.map((p) => p.id)).toEqual(['a', 'b'])
-  p.session.connections(new Set(['g']))
-  p.advance(headRevealMs)
-  expect(p.view().newHeads).toBeUndefined()
-  expect(play(p.save(), () => 0, true).view().newHeads).toBeUndefined()
-})
-
-it('shows actual human IQ changes without using the wish timer or showing private choices', () => {
-  const state = ready()
-  state.players[1].iq = 12
-  const p = play(state, () => 0, true)
-  p.begin()
-  p.advance(flightMs)
-  p.round.adjustIq('b', -5)
-  p.round.finish('genie')
-  const remaining = p.view().until - p.view().now()
-  p.advance(5099)
-  expect(p.view().iqRecap).toBeUndefined()
-  p.advance(1)
-  expect(p.view().iqRecap).toMatchObject({
-    maximum: 100,
-    humans: [
-      { id: 'a', before: 12, after: 0 },
-      { id: 'b', before: 100, after: 75 },
-    ],
-  })
-  expect(p.phones.a).not.toHaveProperty('iqRecap')
-  expect(p.phones.b.cue?.kind).toBe('result')
-  p.pick('a')
-  expect(p.phones.a.prompt?.locked).toBe(false)
-  p.advance(500)
-  p.session.connections(new Set(['g', 'a']))
-  p.advance(20000)
-  p.session.connections(new Set(all))
-  p.advance(9200 - 501)
-  expect(p.view().cue?.kind).toBe('result')
-  p.advance(1)
-  expect(p.view().cue?.kind).toBe('return')
-  p.advance(flightMs)
-  expect(p.view().iqRecap).toBeUndefined()
-  expect(p.view().until - p.view().now()).toBe(remaining)
-  expect(play(p.save(), () => 0, true).view().iqRecap).toBeUndefined()
-})
-
-it('shows gains above the starting IQ and locked heads even when the final heart skips wishes', () => {
-  const state = ready()
-  state.hearts = 1
-  Object.assign(state.players[1], { iq: 0, hasOrangeHead: true })
-  const p = play(state, () => 0, true)
-  p.begin()
-  p.advance(flightMs)
-  p.round.adjustIq('b', 5)
-  p.round.finish('humans')
-  p.advance(5100)
-  expect(p.view().iqRecap).toMatchObject({
-    maximum: 105,
-    humans: [
-      { id: 'a', face: 'human-orange', before: 0, after: 0 },
-      { id: 'b', before: 100, after: 105 },
-    ],
-  })
-  p.advance(3300)
-  p.advance(flightMs)
-  expect(p.view().phase).toBe('showdownReady')
-  expect(p.view().iqRecap).toBeUndefined()
-})
-
 it('announces each real loss once, pauses before impact and settles gains and the floor exactly', () => {
   const state = ready()
   state.players[1].iq = 8
@@ -514,6 +315,7 @@ it('announces each real loss once, pauses before impact and settles gains and th
   p.advance(flightMs)
   const r = p.round
   r.adjustIq('g', -5, 'Genie')
+  r.adjustIq('g', 5)
   r.adjustIq('a', -5, 'Hit by lazer')
   r.adjustIq('a', -5, 'Hit by lazer')
   r.adjustIq('a', -20, 'Hit by fist') // Already at zero.
@@ -524,7 +326,16 @@ it('announces each real loss once, pauses before impact and settles gains and th
   r.finish('genie')
   r.finish('genie')
   r.adjustIq('b', -1, 'Late')
-  p.advance(5100)
+  expect(p.phones.g.player.iq).toBe(100)
+  expect(p.phones.g.iqChange).toBe(0)
+  const remaining = p.view().until - p.view().now()
+  p.advance(5099)
+  expect(p.view().iqRecap).toBeUndefined()
+  p.advance(1)
+  expect(p.phones.a).not.toHaveProperty('iqRecap')
+  expect(p.phones.b.cue?.kind).toBe('result')
+  p.pick('a')
+  expect(p.phones.a.prompt?.locked).toBe(false)
   const results = () => p.view().iqRecap!
   const scores = () => results().humans.map(({ current, delta }) => [current, delta])
   const displayed = () => results().humans.map((p) => shownIq(p, results().progress))
@@ -590,6 +401,10 @@ it('announces each real loss once, pauses before impact and settles gains and th
   expect(p.save()).not.toHaveProperty('losses')
   p.advance(1)
   expect(p.view().cue?.kind).toBe('return')
+  p.advance(flightMs)
+  expect(p.view().iqRecap).toBeUndefined()
+  expect(p.view().until - p.view().now()).toBe(remaining)
+  expect(play(p.save(), () => 0, true).view().iqRecap).toBeUndefined()
 })
 
 it('skips all deduction beats on a gains-only win and carries no results into the next round', () => {

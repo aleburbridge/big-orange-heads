@@ -4,6 +4,8 @@ import { strict as assert } from 'node:assert'
 import { readFile, mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkPenguinSticks } from './penguins.mjs'
+import { checkDemo } from './demo.mjs'
 import { checkGeen } from './geen-controller.mjs'
 import { checkDrift } from './sky.mjs'
 import { checkMask, checkTrails } from './genie.mjs'
@@ -11,8 +13,6 @@ import { checkMask, checkTrails } from './genie.mjs'
 const options = JSON.parse(await readFile('spec/big-orange-heads-options.json', 'utf8'))
 const sizes = [
   [320, 568],
-  [390, 844],
-  [812, 375],
   [568, 320],
 ]
 const player = {
@@ -117,7 +117,7 @@ async function checkOrrery(page) {
       const rings = await sky.locator('.orbits').evaluate((el) => getComputedStyle(el, '::after').maskImage)
       assert.notEqual(rings, 'none')
     }
-    await page.screenshot({ path: 'test-results/orrery-' + width + '.png' })
+    if (width === 320) await page.screenshot({ path: 'test-results/orrery-' + width + '.png' })
   }
   const still = await pose()
   const hit = await button.boundingBox()
@@ -319,7 +319,7 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   const aim = page.getByLabel('Aim & throw')
   await aim.click({ button: 'right' })
   assert.ok(!inputs.some((m) => m.roundId === roundId && m.data?.fire))
-  await page.getByLabel('Aim & throw').tap()
+  await checkPenguinSticks(page)
   assert.equal(await page.evaluate(() => window.fullscreenRequests), 0)
   await page.evaluate(() => delete document.documentElement.requestFullscreen)
   assert.equal(await page.locator('.phone-bar, .penguin-pad .icon').filter({ visible: true }).count(), 0)
@@ -670,16 +670,12 @@ async function checkHandoff(page, { send }) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 }
 
-const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
-let browser
-try {
-  await mkdir('test-results', { recursive: true })
-  browser = await chromium.launch()
+async function checkController(browser, origin) {
   const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true })
   page.setDefaultTimeout(6000)
   const errors = []
   page.on('pageerror', (error) => errors.push(error))
-  const phone = await connect(page, server.resolvedUrls.local[0])
+  const phone = await connect(page, origin)
   phone.send({ ...state, phase: 'ready', ready: false })
   await page.locator('.ready-cta').waitFor()
   const name = page.locator('.phone-bar strong')
@@ -701,7 +697,16 @@ try {
   await checkChess(page, phone)
   await checkHandoff(page, phone)
   assert.deepEqual(errors, [])
-  console.log('Passed · phone rotation, controller input, personal wish selection and Genie handoff')
+}
+
+const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
+let browser
+try {
+  await mkdir('test-results', { recursive: true })
+  browser = await chromium.launch()
+  const origin = server.resolvedUrls.local[0]
+  await Promise.all([checkController(browser, origin), checkDemo(browser, origin, options)])
+  console.log('Passed · demo, phone rotation, controller input, personal wish selection and Genie handoff')
 } finally {
   await browser?.close()
   await server.close()

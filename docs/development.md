@@ -81,15 +81,17 @@ Choose checks for the affected paths. [Package scripts](../package.json) and [CI
 | --- | --- |
 | Documentation | Resolve local links and anchors, compare commands with scripts and verify the described behavior. Run `git diff --check` and inspect new files separately. |
 | Formatting | There is no npm lint script. Use `npx prettier --check src/demo src/gameState.ts` with the paths you changed. For Rust, use `cargo fmt --manifest-path server/Cargo.toml -- --check` with rustfmt installed. |
-| Web app, rules or options | `npm run build` and `npm test`. Narrow a test run with `npm test -- tests/session.test.ts` or `npm test -- src/arcade`. |
+| Web app, rules or options | `npm run build` and `npm test`. Narrow a test run with `npm test -- tests/session.test.ts` or `npm test -- src/arcade`. Use `npm run coverage` for V8 statement, branch, function and line coverage across TypeScript and TSX under `src/`, including files the tests never load. |
 | Rust lobby or server | `cargo test --locked --manifest-path server/Cargo.toml` for unit tests. `npm run test:server` also builds the debug binary and exercises eight browser controllers. |
 | Host, phone, demo or game interaction | Build the web app and run `cargo build --locked --manifest-path server/Cargo.toml` before `npm run e2e`. Review screenshots under `test-results/`. |
-| Cross-cutting changes | `npm run check` builds the web app, runs Vitest, tests and builds the server, then runs the full browser flow. |
+| Cross-cutting changes | Run `npm run check` to build both targets and run Vitest, Rust, transport and browser checks. The [runner](../scripts/check.mjs) starts each check as soon as its dependencies are ready. |
 | Native packaging | `npm run package:server` builds and smoke-tests a native bundle. Check the ZIP in `release/` against [packaging instructions](packaging.md). |
 
 For browser checks, install Chromium once with `npx playwright install chromium`. Run the tests against disposable rooms. The network suite defaults to port 18544 (`TEST_PORT`) and game checks to 19545 (`GAME_TEST_PORT`). For fallback coverage, set `BOH_LOCAL_ONLY=1` for `node server/test-network.mjs` after the debug build. This uses loopback HTTP with WebRTC disabled.
 
-For a quick check of the built phone UI, run `node tests/controller.mjs` after `npm run build`. The [controller checks](../tests/controller.mjs) serve `dist/` on loopback and send simulated lobby and game packets at three phone sizes. The full `npm run e2e` command runs these before the multiplayer checks.
+Time the whole suite with `time npm run check` in a POSIX shell after installing dependencies and Chromium. A fresh Rust build takes longer. This command omits Rust debug symbols by default and keeps debug assertions. The coverage report measures Vitest separately from the Rust and Chromium runs.
+
+For a quick check of the built phone UI and demo, run `node tests/controller.mjs` after `npm run build`. The [controller checks](../tests/controller.mjs) serve `dist/` on loopback and exercise portrait and landscape input with simulated packets. The [demo](../tests/demo.mjs) checks a three-seat Killer Geen Black countdown, the head reveal and the signed IQ changes after a horse race. `npm run e2e` runs these alongside a [three-phone race](../tests/play.mjs) on the Rust server, including disconnection, rejoining, draft recovery and the next Ready screen. Playwright advances the browser clock after observing each phase. The [session tests](../tests/session.test.ts) check the timing boundaries.
 
 Browser tests simulate players. Use the [physical device checklist](../spec/big-orange-heads-technical.md#real-device-networking-checks) for real Wi-Fi latency and device recovery. Report device checks separately.
 

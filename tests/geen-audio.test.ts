@@ -8,13 +8,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('loads no effects while the host audio context is disabled', () => {
-  const fetch = vi.fn()
-  vi.stubGlobal('fetch', fetch)
-  expect(soundBank()).toBeUndefined()
-  expect(fetch).not.toHaveBeenCalled()
-})
-
 it('plays the event clips once, varies pitch within the source range and respects pause and teardown', async () => {
   const start = vi.fn()
   const stop = vi.fn()
@@ -33,9 +26,12 @@ it('plays the event clips once, varies pitch within the source range and respect
     suspend: vi.fn(async () => {}),
   }
   vi.stubGlobal('window', new EventTarget())
-  vi.mocked(hostAudioContext).mockReturnValue(ctx as unknown as AudioContext)
+
   const fetch = vi.fn(async (url: string) => ({ arrayBuffer: async () => url }))
   vi.stubGlobal('fetch', fetch)
+  expect(soundBank()).toBeUndefined()
+  expect(fetch).not.toHaveBeenCalled()
+  vi.mocked(hostAudioContext).mockReturnValue(ctx as unknown as AudioContext)
   const bank = soundBank()!
   await new Promise((resolve) => setTimeout(resolve, 0))
   expect(fetch).toHaveBeenCalledTimes(16)

@@ -9,10 +9,11 @@
     "build:pages": "npm run build -- --mode pages --base /big-orange-heads/ --outDir release/pages && node -e \"require('node:fs').copyFileSync('spec/big-orange-heads-options.json', 'release/pages/big-orange-heads-options.json')\"",
     "start": "node scripts/start.mjs",
     "test": "vitest run",
-    "e2e": "node tests/controller.mjs && node tests/play.mjs",
+    "e2e": "node scripts/check.mjs --e2e",
     "test:server": "node scripts/test-server.mjs",
-    "check": "npm run build && npm test && npm run test:server && npm run e2e",
-    "package:server": "node scripts/package.mjs"
+    "check": "node scripts/check.mjs",
+    "package:server": "node scripts/package.mjs",
+    "coverage": "vitest run --coverage --coverage.include=\"src/**/*.{ts,tsx}\" --coverage.reporter=text-summary --coverage.reportsDirectory=test-results/coverage"
   },
   "dependencies": {
     "@firebase/app": "^0.16.8",
@@ -34,6 +35,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.180.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
