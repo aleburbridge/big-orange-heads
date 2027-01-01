@@ -88,7 +88,7 @@
 }
 .head-portrait .head-hand {
   inset: 9% auto auto 50%;
-  width: min(121%, 55cqw);
+  width: min(60.5%, 27.5cqw);
   translate: -74% -68%;
   transform-origin: 74% 68%;
   filter: drop-shadow(0 1cqh 0.8cqh #140c3377);
