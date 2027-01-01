@@ -401,6 +401,7 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   const world = page.locator('.penguin-pad .game-world')
   assert.deepEqual(await world.boundingBox(), await eyes.boundingBox())
   assert.equal(await world.evaluate((c) => getComputedStyle(c).pointerEvents), 'none')
+  assert.equal(await world.evaluate((c) => c.getContext('webgl2').getContextAttributes().antialias), false)
   assert.equal(await eyes.evaluate((c) => c.getContext('2d').getImageData(0, 0, 1, 1).data[3]), 0)
   const aim = page.getByLabel('Aim & throw')
   await aim.click({ button: 'right' })

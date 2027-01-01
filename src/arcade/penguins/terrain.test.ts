@@ -10,7 +10,7 @@ it('skips the model downloads when the browser refuses a WebGL context', async (
   const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(Error('Unexpected download'))
   try {
     expect(await scene(new AbortController().signal, canvas)).toBeNull()
-    expect(getContext).toHaveBeenCalledExactlyOnceWith('webgl2')
+    expect(getContext).toHaveBeenCalledExactlyOnceWith('webgl2', { antialias: false })
     expect(fetch).not.toHaveBeenCalled()
   } finally {
     fetch.mockRestore()
