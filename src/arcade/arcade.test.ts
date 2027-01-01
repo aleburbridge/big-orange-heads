@@ -378,9 +378,14 @@ describe('Playing the Ponies', () => {
       race.advance(8000)
       return race.field
     }
-    expect(simulate(1, false)[0].slowdowns).toHaveLength(0)
-    const field = simulate(2, false)
-    expect(field).toEqual(simulate(2, true))
+    const first = simulate(1, false)
+    expect(first[1].shockRange).toBe(5)
+    expect(first[0].slowdowns).toHaveLength(0)
+    expect(simulate(2, false)[1].shockRange).toBe(10)
+    expect(simulate(2, false)[0].slowdowns).toHaveLength(0)
+    const field = simulate(3, false)
+    expect(field[1].shockRange).toBe(15)
+    expect(field).toEqual(simulate(3, true))
     expect(field[0].slowdowns).toEqual([
       { start: field[1].rails[0], end: field[1].rails[0] + 1000, cause: 'shock' },
     ])
@@ -659,6 +664,29 @@ describe('Playing the Ponies', () => {
       let n = 0
       r.random = () => (n++ < 16 ? 0.25 : draw)
       expect(heat(r, picks).advance(200)?.number).toBe(draw ? 2 : 1)
+    }
+  })
+  it('rolls an extra shared hurdle per successful Genie wish before the race starts', () => {
+    const { r, players } = fixture()
+    players[0].wishIds = ['hurdles', 'hurdles', 'hurdles']
+    const rolls = [0.79, 0.8, 0.2]
+    r.random = () => rolls.shift() ?? 0.25
+    const race = heat(
+      r,
+      new Map([
+        ['0', 2],
+        ['1', 1],
+        ['2', 3],
+      ]),
+    )
+    const layout = race.field[0].course.fences
+    expect(layout).toHaveLength(6)
+    expect(layout).toEqual(expect.arrayContaining(fences))
+    race.advance(40000)
+    for (const horse of race.field) {
+      expect(horse.course.fences).toBe(layout)
+      expect(horse.rails).toHaveLength(6)
+      if (!horse.genie) expect(horse.jumps).toHaveLength(6)
     }
   })
   it('spaces the four hurdles so a horse can land before jumping again', () => {

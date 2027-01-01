@@ -69,12 +69,13 @@ it('deals Banana Boost as an ordinary wish for both sides and keeps forced heads
         'banana',
         'nitro',
         'peel',
+        ...(side === 'genie' ? ['hurdles'] : []),
       ])
       expect(choices.some((w) => w.rare)).toBe(false)
       for (const roll of [0, 0.5, 0.99]) {
         const ids = offer(p, choices, size, () => roll, 0, false).ids
         expect(new Set(ids).size).toBe(size)
-        if (size === 5 || roll === 0.5) expect(ids).toContain('banana')
+        if (size === choices.length || roll === 0.5) expect(ids).toContain('banana')
       }
       expect(
         offer(

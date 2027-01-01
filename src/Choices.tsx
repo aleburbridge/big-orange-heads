@@ -4,7 +4,7 @@ import { Countdown, Mascot, Modal, Scrap, Sticker } from './common'
 import { moodOf } from './genie/selection'
 import { CutType } from './Lettering'
 import type { Snapshot } from './messages'
-import type { Prompt } from './prompts'
+import type { Choice, Prompt } from './prompts'
 import './choices.css'
 
 function choiceLabels(view: Snapshot, picks: number) {
@@ -13,10 +13,14 @@ function choiceLabels(view: Snapshot, picks: number) {
   return picks === 2 ? ['Pick two wishes', 'Take both wishes'] : ['Make a wish', 'Take this wish']
 }
 
-function SlipMark({ index, rarity, phase }: { index: number; rarity?: string; phase: Snapshot['phase'] }) {
-  if (rarity === 'head') return <Scrap kind="orange" />
+function SlipMark({ index, item, view }: { index: number; item: Choice; view: Snapshot }) {
+  if (item.rarity === 'head') return <Scrap kind="orange" />
+  if (view.phase === 'wish' && view.game === 'horseRace') {
+    if (item.name === 'Banana Peel') return <Scrap kind="peel" />
+    if (item.name === 'Top Speed') return <Scrap kind="point" />
+  }
   const stamps =
-    phase === 'wish'
+    view.phase === 'wish'
       ? (['genie', 'hand', 'eye', 'coin', 'dragon'] as const)
       : (['chess', 'eye', 'planet', 'horse', 'saturn'] as const)
   return <Scrap kind={stamps[index % stamps.length]} />
@@ -104,11 +108,7 @@ export function Choices({
           >
             <span className="ticket">
               <span className="slot" aria-hidden="true">
-                {slots.includes(i) ? (
-                  <Check />
-                ) : (
-                  <SlipMark phase={view.phase} rarity={item.rarity} index={i} />
-                )}
+                {slots.includes(i) ? <Check /> : <SlipMark view={view} item={item} index={i} />}
                 {numbered && <i>{i + 1}</i>}
               </span>
               <span className="description">

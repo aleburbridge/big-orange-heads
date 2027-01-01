@@ -52,7 +52,7 @@ A head locks your IQ at zero for the rest of the reign. Future offers contain or
 
 Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie rides #2 Epona and privately predicts which of the other three will be last. There’s no countdown or time limit. The race starts as soon as everyone has picked.
 
-All four horses run automatically. In Classic, each horse starts at a base speed of 20 meters per second and draws a random pace every eight strides. Epona is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
+All four horses run automatically. In Classic, each horse starts at a base speed of 20 meters per second and draws a random pace every eight strides. Epona is 50% bigger, gets a 1% head start per human and breaks through every hurdle. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
 
 The first backed horse to cross the 640-unit finish wins for its side. An unbacked horse can finish first without ending the race. Break exact ties between backed winners at random.
 
@@ -65,7 +65,8 @@ Your wishes follow the horse you back each round. The Genie’s wishes stay on E
 | Wish | Effect |
 | --- | --- |
 | Clear the Rail · humans | Add 15 percentage points per copy to the chance of clearing a hurdle, up to 100%. |
-| Shockwave · Genie | Each broken hurdle halves the speed of other horses within 10 m for one second. Each extra copy extends the range by 5 m. |
+| Shockwave · Genie | Each broken hurdle halves the speed of other horses within 5 m for one second. Each extra copy extends the range by 5 m. |
+| More Hurdles · Genie | Each copy has an independent 80% chance to add one hurdle for everyone. That averages 20% more than the four starting hurdles per copy. |
 | Top Speed | Raise maximum speed by 15% per copy. |
 | Nitro Boost | Press Nitro to go 50% faster for two seconds and leave a blue trail. Each copy gives one charge per race. |
 | Banana Peel | Each copy lets you throw one peel per race in front of any unfinished horse, including your own. It runs at half speed for one second. |

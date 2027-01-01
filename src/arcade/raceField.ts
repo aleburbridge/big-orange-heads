@@ -1,6 +1,6 @@
 import type { Round } from '../types'
 import { copies } from '../wishes'
-import { contacts } from './raceHurdles'
+import { courseFor } from './raceHurdles'
 import { progressAt, runningTime, stepDistance, strideProgress } from './raceTrack'
 
 // Original silk rows 1, 3 and 4. Epona wears the black number disc.
@@ -25,6 +25,7 @@ export type Runner = {
   rate: number
   next: number
   jumps: boolean[]
+  course: ReturnType<typeof courseFor>
   rails: number[]
   slowdowns: { start: number; end: number; cause: Slow }[]
   speed: number
@@ -97,7 +98,7 @@ function schedule(h: Runner, total: number) {
   const banana = h.bananaUntil > h.at
   h.rate = (slow ? 0.5 : 1) * (nitro ? 1.5 : 1) * (banana ? 1.5 : 1)
   const peel = h.peels.find((p) => p.hit === undefined)
-  const obstacle = Math.min(contacts[h.rails.length] ?? Infinity, peel?.progress ?? Infinity)
+  const obstacle = Math.min(h.course.contacts[h.rails.length] ?? Infinity, peel?.progress ?? Infinity)
   const tick = Math.min(h.strideEnd, contactTime(h, obstacle, total))
   h.next = Math.min(
     h.at + Math.max(0, tick - h.clock) / h.rate,
@@ -110,6 +111,8 @@ function schedule(h: Runner, total: number) {
 export function heat(r: Round, picks: Map<string, number>) {
   const c = r.options.minigames.horseRace
   const total = c.trackUnits
+  const genieWishes = r.players.find((p) => p.id === r.genieId)!.wishIds
+  const course = courseFor(copies(genieWishes, 'hurdles'), r.random)
   // Raise only the fastest end of the uniform stride-duration range.
   function pace(speed: number) {
     const fast = 0.8 / (1 + 0.15 * speed)
@@ -150,24 +153,25 @@ export function heat(r: Round, picks: Map<string, number>) {
       rate: 1,
       next: 0,
       jumps: [],
+      course,
       rails: [],
       slowdowns: [],
       speed,
-      shockRange: shock ? 10 + (shock - 1) * 5 : 0,
+      shockRange: shock * 5,
       slipBoost: best('banana'),
       nitroUntil: 0,
       bananaUntil: 0,
       peels: [],
     }
   })
-  // Keep the opening pace draws before all 12 independent jump rolls.
+  // Keep the opening pace draws before the independent jump rolls.
   for (const h of field) {
     if (!h.genie) {
       const bonus = Math.max(
         0,
         ...r.players.map((p) => (picks.get(p.id) === h.number ? copies(p.wishIds, 'jump') : 0)),
       )
-      h.jumps = contacts.map(() => r.random() < Math.min(1, 0.5 + 0.15 * bonus))
+      h.jumps = course.contacts.map(() => r.random() < Math.min(1, 0.5 + 0.15 * bonus))
     }
     schedule(h, total)
   }
@@ -177,7 +181,7 @@ export function heat(r: Round, picks: Map<string, number>) {
   function impact(h: Runner, at: number) {
     const progress = progressAt(h, at, total)
     const i = h.rails.length
-    if (progress + epsilon >= contacts[i]) {
+    if (progress + epsilon >= course.contacts[i]) {
       h.rails.push(at)
       if (!h.genie && !h.jumps[i]) slow(h, at, 'hurdle')
       if (h.shockRange) {

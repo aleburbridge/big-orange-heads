@@ -2,7 +2,7 @@ import { hurdleSound } from './raceAudio'
 import { drawResults } from './raceResults'
 import { element } from './shared'
 import { slowdownAt, standings, type Runner, type finishOrder } from './raceField'
-import { blast, fences, hurdle, rail } from './raceHurdles'
+import { blast, hurdle, rail } from './raceHurdles'
 import { scenery } from './raceScenery'
 import {
   gapLabel,
@@ -168,7 +168,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
         }
       let lift = 0
       let offset = 0
-      for (const [i, fence] of fences.entries()) {
+      for (const [i, fence] of h.course.fences.entries()) {
         const post = project(fence, side)
         const screenX = camera.x + post.x * camera.zoom
         const screenY = camera.y + post.y * camera.zoom

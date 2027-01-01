@@ -8,6 +8,13 @@
 .scrap-hand {
   background-image: var(--genie-hand, url('/art/hand.webp'));
 }
+.scrap-point {
+  background-image: var(--genie-point, url('/art/point.webp'));
+  scale: -1 1;
+}
+.scrap-peel {
+  background-image: url('/race/banana.webp');
+}
 .scrap-genie {
   background-image: var(--genie-icon, url('/art/genie.webp'));
 }

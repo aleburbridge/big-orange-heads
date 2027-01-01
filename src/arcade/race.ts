@@ -165,12 +165,15 @@ export const horseRace: Game = {
   ],
   wishes: (side) => [
     side === 'genie'
-      ? pick('shock', 'Shockwave', 'Smash a hurdle to halve speed within 10 m for 1s. Extra copies add 5 m.')
+      ? pick('shock', 'Shockwave', 'Smashing a hurdle halves horses speed within 5m for 1 second')
       : pick('jump', 'Clear the Rail', 'Add 15 percentage points to your horse’s jump chance.'),
     pick('speed', 'Top Speed', 'Raise your horse’s top speed by 15%.'),
     pick('banana', 'Banana Boost', 'Peels give 50% more speed for 1s per copy.'),
     pick('nitro', 'Nitro Boost', 'Go 50% faster for 2s with a blue trail. One charge per copy.'),
-    pick('peel', 'Banana Peel', 'Slow any horse to half speed for 1s. One throw per copy each race.'),
+    pick('peel', 'Banana Peel', 'Slow any horse to half speed for 1s.'),
+    ...(side === 'genie'
+      ? [pick('hurdles', 'More Hurdles', 'Add 20% more hurdles per copy on average.')]
+      : []),
   ],
   validate,
   start,

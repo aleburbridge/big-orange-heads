@@ -19,6 +19,8 @@ export function Scrap({
     | 'genie'
     | 'orange'
     | 'hand'
+    | 'point'
+    | 'peel'
     | 'human'
     | 'horse'
     | 'chess'

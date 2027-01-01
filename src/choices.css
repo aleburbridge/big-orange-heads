@@ -66,8 +66,15 @@
   color: var(--ivory);
   background-image: var(--red);
 }
-/* On a short deal, use the space above the slips for the Genie. Reserve
-   the compact head for longer hands. */
+@media (min-height: 451px) {
+  .choices header:has(.spirit-wish) {
+    grid-template-columns: min(28%, 24dvh) 1fr auto;
+  }
+  .choices:not(:has(.pick:nth-child(4))) header:where(:has(.spirit-wish)) {
+    grid-template-columns: min(37%, 30dvh) 1fr auto;
+  }
+}
+/* On tall phones, place the Genie above the title and timer for short deals. */
 @media (orientation: portrait) and (min-height: 700px) {
   .choices:not(:has(.pick:nth-child(4))) header {
     grid-template-columns: 1fr auto;
@@ -81,6 +88,9 @@
     &:not(.spirit-wish) {
       rotate: -2deg;
     }
+  }
+  .choices:not(:has(.pick:nth-child(4))) header > .spirit-wish {
+    width: min(62%, 24dvh);
   }
   .choices:not(:has(.pick:nth-child(4))) h2 {
     font-size: clamp(21px, 6.5vw, 31px);

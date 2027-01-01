@@ -345,7 +345,7 @@ const items = [
   { name: 'Clear the Rail', text: 'Add 15 percentage points to your horse’s jump chance.' },
   { name: 'Nitro Boost', text: 'Go 50% faster for 2s with a blue trail. One charge per copy.' },
   { name: 'Banana Boost', text: 'Peels give 50% more speed for 1s per copy.' },
-  { name: 'Banana Peel', text: 'Slow any horse to half speed for 1s. One throw per copy each race.' },
+  { name: 'Banana Peel', text: 'Slow any horse to half speed for 1s.' },
 ]
 const wish = {
   ...state,
@@ -393,6 +393,14 @@ async function checkWishSlips(page, { send, inputs }) {
   const take = choices.getByRole('button', { name: 'Take both wishes' })
   await take.waitFor()
   await choices.locator('.genie-face[data-mask="oni"]').waitFor()
+  await choices
+    .getByRole('button', { name: /Top Speed/ })
+    .locator('.scrap-point')
+    .waitFor()
+  await choices
+    .getByRole('button', { name: /Banana Peel/ })
+    .locator('.scrap-peel')
+    .waitFor()
   assert.equal(await choices.locator('.genie-palm:visible').count(), 2)
   await checkTrails(choices)
   assert.equal(await choices.locator('.scrap-planet, .scrap-saturn, .scrap-human').count(), 0)
