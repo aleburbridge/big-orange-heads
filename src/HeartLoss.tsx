@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { roundAudioContext } from './hostAudio'
 import { CutType } from './Lettering'
 import { facets } from './genie/mask'
 import stephane from './genie/pieces/bejeweled.json'
@@ -8,6 +9,46 @@ import { paint, paintProp } from './genie/render'
 import { props } from './genie/props'
 import { defaultMask, genieFinish, type Mask } from './genie/selection'
 import './heartLoss.css'
+
+// Decode during the winner banner. The clip contains two pulses and the
+// explosion at 1.55s, matching --hit even when the host drops a frame.
+let sound: Promise<AudioBuffer | undefined> | undefined
+export function prepareHeartLoss() {
+  const ctx = roundAudioContext()
+  if (!ctx) return
+  return (sound ??= fetch(import.meta.env.BASE_URL + 'art/heart-loss.mp3')
+    .then((response) => response.arrayBuffer())
+    .then((bytes) => ctx.decodeAudioData(bytes))
+    .catch(() => {
+      sound = undefined
+      return undefined
+    }))
+}
+
+function useHeartSound(paused: boolean) {
+  const elapsed = useRef(0)
+  useLayoutEffect(() => {
+    if (paused) return
+    const ctx = roundAudioContext()
+    if (!ctx || ctx.state !== 'running') return
+    const start = ctx.currentTime - elapsed.current
+    let disposed = false
+    let source: AudioBufferSourceNode | undefined
+    void prepareHeartLoss()?.then((clip) => {
+      const offset = ctx.currentTime - start
+      if (disposed || !clip || offset >= clip.duration) return
+      source = ctx.createBufferSource()
+      source.buffer = clip
+      source.connect(ctx.destination)
+      source.start(0, offset)
+    })
+    return () => {
+      disposed = true
+      elapsed.current = ctx.currentTime - start
+      source?.stop()
+    }
+  }, [paused])
+}
 
 async function expressions(mask: Mask) {
   const shell =
@@ -63,7 +104,16 @@ function Reaction({ mask }: { mask: Mask }) {
   )
 }
 
-export function HeartLoss({ mask = defaultMask, remaining }: { mask?: Mask; remaining: number }) {
+export function HeartLoss({
+  mask = defaultMask,
+  remaining,
+  paused,
+}: {
+  mask?: Mask
+  remaining: number
+  paused: boolean
+}) {
+  useHeartSound(paused)
   return (
     <section className="round-panel heart-loss" role="status">
       <Reaction mask={mask} />

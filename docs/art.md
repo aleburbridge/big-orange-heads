@@ -10,6 +10,8 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 The [editable heart](../assets/heart.blend) keeps both textured meshes from `source/HeartExportFriendly.blend` in the supplied `lowpoly-human-heart.zip`. Reference planes and the original lighting rig were removed. No license information accompanied the archive. Check distribution rights before publishing.
 
+The [heart-loss sound](../public/art/heart-loss.mp3) combines two effects generated with OpenAI Sound. The heartbeat is trimmed, pitched up and repeated with a stronger second pulse. The burst layers a wet pop over a quieter, lower-pitched copy of the [race explosion](../public/race/explosion.wav). The supplied recording’s distribution rights also apply to this mix.
+
 Run `blender -b assets/heart.blend -P scripts/print-heart.py` with Blender 4.5 and FFmpeg to render the [heart](../public/art/genie-heart.webp) and [burst](../public/art/heart-burst.webp). The [printer](../scripts/print-heart.py) groups adjacent faces into spinning fragments and packs 16 frames at 20 fps into a four-by-four sheet.
 
 Run `blender -b assets/genie.blend -P scripts/pose-heart-loss.py` to refresh the [reaction poses](../src/genie/pieces/reactions.json). The [pose script](../scripts/pose-heart-loss.py) shapes the smile and gasp in memory. The two masks without mouth openings use fitted lips. The gallery’s resting expressions stay unchanged.

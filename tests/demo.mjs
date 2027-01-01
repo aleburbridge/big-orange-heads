@@ -114,7 +114,8 @@ export async function checkDemo(host, shot) {
         start.apply(this, args)
         if (this.context.state === 'running') hits.push(Math.round(this.buffer.duration * 1000))
       }
-      window.hurdleCues = () => {
+      window.hurdleCues = () => hits.splice(0).sort((a, b) => a - b)
+      window.heartCues = () => {
         AudioBufferSourceNode.prototype.start = start
         return hits.sort((a, b) => a - b)
       }
@@ -138,6 +139,8 @@ export async function checkDemo(host, shot) {
     await pad.locator('.cue-result').waitFor()
     await demo.locator('.heart-loss h1').filter({ hasText: '2 hearts left!' }).waitFor()
     await demo.locator('.iq-recap').waitFor()
+    // The two heartbeats and explosion play together once on the host.
+    assert.deepEqual(await demo.evaluate(() => window.heartCues()), [2500])
     assert.equal(await demo.locator('.heart-loss').count(), 0)
     await demo.unroute('**/big-orange-heads-options.json')
     await demo.goto(new URL('?demo=midgame', demo.url()).href)
