@@ -27,3 +27,13 @@ export function omegaWishes(settings: Options) {
         : ['dash', 'air', 'warmth', 'stone', 'dumb', 'helium', 'shield']
   return state
 }
+
+export function omegaRunners(settings: Options) {
+  const state = scenario(settings, 'heartAttack')
+  const [, peaches, olive, pip] = state.players
+  peaches.wishIds = ['chamber', 'afterimage', 'nakama']
+  peaches.nakama = olive.id
+  olive.wishIds = ['saw', 'potato', 'overtime']
+  pip.wishIds = ['education', 'galaxy', 'quake']
+  return state
+}
