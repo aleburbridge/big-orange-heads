@@ -192,6 +192,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     energy: c.initialEnergy,
     maxEnergy: wishes.includes('reserves') ? 150 : 100,
     heatedUntil: 0,
+    drops: [] as { x: number; until: number }[],
+
     blobs: [] as { x: number; lands: number }[],
     action: null as Action | null,
     shots: [] as Shot[],
@@ -494,6 +496,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (r.reload) return
     r.reload = s.tick + ticks(c.reloadSeconds)
     if (has(r, 'potato')) s.shots.push({ ...bullet(r, 12 * count(r, 'potato')), magazine: true, extra: true })
+    if (runners.some((p) => p.hp && has(p, 'recycle')))
+      s.drops.push({ x: r.x + (r.x < width / 2 ? 85 : -85), until: s.tick + 6 * hz })
   }
   function bullet(r: Runner, damage: number, x = r.x, y = r.y - 119, vx = 0): Shot {
     return { x, y, vx, vy: -c.bulletSpeed, damage, human: true, owner: r }
@@ -660,6 +664,18 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   }
   const weakSpots = () => (s.opened < 0 ? eyes : [width / 2])
   function projectiles() {
+    s.drops = s.drops.filter((d) => {
+      if (s.tick >= d.until) return false
+      const p = runners.find(
+        (r) =>
+          r.hp && r.ammo < r.capacity && has(r, 'recycle') && Math.abs(r.x - d.x) < 40 && floor - r.y < 45,
+      )
+      if (!p) return true
+      p.ammo = Math.min(p.capacity, p.ammo + 15 * count(p, 'recycle'))
+      p.reload = 0
+      p.chamber = false
+      return false
+    })
     s.blobs = s.blobs.filter((b) => {
       if (s.tick === b.lands) {
         for (const r of runners)

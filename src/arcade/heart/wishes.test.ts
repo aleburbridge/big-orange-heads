@@ -379,3 +379,17 @@ it('Hot Potato', () => {
   expect(s.action).toBeNull()
   expect(s.maxHp - s.boss.hp).toBe(13)
 })
+
+it('Recycling', () => {
+  const { s, r, a, run, step } = fight(['recycle'])
+  r.ammo = 1
+  a.ammo = 1
+  run(true, false, 0, a)
+  step()
+  expect(s.drops).toHaveLength(1)
+  r.x = s.drops[0].x
+  step(3)
+  expect(s.drops).toHaveLength(0)
+  expect(r.ammo).toBe(16)
+  expect(a.reload).toBeGreaterThan(0)
+})

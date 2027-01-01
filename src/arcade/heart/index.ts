@@ -234,6 +234,11 @@ export const heartAttack: Game = {
             'Hot Potato',
             'Empty your gun to launch an explosive magazine for 12 damage. Hit a winding-up fist to interrupt it.',
           ),
+          pick(
+            'recycle',
+            'Recycling',
+            'Walk over a discarded magazine to load 15 rounds immediately. Includes your own.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

@@ -468,6 +468,10 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       sparks(800, mouthY, s.tick, 20, 95)
     }
     if (s.tick - s.gun < 4) cut('star', 800, mouthY, 81, 84)
+    for (const d of s.drops) {
+      cut('star', d.x, floor - 26, 62, 58)
+      cut('magazine', d.x, floor - 26, 32, 40, 0.3)
+    }
     for (const b of s.shots) {
       if (b.giant) {
         cut('dart', b.x, b.y, 43, 119)
