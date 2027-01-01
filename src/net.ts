@@ -150,6 +150,7 @@ function createPeer(
   let heartbeat: number | undefined,
     lastReply = 0,
     lastPing = 0,
+    stallAt = -Infinity,
     route = 'Checking route'
   let deadline = window.setTimeout(fallback, 4500)
   function close() {
@@ -203,15 +204,16 @@ function createPeer(
   }
   function ping() {
     const now = performance.now()
-    // Give replies queued behind a host stall a chance to run.
-    if (now - lastPing > 4500) lastReply = now
+    // Let queued replies catch up after a host stall. Grant this grace only
+    // once per outage, even if the host keeps running slow.
+    if (now - lastPing > 4500 && lastReply >= stallAt) stallAt = now
     lastPing = now
-    if (now - lastReply > 15000) {
+    if (now - Math.max(lastReply, stallAt) > 15000) {
       fail()
       return
     }
-    packet('reliable', 'ping', performance.now())
-    if (!pc) return
+    packet('reliable', 'ping', now)
+    if (closed || !pc) return
     void selectedRoute(pc)
       .then((next) => {
         route = next
@@ -227,11 +229,12 @@ function createPeer(
     ready = true
     clearTimeout(deadline)
     if (isHost) {
-      lastReply = performance.now()
+      lastReply = lastPing = performance.now()
       heartbeat = window.setInterval(ping, 1500)
       ping()
     } else if (!local) packet('reliable', 'ready')
-    events.open()
+    // The first ping or ready packet can fail synchronously.
+    if (!closed) events.open()
   }
   function receive(parsed: unknown, delivery: Delivery) {
     if (closed) return
