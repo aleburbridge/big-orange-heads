@@ -36,13 +36,13 @@ The flinch uses the Rounded pose from the [Genie hand rig](../assets/genie-hands
 
 ## Async Chess
 
-The [board, Black pieces, and fonts](../public/art/chess/) come from the supplied [Chess.com play page](https://www.chess.com/play/online) export, `www_chess_com`. The files retain their original contents with the download timestamps removed from their names. The square backgrounds sample the top corners of `200.png` to support the extra ranks.
+The [board and fonts](../public/art/chess/) come from the supplied [Chess.com play page](https://www.chess.com/play/online) export, `www_chess_com`. The files retain their original contents with the download timestamps removed from their names. The square backgrounds sample the top corners of `200.png` to support the extra ranks.
 
 The [clock face](../src/arcade/chessClock.svg) uses the saved HTML’s inline SVG. The [styles](../src/arcade/chess.css) adapt the supplied board layout, player, clock and vertical move list styles. The Chess V3 font supplies the clock digits, piece symbols, crown and flag. The [clipping register](clippings.json) lists the supplied files. These assets are for the local adaptation. Confirm redistribution rights before publishing.
 
-The [editable set](../assets/chess/chess-models.blend) comes from `source/chess set.glb` in the supplied `chess-set.zip`. The archive included no creator or license information. The scene isolates one of each piece per side, joins the black king, repairs overlapping geometry, normalizes the heights and adds polished ivory and dark finishes.
+The [editable set](../assets/chess/chess-pieces.blend) comes from `source/chess set.glb` in the supplied `chess-set.zip`. The archive included no creator or license information. The scene isolates one of each piece per side, joins the black king, repairs overlapping geometry, normalizes the heights and adds polished ivory and dark finishes. The mobile set uses 19,400 triangles across twelve pieces.
 
-Run `blender -b assets/chess/chess-models.blend --python-exit-code 1 -P scripts/print-chess.py` with Blender 4.5. The [printer](../scripts/print-chess.py) renders 48 angles per piece into transparent WebP strips. White and Identity Theft copies turn once every 4.8 seconds on both boards. Reduced motion shows the first angle. Shogi uses the bishop for 金 and the knight for 銀. Capturing the king ends the round, so the game needs no black king strip.
+Run `blender -b assets/chess/chess-pieces.blend --python-exit-code 1 -P assets/chess/export.py` with Blender 4.5. The [exporter](../assets/chess/export.py) bakes the finishes into vertex colors in [chess_models.glb](../assets/chess/chess_models.glb). On the first board, the [game](../src/arcade/chessModels.ts) renders 48 angles per piece and shares the images across boards. White and Identity Theft copies turn once every 4.8 seconds. Ordinary Black pieces and reduced motion use the first angle. Shogi uses the bishop for 金 and the knight for 銀. The Chess V3 symbols provide a fallback when WebGL is unavailable.
 
 The [earlier board photograph](../assets/chess/white-pieces.png) and [cutout printer](../scripts/print-chess.mjs) are archived with the previous set. Distribution rights for the photograph are unverified.
 

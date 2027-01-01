@@ -766,15 +766,15 @@ async function checkChess(page, { send, inputs }) {
   const trade = page.locator('.ar-trade')
   const square = (i) => page.locator('.ar-square').nth(i)
   await trade.waitFor()
-  const pieceArt = (i) =>
-    square(i)
-      .locator('.ar-piece')
-      .evaluate(
-        (el) => getComputedStyle(el, el.classList.contains('ar-model') ? '::before' : null).backgroundImage,
-      )
-  assert.match(await pieceArt(3), /art\/chess\/br\.png/)
-  assert.match(await pieceArt(4), /art\/chess\/bn\.png/)
-  assert.match(await pieceArt(11), /art\/chess\/bp\.png/)
+  const pieceArt = async (i) => {
+    const model = square(i).locator('.ar-model')
+    await model.waitFor()
+    return model.evaluate((el) => getComputedStyle(el, '::before').backgroundImage)
+  }
+  const black = await Promise.all([3, 4, 11].map(pieceArt))
+  assert.equal(new Set(black).size, 3)
+  assert.ok(black.every((image) => image.includes('blob:')))
+  assert.equal(await page.locator('.ar-turning').count(), 0)
   assert.equal(await page.locator('.ar-clock').count(), 2)
   assert.equal(await square(7).locator('.ar-file').textContent(), 'h')
   for (const [width, height] of sizes) {
@@ -843,9 +843,22 @@ async function checkChess(page, { send, inputs }) {
   // Eight seats with An Army of Pawns.
   const tall = Array(112).fill(null)
   tall[108] = { piece: 'K' }
+  tall[1] = { piece: 's', stolen: true }
+  tall[2] = { piece: 'p' }
   send({ type: 'control', roundId: genieRound, data: { ...data, side: 'genie', board: tall, moves: {} } })
   await square(111).waitFor()
-  assert.match(await pieceArt(108), /art\/chess\/white-k\.webp/)
+  assert.match(await pieceArt(108), /blob:/)
+  assert.equal(await square(108).locator('.ar-model.ar-turning').count(), 1)
+  assert.equal(await pieceArt(1), black[1])
+  assert.equal(await square(1).locator('.ar-model.ar-turning').textContent(), '銀')
+  assert.equal(await pieceArt(2), black[2])
+  assert.equal(await square(2).locator('.ar-turning').count(), 0)
+  assert.equal(
+    await square(108)
+      .locator('.ar-model')
+      .evaluate((el) => getComputedStyle(el, '::before').animationName),
+    'none',
+  )
   assert.equal(await square(0).locator('.ar-rank').textContent(), '14')
   const avatar = (side) =>
     page.locator('.ar-team .scrap-' + side).evaluate((el) => getComputedStyle(el).backgroundImage)

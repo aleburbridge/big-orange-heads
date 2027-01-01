@@ -1,4 +1,4 @@
-"""blender -b assets/chess/chess-models.blend --python-exit-code 1 -P assets/chess/export.py"""
+"""blender -b assets/chess/chess-pieces.blend --python-exit-code 1 -P assets/chess/export.py"""
 
 from pathlib import Path
 
@@ -11,25 +11,6 @@ scene.cycles.samples = 1
 bpy.ops.object.select_all(action="DESELECT")
 for piece in pieces:
     piece.select_set(True)
-    bpy.context.view_layer.objects.active = piece
-    # The kings have overlapping faces that collapse during decimation.
-    if piece.name.upper() == "K":
-        material = piece.active_material
-        piece.data.remesh_voxel_size = 0.005
-        bpy.ops.object.voxel_remesh()
-        piece.data.materials.clear()
-        piece.data.materials.append(material)
-        piece.data.shade_smooth()
-
-    # Preserve the knight's profile and spend fewer triangles on the round pawn.
-    budget = {"K": 2200, "N": 2000, "P": 1000}.get(piece.name.upper(), 1500)
-    triangle_count = len(piece.data.loop_triangles)
-    if triangle_count > budget:
-        simplify = piece.modifiers.new("Phone detail", "DECIMATE")
-        simplify.ratio = budget / triangle_count
-        simplify.use_collapse_triangulate = True
-        for modifier in list(piece.modifiers):
-            bpy.ops.object.modifier_apply(modifier=modifier.name)
 
     colors = piece.data.color_attributes.new("Finish", "BYTE_COLOR", "POINT")
     piece.data.color_attributes.active_color = colors

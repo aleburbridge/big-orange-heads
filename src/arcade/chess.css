@@ -82,7 +82,7 @@
   display: grid;
   place-items: center;
   pointer-events: none;
-  background: center/contain no-repeat;
+  isolation: isolate;
   font:
     400 10.6cqw/1 'Noto Sans Symbols 2',
     sans-serif;
@@ -90,12 +90,12 @@
   -webkit-text-stroke: 0.46cqw #262421;
   paint-order: stroke fill;
 }
+.ar-piece.ar-fallback {
+  font-family: 'Chess V3', sans-serif;
+}
 .ar-white .ar-piece {
   color: white;
   -webkit-text-stroke: 0.5cqw var(--ink);
-}
-.ar-model {
-  isolation: isolate;
 }
 .ar-model::before {
   content: '';
@@ -105,9 +105,11 @@
   background: var(--model) left center / 4800% 100% no-repeat;
   filter: drop-shadow(0 0.18cqw 0.2cqw #21160880);
 }
-.ar-cooling .ar-piece:not(.ar-model) {
-  background-size: 76% 76%;
+.ar-cooling .ar-piece:not(.ar-turning) {
   font-size: 7cqw;
+}
+.ar-cooling .ar-model:not(.ar-turning)::before {
+  inset: 12%;
 }
 .ar-cooling .ar-piece::after {
   content: '';
@@ -117,15 +119,15 @@
   background: conic-gradient(var(--cooldown-fill) var(--cooldown-left), var(--cooldown-track) 0);
   mask: radial-gradient(closest-side, transparent 84%, #000 86%);
 }
-.ar-cooling .ar-model::after {
+.ar-cooling .ar-turning::after {
   inset: 2%;
   z-index: -2;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ar-model::before {
+  .ar-model.ar-turning::before {
     animation: ar-turn 4.8s steps(48, jump-none) var(--phase) infinite;
   }
-  :is(.ar-paused, .ar-finished) .ar-model::before {
+  :is(.ar-paused, .ar-finished) .ar-model.ar-turning::before {
     animation-play-state: paused;
   }
   .ar-arrived {

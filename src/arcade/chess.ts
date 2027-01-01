@@ -1,5 +1,6 @@
 import './chess.css'
 import { chessAudio } from './chessAudio'
+import { chessModels } from './chessModels'
 import { copies, once, penaltyWish, pick, wish } from '../wishes'
 import type { Game, Round, RoundPlayer, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record, setText } from './shared'
@@ -21,12 +22,7 @@ export type ChessState = {
   guard?: number
   rejected?: 'wait' | 'changed'
 }
-function pieceImage(square: Square) {
-  const code = square.piece.toLowerCase()
-  if (owner(square) === 'humans' && !square.stolen) return 'b' + code + '.png'
-  const model = code === 'g' ? 'b' : code === 's' ? 'n' : code
-  return (square.stolen ? 'black-' : 'white-') + model + '.webp'
-}
+const generalModels: Record<string, string> = { G: 'B', S: 'N', g: 'b', s: 'n' }
 
 const pieces: Record<string, string> = {
   p: 'Black pawn',
@@ -228,7 +224,21 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
   const white = teamRow(parent, 'genie', 'Genie')
   const board = element(parent, 'div', 'ar-board')
   const black = teamRow(parent, 'human', 'Humans')
-  const cells: { cell: HTMLElement; piece: HTMLElement }[] = []
+  const cells: { cell: HTMLElement; piece: HTMLElement; code?: string }[] = []
+  let images: Map<string, string> | undefined
+  if (typeof window !== 'undefined') {
+    void chessModels().then((loaded) => {
+      images = loaded
+      for (const entry of cells) showPiece(entry)
+    })
+  }
+  function showPiece({ piece, code = '' }: (typeof cells)[number]) {
+    const image = images?.get(generalModels[code] ?? code)
+    piece.classList.toggle('ar-model', !!image)
+    piece.classList.toggle('ar-fallback', !!code && !image && !generals[code.toUpperCase()])
+    piece.style.setProperty('--model', image ?? '')
+    piece.textContent = generals[code.toUpperCase()] ?? (image ? '' : (figurines[code] ?? ''))
+  }
   const rings = new Map<HTMLElement, number>()
   let previousMove: number[] | undefined
   function add(i: number, squares: Board, flipped: boolean) {
@@ -272,7 +282,8 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
     }
     const showMoves = ready && selected >= 0 && !cooling(state.board[selected], now)
     rings.clear()
-    for (const [i, { cell, piece }] of cells.entries()) {
+    for (const [i, entry] of cells.entries()) {
+      const { cell, piece } = entry
       const square = state.board[i]
       const end = square?.readyAt ?? 0
       const waiting = end > now
@@ -285,12 +296,11 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
         coord(i, state.board) + ' ' + (pieces[code] ?? 'empty') + (square?.stolen ? ' · Identity Theft' : '')
       if (cell.ariaLabel !== label) {
         const rotating = !!square && (owner(square) === 'genie' || !!square.stolen)
-        const image = square ? `url('${import.meta.env.BASE_URL}art/chess/${pieceImage(square)}')` : ''
-        if (rotating && !piece.classList.contains('ar-model')) piece.style.setProperty('--phase', -now + 'ms')
-        piece.classList.toggle('ar-model', rotating)
-        piece.style.backgroundImage = rotating ? '' : image
-        piece.style.setProperty('--model', rotating ? image : '')
-        piece.textContent = generals[code.toUpperCase()] ?? ''
+        if (rotating && !piece.classList.contains('ar-turning'))
+          piece.style.setProperty('--phase', -now + 'ms')
+        piece.classList.toggle('ar-turning', rotating)
+        entry.code = code
+        showPiece(entry)
         cell.classList.toggle('ar-occupied', !!code)
         cell.classList.toggle('ar-white', !!square && owner(square) === 'genie')
         cell.ariaLabel = label
