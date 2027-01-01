@@ -164,6 +164,11 @@ export const heartAttack: Game = {
             'Photographic Memory',
             'Hit the same weak spot ten times to guide your shots there for 3 seconds.',
           ),
+          pick(
+            'property',
+            'Intellectual Property',
+            'Each completed reload fires one extra bullet per 5 IQ per copy.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

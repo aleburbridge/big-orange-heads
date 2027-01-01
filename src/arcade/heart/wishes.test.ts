@@ -169,3 +169,12 @@ it('Photographic Memory', () => {
   step(6)
   expect(s.shots.at(-1)?.seek).toBeUndefined()
 })
+
+it('Intellectual Property', () => {
+  const { r, s, step } = fight(['property'], [], 104)
+  r.ammo = 0
+  r.reload = 1
+  step()
+  expect(s.shots.reduce((sum, b) => sum + b.damage, 0)).toBe(20)
+  expect(s.shots.every((b) => b.extra)).toBe(true)
+})

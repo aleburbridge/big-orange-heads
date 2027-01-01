@@ -364,6 +364,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
 
     r.ammo = r.capacity
     r.chamber = false
+    volley(r, Math.floor(r.iq / 5) * count(r, 'property'))
   }
   function startReload(r: Runner) {
     if (r.reload) return
