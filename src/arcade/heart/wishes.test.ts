@@ -272,3 +272,16 @@ it('Pogo Stick', () => {
   expect(r.jumping).toBe(s.tick)
   expect(s.shots.reduce((v, b) => v + b.damage, 0)).toBe(10)
 })
+
+it('The Floor Is Lava', () => {
+  const { r, s, step, run } = fight(['lava'])
+  run(true, true)
+  step()
+  expect(s.shots).toHaveLength(2)
+  run()
+  step(48)
+  run(false, true)
+  expect(r.jumps).toBe(2)
+  step(108)
+  expect(r.jumps).toBe(0)
+})

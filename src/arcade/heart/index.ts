@@ -197,6 +197,11 @@ export const heartAttack: Game = {
             'Pogo Stick',
             'Fire a spread when you land. Land on a shockwave to bounce and fire a double spread.',
           ),
+          once(
+            'lava',
+            'The Floor Is Lava',
+            'Each consecutive jump adds a bullet per shot. Stay grounded for one second to reset.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

@@ -58,6 +58,7 @@ export type Runner = Seat & {
   jumpTap: number
   hover: number
   landed: number
+  jumps: number
 }
 type Shot = {
   x: number
@@ -138,6 +139,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         jumpTap: -100,
         hover: 0,
         landed: -1,
+        jumps: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -373,6 +375,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         p.mimic = true
         if (r.iq > p.iq) p.primed = true
       }
+    if (has(r, 'lava')) r.jumps++
 
     s.sounds.add('jump')
   }
@@ -398,6 +401,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     )
   }
   function move(r: Runner) {
+    if (r.jumping < 0 && s.tick - r.landed >= hz) r.jumps = 0
     const dx =
       s.tick <= r.dashUntil ? (r.dashDir * c.dashDistance) / ticks(c.dashSeconds) : (r.move * c.runSpeed) / hz
     r.x = clamp(r.x + dx, runnerRadius, width - runnerRadius)
@@ -514,6 +518,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     s.shots.push(shot)
     if (has(r, 'saw'))
       for (const side of [-1, 1]) s.shots.push({ ...shot, vx: side * c.bulletSpeed * 0.18, extra: true })
+    if (r.jumps) volley(r, r.jumps)
 
     r.muzzle = s.tick
     s.sounds.add('shot')

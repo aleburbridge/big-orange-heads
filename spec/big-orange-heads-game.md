@@ -81,6 +81,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Monkey See, Monkey Do | A teammate jumping refreshes a midair jump. If smarter, they also load a shotgun blast for your next jump. | No |
 | Mind Over Matter | Double-tap Jump to spend 5 IQ and hover for two seconds. | No |
 | Pogo Stick | Fire a spread when you land. Land on a shockwave to bounce and fire a double spread. | Yes |
+| The Floor Is Lava | Each consecutive jump adds a bullet per shot. Stay grounded for one second to reset. | No |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.
