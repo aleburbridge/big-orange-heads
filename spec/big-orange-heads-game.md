@@ -149,7 +149,7 @@ Start in a comfortable position. Tilt from that angle to follow the moving ring 
 
 ### Horse Race
 
-Start on either hoof and alternate left and right. Repeating a hoof does nothing. Each valid tap advances your horse one unit. Strength and the Genie bonus give a head start. The first horse to reach 160 units wins for its side.
+Keep the phone upright. Start on either hoof and alternate left and right. Repeating a hoof does nothing. Each valid tap advances your horse one unit. Strength and the Genie bonus give a head start. The first horse to reach 160 units wins for its side.
 
 **Modifier choice** — Start an extra eighth of a track ahead or double every sixth valid step.
 
@@ -207,7 +207,7 @@ The Genie draws five eligible options from the catalog separately. The starting 
 
 Picking up a wish never triggers the new copy. Copies share progress. If you lose twice with **Thoughts and Prayers** and pick a second copy, your next loss pays out both copies for 200 piousness. Wishes can also trigger other wishes. The game handles simultaneous effects internally. You never have to rank your picks.
 
-Every wish must work across several minigames. For example, a comeback can start with a loss in Async Chess and end with a win in Horse Race. The same wish works if those games are swapped.
+Every wish must work across games. A loss in the last round of a set followed by a win in the first round of the next set counts for The Comeback Kid. The sequence still counts if the Genie changes between sets.
 
 ### Wishes to playtest
 
@@ -217,21 +217,21 @@ Each row describes one copy. On a stacked phone layout the first card counts as 
 
 | # | Wish | Rarity | Card text |
 | --- | --- | --- | --- |
-| 1 | **Leftmost Wish** | Common | Every time you choose the leftmost wish, gain 2 IQ. |
+| 1 | **Leftmost Wish** | Common | Pick wish #1 for +2 IQ. |
 | 2 | **Middle Management** | Common | Pick the middle wish for +25 gold. |
-| 3 | **I’ll Have What They’re Having** | Common | Whenever another player picks a wish you already own, gain 2 respect. |
-| 4 | **Fluent in Wingdings** | Legendary | Whenever you choose a wish written in Wingdings, gain 5 shared Genieousness as a human or 1 Humanity as Genie. |
-| 5 | **Freshly Squeezed** | Common | Whenever another player gets a big orange head, collect 40 gold. |
-| 6 | **Severance Pay** | Common | Whenever you stop being the Genie, collect 100 gold and gain 2 luck. |
+| 3 | **I’ll Have What They’re Having** | Common | +2 respect when someone picks a wish you own. |
+| 4 | **Fluent in Wingdings** | Legendary | Pick a wish with symbols for +5 shared Genieousness or +1 Humanity as Genie. |
+| 5 | **Freshly Squeezed** | Common | +40 gold when someone else gets an orange head. |
+| 6 | **Severance Pay** | Common | Leave the Genie role with +100 gold and +2 luck. |
 
 #### Results, votes and partnerships
 
 | # | Wish | Rarity | Card text |
 | --- | --- | --- | --- |
-| 7 | **The Comeback Kid** | Common | Lose one round, then win the next for +2 strength. |
-| 8 | **I Voted for the Other One** | Uncommon | Whenever you vote for one modifier and your side draws another, gain 5 shared Genieousness. |
-| 9 | **Thoughts and Prayers** | Common | Every third minigame you lose, gain 100 piousness. |
-| 10 | **My Nakama** | Legendary | Choose another player. Whenever they gain strength, gain 1 permanent strength. Lose 1 IQ for every 2 strength earned this way. |
+| 7 | **The Comeback Kid** | Common | Lost a round? Win the next for +2 strength. |
+| 8 | **I Voted for the Other One** | Uncommon | +5 shared Genieousness if your perk loses the vote. |
+| 9 | **Thoughts and Prayers** | Common | +100 piousness every 3 losses. |
+| 10 | **My Nakama** | Legendary | Gain 1 strength when your partner gets stronger. Lose 1 IQ per 2 gained. |
 
 Your partner stays with you across sets and Genie changes. Each gain counts once regardless of its size. If your partner buys the dragon, they gain 25 strength and you gain 1. If they later gain strength from The Comeback Kid, you gain another point and lose 1 IQ. Other sources of your own strength never count toward that cost.
 
