@@ -307,18 +307,18 @@
 }
 @keyframes wave-across {
   from {
-    translate: -6% 0;
+    translate: -1% 0;
   }
   to {
-    translate: 17% 0;
+    translate: 8% 0;
   }
 }
 @keyframes wave-up {
   from {
-    transform: translateY(5%) rotate(-6deg);
+    transform: translateY(5%) rotate(-24deg);
   }
   to {
-    transform: translateY(-14%) rotate(6deg);
+    transform: translateY(-14%) rotate(32deg);
   }
 }
 @keyframes leap {
