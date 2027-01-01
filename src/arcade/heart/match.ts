@@ -114,7 +114,8 @@ export function battle(
     return a
   }
   function evade(r: Runner, kind: 'wave' | 'locked' | 'slam', initial = true) {
-    if (initial && kind !== 'slam' && has(r, 'calculated')) changeIq(r, 10 * count(r, 'calculated'))
+    if (initial && kind !== 'slam' && has(r, 'calculated'))
+      changeIq(r, 10 * count(r, 'calculated'), 'Calculated Risk')
     if (kind !== 'wave' && r.brave) {
       volley(r, 1, undefined, r.brave * count(r, 'bravery'))
       r.ray = s.tick + 10
@@ -150,7 +151,7 @@ export function battle(
       for (const p of runners) {
         if (p === r || !p.hp || !has(p, 'nepotism') || round.players[p.index].hasOrangeHead) continue
         const amount = delta * count(p, 'nepotism')
-        changeIq(p, amount, undefined, true)
+        changeIq(p, amount, 'Nepotism', true)
         p.copied += amount
         volley(p, Math.floor(p.copied / 20), nearest(p.x), tuning.missileDamage)
         p.copied %= 20
@@ -483,7 +484,7 @@ export function battle(
     }
     if (spot !== undefined && has(r, 'education') && ++r.studied >= 10) {
       r.studied = 0
-      changeIq(r, 5 * count(r, 'education'))
+      changeIq(r, 5 * count(r, 'education'), 'Higher Education')
     }
     if (spot !== undefined && has(r, 'memory')) {
       if (r.remember !== spot) r.repeats = 0
@@ -735,7 +736,7 @@ export function battle(
           else {
             evade(r, 'wave')
             if (r.bonus) {
-              changeIq(r, r.bonus)
+              changeIq(r, r.bonus, 'Hurdle Scholar')
               r.bonus = 0
             }
           }
@@ -770,7 +771,7 @@ export function battle(
 
         const alive = boss.hp > 0
         damageBoss(b.owner, b.damage * (weak ? c.weakSpotMultiplier : 1))
-        if (alive && !boss.hp && weak && b.owner) changeIq(b.owner, 5)
+        if (alive && !boss.hp && weak && b.owner) changeIq(b.owner, 5, 'Killing Blow')
         s.hit = s.tick
         s.impactX = b.x
         continue

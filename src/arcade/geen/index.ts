@@ -1,5 +1,6 @@
 import type { Game } from '../../types'
 import { requireValue } from '../shared'
+import { berriesDeposited } from './berries'
 import { arenaFor } from './maps'
 import { controller } from './phone'
 import { start } from './start'
@@ -8,6 +9,7 @@ import './style.css'
 
 export const geen: Game = {
   title: 'Killer Geen Black',
+  gainOrder: [berriesDeposited],
   instructions:
     'Workers fill the hive with berries. The Queen dashes through Workers to knock them all out at once.',
   phoneReady: {

@@ -16,9 +16,10 @@ type Dependencies = {
   stopRound: () => void
 }
 export const teamLoss = 'Humans lost'
-export type IqLosses = Map<string, Map<string, { points: number; count: number }>>
+type IqReasons = Map<string, Map<string, { points: number; count: number }>>
+export type IqChanges = { gains: IqReasons; losses: IqReasons }
 type Stage =
-  Intermission | { phase: 'playing' | 'showdown'; started: number; before: number[]; losses: IqLosses }
+  Intermission | { phase: 'playing' | 'showdown'; started: number; before: number[]; changes: IqChanges }
 
 export class Progression {
   readonly state: Position
@@ -133,15 +134,19 @@ export class Progression {
   }
   begin() {
     if (!isReady(this.phase) || this.ready.size !== this.players.length) return false
+    const gainOrder = this.phase === 'ready' ? this.currentGame.gainOrder : undefined
     this.stage = {
       phase: this.phase === 'ready' ? 'playing' : 'showdown',
       started: this.deps.now(),
       before: this.players.map((p) => p.iq),
-      losses: new Map(),
+      changes: {
+        gains: new Map(gainOrder?.map((reason) => [reason, new Map()])),
+        losses: new Map(),
+      },
     }
     return true
   }
-  adjustIq(id: string, amount: number, reason = 'IQ spent') {
+  adjustIq(id: string, amount: number, reason = amount > 0 ? 'IQ earned' : 'IQ spent') {
     const p = this.players.find((p) => p.id === id)
     if (
       this.stage.phase !== 'playing' ||
@@ -153,22 +158,22 @@ export class Progression {
       return
     const before = p.iq
     p.iq = Math.max(0, before + amount)
-    if (p.iq >= before) return
-    // Record only the actual cost, once per cause and seat, even for rapid fire.
-    const { losses } = this.stage
-    let costs = losses.get(reason)
-    if (!costs) {
-      costs = new Map()
-      losses.set(reason, costs)
+    const delta = p.iq - before
+    if (!delta) return
+    const reasons = delta > 0 ? this.stage.changes.gains : this.stage.changes.losses
+    let seats = reasons.get(reason)
+    if (!seats) {
+      seats = new Map()
+      reasons.set(reason, seats)
     }
-    const cost = costs.get(id) ?? { points: 0, count: 0 }
-    cost.points += before - p.iq
-    cost.count++
-    costs.set(id, cost)
+    const change = seats.get(id) ?? { points: 0, count: 0 }
+    change.points += delta
+    change.count++
+    seats.set(id, change)
   }
   finish(winner: Side, summary: string) {
     if (this.stage.phase !== 'playing') return
-    const { before, losses } = this.stage,
+    const { before, changes } = this.stage,
       s = this.state,
       game = this.currentGame
     s.winner = winner
@@ -188,7 +193,7 @@ export class Progression {
         delete p.nakama
       }
       this.enter({ phase: 'showdownReady' })
-      return losses
+      return changes
     }
     const offers = this.players.map((p) => {
       const eligible = eligibleWishes(game, p, s.genie, this.players.length - 1, s.twist)
@@ -207,7 +212,7 @@ export class Progression {
       summary,
       iqChanges: this.players.map((p, i) => [p.id, p.iq - before[i]]),
     })
-    return losses
+    return changes
   }
   finishShowdown(winner: string) {
     if (this.phase !== 'showdown' || winner === this.genie || !this.players.some((p) => p.id === winner))

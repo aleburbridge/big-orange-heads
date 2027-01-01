@@ -85,7 +85,7 @@ function Ticket({
   const change = recap.progress < 1 ? delta : 0
   const length = Array.from(name).length
   return (
-    <div className="iq-seat" data-hit={change < 0 || undefined}>
+    <div className="iq-seat" data-hit={change !== 0 || undefined}>
       <div className="iq-ticket">
         <Scrap kind="human" face={face} />
         <strong

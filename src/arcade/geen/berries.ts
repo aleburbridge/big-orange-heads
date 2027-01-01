@@ -25,6 +25,7 @@ import type { twistRules } from './wishes'
 import type { Build, Field, Point, Setup } from './types'
 
 type Berry = Field['berries'][number]
+export const berriesDeposited = 'Berries Deposited'
 const angle = (13 * Math.PI) / 180
 
 export function berryPhysics(
@@ -106,7 +107,7 @@ export function berryPhysics(
     if (!contact(arena, b, radius, center, hive.w / 2, hive.h / 2)) return false
     if (b.carrier !== undefined) actors.find((a) => a.p.id === b.carrier)!.p.carrying = false
     const worker = lastWorker.get(b)
-    if (worker !== undefined) round.adjustIq(worker, 2)
+    if (worker !== undefined) round.adjustIq(worker, 2, berriesDeposited)
     state.score++
     emit?.('score')
     return true
@@ -150,7 +151,7 @@ export function berryPhysics(
       emit?.('hit')
       throws.delete(b)
       kicks.delete(b)
-      if (p.genie && thrower?.perks.hitIq) round.adjustIq(thrower.p.id, thrower.perks.hitIq)
+      if (p.genie && thrower?.perks.hitIq) round.adjustIq(thrower.p.id, thrower.perks.hitIq, 'Bullseye')
     } else if (closing > 0) {
       b.vx -= 2 * closing * n.x
       b.vy -= 2 * closing * n.y

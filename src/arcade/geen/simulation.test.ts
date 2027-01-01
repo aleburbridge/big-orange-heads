@@ -96,7 +96,7 @@ it('picks up automatically, passes to a teammate and scores only the carried ber
   step()
   expect([other.carrying, state.score, state.berries.length]).toEqual([false, 1, 0])
   advance(5)
-  expect(adjustIq).toHaveBeenCalledExactlyOnceWith(other.id, 2)
+  expect(adjustIq).toHaveBeenCalledExactlyOnceWith(other.id, 2, 'Berries Deposited')
 })
 
 it('keeps hive credit on a kicked berry after it slows down, without paying for untouched fruit', () => {
@@ -116,7 +116,7 @@ it('keeps hive credit on a kicked berry after it slows down, without paying for 
   berry(27.8, 9.5)
   advance(3)
   expect(state.score).toBe(2)
-  expect(adjustIq).toHaveBeenCalledExactlyOnceWith(w.id, 2)
+  expect(adjustIq).toHaveBeenCalledExactlyOnceWith(w.id, 2, 'Berries Deposited')
 })
 
 it('only a dash kills, releases carried berries, charges death IQ once and clears old inputs', () => {

@@ -31,7 +31,12 @@ function play(state = ready(), random = () => 0, screens = false) {
   })
   const session = new Session(state, {
     screen: { replaceChildren() {} } as unknown as HTMLElement,
-    games: { ...games, horseRace: { ...games.horseRace, start }, asyncChess: { ...games.asyncChess, start } },
+    games: {
+      ...games,
+      horseRace: { ...games.horseRace, start },
+      asyncChess: { ...games.asyncChess, start },
+      geen: { ...games.geen, start },
+    },
     random,
     clock: () => t,
     roundScreens: screens,
@@ -307,20 +312,22 @@ it('shows newly awarded heads only on the host and preserves the entire wish rev
   expect(p.view().newHeads?.map((p) => p.id)).toEqual(['b'])
 })
 
-it('announces each real loss once, pauses before impact and settles gains and the floor exactly', () => {
-  const state = ready()
+it('announces deposits before earlier Bullseyes and losses, with the same timing for every change', () => {
+  const state = { ...ready(), game: 'geen', twist: 'classic' }
   state.players[1].iq = 8
   const p = play(state, () => 0, true)
   p.begin()
   p.advance(flightMs)
+  p.advance(5000)
   const r = p.round
   r.adjustIq('g', -5, 'Genie')
   r.adjustIq('g', 5)
   r.adjustIq('a', -5, 'Hit by lazer')
   r.adjustIq('a', -5, 'Hit by lazer')
   r.adjustIq('a', -20, 'Hit by fist') // Already at zero.
-  r.adjustIq('a', 2)
-  r.adjustIq('b', 5)
+  r.adjustIq('b', 5, 'Bullseye')
+  r.adjustIq('a', 2, 'Berries Deposited')
+  r.adjustIq('a', 2, 'Berries Deposited')
   r.adjustIq('b', -5, 'Hit by lazer')
   r.adjustIq('b', -10, 'First to die')
   r.finish('genie')
@@ -352,47 +359,65 @@ it('announces each real loss once, pauses before impact and settles gains and th
   p.advance(1499)
   expect(results()).toBe(opening)
   p.advance(1)
-  expect(results()).toMatchObject({ progress: 0, humans: [{ delta: 2 }, { delta: 5 }] })
+  expect(results()).toMatchObject({ stage: 'reason', label: 'Berries Deposited' })
+  p.advance(600)
+  expect(results()).toMatchObject({
+    stage: 'hit',
+    label: 'Berries Deposited',
+    progress: 0,
+    humans: [
+      { delta: 4, count: 2 },
+      { delta: 0, count: 0 },
+    ],
+  })
   expect(displayed()).toEqual([8, 100])
   p.advance(400)
-  expect(displayed()).toEqual([10, 105])
+  expect(displayed()).toEqual([10, 100])
   p.advance(400)
+  expect(displayed()).toEqual([12, 100])
+  p.advance(500)
+  expect(results()).toMatchObject({ stage: 'reason', label: 'Bullseye' })
+  p.advance(600)
+  expect(results()).toMatchObject({ stage: 'hit', label: 'Bullseye', humans: [{ delta: 0 }, { delta: 5 }] })
+  p.advance(800)
+  expect(displayed()).toEqual([12, 105])
+  p.advance(500)
   expect(results()).toMatchObject({ stage: 'reason', label: 'Hit by lazer' })
   p.advance(599)
   p.session.connections(new Set(['g', 'b']))
   p.advance(9000)
   p.session.connections(new Set(all))
   expect(scores()).toEqual([
-    [10, 0],
+    [12, 0],
     [105, 0],
   ])
   p.advance(1)
   expect(results()).toMatchObject({ stage: 'hit', label: 'Hit by lazer' })
   expect(scores()).toEqual([
-    [2, -8],
+    [4, -8],
     [100, -5],
   ])
   expect(results().humans.map((p) => p.count)).toEqual([2, 1])
-  expect(displayed()).toEqual([10, 105])
+  expect(displayed()).toEqual([12, 105])
   p.advance(400)
-  expect(displayed()).toEqual([6, 102])
+  expect(displayed()).toEqual([8, 102])
   p.session.connections(new Set(['g', 'b']))
   p.advance(2000)
   p.session.connections(new Set(all))
-  expect(displayed()).toEqual([6, 102])
+  expect(displayed()).toEqual([8, 102])
   p.advance(400)
-  expect(displayed()).toEqual([2, 100])
+  expect(displayed()).toEqual([4, 100])
   p.advance(500)
   expect(results()).toMatchObject({ stage: 'reason', label: 'First to die' })
   p.advance(600)
   expect(scores()).toEqual([
-    [2, 0],
+    [4, 0],
     [90, -10],
   ])
   p.advance(1900)
   expect(results()).toMatchObject({ stage: 'hit', label: 'Humans lost' })
   expect(scores()).toEqual([
-    [0, -2],
+    [0, -4],
     [70, -20],
   ])
   p.advance(799)
@@ -406,7 +431,7 @@ it('announces each real loss once, pauses before impact and settles gains and th
   expect(p.view().cue?.kind).toBe('result')
   expect(p.phones.a.player.iq).toBe(0)
   expect(p.phones.b.player.iq).toBe(70)
-  expect(p.save()).not.toHaveProperty('losses')
+  expect(p.save()).not.toHaveProperty('changes')
   p.advance(1)
   expect(p.view().cue?.kind).toBe('return')
   p.advance(flightMs)
@@ -429,10 +454,11 @@ it('skips all deduction beats on a gains-only win and carries no results into th
       { current: 100, delta: 0 },
     ],
   })
-  p.advance(2400)
+  p.advance(3400)
   expect(p.view().iqRecap).toMatchObject({
     progress: 1,
-    stage: 'opening',
+    stage: 'hit',
+    label: 'IQ earned',
     humans: [
       { current: 102, delta: 2 },
       { current: 100, delta: 0 },

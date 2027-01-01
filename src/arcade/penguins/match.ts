@@ -107,7 +107,7 @@ export function createMatch(
       }
       if (taker) {
         taker.weapon = spot.weapon
-        if (taker.reward) round.adjustIq(taker.id, taker.reward)
+        if (taker.reward) round.adjustIq(taker.id, taker.reward, 'Ice Fishing')
         taker.pickup = state.tick
         spot.ready = state.tick + 10 * hz
         cues.add('bonus')

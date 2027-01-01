@@ -49,6 +49,7 @@ export type Game = {
   wishes: (side: Side, twist?: string) => readonly Wish[]
   title: string
   instructions: string
+  gainOrder?: readonly string[]
   skipCountdown?: boolean
   phoneReady?: { landscape?: boolean; genie?: string; humans?: string }
   readyCue?: (options: Options, seats: number) => string | undefined

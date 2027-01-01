@@ -378,7 +378,7 @@ function start(r: Round) {
         if (captured) {
           const mover = lastMover.get(captured)
           if (mover) adjustIq(mover, -1, 'Piece lost')
-          adjustIq(player, 1 + 5 * count('study'))
+          adjustIq(player, 1 + 5 * count('study'), 'Pieces Captured')
         }
         const assist = assists.get(unit)
         if (captured && assist && assist !== id) waits.delete(assist)

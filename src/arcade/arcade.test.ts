@@ -166,8 +166,8 @@ describe('Async Chess', () => {
     expect(winners).toEqual(['humans'])
     expect(players.map((p) => p.iq)).toEqual([100, 100, 0])
     expect(vi.mocked(r.adjustIq).mock.calls).toEqual([
-      ['1', 1, undefined],
-      ['1', 1, undefined],
+      ['1', 1, 'Pieces Captured'],
+      ['1', 1, 'Pieces Captured'],
     ])
     game.stop!()
   })

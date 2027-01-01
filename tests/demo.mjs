@@ -73,6 +73,7 @@ export async function checkDemo(browser, origin, options) {
     await ready.waitFor()
     assert.equal(await demo.locator('.statblock ' + portrait).count(), 1)
     await demo.locator('.statblock').filter({ hasText: 'Grant' }).locator(portrait).waitFor()
+    await checkGains(demo, origin, ready)
     await checkDeductions(demo, origin, pad, ready)
     assert.deepEqual(errors, [])
   } finally {
@@ -86,6 +87,51 @@ export function waitForIsland(page) {
     const [r, g, b, a] = canvas.getContext('2d').getImageData(10, 10, 1, 1).data
     return a === 255 && b > g && b > r
   })
+}
+
+async function checkGains(demo, origin, ready) {
+  await demo.goto(new URL('?demo=geen&seats=3', origin).href)
+  await ready.waitFor()
+  // Fix the bots' opening delay and let them fill the hive against an idle Queen.
+  await demo.evaluate(() => {
+    Math.random = () => 0.25
+  })
+  await ready.click()
+  await demo.locator('[data-flight="enter"]').waitFor()
+  await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 300)))
+  await demo.clock.fastForward(1900)
+  await demo.clock.fastForward(5100)
+  const winner = demo.locator('.match .cue-result')
+  for (let i = 0; i < 300 && !(await winner.count()); i++) await demo.clock.fastForward(100)
+  assert.match(await winner.textContent(), /Humans win/)
+  await demo.clock.fastForward(5200)
+  await demo.clock.runFor(100)
+  const recap = demo.locator('.iq-recap')
+  await demo.clock.fastForward(2100)
+  assert.equal(await recap.getAttribute('data-stage'), 'reason')
+  assert.equal((await recap.locator('h2').textContent()).trim(), 'Berries Deposited')
+  await demo.clock.fastForward(600)
+  assert.equal(await recap.getAttribute('data-stage'), 'hit')
+  const animations = await recap.evaluate((panel) => [
+    getComputedStyle(panel, '::after').animationName,
+    getComputedStyle(panel.querySelector('.iq-stage')).animationName,
+    getComputedStyle(panel.querySelector('[data-change="gain"]')).animationName,
+    getComputedStyle(panel.querySelector('[data-hit] .scrap')).animationName,
+  ])
+  assert.deepEqual(animations, ['iq-flare', 'iq-shock', 'iq-pulse', 'iq-kick'])
+  const digits = recap.locator('.iq-digits title')
+  const gains = await digits.allTextContents()
+  assert.ok(gains.every((n) => n.startsWith('+')))
+  assert.equal(
+    gains.reduce((total, n) => total + Number(n), 0),
+    10,
+  )
+  await demo.clock.fastForward(800)
+  assert.deepEqual(
+    await digits.allTextContents(),
+    gains.map((n) => String(100 + Number(n))),
+  )
+  await demo.clock.resume()
 }
 
 async function checkDeductions(demo, origin, pad, ready) {
