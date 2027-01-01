@@ -20,6 +20,21 @@ npm start -- --http
 - Plain `npm start` uses LAN HTTP for multiplayer. See [network modes and troubleshooting](network.md) for touch, trusted HTTPS, sensors and pairing. Avoid restarting a server with live players.
 - For hot reload, run `npm start -- --http --port 18544` and in a second shell run `npm run dev`. Open the Vite URL. [The Vite proxy](../vite.config.ts) needs that backend for settings and signaling. Stop this development backend or change `TEST_PORT` before running transport tests.
 
+## Mac development app
+
+On macOS 13 or later, install the launcher from the repository root with Node.js, Rust and the Xcode Command Line Tools available.
+
+```sh
+node scripts/macos/install.mjs
+open "$HOME/Applications/Big Orange Heads.app"
+```
+
+The app remembers the checkout you installed it from. To use a different checkout, quit the app and pass the project's absolute path to the installer. Reinstall after moving the checkout or changing the Node installation.
+
+Opening the app runs the web build and Cargo's locked debug build, then opens the lobby in a Mac window. Allow local network access for phones on trusted private Wi-Fi. The server chooses a free port. **Play demo** opens a separate browser tab.
+
+After editing the game, press **⌘R** and confirm **Rebuild and Relaunch**. This ends the room, rebuilds both parts and starts a new server. Players must scan the new QR code. Quit the app to stop its server. If the build fails, check `~/Library/Logs/Big Orange Heads.log` and select **Try Again** after fixing the error.
+
 ## GitHub Pages deployment
 
 The [Pages workflow](../.github/workflows/pages.yml) builds and deploys the web game on every push to `main`. You can also [run it manually](https://github.com/aleburbridge/big-orange-heads/actions/workflows/pages.yml) on `main`. The portfolio links to the game at its existing URL. All game changes belong in this repository.
