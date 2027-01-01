@@ -442,7 +442,7 @@ Use the following playtest rules when the earlier implementations differ. Freeze
 
 ### Async Chess
 
-White has a full army. All humans can move any of the eight black pawns. Validate each move on the current board in arrival order. Reject stale, illegal and conflicting moves without charging a cooldown. A legal move starts a three-second personal wait. A moved black pawn rests for the same period. Other ready players may move other pawns. Use normal movement including double opening pawn steps and diagonal captures. Omit check, castling and en passant. Promote white pawns to queens.
+White has a full army. All humans can move any black pawn. Start with one row per human and max(8, humans + 4) ranks. Validate each move on the current board in arrival order. Reject stale, illegal and conflicting moves without charging a cooldown. A legal move starts a three-second personal wait. Only the mover waits. A teammate may move that pawn immediately. Use normal movement including double opening pawn steps and diagonal captures. Omit check, castling and en passant. Promote white pawns to queens.
 
 Black wins immediately on reaching the far edge or capturing the white king. White wins if all black pawns are captured or permanently blocked, or the clock expires. Ignore cooldowns when checking for permanent blocks. Start with 60 seconds, subtract 2 per human beyond the first and add 0.5 times the difference between mean human strength and Genie strength in seconds. The clock modifier adds a quarter of the base duration for humans or subtracts it for White. Clamp the adjusted clock to 50–200% of base. The other modifier shortens the beneficiary’s move waits by 25%.
 

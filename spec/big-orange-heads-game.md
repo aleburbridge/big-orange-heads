@@ -119,7 +119,7 @@ Zombies enter near either screen edge outside immediate striking distance. Each 
 
 ### Async Chess
 
-The Genie plays White with a full army. Humans share all eight black pawns. Tap a piece and its destination. Everyone moves independently, with a three-second wait after a legal move. A moved black pawn also rests while its mover waits. A teammate can move a different pawn. The host takes the first legal move in a clash. A rejected move costs no time.
+The Genie plays White with a full army. Humans share one full row of black pawns per human. Extend the board beyond eight ranks to keep at least two empty ranks between armies. Tap a piece and its destination. Everyone moves independently, with a three-second wait after a legal move. A teammate can immediately move the same pawn. The host takes the first legal move in a clash. A rejected move costs no time.
 
 Humans win by taking the white king or reaching the far edge. White wins by capturing or permanently blocking every black pawn, or surviving the clock. The clock starts at 60 seconds before adjustments. Extra humans shorten it. Relative strength shifts it in the stronger side’s favor. There is no check, castling or en passant. White pawns promote to queens.
 

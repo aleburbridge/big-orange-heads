@@ -680,7 +680,7 @@
   }
   .phone .ar-chess-pad .ar-board {
     grid-area: 2/1/-1/2;
-    width: min(100%, 100dvh - 80px);
+    width: min(100%, calc((100dvh - 80px) * 8 / var(--ranks)));
   }
   .phone .ar-chess-pad .ar-heading {
     grid-area: 2/2;

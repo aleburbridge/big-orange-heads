@@ -130,9 +130,9 @@
 .ar-board {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(8, 1fr);
-  aspect-ratio: 1;
-  width: min(94cqh, 94cqw);
+  grid-template-rows: repeat(var(--ranks), minmax(0, 1fr));
+  aspect-ratio: 8 / var(--ranks);
+  width: min(calc(94cqh * 8 / var(--ranks)), 94cqw);
   container-type: inline-size;
   border: 5px solid;
   border-image: var(--trim) 20 round;
@@ -170,8 +170,7 @@
 .ar .ar-source {
   background-color: var(--orange);
 }
-.ar-legal::after,
-.ar-rest::after {
+.ar-legal::after {
   content: '';
   position: absolute;
   width: 32%;
@@ -184,12 +183,6 @@
   width: 82%;
   background: transparent;
   box-shadow: 0 0 0 0.8cqw var(--lime);
-}
-.ar-rest::after {
-  width: 18%;
-  background: var(--orange);
-  bottom: 6%;
-  right: 6%;
 }
 .ar-strip {
   display: flex;
@@ -227,7 +220,7 @@
   }
 }
 .ar-chess-pad .ar-board {
-  width: min(100%, 64svh);
+  width: min(100%, calc(62dvh * 8 / var(--ranks)));
   justify-self: center;
 }
 

@@ -30,10 +30,10 @@ const chessBot: BotMove = ({ data, elapsed, send }) => {
   let best = -1
   let choice
   for (const [from, unit] of board.entries()) {
-    if (!unit || unit.ready > elapsed || (unit.piece === 'p' ? 'humans' : 'genie') !== side) continue
-    for (let to = 0; to < 64; to++) {
+    if (!unit || (unit.piece === 'p' ? 'humans' : 'genie') !== side) continue
+    for (let to = 0; to < board.length; to++) {
       if (!legal(board, from, to)) continue
-      const win = board[to]?.piece === 'K' || (side === 'humans' && to >= 56)
+      const win = board[to]?.piece === 'K' || (side === 'humans' && to >= board.length - 8)
       const value = (win ? 10 : board[to] ? 3 : 0) + Math.random()
       if (value > best) {
         best = value

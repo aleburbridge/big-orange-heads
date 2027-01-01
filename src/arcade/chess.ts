@@ -1,7 +1,7 @@
 import type { Game, Round, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record } from './shared'
 
-type Square = { piece: string; ready: number }
+type Square = { piece: string; opening?: boolean }
 type Board = (Square | null)[]
 export type ChessState = {
   board: Board
@@ -29,22 +29,30 @@ const pieces: Record<string, string> = {
   K: 'King',
   R: 'Rook',
 }
-function coord(i: number) {
-  return 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8))
+function coord(i: number, board: Board) {
+  return 'abcdefgh'[i % 8] + (board.length / 8 - Math.floor(i / 8))
 }
 function owner(s: Square) {
   return s.piece === 'p' ? 'humans' : 'genie'
 }
 
-export function setup() {
-  return Array.from('........pppppppp' + '.'.repeat(32) + 'PPPPPPPPRNBQKBNR', (piece) =>
-    piece === '.' ? null : { piece, ready: 0 },
-  )
+export function setup(humans = 1): Board {
+  const black = 'p'.repeat(8 * humans)
+  const clearRanks = Math.max(2, 6 - humans)
+  const ranks = humans === 1 ? '........' + black + '.'.repeat(32) : black + '.'.repeat(8 * clearRanks)
+  return Array.from(ranks + 'PPPPPPPPRNBQKBNR', (piece) => (piece === '.' ? null : { piece, opening: true }))
 }
 
 // Capturing the king ends the game. There is no check, castling or en passant.
 export function legal(board: Board, from: number, to: number) {
-  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from > 63 || to > 63)
+  if (
+    !Number.isInteger(from) ||
+    !Number.isInteger(to) ||
+    from < 0 ||
+    to < 0 ||
+    from >= board.length ||
+    to >= board.length
+  )
     return false
   const unit = board[from],
     target = board[to]
@@ -59,7 +67,7 @@ export function legal(board: Board, from: number, to: number) {
     case 'P': {
       const dir = unit.piece === 'p' ? 1 : -1
       if (target) return x === 1 && dy === dir
-      return !dx && (dy === dir || (dy === 2 * dir && row === (dir === 1 ? 1 : 6) && !board[from + 8 * dir]))
+      return !dx && (dy === dir || (dy === 2 * dir && !!unit.opening && !board[from + 8 * dir]))
     }
     case 'K':
       return Math.max(x, y) === 1
@@ -86,22 +94,27 @@ function canAdvance(board: Board) {
 
 function grid(parent: HTMLElement, tap?: (square: number) => void) {
   const board = element(parent, 'div', 'ar-board')
-  const cells = Array.from({ length: 64 }, (_, i) => {
+  const cells: HTMLElement[] = []
+  function add(i: number) {
     const cell = element(board, tap ? 'button' : 'div', 'ar-square')
     cell.classList.toggle('ar-dark', !!((i + Math.floor(i / 8)) % 2))
     if (tap) cell.onclick = () => tap(i)
-    return cell
-  })
-  return (state: Pick<ChessState, 'board' | 'last'>, now: number, selected = -1) => {
+    cells.push(cell)
+  }
+  return (state: Pick<ChessState, 'board' | 'last'>, selected = -1) => {
+    if (!cells.length) {
+      board.style.setProperty('--ranks', String(state.board.length / 8))
+      while (cells.length < state.board.length) add(cells.length)
+    }
     for (const [i, cell] of cells.entries()) {
       const square = state.board[i]
       const code = square?.piece ?? ''
       const image = code ? `url('${import.meta.env.BASE_URL}art/${artwork[code]}.webp')` : ''
-      if (cell.ariaLabel !== coord(i) + ' ' + (pieces[code] ?? 'empty')) cell.style.backgroundImage = image
+      if (cell.ariaLabel !== coord(i, state.board) + ' ' + (pieces[code] ?? 'empty'))
+        cell.style.backgroundImage = image
       cell.classList.toggle('ar-occupied', !!code)
-      cell.ariaLabel = [coord(i), pieces[code] ?? 'empty'].join(' ')
+      cell.ariaLabel = [coord(i, state.board), pieces[code] ?? 'empty'].join(' ')
       cell.classList.toggle('ar-white', !!square && owner(square) === 'genie')
-      cell.classList.toggle('ar-rest', !!square && square.ready > now)
       cell.classList.toggle('ar-last', state.last.includes(i))
       cell.classList.toggle('ar-source', i === selected)
       cell.classList.toggle('ar-legal', selected >= 0 && legal(state.board, selected, i))
@@ -120,7 +133,7 @@ function validate(o: Options) {
 
 function start(r: Round) {
   const c = r.options.minigames.asyncChess
-  const board = setup()
+  const board = setup(r.players.length - 1)
   const humans = r.players.filter((p) => p.id !== r.genieId)
   const genie = r.players.find((p) => p.id === r.genieId)!
   const teamStrength = humans.reduce((total, p) => total + p.stats.strength, 0) / humans.length
@@ -148,8 +161,8 @@ function start(r: Round) {
   element(strip, 'b', 'ar-rule', 'Black · Reach the bottom or take the king')
   const log = element(strip, 'div', 'ar-note', 'Tap a piece, then a square.')
 
-  function paint(now: number) {
-    draw({ board, last }, now)
+  function paint() {
+    draw({ board, last })
     remaining.textContent = board.filter((s) => s?.piece === 'p').length + ' pawns left'
   }
   function sync(id: string, notice?: string) {
@@ -185,7 +198,7 @@ function start(r: Round) {
       if (timeout(now)) return
       clock.textContent = Math.ceil((deadline - now) / 1000) + 's'
       if (now >= nextRefresh) {
-        paint(now)
+        paint()
         nextRefresh = now + 150
       }
     }
@@ -213,13 +226,7 @@ function start(r: Round) {
       const { from, to } = msg
       if (typeof from !== 'number' || typeof to !== 'number') return
       const unit = board[from]
-      if (
-        !unit ||
-        owner(unit) !== side(r, player) ||
-        !legal(board, from, to) ||
-        unit.ready > now ||
-        (waits.get(id) ?? 0) > now
-      )
+      if (!unit || owner(unit) !== side(r, player) || !legal(board, from, to) || (waits.get(id) ?? 0) > now)
         return sync(id, 'Board changed. Try again.')
       const quick = mod?.id === 'quick' && side(r, player) === mod.side
       const until = now + c.moveCooldownSeconds * (quick ? 750 : 1000)
@@ -228,15 +235,15 @@ function start(r: Round) {
       board[from] = null
       board[to] = {
         piece: unit.piece === 'P' && to < 8 ? 'Q' : unit.piece,
-        ready: unit.piece === 'p' ? until : 0,
       }
       last = [from, to]
-      log.textContent = player.name + ' · ' + coord(from) + (captured ? ' × ' : ' → ') + coord(to)
-      paint(now)
+      log.textContent =
+        player.name + ' · ' + coord(from, board) + (captured ? ' × ' : ' → ') + coord(to, board)
+      paint()
       for (const p of r.players) sync(p.id)
       if (captured?.piece === 'K') finish('humans', player.name + ' captured the king')
-      else if (unit.piece === 'p' && to >= 56)
-        finish('humans', player.name + ' promoted a pawn on ' + coord(to))
+      else if (unit.piece === 'p' && to >= board.length - 8)
+        finish('humans', player.name + ' promoted a pawn on ' + coord(to, board))
       else if (!canAdvance(board)) finish('genie', genie.name + ' stopped every pawn')
     },
   }
@@ -270,19 +277,14 @@ function controller(phone: Phone) {
       const from = selected
       selected = -1
       pending = true
-      draw(state, now, selected)
+      draw(state, selected)
       phone.send({ from, to: i })
       return
     }
     const mine = square && owner(square) === state.side
-    selected = mine && i !== selected && square.ready <= now ? i : -1
-    note.textContent =
-      mine && square.ready > now
-        ? 'That pawn is resting.'
-        : selected >= 0
-          ? 'Tap a highlighted square.'
-          : 'Select one of your pieces.'
-    draw(state, now, selected)
+    selected = mine && i !== selected ? i : -1
+    note.textContent = selected >= 0 ? 'Tap a highlighted square.' : 'Select one of your pieces.'
+    draw(state, selected)
   }
   function tick() {
     if (stopped) return
@@ -292,11 +294,10 @@ function controller(phone: Phone) {
         now < state.until
           ? 'Wait ' + ((state.until - now) / 1000).toFixed(1) + ' s'
           : Math.max(0, Math.ceil((state.deadline - now) / 1000)) + ' s left'
-      const ready = state.board.filter((p) => p && p.ready > now).length
-      if (shown !== text + ready) {
-        shown = text + ready
+      if (shown !== text) {
+        shown = text
         status.textContent = text
-        draw(state, now, selected)
+        draw(state, selected)
       }
     }
     frame = requestAnimationFrame(tick)
@@ -319,7 +320,7 @@ function controller(phone: Phone) {
         (state.side === 'genie'
           ? 'Protect your king and back rank until time runs out.'
           : 'Take the king or reach the bottom. Share all pawns.')
-      draw(state, phone.now(), selected)
+      draw(state, selected)
     },
     stop() {
       stopped = true

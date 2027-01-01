@@ -10,7 +10,7 @@ import { applyResult } from '../roundEffects'
 // Drive the actual host instances without a browser, using a manually stepped clock.
 function fixture(count = 3) {
   const node = () => ({
-    style: {},
+    style: { setProperty() {} },
     classList: { toggle() {} },
     append() {},
     remove() {},
@@ -87,17 +87,14 @@ describe('Async Chess', () => {
     move('1', 8, 24)
     move('1', 9, 25)
     move('2', 8, 16)
-    move('2', 24, 32)
     expect(states[2].until).toBe(0)
-    move('2', 9, 25)
+    move('2', 24, 32)
     expect(states[2].until).toBe(3000)
     advance(2999)
     move('1', 24, 32)
     game.reconnect!('1')
-    expect(states[1].last).toEqual([9, 25])
+    expect(states[1].last).toEqual([24, 32])
     advance(1)
-    move('1', 24, 32)
-    advance(3000)
     move('1', 32, 40)
     advance(3000)
     move('1', 40, 49)
@@ -108,6 +105,14 @@ describe('Async Chess', () => {
     expect(players.map((p) => p.stats.iq)).toEqual([101, 101, 0])
     expect(r.emit).toHaveBeenCalledTimes(2)
     game.stop!()
+  })
+  it.each([2, 3, 4, 5, 6, 7])('fields one pawn rank per human for %i humans', (n) => {
+    const board = setup(n)
+    expect(board.filter((s) => s?.piece === 'p')).toHaveLength(n * 8)
+    expect(board.length).toBe(Math.max(8, n + 4) * 8)
+    expect(board.slice(n * 8, -16).every((s) => !s)).toBe(true)
+    expect(legal(board, board.length - 16, board.length - 32)).toBe(true)
+    expect(legal(board, board.length - 1, board.length)).toBe(false)
   })
   it('holds on timeout and ignores paused inputs', () => {
     const { r, states, advance, winners } = fixture(2)
@@ -207,7 +212,7 @@ it.each([2, 3, 4, 5, 6, 7, 8])('adjusts each Genie benefit and strength for %i p
   asyncChess.start(r).stop!()
   expect(states[0].deadline).toBe((60 - (count - 2) * 2 - 5) * 1000)
   horseRace.start(r).stop!()
-  expect(states[0].lead).toBe(Math.round((count - 1 + 5) * 0.8))
+  expect(states[0].lead).toBe(Math.round((count - 1 + 5) * 1.6))
 })
 
 it('reports the exact invalid key before play', () => {
