@@ -498,6 +498,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (has(r, 'potato')) s.shots.push({ ...bullet(r, 12 * count(r, 'potato')), magazine: true, extra: true })
     if (runners.some((p) => p.hp && has(p, 'recycle')))
       s.drops.push({ x: r.x + (r.x < width / 2 ? 85 : -85), until: s.tick + 6 * hz })
+    if (has(r, 'reverse')) volley(r, 5 * count(r, 'reverse'), nearest(r.x))
   }
   function bullet(r: Runner, damage: number, x = r.x, y = r.y - 119, vx = 0): Shot {
     return { x, y, vx, vy: -c.bulletSpeed, damage, human: true, owner: r }
@@ -750,6 +751,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
             r.hp && Math.hypot(r.x - b.x, clamp(b.y, r.y - 75, r.y - runnerRadius) - b.y) <= runnerRadius + 8,
         )
         if (r) {
+          if (r.reload && has(r, 'reverse')) {
+            volley(r, count(r, 'reverse'), nearest(r.x), b.damage)
+            continue
+          }
           hurt(r, b.damage, bulletPierce)
           if (b.hot && r.hp) {
             if (r.burnUntil <= s.tick) r.nextBurn = s.tick + hz / 2

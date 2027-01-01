@@ -393,3 +393,17 @@ it('Recycling', () => {
   expect(r.ammo).toBe(16)
   expect(a.reload).toBeGreaterThan(0)
 })
+
+it('Reverse Engineering', () => {
+  const { s, r, run, step, hit } = fight(['reverse'])
+  r.ammo = 1
+  run(true)
+  step()
+  hit()
+  expect(r.hp).toBe(100)
+  expect(s.shots.filter((b) => b.seek !== undefined)).toHaveLength(6)
+  r.reload = 0
+  r.ammo = 2
+  hit()
+  expect(r.hp).toBe(95)
+})

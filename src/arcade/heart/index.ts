@@ -239,6 +239,11 @@ export const heartAttack: Game = {
             'Recycling',
             'Walk over a discarded magazine to load 15 rounds immediately. Includes your own.',
           ),
+          pick(
+            'reverse',
+            'Reverse Engineering',
+            'Start reloading to fire 5 homing rounds. Absorb machine gun fire during reloads and return it as homing rounds.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
