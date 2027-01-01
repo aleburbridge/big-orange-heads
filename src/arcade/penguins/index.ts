@@ -17,13 +17,11 @@ function start(round: Round) {
     paused = false,
     stopped = false,
     lastSent = 0
-  type Seat = (typeof s.seats)[number]
-  function send(p: Seat, fast = false) {
-    round.send(p.id, game.frame(p), fast ? 'fast' : 'reliable')
-  }
-  function sync(p: Seat) {
-    game.reset(p)
-    send(p)
+  function broadcast(periodic = false) {
+    const arena = game.snapshot()
+    const fast = periodic && Math.floor(s.tick / hz) === Math.floor(lastSent / hz)
+    for (const p of s.seats)
+      round.send(p.id, game.frame(p, arena), fast && (!p.out || p.out <= lastSent) ? 'fast' : 'reliable')
   }
   function advance() {
     const until = Math.floor((round.now() * hz) / 1000)
@@ -31,7 +29,7 @@ function start(round: Round) {
     while (s.tick + s.ending < until && s.ending < endingTicks) game.step()
     for (const cue of s.cues) audio?.play(cue)
     s.cues.clear()
-    if (playing && s.winner) for (const p of s.seats) send(p)
+    if (playing && s.winner) broadcast()
   }
   function loop() {
     if (paused || stopped) return
@@ -43,14 +41,13 @@ function start(round: Round) {
       return
     }
     if (!s.winner && s.tick - lastSent >= 3) {
-      for (const p of s.seats)
-        send(p, Math.floor(s.tick / hz) === Math.floor(lastSent / hz) && (!p.out || p.out <= lastSent))
+      broadcast(true)
       lastSent = s.tick
     }
     view.draw(game.frame())
     raf = requestAnimationFrame(loop)
   }
-  for (const p of s.seats) send(p)
+  broadcast()
   raf = requestAnimationFrame(loop)
   return {
     input(id: string, data: unknown) {
@@ -60,13 +57,17 @@ function start(round: Round) {
     },
     reconnect(id: string) {
       const p = s.seats.find((p) => p.id === id)
-      if (p && !stopped) sync(p)
+      if (p && !stopped) {
+        game.reset(p)
+        round.send(p.id, game.frame(p), 'reliable')
+      }
     },
     paused(value: boolean) {
       if (stopped || paused === value) return
       paused = value
       cancelAnimationFrame(raf)
-      for (const p of s.seats) sync(p)
+      for (const p of s.seats) game.reset(p)
+      broadcast()
       audio?.pause(value)
       if (!paused) raf = requestAnimationFrame(loop)
     },

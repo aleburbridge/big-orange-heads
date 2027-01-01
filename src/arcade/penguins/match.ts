@@ -260,20 +260,13 @@ export function createMatch(
       state.summary = genie ? 'All humans fell' : 'The Genie fell'
     }
   }
-  function frame(self?: Seat) {
+  function snapshot(host = false) {
     return {
       tick: state.tick,
       ending: state.ending,
       limit,
       winner: state.winner,
       summary: state.summary,
-      self: self?.index,
-      epoch: self?.epoch ?? 0,
-      reload: self?.reload ?? 0,
-      mask: self?.mask,
-      weapon: self?.weapon,
-      pickup: self?.pickup,
-      powerQueued: self?.powerQueued,
       pickups: spots.filter((s) => state.tick >= s.ready).map((s) => s.weapon),
       blasts: blasts.map((b) => ({ ...b })),
       players: seats.map(({ x, y, yaw, genie, index, name, skin, shot, hit, out, control }) => ({
@@ -296,9 +289,21 @@ export function createMatch(
         y,
         genie,
         // Short motion streaks on the host help spectators track distant throws.
-        tail: self ? undefined : { x: x - 1.25 * dx, y: y - 1.25 * dy },
+        tail: host ? { x: x - 1.25 * dx, y: y - 1.25 * dy } : undefined,
       })),
     }
   }
-  return { state, step, input, reset, frame }
+  function frame(self?: Seat, arena = snapshot(!self)) {
+    return {
+      ...arena,
+      self: self?.index,
+      epoch: self?.epoch ?? 0,
+      reload: self?.reload ?? 0,
+      mask: self?.mask,
+      weapon: self?.weapon,
+      pickup: self?.pickup,
+      powerQueued: self?.powerQueued,
+    }
+  }
+  return { state, step, input, reset, frame, snapshot }
 }

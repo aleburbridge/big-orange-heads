@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { frame } from '../src/arcade/geen/frame'
+import { frame, phoneFrames } from '../src/arcade/geen/frame'
 import { hiveSlots } from '../src/arcade/geen/hive'
 import { between, monitor } from '../src/arcade/geen/monitor'
 import { display, type Scene } from '../src/arcade/geen/render'
@@ -7,6 +7,25 @@ import { portrait } from '../src/genie/selection'
 import { match } from './geen-play'
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('shares detached arena arrays across eight phones and keeps the input epoch per seat', () => {
+  const { state, reset } = match(8, 0, 'classic')
+  reset(state.players[2])
+  const forSeat = phoneFrames(state)
+  const first = forSeat(state.players[0])
+  for (const p of state.players) {
+    const packet = forSeat(p)
+    expect(packet.self).toBe(p.index)
+    expect(packet.epoch).toBe(p.epoch)
+    expect(packet.players).toBe(first.players)
+    expect(packet.berries).toBe(first.berries)
+    expect(packet.players[p.index]).not.toHaveProperty('epoch')
+  }
+  const x = first.players[0].x
+  state.players[0].x += 5
+  expect(first.players[0].x).toBe(x)
+  expect(frame(state, state.players[0]).players[0].x).not.toBe(x)
+})
 
 function stage(loaded = true, self?: number, twist = 'classic', reduced = true) {
   vi.stubGlobal(
