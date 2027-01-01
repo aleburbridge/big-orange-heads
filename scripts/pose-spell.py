@@ -1,4 +1,4 @@
-"""Bake the palm-down cast in assets/genie.blend at the Genie's 20 fps."""
+"""Bake two side-on casting poses into assets/genie.blend."""
 
 from math import cos, radians, sin
 
@@ -21,9 +21,13 @@ def position(point):
 basis = [position(p) for p in keys[0].data]
 wrist = Vector((75, 179, 18))
 lift = Vector((0, 21, 0))
-roll = Matrix.Rotation(radians(-39), 3, "Z") @ Matrix.Rotation(radians(163), 3, "X")
+roll = (
+    Matrix.Rotation(radians(-27), 3, "Z")
+    @ Matrix.Rotation(radians(107), 3, "X")
+    @ Matrix.Rotation(radians(19), 3, "Z")
+)
 # Turn the entire palm, including all five knuckles. Leave the jewel facing front.
-rest = [wrist + roll @ (p - wrist) + lift if i < 101 else p + Vector((0, 29, 0)) for i, p in enumerate(basis)]
+rest = [wrist + roll @ (p - wrist) + lift if i < 101 else p + Vector((0, 29, 55)) for i, p in enumerate(basis)]
 
 
 def rings(finger):
@@ -38,27 +42,25 @@ def center(points, ring):
     return sum((points[i] for i in ring), Vector()) / len(ring)
 
 
-# Elevation of each successive bone at the beginning and end of the cast.
-# The closer digits follow a little later, with a slight turn towards the viewer.
+# Bone elevations in the open and casting silhouettes, then each digit’s yaw.
 angles = [
-    ((-5, -7, 3, 12), (8, 40, 86, 108), -6),
-    ((-8, -9, 0, 9), (0, 22, 75, 102), 1),
-    ((-12, -10, 4, 15), (-7, 15, 65, 93), 5),
-    ((-20, -11, 0, 12), (-15, 6, 50, 86), 10),
-    ((33, 16, 8), (23, 2, -21), -3),
+    ((-12, -8, 5, 15), (-2, 28, 76, 106), -6),
+    ((-20, -12, 0, 10), (-16, 15, 59, 96), 1),
+    ((-31, -17, -1, 10), (-22, 14, 82, 107), 5),
+    ((-59, -46, -18, 14), (-43, 6, 89, 115), 10),
+    ((24, 7, -4), (40, 19, 4), -3),
 ]
 
 
-def curl(points, finger, time):
-    start, end, yaw = angles[finger]
+def curl(points, finger, frame):
+    elevations = angles[finger][frame]
+    yaw = radians(angles[finger][2])
     sections = rings(finger)
     joints = [center(rest, ring) for ring in sections]
     joint = joints[0]
     turns = []
-    for k, (a, b) in enumerate(zip(start, end)):
-        t = min(1, max(0, (time - 0.035 * (finger + k)) / 0.79))
-        angle = radians(a + (b - a) * t * t * (3 - 2 * t))
-        direction = Vector((cos(angle) * cos(radians(yaw)), sin(angle), cos(angle) * sin(radians(yaw))))
+    for k, angle in enumerate(map(radians, elevations)):
+        direction = Vector((cos(angle) * cos(yaw), sin(angle), cos(angle) * sin(yaw)))
         turns.append((joints[k + 1] - joints[k]).rotation_difference(direction))
     for k, turn in enumerate(turns):
         # Rotate the original bone, then rotate its entire joint cross section
@@ -69,10 +71,10 @@ def curl(points, finger, time):
             points[i] = joint + orientation @ (rest[i] - joints[k + 1])
 
 
-for frame in range(19):
+for frame in range(2):
     points = rest.copy()
     for finger in range(5):
-        curl(points, finger, frame / 18)
+        curl(points, finger, frame)
     pose = hand.shape_key_add(name=f"spell.{frame:02}", from_mix=False)
     for point, (x, y, z) in zip(pose.data, points):
         point.co = ((x - cx) / 100, (cz - z) / 100, (cy - y) / 100)

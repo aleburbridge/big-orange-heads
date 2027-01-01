@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { castingHand, props, spellFrames } from './genie/props'
+import { castingHand, props } from './genie/props'
 import { paintProp } from './genie/render'
 import { defaultMask, genieFinish, type Mask } from './genie/selection'
 import { paintSmoke, smokePalette } from './genie/smoke'
@@ -34,39 +34,40 @@ function Spell({ mask = defaultMask, paused }: Pick<Props, 'mask' | 'paused'>) {
     // Follow the CSS timeline so the curls respect pauses and each player’s stagger.
     let frame = 0
     let last = -Infinity
+    const open = castingHand(mask, 0)
+    const cast = castingHand(mask, 1)
+    let pose: typeof open | undefined
     function draw() {
       const timing = motion.effect!.getComputedTiming()
       const tick = genieFrame(Number(timing.localTime) - (timing.delay ?? 0))
       if (tick !== last && canvas.clientWidth) {
         last = tick
-        const frameIndex = Math.max(0, Math.min(spellFrames.length - 1, tick / 50))
-        const { tips, panels } = castingHand(mask, frameIndex)
-        paintProp(handContext, finish, 0, 'spell', mask, panels)
+        // Snap the fingers down on the first frame of the zap.
+        const next = tick < 0 ? open : cast
+        if (pose !== next) {
+          pose = next
+          paintProp(handContext, finish, 0, 'spell', mask, pose.panels)
+        }
         if (tick >= Number(timing.duration)) return
         if (tick >= 0) {
           ctx.clearRect(0, 0, 600, 600)
           // The zap canvas starts 32% above the portrait. The palm pivots at
-          // (81%, 68%) around a point 9% down the portrait in every layout.
+          // (74%, 68%) around a point 9% down the portrait in every layout.
           const scale = (600 / canvas.clientWidth) * (palm.clientWidth / palm.width)
-          const [[left, low], [right, high]] = tips.map(({ x, y }) => [
-            300 + (x - palm.width * 0.81) * scale,
-            246 + (y - palm.height * 0.68) * scale,
-          ])
-          const time = tick / 220
-          paintSmoke(ctx, [left, low, left - 18, low + 80, 220, 425, 210, 531], 24, time, 'point', palette)
-          paintSmoke(ctx, [left, low, left + 15, low + 84, 287, 469, 303, 505], 18, time, 'palm', palette)
-          paintSmoke(
-            ctx,
-            [right, high, right + 43, high + 99, 358, 434, 392, 530],
-            23,
-            time + 2,
-            'point',
-            palette,
-          )
-          for (const [x, y] of [
-            [left, low],
-            [right, high],
-          ]) {
+          for (const [i, tip] of cast.tips.entries()) {
+            const x = 300 + (tip.x - palm.width * 0.74) * scale
+            const y = 246 + (tip.y - palm.height * 0.68) * scale
+            const spread = i - 2
+            const target = 300 + spread * 50
+            // Bend the center trail around the fingertip immediately below it.
+            paintSmoke(
+              ctx,
+              [x, y, x + (i === 2 ? -46 : spread * 16), y + 82, target, 433, target, 506 + spread ** 2 * 8],
+              17,
+              tick / 220 + i * 1.7,
+              'point',
+              palette,
+            )
             const light = ctx.createRadialGradient(x, y, 0, x, y, 40)
             light.addColorStop(0, 'white')
             light.addColorStop(0.24, palette.glow)

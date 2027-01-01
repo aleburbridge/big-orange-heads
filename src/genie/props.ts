@@ -44,10 +44,11 @@ export function handMesh(part: Hand, id: Mask) {
   return mesh
 }
 
-export function castingHand(id: Mask, frame: number) {
+export function castingHand(id: Mask, frame: 0 | 1) {
   const { vertices, mesh } = spellFrames[frame]
   // The end of each digit is a single edge on the palm mesh.
-  const tips = [45, 59].map((i) => ({
+  // Fan out across the portrait in the order the fingertips appear on screen.
+  const tips = [99, 87, 73, 45, 59].map((i) => ({
     x: (vertices[i][0] + vertices[i + 1][0]) / 2,
     y: (vertices[i][1] + vertices[i + 1][1]) / 2,
   }))

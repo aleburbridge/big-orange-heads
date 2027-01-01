@@ -162,11 +162,16 @@ test('every cast frame preserves the original finger lengths and knuckle spacing
   }
 })
 
-test('both trail origins move down as the fingers curl', () => {
-  const poses = [0, 9, 18].map((frame) => castingHand('oni', frame).tips)
-  for (let i = 0; i < 2; i++) {
-    expect(poses[0][i].y).toBeLessThan(poses[1][i].y)
-    expect(poses[1][i].y).toBeLessThan(poses[2][i].y)
+test('the two side-on poses curl all five fingertips into distinct zap origins', () => {
+  expect(spellFrames).toHaveLength(2)
+  const open = castingHand('oni', 0).tips
+  const cast = castingHand('oni', 1).tips
+  expect(cast).toHaveLength(5)
+  for (const [i, tip] of cast.entries()) {
+    expect(tip.y).toBeGreaterThan(open[i].y)
+    for (const other of cast.slice(0, i)) {
+      expect(Math.hypot(tip.x - other.x, tip.y - other.y)).toBeGreaterThan(35)
+    }
   }
 })
 
