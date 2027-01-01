@@ -135,9 +135,7 @@
 .extra-invite small {
   display: block;
   margin-top: 3px;
-  font:
-    700 13px/1.1 'DM Sans Variable',
-    sans-serif;
+  font: 700 13px/1.1 var(--hand);
 }
 .extra-tag {
   text-align: center;

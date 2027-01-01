@@ -39,6 +39,17 @@ try {
     await phone.locator('body').evaluate(() => document.fonts.ready.then(() => true))
   }
   await ready.waitFor()
+  // The controller runs in a separate document and needs both local font files too.
+  for (const screen of [page, phone]) {
+    const handwriting = await screen.locator('body').evaluate(async (body) => {
+      const family = getComputedStyle(body).fontFamily
+      const faces = await Promise.all(
+        [400, 800].map((weight) => document.fonts.load(weight + ' 16px "Orange Hand"')),
+      )
+      return family.startsWith('"Orange Hand"') && new Set(faces.flat()).size === 2
+    })
+    assert.ok(handwriting, 'Expected regular and bold handwriting on both screens')
+  }
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
   const stats = page.locator('.statblock').first().locator('.stats')
   const names = ['IQ', 'Strength', 'Gold', 'Piousness', 'Love', 'Respect', 'Luck']

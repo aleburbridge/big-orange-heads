@@ -150,9 +150,7 @@
     serif;
 }
 .pick small {
-  font:
-    850 11px/1.15 'DM Sans Variable',
-    sans-serif;
+  font: 850 11px/1.15 var(--hand);
   letter-spacing: 0.105em;
   text-transform: uppercase;
   color: #7d2024;

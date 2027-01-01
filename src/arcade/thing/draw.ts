@@ -215,7 +215,7 @@ export function renderer(canvas: HTMLCanvasElement) {
       if (s.winner) continue
       const badge = p.genie ? green : colors[p.index]
       const title = p.genie ? 'GENIE' : p.index + 1 + '  ' + p.name.slice(0, 11)
-      ctx.font = '21px "Arena HUD", "DM Sans Variable", sans-serif'
+      ctx.font = '21px "Arena HUD", "Orange Hand", sans-serif'
       const bw = ctx.measureText(title.toUpperCase()).width + 26
       const lx = Math.max(left + bw / 2 + 4, Math.min(left + w - bw / 2 - 4, x))
       let ly = Math.max(top + 5, y - 126)

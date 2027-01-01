@@ -57,8 +57,7 @@
   -webkit-user-select: none;
   font:
     normal clamp(15px, 4.6vw, 22px)/1.25 'Arena HUD',
-    'DM Sans Variable',
-    sans-serif;
+    var(--hand);
   text-transform: uppercase;
   text-shadow:
     1px 2px 1px #000,

@@ -37,7 +37,7 @@ function circle(c: Pen, x: number, y: number, r: number, fill: string, stroke?: 
 }
 function label(c: Pen, text: string, x: number, y: number, size: number, color = white, max = 880) {
   c.fillStyle = color
-  c.font = '900 ' + size + 'px "DM Sans Variable",sans-serif'
+  c.font = '900 ' + size + 'px "Orange Hand",sans-serif'
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.fillText(text, x, y, max)
