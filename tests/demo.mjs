@@ -85,6 +85,7 @@ export async function checkDemo(browser, origin, options) {
     await ready.waitFor()
     assert.equal(await demo.locator('.statblock ' + portrait).count(), 1)
     await demo.locator('.statblock').filter({ hasText: 'Grant' }).locator(portrait).waitFor()
+    await checkOmegaHud(demo, origin, pad, ready)
     await checkGains(demo, origin, ready)
     settings.iq.start = 105
     await checkDeductions(demo, origin, pad, ready)
@@ -100,6 +101,32 @@ export function waitForIsland(page) {
     const [r, g, b, a] = canvas.getContext('2d').getImageData(10, 10, 1, 1).data
     return a === 255 && b > g && b > r
   })
+}
+
+async function checkOmegaHud(demo, origin, pad, ready) {
+  await demo.goto(new URL('?demo=omega-wishes', origin).href)
+  await ready.click()
+  await demo.locator('[data-flight="enter"]').waitFor()
+  await demo.clock.fastForward(1900)
+  await demo.locator('.cue-countdown').waitFor()
+  await demo.clock.fastForward(5100)
+  await demo.locator('.heart-field').evaluate((canvas) => {
+    const ctx = canvas.getContext('2d')
+    const draw = ctx.fillText.bind(ctx)
+    window.fightLabels = new Set()
+    ctx.fillText = (text, ...args) => {
+      window.fightLabels.add(text)
+      draw(text, ...args)
+    }
+  })
+  await pad.locator('.ha-left').click()
+  // Let the runners empty their first magazines while the Genie slams.
+  for (let i = 0; i < 45; i++) await demo.clock.fastForward(100)
+  const labels = await demo.evaluate(() => [...window.fightLabels])
+  for (const label of ['HEALTH', 'ENERGY', 'Peaches', 'Olive', 'Pip', 'RELOAD'])
+    assert.ok(labels.includes(label), 'Missing Omega Genie label: ' + label)
+  assert.ok(!labels.some((text) => /SLAM|×4|4×/.test(text)))
+  await demo.screenshot({ path: 'test-results/omega-hud.png' })
 }
 
 async function checkGains(demo, origin, ready) {

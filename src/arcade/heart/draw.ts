@@ -1,9 +1,13 @@
 import { portraits } from '../../human'
 import { portrait, type Mask } from '../../genie/selection'
+import { colors } from '../../colors'
 import type { Battle, Runner } from './match'
 import { clamp, eyes, floor, hz, mouthY, targetY, ticks, width } from './rules'
 
 type State = Battle['state']
+const gold = '#ffd258',
+  paper = '#fff1cd',
+  ink = '#171317'
 const height = 900
 
 // The raised pose is the only slam warning. Land on the exact damage tick,
@@ -56,6 +60,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
   ]
   const names = [
     'black',
+    'gold',
     'eye',
     'grin',
     'genie',
@@ -117,6 +122,13 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
   function strip(name: string, x: number, y: number, x2: number, y2: number, size: number) {
     cut(name, (x + x2) / 2, (y + y2) / 2, Math.hypot(x2 - x, y2 - y), size, Math.atan2(y2 - y, x2 - x))
   }
+  function label(text: string, x: number, y: number, size: number, color = ink, max = 500) {
+    ctx.font = size + 'px Anton, Impact, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = color
+    ctx.fillText(text, x, y + 1, max)
+  }
   function tape(name: string, x: number, y: number, w: number, h: number, angle = 0) {
     ctx.save()
     ctx.translate(x, y)
@@ -169,14 +181,31 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     for (const side of [-1, 1]) {
       cut('jelly', 800 + side * 865, 332, 449, 689, side * (0.06 * Math.sin(t * 2.1) + 0.33), -side, 13)
     }
-    // Let the ribs recede into shadow underneath the stage.
-    tendon(-60, floor + 61, width + 60, floor + 61, 0, 130)
-    const shadow = ctx.createLinearGradient(0, floor, 0, height)
-    shadow.addColorStop(0, '#0b051052')
-    shadow.addColorStop(1, '#0b0510ed')
-    ctx.fillStyle = shadow
-    ctx.fillRect(0, floor, width, height - floor)
-    cut('binding', 800, floor + 8, width, 16)
+  }
+  function meter(x: number, y: number, w: number, h: number, ratio: number, material: string) {
+    cut('cream', x + w / 2, y, w + 5, h + 5)
+    cut('black', x + w / 2, y, w, h)
+    const fill = w * clamp(ratio, 0, 1)
+    if (fill > 0) cut(material, x + fill / 2, y, fill, h)
+  }
+  function bars(s: State) {
+    const c = s.c
+    for (const hp of [true, false]) {
+      const side = hp ? -1 : 1,
+        x = 800 + side * 385
+      const amount = hp ? s.boss.hp / s.maxHp : s.energy / s.maxEnergy
+      const threshold = hp ? c.heartPercent : c.boostBelowPercent
+      const value = hp ? Math.ceil(amount * 100) + '%' : Math.floor(s.energy) + ' / ' + s.maxEnergy
+      const boost = !hp && amount * 100 < threshold
+      tape('binding', x, 54, 696, 95, side * 0.012)
+      tape('black', x, 50, 686, 85, side * 0.012)
+      label(hp ? 'HEALTH' : 'ENERGY', x - 267, 50, 29, paper, 106)
+      meter(x - 196, 50, 380, 30, amount, hp ? 'ruby' : 'gold')
+      for (let i = 1; i < 20; i++) cut('black', x - 196 + i * 19, 50, 2, 30)
+      cut('dart', x - 196 + 3.8 * threshold, 50, 12, 49, Math.PI)
+      label(value, x + 259, 50, 31, hp ? '#ff9286' : gold, 118)
+      if (boost) sparks(x - 196 + 380 * amount, 50, s.tick, 14, 46)
+    }
   }
   function heart(scale: number) {
     ctx.save()
@@ -297,7 +326,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     if (s.tick - r.muzzle < 3) cut('star', -71, -10, 32, 34)
     ctx.restore()
   }
-  function runner(r: Runner, s: State) {
+  function runner(r: Runner, s: State, tag: number) {
     const { x, y } = r
     const stride = reduced || r.jumping >= 0 ? 0 : r.move * Math.sin(s.tick * 0.38)
     ctx.save()
@@ -328,6 +357,22 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     }
     if (s.tick - r.hit < 10) sparks(0, -58, s.tick, 12, 59)
     ctx.restore()
+    strip('cream', x - 6, y - 112, tag, y - 145, 3)
+    tape('black', tag, y - 168, 132, 53)
+    label(r.name, tag, y - 176, 22, colors[r.index], 121)
+    meter(
+      tag - 53,
+      y - 155,
+      106,
+      7,
+      r.hp / s.c.runnerHealth,
+      r.hp > 0.25 * s.c.runnerHealth ? 'gold' : 'ruby',
+    )
+    if (r.reload) {
+      tape('gold', tag, y - 210, 114, 31, -0.04)
+      label('RELOAD', tag, y - 211, 18, ink)
+      meter(tag - 49, y - 198, 98, 4, 1 - (r.reload - s.tick) / ticks(s.c.reloadSeconds), 'ruby')
+    }
   }
   function laser(s: State, x: number, firing: boolean, armed: boolean, locked: boolean) {
     const dx = x - 800,
@@ -472,6 +517,23 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       }
     }
   }
+  function runnerHealth(s: State) {
+    tape('black', 800, 860, 1610, 112)
+    cut('binding', 800, 811, width, 16)
+    const w = (width - 60) / s.runners.length
+    for (const [i, r] of s.runners.entries()) {
+      const x = 30 + (i + 0.5) * w
+      label(
+        r.name + '  ' + (r.hp ? Math.ceil(r.hp) : 'OUT'),
+        x,
+        847,
+        26,
+        r.hp ? colors[r.index] : '#ff9286',
+        w - 21,
+      )
+      meter(x - w * 0.4, 877, w * 0.8, 10, r.hp / s.c.runnerHealth, 'ruby')
+    }
+  }
   // Reuse the assembled puppet between stop-motion poses. Keep slams and the reveal live.
   const pose = document.createElement('canvas')
   pose.width = width
@@ -493,7 +555,16 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       }
     }
     if (s.tick - s.hit < 6) sparks(s.impactX, targetY, s.tick, 16, 82)
+    bars(s)
     shots(s)
-    for (const r of s.runners) if (r.hp) runner(r, s)
+    // Keep name tags in the same left-to-right order when players share an eye.
+    const live = s.runners.filter((r) => r.hp).sort((a, b) => a.x - b.x)
+    let next = 69
+    live.forEach((r, i) => {
+      const tag = clamp(r.x, next, width - 69 - 138 * (live.length - 1 - i))
+      runner(r, s, tag)
+      next = tag + 138
+    })
+    runnerHealth(s)
   }
 }
