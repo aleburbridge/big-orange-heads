@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { showdownThreshold } from './progressionRules'
 import { DotType } from './DotType'
 import './jumbotron.css'
 
@@ -72,7 +73,7 @@ function Readout({ format, status, round, genieWins, humanWins, humanity, genieo
         team="Humans"
         wins={round === undefined ? undefined : humanWins}
         meter="Genieousness"
-        value={genieousness + '/100'}
+        value={genieousness + '/' + showdownThreshold}
       />
       {round !== undefined && (
         <g className="round-panel" transform="translate(246 0)">

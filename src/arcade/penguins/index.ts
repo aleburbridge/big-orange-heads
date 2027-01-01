@@ -82,6 +82,7 @@ function start(round: Round) {
 export const penguins: Game = {
   title: 'Penguin’s Arena',
   wheelLabel: 'Penguins',
+  phoneReady: { landscape: true },
   bestOf: 1,
   instructions: 'Move with your left thumb. Aim and throw with your right. Collect a weapon, then tap Use.',
   readyCue: ({ minigames: { penguins: c } }) =>

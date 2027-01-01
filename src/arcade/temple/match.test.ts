@@ -9,7 +9,7 @@ import {
   hz,
   introTicks,
   jumpTicks,
-  maxSpeed,
+  actionRate,
   move,
   recoveryTicks,
   respawnTicks,
@@ -89,7 +89,7 @@ it.each(['minimum', 'default', 'maximum'])('can clear every obstacle at %s speed
     const settings = round.options.minigames.templeRun
     if (mode === 'minimum')
       Object.assign(settings, { blocksPerSecond: 5, speedPerLevel: 0, extraSpeedPerHuman: 0 })
-    if (mode === 'maximum') Object.assign(settings, { blocksPerSecond: 8, speedPerLevel: 1 })
+    if (mode === 'maximum') Object.assign(settings, { blocksPerSecond: 8, extraSpeedPerHuman: 2 / 7 })
     const race = createRace(round)
     const seat = race.seats[seed % 2]
     const p = seat.runner
@@ -97,14 +97,15 @@ it.each(['minimum', 'default', 'maximum'])('can clear every obstacle at %s speed
       volley = 0
     advance(race, introTicks)
     for (let seq = 1; seq <= hz * 75 && !race.winner; seq++) {
-      if (race.course.gaps[gap] <= p.distance + p.speed * 0.24) {
+      const lead = p.speed / actionRate(p.speed)
+      if (race.course.gaps[gap] <= p.distance + lead * 0.24) {
         race.input(seat.id, { epoch: 0, seq, swipe: 'up' })
         gap++
-      } else if (race.course.volleys[volley] <= p.distance + p.speed * 0.26) {
+      } else if (race.course.volleys[volley] <= p.distance + lead * 0.26) {
         race.input(seat.id, { epoch: 0, seq, swipe: 'down' })
         volley++
       } else {
-        const next = race.course.orbs[Math.floor(p.distance + p.speed * 0.1)]
+        const next = race.course.orbs[Math.floor(p.distance + lead * 0.1)]
         const lane = Math.round(next?.lane ?? 0)
         if (lane !== p.lane) race.input(seat.id, { epoch: 0, seq, swipe: lane < p.lane ? 'left' : 'right' })
       }
@@ -113,12 +114,15 @@ it.each(['minimum', 'default', 'maximum'])('can clear every obstacle at %s speed
     }
     expect(race.first).toBe(seat)
     expect(p.distance).toBe(finish)
-    if (mode === 'maximum') expect(p.speed).toBe(maxSpeed)
+    if (mode !== 'minimum') {
+      expect(p.speed).toBeGreaterThan(10.5)
+      expect(p.speed).toBeCloseTo(seat.base * 1.05 ** experience(p.xp).level)
+    }
     if (mode === 'default') {
       // An error-free run beats the roughly 45-second demo pace.
       const seconds = (race.tick - introTicks) / hz
-      expect(seconds).toBeGreaterThan(38)
-      expect(seconds).toBeLessThan(45)
+      expect(seconds).toBeGreaterThan(35)
+      expect(seconds).toBeLessThan(39)
     }
   }
 })
@@ -238,15 +242,36 @@ it('fills the meter one orb at a time and changes speed only at a new level', ()
   expect(experience(finish - 1)).toEqual({ level: 15, progress: 14 / 37 })
   const round = setup()
   const race = createRace(round)
-  const { speedPerLevel, blocksPerSecond } = round.options.minigames.templeRun
+  const { blocksPerSecond } = round.options.minigames.templeRun
   const p = race.seats[1].runner
   advance(race, introTicks)
   for (let i = 0; p.xp < 27 && i < hz * 40; i++) {
     race.step()
     const level = p.xp < 7 ? 0 : p.xp < 16 ? 1 : p.xp < 27 ? 2 : 3
-    expect(p.speed).toBeCloseTo(blocksPerSecond + level * speedPerLevel)
+    expect(p.speed).toBeCloseTo(blocksPerSecond * 1.05 ** level)
   }
   expect(p.xp).toBe(27)
+})
+
+it('compounds every level through level 15 for humans and the fastest Genie', () => {
+  const race = createRace(setup(8))
+  advance(race, introTicks)
+  for (let level = 1; level <= 15; level++) {
+    const runners = race.seats.slice(0, 2)
+    for (const seat of runners) {
+      Object.assign(seat.runner, {
+        xp: level * (level + 6) - 1,
+        distance: 0.99,
+      })
+      seat.nextOrb = 0
+    }
+    const before = runners.map((s) => s.runner.speed)
+    race.step()
+    runners.forEach(({ runner }, i) => {
+      expect(experience(runner.xp).level).toBe(level)
+      expect(runner.speed).toBeCloseTo(before[i] * 1.05, 10)
+    })
+  }
 })
 
 it('rejects forged results, duplicate swipes, stale connections and premature or overlapping input', () => {
@@ -381,31 +406,34 @@ it('returns a fallen cat to the surviving bridge instead of running above missin
   expect(race.course.floorAt(Math.round(p.distance), p.x)).toBe(true)
 })
 
-it.each([5, 6, maxSpeed])('includes the crossing in the two-second respawn at %i blocks/s', (speed) => {
-  for (const stream of [false, true]) {
-    const race = createRace(setup())
-    advance(race, introTicks)
-    const seat = race.seats[1]
-    const p = seat.runner
-    p.speed = speed
-    const z = race.course.gaps.find((row) => race.course.streamAt(row) === stream)!
-    seat.nextVolley = race.course.volleys.filter((v) => v < z).length
-    seat.nextOrb = z - 1
-    p.distance = z - 0.55
-    race.step()
-    expect(p.hit).toBe(stream ? 'stream' : 'lava')
-    expect(race.course.floorAt(Math.round(p.distance), p.x)).toBe(true)
-    expect(seat.nextOrb).toBe(z + 1)
-    expect(p.recovering).toBe(2 * hz)
-    advance(race, 2 * hz - 1)
-    race.input(seat.id, { epoch: p.epoch, seq: 1, swipe: 'up' })
-    expect(p).toMatchObject({ jump: 0, recovering: 1 })
-    race.step()
-    expect(p).toMatchObject({ xp: 0, recovering: 0, distance: z + 1.75 })
-    race.input(seat.id, { epoch: p.epoch, seq: 2, swipe: 'up' })
-    expect(p.jump).toBe(jumpTicks)
-  }
-})
+it.each([5, 6, 10.5, 10 * 1.05 ** 15])(
+  'includes the crossing in the two-second respawn at %i blocks/s',
+  (speed) => {
+    for (const stream of [false, true]) {
+      const race = createRace(setup())
+      advance(race, introTicks)
+      const seat = race.seats[1]
+      const p = seat.runner
+      p.speed = speed
+      const z = race.course.gaps.find((row) => race.course.streamAt(row) === stream)!
+      seat.nextVolley = race.course.volleys.filter((v) => v < z).length
+      seat.nextOrb = z - 1
+      p.distance = z - 0.55
+      race.step()
+      expect(p.hit).toBe(stream ? 'stream' : 'lava')
+      expect(race.course.floorAt(Math.round(p.distance), p.x)).toBe(true)
+      expect(seat.nextOrb).toBe(z + 1)
+      expect(p.recovering).toBe(2 * hz)
+      advance(race, 2 * hz - 1)
+      race.input(seat.id, { epoch: p.epoch, seq: 1, swipe: 'up' })
+      expect(p).toMatchObject({ jump: 0, recovering: 1 })
+      race.step()
+      expect(p).toMatchObject({ xp: 0, recovering: 0, distance: z + 1.75 })
+      race.input(seat.id, { epoch: p.epoch, seq: 2, swipe: 'up' })
+      expect(p.jump).toBe(jumpTicks)
+    }
+  },
+)
 
 it.each(['bridge', 'gap', 'stream'])(
   'animates a missed %s from its exact impact through a grounded landing',

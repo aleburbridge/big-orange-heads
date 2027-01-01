@@ -1,6 +1,7 @@
 import { games, type GameId } from '../catalog'
 import { createBus } from '../events'
-import { createGame, validateGameState, type GameState } from '../gameState'
+import { createGame, validateGameState, type GameState, type Intermission } from '../gameState'
+import { setReward, showdownThreshold } from '../progressionRules'
 import { restorePlayer } from '../players'
 import { createWishes } from '../wishes'
 import type { Options, Side } from '../types'
@@ -53,7 +54,7 @@ export function nakamaScenario(options: Options): GameState {
     {
       game: 'horseRace',
       round: 3,
-      genieousness: 25,
+      genieousness: setReward.genieousness,
       set: 2,
       genie: 'Grant',
       previousWinner: 'genie',
@@ -71,8 +72,8 @@ export function showdownScenario(options: Options): GameState {
     phase: 'showdownReady',
     until: 0,
     genie: players[0].id,
-    genieousness: 100,
-    humanity: 12,
+    genieousness: showdownThreshold,
+    humanity: 4 * setReward.humanity,
     set: 8,
     number: 9,
     humanWins: 1,
@@ -84,14 +85,10 @@ export function showdownScenario(options: Options): GameState {
 function buildPosition(options: Options, position: Position, phase: 'ready' | 'partner'): GameState {
   const roster = seats(Object.keys(position.players))
   const state = scenario(options, position.game, roster)
-  const idFor = (name: string) => {
-    const seat = roster.find((p) => p.name === name)
-    if (!seat) throw Error('Unknown scenario player ' + name)
-    return seat.id
-  }
+  const genie = roster.find((p) => p.name === position.genie)
+  if (!genie) throw Error('Unknown scenario player ' + position.genie)
   const live = state.players.map(restorePlayer)
-  const bus = createBus()
-  const wishes = createWishes(state.options, live, bus, Math.random, state.wishes)
+  const wishes = createWishes(state.options, live, createBus(), Math.random, state.wishes)
   for (const player of live) {
     const loadout = position.players[player.name]
     Object.assign(player.stats, loadout.stats)
@@ -101,30 +98,29 @@ function buildPosition(options: Options, position: Position, phase: 'ready' | 'p
     }
     for (const id of loadout.wishes ?? []) wishes.grant(player, id)
   }
+  let stage: Intermission = { phase: 'ready' }
+  if (phase === 'partner') {
+    const partners = wishes.partnerChoices()
+    stage = {
+      phase,
+      choices: partners.map(({ playerId }) => [playerId, { draft: [], locked: false }]),
+      reveal: partners.map(({ playerId, wish }) => ({
+        name: live.find((p) => p.id === playerId)!.name,
+        cards: [wish],
+      })),
+    }
+  }
   const result: GameState = {
     ...state,
+    ...stage,
+    until: phase === 'partner' ? state.options.choices.timeoutSeconds * 1000 : 0,
     players: live.map((p) => p.checkpoint()),
-    ...(phase === 'ready'
-      ? { phase, until: 0 }
-      : {
-          phase,
-          choices: wishes
-            .partnerChoices()
-            .map(
-              ({ playerId }) =>
-                [playerId, { draft: [], locked: false }] as [string, { draft: number[]; locked: boolean }],
-            ),
-          reveal: wishes
-            .partnerChoices()
-            .map((c) => ({ name: live.find((p) => p.id === c.playerId)!.name, cards: [c.wish] })),
-          until: state.options.choices.timeoutSeconds * 1000,
-        }),
     genieousness: position.genieousness ?? 0,
     humanity: position.humanity ?? 0,
     number: position.round,
     set: position.set,
     winner: position.previousWinner,
-    genie: idFor(position.genie),
+    genie: genie.id,
     humanWins: position.score?.humans ?? 0,
     genieWins: position.score?.genie ?? 0,
     modifier: structuredClone(position.modifier),

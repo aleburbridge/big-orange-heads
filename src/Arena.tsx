@@ -2,7 +2,7 @@ import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { prepareShowdown, showdownTitle } from './showdown'
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties, type Ref } from 'react'
 import { RoundPanel } from './RoundPanel'
 import { CloudPalace } from './sky/CloudPalace'
 import { GenieName } from './GenieName'
@@ -89,11 +89,15 @@ function Wheel({ game: g }: { game: MatchView }) {
     </div>
   )
 }
+function titleOf(g: MatchView) {
+  return isShowdown(g.phase) ? showdownTitle : games[g.game].title
+}
+
 function Stage({ game: g }: { game: MatchView }) {
   useEffect(() => {
     if (g.phase === 'showdownReady') prepareShowdown()
   }, [g.phase])
-  const title = isShowdown(g.phase) ? showdownTitle : games[g.game].title
+  const title = titleOf(g)
   const setWon = g.target > 1 && Math.max(g.genieWins, g.humanWins) === g.target
   const result = sideName(g.winner) + (setWon ? ' won the set' : ' won the round')
   const person = g.genieName
@@ -222,39 +226,55 @@ function Stage({ game: g }: { game: MatchView }) {
   )
 }
 
+// Keep the mount point stable while a game draws behind the entrance and result screens.
 export function Arena({
-  game: g,
-  start,
+  game,
+  screen,
+  rematch,
   lobby,
-  canStart,
 }: {
-  game: MatchView
-  start: () => void
+  game?: MatchView
+  screen: Ref<HTMLDivElement>
+  rematch?: () => void
   lobby: () => void
-  canStart: boolean
 }) {
-  if (g.phase === 'victory')
-    return (
-      <CloudPalace movable={false}>
-        <div className="victory">
-          <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
-          <div>
-            <h1>
-              {g.genieName} <CutType stock="sky">wins!</CutType>
-            </h1>
+  return (
+    <div hidden={!game} className="match">
+      {game?.phase === 'victory' ? (
+        <CloudPalace movable={false}>
+          <div className="victory">
+            <Mascot mask={game.genieMask} mood={moodOf(game)} kind="palace" />
+            <div>
+              <h1>
+                {game.genieName} <CutType stock="sky">wins!</CutType>
+              </h1>
 
-            <div className="replay">
-              <button className="action" disabled={!canStart} onClick={start}>
-                <RotateCcw /> <span>Rematch</span>
-              </button>
-              <button className="action secondary" onClick={lobby}>
-                <House /> <span>Lobby</span>
-              </button>
+              <div className="replay">
+                <button className="action" disabled={!rematch} onClick={rematch}>
+                  <RotateCcw /> <span>Rematch</span>
+                </button>
+                <button className="action secondary" onClick={lobby}>
+                  <House /> <span>Lobby</span>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      </CloudPalace>
-    )
+        </CloudPalace>
+      ) : (
+        game && <Scene game={game} />
+      )}
+      <div
+        className="game-screen"
+        role="region"
+        aria-label={game && titleOf(game)}
+        ref={screen}
+        hidden={!isLive(game?.phase) && !game?.cue}
+      />
+    </div>
+  )
+}
+
+function Scene({ game: g }: { game: MatchView }) {
   const flight = g.cue?.kind === 'enter' || g.cue?.kind === 'return' ? g.cue.kind : undefined
   // Keep the Ready artwork mounted while the field appears behind it.
   // Show the result while winners choose. The match records the point after the reveal.

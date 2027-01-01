@@ -10,8 +10,13 @@ export const rollTicks = 39
 export const recoveryTicks = 42
 export const respawnTicks = 2 * hz
 export const shatterTicks = 28
-export const maxSpeed = 10.5
 const laneTicks = 9
+
+// Above the original course speed limit, finish each action over the same
+// number of blocks. Even a late roll can end before the next required jump.
+export function actionRate(speed: number) {
+  return speed > 10.5 ? speed / 10.5 : 1
+}
 
 // Level 1 costs 7 orbs, then 9, 11, ... . Reaching level n costs n² + 6n in total.
 // Even a perfect 329-orb run only reaches level 15.
@@ -68,10 +73,12 @@ export function move(p: Runner) {
 }
 
 export function advanceStride(p: Stride) {
-  p.x += Math.max(-1 / laneTicks, Math.min(1 / laneTicks, p.lane - p.x))
+  const rate = actionRate(p.speed)
+  const step = rate / laneTicks
+  p.x += Math.max(-step, Math.min(step, p.lane - p.x))
   p.distance += p.speed / hz
-  if (p.jump) p.jump--
-  if (p.roll) p.roll--
+  p.jump = Math.max(0, p.jump - rate)
+  p.roll = Math.max(0, p.roll - rate)
 }
 
 export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' | 'random'>) {
@@ -193,7 +200,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
         seat.collected.push(orb.z)
         if (seat.collected.length > trailBehind) seat.collected.shift()
         p.xp++
-        p.speed = Math.min(maxSpeed, seat.base + experience(p.xp).level * c.speedPerLevel)
+        p.speed = seat.base * (1 + c.speedPerLevel) ** experience(p.xp).level
       }
     }
     if (p.distance >= finish) {

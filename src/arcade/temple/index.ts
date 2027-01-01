@@ -2,7 +2,7 @@ import type { Game, Round } from '../../types'
 import { penalty } from '../../roundEffects'
 import { element, requireValue, validateLoss } from '../shared'
 import { finish } from './course'
-import { describe, draw, drawXp, preload } from './draw'
+import { artReady, describe, draw, drawXp, preload } from './draw'
 import { createRace, endTicks, hz } from './match'
 import { cutaways } from './media'
 import { controller } from './phone'
@@ -78,7 +78,7 @@ function start(round: Round) {
     }
     // The wall of runners has its own render cadence. Simulate and send at
     // the same rate regardless of how many views the host has to draw.
-    if (race.tick + race.ending - lastDraw >= 2) {
+    if (race.tick + race.ending - lastDraw >= 2 && artReady()) {
       const alreadyFinished = race.winner && lastDraw >= race.tick
       lastDraw = race.tick + race.ending
       const clip = film.image(race.frame(race.first ?? race.seats[0]))
@@ -150,8 +150,17 @@ export const templeRun: Game = {
         c.extraSpeedPerHuman >= 0 &&
         c.blocksPerSecond + 7 * c.extraSpeedPerHuman <= 10,
     )
-    for (const key of ['speedPerLevel', 'pickupRangePerStrength'] as const)
-      requireValue('templeRun.' + key, Number.isFinite(c[key]) && c[key] >= 0 && c[key] <= 1)
+    // Up to 15 boosts at the fastest supported start (10 blocks/s).
+    requireValue(
+      'templeRun.speedPerLevel',
+      Number.isFinite(c.speedPerLevel) && c.speedPerLevel >= 0 && c.speedPerLevel <= 0.05,
+    )
+    requireValue(
+      'templeRun.pickupRangePerStrength',
+      Number.isFinite(c.pickupRangePerStrength) &&
+        c.pickupRangePerStrength >= 0 &&
+        c.pickupRangePerStrength <= 1,
+    )
   },
   start,
   controller,

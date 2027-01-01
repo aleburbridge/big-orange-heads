@@ -210,6 +210,7 @@ try {
     for (const name of ['forum-fall', 'pass-camera', 'sky-push', 'bank-near', 'bank-far'])
       assert.equal(animations.includes(name), !reduce, title + ' ' + name)
     await page.locator('.match:not(:has([data-flight], .round-panel)) > .game-screen:visible').waitFor()
+    assert.ok(await page.getByRole('region', { name: title, exact: true }).isVisible())
     assert.equal(await page.locator('.scores, .night-sky, .cloud-palace').count(), 0)
     if (reduce) await page.emulateMedia({ reducedMotion: 'no-preference' })
     if (title === 'Bumper Balls 64') await waitForIsland(page)

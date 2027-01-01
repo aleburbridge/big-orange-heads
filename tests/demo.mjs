@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { checkGenieTiming, checkMask, checkTrails } from './genie.mjs'
+import { waitForRecovery } from './temple.mjs'
 
 // A blue ocean fills the corners in 3D. The overhead fallback leaves them transparent.
 export function waitForIsland(page) {
@@ -317,13 +318,14 @@ export async function checkDemo(host, shot) {
     await pad.locator('.phone-bar .role').filter({ hasText: 'Genie' }).waitFor()
     await play()
     const runner = pad.locator('.temple-pad')
-    await pad.locator('.temple-pad[aria-label*="Running"]').waitFor()
+    await runner.waitFor()
     const lane = await runner.boundingBox()
     const x = lane.x + lane.width / 2
     const y = lane.y + lane.height / 2
     await demo.mouse.move(x, y)
+    await waitForRecovery(demo, '.temple-seat[aria-label^="Grant · Genie"]')
     await demo.mouse.down()
-    await demo.mouse.move(x + 90, y, { steps: 4 })
+    await demo.mouse.move(x + 90, y)
     await demo.mouse.up()
     await demo.locator('.temple-seat[aria-label*="Grant"][aria-label*="Right"]').waitFor()
     assert.equal(await demo.locator('.temple-seat').count(), 4)

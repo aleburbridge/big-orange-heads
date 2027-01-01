@@ -2,9 +2,10 @@ import { expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
 import { createGame } from '../src/gameState'
+import { setReward, showdownThreshold } from '../src/progressionRules'
 import { Session } from '../src/session'
 import { DemoTable } from '../src/demo/table'
-import { scenario, readyScenario } from '../src/demo/scenario'
+import { nakamaScenario, scenario, readyScenario, showdownScenario } from '../src/demo/scenario'
 import { midgame } from '../src/demo/midgame'
 import { flightMs, type Snapshot } from '../src/messages'
 import { createArena } from '../src/arcade/thing/match'
@@ -96,7 +97,10 @@ it.each([
   expect(falls).toBe(1)
   expect(swipes).toEqual(new Set(['left', 'right', 'up', 'down']))
   expect(race.first).toBe(runner)
-  expect((race.tick - introTicks) / hz).toBeCloseTo(45, -1)
+  // With 5% boosts the bots run for about 40–41 seconds after the entrance.
+  const seconds = (race.tick - introTicks) / hz
+  expect(seconds).toBeGreaterThan(39)
+  expect(seconds).toBeLessThan(43)
   expect(race.frame(runner).xp).toBeGreaterThan(race.course.orbs.length / 2)
   expect(templeMove(race.frame(runner), index, race.tick + 1)).toBeUndefined()
 })
@@ -178,6 +182,27 @@ it('changes only the current Genie’s mask while keeping the demo seat and roun
   }
 })
 
+it('starts the partner demo with one private choice and leaves normal settings alone', () => {
+  const original = structuredClone(defaults)
+  const state = nakamaScenario(defaults)
+  expect(state).toMatchObject({
+    phase: 'partner',
+    genieousness: setReward.genieousness,
+    choices: [[state.genie, { draft: [], locked: false }]],
+    until: defaults.choices.timeoutSeconds * 1000,
+    options: { popups: { chancePerPlayerPercent: 0 } },
+  })
+  expect(defaults).toEqual(original)
+})
+
+it('opens the showdown with both earned meters', () => {
+  expect(showdownScenario(defaults)).toMatchObject({
+    phase: 'showdownReady',
+    genieousness: showdownThreshold,
+    humanity: 4 * setReward.humanity,
+  })
+})
+
 it('starts round seven with active wishes', () => {
   const state = midgame(defaults)
   const screen = { replaceChildren() {} } as unknown as HTMLElement
@@ -191,6 +216,7 @@ it('starts round seven with active wishes', () => {
     expect(view).toMatchObject({
       phase: 'ready',
       number: 7,
+      genieousness: 3 * setReward.genieousness,
       game: 'horseRace',
       genieName: 'Pip',
       player: { name: 'Grant' },

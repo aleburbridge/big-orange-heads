@@ -135,7 +135,7 @@
       "iqLossGrowthPercentPerRound": 10,
       "blocksPerSecond": 6,
       "extraSpeedPerHuman": 0.065,
-      "speedPerLevel": 0.24,
+      "speedPerLevel": 0.05,
       "pickupRangePerStrength": 0.04
     },
     "thingThing": {

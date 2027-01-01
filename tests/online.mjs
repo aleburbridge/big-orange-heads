@@ -77,7 +77,11 @@ try {
   await host.getByLabel('Connections').click()
   await host.locator('.network-row').filter({ hasText: 'Direct' }).waitFor()
   await host.locator('.network-row').filter({ hasText: 'Firebase' }).waitFor()
-  await host.locator('.network-row').filter({ hasText: '1 waves' }).nth(1).waitFor()
+  await host
+    .locator('.network-row')
+    .filter({ hasText: /\b1 wave\b/ })
+    .nth(1)
+    .waitFor()
   console.log(await host.locator('.network-row').allTextContents())
   await host.getByRole('button', { name: 'Close', exact: true }).click()
   // Choose Horse Race deterministically after the real room and seats are created.

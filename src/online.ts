@@ -18,6 +18,7 @@ import {
   type DataSnapshot,
 } from '@firebase/database'
 import config from './firebase.json'
+import { maxPlayers } from './gameState'
 import type { Hello, LobbyConnection, Signal, Wire } from './net'
 
 const app = initializeApp(config)
@@ -109,7 +110,7 @@ function host(room: DatabaseReference, receive: Receive, lost: () => void): Lobb
       }
     } else {
       if (locked) return reject('The game is already in progress.')
-      if (seats.size >= 8) return reject('The lobby is full.')
+      if (seats.size >= maxPlayers) return reject('The lobby is full.')
       if (!name || Array.from(name).length > 24 || /[\p{Cc}]/u.test(name))
         return reject('Enter a name of 1–24 characters.')
       seat = { id: randomId().slice(0, 16), name, token: randomId() }

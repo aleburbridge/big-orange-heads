@@ -6,10 +6,13 @@ import { HEIGHT, WIDTH } from './pinball'
 import { allowance } from './board'
 
 export const showdownTitle = 'Bumper Balls 64'
-export function instructions(isGenie: boolean, humanity: number) {
-  return isGenie
-    ? 'Tap the gold strip to drop a ball. You have ' + allowance(humanity) + ' balls.'
-    : 'Drag to steer. Knock the others off the platform.'
+export function showdownReady(isGenie: boolean, humanity: number) {
+  return {
+    landscape: !isGenie,
+    instructions: isGenie
+      ? 'Tap the gold strip to drop a ball. You have ' + allowance(humanity) + ' balls.'
+      : 'Drag to steer. Knock the others off the platform.',
+  }
 }
 
 export const showdownController: Game['controller'] = (phone) => {

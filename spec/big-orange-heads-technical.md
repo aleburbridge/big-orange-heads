@@ -12,7 +12,7 @@ The [solo demo](../README.md#solo-demo) at `/?demo` runs one host session and an
 
 The `/?demo=showdown` preset uses a validated `showdownReady` checkpoint with 100 Genieousness and 12 Humanity. After the handoff the standalone demo reloads that preset. For regular games, the demo supplies a single game to the session so every spin repeats Horse Race or the game selected through **New demo**. It caps the wheel spin at 6 seconds, Async Chess at a base of 25 seconds, Don’t Spill at 20 seconds and Punching at 10 seconds. These caps apply only to the demo’s in-memory settings. Scoring, wishes and subsequent spins use the shared match logic.
 
-The `/?demo=temple` preset selects Temple Run with Grant as the Genie. The normal course length and speed apply. Bots steer, roll and jump from the same snapshots as the selected player. Each deliberately misses one jump and three rolls to keep the demo close to 45 seconds.
+The `/?demo=temple` preset selects Temple Run with Grant as the Genie. The normal course length and speed apply. Bots steer, roll and jump from the same snapshots as the selected player. Each deliberately misses one jump and three rolls. A typical bot reaches the fish in about 40–41 seconds of running plus the entrance.
 
 ## Technology stack
 
@@ -120,7 +120,7 @@ Roll independently for each non-space character of each title and description at
 
 ## Implementation interfaces
 
-These TypeScript interfaces connect the host and phone applications. React supplies the containers. A minigame can mount React controls or use the supplied DOM elements directly.
+The [runtime types](../src/types.ts) connect the host and phone. React supplies the containers. Games can mount React controls or work directly with the DOM.
 
 ### Shared values
 
@@ -130,7 +130,7 @@ type Side = "genie" | "humans"
 type Stat = "iq" | "strength" | "piousness"
           | "love" | "respect" | "luck" | "gold"
 
-type PlayerState = {
+type PlayerData = {
   readonly id: PlayerId
   name: string
   readonly mask?: Mask
@@ -139,7 +139,8 @@ type PlayerState = {
   wishIds: string[]
 }
 
-type Player = PlayerState & { checkpoint(): PlayerState }
+type PlayerState = PlayerData & { readonly checkpoint?: never }
+type Player = PlayerData & { checkpoint(): PlayerState }
 type Emit = (name: string, data?: unknown) => void
 type On = <T = unknown>(name: string, listener: (data: T) => void) => () => void
 ```
@@ -150,12 +151,12 @@ A player retains the same identity across rounds and roles. The host keeps the l
 
 ### Minigame and phone controller
 
-A minigame needs only **two functions**, `start` on the host and `controller` on each phone. The optional `modifierOptions` function lists choices for that game. Only the game decides what belongs in its messages. The transport carries JSON-compatible data. The optional delivery argument defaults to `reliable`.
+Each game checks its settings in `validate`. During play the [host session](../src/session.ts) calls `start` and each [phone session](../src/phoneSession.ts) calls `controller`. A game can list perks in `modifierOptions`. It defines its own JSON messages. Delivery defaults to `reliable`.
 
 ```ts
 type Delivery = "reliable" | "fast"
-type RoundPlayer = Readonly<Pick<Player, "id" | "name" | "hasOrangeHead">> & {
-  readonly stats: Readonly<Player["stats"]>
+type RoundPlayer = Readonly<Pick<PlayerState, "id" | "name" | "mask" | "hasOrangeHead">> & {
+  readonly stats: Readonly<PlayerState["stats"]>
 }
 type RoundEffect = (adjust: (id: PlayerId, stat: Stat, delta: number) => void) => void
 
@@ -186,6 +187,9 @@ type Game = {
   bestOf?: 1 | 3 | 5
   title: string
   instructions: string
+  phoneReady?: { landscape?: boolean, genie?: string, humans?: string }
+  wheelLabel?: string
+  readyCue?: (options: Options) => string | undefined
   validate: (options: Options) => void
   modifierOptions?: (side: Side) => readonly { id: string, label: string }[]
   start(round: Round): {
@@ -203,7 +207,9 @@ type Game = {
 }
 ```
 
-**Ready and start.** Mount `game.controller(phone)` once on each phone. A controller is ready when it returns, or when its optional `ready` promise resolves after setup such as a permission prompt. The phone application reports readiness for that round. The host waits for every player, then calls `game.start(round)` once and enables play. Never wait for a message from `start` to resolve `ready`. Each controller handles its own setup failures. The host can restart or return to the lobby.
+**Ready screens.** Use `instructions` on both displays by default. A game can set `phoneReady.genie` or `phoneReady.humans` for different controls and `phoneReady.landscape` for a rotation hint in portrait. The TV uses `readyCue(options)` for a short settings-dependent hint. The wheel uses the title unless the game supplies a shorter `wheelLabel`.
+
+**Ready and start.** Mount `game.controller(phone)` once on each phone. A controller is ready when it returns, or when its optional `ready` promise resolves after setup such as a permission prompt. At Ready, setup enables the player’s button. Once everyone confirms, the host calls `game.start(round)` and holds gameplay through the countdown. On a live reconnect the replacement controller reports readiness automatically so the host can resend its private frame. Ignore input, late setup results and failures from retired controllers, even within the same round. Never wait for a message from `start` to resolve `ready`.
 
 **Genie balance.** Each minigame uses `round.players` and `round.genieId` to decide how its cheats work against two to seven humans in a 3–8 player room. It also decides how strength helps a player. The framework supplies the roster and raw stats. It never calculates an advantage or adjusts the result. If a game needs a tuning value, give it a name specific to that mechanic under `minigames.<id>` in the options file. Other games need no matching field.
 
@@ -221,7 +227,9 @@ type Game = {
 
 **Starting conditions.** Each game receives its own roster snapshot, settings and modifier. Bonuses can change a player’s live stats while play continues. The game chooses any rewards or penalties and passes them to `finish` as deltas so those live changes survive.
 
-**Finish once.** For the first valid finish of the active round, mark the round closed and capture the winning and losing players. Run `onAccepted(adjust)` synchronously once if provided. Only calls to `adjust(playerId, stat, delta)` during that callback affect the live roster. Ignore duplicate or stale finishes, including their callbacks. Immediate victory ends the match here. Otherwise emit `round.ended` once and resolve triggered wishes before dealing offers. In either case stop the round’s host and phone instances, release their resources and clear their display areas.
+**Finish once.** The session rejects results during the entrance, countdown or a pause. It closes the round on the first valid finish before calling back into the game. Run `onAccepted(adjust)` synchronously once if provided. Only calls to `adjust(playerId, stat, delta)` during that callback affect the live roster. Ignore duplicate or stale finishes, including their callbacks. Immediate victory ends the match here. Otherwise emit `round.ended` once and resolve triggered wishes before dealing offers.
+
+Stop the phone controls when play ends. Keep the host’s final frame through the victory screen, then release the renderer and clear its container after the return flight.
 
 | Example | Phone sends | Host implementation | Phone receives |
 | --- | --- | --- | --- |
@@ -454,15 +462,15 @@ Start with either hoof. Reject repeats, gaps and replayed numbers. Each valid al
 
 ### Temple Run
 
-The [race](../src/arcade/temple/match.ts) starts after a 2.4-second entrance. Draw one seed per round. Every seat builds the same [330-block route](../src/arcade/temple/course.ts). Each of 15 sections has an arrow volley and a two-block jump. Seven jumps cross flowing lava and eight cross open gaps. The opening uses rows 5 and 13. Later sections shift the volley within rows 2–4 and the jump within rows 13–15 relative to the section start. Mirror the XP trail and bridges together. Nine sections narrow to one outside lane on rows 5–9. Some also narrow on rows 17–19. The other five sections after the opening drop an anvil on row 7 or 8 in a lane away from the trail. At the maximum 10.5 blocks per second, even the minimum nine-block spacing after the opening leaves more than 0.8 seconds between actions. The shorter opening pair starts with a roll, which takes only 0.65 seconds.
+The [race](../src/arcade/temple/match.ts) starts after a 2.4-second entrance. Draw one seed per round. Every seat builds the same [330-block route](../src/arcade/temple/course.ts). Each of 15 sections has an arrow volley and a two-block jump. Seven jumps cross flowing lava and eight cross open gaps. The opening uses rows 5 and 13. Later sections shift the volley within rows 2–4 and the jump within rows 13–15 relative to the section start. Mirror the XP trail and bridges together. Nine sections narrow to one outside lane on rows 5–9. Some also narrow on rows 17–19. The other five sections after the opening drop an anvil on row 7 or 8 in a lane away from the trail. At 10.5 blocks per second, a jump covers 8.4 blocks and a roll covers 6.825. Faster runners complete these moves over the same distances so even the closest pair of obstacles leaves room for the next swipe.
 
-At the defaults each runner starts at 6 blocks per second, plus 0.065 per human for the Genie. Each orb grants one XP. Level `n` requires `n² + 6n` total XP. Add 0.24 blocks per second per completed level up to the speed cap. Each orb checks the runner’s lateral distance at its row. Pickup reach is 0.30 lane plus 0.04 lane per S, capped at 0.45 lane. Each snapshot includes the runner’s pickup reach and the last three collected rows. Inside that lateral reach, orbs drift toward the runner over the last 2.6 blocks and accelerate into the current pose. Reduced motion skips the pull. Missed orbs pass behind the runner. Only the host’s row crossing awards XP.
+At the defaults each runner starts at 6 blocks per second, plus 0.065 per human for the Genie. Each orb grants one XP. Level `n` requires `n² + 6n` total XP. Speed is `startingSpeed × (1 + speedPerLevel)ⁿ`, including the Genie’s starting bonus. The setting is a fraction from 0 to 0.05 and defaults to 0.05. Every completed level through level 15 grants the full boost. The phone plays a level-up chime instead of the usual pickup when a new snapshot crosses a threshold in the same connection epoch. Subsequent pickup sounds are quieter for 0.9 seconds. Each orb checks the runner’s lateral distance at its row. Pickup reach is 0.30 lane plus 0.04 lane per S, capped at 0.45 lane. Each snapshot includes the runner’s pickup reach and the last three collected rows. Inside that lateral reach, orbs drift toward the runner over the last 2.6 blocks and accelerate into the current pose. Reduced motion skips the pull. Missed orbs pass behind the runner. Only the host’s row crossing awards XP.
 
-Use the supplied Jake animation clips for the Genie’s entrance, race, recovery and victory. Draw Jake and his trail at half the standard runner scale, with the same jump arc and pickup reach. The respawn marker keeps its full-size portrait. Humans retain the cat and filmed cutaways. The host shows each runner in a separate panel. On human phones, draw one Jake at 60% opacity behind the local runner using the Genie’s movement from six ticks ago. Skip it during the entrance, Genie recovery and finish. The Genie phone receives each human’s current movement and recovery timer and skips the Jake trail. Draw these cats on one layer at 60% opacity so overlapping runners stay translucent. Keep runners behind the camera visible as small cats in their lanes below the hotbar. Neither overlay affects collisions or pickups.
+Use the supplied Jake animation clips for the Genie’s entrance, race, recovery and victory. Draw Jake and his trail at half the standard runner scale, with the same jump arc and pickup reach. The respawn marker keeps its full-size portrait. Humans retain the cat and filmed cutaways. The host shows each runner in a separate panel. On human phones, draw one Jake at 60% opacity over the local runner using the Genie’s movement from six ticks ago. This keeps him visible when the larger cat shares his lane. Skip it during the entrance, Genie recovery and finish. The Genie phone receives each human’s current movement and recovery timer and skips the Jake trail. Draw these cats on one layer at 60% opacity so overlapping runners stay translucent. Keep runners behind the camera visible as miniatures in their lanes below the hotbar. Neither overlay affects collisions or pickups.
 
 A hit clears the current move. The runner tumbles and its red tint fades as it gets up. Arrows and anvils stop forward progress for 0.7 seconds. A fall from a bridge, into a gap or into lava takes exactly 120 ticks (two seconds) from impact to restored controls, including the crossing and landing. For a fall, include the impact tick and position in the runner’s snapshots during recovery. Glide the camera to the landing block and drop the runner from above before controls resume. While the runner is off screen, show only a small portrait pointing to the landing lane. Increase its size slightly as the runner approaches and fade it at the visible edge of each screen. Reduced motion holds the red pose on solid ground and skips the marker. A fall returns the runner to solid stone, lining up with any narrow bridge within two rows. For a full-width gap or stream, skip to the far bank without awarding the intervening orbs. Every volley checks for an active roll. Anvils check the nearest lane on crossing regardless of jump or roll. The shadow grows over the last 1.5 seconds of approach. Both hits and misses start a 28-tick debris animation that advances during recovery. The phone and host show the runner’s level above the green XP bar starting at level one. The host shows course progress as a thin bar under each name without a distance counter. The hearts refill during the ending.
 
-Run at 60 fixed steps per second. Accept one reliable `{epoch, seq, swipe}` per gesture. Left or right moves one lane in nine steps, up jumps for 48 steps and down rolls for 39 steps, ending a jump early if necessary. Reject duplicate inputs and refresh each seat’s epoch on reconnect and pause changes. Send each phone its own runner, course seed and opposing poses (lane, lateral position, distance, speed, jump and roll). The host compares crossing times within the final step. Break an exact tie between sides with one fair draw. Human teammates who finish together share the winning cutaway. Freeze all runners, show the result for 4.8 seconds, then finish once with the progressive 4 IQ penalty. No rematch follows.
+Run at 60 fixed steps per second. Accept one reliable `{epoch, seq, swipe}` per gesture. Left or right moves one lane in nine steps, up jumps for 48 steps and down rolls for 39 steps, ending a jump early if necessary. Above 10.5 blocks per second, advance these actions by `speed / 10.5` per step on both host and phone. Recovery and respawn still use real game seconds. Reject duplicate inputs and refresh each seat’s epoch on reconnect and pause changes. Send each phone its own runner, course seed and opposing poses (lane, lateral position, distance, speed, jump and roll). The host compares crossing times within the final step. Break an exact tie between sides with one fair draw. Human teammates who finish together share the winning cutaway. Freeze all runners, show the result for 4.8 seconds, then finish once with the progressive 4 IQ penalty. No rematch follows.
 
 ### Penguin’s Arena
 

@@ -184,11 +184,13 @@ async function checkStickerMotion(icon, game) {
 async function checkOrientation(page, { send, inputs }) {
   const turn = page.getByText('Hold your phone sideways')
   const ready = page.locator('.ready-cta:enabled')
-  for (const [game, phase, genie, controller] of [
-    ['heartAttack', 'ready', 'pip', true],
-    ['heartAttack', 'ready', 'grant', true],
-    ['thingThing', 'ready', 'pip', true],
-    ['thingThing', 'ready', 'grant', true],
+  const wishes = page.getByRole('button', { name: 'My wishes' })
+  const longName = { ...player, name: 'W'.repeat(24) }
+  for (const [game, phase, genie, sideways, hint] of [
+    ['heartAttack', 'ready', 'pip', true, 'Release Mega Blast'],
+    ['heartAttack', 'ready', 'grant', true, 'Hold Shoot'],
+    ['thingThing', 'ready', 'pip', true, 'Find the keycard'],
+    ['thingThing', 'ready', 'grant', true, 'Touch the Genie'],
     ['horseRace', 'ready', 'pip', false],
     ['horseRace', 'ready', 'grant', false],
     ['punching', 'ready', 'pip', false],
@@ -197,19 +199,20 @@ async function checkOrientation(page, { send, inputs }) {
     ['templeRun', 'ready', 'pip', false],
     ['penguins', 'ready', 'pip', true],
     ['penguins', 'ready', 'grant', true],
-    ['horseRace', 'showdownReady', 'grant', true],
-    ['horseRace', 'showdownReady', 'pip', false],
-    ['asyncChess', 'ready', 'pip', false],
-    ['phoneThrow', 'ready', 'pip', false],
+    ['horseRace', 'showdownReady', 'grant', true, 'Drag to steer'],
+    ['horseRace', 'showdownReady', 'pip', false, 'Tap the gold strip'],
+    ['asyncChess', 'ready', 'pip', false, 'Tap a piece'],
+    ['phoneThrow', 'ready', 'pip', false, 'Keep a firm grip'],
   ]) {
     const roundId = phase + game + genie
-    send({ ...state, phase, genie, genieMask: 'oni', game, roundId, ready: false })
+    send({ ...state, phase, genie, genieMask: 'oni', game, roundId, ready: false, player: longName })
     const role = genie === 'pip' ? '[data-genie]' : ':not([data-genie])'
     const art = phase === 'ready' ? '.sticker-' + game : '.mascot'
     await page
       .locator('.phone[data-phase="' + phase + '"]' + role + ' .phone-title ' + art)
       .waitFor({ state: 'attached' })
     await ready.waitFor()
+    if (hint) assert.ok((await page.locator('.phone-title p').textContent()).includes(hint), roundId)
     if (phase === 'ready') {
       const icon = page.locator('.phone-title ' + art)
       const layers = await icon
@@ -266,8 +269,13 @@ async function checkOrientation(page, { send, inputs }) {
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
       const box = await ready.boundingBox()
-      assert.ok(box.y + box.height <= height && box.height >= 44, roundId)
-      assert.equal(await turn.isVisible(), controller && height > width, roundId)
+      // A full-length name can shrink the wish book button on a narrow phone.
+      for (const target of [box, await wishes.boundingBox()]) {
+        assert.ok(target.width >= 44 && target.height >= 44, roundId)
+        assert.ok(target.x >= 0 && target.x + target.width <= width, roundId)
+        assert.ok(target.y >= 0 && target.y + target.height <= height, roundId)
+      }
+      assert.equal(await turn.isVisible(), sideways && height > width, roundId)
       if (await turn.isVisible()) {
         const cue = await turn.boundingBox()
         assert.ok(cue.y > 0 && cue.y + cue.height <= box.y)
@@ -573,21 +581,24 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   assert.equal(await page.locator('.phone-bar, .penguin-pad .icon').filter({ visible: true }).count(), 0)
   assert(inputs.some((m) => m.roundId === roundId && m.data?.fire))
   await page.screenshot({ path: 'test-results/penguins-notice.png' })
-  const held={...data, weapon:'bomb',pickup:59}
-  send({type:'control',roundId,data:held})
-  const power=page.getByRole('button',{name:'Use Big Bomb'})
+  const held = { ...data, weapon: 'bomb', pickup: 59 }
+  send({ type: 'control', roundId, data: held })
+  const power = page.getByRole('button', { name: 'Use Big Bomb' })
   await power.waitFor()
   await page.getByLabel('Aim & throw').tap()
-  const uses=()=>inputs.filter(m=>m.roundId===roundId && m.data?.type==='power')
-  assert.equal(uses().length,0)
+  const uses = () => inputs.filter((m) => m.roundId === roundId && m.data?.type === 'power')
+  assert.equal(uses().length, 0)
   await power.tap()
   await page.waitForTimeout(50)
-  assert.deepEqual(uses().map(m=>m.data.pickup),[59])
-  await page.emulateMedia({reducedMotion:'no-preference'})
-  const fired={...data,tick:61,players:[{...data.players[0],shot:61}]}
-  send({type:'control',roundId,data:fired})
+  assert.deepEqual(
+    uses().map((m) => m.data.pickup),
+    [59],
+  )
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const fired = { ...data, tick: 61, players: [{ ...data.players[0], shot: 61 }] }
+  send({ type: 'control', roundId, data: fired })
   await page.locator('.penguin-hand[data-pose="palm"]').waitFor()
-  send({type:'control',roundId,data:{...fired,tick:76}})
+  send({ type: 'control', roundId, data: { ...fired, tick: 76 } })
   await page.locator('.penguin-hand[data-pose="grip"]').waitFor()
   // All three pickup models must remain available after they leave the ice.
   send({
@@ -728,30 +739,41 @@ async function checkPachinko(page, { send, inputs }) {
   assert.ok(await page.getByRole('button', { name: 'No balls left' }).isDisabled())
   update({ closed: true })
   assert.ok(await page.getByRole('button', { name: 'Drops closed' }).isDisabled())
-  const human={...match,roundId:'steer',genie:'grant',ball:2}
+  const human = { ...match, roundId: 'steer', genie: 'grant', ball: 2 }
   send(human)
-  send({type:'control',roundId:human.roundId,data:{epoch:0,time:0,genieSeat:1,arena:{
-    players:[{id:'pip',name:'Pip',seat:2,x:0,y:0,r:0.091}],metal:[],radius:1
-  }}})
-  const stick=page.locator('.showdown-stick')
+  send({
+    type: 'control',
+    roundId: human.roundId,
+    data: {
+      epoch: 0,
+      time: 0,
+      genieSeat: 1,
+      arena: {
+        players: [{ id: 'pip', name: 'Pip', seat: 2, x: 0, y: 0, r: 0.091 }],
+        metal: [],
+        radius: 1,
+      },
+    },
+  })
+  const stick = page.locator('.showdown-stick')
   await stick.waitFor()
   await page.getByText('Pip · You’re ball 2').waitFor()
-  for(const [width,height] of sizes){
-    await page.setViewportSize({width,height})
-    const field=await page.getByLabel('Drag to steer').boundingBox()
-    const pad=await stick.boundingBox()
-    assert.equal(field.width,Math.min(width,height))
-    assert.ok(pad.x>=0 && pad.y>=0 && pad.x+pad.width<=width && pad.y+pad.height<=height)
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const field = await page.getByLabel('Drag to steer').boundingBox()
+    const pad = await stick.boundingBox()
+    assert.equal(field.width, Math.min(width, height))
+    assert.ok(pad.x >= 0 && pad.y >= 0 && pad.x + pad.width <= width && pad.y + pad.height <= height)
   }
-  const ring=await stick.boundingBox()
-  await page.mouse.move(ring.x+ring.width/2, ring.y+ring.height/2)
+  const ring = await stick.boundingBox()
+  await page.mouse.move(ring.x + ring.width / 2, ring.y + ring.height / 2)
   await page.mouse.down()
-  await page.mouse.move(ring.x+ring.width, ring.y+ring.height/2)
+  await page.mouse.move(ring.x + ring.width, ring.y + ring.height / 2)
   await page.mouse.up()
   await page.waitForTimeout(50)
-  const steering=inputs.filter(m=>m.data?.kind==='steer')
-  assert.ok(steering.some(m=>m.data.x>0))
-  assert.equal(steering.at(-1).data.x,0)
+  const steering = inputs.filter((m) => m.data?.kind === 'steer')
+  assert.ok(steering.some((m) => m.data.x > 0))
+  assert.equal(steering.at(-1).data.x, 0)
 }
 
 const items = [
@@ -848,6 +870,35 @@ async function checkWishSlips(page, { send, inputs }) {
     inputs.filter((m) => m.type === 'choice' && m.confirm),
     [{ type: 'choice', id: wish.prompt.id, slots, confirm: true }],
   )
+}
+
+async function checkChoiceChanges(page, { send }) {
+  const selected = () => page.locator('.pick[aria-pressed=true] b').allTextContents()
+  const paused = { ...wish, paused: true, prompt: { ...wish.prompt, draft: [2] } }
+  send(paused)
+  await page.locator('.choices[inert]').waitFor()
+  assert.deepEqual(await selected(), [items[2].name])
+  send({ ...paused, paused: false })
+  await page.locator('.choices:not([inert])').waitFor()
+  await page.locator('.pick').first().tap()
+  assert.deepEqual(await selected(), [items[0].name, items[2].name])
+  // A new prompt starts from its own draft even if the previous offer still had local taps.
+  const prompt = { ...wish.prompt, id: 'single', picks: 1, draft: [1] }
+  send({ ...wish, prompt, player })
+  await page.getByRole('button', { name: 'Take this wish' }).waitFor()
+  assert.deepEqual(await selected(), [items[1].name])
+  send({ ...wish, prompt: { ...prompt, locked: true }, player })
+  await page.locator('.idle.locked').waitFor()
+  for (const [phase, genie, title, action] of [
+    ['partner', 'pip', 'Choose a partner', 'Confirm partner'],
+    ['vote', 'grant', 'Vote for a perk', 'Cast vote'],
+    ['vote', 'pip', 'Pick a perk', 'Take this perk'],
+  ]) {
+    const offer = { ...prompt, id: phase + genie, items: [{ name: 'First' }, { name: 'Second' }] }
+    send({ ...state, phase, genie, prompt: offer })
+    await page.getByRole('region', { name: title }).getByRole('button', { name: action }).waitFor()
+    assert.deepEqual(await selected(), ['Second'])
+  }
 }
 
 async function checkChoiceLayout(page, send, take) {
@@ -1037,6 +1088,7 @@ try {
   await checkPachinko(page, phone)
   await checkCollection(page, phone)
   await checkWishSlips(page, phone)
+  await checkChoiceChanges(page, phone)
   await checkHandoff(page, phone)
   await checkTimedBonuses(page, phone)
   assert.deepEqual(errors, [])

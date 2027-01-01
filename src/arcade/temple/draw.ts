@@ -9,6 +9,7 @@ import { respawn } from './respawn'
 import { drawWorld } from './world'
 import { surface } from './worldTextures'
 import {
+  actionRate,
   experience,
   hz,
   introTicks,
@@ -29,6 +30,9 @@ const genieTick = (tick: number) => (genieFrame((tick * 1000) / hz) * hz) / 1000
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
 type Project = ReturnType<typeof drawWorld>
 type Context = CanvasRenderingContext2D
+// The clock is frozen during the countdown. Wait for the inline artwork
+// before committing that one frame on either screen.
+export { ready as artReady }
 export function preload() {
   loadCat()
   loadJake()
@@ -218,7 +222,7 @@ function arrows(c: Context, project: Project, course: Course, f: Frame, time: nu
 // Use the same gait and jump curve for a runner and its afterimage.
 function stride(p: Stride, tick: number, reduced: boolean, genie: boolean) {
   const sample = genie ? genieTick(tick) : tick
-  const since = tick - sample
+  const since = (tick - sample) * actionRate(p.speed)
   let pose: CatPose = 'run',
     phase = ((sample / hz) * (genie ? 2.5 : 2.6)) % 1,
     lift = 0
@@ -236,35 +240,35 @@ function stride(p: Stride, tick: number, reduced: boolean, genie: boolean) {
   return { pose, phase: reduced ? 0.4 : phase, lift }
 }
 
+// Keep distant opponents visible. Runners behind the camera slide into
+// their lane below the hotbar at the same miniature size for both roles.
+function opponent(project: Project, distance: number, p: Stride, size: number, offset = 0) {
+  const ahead = p.distance - distance
+  const behind = clamp((-ahead - 0.4) / 1.6)
+  const point = project(p.x, Math.max(-1.4, Math.min(31, ahead)))
+  const scale = (point.scale / project(0, 0).scale) * (1 - behind)
+  return {
+    x: point.x + (240 + p.x * 108 + offset - point.x) * behind,
+    y: point.y + (827 - point.y) * behind,
+    height: runnerHeight * (scale * size + 0.15 * behind),
+    liftScale: scale + 0.15 * behind,
+  }
+}
+
 // Composite the pack once so overlapping runners stay translucent.
 let pack: Context | undefined
 function otherRunners(c: Context, project: Project, f: Frame, reduced: boolean) {
   if (!f.humans?.length) return
   const layer = (pack ??= surface(480, 854))
   layer.clearRect(0, 0, 480, 854)
-  const near = project(0, 0).scale
   f.humans.forEach((human, i, humans) => {
-    const ahead = human.distance - f.distance
-    // As a runner passes behind the camera, keep a small cat in its lane
-    // below the hotbar. Spread the miniatures by seat to show a tight pack.
-    const behind = clamp((-ahead - 0.4) / 1.6)
-    const p = project(human.x, Math.max(-1.4, Math.min(31, ahead)))
     const offset = (i - (humans.length - 1) / 2) * 14
-    const x = p.x + (240 + human.x * 108 + offset - p.x) * behind
-    const y = p.y + (827 - p.y) * behind
-    const scale = (p.scale / near) * (1 - behind) + 0.15 * behind
+    const { x, y, height, liftScale } = opponent(project, f.distance, human, 1, offset)
     if (human.recovering) {
-      drawCat(
-        layer,
-        x,
-        y,
-        runnerHeight * scale,
-        'hurt',
-        reduced ? 0 : clamp(1 - human.recovering / recoveryTicks),
-      )
+      drawCat(layer, x, y, height, 'hurt', reduced ? 0 : clamp(1 - human.recovering / recoveryTicks))
     } else {
       const { pose, phase, lift } = stride(human, f.tick, reduced, false)
-      drawCat(layer, x, y - lift * scale, runnerHeight * scale, pose, phase)
+      drawCat(layer, x, y - lift * liftScale, height, pose, phase)
     }
   })
   c.save()
@@ -275,15 +279,12 @@ function otherRunners(c: Context, project: Project, f: Frame, reduced: boolean) 
 
 function afterimage(c: Context, project: Project, f: Frame, reduced: boolean) {
   if (!f.trail) return
-  const ahead = f.trail.distance - f.distance
-  if (ahead < -trailBehind || ahead > 31) return
-  const p = project(f.trail.x, ahead)
-  const scale = p.scale / project(0, 0).scale
+  const { x, y, height, liftScale } = opponent(project, f.distance, f.trail, jakeScale)
   const { pose, phase, lift } = stride(f.trail, f.tick - trailTicks, reduced, true)
   c.save()
   c.imageSmoothingEnabled = true
   c.globalAlpha = opponentOpacity
-  drawJake(c, p.x, p.y - lift * scale, runnerHeight * jakeScale * scale, pose, phase)
+  drawJake(c, x, y - lift * liftScale, height, pose, phase)
   c.restore()
 }
 
@@ -455,15 +456,14 @@ export function draw(
     })
     c.imageSmoothingEnabled = false
     treasure(c, project, view.distance, time, ending, f.genie && f.won && !reduced && ending >= 0.2)
-    if (!small) {
-      if (view.genie) otherRunners(c, project, view, reduced)
-      else afterimage(c, project, view, reduced)
-    }
+    if (!small && view.genie) otherRunners(c, project, view, reduced)
     orbs(c, project, course, view, time, reduced, false)
     arrows(c, project, course, view, time, false)
     drawAnvils(c, project, course, view, reduced, false)
     c.imageSmoothingEnabled = true
     runner(c, project, f, time, ending, reduced, drop)
+    // The half-size trail would disappear completely behind a same-lane cat.
+    if (!small && !view.genie) afterimage(c, project, view, reduced)
     c.imageSmoothingEnabled = false
     if (!reduced) orbs(c, project, course, view, time, reduced, true)
     drawAnvils(c, project, course, view, reduced, true)

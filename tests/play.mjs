@@ -151,6 +151,10 @@ try {
   await host.getByRole('heading', { name: 'Scan to join', exact: true }).waitFor()
   assert.equal(await host.locator('.masthead .cut-letter').count(), 14)
   assert.equal(await host.locator('img[src^="/art/"]').count(), 0)
+  await host.getByRole('button', { name: 'How to play' }).click()
+  const rules = host.getByRole('dialog', { name: 'How to play' })
+  assert.match(await rules.innerText(), /100 (shared )?Genieousness/)
+  await rules.getByRole('button', { name: 'Got it' }).click()
   await host.getByLabel('Connections').click()
   const link = await host.locator('.join-link').innerText()
   await host.getByRole('button', { name: 'Close', exact: true }).click()
@@ -201,6 +205,15 @@ try {
   await genie.getByRole('button', { name: 'Drama', exact: true, pressed: true }).waitFor()
   await shot(genie, 'mask-picker')
   await join('Pip')
+  await host.getByLabel('Connections').click()
+  const peers = host.locator('.network-row')
+  await peers.filter({ hasText: /Peaches.*1 wave\b/s }).waitFor()
+  await peers.filter({ hasText: /Grant.*0 waves\b/s }).waitFor()
+  await peers
+    .filter({ hasText: /ms RTT/ })
+    .nth(3)
+    .waitFor()
+  await host.getByRole('button', { name: 'Close', exact: true }).click()
   const humans = phones.filter((p) => p !== genie)
   assert(await host.locator('.start').isEnabled())
   assert.equal(await startLabelOpacity(), 1)
@@ -230,6 +243,7 @@ try {
   }
   await play()
   await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
+  assert.ok(await host.getByRole('region', { name: 'Horse Race', exact: true }).isVisible())
   const race = host.locator('.ar-broadcast')
   assert.equal((await race.getAttribute('aria-label')).split('/6').length - 1, 4)
   await host.waitForFunction(() => {
@@ -607,6 +621,10 @@ try {
   await shot(host, 'eight')
   await phones.at(-1).close()
   await host.waitForSelector('.paused')
+  await host.getByLabel('Connections').click()
+  await host.getByRole('heading', { name: 'Scan to rejoin', exact: true }).waitFor()
+  assert.equal(await host.locator('.connections .join-address').count(), 0)
+  await host.getByRole('button', { name: 'Close', exact: true }).click()
   // A closed tab has no sessionStorage. A rescan in the same browser can
   // explicitly recover the most recent local seat, even with a locked roster.
   const rescan = await tab(375, 667)

@@ -2,6 +2,7 @@ import { isShowdown, isReady } from './messages'
 import type { ShowdownResult } from './showdown/types'
 import {
   showdownThreshold,
+  setReward,
   winsRequired,
   isVictory,
   losingSide,
@@ -251,8 +252,8 @@ export class Progression {
       this.prepare()
       return
     }
-    if (this.winner === 'humans') this.genieousness += 25
-    else this.humanity += 3
+    if (this.winner === 'humans') this.genieousness += setReward.genieousness
+    else this.humanity += setReward.humanity
     this.bus.emit('set.ended', { ...score, losers: ids(this.losers) })
     this.succession()
   }

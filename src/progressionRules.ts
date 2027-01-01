@@ -4,6 +4,7 @@ import type { Side, Game } from './types'
 import { check, checkIds, count, time } from './checkpoint'
 
 export const showdownThreshold = 100
+export const setReward = { genieousness: 25, humanity: 3 } as const
 export const winsRequired = (game: Game) => Math.ceil((game.bestOf ?? 3) / 2)
 type Score = Pick<GameState, 'genieWins' | 'humanWins'>
 export function setWinner({ genieWins, humanWins }: Score, game: Game): Side | undefined {

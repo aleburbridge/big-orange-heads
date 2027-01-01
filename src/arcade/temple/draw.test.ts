@@ -72,6 +72,7 @@ function raceCanvas() {
     class {
       complete = true
       naturalWidth = 2880
+      width = 2880
       src = ''
     },
   )
@@ -123,7 +124,7 @@ it('shows only the opposing side on phones and no overlays on host panels', () =
   expect(render(true, false)).toEqual([['pack', 0.6, expect.any(Number)], solid])
   expect(pack.drawImage).toHaveBeenCalledTimes(7)
   expect(render(true, true)).toEqual([solid])
-  expect(render(false, false)).toEqual([ghost, ['cat-poses.webp', 1, expect.any(Number)]])
+  expect(render(false, false)).toEqual([['cat-poses.webp', 1, expect.any(Number)], ghost])
   expect(render(false, true)).toEqual([['cat-poses.webp', 1, expect.any(Number)]])
   expect(pack.clearRect).toHaveBeenCalledTimes(1)
 })
@@ -148,6 +149,19 @@ it('keeps Jake and the trail at half size with the same foot anchor on both scre
     expect(left + width / 2).toBeCloseTo(240)
     expect(top + height * 0.875).toBeCloseTo(635)
   }
+})
+
+it('keeps a trailing Jake below the hotbar in his lane when the cat gets ahead', () => {
+  const { ctx, course, stride } = raceCanvas()
+  const paint = vi.spyOn(ctx, 'drawImage')
+  const trail = { ...stride, x: 1, lane: 1, jump: 0 }
+  const frame = { ...stride, distance: 30, genie: false, tick: 400, xp: 0, trail } as Frame
+  draw(ctx, course, frame, false, false)
+  const jake = paint.mock.calls.find(([image]) => (image as HTMLImageElement).src?.endsWith('jake.webp'))!
+  const [left, top, width, height] = jake.slice(5).map(Number)
+  expect(left + width / 2).toBeCloseTo(348)
+  expect(top).toBeGreaterThan(754)
+  expect(top + height).toBeLessThan(854)
 })
 
 it('hands the salmon to Jake on the first catch pose and holds still with reduced motion', () => {

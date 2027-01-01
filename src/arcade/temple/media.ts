@@ -1,5 +1,5 @@
 import type { Course } from './course'
-import { hz, introTicks, recoveryTicks, type Frame } from './match'
+import { experience, hz, introTicks, recoveryTicks, type Frame } from './match'
 
 const base = import.meta.env.BASE_URL + 'temple/'
 
@@ -49,6 +49,8 @@ export function sound(win: Window) {
   const abort = new AbortController()
   const { signal } = abort
   let clip: AudioBuffer | undefined, effects: AudioBuffer | undefined
+  let levelUp: AudioBuffer | undefined
+  let quietUntil = 0
   let paused = false
   let intro = false
   let finale = false
@@ -63,6 +65,9 @@ export function sound(win: Window) {
   }
   void load('cues.mp3')
     .then((b) => (clip = b))
+    .catch(() => {})
+  void load('levelup.mp3')
+    .then((b) => (levelUp = b))
     .catch(() => {})
   void load('effects.mp3')
     .then((b) => (effects = b))
@@ -94,6 +99,15 @@ export function sound(win: Window) {
         finale = true
       }
       if (!prev || prev.epoch !== f.epoch || f.winner) return
+      if (f.xp > prev.xp) {
+        if (levelUp && experience(f.xp).level > experience(prev.xp).level) {
+          play(0, levelUp.duration, 0.5, 1, levelUp)
+          quietUntil = ctx.currentTime + 0.9
+        } else if (effects) {
+          const volume = ctx.currentTime < quietUntil ? 0.09 : 0.28
+          play(6, 0.48, volume, 0.9 + (f.xp % 5) * 0.06, effects)
+        }
+      }
       if (effects) {
         const crossed = (z: number) => prev.distance < z && f.distance >= z
         if (course.volleys.some((z) => crossed(z - 3))) play(0, 0.48, 0.58, 1, effects)
@@ -103,7 +117,6 @@ export function sound(win: Window) {
           play(12, 0.76, 0.35 * volume, 1, effects)
           play(4, 1.32, 0.55 * volume, 1, effects)
         }
-        if (f.xp > prev.xp) play(6, 0.48, 0.28, 0.9 + (f.xp % 5) * 0.06, effects)
       }
       if (f.jump > prev.jump) play(2.83, 0.32, 0.18)
       if (f.roll > prev.roll) play(2.49, 0.166, 0.58)
