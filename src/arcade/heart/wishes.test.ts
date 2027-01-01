@@ -712,3 +712,16 @@ it('reversing every tick does not spawn an army', () => {
   }
   expect(s.copies).toHaveLength(1)
 })
+
+it('two mimics cannot bounce the same jump back and forth', () => {
+  const { r, a, step, run } = fight(['monkey'], ['monkey'])
+  run(false, true)
+  step(3)
+  run(false, true, 0, a)
+  step(4)
+  run(false, true)
+  step(2)
+  run(false, true, 0, a)
+  expect(r.jumping).toBe(7)
+  expect(a.jumping).toBe(3)
+})

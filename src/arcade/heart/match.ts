@@ -520,6 +520,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     }
 
     if (inGoo(r) && !has(r, 'ignorance')) return
+    const copiedJump = r.jumping >= 0 && r.mimic
     if (r.jumping >= 0) {
       if (r.mimic) r.mimic = false
       else if (has(r, 'ignorance') && r.iq < 50 && !r.doubleUsed) r.doubleUsed = true
@@ -533,11 +534,12 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       r.primed = false
     }
     r.mimic = false
-    for (const p of runners)
-      if (p !== r && p.hp && has(p, 'monkey')) {
-        p.mimic = true
-        if (r.iq > p.iq) p.primed = true
-      }
+    if (!copiedJump)
+      for (const p of runners)
+        if (p !== r && p.hp && has(p, 'monkey')) {
+          p.mimic = true
+          if (r.iq > p.iq) p.primed = true
+        }
     if (has(r, 'lava')) r.jumps = Math.min(tuning.lavaLimit, r.jumps + 1)
     if (has(r, 'diving')) r.dive = r.move
     r.leaping = has(r, 'leap') && runners.some((p) => touching(r, p))
