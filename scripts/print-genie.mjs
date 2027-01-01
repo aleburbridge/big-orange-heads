@@ -116,7 +116,12 @@ try {
     board.shadowOffsetY = 4
     board.drawImage(knight, 10, 8, 300, 300)
 
-    function chess(id) {
+    const objects = await clipping('/thing/objects.webp')
+    // Object 21 is the yellow keycard in the arena's pickup sheet.
+    const card = canvas(37, 48)
+    card.getContext('2d').drawImage(objects, -249, -696)
+
+    function pinch(id, item, bounds) {
       const grip = render('pinch', id)
       const piece = canvas(420, 420)
       const ctx = piece.getContext('2d')
@@ -125,9 +130,9 @@ try {
       ctx.translate(124, 303)
       ctx.rotate(-0.24)
       ctx.scale(-1, 1)
-      ctx.drawImage(knight, -108, -108, 216, 216)
+      ctx.drawImage(item, ...bounds)
       ctx.restore()
-      // The knight sits in front of the index finger and behind the thumb.
+      // The prop sits in front of the index finger and behind the thumb.
       ctx.clip(new Path2D('M148 196 H240 V298 H150 L147 252Z'))
       ctx.drawImage(grip, 12, 0, 380, 380)
       return piece
@@ -175,7 +180,9 @@ try {
         boxer: boxer(genie, w * 0.372, id),
         hand,
         glass: serve(hand),
-        chess: chess(id),
+        chess: pinch(id, knight, [-108, -108, 216, 216]),
+        keycard: pinch(id, card, [-76, -88, 128, 166]),
+        glove: render('glove', id),
         point: render('point', id),
       }))
         art[path + pose] = c

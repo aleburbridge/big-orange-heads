@@ -1,4 +1,5 @@
 .sticker-templeRun .prop {
+  inset: 0 14% 26% 7%;
   background-image: url('/temple/cat.webp');
   filter: drop-shadow(0 3px 4px #180e0a99);
 }

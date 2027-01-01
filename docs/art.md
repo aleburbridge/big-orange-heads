@@ -172,7 +172,9 @@ Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh
 - `genieHorse.webp` turns the mask towards the finish line over the same wings and saddle as the Steeplechase rider in `horse.webp`.
 - `boxer.webp` pairs the active Genie’s mask with two raised gloves in their Punching lane and on their phone. The Genie’s score badge uses the same mask.
 - `chess.webp` uses the [pinch pose](../assets/pinch.blend) adapted from the Genie’s pointing hand in Blender. The supplied photo guided the grip. The [printer](../scripts/print-genie.mjs) mirrors the [supplied white knight](../assets/chess/knight.png) to face left and places it behind the thumb and in front of the index finger. The wheel and Ready stickers lift and set down the piece. The host keeps it still beside the live board. Both boards use the original orientation with a shadow on the light squares.
-- `humanBoxer.webp` pairs the Steeplechase Face with the gloves for human lanes, phones and the shared Punching sticker. The Genie’s phone uses the active mask for both the rider and the boxer.
+- `humanBoxer.webp` pairs the Steeplechase Face with the gloves for human lanes and controls. The Punching sticker keeps the face and two copies of `glove.webp` separate so one glove can jab. On the wheel and host, the Genie rides and boxes. On phones, each player sees their own role.
+- The Genie’s palm tosses the winged telephone, supports the galloping horse and launches the Temple Run cat. In Penguin’s Arena it bounces a snowball cut from the [game’s snow texture](../public/penguins/snow1.jpg) beside the kororā. In the host showdown it presents two Steeplechase marbles from the overhead view.
+- `keycard.webp` uses the same grip as the knight to lift the card away from the zombie. The card is pickup 21 in [Thing-Thing’s sprite sheet](../public/thing/objects.webp), cropped at (249, 696) to 37 × 48 pixels.
 - Each mask’s `point.webp` points at the wheel. Its mirrored `hand.webp` presents a game or partner choice. The studies use the same lamp and hand poses as the lobby.
 
 ## How to trace a cut

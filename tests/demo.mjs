@@ -264,8 +264,9 @@ export async function checkDemo(host, shot) {
     console.log('Passed · Temple Run demo, both roles and bot steering')
     await demo.goto(new URL('/?demo=showdown', demo.url()).href)
     await ready.waitFor()
-    await shot(demo, 'showdown-ready')
+    // Measure the live animation before Playwright cancels it for the still.
     await checkGenieTiming(pad.locator('.spirit-palace :is(.genie-portrait, .genie-orbit)'), 2)
+    await shot(demo, 'showdown-ready')
     await play()
     const board = pad.locator('.showdown-pad canvas')
     await board.waitFor()

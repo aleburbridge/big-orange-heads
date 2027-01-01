@@ -200,31 +200,6 @@
   transform: translateZ(4.5cqw);
   filter: drop-shadow(0.15cqw 0.65cqw 0.6cqw #110e1b6b);
 }
-.playbill .sticker-horseRace {
-  scale: 1.16;
-}
-.playbill .scrap-hand {
-  position: absolute;
-  width: 72%;
-  right: -11%;
-  bottom: -21%;
-  transform: translateZ(6cqw) rotate(9deg);
-  filter: drop-shadow(0 0.55cqw 0.64cqw #15131866);
-}
-.playbill .scrap-planet {
-  width: 64%;
-  position: absolute;
-  left: 18%;
-  top: 9%;
-  transform: translateZ(3cqw);
-}
-.playbill .scrap-saturn {
-  width: 60%;
-  position: absolute;
-  left: -6%;
-  bottom: 1%;
-  transform: translateZ(5cqw);
-}
 .timed-head {
   display: flex;
   align-items: center;
@@ -339,18 +314,22 @@
 }
 .wedge b {
   position: absolute;
-  top: 13%;
+  top: 11%;
   left: 50%;
   translate: -50% 0;
-  width: 40%;
-  font-size: 4.5cqw;
+  width: max-content;
+  white-space: nowrap;
+  font-size: 4.35cqw;
   font-weight: normal;
+}
+.wedge b:has(.cut-word + .cut-word) {
+  font-size: 3.6cqw;
 }
 .wedge .sticker {
   width: 17%;
   position: absolute;
   left: 41.5%;
-  top: 32%;
+  top: 29%;
 }
 .wheel-eye {
   transform: translateZ(20px);

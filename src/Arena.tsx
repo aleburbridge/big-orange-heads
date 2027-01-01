@@ -8,7 +8,7 @@ import { GenieName } from './GenieName'
 import { Scoreboard } from './Scoreboard'
 import { Gem, Flame, RotateCcw, House } from 'lucide-react'
 import { CutType } from './Lettering'
-import { Scrap, Sticker, Mascot, Countdown, sideName } from './common'
+import { Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
 import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
@@ -89,15 +89,7 @@ function Stage({ game: g }: { game: MatchView }) {
       {isReady(g.phase) && (
         <>
           <div className="playbill" aria-hidden="true">
-            {isShowdown(g.phase) ? (
-              <>
-                <Scrap kind="planet" />
-                <Scrap kind="saturn" />
-              </>
-            ) : (
-              <Sticker game={g.game} />
-            )}
-            <Scrap kind="hand" />
+            <Sticker game={isShowdown(g.phase) ? 'showdown' : g.game} />
           </div>
           <div className="announcement">
             <h1>

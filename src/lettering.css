@@ -72,7 +72,7 @@
 .genie-scene > div,
 .genie-portrait i,
 .cut-star,
-.sticker .prop {
+.sticker > span {
   position: absolute;
   background-size: contain;
   background-repeat: no-repeat;
@@ -125,47 +125,67 @@
   width: 13%;
   background-image: url('/art/star.webp');
 }
-.sticker .cut-star {
-  left: 1%;
-  top: 8%;
-  rotate: -20deg;
-}
-.sticker .cut-star + .cut-star {
-  left: 83%;
-  top: 70%;
-  rotate: 12deg;
-}
-.sticker .prop {
+.sticker > :where(span) {
   inset: 0;
 }
+.sticker > :where(.gesture) {
+  inset: 57% 0 -2% 7%;
+  background-image: var(--genie-hand, url('/art/hand.webp'));
+  rotate: -22deg;
+}
 .sticker-horseRace .prop {
-  background-image: url('/race/genie.webp');
-  /* Hold the sixth gallop pose on the square wheel and Ready stickers. */
-  background-position: calc(500% / 23) center;
-  background-size: 2400% 75%;
-  image-rendering: pixelated;
-}
-.phone .sticker-horseRace .prop {
-  background: url('/art/horse.webp') center / contain no-repeat;
-  image-rendering: auto;
-}
-.phone[data-genie] .sticker-horseRace .prop {
+  inset: 8% -2% 29% -6%;
   background-image: var(--genie-rider, url('/art/genieHorse.webp'));
+}
+.phone:not([data-genie]) .sticker-horseRace .prop {
+  background-image: url('/art/horse.webp');
 }
 .sticker-asyncChess .prop {
   background-image: var(--genie-chess, url('/art/chess.webp'));
 }
 .sticker-phoneThrow .prop {
+  inset: 0 20% 35% 10%;
+  rotate: -14deg;
   background-image: url('/art/phone.webp');
 }
 .sticker-dontSpill .prop {
   background-image: var(--genie-glass, url('/art/glass.webp'));
+  transform-origin: 45% 64%;
 }
 .sticker-punching .prop {
-  background-image: url('/art/humanBoxer.webp');
+  inset: 0 10% 21%;
+  background-image: var(--genie-icon, url('/art/genie.webp'));
 }
-.phone[data-genie] .sticker-punching .prop {
-  background-image: var(--genie-boxer, url('/art/boxer.webp'));
+.phone:not([data-genie]) .sticker-punching .prop {
+  background-image: url('/art/human.webp');
+}
+.sticker-punching :is(.guard, .jab) {
+  background-image: var(--genie-glove, url('/art/glove.webp'));
+}
+.sticker-punching .guard {
+  inset: 48% 58% 0 2%;
+  rotate: 12deg;
+}
+.sticker-punching .jab {
+  inset: 38% 0 6% 52%;
+  scale: -1 1;
+  rotate: -15deg;
+}
+.sticker-showdown :is(.prop, .ball) {
+  z-index: 1;
+  border-radius: 50%;
+  background:
+    url('/art/human.webp') center / contain no-repeat,
+    var(--dark) center / cover;
+  box-shadow: inset 0 0 0 2px var(--ivory);
+}
+.sticker-showdown .prop {
+  inset: 20% 50% 30% 0;
+  rotate: -18deg;
+}
+.sticker-showdown .ball {
+  inset: 2% 1% 48% 49%;
+  rotate: 18deg;
 }
 @media (prefers-reduced-motion: no-preference) {
   .genie-portrait,
@@ -175,8 +195,33 @@
   .sticker-asyncChess .prop {
     animation: move-knight 2.4s ease-in-out infinite alternate;
   }
+  .sticker-phoneThrow .prop {
+    animation: toss 2.4s ease-in-out infinite;
+  }
+  .sticker-phoneThrow .gesture {
+    animation: lift-palm 2.4s ease-in-out infinite;
+  }
+  .sticker-templeRun .prop,
+  .sticker-horseRace .prop {
+    animation: leap 1.6s ease-in-out infinite;
+  }
+  .sticker-horseRace .prop {
+    animation-duration: 1s;
+  }
+  .sticker-thingThing .gesture {
+    animation: snatch 2s ease-in-out infinite;
+  }
+  .sticker-penguins .ball,
+  .sticker-showdown .ball {
+    animation: bounce 1.6s ease-in-out infinite;
+  }
+  .sticker-punching .jab {
+    animation: jab 1.8s ease-out infinite;
+  }
+  .sticker-dontSpill .prop {
+    animation: balance-glass 1.8s ease-in-out infinite alternate;
+  }
   .spirit-palace .genie-portrait,
-  .sticker-dontSpill .prop,
   .sticker-punching .prop {
     animation-timing-function: var(--genie-spring);
   }
@@ -191,6 +236,76 @@
   }
   .masthead .cut-letter {
     animation: arrive 0.38s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  }
+}
+@keyframes toss {
+  0%,
+  90%,
+  100% {
+    transform: translateY(7%) rotate(14deg);
+  }
+  46% {
+    transform: translate(-9%, -16%) rotate(-14deg);
+  }
+}
+@keyframes lift-palm {
+  0%,
+  90%,
+  100% {
+    transform: translateY(5%);
+  }
+  24% {
+    transform: translateY(-12%) rotate(8deg);
+  }
+}
+@keyframes leap {
+  0%,
+  85%,
+  100% {
+    transform: translate(-4%, 2%) rotate(-3deg);
+  }
+  40% {
+    transform: translate(4%, -12%) rotate(5deg);
+  }
+}
+@keyframes snatch {
+  0%,
+  90%,
+  100% {
+    transform: translate(-6%, 10%);
+  }
+  40%,
+  65% {
+    transform: translate(5%, -6%) rotate(8deg);
+  }
+}
+@keyframes bounce {
+  0%,
+  90%,
+  100% {
+    transform: translateY(6%);
+  }
+  45% {
+    transform: translate(8%, -40%) rotate(20deg);
+  }
+}
+@keyframes jab {
+  0%,
+  22%,
+  60%,
+  100% {
+    transform: none;
+  }
+  34% {
+    transform: translate(22%, -16%) scale(1.35);
+  }
+}
+@keyframes balance-glass {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(8deg);
   }
 }
 @keyframes move-knight {

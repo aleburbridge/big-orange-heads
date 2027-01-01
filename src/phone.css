@@ -547,19 +547,9 @@
   border-radius: 50%;
   filter: drop-shadow(0 6px 8px #060d1d66);
 }
-.phone-title .sticker .cut-star {
-  translate: -35% 0 11cqw;
-  filter: var(--lift);
-}
-.phone-title .sticker .cut-star + .cut-star {
-  translate: 70% 0 11cqw;
-}
-.phone-title .sticker .prop {
+.phone-title .sticker > span {
   translate: 0 0 8cqw;
   filter: drop-shadow(0 5px 6px #15131872);
-}
-.phone-title .sticker-horseRace .prop {
-  inset: -10%;
 }
 .phone .ready-cta {
   flex: none;

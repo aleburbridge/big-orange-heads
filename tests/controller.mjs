@@ -131,6 +131,11 @@ async function checkOrientation(page, { send }) {
     ['thingThing', 'ready', 'pip', true],
     ['thingThing', 'ready', 'grant', true],
     ['horseRace', 'ready', 'pip', true],
+    ['horseRace', 'ready', 'grant', true],
+    ['punching', 'ready', 'pip', false],
+    ['punching', 'ready', 'grant', false],
+    ['dontSpill', 'ready', 'pip', false],
+    ['templeRun', 'ready', 'pip', false],
     ['penguins', 'ready', 'pip', true],
     ['penguins', 'ready', 'grant', true],
     ['horseRace', 'showdownReady', 'grant', true],
@@ -139,13 +144,32 @@ async function checkOrientation(page, { send }) {
     ['phoneThrow', 'ready', 'pip', false],
   ]) {
     const roundId = phase + game + genie
-    send({ ...state, phase, genie, game, roundId, ready: false })
+    send({ ...state, phase, genie, genieMask: 'oni', game, roundId, ready: false })
     const role = genie === 'pip' ? '[data-genie]' : ':not([data-genie])'
     const art = phase === 'ready' ? '.sticker-' + game : '.mascot'
     await page
       .locator('.phone[data-phase="' + phase + '"]' + role + ' .phone-title ' + art)
       .waitFor({ state: 'attached' })
     await ready.waitFor()
+    if (phase === 'ready') {
+      const icon = page.locator('.phone-title ' + art)
+      const layers = await icon
+        .locator('> span')
+        .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundImage))
+      assert.ok(
+        layers.every((image) => image !== 'none'),
+        roundId,
+      )
+      assert.ok(
+        layers.some((image) => image.includes('/masks/oni/')),
+        roundId,
+      )
+      if (game === 'horseRace' || game === 'punching') {
+        const human = game === 'horseRace' ? 'horse.webp' : 'human.webp'
+        assert.equal(layers[0].includes('/art/' + human), genie !== 'pip', roundId)
+      }
+      assert.equal(await icon.evaluate((el) => el.getAnimations({ subtree: true }).length), 0, roundId)
+    }
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
       const box = await ready.boundingBox()
@@ -819,7 +843,7 @@ try {
   await checkTimedBonuses(page, phone)
   assert.deepEqual(errors, [])
   console.log(
-    'Passed · phone rotation, seven games, timed offers, Pachinko aiming, wishes, Genie confetti and fixed bubble targets',
+    'Passed · phone rotation, eight game stickers, timed offers, Pachinko aiming, wishes, Genie confetti and fixed bubble targets',
   )
 } finally {
   await browser?.close()

@@ -1,6 +1,12 @@
 .sticker-thingThing .prop {
+  inset: 18% 47% 0 0;
   background-image: url('/thing/zombie.webp');
   filter: drop-shadow(0 0 3px #f9eccb);
+}
+.sticker-thingThing .gesture {
+  rotate: none;
+  inset: 0 -4% 30% 34%;
+  background-image: var(--genie-keycard, url('/art/keycard.webp'));
 }
 .thing-canvas {
   display: block;
