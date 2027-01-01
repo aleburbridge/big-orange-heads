@@ -1,19 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import './depth.css'
 
-// Only the scene moves. Controls, timing and game input stay outside this camera.
-export function DepthScene({
-  children,
-  movable,
-  backdrop,
-  pointerTilt: { pitch: maxPitch, roll: maxRoll } = { pitch: 2.5, roll: 2.5 },
-}: {
-  children: ReactNode
-  movable: boolean
-  backdrop?: ReactNode
-  pointerTilt?: { pitch: number; roll: number }
-}) {
-  const scene = useRef<HTMLDivElement>(null)
+// One pose for all projections under the same root. Only .layers turns.
+export function useDepthTilt<T extends HTMLElement>(
+  movable: boolean,
+  { pitch: maxPitch, roll: maxRoll } = { pitch: 2.5, roll: 2.5 },
+) {
+  const scene = useRef<T>(null)
   useEffect(() => {
     if (!scene.current || !movable) return
     const root = scene.current
@@ -69,6 +62,21 @@ export function DepthScene({
       reset()
     }
   }, [movable, maxPitch, maxRoll])
+  return scene
+}
+
+export function DepthScene({
+  children,
+  movable = false,
+  backdrop,
+  pointerTilt,
+}: {
+  children: ReactNode
+  movable?: boolean
+  backdrop?: ReactNode
+  pointerTilt?: { pitch: number; roll: number }
+}) {
+  const scene = useDepthTilt<HTMLDivElement>(movable, pointerTilt)
   return (
     <div className="depth-scene" ref={scene}>
       <div className="backdrop-camera" aria-hidden="true">

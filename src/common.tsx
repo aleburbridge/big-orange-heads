@@ -1,4 +1,5 @@
 import type { Mask, Mood } from './genie/selection'
+import { stepGenieMotion } from './genie/timing'
 import { GenieArt } from './GenieArt'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
@@ -35,9 +36,13 @@ export function Mascot({
   followMouse?: boolean
 }) {
   return (
-    <div className={'mascot spirit-' + kind} aria-hidden="true">
+    <div
+      className={'mascot spirit-' + kind}
+      onAnimationStart={kind === 'palace' ? stepGenieMotion : undefined}
+      aria-hidden="true"
+    >
       <div className="genie-scene">
-        <GenieArt part="prisms" />
+        <GenieArt part="smoke" mask={mask} />
         <div className="genie-portrait">
           {kind === 'palace' && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
           {kind === 'oracle' && <i />}

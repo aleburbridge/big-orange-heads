@@ -768,7 +768,7 @@ describe('Set formats and progression', () => {
     for (const player of [a, b, c]) expect(player.relicIds.filter((id) => id === first.id)).toHaveLength(1)
   })
 
-  it('skips an empty relic phase and emits no role change when the Genie keeps the crown', () => {
+  it('skips an empty relic phase and emits no role change when the Genie keeps the jewel', () => {
     const { s, finish } = setup(4)
     const changed = vi.fn()
     s.bus.on('genie.changed', changed)

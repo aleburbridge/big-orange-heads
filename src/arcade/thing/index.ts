@@ -24,11 +24,15 @@ function start(round: Round) {
   function advance() {
     if (stopped || paused) return
     const until = Math.floor((round.now() * 60) / 1000)
+    if (s.tick === 0 && until > 0) audio?.startMusic()
     const playing = !s.winner
     while (s.tick + s.ending < until && s.ending < endingTicks) arena.step()
     for (const id of s.effects.sounds) audio?.play(id)
     s.effects.sounds.length = 0
-    if (playing && s.winner) for (const p of s.seats) send(p)
+    if (playing && s.winner) {
+      audio?.fadeMusic()
+      for (const p of s.seats) send(p)
+    }
   }
   function loop() {
     advance()

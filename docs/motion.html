@@ -183,7 +183,7 @@
           height: 100%;
           object-fit: contain;
         }
-        #orange-motion .paper-scene .prisms {
+        #orange-motion .paper-scene .smoke {
           transform-origin: 32% 79.5%;
         }
         #orange-motion .paper-scene .lamp {
@@ -266,7 +266,7 @@
       </style>
       <div class="paper-stage">
         <div class="paper-scene" aria-hidden="true">
-          <img alt="" class="prisms" src="../public/art/prisms.webp" />
+          <img alt="" class="smoke" src="../public/art/smoke.webp" />
           <img alt="" class="oracle" src="../public/art/oracle.webp" />
           <img alt="" class="eye" src="../public/art/eye.webp" />
           <img alt="" class="lamp" src="../public/art/lamp.webp" />
@@ -328,7 +328,7 @@
           const studies = [
             [
               'Eyelid closure',
-              'oracle eye lamp prisms',
+              'oracle eye lamp smoke',
               [
                 [0, 0],
                 [72, 1, close],
@@ -339,8 +339,8 @@
               ],
             ],
             [
-              'Crystal lift',
-              'lamp prisms',
+              'Smoke lift',
+              'lamp smoke',
               [
                 [0, 0],
                 [590, 1, 'spring'],
@@ -414,7 +414,7 @@
             const slip = get('.wish-slip').style
             if (index === 0) get('.eye').style.transform = 'scaleY(' + (1 - 0.96 * p) + ')'
             if (index === 1)
-              get('.prisms').style.transform =
+              get('.smoke').style.transform =
                 'skewX(' + (6 - 14 * p) + 'deg) scale(' + (0.92 + 0.12 * p) + ',' + (0.91 + 0.19 * p) + ')'
             if (index === 2)
               get('.horse').style.transform = 'translateY(' + -6 * p + '%) rotate(' + 4 * p + 'deg)'

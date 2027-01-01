@@ -10,7 +10,7 @@
       }
       body {
         margin: 0;
-        background: #0b2947 url(../public/art/midnight.webp) center/670px;
+        background: #00315b;
         color: #26161e;
         font:
           clamp(16px, 1.55vw, 19px)/1.56 system-ui,
@@ -526,8 +526,9 @@
       </p>
       <p>
         Model the hands, cuffs, gloves and every wish lamp in the same style. Match the hands to the face. Use
-        jeweled gold cuffs and a brass lamp with a long spout and curled handle. Keep short sprays of polygon
-        crystals attached to the cuffs and spout. Leave out painted smoke and connecting trails. Leave the QR
+        jeweled gold cuffs and a brass lamp with a long spout and curled handle. Match the smoke and its glow
+        to the mask’s hand color. Let the smoke curl from the spout behind the mask. In the lobby, connect
+        each cuff to the mask with a curling trail of the same smoke. Keep both ends anchored and leave the QR
         code, names and controls clear.
       </p>
       <p>
@@ -539,7 +540,7 @@
         phone to its lane. Human boxers use the orange slice with gloves. For small icons and action poses,
         use
         <a href="art.md#small-portraits-and-minigames">renders of the same meshes</a>. Check the silhouette at
-        score size. With reduced motion on, hold each mask in its resting pose and keep the hands, lamp and
+        score size. With reduced motion on, hold each mask in its resting pose and keep the hands and
         reflections still.
       </p>
       <p>
@@ -698,11 +699,13 @@
       </p>
       <h3>Use a spring for every Genie movement</h3>
       <p>
-        Use the same <a href="../src/genie/spring.ts">spring response</a> for the entrance, turn, nod,
-        expression, blink, reflections, hands, lamp and crystals. Start at rest, ease just past the target and
+        Run all Genie animations at <strong>20 fps</strong> on the host and phones. Use the
+        <a href="../src/genie/timing.ts">shared timing helpers</a> for canvas and CSS, including mouse
+        tracking. Use the same <a href="../src/genie/spring.ts">spring response</a> for the entrance, turn,
+        nod, expression, blink, reflections, hands and cuffs. Start at rest, ease just past the target and
         settle. Allow <strong>590 ms</strong> for a reaction. Stretch the same curve for idle poses and
-        shorten it for a blink. Keep the crystal spray anchored at the spout, 32% across and 79.5% down the
-        portrait. Reduced motion goes straight to the final pose.
+        shorten it for a blink. Keep the lamp still. Anchor the moving smoke at the spout, 32% across and
+        79.5% down the portrait. Reduced motion goes straight to the final pose.
       </p>
       <h3>A hoof strikes</h3>
       <p>
@@ -951,9 +954,9 @@
           pointer. Play a round and check that the entire field is clear.
         </li>
         <li>
-          Replay at quarter speed. Look for sliding hinges, detached crystals, shadows on the wrong side and
-          controls that travel under the finger. Repeat with motion reduced and the sound off. Every decision
-          must still be possible.
+          Replay at quarter speed. Look for sliding hinges, detached smoke trails, shadows on the wrong side
+          and controls that travel under the finger. Repeat with motion reduced and the sound off. Every
+          decision must still be possible.
         </li>
       </ol>
       <h2 id="references">References</h2>

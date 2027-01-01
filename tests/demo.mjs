@@ -1,9 +1,10 @@
 import { strict as assert } from 'node:assert'
+import { checkGenieTiming } from './genie.mjs'
 
 // A blue ocean fills the corners in 3D. The overhead fallback leaves them transparent.
 export function waitForIsland(page) {
   return page.waitForFunction(() => {
-    const canvas = document.querySelector('.crown-arena')
+    const canvas = document.querySelector('.showdown-arena')
     if (!canvas) return false
     const [r, g, b, a] = canvas.getContext('2d').getImageData(10, 10, 1, 1).data
     return a === 255 && b > g && b > r
@@ -23,8 +24,7 @@ export async function checkDemo(host, shot) {
   const pad = demo.frameLocator('iframe[title="Demo controller"]')
   const ready = pad.locator('.ready-cta:enabled')
   const play = async () => {
-    await ready.click()
-    await demo.locator('[data-flight="enter"]').waitFor()
+    await Promise.all([demo.locator('[data-flight="enter"]').waitFor(), ready.click()])
     await demo.locator('.cue-countdown').waitFor()
     await pad.locator('.phone-root[inert]').waitFor({ state: 'attached' })
     await demo.locator('.cue-countdown').waitFor({ state: 'detached' })
@@ -32,7 +32,7 @@ export async function checkDemo(host, shot) {
     await pad.locator('.ready-cta').waitFor({ state: 'detached' })
     assert.equal(await demo.locator('.scores').count(), 0)
     assert.equal(await pad.locator('.phone-title').count(), 0)
-    assert.doesNotMatch(await pad.locator('.phone-bar .role').innerText(), /\bIQ\b/)
+    assert.equal(await pad.locator('.phone-bar .role .stat-icon').count(), 0)
   }
   const fresh = async (title) => {
     await demo.getByRole('button', { name: 'New demo' }).click()
@@ -62,12 +62,40 @@ export async function checkDemo(host, shot) {
       await pad.locator('.phone-bar strong').filter({ hasText: name }).waitFor()
       await ready.waitFor()
     }
+    // The opener chooses a random Genie. Drive the human win and its wish from the same seat.
+    const roles = await select.locator('option').allTextContents()
+    const genie = roles.findIndex((seat) => seat.includes('Genie'))
+    await select.selectOption({ index: genie })
+    await pad.locator('.phone-bar .role .lucide-gem').waitFor()
+    const masks = demo.getByRole('button', { name: 'Genie mask' })
+    await masks.click()
+    assert.equal(await demo.locator('.mask-picker button').count(), 8)
+    await demo.getByRole('button', { name: 'Bejeweled', pressed: true }).waitFor()
+    await demo.getByRole('button', { name: 'Japanese Oni' }).hover()
+    await demo.locator('.mask-preview [data-mask="oni"]').waitFor()
+    await shot(demo, 'demo-masks')
+    await demo.getByRole('button', { name: 'Japanese Oni' }).click()
+    await ready.waitFor()
+    assert.equal(await select.evaluate((el) => el.selectedIndex), genie)
+    assert.match(
+      await pad.locator('.phone-bar .scrap-genie').evaluate((el) => getComputedStyle(el).backgroundImage),
+      /masks\/oni\/genie\.webp/,
+    )
+    const rider = roles.findLastIndex((seat) => !seat.includes('Genie'))
+    await select.selectOption({ index: rider })
+    await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
     await demo.locator('.score-message').filter({ hasText: '3/4' }).waitFor()
     assert.equal(await demo.locator('.stage-ready p').count(), 0)
     assert.equal(await pad.locator('.phone-title p').count(), 0)
     await shot(demo, 'demo-ready')
     await play()
-    await demo.locator('.ar-lane:not(.ar-genie) .ar-distance').first().filter({ hasNotText: /^0$/ }).waitFor()
+    assert(await masks.isDisabled())
+    const bot = names.find((_, i) => i !== rider && !roles[i].includes('Genie'))
+    await demo.locator('.ar-broadcast[aria-label]').filter({ visible: true }).waitFor()
+    await demo.waitForFunction((name) => {
+      const field = document.querySelector('.ar-broadcast')?.ariaLabel
+      return field?.includes(name + ' ') && !field.includes(name + ' 0/')
+    }, bot)
     await shot(demo, 'demo-race')
     // Alternate between two fixed points, without waiting for fresh layout frames on every stride.
     const steps = await pad.locator('.ar-meter').evaluate(({ max, value }) => max - value)
@@ -78,6 +106,7 @@ export async function checkDemo(host, shot) {
       await demo.mouse.click(x + width / 2, y + height / 2)
     }
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
+    await demo.locator('.cue-result .lucide-gem').waitFor({ state: 'attached' })
     const hoist = await demo.locator('[data-flight="return"] .jumbotron').evaluate((board) => {
       const rope = board.querySelector('.forum-rope')
       const field = board.closest('.match').getBoundingClientRect()
@@ -118,7 +147,7 @@ export async function checkDemo(host, shot) {
       await demo.locator('.forum-rig').evaluate((el) => getComputedStyle(el).animationName),
       /forum-settle/,
     )
-    await demo.getByText(/Pip crossed first/).waitFor()
+    await demo.getByText(names[rider] + ' crossed first').waitFor()
     // Countdown and bot lock updates must leave the Oracle's motion running.
     await demo.setViewportSize({ width: 947, height: 867 })
     const portrait = demo.locator('.stage-wish .genie-portrait')
@@ -139,8 +168,8 @@ export async function checkDemo(host, shot) {
     assert.match(await demo.locator('.room-mark').innerText(), /Round 2/i)
     await select.selectOption({ index: 0 })
     await pad.locator('.phone-bar strong').filter({ hasText: 'Grant' }).waitFor()
-    await select.selectOption({ index: 3 })
-    await pad.locator('.phone-bar strong').filter({ hasText: 'Pip' }).waitFor()
+    await select.selectOption({ index: rider })
+    await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
     await pad.getByLabel('My wishes and relics').click()
     await pad.getByRole('dialog').getByText(/^1× /).waitFor()
     await pad.getByLabel('Close', { exact: true }).click()
@@ -185,15 +214,21 @@ export async function checkDemo(host, shot) {
     await demo.locator('.penguin-field[data-view="overhead-3d"]').waitFor()
     await pad.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
     await pad.getByLabel('Aim & throw').click()
-    await pad.getByText('Reloading…').waitFor()
+    await pad.getByText('Reloading…').waitFor({ state: 'attached' })
+    assert.deepEqual(await pad.locator('.penguin-eyes').boundingBox(), { x: 0, y: 0, ...demo.viewportSize() })
     await shot(demo, 'demo-penguins')
+    await demo.evaluate(() => document.exitFullscreen())
+    await demo.waitForFunction(() => !document.fullscreenElement)
+    const embedded = await pad.locator('.penguin-eyes').boundingBox()
+    assert(embedded.width > embedded.height && embedded.width < demo.viewportSize().width)
     await demo.goto(new URL('/?demo=penguins', demo.url()).href)
     await ready.waitFor()
     await select.selectOption({ index: 1 })
-    await play()
     await pad.locator('.phone-bar .role').filter({ hasText: 'Human' }).waitFor()
+    await play()
     await pad.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
     await shot(demo, 'demo-penguins-human')
+    await demo.evaluate(() => document.exitFullscreen())
     await fresh('Temple Run')
     await pad.locator('.phone-bar .role').filter({ hasText: 'Genie' }).waitFor()
     await play()
@@ -220,8 +255,9 @@ export async function checkDemo(host, shot) {
     await demo.goto(new URL('/?demo=showdown', demo.url()).href)
     await ready.waitFor()
     await shot(demo, 'showdown-ready')
+    await checkGenieTiming(pad.locator('.spirit-palace :is(.genie-portrait, .genie-orbit)'), 2)
     await play()
-    const board = pad.locator('.crown-pad canvas')
+    const board = pad.locator('.showdown-pad canvas')
     await board.waitFor()
     await waitForIsland(demo)
     await pad.getByRole('button', { name: 'Drop a ball' }).click({ position: { x: 100, y: 12 } })

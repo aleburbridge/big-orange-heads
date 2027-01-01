@@ -154,15 +154,27 @@ try {
   await join('Olive')
   const genie = await join('Grant')
   assert.equal(await genie.locator('.mask-picker button').count(), 8)
+  const glow = (canvas) => canvas.evaluate((node) => getComputedStyle(node).color)
+  const trails = host.locator('.genie-trails')
+  const opal = await glow(trails)
   await genie.getByRole('button', { name: 'Drama', exact: true }).click()
   await host.locator('.hero .genie-face[data-mask="drama"]').waitFor()
+  const drama = await glow(trails)
+  assert.notEqual(drama, opal)
+  assert.equal(await glow(host.locator('.hero .genie-smoke')), drama)
+  await genie.locator('.buzz .genie-face[data-mask="drama"]').waitFor()
+  assert.equal(await glow(genie.locator('.buzz .genie-smoke')), drama)
   await genie.reload()
   await genie.getByRole('button', { name: 'Drama', exact: true, pressed: true }).waitFor()
   await shot(genie, 'mask-picker')
+  const startLabelOpacity = () =>
+    host.locator('.start > span').evaluate((label) => Number(getComputedStyle(label).opacity))
   assert(await host.locator('.start').isDisabled())
+  assert((await startLabelOpacity()) < 1, 'Mute the cutout letters while the lobby waits for players')
   await join('Pip')
   const humans = phones.filter((p) => p !== genie)
   assert(await host.locator('.start').isEnabled())
+  assert.equal(await startLabelOpacity(), 1)
   const lobbyTrack = await music.elementHandle()
   await host.locator('.start').click()
   await music.waitFor({ state: 'detached' })
@@ -177,7 +189,10 @@ try {
     await waitReady()
     await checkScoreboard()
     await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))
-    await host.waitForSelector('.match:not(:has([data-flight], .round-panel)) > .game-screen:not([hidden])')
+    // Allow for the entrance and countdown while all five views initialize 3D on one machine.
+    await host.waitForSelector('.match:not(:has([data-flight], .round-panel)) > .game-screen:not([hidden])', {
+      timeout: 25000,
+    })
     await checkField()
   }
   const choose = async (p, index = 0) => {
@@ -186,17 +201,26 @@ try {
   }
   await play()
   await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
-  assert.equal(await host.locator('.ar-steed.scrap-horse').count(), 4)
+  const race = host.locator('.ar-broadcast')
+  assert.equal((await race.getAttribute('aria-label')).split('/6').length - 1, 4)
+  await host.waitForFunction(() => {
+    const screen = document.querySelector('.ar-broadcast')
+    return screen?.getContext('2d').getImageData(480, 160, 1, 1).data[3] === 255
+  })
+  const gate = await race.evaluate((el) => el.getContext('2d').getImageData(480, 160, 1, 1).data[2])
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
-  assert.match(await background(host.locator('.ar-genie .ar-steed')), /masks\/drama\/genieHorse\.webp/)
-  assert.match(await background(genie.locator('.ar-steed')), /masks\/drama\/genieHorse\.webp/)
-  assert.match(await background(human.locator('.ar-steed')), /horse\.webp/)
+  assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
+  assert.match(await background(human.locator('.ar-steed')), /race\/runners\.png/)
   await shot(human, 'mobile-horse')
   await human.setViewportSize({ width: 568, height: 320 })
   await shot(human, 'short-horse')
   await human.setViewportSize({ width: 390, height: 844 })
   await human.locator('.ar-hoof').first().click()
   await human.waitForSelector('.ar-tag:text("1 / 6")')
+  await host.waitForFunction((blue) => {
+    const tv = document.querySelector('.ar-broadcast')
+    return tv.getContext('2d').getImageData(480, 160, 1, 1).data[2] !== blue
+  }, gate)
   await human.reload()
   await human.waitForSelector('.ar-tag:text("1 / 6")')
   assert.equal(
@@ -211,6 +235,10 @@ try {
       .locator('.ar-hoof')
       .nth(i % 2)
       .click()
+  const resultBoard = host.locator('.ar-result-board')
+  await resultBoard.waitFor()
+  assert.match(await resultBoard.getAttribute('aria-label'), /^Peaches won in .*s\. #1 Peaches 6\/6/)
+  await shot(host, 'horse-results')
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
   await host.locator('.stage-wish [data-mood="tragedy"]').waitFor()
   await genie.locator('.idle [data-mood="tragedy"]').waitFor()
@@ -238,6 +266,7 @@ try {
   assert.match(await host.locator('.victory h1').innerText(), /grant\s+wins/i)
   for (const page of [host, human, genie]) {
     await checkMask(page.locator('.genie-face[data-mask="drama"][data-mood="comedy"]'))
+    assert.equal(await glow(page.locator('.genie-smoke')), drama)
   }
   await shot(genie, 'winner-phone')
   await palace.waitFor()
@@ -247,7 +276,8 @@ try {
   iq = 100
   await host.locator('.replay button').first().click()
   await waitReady()
-  assert.match(await genie.locator('.phone-bar').innerText(), /100 IQ/)
+  await genie.locator('.phone-bar').getByRole('img', { name: 'IQ' }).waitFor()
+  assert.match(await genie.locator('.phone-bar .role').innerText(), /\b100\b/)
   const vote = async () => {
     await host.waitForSelector('.stage-vote')
     // The losing Genie picks directly. Other seats leave the vote immediately.
@@ -310,6 +340,19 @@ try {
       await shot(human, 'small-ready')
       await human.setViewportSize({ width: 390, height: 844 })
     }
+    if (name === 'arena') {
+      // Observe the real Web Audio source through the countdown, reconnect and result.
+      await host.evaluate(() => {
+        const start = AudioBufferSourceNode.prototype.start
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          start.apply(this, args)
+          if (!this.loop) return
+          AudioBufferSourceNode.prototype.start = start
+          window.arenaMusic = { source: this, early: !!document.querySelector('.cue-countdown') }
+          this.addEventListener('ended', () => (window.arenaMusic.ended = true))
+        }
+      })
+    }
     await play()
     if (name === 'chess') {
       await human.locator('.ar-square').nth(8).click()
@@ -326,6 +369,8 @@ try {
       }
     } else if (name === 'arena') {
       await host.locator('.thing-canvas').waitFor()
+      await host.waitForFunction(() => window.arenaMusic?.source.context.state === 'running')
+      assert.equal(await host.evaluate(() => window.arenaMusic.early), false)
       const shooter = phones[1]
       await shooter.locator('.tt-base').nth(1).waitFor()
       await shooter.locator('.tt-health').filter({ hasText: 'Health: 100/100' }).waitFor()
@@ -335,6 +380,7 @@ try {
       await shot(shooter, 'mobile-arena-genie')
       await human.reload()
       await human.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()
+      assert.ok(await host.evaluate(() => !window.arenaMusic.ended))
       await shooter.keyboard.down('a')
       await shooter.locator('.tt-status').filter({ hasText: 'SMG' }).waitFor()
       await shooter.keyboard.up('a')
@@ -364,6 +410,7 @@ try {
         assert.equal(await phone.locator('.tt-sticks').isVisible(), false)
       }
       await host.locator('.thing-canvas').waitFor()
+      await host.waitForFunction(() => window.arenaMusic.ended)
     }
     await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish', { timeout: 23000 })
     if (name === 'chess') {

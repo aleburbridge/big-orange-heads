@@ -1,6 +1,6 @@
 # Big Orange Heads
 
-A party game for one shared screen and **4–8 phones on the same Wi-Fi**. One player is the Genie. Everyone else works together until it’s time to decide who gets the crown.
+A party game for one shared screen and **4–8 phones on the same Wi-Fi**. One player is the Genie. Everyone else works together until it’s time to decide who gets the Genie’s jewel.
 
 **Only the current Genie can win.** When every human has an orange head, the Genie wins immediately. Humans at zero IQ get a head the next time they make a wish. Sometimes the Genie’s best move is to lose on purpose.
 
@@ -19,12 +19,13 @@ You can ask a coding agent working in this checkout to “Launch the solo demo a
 With the server running, click **Play demo** in the lobby or open `/?demo` on the host. The demo opens separately and leaves the original room running. It uses four temporary players and never stores credentials or joins a multiplayer room.
 
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
-2. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right. No phone is needed.
-3. Use **New demo** to reset the players and choose any of the eight regular games or Bumper Balls 64. The default is a 24-step Horse Race. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins, Horse Race and some timed games.
+2. At Ready, open **Genie mask** and pick one of eight portraits for the current Genie. Hover over a portrait or focus it with the keyboard to preview the mask. You can try several masks without changing seats or resetting the round.
+3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right. No phone is needed.
+4. Use **New demo** to reset the players and choose any of the eight regular games or Bumper Balls 64. The default is Horse Race. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins and some timed games.
 
 Try **Temple Run** at `/?demo=temple`. Grant starts as the Genie. After the cat lands, follow the glowing XP trail. Swipe sideways onto narrow bridges and away from growing anvil shadows, up over gaps and lava streams, and down under arrows. Each time the green bar fills, your level and speed increase. A mouse drag works too. For keyboard play, click inside the controller and use the arrow keys. The first cat to reach the fish wins for its side.
 
-Play **Penguin’s Arena** on a smaller Flow of Ice at `/?demo=penguins`. Grant is the crowned kororā. Choose another seat to team up against him. Move with the left stick. Hold the right stick to throw snowballs and slide it left or right to turn. On desktop, focus the controller and use WASD to move, the left and right arrows to turn and Space to throw. The yellow arrow marks you on the radar. Stay on the ice!
+Play **Penguin’s Arena** on a smaller Flow of Ice at `/?demo=penguins`. Grant is the giant kororā with a forehead jewel. His snowballs have twice the base knockback of human throws. Choose another seat to team up against him. Turn your phone sideways and tap **I’m ready** for fullscreen play. If your browser stays in portrait, hold the top of your phone to the left. Move with the left stick. Hold the right stick to throw snowballs and slide it left or right to turn. On desktop, focus the controller and use WASD to move, the left and right arrows to turn and Space to throw. The crosshair dims while you reload. Stay on the ice!
 
 Try **Thing-Thing Arena Classic** at `/?demo=thing`. Grant starts as the Genie. Drag the left stick sideways to run or up to jump. Hold the right stick in the direction you want to fire. On desktop, click inside the controller, then use A/D to run and W to jump while aiming with the mouse on the right stick. Choose another seat to play a zombie and deal damage by touching the Genie.
 
@@ -53,7 +54,7 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 - **Wish.** Winners choose in private. Humans pick from three cards each. The Genie picks from five and adds a copy of any repeatable pick to the deck. Lower IQ makes text harder to read. A head locks IQ at zero and grants two picks on future offers.
 - **Rematch.** One wheel spin picks a game for the entire set. Chess and Horse Race are best of three. If another round remains, the losing Genie picks a perk or the losing humans vote and one ballot is drawn at random. The perk lasts one round.
 - **Set rewards.** Winners of a multi-round set pick an unowned relic if available. Phone Throw, Punching, Don’t Spill, Temple Run, Penguin’s Arena and Thing-Thing Arena Classic are one-offs with no relic. Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.
-- **Genie Showdown.** At 100 shared Genieousness, finish the set and its rewards. All humans steer balls on a shrinking platform. Last one standing takes the crown, loses any orange head and unlocks IQ. The outgoing Genie plays Pachinko with 10 balls plus 3 per Humanity. Keep stat prizes and spend tokens to throw metal balls onto the island. Both meters reset after the showdown.
+- **Genie Showdown.** At 100 shared Genieousness, finish the set and its rewards. All humans steer balls on a shrinking platform. Last one standing takes the jewel, loses any orange head and unlocks IQ. The outgoing Genie plays Pachinko with 10 balls plus 3 per Humanity. Keep stat prizes and spend tokens to throw metal balls onto the island. Both meters reset after the showdown.
 
 Use the backpack to inspect stacked wishes and recurring relics. Pick the same Common, Uncommon or Rare wish again to stack its effect. Each Legendary wish can be claimed once across the entire match. Bets, challenges and a dragon offer can appear between games. Keep an eye on the timer. Required choices fill missing picks at expiry. Bets and dragon purchases need confirmation.
 

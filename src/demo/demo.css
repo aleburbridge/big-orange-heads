@@ -7,6 +7,19 @@
 .demo .room-mark {
   display: flex;
 }
+.demo .topline button img {
+  width: 2em;
+  height: 2.4em;
+  object-fit: contain;
+}
+@media (max-width: 600px) {
+  .demo .room-mark {
+    display: none;
+  }
+  .demo .topline {
+    justify-content: center;
+  }
+}
 .demo-layout {
   flex: 1;
   min-height: 0;
@@ -55,7 +68,7 @@
   flex: 1;
   min-height: 0;
   width: 100%;
-  background: var(--midnight);
+  background: var(--ocean);
 }
 .demo-games {
   display: grid;
@@ -77,11 +90,43 @@
   .demo .match {
     height: max(460px, 60dvh);
   }
-  .demo .ar-lane {
-    grid-template-columns: 34% 1fr 10%;
-  }
   .demo-phone {
     height: max(555px, 100dvh - 205px);
     border: none;
+  }
+}
+@media (max-width: 400px) {
+  .demo .mask-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .demo .sheet:has(.mask-picker) h2 {
+    font-size: 1.4rem;
+  }
+  .demo .mask-preview .genie-face {
+    width: min(125px, 17dvh);
+  }
+  .demo .mask-picker button {
+    flex-direction: row;
+    text-align: left;
+    padding: 5px;
+  }
+  .demo .mask-picker img {
+    width: 36%;
+    height: 38px;
+  }
+}
+
+/* Keep the embedded controller horizontal when leaving native fullscreen. */
+.demo-layout:has(.penguin-field) .demo-phone {
+  justify-content: center;
+}
+.demo-layout:has(.penguin-field) iframe:not(:fullscreen, .penguin-expanded) {
+  flex: none;
+  aspect-ratio: 16 / 9;
+  max-height: 100%;
+}
+@media (min-width: 761px) {
+  .demo-layout:has(.penguin-field) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr);
   }
 }

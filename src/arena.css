@@ -72,8 +72,8 @@
 .stage .genie-orbit {
   translate: 0 0 6cqw;
 }
-.stage .genie-prisms {
-  translate: -50% -93.333% 4cqw;
+.stage .genie-smoke {
+  translate: -50% -93.333% 2cqw;
 }
 .stage .genie-lamp {
   translate: 0 0 4cqw;
@@ -88,7 +88,7 @@
 .game-screen {
   isolation: isolate;
   color: var(--ivory);
-  background: var(--midnight) var(--night) center/cover;
+  background: var(--ocean);
 }
 .stage {
   position: relative;
@@ -364,7 +364,7 @@
     var(--dark) center/cover;
 }
 
-.crown-arena {
+.showdown-arena {
   display: block;
   width: 100%;
   height: 100%;
@@ -448,7 +448,7 @@
   object-fit: contain;
   rotate: -4deg;
 }
-.wishing-lamp .genie-prisms {
+.wishing-lamp .genie-smoke {
   position: absolute;
   width: 64%;
   top: 39%;

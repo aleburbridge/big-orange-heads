@@ -3,11 +3,11 @@ import { DemoBot } from './bots'
 import type { HostPacket, Snapshot } from '../messages'
 import { isReady, record } from '../messages'
 import type { GameState } from '../gameState'
+import { defaultMask, type Mask } from '../genie/selection'
 import { Session } from '../session'
 
 // Switching the local controller is independent of the multiplayer reconnect protocol.
 export class DemoTable {
-  readonly standaloneShowdown: boolean
   private readonly session: Session
   private readonly options: GameState['options']
   private readonly now: () => number
@@ -20,11 +20,11 @@ export class DemoTable {
   private current: string
 
   constructor(
-    screen: HTMLElement,
+    private readonly screen: HTMLElement,
     state: GameState,
     private changed: () => void,
+    readonly standaloneShowdown = state.phase === 'showdownReady',
   ) {
-    this.standaloneShowdown = state.phase === 'showdownReady'
     this.seats = new Map(state.players.map(({ id }, i) => [id, new DemoBot(i)]))
     const available = isReady(state.phase) && state.players.find((p) => !state.ready.includes(p.id))
     this.current = (available || state.players[0]).id
@@ -42,6 +42,17 @@ export class DemoTable {
       },
     })
     this.now = this.game.now
+  }
+
+  // Restore at Ready so the host, phones and minigame all see the same roster.
+  withGenieMask(mask: Mask) {
+    const game = this.game
+    if (!isReady(game.phase) || game.cue || (game.genieMask ?? defaultMask) === mask) return this
+    const state = this.session.checkpoint()
+    state.players = state.players.map((p) => (p.id === state.genie ? { ...p, mask } : p))
+    const next = new DemoTable(this.screen, state, this.changed, this.standaloneShowdown)
+    next.current = this.current
+    return next
   }
 
   get selected() {

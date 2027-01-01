@@ -108,11 +108,16 @@
   object-fit: contain;
   rotate: -4deg;
 }
-.genie-scene .genie-prisms {
+.genie-smoke,
+.genie-trails {
+  opacity: 0.92;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.genie-scene .genie-smoke {
   position: absolute;
   left: 32%;
   top: 79.5%;
-  width: 31%;
+  width: 60%;
   translate: -50% -93.333%;
 }
 .cut-star {
@@ -134,7 +139,11 @@
   inset: 0;
 }
 .sticker-horseRace .prop {
-  background-image: url('/art/horse.webp');
+  background-image: url('/race/genie.webp');
+  /* Hold the sixth gallop pose on the square wheel and Ready stickers. */
+  background-position: calc(500% / 23) center;
+  background-size: 2400% 75%;
+  image-rendering: pixelated;
 }
 .sticker-asyncChess .prop {
   background-image: url('/art/knight.webp');

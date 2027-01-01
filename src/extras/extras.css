@@ -48,6 +48,10 @@
   font-size: 13px;
   text-align: left;
 }
+.extra-task,
+.extra-banner {
+  filter: var(--lift);
+}
 .extra-task svg {
   width: 17px;
   height: 17px;
@@ -100,6 +104,16 @@
     var(--grain) center/cover;
   rotate: 0.75deg;
 }
+.extra-card::after {
+  content: '';
+  position: absolute;
+  inset: 4px -3px -5px;
+  z-index: -2;
+  background: var(--plum) center/cover;
+  clip-path: var(--deckle);
+  rotate: -1.4deg;
+  pointer-events: none;
+}
 .extra-card .extra-clock {
   margin-inline: 0;
   clip-path: var(--rag);
@@ -123,6 +137,16 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
+.extra-invite > .scrap {
+  width: 13%;
+  max-width: 58px;
+  flex: none;
+  filter: drop-shadow(1px 3px 2px #3b142874);
+  rotate: -9deg;
+}
+.extra-invite .extra-summary {
+  flex: 1;
+}
 .extra-invite b,
 .extra-tag,
 .extra-card strong,
@@ -141,8 +165,9 @@
 }
 .extra-tag {
   text-align: center;
-  background: var(--ink);
+  background: var(--dark) center/cover;
   color: var(--paper);
+  rotate: 2deg;
   padding: 6px 9px;
   font-size: 1rem;
   clip-path: var(--rag);
@@ -159,13 +184,19 @@
 .extra-x svg {
   width: 20px;
 }
+/* Keep focus on the open offer or its companion tasks. */
+.phone:has(.extra-open) > :is(.phone-bar, .phone-root, .ready-cta, .choices),
+.phone:has(.paused) > :not(.paused, dialog) {
+  interactivity: inert;
+}
 .extra-feed:has(.extra-open) {
   position: fixed;
   inset: 0;
   z-index: 40;
   width: 100%;
   margin: 0;
-  padding: max(10px, env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom));
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   background: #191914c9;
   backdrop-filter: blur(5px);
   overflow: auto;
@@ -198,11 +229,12 @@
   width: 100%;
   justify-items: stretch;
   text-align: center;
-  gap: clamp(8px, 2.5dvh, 20px);
+  --gap: clamp(7px, 2dvh, 18px);
+  gap: var(--gap);
   padding: 15px 22px 28px;
   position: relative;
   isolation: isolate;
-  filter: drop-shadow(0 10px 10px #16112657);
+  filter: var(--lift);
 }
 .extra-card header {
   display: flex;
@@ -215,22 +247,37 @@
 .extra-card header span {
   margin-right: auto;
   font-family: var(--typewriter);
+  font-weight: bold;
 }
 .extra-card strong {
+  background: var(--dark) center/cover;
+  color: var(--ivory);
+  padding: 0.2em 0.44em;
   font-size: 1.35rem;
+  clip-path: var(--rag);
+  rotate: -3deg;
+}
+.extra-card strong.urgent {
+  background-image: var(--red);
 }
 .extra-clock {
   position: relative;
-  margin: calc(-1 * clamp(8px, 2.5dvh, 20px)) -18px 0;
+  margin: calc(3px - var(--gap)) -18px 0;
   height: 5px;
   background: var(--ink);
 }
 .extra-clock i {
-  background: var(--orange);
+  background: var(--red) center/cover;
   height: 100%;
 }
 .extra-card h2 {
-  font-size: clamp(1.8rem, 9vw, 2.65rem);
+  background: var(--dark) center/cover;
+  clip-path: var(--rag);
+  padding: 0.35em 0.65em;
+  width: fit-content;
+  justify-self: center;
+  rotate: -1.8deg;
+  font-size: clamp(18px, 5.7vw, 26px);
 }
 .extra-card p,
 .extra-range {
@@ -242,8 +289,9 @@
 .extra-card .extra-action {
   font-weight: 400;
 }
-.extra-action:disabled {
-  opacity: 0.52;
+.extra-card .extra-action:disabled {
+  opacity: 1;
+  color: #51413b;
 }
 .extra-skip {
   position: relative;
@@ -278,23 +326,30 @@
 .extra-betNow .extra-action {
   --stock: var(--grain);
 }
-.extra-betNow h2 {
-  transform: rotate(-4deg);
-  font-size: clamp(2rem, 10vw, 3.5rem);
+.extra-betNow .extra-card::after {
+  background-image: var(--dark);
+}
+.extra-dragon .extra-card::after {
+  background-image: var(--red);
 }
 .extra-card .extra-claim {
-  font-weight: 950;
-  font-size: 1.4rem;
+  font:
+    bold clamp(20px, 5vw, 26px)/1.16 Georgia,
+    serif;
+  text-wrap: balance;
 }
 .extra-range {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
   font-weight: 860;
+  background: var(--grain) center/cover;
+  padding: 9px 10px 2px;
+  box-shadow: 1px 3px 3px #43211640;
+  border-block: 1px dashed #58231577;
 }
 .extra-range input {
   width: 100%;
-  height: 42px;
   margin: 0;
   accent-color: var(--ink);
   touch-action: none;
@@ -312,8 +367,22 @@
   }
 }
 .extra-card .extra-dragon {
-  width: min(85%, 32dvh);
+  position: relative;
+  isolation: isolate;
+  width: min(90%, 31dvh);
   margin: auto;
+  filter: var(--lift);
+}
+.extra-card .extra-dragon::before {
+  content: '';
+  position: absolute;
+  inset: -5%;
+  z-index: -1;
+  background: url('/art/chart.webp') center/contain no-repeat;
+}
+.extra-card .extra-dragon .scrap {
+  rotate: -5deg;
+  filter: drop-shadow(2px 5px 4px #1b101894);
 }
 .extra-gesture {
   position: relative;
@@ -328,6 +397,10 @@
 }
 .extra-gesture svg {
   pointer-events: none;
+  background: var(--plum) center/cover;
+  clip-path: var(--rag);
+  color: var(--ivory);
+  padding: 6px;
 }
 .extra-gesture b {
   font-size: 2.2rem;
@@ -342,7 +415,7 @@
 }
 .extra-c2 {
   --swatch: var(--ocean);
-  --tile: var(--night);
+  --tile: none;
 }
 .extra-c3 {
   --swatch: var(--sun);
@@ -351,7 +424,9 @@
 .extra-word {
   font-size: clamp(2.8rem, 13vw, 4.5rem);
   color: var(--swatch);
-  padding: 0.3em 0;
+  padding: 0.12em 0;
+  font-family: 'Alfa Slab One', var(--display);
+  text-shadow: 1px 2px 1px #46201b42;
 
   -webkit-text-stroke: 1.5px var(--ink);
 }
@@ -382,21 +457,37 @@
   transform: scaleX(-1);
   rotate: 1.5deg;
 }
-.extra-swatches button:focus-visible,
-.extra-swatches .lit {
-  outline: 4px solid white;
-  outline-offset: -10px;
+.extra-swatches button span {
+  display: inline-block;
+  padding: 0.32em 0.66em;
+  clip-path: var(--rag);
+  color: var(--ink);
+  text-shadow: none;
+  font:
+    bold 1em Georgia,
+    serif;
+  background: var(--grain) center/cover;
+  rotate: -3deg;
+}
+.extra-swatches .lit::after {
+  content: '';
+  position: absolute;
+  inset: -4% 0 0 72%;
+  height: 38%;
+  background: url('/art/star.webp') center/contain no-repeat;
+  filter: var(--lift);
 }
 .extra-swatches button:active::before {
   box-shadow: inset 0 6px 10px #14101e70;
 }
-.extra-swatches .extra-c3 {
-  text-shadow: none;
-  color: var(--ink);
+.extra-swatches button {
+  filter: var(--lift);
 }
 .extra-swatches[data-watch='true'] button:not(.lit) {
-  opacity: 0.55;
-  transform: scale(0.9);
+  opacity: 0.52;
+}
+.extra-swatches[data-watch='true'] button:not(.lit)::before {
+  scale: 0.91;
 }
 
 .extra-bubbles {
@@ -406,7 +497,15 @@
   justify-self: center;
   width: min(100%, clamp(132px, 75dvh - 240px, 44dvh));
   aspect-ratio: 3/4;
-  background: var(--night) center/cover;
+  position: relative;
+  isolation: isolate;
+}
+.extra-bubbles::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  background: var(--ocean);
   clip-path: var(--deckle);
 }
 .extra-bubbles button {
@@ -440,6 +539,22 @@
     text-shadow: 0 1px 3px var(--ink);
   }
 }
+@media (max-width: 365px), (max-height: 500px) {
+  .extra-invite > .scrap {
+    display: none;
+  }
+  .extra-card {
+    --gap: 7px;
+    padding: 9px 16px 16px;
+  }
+  .extra-card h2 {
+    font-size: 18px;
+  }
+  .extra-card p,
+  .extra-range {
+    font-size: 14px;
+  }
+}
 @media (max-width: 365px) {
   .extra-task {
     font-size: 12px;
@@ -454,6 +569,32 @@
       'notice game' auto
       'tasks game' minmax(0, 1fr) / clamp(150px, 30%, 220px) minmax(0, 1fr);
   }
+  /* Fill the facing page with an illustration until a relic needs it.
+     Keep the game column fixed when a task arrives. */
+  .extra-feed[data-challenge]:not(:has(.extra-tasks))::before {
+    content: '';
+    grid-area: tasks;
+    justify-self: center;
+    width: 88%;
+    aspect-ratio: 1;
+    background:
+      var(--emblem) center/76% auto no-repeat,
+      url('/art/chart.webp') center/contain no-repeat;
+    rotate: -8deg;
+    filter: var(--lift);
+  }
+  .extra-feed:has(.extra-simonSays) {
+    --emblem: url('/art/eye.webp');
+  }
+  .extra-feed:has(.extra-confusingColorTap) {
+    --emblem: url('/art/slice.webp');
+  }
+  .extra-feed:has(.extra-bopIt) {
+    --emblem: url('/art/hand.webp');
+  }
+  .extra-feed:has(.extra-popAllTheBubbles) {
+    --emblem: url('/art/planet.webp');
+  }
   .extra-feed[data-challenge] .extra-tasks {
     flex-direction: column;
   }
@@ -461,10 +602,11 @@
     width: min(100%, 640px);
   }
   .extra-card {
-    gap: 5px;
-    padding-block: 6px 10px;
+    --gap: 5px;
+    padding-block: 6px 14px;
   }
   .extra-swatches {
+    gap: 6px;
     grid-template-columns: repeat(4, 1fr);
   }
   .extra-word {
@@ -479,24 +621,52 @@
   .extra-bubbles button {
     grid-area: var(--wide);
   }
-  .extra-card h2 {
-    font-size: 1.7rem;
+  .extra-swatches button span {
+    font-size: 15px;
+    padding-inline: 4px;
   }
   .extra-card header {
-    height: 36px;
+    height: 44px;
   }
   .extra-gesture {
-    min-height: 120px;
+    min-height: 100px;
   }
   .extra-gesture svg {
-    height: 40px;
+    width: 44px;
+    height: 44px;
+  }
+  .extra-feed:has(.extra-open):not([data-challenge]) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-content: safe center;
+  }
+  .extra-feed:has(.extra-open):not([data-challenge]) :is(.extra-notice, .extra-tasks) {
+    flex-direction: column;
+    grid-column: 1;
+    max-width: 150px;
+    align-self: center;
+  }
+  .extra-feed:not([data-challenge]) .extra-open {
+    grid-area: 1 / 2 / 3 / 3;
   }
   .extra-card:has(.extra-range),
   .extra-card:has(.extra-dragon) {
     grid-template-columns: 1fr 1fr;
     align-items: center;
   }
-  .extra-card:is(:has(.extra-range), :has(.extra-dragon)) :is(header, .extra-clock, .extra-skip) {
+  .extra-card:is(:has(.extra-range), :has(.extra-dragon)) :is(header, .extra-clock) {
+    grid-column: 1 / -1;
+  }
+  .extra-card .extra-action {
+    grid-area: 5 / 2;
+    min-height: 46px;
+    font-size: 0.92rem;
+  }
+  .extra-card .extra-skip {
+    grid-area: 5 / 1;
+  }
+  .extra-card:has(.extra-dragon) > p {
     grid-column: 1 / -1;
   }
   .extra-card .extra-dragon {
@@ -504,9 +674,6 @@
   }
   .extra-card .extra-claim {
     font-size: 1.05rem;
-  }
-  .extra-action {
-    font-size: 1.2rem;
   }
 }
 .extra-gesture b,
@@ -517,12 +684,6 @@
 .extra-gesture b {
   font-size: 1.6em;
 }
-@media (max-height: 680px) {
-  .extra-card h2 {
-    font-size: 1.25rem;
-  }
-}
-
 .extra-task i {
   pointer-events: none;
 }
@@ -549,10 +710,6 @@
 .extra-sensor:disabled {
   opacity: 0.55;
 }
-.extra-card h2 {
-  font-size: clamp(18px, 5.7vw, 26px);
-}
-
 .extra-range input {
   appearance: none;
   background: transparent;

@@ -11,11 +11,25 @@ export async function checkMask(face) {
   )
 }
 
+export async function checkGenieTiming(parts, count) {
+  const rates = await parts.evaluateAll(async (elements) => {
+    // Allow animationstart to fire after a screenshot restarts CSS animations.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    return elements.map((element) => {
+      const { duration, easing } = element.getAnimations()[0].effect.getTiming()
+      const steps = Number(easing.match(/^steps\((\d+)/)?.[1])
+      return (steps * 1000) / duration
+    })
+  })
+  assert.deepEqual(rates, Array(count).fill(20), 'Genie animations should run at 20 fps')
+}
+
 export async function checkMaskMotion(page) {
   const face = page.locator('.hero .genie-face')
   await checkMask(face)
-  const parts = page.locator('.hero canvas')
-  assert.equal(await parts.count(), 6)
+  const lamp = page.locator('.hero canvas.genie-lamp')
+  const parts = page.locator('.hero canvas:not(.genie-lamp)')
+  assert.equal(await parts.count(), 5)
   const poses = () =>
     parts.evaluateAll((canvases) =>
       canvases.map((canvas) => {
@@ -51,14 +65,19 @@ export async function checkMaskMotion(page) {
   await page.mouse.move(10, 10)
   await page.waitForTimeout(400)
   const [left, up] = await jewel()
+  const lampPose = () => lamp.evaluate((canvas) => canvas.toDataURL())
+  await checkMask(lamp)
+  const brass = await lampPose()
   const initial = await poses()
   await page.mouse.move(width - 10, height - 10)
   await page.waitForTimeout(350)
   const moving = await poses()
+  assert.equal(await lampPose(), brass, 'The brass lamp should stay still')
   assert.ok(
     moving.every((frame, i) => frame !== initial[i]),
-    'The mask, hands, lamp and crystals should all move',
+    'The mask, hands and smoke should all move',
   )
+  await checkGenieTiming(page.locator('.hero :is(.genie-point, .genie-palm, .genie-orbit)'), 3)
   const [right, down] = await jewel()
   assert.ok(right > left + 0.05 && down > up + 0.02, 'The mask should turn toward the mouse')
   await page.mouse.move(-1, -1)
@@ -93,7 +112,22 @@ export async function checkMaskMotion(page) {
       return true
     })
   })
-  assert.deepEqual(covered, [true, true], 'Diamonds should span both arms from cuff to mask')
+  assert.deepEqual(covered, [true, true], 'Smoke should span both arms from cuff to mask')
+  const plume = page.locator('.hero .genie-smoke')
+  await plume.waitFor()
+  assert.ok(
+    await plume.evaluate((canvas) => {
+      const { width, height } = canvas
+      const ctx = canvas.getContext('2d')
+      // Follow the smoke from the lamp opening up behind the mask.
+      for (let row = 0.92; row > 0.5; row -= 0.04) {
+        const strip = ctx.getImageData(0, row * height, width, 1)
+        if (!strip.data.some((value, i) => i % 4 === 3 && value > 64)) return false
+      }
+      return true
+    }),
+    'Smoke should reach the Genie from the spout',
+  )
   const still = await poses()
   await page.mouse.move(20, 20)
   await page.waitForTimeout(300)

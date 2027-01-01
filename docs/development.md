@@ -20,6 +20,21 @@ npm start -- --http
 - Plain `npm start` uses LAN HTTP for multiplayer. See [network modes and troubleshooting](network.md) for touch, trusted HTTPS, sensors and pairing. Avoid restarting a server with live players.
 - For hot reload, run `npm start -- --http --port 18544` and in a second shell run `npm run dev`. Open the Vite URL. [The Vite proxy](../vite.config.ts) needs that backend for settings and signaling. Stop this development backend or change `TEST_PORT` before running transport tests.
 
+## Mac development app
+
+On macOS 13 or later, install the launcher from the repository root with Node.js, Rust and the Xcode Command Line Tools available.
+
+```sh
+node scripts/macos/install.mjs
+open "$HOME/Applications/Big Orange Heads.app"
+```
+
+The app remembers the checkout you installed it from. To use a different checkout, quit the app and pass the project's absolute path to the installer. Reinstall after moving the checkout or changing the Node installation.
+
+Opening the app runs the web build and Cargo's locked debug build, then opens the lobby in a Mac window. Allow local network access for phones on trusted private Wi-Fi. The server chooses a free port. **Play demo** opens a separate browser tab.
+
+After editing the game, press **⌘R** and confirm **Rebuild and Relaunch**. This ends the room, rebuilds both parts and starts a new server. Players must scan the new QR code. Quit the app to stop its server. If the build fails, check `~/Library/Logs/Big Orange Heads.log` and select **Try Again** after fixing the error.
+
 ## GitHub Pages deployment
 
 The [Pages workflow](../.github/workflows/pages.yml) builds and deploys the web game on every push to `main`. You can also [run it manually](https://github.com/aleburbridge/big-orange-heads/actions/workflows/pages.yml) on `main`. The portfolio links to the game at its existing URL. All game changes belong in this repository.
@@ -41,7 +56,7 @@ Use [the solo controls](../README.md#solo-demo) for a quick check. The default r
 3. Try **New demo** and choose another opener. Check that the old board disappears, scores reset and the new controls respond. Close the demo and confirm the original multiplayer room and its seats are unchanged.
 4. If browser access is unavailable, check the host page, referenced JavaScript and `/big-orange-heads-options.json` over HTTP. This only establishes that the assets are served. The browser selects the demo using the query string.
 
-Open `/?demo=penguins` to play Penguin’s Arena. Try Grant and a human seat. Compare the overhead field to the phone’s first-person view and radar. Test sustained throws while turning, a missed throw, walking off the ice and the winner’s celebration. The [multiplayer check](../tests/penguins.mjs) exercises two thumbs, reduced motion, rotation, reconnect and a decisive fall.
+Open `/?demo=penguins` to play Penguin’s Arena. Try Grant and a human seat. Check that **I’m ready** opens the first-person view in landscape fullscreen. Verify the clock and knockback stay on the host and the player sees just the two sticks and crosshair during ordinary play. Press Escape on desktop to compare the embedded controller with the overhead field. Test sustained throws while turning, a missed throw, walking off the ice and the winner’s celebration. The [controller check](../tests/controller.mjs) simulates a denied fullscreen request with both relic tasks visible. The [multiplayer check](../tests/penguins.mjs) exercises two thumbs, reduced motion, rotation, fullscreen after reconnect, a decisive fall and cleanup. On a phone, try both auto-rotate and portrait lock. Check both thumbsticks near the cutout and home indicator, then verify normal orientation returns after the round.
 
 Open `/?demo=temple` for the full Temple Run course. Check that each seat sees the same bends, that the green bar on each screen fills with XP and has no level number even in the ending, that each new level speeds up only that runner, and that jumping into arrows causes a hit while rolling clears them. Follow the XP trail across a side bridge, jump a lava stream and sidestep a growing anvil shadow. Check that the oak rails stop before gaps and lava. Watch the anvil turn as it drops past eye level, exposing its top before it breaks on a hit or miss. Reduced motion disables the turn. Check that lava pours from overhead and spills off the opposite edge. Take an arrow or anvil hit and watch the cat tumble and get back up as the red tint fades. Miss a bridge and a jump. The cat should start tumbling, then drop from above onto the surviving stone. Check for a small portrait above the landing lane on both screens. Controls should resume two seconds after impact, including on a crossing. Pause while the cat is off screen and check that the portrait resumes growing from its previous size. With reduced motion the red cat stays on the landing block. Stay beside an XP trail to check that missed orbs pass by without filling the bar. The [Temple Run browser check](../tests/temple.mjs) uses eight seats, real browser touch events, a missed obstacle and a reconnect. Allow time for the race to finish.
 

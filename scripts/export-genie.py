@@ -6,7 +6,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1] / "src" / "genie"
 MASKS = ("tiki", "oni", "plague", "cat", "majora", "bat")
-PIECES = ("bejeweled", "drama", "point", "palm", "lamp", "glove", "prisms")
+PIECES = ("bejeweled", "drama", "point", "palm", "lamp", "glove")
 
 
 def export(obj):

@@ -67,7 +67,7 @@
       }
       body {
         margin: 0;
-        background: #0b2540 url(../public/art/midnight.webp) center/460px;
+        background: #00315b;
         color: #221720;
       }
       .book {
@@ -309,7 +309,7 @@
       .plate .orbit {
         transform: translateZ(calc(9 * var(--u)));
       }
-      .plate .prisms {
+      .plate .smoke {
         transform: translateZ(calc(4 * var(--u)));
         transform-origin: 32% 79.5%;
       }
@@ -520,7 +520,7 @@
           opacity: 0.35;
         }
       }
-      @keyframes lift-crystals {
+      @keyframes lift-smoke {
         0%,
         100% {
           transform: translateZ(calc(4 * var(--u))) skewX(6deg) scale(0.92, 0.91);
@@ -530,8 +530,8 @@
         }
       }
       @media (prefers-reduced-motion: no-preference) {
-        .prisms {
-          animation: lift-crystals 4200ms
+        .smoke {
+          animation: lift-smoke 4200ms
             linear(
               0,
               0.0941,
@@ -792,7 +792,7 @@
               <button class="stage" aria-label="Enable motion or change the viewing angle">
                 <i></i
                 ><span class="plate">
-                  <img class="prisms" src="../public/art/prisms.webp" alt="" />
+                  <img class="smoke" src="../public/art/smoke.webp" alt="" />
                   <img class="spirit" src="../public/art/oracle.webp" alt="" />
                   <img class="eye" src="../public/art/eye.webp" alt="" />
                   <img class="orbit" src="../public/art/oracleOrbit.webp" alt="" />

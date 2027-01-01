@@ -4,7 +4,7 @@ Big Orange Heads is a party game for 4–8 people. The first Genie is chosen at 
 
 **Only the current Genie can win the game.** The Genie wins immediately when every human currently has a big orange head. A head that came off no longer counts. Humans can win minigames and sets, but to win the whole game, a human must first become the Genie.
 
-**Spin → Play → Wish → Rematch or finish the set.** Win together as humans, then compete for the crown. The Genie can throw a round to force a human at 0 IQ to take a head. Humans can spot the trap and try to lose first. Keep that choice possible, even when losing a round would cost the set.
+**Spin → Play → Wish → Rematch or finish the set.** Win together as humans, then compete for the Genie’s jewel. The Genie can throw a round to force a human at 0 IQ to take a head. Humans can spot the trap and try to lose first. Keep that choice possible, even when losing a round would cost the set.
 
 **Playtest baseline.** Eight regular minigames, one Genie Showdown, eleven active wishes, two recurring relics and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
 
@@ -82,7 +82,7 @@ The cat turns red and tumbles when hit. Arrows and anvils cost 0.7 seconds. Afte
 
 **One-off.** Play on a smaller version of Flow of Ice. The Genie wins by knocking every human off the ice. Humans win when the Genie falls. Falling ends your turn and switches your phone to the overhead view. Snowballs pass through teammates. If both sides fall together or both survive 90 seconds, a coin toss decides the round. Falls on the last tick count before the coin toss.
 
-Move with the left thumb. Hold the right stick to throw repeatedly and drag it sideways to turn. Each point of starting Strength adds 1% to your snowballs’ knockback. The Genie reloads in 0.6 seconds, twice as fast as a human, at every team size. Knockback rises continuously to 2× at 15 seconds, 3× at 30 seconds and 11× at 60 seconds. It stays at 11× for the rest of the round.
+Watch the ice from above on the host. Hold your phone sideways for a fullscreen first-person view. Move with the left thumb. Hold the right stick to throw repeatedly and drag it sideways to turn. The Genie’s hit radius is four times a human’s. Human snowballs have half the base knockback of the Genie’s. Each point of starting Strength adds 1% to your snowballs’ knockback. The Genie reloads in 0.6 seconds, twice as fast as a human, at every team size. Knockback rises continuously to 2× at 15 seconds, 3× at 30 seconds and 11× at 60 seconds. It stays at 11× for the rest of the round.
 
 ### Thing-Thing Arena Classic
 
@@ -136,7 +136,7 @@ The humans share one Genieousness meter. The current Genie builds Humanity. Both
 
 ### Bumper Balls 64
 
-All 3–7 humans, including those with heads, compete for the crown. Touch anywhere on the phone arena and drag to steer. Lift to coast and touch again to recenter. Knock other players off the platform as it shrinks. Strength adds mass and helps resist knockback with diminishing returns. The last player on the platform becomes Genie. If all finalists fall together, pick uniformly among just those finalists.
+All 3–7 humans, including those with heads, compete for the Genie’s jewel. Touch anywhere on the phone arena and drag to steer. Lift to coast and touch again to recenter. Knock other players off the platform as it shrinks. Strength adds mass and helps resist knockback with diminishing returns. The last player on the platform becomes Genie. If all finalists fall together, pick uniformly among just those finalists.
 
 Only the outgoing Genie plays Pachinko with **10 free balls plus 3 per Humanity**. Four Genie set wins earn 12 Humanity for 46 balls. Tap the gold strip to drop one ball at that position. With a keyboard, focus the strip, aim with the left and right arrows or Home and End, then press Enter or Space to drop. Holding and dragging never release extra balls. The eleven pockets from left to right are +25 gold, +1 strength, ✦, +10 love, +1 IQ, ✦, +1 luck, +10 respect, ✦, +100 piousness and +25 gold.
 
@@ -275,7 +275,7 @@ A bet costs its stake immediately. A win pays the displayed total including the 
 Play a four-person game before adding more minigames. Record the first laugh, the first deliberate loss and the first lull. Ask each player what they were trying to achieve at those moments.
 
 * **Pacing.** Track minutes, rounds, sets, IQ by player, first and last heads, and how often heads arrive together. If everyone hits zero together, test ways for individual choices to change IQ. If nobody builds a combination, slow the penalties. If the ending drags, check how often Chess and relics restore IQ.
-* **Rivalry.** Note how the team earned its showdown, when the crown changed and whether the new Genie understood why. Compare Genie win rates by game and team size before changing individual advantages.
+* **Rivalry.** Note how the team earned its showdown, when the jewel changed hands and whether the new Genie understood why. Compare Genie win rates by game and team size before changing individual advantages.
 * **Replay.** Prioritize wishes that interact across games and force a choice between helping a teammate and protecting yourself. Keep the round loop short.
 
 ### Still open

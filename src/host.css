@@ -5,7 +5,6 @@
   --ivory: #faefd9;
   --ochre: #f1b93d;
   --seal: #a1372e;
-  --midnight: #00315b;
   display: flex;
   flex-direction: column;
   min-height: 540px;
@@ -13,7 +12,7 @@
   overflow: hidden;
   position: relative;
   color: var(--ivory);
-  background: var(--midnight) url('/art/midnight.webp') center / 60% auto repeat;
+  background: var(--ocean);
 }
 /* Only the scenery tilts in the lobby. Keep the QR and controls on the screen plane. */
 .lobby-show .depth-scene {
@@ -487,8 +486,10 @@
 .host .start:disabled {
   color: var(--ivory);
   --stock: var(--velvet);
-  opacity: 1;
   filter: drop-shadow(0 4px 3px #07121c55);
+}
+.host .start:disabled > * {
+  opacity: 0.65;
 }
 .start svg {
   width: 1em;

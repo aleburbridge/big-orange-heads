@@ -6,7 +6,7 @@ import { RoundPanel } from './RoundPanel'
 import { CloudPalace } from './sky/CloudPalace'
 import { GenieName } from './GenieName'
 import { Scoreboard } from './Scoreboard'
-import { Crown, Flame, RotateCcw, House } from 'lucide-react'
+import { Gem, Flame, RotateCcw, House } from 'lucide-react'
 import { CutType } from './Lettering'
 import { Scrap, Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
@@ -80,7 +80,7 @@ function Stage({ game: g }: { game: MatchView }) {
           <div className="barker">
             <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
             <p>
-              <Crown /> {person} is Genie
+              <Gem /> {person} is Genie
             </p>
           </div>
           <Wheel game={g} />
@@ -110,12 +110,12 @@ function Stage({ game: g }: { game: MatchView }) {
             )}
             {isShowdown(g.phase) ? (
               <div className="advantage">
-                <Crown /> {person} can throw metal balls.
+                <Gem /> {person} can throw metal balls.
               </div>
             ) : (
               g.readyCue && (
                 <div className="advantage">
-                  <Crown /> {g.readyCue}
+                  <Gem /> {g.readyCue}
                 </div>
               )
             )}
@@ -175,7 +175,7 @@ function Stage({ game: g }: { game: MatchView }) {
       {g.phase === 'reveal' && (
         <>
           <div className="wishing-lamp" aria-hidden="true">
-            <GenieArt part="prisms" />
+            <GenieArt part="smoke" mask={g.genieMask} />
             <GenieArt part="lamp" />
           </div>
           <div className="announcement">
@@ -198,7 +198,7 @@ function Stage({ game: g }: { game: MatchView }) {
           <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
           <div className="announcement">
             <span className="tag">
-              <Crown /> New Genie
+              <Gem /> New Genie
             </span>
             <h1>
               <GenieName>{person}</GenieName>

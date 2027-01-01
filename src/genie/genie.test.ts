@@ -6,6 +6,8 @@ import gems from './pieces/gems.json'
 import { loadMask } from './render'
 import { masks, moodOf, type Mask } from './selection'
 import { spring, sway } from './spring'
+import { genieFrame } from './timing'
+import { smokePalette } from './smoke'
 
 const triangles = (mesh: Facet[]) => mesh.reduce((sum, face) => sum + face.points.length - 2, 0)
 test('Bejeweled keeps its original panels and triangle count', () => {
@@ -36,10 +38,20 @@ test('other Genie models stay within five percent of Polygon Captain Falcon', as
   }
 })
 
-test('the brass lamp keeps broad panels and a faceted stone', () => {
+test('the brass lamp keeps front-facing panels, a spout opening and a plain bowl', () => {
   const lamp = props.lamp.mesh
   expect(lamp.filter((f) => f.points.length === 4).length).toBeGreaterThanOrEqual(50)
-  expect(lamp.filter((f) => f.surface === 'stone')).toHaveLength(6)
+  expect(lamp.some((f) => f.surface === 'stone' || f.surface === 'jewel')).toBe(false)
+  const opening = lamp.find((f) => f.surface === 'shadow')
+  expect(opening?.points.every(([x, y]) => x < 80 && y < 100)).toBe(true)
+  // The renderer culls reversed panels. The open shell faces the viewer in canvas coordinates.
+  for (const { points } of lamp) {
+    const area = points.reduce((sum, [x, y], i) => {
+      const [nextX, nextY] = points[(i + 1) % points.length]
+      return sum + x * nextY - y * nextX
+    }, 0)
+    expect(area).toBeGreaterThan(0)
+  }
 })
 
 test('every mask keeps broad four-sided panels and a fitted forehead jewel', async () => {
@@ -70,6 +82,7 @@ test('each mask colors both hands and the glove without recoloring the trim or o
       const shell = props[part].mesh.findIndex((f) => f.surface === 'shell')
       const color = mesh[shell].surface
       if (id === 'oni') expect(color).toBe(0xd22215)
+      if (id === 'plague') expect(color).toBe(0x532446)
       expect(props[part].mesh[shell].surface).toBe('shell')
       expect(mesh.filter((f) => f.surface === 'gold')).toEqual(
         props[part].mesh.filter((f) => f.surface === 'gold'),
@@ -127,4 +140,26 @@ test('the shared spring settles after a small overshoot and loops continuously',
   expect(spring(0.73)).toBeLessThan(1.01)
   expect(spring(1)).toBe(1)
   expect([0, 2, 4, 6, 8].map((t) => sway(t, 8))).toEqual([0, 1, 0, -1, 0])
+})
+
+test('smoke follows the mask and only Bejeweled changes color in Amber mode', () => {
+  const palettes = new Set<string>()
+  for (const mask of Object.keys(masks) as Mask[]) {
+    const opal = smokePalette(mask, 'opal')
+    const amber = smokePalette(mask, 'amber')
+    palettes.add(opal.strands.join())
+    if (mask === 'bejeweled') {
+      expect(amber.strands).not.toEqual(opal.strands)
+      expect(amber.glow).not.toBe(opal.glow)
+    } else expect(amber).toEqual(opal)
+  }
+  expect(palettes.size).toBe(Object.keys(masks).length)
+})
+
+test('Genie poses advance every 50 ms regardless of display refresh rate', () => {
+  for (const hz of [60, 90, 120, 144]) {
+    const poses = Array.from({ length: hz }, (_, i) => genieFrame((i * 1000) / hz))
+    expect([...new Set(poses)]).toEqual(Array.from({ length: 20 }, (_, i) => i * 50))
+  }
+  expect([0, 49, 50, 213].map(genieFrame)).toEqual([0, 0, 50, 200])
 })

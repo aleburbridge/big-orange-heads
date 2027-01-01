@@ -4,7 +4,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { animateKorora } from './korora'
 import { asset } from './audio'
 import { hz, type Frame } from './match'
-import { fromMission, playerScale, mapScale, reach } from './ice'
+import { fromMission, genieScale, playerScale, mapScale, reach, snowballRadius } from './ice'
 import { terrain } from './terrain'
 import type { Camera } from './view'
 
@@ -41,7 +41,7 @@ export async function scene(signal: AbortSignal) {
     })
     return gltf
   }
-  const [model, korora, ice, drifts, rock, wall, water, snow, gold, skins] = await Promise.all([
+  const [model, korora, ice, drifts, rock, wall, water, snow, jewel, skins] = await Promise.all([
     modelFrom('penguin.glb'),
     modelFrom('korora.glb'),
     texture('snow1.jpg'),
@@ -50,7 +50,7 @@ export async function scene(signal: AbortSignal) {
     texture('glace02.jpg'),
     texture('blue_water.png'),
     texture('neige.jpg'),
-    texture('couronne.jpg'),
+    modelFrom('jewel.glb'),
     Promise.all(
       ['player2', 'player3', 'player4'].map((name) =>
         Promise.all([texture(name + '.png'), texture(name + '-hit.png')]),
@@ -101,27 +101,9 @@ export async function scene(signal: AbortSignal) {
   )
   shadow.rotation.x = -Math.PI / 2
   const ball = new T.Mesh(mesh('projectile'), new T.MeshLambertMaterial({ map: snow, side: T.DoubleSide }))
-  ball.scale.setScalar(0.19 / 0.35)
+  ball.scale.setScalar(snowballRadius / 0.35)
   const shots: T.Mesh[] = []
-  // The Torque mount tilts the band. Centre and level its rim before
-  // attaching it to the kororā's head so the crown travels with each pose.
-  const rim = mesh('couronne')
-    .translate(0, 0.168, 0.165)
-    .rotateX(-Math.PI / 2 - 0.255)
-  const crown = new T.Mesh(
-    rim,
-    new T.MeshStandardMaterial({
-      map: gold,
-      side: T.DoubleSide,
-      emissiveMap: gold,
-      emissive: 0x898989,
-      roughness: 0.43,
-    }),
-  )
-  crown.scale.setScalar(0.67)
-  crown.position.set(0, 0.393, -0.073)
-  crown.rotation.z = -0.12
-  korora.scene.getObjectByName('Head')!.add(crown)
+  korora.scene.getObjectByName('Head')!.add(jewel.scene)
   korora.scene.scale.setScalar(1.23)
   const genie = { body: korora.scene, animate: animateKorora(korora.scene) }
 
@@ -156,6 +138,10 @@ export async function scene(signal: AbortSignal) {
     const group = new T.Group()
     group.add(body)
     const shade = shadow.clone()
+    if (p.genie) {
+      group.scale.setScalar(genieScale)
+      shade.scale.setScalar(genieScale)
+    }
     world.add(group, shade)
     return { group, shade, animate }
   }
@@ -181,10 +167,15 @@ export async function scene(signal: AbortSignal) {
     world.fog = me || champion ? haze : null
     if (champion) {
       const angle = champion.yaw - 0.35
-      const dz = 5.5
-      eyes.position.set(champion.x + dz * Math.sin(angle), 1.65, champion.y - dz * Math.cos(angle))
-      eyes.lookAt(champion.x, 1.4, champion.y)
-      eyes.fov = T.MathUtils.radToDeg(2 * Math.atan(Math.max(2.35, (1.56 * h) / w) / dz))
+      // Pull back with the rig so the victory dance stays in frame.
+      const dz = 5.5 * genieScale
+      eyes.position.set(
+        champion.x + dz * Math.sin(angle),
+        1.65 * genieScale,
+        champion.y - dz * Math.cos(angle),
+      )
+      eyes.lookAt(champion.x, 1.4 * genieScale, champion.y)
+      eyes.fov = T.MathUtils.radToDeg(2 * Math.atan((Math.max(2.35, (1.56 * h) / w) * genieScale) / dz))
       eyes.setViewOffset(w, h, 0, -0.1 * h, w, h)
       eyes.updateProjectionMatrix()
     } else if (me) {
@@ -213,8 +204,12 @@ export async function scene(signal: AbortSignal) {
       a.shade.position.set(p.x, 0.018, p.y)
       a.group.visible = p !== me && (!champion || p === champion) && (!p.out || (!reduced && fall < 0.62))
       if (!a.group.visible) continue
-      const drift = fall * 2.8
-      a.group.position.set(p.x * (1 + drift / reach), -10 * fall * fall, p.y * (1 + drift / reach))
+      const drift = fall * 2.8 * a.group.scale.x
+      a.group.position.set(
+        p.x * (1 + drift / reach),
+        -10 * fall * fall * a.group.scale.y,
+        p.y * (1 + drift / reach),
+      )
       a.group.rotation.y = -p.yaw
       // Sample the pose on the match clock. Never quantize steering or the camera.
       const won = f.winner === (p.genie ? 'genie' : 'humans')

@@ -3,6 +3,8 @@ import flow from './flow.json'
 // Flow of Ice. Keep the mission coordinates in the data, convert to the
 // player mesh's units and shrink the horizontal distances by one fifth.
 export const playerScale = 0.72
+export const genieScale = 4
+export const snowballRadius = 0.19
 export const mapScale = playerScale * 0.8
 export function fromMission(x: number, y: number) {
   return { x: (x - 285.5) * mapScale, y: (81 - y) * mapScale }
