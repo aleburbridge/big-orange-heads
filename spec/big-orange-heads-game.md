@@ -89,6 +89,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Brain Damage | When hurt, fire 10 bullets. Fire 30 instead if the hit also costs IQ. | Yes |
 | Room Temperature IQ | Stand still to spend 5 IQ per second on a side gun, up to six. Moving drops them. | No |
 | Calculated Risk | Clear a wave or escape a laser after lock-on to earn 10 IQ. | Yes |
+| Hot Potato | Empty your gun to launch an explosive magazine for 12 damage. Hit a winding-up fist to interrupt it. | Yes |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

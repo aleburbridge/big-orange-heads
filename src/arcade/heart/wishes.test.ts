@@ -368,3 +368,14 @@ it('Calculated Risk', () => {
   expect(r.iq).toBe(120)
   expect(r.hp).toBe(100)
 })
+
+it('Hot Potato', () => {
+  const { s, r, run, step } = fight(['potato'])
+  r.x = 100
+  r.ammo = 1
+  s.action = { kind: 'slam', x: 0, start: 0 }
+  run(true)
+  step(16)
+  expect(s.action).toBeNull()
+  expect(s.maxHp - s.boss.hp).toBe(13)
+})

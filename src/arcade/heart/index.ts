@@ -229,6 +229,11 @@ export const heartAttack: Game = {
             'Calculated Risk',
             'Clear a wave or escape a laser after lock-on to earn 10 IQ.',
           ),
+          pick(
+            'potato',
+            'Hot Potato',
+            'Empty your gun to launch an explosive magazine for 12 damage. Hit a winding-up fist to interrupt it.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

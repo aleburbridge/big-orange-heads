@@ -473,6 +473,11 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
         cut('dart', b.x, b.y, 43, 119)
         continue
       }
+      if (b.magazine) {
+        cut('magazine', b.x, b.y, 49, 54, s.tick / 6)
+        cut('star', b.x, b.y + 31, 38, 51)
+        continue
+      }
 
       if (b.human) cut('dart', b.x, b.y, 12, 43)
       else {

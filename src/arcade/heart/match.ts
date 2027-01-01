@@ -77,6 +77,7 @@ type Shot = {
   extra?: boolean
   giant?: boolean
   seek?: number
+  magazine?: boolean
 }
 type Wave = { x: number; direction: number; hit: Set<string> }
 type Action = {
@@ -492,6 +493,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   function startReload(r: Runner) {
     if (r.reload) return
     r.reload = s.tick + ticks(c.reloadSeconds)
+    if (has(r, 'potato')) s.shots.push({ ...bullet(r, 12 * count(r, 'potato')), magazine: true, extra: true })
   }
   function bullet(r: Runner, damage: number, x = r.x, y = r.y - 119, vx = 0): Shot {
     return { x, y, vx, vy: -c.bulletSpeed, damage, human: true, owner: r }
@@ -703,6 +705,15 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     for (const b of flying) {
       if (b.seek !== undefined)
         b.vx = ((b.seek - b.x) * c.bulletSpeed) / Math.max(c.bulletSpeed / hz, b.y - targetY)
+      if (
+        b.magazine &&
+        s.action?.kind === 'slam' &&
+        b.y <= 500 &&
+        Math.abs(s.action.x - b.x) <= c.slamWidth
+      ) {
+        s.action = null
+        s.sounds.add('tear')
+      }
 
       b.x += b.vx / hz
       b.y += b.vy / hz
