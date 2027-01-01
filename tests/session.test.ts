@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { games } from '../src/catalog'
 import defaults from '../spec/big-orange-heads-options.json'
 import { createGame, type GameState } from '../src/gameState'
-import { headRevealMs, iqRecapMs, Session } from '../src/session'
+import { headRevealMs, heartLossMs, iqRecapMs, Session } from '../src/session'
 import type { Round } from '../src/types'
 import { flightMs, type Snapshot } from '../src/messages'
 
@@ -465,6 +465,41 @@ it('shows actual human IQ changes without using the wish timer or showing privat
   expect(play(p.save(), () => 0, true).view().iqRecap).toBeUndefined()
 })
 
+it.each([3, 2])(
+  'shows one TV-only loss from %i hearts before IQ and preserves the full wish clock',
+  (hearts) => {
+    const p = play({ ...ready(), hearts }, () => 0, true)
+    p.begin()
+    p.advance(flightMs)
+    p.round.finish('humans')
+    p.round.finish('humans')
+    const remaining = p.view().until - p.view().now()
+    p.advance(5099)
+    expect(p.view().heartLoss).toBe(false)
+    p.advance(1)
+    expect(p.view()).toMatchObject({ heartLoss: true, hearts: hearts - 1, genieMask: 'oni' })
+    expect(p.view().iqRecap).toBeUndefined()
+    expect(p.phones.g).not.toHaveProperty('heartLoss')
+    expect(p.phones.a.cue?.kind).toBe('result')
+    p.pick('a')
+    expect(p.phones.a.prompt?.locked).toBe(false)
+    expect(play(p.save(), () => 0, true).view().heartLoss).toBe(false)
+    p.advance(800)
+    p.session.connections(new Set(['g', 'a']))
+    p.advance(10000)
+    p.session.connections(new Set(all))
+    p.advance(heartLossMs - 801)
+    expect(p.view().heartLoss).toBe(true)
+    p.advance(1)
+    expect(p.view().heartLoss).toBe(false)
+    expect(p.view().iqRecap?.humans).toHaveLength(2)
+    p.advance(iqRecapMs)
+    p.advance(flightMs)
+    expect(p.view().until - p.view().now()).toBe(remaining)
+    expect(p.stop).toHaveBeenCalledOnce()
+  },
+)
+
 it('shows gains above the starting IQ and locked heads even when the final heart skips wishes', () => {
   const state = ready()
   state.hearts = 1
@@ -475,6 +510,10 @@ it('shows gains above the starting IQ and locked heads even when the final heart
   p.round.adjustIq('b', 5)
   p.round.finish('humans')
   p.advance(5100)
+  expect(p.view()).toMatchObject({ heartLoss: true, hearts: 0, phase: 'showdownReady' })
+  expect(p.view().iqRecap).toBeUndefined()
+  p.advance(heartLossMs)
+  expect(p.view().heartLoss).toBe(false)
   expect(p.view().iqRecap).toMatchObject({
     maximum: 105,
     humans: [

@@ -150,7 +150,7 @@ export function paint(
     glow(0, 0, 440, amber ? '#ff9b3199' : '#bf94ffbb')
   }
   const edges = { width: 3, color: amber ? '#ffd98370' : '#fff3ff70' }
-  if (id === 'drama') {
+  if (id === 'drama' && !model) {
     const t = seconds % 8
     const target = mood === 'tragedy' ? 1 : 0
     const sorrow = still
@@ -159,10 +159,10 @@ export function paint(
         ? spring((t - 2) / settle) - spring((t - 6) / settle)
         : 0.5 + (target - 0.5) * spring(seconds / settle)
     drawMesh(ctx, drama(sorrow), project, amber, phase, edges)
-  } else if (model) {
+  } else if (model && id !== defaultMask) {
     drawMesh(ctx, model, project, amber, phase, edges)
   } else {
-    drawMesh(ctx, mask(blink, smile), project, amber, phase, edges, true)
+    drawMesh(ctx, model ?? mask(blink, smile), project, amber, phase, edges, true)
     ctx.globalCompositeOperation = 'lighter'
     const [noseX, noseY] = project([0, 537, 302])
     glow(noseX, noseY, amber ? 150 : 300, amber ? '#ffd47744' : '#ffdbb760')

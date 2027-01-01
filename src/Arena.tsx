@@ -1,4 +1,5 @@
 import { IqMeters } from './IqMeters'
+import { HeartLoss } from './HeartLoss'
 import { HeadReveal } from './HeadReveal'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
@@ -210,7 +211,9 @@ function Scene({ game: g }: { game: MatchView }) {
           </CloudPalace>
         </div>
       )}
-      {g.iqRecap ? (
+      {g.heartLoss ? (
+        <HeartLoss mask={g.genieMask} remaining={g.hearts} />
+      ) : g.iqRecap ? (
         <IqMeters recap={g.iqRecap} game={g} />
       ) : (
         g.cue && <RoundPanel cue={g.cue} mask={g.genieMask} />

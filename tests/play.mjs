@@ -303,6 +303,8 @@ try {
   await resultBoard.waitFor()
   assert.match(await resultBoard.getAttribute('aria-label'), /^Sakura Dash won in .*s\. #1 Sakura Dash 6\/6/)
   await shot(host, 'horse-results')
+  await host.waitForSelector('.heart-loss')
+  assert.equal(await genie.locator('.heart-loss').count(), 0)
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
   async function toLobby() {
     await host.getByRole('button', { name: 'Lobby', exact: true }).click()

@@ -6,6 +6,14 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 [The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
 
+## Genie heart loss
+
+The [editable heart](../assets/heart.blend) keeps both textured meshes from `source/HeartExportFriendly.blend` in the supplied `lowpoly-human-heart.zip`. Reference planes and the original lighting rig were removed. No license information accompanied the archive. Check distribution rights before publishing.
+
+Run `blender -b assets/heart.blend -P scripts/print-heart.py` with Blender 4.5 and FFmpeg to render the [heart](../public/art/genie-heart.webp) and [burst](../public/art/heart-burst.webp). The [printer](../scripts/print-heart.py) groups adjacent faces into spinning fragments and packs 16 frames at 20 fps into a four-by-four sheet.
+
+Run `blender -b assets/genie.blend -P scripts/pose-heart-loss.py` to refresh the [reaction poses](../src/genie/pieces/reactions.json). The [pose script](../scripts/pose-heart-loss.py) shapes the smile and gasp in memory. The two masks without mouth openings use fitted lips. The gallery’s resting expressions stay unchanged.
+
 ## Heart Attack
 
 The monster combines the active Genie mask with the existing butterfly, photographed eyes, eclipse, orange, grin, chart and glove cutouts. The runners wear their current portraits. The [clipping register](clippings.json) records the two additional sources. The shipped [credits](../public/art/heart-credits.txt) include their licenses.

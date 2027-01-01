@@ -132,6 +132,13 @@ export async function checkDemo(host, shot) {
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
     // One short bonk, two wood cracks and two explosions.
     assert.deepEqual(await demo.evaluate(() => window.hurdleCues()), [317, 716, 716, 1116, 1116])
+    await demo.locator('.heart-loss').waitFor()
+    assert.equal(await demo.locator('.loss-heart').count(), 3)
+    assert.equal(await pad.locator('.heart-loss').count(), 0)
+    await pad.locator('.cue-result').waitFor()
+    await demo.locator('.heart-loss h1').filter({ hasText: '2 hearts left!' }).waitFor()
+    await demo.locator('.iq-recap').waitFor()
+    assert.equal(await demo.locator('.heart-loss').count(), 0)
     await demo.unroute('**/big-orange-heads-options.json')
     await demo.goto(new URL('?demo=midgame', demo.url()).href)
     await ready.waitFor()

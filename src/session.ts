@@ -8,6 +8,7 @@ import { startShowdown } from './showdown'
 import { flightMs, isLive, isReady, record, type HostPacket, type RoundCue } from './messages'
 
 export const headRevealMs = 5000
+export const heartLossMs = 4000
 export const iqRecapMs = 4500
 
 export type Runtime = {
@@ -30,7 +31,8 @@ export class Session {
   private readonly disconnected: Set<string>
   private current?: ReturnType<Game['start']>
   private newHeads?: MatchView['newHeads']
-  private resultIq?: { recap: IqRecap; started?: number }
+  private resultIq?: IqRecap
+  private recap?: 'heart' | IqRecap
   private cue?: RoundCue
   private cueStart = 0
   private settling = false
@@ -64,8 +66,7 @@ export class Session {
   }
 
   view() {
-    const recap = this.resultIq?.started === undefined ? undefined : this.resultIq.recap
-    return matchView(this.match, this.id, this.clock, this.waiting, this.cue, this.newHeads, recap)
+    return matchView(this.match, this.id, this.clock, this.waiting, this.cue, this.newHeads, this.recap)
   }
   private now = () => this.clock.now()
   private get paused() {
@@ -190,7 +191,7 @@ export class Session {
             id === round.genieId ? [] : [{ id, name, face, before: iq, after: m.players[i].iq }],
           )
           const maximum = Math.max(m.options.iq.start, ...humans.flatMap((p) => [p.before, p.after]))
-          this.resultIq = { recap: { humans, maximum } }
+          this.resultIq = { humans, maximum }
         }
         this.publish()
       },
@@ -226,14 +227,16 @@ export class Session {
       }
       case 'result':
         if (elapsed < 5100) return
-        // Keep phones on the winner and the choice deadline frozen while the TV shows IQ.
+        // Only the TV changes during recaps. Keep phones on the winner and the deadline frozen.
         if (this.resultIq) {
-          if (this.resultIq.started === undefined) {
-            this.resultIq.started = elapsed
+          if (this.recap === 'heart' && elapsed - this.cueStart < heartLossMs) return
+          if (this.recap !== this.resultIq) {
+            this.recap = !this.recap && cue.side === 'humans' ? 'heart' : this.resultIq
+            this.cueStart = elapsed
             this.io.changed()
             return
           }
-          if (elapsed - this.resultIq.started < iqRecapMs) return
+          if (elapsed - this.cueStart < iqRecapMs) return
         }
         this.cueStart = elapsed
         this.cue = { ...cue, kind: 'return' }
@@ -241,6 +244,7 @@ export class Session {
       case 'return':
         if (elapsed - this.cueStart < flightMs) return
         this.stopGame()
+        this.recap = undefined
         this.resultIq = undefined
         this.cue = undefined
         break
