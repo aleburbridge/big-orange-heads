@@ -322,7 +322,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         <CloudPalace movable>
           <Masthead />
           <div className="hero">
-            <GenieTrails seats={seats.length} />
+            <GenieTrails seats={seats.length} mask={previewMask} />
             <QR link={link} point mask={previewMask} />
             <div className="composition">
               <Mascot kind="palace" followMouse mask={previewMask} />

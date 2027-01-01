@@ -111,7 +111,7 @@
 .genie-smoke,
 .genie-trails {
   opacity: 0.92;
-  filter: drop-shadow(0 0 5px #998bffbf);
+  filter: drop-shadow(0 0 5px currentColor);
 }
 .genie-scene .genie-smoke {
   position: absolute;

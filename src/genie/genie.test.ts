@@ -7,6 +7,7 @@ import { loadMask } from './render'
 import { masks, moodOf, type Mask } from './selection'
 import { spring, sway } from './spring'
 import { genieFrame } from './timing'
+import { smokePalette } from './smoke'
 
 const triangles = (mesh: Facet[]) => mesh.reduce((sum, face) => sum + face.points.length - 2, 0)
 test('Bejeweled keeps its original panels and triangle count', () => {
@@ -139,6 +140,20 @@ test('the shared spring settles after a small overshoot and loops continuously',
   expect(spring(0.73)).toBeLessThan(1.01)
   expect(spring(1)).toBe(1)
   expect([0, 2, 4, 6, 8].map((t) => sway(t, 8))).toEqual([0, 1, 0, -1, 0])
+})
+
+test('smoke follows the mask and only Bejeweled changes color in Amber mode', () => {
+  const palettes = new Set<string>()
+  for (const mask of Object.keys(masks) as Mask[]) {
+    const opal = smokePalette(mask, 'opal')
+    const amber = smokePalette(mask, 'amber')
+    palettes.add(opal.strands.join())
+    if (mask === 'bejeweled') {
+      expect(amber.strands).not.toEqual(opal.strands)
+      expect(amber.glow).not.toBe(opal.glow)
+    } else expect(amber).toEqual(opal)
+  }
+  expect(palettes.size).toBe(Object.keys(masks).length)
 })
 
 test('Genie poses advance every 50 ms regardless of display refresh rate', () => {

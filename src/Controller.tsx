@@ -598,7 +598,7 @@ function Choose({
     <section className="choices" aria-labelledby="choice-title">
       <header>
         {wish || partner ? (
-          <Mascot kind={partner ? 'tiger' : 'oracle'} />
+          <Mascot mask={v.genieMask} kind={partner ? 'tiger' : 'oracle'} />
         ) : relic ? (
           <Scrap kind="coin" />
         ) : (

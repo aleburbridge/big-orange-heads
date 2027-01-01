@@ -1,3 +1,24 @@
+import type { Mask } from './selection'
+import type { Finish } from './render'
+
+// Match the hand lacquer, lifting the highlights so even dark masks read against the sky.
+type Palette = { strands: [string, string, string, string]; glow: string }
+const palettes: Record<Mask | 'amber', Palette> = {
+  bejeweled: { strands: ['#5697f2', '#a578ff', '#bfb2ff', '#72c8ff'], glow: '#998bffbf' },
+  amber: { strands: ['#e56716', '#ff9c21', '#ffda75', '#ffb439'], glow: '#ffab33bf' },
+  tiki: { strands: ['#943a16', '#c4632d', '#fca463', '#df8343'], glow: '#dc7435bf' },
+  drama: { strands: ['#ba98b5', '#ebc8dc', '#fff4f5', '#dfc7e4'], glow: '#ebc8dcbf' },
+  oni: { strands: ['#b20e18', '#ee2413', '#ff6335', '#ef321b'], glow: '#ff331cbf' },
+  plague: { strands: ['#54214c', '#852d6e', '#cd73ae', '#993773'], glow: '#ac488dbf' },
+  cat: { strands: ['#d9417c', '#f16a9b', '#ffa4c1', '#ff7ca6'], glow: '#ff82acbf' },
+  majora: { strands: ['#5421a0', '#862ee4', '#bd77ff', '#903fe8'], glow: '#9b52f0bf' },
+  bat: { strands: ['#303e57', '#506583', '#93abcb', '#607695'], glow: '#6780a2bf' },
+}
+
+export function smokePalette(mask: Mask, finish: Finish) {
+  return palettes[mask === 'bejeweled' && finish === 'amber' ? 'amber' : mask]
+}
+
 // A bundle of translucent strands follows a cubic Bézier curve. Each strand curls
 // both along and across the curve, so the folds brighten where they overlap.
 type Curve = [number, number, number, number, number, number, number, number]
@@ -9,6 +30,7 @@ export function paintSmoke(
   radius: number,
   seconds: number,
   part: 'point' | 'palm' | 'spout',
+  { strands: colors }: Palette,
 ) {
   const phase = (seconds * PI) / 4 + (part === 'spout' ? 2.2 : part === 'palm' ? 1.7 : 0)
   const offset = part === 'spout' ? 3.4 : part === 'palm' ? -1.2 : 0.9
@@ -46,7 +68,7 @@ export function paintSmoke(
     const scale = radius / 32
     const weight = Math.max(1, (4 + 2 * sin(4 * p)) * scale)
     ctx.lineWidth = weight
-    ctx.strokeStyle = z < -0.35 ? '#5697f2' : z < 0.15 ? '#a578ff' : z < 0.7 ? '#bfb2ff' : '#72c8ff'
+    ctx.strokeStyle = colors[z < -0.35 ? 0 : z < 0.15 ? 1 : z < 0.7 ? 2 : 3]
     ctx.globalAlpha = ((0.023 + 0.068 * brightness) * (0.8 + 0.2 * layer) * 8.3 * scale) / weight
     ctx.beginPath()
     const shift = 0.97 * p + sin(phase + p) * 0.46
@@ -72,7 +94,7 @@ export function paintSmoke(
 
 // In the portrait the smoke canvas spans one mask width. Its anchor is the
 // lamp opening, halfway across and 14/15 down, including in the wish reveal.
-export function paintPlume(ctx: CanvasRenderingContext2D, seconds: number) {
+export function paintPlume(ctx: CanvasRenderingContext2D, seconds: number, palette = palettes.bejeweled) {
   const size = ctx.canvas.width
   ctx.clearRect(0, 0, size, size)
   const step = size * 0.087
@@ -87,5 +109,6 @@ export function paintPlume(ctx: CanvasRenderingContext2D, seconds: number) {
     radius * 1.25,
     seconds,
     'spout',
+    palette,
   )
 }
