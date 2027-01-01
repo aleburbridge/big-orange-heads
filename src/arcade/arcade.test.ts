@@ -252,7 +252,9 @@ describe('Async Chess', () => {
   it('offers each pawn upgrade once per human and never to White', () => {
     const { players } = fixture()
     players[1].wishIds = ['rook', 'queen']
-    const available = players.map((p) => eligibleWishes(asyncChess, p, '0').map((w) => w.id))
+    const available = players.map((p) =>
+      eligibleWishes(asyncChess, p, '0', players.length - 1).map((w) => w.id),
+    )
     for (const key of ['rook', 'queen']) {
       expect(available[0]).not.toContain(key)
       expect(available[1]).not.toContain(key)

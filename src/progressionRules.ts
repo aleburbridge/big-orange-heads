@@ -2,7 +2,7 @@ import type { GameState } from './gameState'
 import { check, checkIds, count, time } from './checkpoint'
 import type { Game } from './types'
 import { isReady } from './messages'
-import { catalogFor, eligibleWishes } from './wishes'
+import { canTake, catalogFor, eligibleWishes } from './wishes'
 import { updateDraft } from './prompts'
 
 export const sideOf = (id: string, genie: string) => (id === genie ? 'genie' : 'humans')
@@ -39,7 +39,7 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
     const wishes = games[game] ? catalogFor(games[game], p, genie) : []
     check(
       p.wishIds.every((id, i) =>
-        wishes.some((w) => w.id === id && (!w.unique || p.wishIds.indexOf(id) === i)),
+        wishes.some((w) => w.id === id && canTake(w, p.wishIds.slice(0, i), players.length - 1)),
       ),
       'owned wishes',
     )
@@ -82,7 +82,7 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
         ? Object.keys(games)
         : phase === 'twist'
           ? games[game].twists.map((t) => t.id)
-          : eligibleWishes(games[game], player, genie).map((w) => w.id)
+          : eligibleWishes(games[game], player, genie, players.length - 1).map((w) => w.id)
     const size = phase === 'wish' ? (sideOf(playerId, genie) === winner ? 3 : 5) : pool.length
     check(
       ids.length === size && prompt.items.length === size && prompt.picks === (player.hasOrangeHead ? 2 : 1),
