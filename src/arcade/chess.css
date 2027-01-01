@@ -125,6 +125,9 @@
   .ar-model::before {
     animation: ar-turn 4.8s steps(48, jump-none) var(--phase) infinite;
   }
+  :is(.ar-paused, .ar-finished) .ar-model::before {
+    animation-play-state: paused;
+  }
   .ar-arrived {
     animation: ar-slide 180ms ease-out;
   }
@@ -466,6 +469,7 @@
 }
 .ar-cooldown .cc-progress-bar-complete {
   height: 100%;
+  transform-origin: left;
   border-radius: inherit;
   background: #81b64c;
 }

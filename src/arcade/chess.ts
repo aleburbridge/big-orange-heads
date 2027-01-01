@@ -1,7 +1,7 @@
 import './chess.css'
 import { copies, once, penaltyWish, pick, wish } from '../wishes'
 import type { Game, Round, RoundPlayer, Phone, Options, Side } from '../types'
-import { element, photo, side, requireValue, record } from './shared'
+import { element, photo, side, requireValue, record, setText } from './shared'
 
 type Square = { piece: string; opening?: boolean; readyAt?: number; stolen?: boolean }
 type MoveRules = { straight?: boolean; wrap?: boolean; trade?: boolean }
@@ -261,7 +261,8 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       const waiting = end > now
       if (waiting) rings.set(cell, end)
       cell.classList.toggle('ar-cooling', waiting)
-      cell.ariaDescription = waiting ? 'Piece cooling down' : null
+      const description = waiting ? 'Piece cooling down' : null
+      if (cell.ariaDescription !== description) cell.ariaDescription = description
       const code = square?.piece ?? ''
       const label =
         coord(i, state.board) + ' ' + (pieces[code] ?? 'empty') + (square?.stolen ? ' · Identity Theft' : '')
@@ -290,7 +291,7 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       cell.classList.toggle('ar-guard', state.guard === i)
       cell.classList.toggle('ar-last', state.last.includes(i))
       cell.classList.toggle('ar-source', i === selected)
-      if (tap) cell.ariaPressed = String(i === selected)
+      if (tap && cell.ariaPressed !== String(i === selected)) cell.ariaPressed = String(i === selected)
       cell.classList.toggle(
         'ar-legal',
         showMoves &&
@@ -491,13 +492,11 @@ function start(r: Round) {
   }
   paint()
   function tick() {
-    if (ended) return
-    if (!paused) {
-      const now = r.now()
-      if (timeout(now)) return
-      view.time(deadline - now)
-      view.updateRings(now, pieceCooldown)
-    }
+    if (ended || paused) return
+    const now = r.now()
+    if (timeout(now)) return
+    view.time(deadline - now)
+    view.updateRings(now, pieceCooldown)
     frame = requestAnimationFrame(tick)
   }
   tick()
@@ -506,7 +505,11 @@ function start(r: Round) {
       sync(id)
     },
     paused(value: boolean) {
+      if (paused === value) return
       paused = value
+      panel.classList.toggle('ar-paused', paused)
+      if (paused) cancelAnimationFrame(frame)
+      else tick()
     },
     stop() {
       ended = true
@@ -644,15 +647,17 @@ function controller(phone: Phone) {
     render()
   }
   function render(force = true) {
-    if (!state) return
+    if (!state || stopped) return
+    if (!paused && !frame) frame = requestAnimationFrame(tick)
     const now = phone.now() + offset
     view.time(state.deadline - now)
     const remaining = state.until - now
     const waiting = remaining > 0
     if (waiting) {
-      const percent = Math.min(1, remaining / state.moveCooldown) * 100
-      fill.style.width = percent + '%'
-      cooldown.ariaValueNow = String(Math.ceil(percent))
+      const fraction = Math.min(1, remaining / state.moveCooldown)
+      fill.style.transform = 'scaleX(' + fraction + ')'
+      const percent = String(Math.ceil(fraction * 100))
+      if (cooldown.ariaValueNow !== percent) cooldown.ariaValueNow = percent
       const seconds = (Math.ceil(remaining / 100) / 10).toFixed(1)
       if (timer.textContent !== seconds + 's') {
         timer.textContent = seconds + 's'
@@ -662,10 +667,10 @@ function controller(phone: Phone) {
     // Refresh legal destinations when either kind of wait expires, even without a new packet.
     if (!force && cooldown.hidden === !waiting && !view.updateRings(now, state.pieceCooldown)) return
     cooldown.hidden = !waiting
-    message.textContent = waiting ? '' : hint(state)
+    setText(message, waiting ? '' : hint(state))
     trade.hidden = !state.moves?.trade
     trade.ariaPressed = String(trading)
-    trade.textContent = trading ? 'Cancel trade' : 'Trade places'
+    setText(trade, trading ? 'Cancel trade' : 'Trade places')
     view.draw(state, now, selected, !waiting && !pending, trading)
   }
   function hint(s: ChessState) {
@@ -676,14 +681,17 @@ function controller(phone: Phone) {
     return ''
   }
   function tick() {
-    if (stopped) return
-    if (!paused) render(false)
-    frame = requestAnimationFrame(tick)
+    frame = 0
+    render(false)
   }
-  tick()
   return {
     paused(value: boolean) {
+      if (value) {
+        cancelAnimationFrame(frame)
+        frame = 0
+      }
       paused = value
+      panel.classList.toggle('ar-paused', paused)
       pending = false
       offset = 0
       render()
