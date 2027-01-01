@@ -71,6 +71,9 @@ export type Runner = Seat & {
   ray: number
   linked: boolean
   leaping: boolean
+  shield?: { a: Runner; b: Runner }
+  unionPartner?: Runner
+  together: number
 }
 type Shot = {
   x: number
@@ -170,6 +173,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         ray: 0,
         linked: false,
         leaping: false,
+        together: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -659,6 +663,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (p.hp < 1e-8) p.hp = 0
   }
   function hurt(r: Runner, damage: number, pierce = 0, iqLoss = 0) {
+    if (r.shield) {
+      r.shield.a.shield = r.shield.b.shield = undefined
+      return false
+    }
     damageSeat(r, damage * boss.power, pierce)
     if (has(r, 'emergency') && r.hp) {
       if (r.reload) finishReload(r)
@@ -673,6 +681,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
 
     r.hit = s.tick
     s.sounds.add(r.hp ? 'hit' : 'out')
+    return true
   }
   function attack() {
     const a = s.action
@@ -837,7 +846,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
             volley(r, count(r, 'cover'), undefined, b.damage)
             continue
           }
-          hurt(r, b.damage, bulletPierce)
+          if (!hurt(r, b.damage, bulletPierce)) continue
           if (b.hot && r.hp) {
             if (r.burnUntil <= s.tick) r.nextBurn = s.tick + hz / 2
             r.burnUntil = s.tick + ticks(c.burnSeconds)
@@ -872,6 +881,19 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         has(r, 'squad') &&
         runners.some((p) => touching(r, p) && p.fire && p.ammo)
       )
+    for (const r of runners) {
+      if (r.shield && (!r.shield.a.hp || !r.shield.b.hp)) r.shield = undefined
+      if (!r.hp || !has(r, 'union')) continue
+      const partner = !r.shield ? runners.find((p) => !p.shield && touching(r, p)) : undefined
+      if (r.unionPartner !== partner) {
+        r.together = 0
+        r.unionPartner = partner
+      }
+      if (partner && ++r.together >= 3 * hz) {
+        r.shield = partner.shield = { a: r, b: partner }
+        r.together = 0
+      }
+    }
 
     for (const r of runners) if (r.hp) shoot(r)
     for (const r of runners) {

@@ -275,6 +275,11 @@ export const heartAttack: Game = {
             'Leapfrog',
             'Jump off another human for 50% extra height and leave a copy shooting for 2 seconds.',
           ),
+          once(
+            'union',
+            'Unionize',
+            'Stay together 3 seconds to share a shield. The next hit to either player breaks it.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

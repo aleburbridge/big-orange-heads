@@ -500,3 +500,18 @@ it('Leapfrog', () => {
   expect(s.copies[0].y).toBe(floor)
   expect(s.copies[0].left).toBe(16)
 })
+
+it('Unionize', () => {
+  const { s, r, a, step, hit } = fight(['union'])
+  a.x = r.x
+  step(179)
+  expect(a.shield).toBeUndefined()
+  step()
+  expect(a.shield).toBeDefined()
+  a.x += 200
+  hit(10, a)
+  expect(a.hp).toBe(100)
+  hit()
+  expect(r.hp).toBe(95)
+  expect(s.tick).toBe(182)
+})

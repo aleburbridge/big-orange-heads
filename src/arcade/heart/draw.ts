@@ -342,6 +342,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     for (let i = 0; i < Math.min(6, guns); i++)
       cut('rifle', (i % 2 ? -1 : 1) * (44 + Math.floor(i / 2) * 16), -90, 68, 22, Math.PI / 2)
     if (r.brave) cut('star', 0, -115, 25 + r.brave, 25 + r.brave)
+    if (r.shield) cut('eclipse', 33, -64, 55, 56)
     rifle(r, s)
     if (r.dash) {
       const side = r.dashDir || -1
