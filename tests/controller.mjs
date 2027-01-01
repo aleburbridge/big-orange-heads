@@ -597,13 +597,15 @@ async function checkWishSlips(page, { send, inputs }) {
 
 async function checkChoiceChanges(page, { send, inputs }) {
   const selected = () => page.locator('.pick[aria-pressed=true] b').allTextContents()
-  const paused = { ...wish, paused: true, prompt: { ...wish.prompt, draft: [2] } }
+  const paused = { ...wish, now: wish.until - 5300, paused: true, prompt: { ...wish.prompt, draft: [2] } }
   await takeClicks(page)
   send(paused)
   await page.locator('.choices[inert]').waitFor()
   assert.deepEqual(await selected(), [items[2].name])
+  await page.waitForTimeout(350)
+  assert.equal(await page.locator('.choices .time').innerText(), '6s')
   send({ ...paused, paused: false })
-  await page.locator('.choices:not([inert])').waitFor()
+  await page.locator('.choices:not([inert]) .time.urgent').filter({ hasText: /^5s$/ }).waitFor()
   await page.locator('.pick').first().tap()
   assert.deepEqual(await selected(), [items[0].name, items[2].name])
   // Restoring the rare draft is silent. Only picking it again plays its chime.

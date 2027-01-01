@@ -118,7 +118,7 @@ function Stage({ game: g }: { game: MatchView }) {
                   </>
                 )}
               </span>
-              <Countdown now={g.now} until={g.until} />
+              <Countdown now={g.now} until={g.until} paused={g.paused || !!g.cue} />
             </div>
             <h1>
               <CutType stock="sky">
