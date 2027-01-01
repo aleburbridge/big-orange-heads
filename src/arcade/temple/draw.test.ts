@@ -103,6 +103,23 @@ function raceCanvas() {
   return { ctx: ctx as unknown as CanvasRenderingContext2D, sprites, stride, course }
 }
 
+it('paints a same-lane orb behind the cat throughout its final approach', () => {
+  const { ctx, course, stride, sprites } = raceCanvas()
+  course.jumpAt = () => false
+  course.orbs = [{ z: 1, lane: 0 }]
+  for (const distance of [0, 0.5, 0.95]) {
+    sprites.length = 0
+    draw(
+      ctx,
+      course,
+      { ...stride, jump: 0, distance, tick: 210, reach: 0.3, collected: [] as number[], xp: 0 } as Frame,
+      false,
+      true,
+    )
+    expect(sprites.map(([src]) => src)).toEqual(['orb', 'cat-poses.webp'])
+  }
+})
+
 it('accelerates nearby orbs toward the runner without pulling across lanes or in reduced motion', () => {
   const { ctx, course, stride } = raceCanvas()
   course.jumpAt = () => false
