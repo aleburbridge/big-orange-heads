@@ -600,6 +600,7 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   await page.locator('.penguin-hand[data-pose="palm"]').waitFor()
   send({ type: 'control', roundId, data: { ...fired, tick: 76 } })
   await page.locator('.penguin-hand[data-pose="grip"]').waitFor()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   // All three pickup models must remain available after they leave the ice.
   send({
     type: 'control',

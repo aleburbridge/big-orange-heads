@@ -76,8 +76,10 @@ export function HowToPlay({ close }: { close: () => void }) {
       <div className="rules">
         <h3>One Genie against the humans</h3>
         <p>{playerRange} players. Watch the big screen and play on your phone.</p>
+        <p>Each Genie spins once. Keep playing that game until the Genie changes.</p>
         <p>
-          <b>Win a round</b> to choose a wish. The losing side picks a perk if the set continues.
+          <b>Win a round</b> to choose a wish. If the set continues, the losing side picks a perk at the same
+          time.
         </p>
         <p>
           <b>Protect your IQ.</b> Low IQ scrambles wishes. At zero, a human’s next wish gives them a big

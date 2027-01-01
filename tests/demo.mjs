@@ -281,10 +281,10 @@ export async function checkDemo(host, shot) {
     await play()
     await demo.locator('.penguin-field[data-view="overhead-3d"]').waitFor()
     await pad.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
-    await pad.getByLabel('Aim & throw').hover()
-    await demo.mouse.down()
-    await pad.getByText('Reloading…').waitFor({ state: 'attached' })
-    await demo.mouse.up()
+    await Promise.all([
+      pad.getByText('Reloading…').waitFor({ state: 'attached' }),
+      pad.getByLabel('Aim & throw').click(),
+    ])
     assert.equal(await demo.evaluate(() => !!document.fullscreenElement), false)
     await shot(demo, 'demo-penguins')
     const embedded = await pad.locator('.penguin-eyes').boundingBox()
