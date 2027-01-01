@@ -272,6 +272,10 @@
   top: 73%;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .hero .composition :is(.genie-lamp, .genie-smoke) {
+    /* Move the spout and plume by the same distance despite their different sizes. */
+    animation: float-lamp 2.8s var(--genie-spring) infinite alternate;
+  }
   .palm-hand {
     transition: top 0.59s var(--genie-spring);
   }
@@ -280,6 +284,14 @@
   }
   .palm-hand .genie-palm {
     animation: offer-palm 2.1s -0.7s var(--genie-spring) infinite alternate;
+  }
+}
+@keyframes float-lamp {
+  from {
+    translate: -0.8cqh 0.6cqh;
+  }
+  to {
+    translate: 0.8cqh -2.2cqh;
   }
 }
 @keyframes point-at-heading {
