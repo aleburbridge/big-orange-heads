@@ -1,5 +1,5 @@
 import { hz, knockback, type Frame } from './match'
-import { coast, genieScale, halfDepth, halfWidth, snowballRadius } from './ice'
+import { genieScale, halfDepth, halfWidth, snowballRadius } from './ice'
 import { asset } from './audio'
 import type { scene } from './scene'
 
@@ -30,7 +30,7 @@ function camera(w: number, h: number, f: Frame, yaw: number) {
     const k = scale / Math.max(0.15, depth)
     return [w / 2 + (dx * c + dy * s) * k, cy + (1.1 - z) * k, depth > 0 ? k : 0]
   }
-  return { me, yaw, scale, tilt, cy, project, distance, champion }
+  return { me, yaw, scale, tilt, cy, project, champion }
 }
 function disk(c: Pen, x: number, y: number, r: number, color: string) {
   c.beginPath()
@@ -50,65 +50,42 @@ function label(c: Pen, text: string, x: number, y: number, size: number, color =
   c.fillText(text, x, y)
 }
 
-// Keep the first-person sight line and the actual rim even with WebGL unavailable.
-function fallback(c: Pen, cam: Camera) {
-  const { width: w, height: h } = c.canvas
-  c.fillStyle = '#9adefa'
-  c.fillRect(0, 0, w, h)
-  c.fillStyle = '#20639b'
-  c.fillRect(0, cam.me ? cam.cy : 0, w, h)
-  c.beginPath()
-  // Clip the coastline at the near plane before applying perspective.
-  let a = coast[coast.length - 1]
-  const near = 0.2
-  for (const b of coast) {
-    const start = cam.distance(a.x, a.y),
-      end = cam.distance(b.x, b.y)
-    const crosses = start >= near !== end >= near
-    if (crosses) {
-      const t = (near - start) / (end - start)
-      const [x, y] = cam.project(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
-      c.lineTo(x, y)
-    }
-    if (end >= near) {
-      const [x, y] = cam.project(b.x, b.y)
-      c.lineTo(x, y)
-    }
-    a = b
-  }
-  c.closePath()
-  c.lineWidth = 4
-  c.strokeStyle = '#62bdd7'
-  c.stroke()
-  c.fillStyle = '#c5f1ff'
-  c.fill()
-}
-
 export function display(canvas: HTMLCanvasElement) {
   const c = canvas.getContext('2d', { alpha: false })!
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const abort = new AbortController()
-  const icons = [
-    'korora.webp',
-    'pingouinRouge.png',
-    'pingouinJaune.png',
-    'pingouinVert.png',
-    'pingouinMort.png',
-    'crossHair.png',
-  ].map((name) => {
+  const icons = ['pingouinMort.png', 'crossHair.png'].map((name) => {
     const image = new Image()
     image.src = asset(name)
     return image
   })
+  const [fallen, sight] = icons
   let render: Awaited<ReturnType<typeof scene>> | undefined
-  if (typeof WebGL2RenderingContext !== 'undefined')
-    void import('./scene')
-      .then((m) => m.scene(abort.signal))
-      .then((draw) => {
-        if (!abort.signal.aborted) render = draw
-      })
-      .catch(() => abort.abort())
   let firstFrame: Frame | undefined
+  let abort = new AbortController()
+  let retry: number | undefined
+
+  function recover(error: unknown) {
+    if (abort.signal.aborted) return
+    console.warn('Retrying Penguin’s Arena 3D scene', error)
+    abort.abort()
+    render = undefined
+    firstFrame = undefined
+    retry = window.setTimeout(() => {
+      abort = new AbortController()
+      load()
+    }, 1000)
+  }
+  async function load() {
+    try {
+      const m = await import('./scene')
+      if (abort.signal.aborted) return
+      const draw = await m.scene(abort.signal)
+      if (!abort.signal.aborted) render = draw
+    } catch (error) {
+      recover(error)
+    }
+  }
+  void load()
   function draw(f: Frame, yaw = 0) {
     if (!canvas.clientWidth || !canvas.clientHeight) return
     const ratio = Math.min(
@@ -123,21 +100,26 @@ export function display(canvas: HTMLCanvasElement) {
       canvas.width = w
       canvas.height = h
     } else if (f === firstFrame) return
-    // The countdown holds a single snapshot. Draw it once after the 3D scene loads.
-    firstFrame = f.tick === 0 && render ? f : undefined
+    const size = Math.min(w / 21, h / 13, 22 * ratio)
+    if (!render) {
+      canvas.dataset.view = 'loading'
+      c.fillStyle = '#20639b'
+      c.fillRect(0, 0, w, h)
+      label(c, 'Loading ice…', w / 2, h / 2, size)
+      return
+    }
     const cam = camera(w, h, f, yaw)
     const { me, project } = cam
-    if (render)
-      try {
-        render(c, f, cam, reduced.matches)
-      } catch {
-        render = undefined
-        abort.abort()
-      }
-    if (!render) fallback(c, cam)
-    canvas.dataset.view = (me ? 'first-person' : 'overhead') + (render ? '-3d' : '-flat')
-    const size = Math.min(w / 21, h / 13, 22 * ratio)
-    if (cam.champion && render) {
+    try {
+      render(c, f, cam, reduced.matches)
+    } catch (error) {
+      recover(error)
+      return
+    }
+    // The countdown holds a single snapshot. Cache only a successful 3D frame.
+    firstFrame = f.tick === 0 ? f : undefined
+    canvas.dataset.view = me ? 'first-person-3d' : 'overhead-3d'
+    if (cam.champion) {
       canvas.dataset.view = 'victory-3d'
       if (canvas.getAttribute('aria-label') !== 'Genie wins') canvas.setAttribute('aria-label', 'Genie wins')
       label(c, 'Genie wins', w / 2, size * 1.5, size * 1.7, '#ffe467')
@@ -168,12 +150,6 @@ export function display(canvas: HTMLCanvasElement) {
         }
         continue
       }
-      if (!render) {
-        const icon = icons[p.skin]
-        const span = p.genie ? 2.85 * genieScale * k : 2 * k
-        if (icon.naturalWidth) c.drawImage(icon, x - span / 2, y - 0.94 * span, span, span)
-        else disk(c, x, y - span / 2, span * 0.35, inks[p.skin])
-      }
       if (!reduced.matches && time - p.hit < 15) {
         const age = (time - p.hit) / 15
         for (let i = 0; i < 10; i++)
@@ -185,7 +161,7 @@ export function display(canvas: HTMLCanvasElement) {
             'white',
           )
       }
-      const top = project(p.x, p.y, p.genie ? (render ? 2.45 : 2.85) * genieScale : 2)[1]
+      const top = project(p.x, p.y, p.genie ? 2.45 * genieScale : 2)[1]
       const tag = me ? (p.genie ? '◆ Genie' : me.genie ? p.name : 'Ally') : (p.genie ? '◆ ' : '') + p.name
       const font = me ? size * 0.86 : Math.min(size, 1.12 * k)
       const short = tag.length > 12 ? tag.slice(0, 11) + '…' : tag
@@ -217,7 +193,7 @@ export function display(canvas: HTMLCanvasElement) {
       }
       c.lineWidth = Math.max(1, r * 0.22)
       c.strokeStyle = b.genie ? '#00488f' : '#bc2559'
-      disk(c, x, y, r, render && k * snowballRadius >= r ? 'transparent' : 'white')
+      disk(c, x, y, r, k * snowballRadius >= r ? 'transparent' : 'white')
       c.stroke()
     }
     if (me) {
@@ -226,7 +202,6 @@ export function display(canvas: HTMLCanvasElement) {
         c.strokeStyle = '#f85445'
         c.strokeRect(0, 0, w, h)
       }
-      const sight = icons[5]
       if (!f.winner && sight.naturalWidth) {
         const r = size * 0.7
         c.save()
@@ -249,8 +224,8 @@ export function display(canvas: HTMLCanvasElement) {
     if (f.winner) {
       label(c, outcome, w / 2, h * 0.46, size * 1.8, '#ffe467')
       label(c, f.summary, w / 2, h * 0.46 + size * 2, size * 0.86)
-    } else if (out && icons[4].naturalWidth)
-      c.drawImage(icons[4], w / 2 - size, h - size * 2.4, size * 2, size * 2.16)
+    } else if (out && fallen.naturalWidth)
+      c.drawImage(fallen, w / 2 - size, h - size * 2.4, size * 2, size * 2.16)
     const description = f.winner
       ? outcome
       : out
@@ -263,6 +238,7 @@ export function display(canvas: HTMLCanvasElement) {
   return {
     draw,
     stop() {
+      window.clearTimeout(retry)
       abort.abort()
       for (const icon of icons) icon.removeAttribute('src')
     },

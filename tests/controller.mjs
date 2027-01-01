@@ -349,19 +349,27 @@ async function checkTaskSpace(page, { send }, match) {
   }
 }
 
-// Browser permission must never gate Ready or leave a portrait-only phone unplayable.
-async function checkPenguinFallback(page, { send, inputs }) {
+// Landscape controls must work without changing the browser window.
+async function checkPenguinRecovery(page, { send, inputs }) {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.evaluate(() => {
-    document.documentElement.requestFullscreen = async () => {
-      throw new TypeError('Fullscreen denied')
-    }
+    window.fullscreenRequests = 0
+    document.documentElement.requestFullscreen = async () => ++window.fullscreenRequests
   })
+  // A failed terrain fetch should recover without rejoining the round.
+  let failed = false
+  await page.route(
+    '**/penguins/snow1.jpg',
+    (route) => {
+      failed = true
+      return route.fulfill({ status: 503 })
+    },
+    { times: 1 },
+  )
   const roundId = 'penguins'
   const match = { ...state, game: 'penguins', roundId }
   send({ ...match, phase: 'ready', ready: false })
   await page.locator('.ready-cta:enabled').tap()
-  await page.evaluate(() => delete document.documentElement.requestFullscreen)
   const data = {
     tick: 60,
     limit: 5400,
@@ -375,10 +383,13 @@ async function checkPenguinFallback(page, { send, inputs }) {
   send({ ...match, bonus })
   send({ type: 'control', roundId, data })
   const eyes = page.locator('.penguin-eyes')
-  await eyes.waitFor()
+  await page.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
+  assert(failed)
   assert(inputs.some((m) => m.type === 'ready' && m.roundId === roundId))
   assert.deepEqual(await eyes.boundingBox(), { x: 0, y: 0, width: 320, height: 568 })
   await page.getByLabel('Aim & throw').tap()
+  assert.equal(await page.evaluate(() => window.fullscreenRequests), 0)
+  await page.evaluate(() => delete document.documentElement.requestFullscreen)
   const cheer = page.locator('.extra-touch').first()
   await cheer.click({ trial: true })
   assert.equal(await page.locator('.phone-bar, .penguin-pad .icon').filter({ visible: true }).count(), 0)
@@ -811,7 +822,7 @@ try {
   await checkOrientation(page, phone)
   await checkOffers(page, phone)
   await checkPlaying(page, phone)
-  await checkPenguinFallback(page, phone)
+  await checkPenguinRecovery(page, phone)
   await checkTempleRelics(page, phone)
   await checkPachinko(page, phone)
   await checkWishSlips(page, phone)

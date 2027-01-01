@@ -9,9 +9,14 @@ import { terrain } from './terrain'
 import type { Camera } from './view'
 
 export async function scene(signal: AbortSignal) {
-  const bytes = async (name: string) => (await fetch(asset(name), { signal })).arrayBuffer()
+  async function fetchAsset(name: string) {
+    const response = await fetch(asset(name), { signal, cache: 'no-cache' })
+    if (!response.ok) throw Error(name + ' HTTP ' + response.status)
+    return response
+  }
   const texture = async (name: string) => {
-    const bitmap = await createImageBitmap(new Blob([await bytes(name)]))
+    const response = await fetchAsset(name)
+    const bitmap = await createImageBitmap(await response.blob())
     if (signal.aborted) {
       bitmap.close()
       throw Error('Stopped')
@@ -27,7 +32,8 @@ export async function scene(signal: AbortSignal) {
     return map
   }
   const modelFrom = async (name: string) => {
-    const gltf = await new GLTFLoader().parseAsync(await bytes(name), '')
+    const response = await fetchAsset(name)
+    const gltf = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '')
     gltf.scene.traverse((o) => {
       if (!(o instanceof T.Mesh)) return
       const map = o.material.map as T.Texture | undefined
