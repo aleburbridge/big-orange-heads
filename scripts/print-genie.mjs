@@ -69,7 +69,8 @@ try {
     const horse = canvas(384, 300)
     const mount = horse.getContext('2d')
     mount.setTransform(-1, 0, 0, 1, horse.width, 0)
-    mount.drawImage(gallop, 9 * 192, 0, 192, 144, 0, 36, 384, 288)
+    const cell = gallop.naturalWidth / 24
+    mount.drawImage(gallop, 9 * cell, 0, cell, gallop.naturalHeight, 0, 36, 384, 288)
 
     art.horse = canvas(horse.width, horse.height)
     const jockey = art.horse.getContext('2d')
