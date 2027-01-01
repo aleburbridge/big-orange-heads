@@ -187,3 +187,17 @@ it('Galaxy Brain', () => {
   step(20)
   expect(s.shots).toHaveLength(0)
 })
+
+it('Student Loans', () => {
+  const { r, run, step, changes } = fight(['loans'])
+  r.ammo = 0
+  r.reload = 100
+  run(true)
+  run(true)
+  expect(r.iq).toBe(100)
+  run()
+  step(5)
+  run(true)
+  expect(r.reload).toBe(0)
+  expect(changes).toEqual([['1', -20]])
+})

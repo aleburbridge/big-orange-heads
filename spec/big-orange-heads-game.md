@@ -74,6 +74,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Photographic Memory | Hit the same weak spot ten times to guide your shots there for 3 seconds. | No |
 | Intellectual Property | Each completed reload fires one extra bullet per 5 IQ per copy. | Yes |
 | Galaxy Brain | For every 50 IQ, gain a gun that fires on its own. | Yes |
+| Student Loans | Double-tap Shoot during a reload to spend 20 IQ and finish it. | No |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

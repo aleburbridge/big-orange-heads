@@ -50,6 +50,7 @@ export type Runner = Seat & {
   remember: number
   repeats: number
   guided: number
+  shootTap: number
 }
 type Shot = {
   x: number
@@ -122,6 +123,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         remember: 0,
         repeats: 0,
         guided: 0,
+        shootTap: -100,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -211,6 +213,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     } else {
       const r = runners.find((r) => r.id === p.id)!
       resetBelt(r)
+      r.shootTap = -100
       r.tapDir = 0
       r.move = 0
       r.fire = false
@@ -298,6 +301,12 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         return
       if (m.fire && !r.fire && inWindow(r)) finishReload(r)
       if (!m.fire && r.fire) resetBelt(r)
+      if (m.fire && !r.fire && r.reload && has(r, 'loans')) {
+        if (s.tick - r.shootTap <= ticks(c.dashTapSeconds) && r.iq >= 20) {
+          changeIq(r, -20)
+          finishReload(r)
+        } else r.shootTap = s.tick
+      }
       if (r.dash && m.move && !r.move && s.tick >= r.dashUntil) {
         if (m.move === r.tapDir && s.tick - r.tapAt <= ticks(c.dashTapSeconds)) {
           r.dashDir = m.move
@@ -366,6 +375,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     r.ammo = r.capacity
     r.chamber = false
     volley(r, Math.floor(r.iq / 5) * count(r, 'property'))
+    r.shootTap = -100
   }
   function startReload(r: Runner) {
     if (r.reload) return
@@ -633,6 +643,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       chamber:
         r && (r.chamber ? 'armed' : has(r, 'chamber') && r.ammo > 0 && r.ammo < 10 ? 'jump' : undefined),
       quick: r && inWindow(r),
+      loan: r && r.reload && has(r, 'loans') && r.iq >= 20,
       ammo: r?.ammo,
       capacity: r?.capacity,
       iq: r?.iq,
