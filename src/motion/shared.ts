@@ -114,7 +114,14 @@ export function acceleration() {
     const raw = e.accelerationIncludingGravity
     if (vector(e.acceleration)) return e.acceleration
     if (!vector(raw)) return
-    baseline ??= { x: raw.x, y: raw.y, z: raw.z }
+    if (!baseline) {
+      // A quiet sensor may deliver its first sample during the lift itself.
+      // Start with gravity in the measured direction, preserving excess force.
+      const magnitude = Math.hypot(raw.x, raw.y, raw.z)
+      if (magnitude < 1) return
+      const scale = 9.81 / magnitude
+      baseline = { x: raw.x * scale, y: raw.y * scale, z: raw.z * scale }
+    }
     const v = { x: raw.x - baseline.x, y: raw.y - baseline.y, z: raw.z - baseline.z }
     for (const k of ['x', 'y', 'z'] as const) baseline[k] += v[k] * 0.08
     return v

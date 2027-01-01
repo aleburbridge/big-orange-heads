@@ -5,6 +5,7 @@ import { dontSpill, phoneThrow, punching } from './index'
 import { averages, detector } from './punch'
 import { liquid, tilt } from './spill'
 import { upward } from './throw'
+import { access, requestSensors } from './access'
 import type { Game, Round, Side } from '../types'
 import { applyResult } from '../roundEffects'
 
@@ -17,7 +18,7 @@ afterEach(() => vi.unstubAllGlobals())
 function rig(n = 3) {
   const elements = new Map<string, HTMLElement>()
   const box = () => ({
-    classList: { toggle() {} },
+    classList: { toggle: vi.fn() },
     style: { setProperty() {} },
     append(child: HTMLElement) {
       elements.set(child.className, child)
@@ -85,6 +86,15 @@ it('counts distinct outward strikes, excludes slow returns and enforces recovery
   expect(hit(-7, 260)).toBe(false)
   hit(1, 300)
   expect(hit(8, 350)).toBe(true)
+})
+it('rearms after silence without repeating a sustained jab or counting a return', () => {
+  const d = detector(3.8, 2, 180)
+  const hit = (x: number, t: number) => d.sample({ x, y: 0, z: 0 }, t)
+  expect(hit(4, 0)).toBe(true)
+  for (let t = 100; t <= 1500; t += 100) expect(hit(4, t)).toBe(false)
+  expect(hit(4, 4500)).toBe(true)
+  expect(hit(-4, 6000)).toBe(false)
+  expect(hit(4, 6250)).toBe(true)
 })
 it('uses unrounded team averages, including idle players', () => {
   const result = (...scores: number[]) => averages(scores, 0, () => 'genie').winner
@@ -193,6 +203,22 @@ it('plays Don’t Spill music only while the 40-second round clock runs', () => 
     game.stop!()
   }
   expect(track.remove).toHaveBeenCalledOnce()
+})
+
+it('leaves a spilling glass animated when another player sends a reading', () => {
+  const { round, elements } = rig(2)
+  const game = dontSpill.start(round)
+  try {
+    // The element map retains the last lane for each class.
+    const cup = elements.get('mo-cup')!
+    game.input!('1', { score: 92, final: false })
+    game.input!('0', { score: 100, final: false })
+    expect(cup.classList.toggle).toHaveBeenLastCalledWith('mo-dripping', true)
+    game.input!('1', { score: 92, final: false })
+    expect(cup.classList.toggle).toHaveBeenLastCalledWith('mo-dripping', false)
+  } finally {
+    game.stop!()
+  }
 })
 
 it('keeps the last Liquid reading, never crediting a silent phone with a full glass', () => {
@@ -322,6 +348,31 @@ function controllerRig(definition: Game) {
   }
 }
 
+it('requests both iOS permissions inside one gesture and reuses each outcome independently', async () => {
+  const motion = vi.fn().mockResolvedValue('granted')
+  const tilt = vi.fn().mockResolvedValue('denied')
+  vi.stubGlobal('window', {
+    isSecureContext: true,
+    DeviceMotionEvent: { requestPermission: motion },
+    DeviceOrientationEvent: { requestPermission: tilt },
+  })
+  const result = requestSensors()
+  expect(motion).toHaveBeenCalledOnce()
+  expect(tilt).toHaveBeenCalledOnce()
+  expect(await result).toContain('Permission denied')
+  expect(await access('motion')).toBe('granted')
+  expect(await access('tilt')).toBe('denied')
+  expect(motion).toHaveBeenCalledOnce()
+  expect(tilt).toHaveBeenCalledOnce()
+})
+
+it('explains why insecure or unavailable motion cannot be enabled', async () => {
+  vi.stubGlobal('window', { isSecureContext: false })
+  expect(await requestSensors()).toContain('HTTPS')
+  vi.stubGlobal('window', { isSecureContext: true })
+  expect(await requestSensors()).toContain('unavailable')
+})
+
 it('renews motion on Ready after a reload with no Join gesture', async () => {
   const { game, events } = controllerRig(phoneThrow)
   await Promise.resolve()
@@ -387,6 +438,26 @@ it('starts on motion alone and flushes a peak even when the sensor goes quiet', 
     tick()
     expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'launch', attempt: 0, height: expect.any(Number) })
     expect(send.mock.calls[0][0].height).toBeGreaterThan(5)
+  } finally {
+    game.stop!()
+  }
+})
+
+it.each([-1, 1])('detects a first raw reading during a lift with polarity %i', async (sign) => {
+  const { game, elements, events, send, setTime, tick } = controllerRig(phoneThrow)
+  try {
+    const mode = elements.get('mo-mode')!
+    for (let i = 0; i < 2; i++) await mode.onclick!.call(mode, {} as PointerEvent)
+    game.receive!({ type: 'begin', attempts: 1, used: 0, max: 30, deadline: 5000, height: 0 })
+    events.dispatchEvent(
+      Object.assign(new Event('devicemotion'), {
+        accelerationIncludingGravity: { x: 0, y: sign * 15.81, z: 0 },
+      }),
+    )
+    setTime(200)
+    tick()
+    expect(send).toHaveBeenCalledOnce()
+    expect(send.mock.calls[0][0].height).toBeCloseTo(7.5)
   } finally {
     game.stop!()
   }

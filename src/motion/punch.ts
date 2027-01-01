@@ -21,6 +21,7 @@ import { timed } from './timed'
 export function detector(peak: number, reset: number, gap: number) {
   let axis: XYZ | undefined,
     last = -Infinity,
+    lastSample = -Infinity,
     armed = true
   return {
     tap(ms: number) {
@@ -29,6 +30,10 @@ export function detector(peak: number, reset: number, gap: number) {
       return true
     },
     sample(v: XYZ, ms: number) {
+      // Some sensors omit stationary samples entirely. Recover after a
+      // quiet gap, but never count a continuous stream of high readings.
+      if (ms - lastSample >= 1000) armed = true
+      lastSample = ms
       const mag = Math.hypot(v.x, v.y, v.z)
       const projection = axis ? axis.x * v.x + axis.y * v.y + axis.z * v.z : mag
       if (mag < reset || projection < -reset) {

@@ -29,15 +29,17 @@ export function timed(
     ended = false
   const genieIndex = lanes.findIndex((l) => l.p.id === r.genieId)
   const scores = () => lanes.map((l) => l.score)
-  function refresh() {
+  function refresh(lane: (typeof lanes)[number]) {
+    // Only this phone supplied a new sample. Redrawing another glass with
+    // its previous amount would stop its spill animation between readings.
+    letter(
+      lane.number,
+      kind === 'punch' ? (lane.score === 1 ? '1 hit' : lane.score + ' hits') : lane.score.toFixed(1) + '%',
+    )
+    lane.draw(lane.score, lane.angle)
+  }
+  function refreshHeading() {
     if (typeof heading === 'function') letter(board.objective, heading(scores(), genieIndex))
-    for (const lane of lanes) {
-      letter(
-        lane.number,
-        kind === 'punch' ? (lane.score === 1 ? '1 hit' : lane.score + ' hits') : lane.score.toFixed(1) + '%',
-      )
-      lane.draw(lane.score, lane.angle)
-    }
   }
   function reconnect(id: string) {
     const lane = lanes.find((l) => l.p.id === id)
@@ -62,7 +64,8 @@ export function timed(
     finish()
     return true
   }
-  refresh()
+  refreshHeading()
+  lanes.forEach(refresh)
   lanes.forEach((l) => reconnect(l.p.id))
   const cancel = frame(() => {
     if (paused || ended) return
@@ -85,7 +88,8 @@ export function timed(
       lane.reported = true
       lane.score = m.score
       lane.done = m.final
-      refresh()
+      refresh(lane)
+      refreshHeading()
       finish()
     },
     reconnect,
