@@ -31,6 +31,13 @@ it.each([...Object.keys(games), 'templeRun', 'bumperBalls'])(
       },
     )
     vi.stubGlobal('Path2D', class {})
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
     vi.stubGlobal('fetch', async () => ({ ok: false }))
     const videoSource = vi.fn()
     const createElement = (tag?: string) => ({

@@ -64,8 +64,8 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
         const field = document.querySelector('.geen-monitor')
         return (
           field &&
-          field.width === 1920 &&
-          field.height === 1080 &&
+          field.width === 640 &&
+          field.height === 360 &&
           getComputedStyle(field).objectFit === 'contain' &&
           field.getContext('2d').getImageData(12, 12, 1, 1).data[3] === 255
         )

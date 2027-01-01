@@ -144,6 +144,22 @@ async function checkOmegaHud(demo, origin, pad, ready) {
   for (const label of ['HEALTH', 'ENERGY', 'Peaches', 'Olive', 'Pip', 'RELOAD'])
     assert.ok(labels.includes(label), 'Missing Omega Genie label: ' + label)
   assert.ok(!labels.some((text) => /SLAM|×4|4×/.test(text)))
+  // The moving field is transparent over the puppet. Both layers must still
+  // cover the same stage after resizing, with their own artwork intact.
+  await demo.setViewportSize({ width: 1100, height: 680 })
+  await demo.clock.fastForward(100)
+  const layers = await demo.locator('.game-screen .heart-stage canvas').evaluateAll((canvases) =>
+    canvases.map((canvas) => {
+      const { width, height } = canvas
+      const data = canvas.getContext('2d').getImageData(0, 0, width, height).data
+      return { width, height, painted: data.some((v, i) => i % 4 === 3 && v > 0) }
+    }),
+  )
+  assert.equal(layers.length, 2)
+  assert.deepEqual(layers[0], layers[1])
+  assert.ok(layers[0].painted && layers[0].width < 1600)
+  await demo.setViewportSize({ width: 1280, height: 720 })
+  await demo.clock.fastForward(100)
   await demo.screenshot({ path: 'test-results/omega-hud.png' })
 }
 

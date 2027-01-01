@@ -1,6 +1,7 @@
+import { fitField } from '../fieldCanvas'
 import { arenaFor } from './maps'
 import { across, hz, wrap } from './physics'
-import { display, scenes, type Scene } from './render'
+import { display, scenes, width as fieldWidth, type Scene } from './render'
 import type { Frame, Point } from './types'
 
 // Smooth the short gaps between host updates. Never advance past the newest
@@ -61,9 +62,11 @@ export function monitor(canvas: HTMLCanvasElement, first: Frame) {
 
   function draw(now: number) {
     if (stopped) return
-    const t = duration ? Math.max(0, Math.min(1, (now - received) / duration)) : 1
+    raf = 0
+    const t = previous && duration > 0 ? Math.max(0, Math.min(1, (now - received) / duration)) : 1
     view.draw(between(arena, latest, previous, t))
-    if (!paused && !latest.winner) raf = win.requestAnimationFrame(draw)
+    // At the end of interpolation the picture cannot change until a packet arrives.
+    if (!paused && !latest.winner && t < 1) raf = win.requestAnimationFrame(draw)
   }
   function refresh() {
     win.cancelAnimationFrame(raf)
@@ -83,6 +86,7 @@ export function monitor(canvas: HTMLCanvasElement, first: Frame) {
     if (stopped) return
     const { width, height } = entry.contentRect
     if (!width || !height) return
+    fitField(canvas, fieldWidth, entry.contentRect)
     overlays.forEach(({ node }) => node.classList.remove('over-player'))
     overlays = []
     const unit = Math.min(width / arena.width, height / arena.height)
@@ -115,6 +119,7 @@ export function monitor(canvas: HTMLCanvasElement, first: Frame) {
       latest = f
       revealPlayer()
       if (paused || f.winner) refresh()
+      else if (!raf) raf = win.requestAnimationFrame(draw)
     },
     paused(value: boolean) {
       paused = value
