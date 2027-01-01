@@ -44,7 +44,11 @@ A head locks your IQ at zero for the rest of the reign. Future offers contain or
 
 ### Omega Genie wishes
 
-Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
+Fixed upgrades appear once per player. Repeatable wishes stack across rounds. The [playtest report](../docs/omega-wish-playtest.md) covers tuning, combinations and a runner demo.
+
+- Only primary shots build hit counters or earn additional shots. A copied IQ gain cannot be copied again. A copied jump cannot grant more copied jumps.
+- My Nakama opens a private teammate picker as soon as you confirm your wishes. It uses the original deadline. If time runs out, the game keeps a drafted teammate or picks one at random. A link works both ways and can finish another linked reload once per runner.
+- Organ Donor passes the original transferable wishes to the closest living teammate. Otherwise, when a teammate dies, a surviving donor takes the first eligible wish from that teammate. Temporary copies expire after the fight. Organ Donor, My Nakama and already-owned unique upgrades cannot be inherited.
 
 | Genie wish | Effect | Repeatable |
 | --- | --- | --- |

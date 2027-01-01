@@ -19,7 +19,9 @@ Use the definitions in [types.ts](../src/types.ts) and [showdown/types.ts](../sr
 | Phone | Use the supplied root and local clock. Send game-specific payloads through `phone.send`. Render local feedback immediately where useful. The host routes `round.send` to one seat. The controller can handle receive, pause, teardown and asynchronous readiness. |
 | Showdown | Compete for an individual human ID. Call `finish({winner})` exactly once. Use the outgoing Genie ID only for interference. |
 
-No shared combat, stat-effect or event system is needed. The host handles totals, offer sizes, timeouts, readiness and transitions. For example, [Omega Genie](../src/arcade/heart/match.ts) keeps the existing `heartAttack` ID and owns its combat rules. The round tracks IQ from laser hits and successful wave jumps so Dumb Strength can use the current value when each shot leaves the gun. The shared code only receives the resulting IQ changes.
+No shared combat, stat-effect or event system is needed. The host handles totals, offer sizes, timeouts, readiness and transitions. For example, [Omega Genie](../src/arcade/heart/match.ts) keeps the existing `heartAttack` ID and owns its combat rules. The [runner setup](../src/arcade/heart/runners.ts) copies the roster’s wish IDs for the round. Inheritance never edits the roster. Apply IQ changes to the live runner and report them through `round.adjustIq`. The [wish catalog](../src/arcade/heart/wishes.ts) identifies unique abilities. Bonus shots have an owner for damage credit, but only primary hits run the wish triggers.
+
+My Nakama needs a second private selection. Preserve the locked wish slots in `Offer.wishSlots` and replace the prompt with a new partner prompt ID while keeping its deadline. Persist the chosen seat in `PlayerState.nakama` until showdown. Validate both drafts and the eligible teammate list on restore. The combat simulation finishes linked reloads only after clearing the current reload timer.
 
 ## Match flow
 
