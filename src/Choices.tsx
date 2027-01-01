@@ -72,7 +72,8 @@ export function Choices({
       </div>
     )
   }
-  const [title, action] = choiceLabels(view, prompt.picks)
+  const [title, action] =
+    prompt.title === 'My Nakama' ? ['Choose a teammate', 'Link reloads'] : choiceLabels(view, prompt.picks)
   return (
     <section className="choices" aria-labelledby="choice-title" inert={view.paused}>
       <header>

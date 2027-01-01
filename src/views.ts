@@ -68,7 +68,7 @@ export function matchView(
     readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options) : undefined,
     summary: m.summary,
     reveal: structuredClone(m.reveal),
-    players: roundRoster(m.players, m.genie).map(({ wishIds, ...p }) => p),
+    players: roundRoster(m.players, m.genie).map(({ wishIds, nakama, ...p }) => p),
     ready: new Set(m.ready),
     locks: new Map(m.offers.map(({ playerId, prompt }) => [playerId, prompt.locked])),
     waiting: waiting.map(({ id, name }) => ({ id, name })),

@@ -31,7 +31,7 @@ export function displayWish({ name, text }: PickOption, chance: number, random: 
   return { name: render(name), text: render(text), wingdings }
 }
 
-export type Offer = { playerId: string; ids: string[]; prompt: Prompt }
+export type Offer = { playerId: string; ids: string[]; prompt: Prompt; wishSlots?: number[] }
 export function menu(playerId: string, list: readonly PickOption[]): Offer {
   return {
     playerId,

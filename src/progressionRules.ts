@@ -6,6 +6,9 @@ import { catalogFor, eligibleWishes } from './wishes'
 import { updateDraft } from './prompts'
 
 export const sideOf = (id: string, genie: string) => (id === genie ? 'genie' : 'humans')
+export function teammates(players: GameState['players'], genie: string, id: string) {
+  return players.filter((p) => p.id !== genie && p.id !== id)
+}
 export function validateProgression(s: GameState, games: Record<string, Game>) {
   const { players, genie, phase, game, twist, hearts, ready, winner } = s
   const showdown = phase === 'showdownReady'
@@ -43,6 +46,12 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
       ),
       'owned wishes',
     )
+    check(
+      p.wishIds.includes('nakama')
+        ? teammates(players, genie, p.id).some((t) => t.id === p.nakama)
+        : p.nakama === undefined,
+      'nakama',
+    )
     if (choosing || phase === 'twist') check(!p.wishIds.length, 'new wishes')
   }
   if (phase === 'reveal' || phase === 'wish' || phase === 'victory') check(winner, 'missing winner')
@@ -75,7 +84,7 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
     s.offers.some((o) => !o.prompt.locked),
     'pending choice',
   )
-  for (const { playerId, ids, prompt } of s.offers) {
+  for (const { playerId, ids, prompt, wishSlots } of s.offers) {
     const player = players.find((p) => p.id === playerId)!
     const pool =
       phase === 'game'
@@ -84,10 +93,27 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
           ? games[game].twists.map((t) => t.id)
           : eligibleWishes(games[game], player, genie).map((w) => w.id)
     const size = phase === 'wish' ? (sideOf(playerId, genie) === winner ? 3 : 5) : pool.length
-    check(
-      ids.length === size && prompt.items.length === size && prompt.picks === (player.hasOrangeHead ? 2 : 1),
-      'offer size',
-    )
+    const picks = player.hasOrangeHead ? 2 : 1
+    check(ids.length === size, 'offer size')
+    if (wishSlots !== undefined) {
+      const others = teammates(players, genie, playerId)
+      check(
+        phase === 'wish' &&
+          updateDraft(
+            { ...prompt, items: ids.map((name) => ({ name })), picks, locked: false },
+            wishSlots,
+            true,
+          ) &&
+          wishSlots.some((slot) => ids[slot] === 'nakama'),
+        'nakama wishes',
+      )
+      check(
+        prompt.picks === 1 &&
+          prompt.items.length === others.length &&
+          others.every((p, i) => prompt.items[i].name === p.name),
+        'nakama choices',
+      )
+    } else check(prompt.items.length === size && prompt.picks === picks, 'offer size')
     if (phase === 'wish' && playerId !== genie && !player.iq && !player.hasOrangeHead)
       check(
         ids.every((id) => id === 'head'),

@@ -336,6 +336,11 @@ export const heartAttack: Game = {
             'Fight or Flight',
             'Below half health, jump to fire 10 bullets. Below a quarter, jumping also refills your gun.',
           ),
+          once(
+            'nakama',
+            'My Nakama',
+            'Choose a teammate. Whenever either of you finishes reloading, the other finishes too.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

@@ -11,6 +11,7 @@ export type PlayerState = {
   iq: number
   hasOrangeHead: boolean
   wishIds: string[]
+  nakama?: PlayerId
 }
 export type Delivery = 'reliable' | 'fast'
 export type RoundPlayer = Readonly<Omit<PlayerState, 'wishIds'>> & { readonly wishIds: readonly string[] }

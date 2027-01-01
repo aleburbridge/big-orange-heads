@@ -2,7 +2,7 @@ import { isReady, isShowdown } from './messages'
 import type { Decision, GameState, Intermission, Position } from './gameState'
 import { newReign, gameChoice } from './gameState'
 import type { Game, Random, Side } from './types'
-import { sideOf } from './progressionRules'
+import { sideOf, teammates } from './progressionRules'
 import { catalogFor, eligibleWishes, menu, offer } from './wishes'
 import { wingdingsChance } from './wishes/options'
 import { fill, updateDraft } from './prompts'
@@ -106,7 +106,8 @@ export class Progression {
     })
   }
   private keyPrompts() {
-    for (const o of this.offers) o.prompt.id = this.roundId + '/' + this.phase + '/' + o.playerId
+    for (const o of this.offers)
+      o.prompt.id = this.roundId + '/' + this.phase + '/' + o.playerId + (o.wishSlots ? '/partner' : '')
   }
   private enter(stage: Intermission, ms = 0) {
     this.stage = stage
@@ -156,7 +157,10 @@ export class Progression {
     } else if (--s.hearts === 0) {
       s.game = this.deps.random() < 0.5 ? 'bumperBalls' : 'templeRun'
       s.twist = ''
-      for (const p of this.players) p.wishIds = []
+      for (const p of this.players) {
+        p.wishIds = []
+        delete p.nakama
+      }
       this.enter({ phase: 'showdownReady' })
       return
     }
@@ -189,7 +193,9 @@ export class Progression {
     return true
   }
   choose(id: string, promptId: unknown, slots: unknown, confirm: unknown) {
-    const prompt = this.offers.find((o) => o.playerId === id)?.prompt
+    const current = this.offers.find((o) => o.playerId === id)
+    if (!current) return false
+    const { prompt } = current
     if (
       !prompt ||
       prompt.id !== promptId ||
@@ -197,6 +203,24 @@ export class Progression {
       !updateDraft(prompt, slots, confirm)
     )
       return false
+    if (
+      this.phase === 'wish' &&
+      confirm &&
+      !current.wishSlots &&
+      prompt.draft.some((i) => current.ids[i] === 'nakama')
+    ) {
+      current.wishSlots = prompt.draft
+      current.prompt = menu(
+        id,
+        teammates(this.players, this.genie, id).map((p) => ({
+          id: p.id,
+          name: p.name,
+          text: 'Share reloads',
+        })),
+      ).prompt
+      current.prompt.title = 'My Nakama'
+      this.keyPrompts()
+    }
     if (
       this.phase === 'wish' &&
       this.players.every(
@@ -225,14 +249,20 @@ export class Progression {
       s.twist = choice
       this.enter({ phase: 'ready' })
     } else {
-      const reveal = this.offers.map(({ playerId, ids, prompt }) => {
+      const reveal = this.offers.map(({ playerId, ids, prompt, wishSlots }) => {
         const p = this.players.find((p) => p.id === playerId)!
         const catalog = catalogFor(this.currentGame, p, this.genie)
-        const cards = prompt.draft.map((slot) => {
+        const cards = (wishSlots ?? prompt.draft).map((slot) => {
           const id = ids[slot]
           if (id === 'head') {
             p.hasOrangeHead = true
             return 'BIG ORANGE HEAD!!!'
+          }
+          if (id === 'nakama') {
+            const others = teammates(this.players, this.genie, playerId)
+            // The timer may have filled the original wish without a partner prompt.
+            const slot = wishSlots ? prompt.draft[0] : Math.floor(this.deps.random() * others.length)
+            p.nakama = others[slot].id
           }
           p.wishIds.push(id)
           return catalog.find((w) => w.id === id)!.name

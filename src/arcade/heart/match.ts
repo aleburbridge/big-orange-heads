@@ -644,6 +644,14 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     volley(r, Math.floor(r.iq / 5) * count(r, 'property'))
     r.shootTap = -100
     if (has(r, 'overtime')) copyGun(r, previous, count(r, 'overtime'), false)
+    // Clear reload before following links so each runner finishes at most once.
+    for (const p of runners)
+      if (
+        p.hp &&
+        p.reload &&
+        (round.players[r.index].nakama === p.id || round.players[p.index].nakama === r.id)
+      )
+        finishReload(p)
   }
   function startReload(r: Runner) {
     if (r.reload) return

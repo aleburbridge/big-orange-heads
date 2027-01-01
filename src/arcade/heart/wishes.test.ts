@@ -15,7 +15,8 @@ function fight(
   Object.assign(options.minigames.heartAttack, overrides)
   const players = [boss, cards, ally, ...(third ? [third] : [])].map((wishIds, i) => ({
     id: String(i),
-    name: ['Genie', 'Pip', 'Olive'][i],
+    nakama: wishIds.includes('nakama') ? (i === 1 ? '2' : '1') : undefined,
+    name: ['Genie', 'Pip', 'Olive', 'Bee'][i],
     iq,
     hasOrangeHead: false,
     wishIds,
@@ -679,4 +680,14 @@ it('Fight or Flight', () => {
     expect(r.ammo).toBe(hp < 25 ? 30 : 2)
     expect(s.shots.reduce((total, b) => total + b.damage, 0)).toBe(hp < 50 ? 10 : 0)
   }
+})
+
+it('My Nakama', () => {
+  const { r, a, step, s } = fight(['nakama', 'overtime'], ['nakama', 'overtime'])
+  r.ammo = a.ammo = 0
+  r.reload = 90
+  a.reload = 1
+  step()
+  expect([r.ammo, a.ammo]).toEqual([30, 30])
+  expect(s.copies).toHaveLength(2)
 })
