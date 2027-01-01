@@ -1,27 +1,27 @@
-// Baked from the supplied GLB by scripts/print-pikachu.mjs in row order.
-// The three headings sample the same run cycle so switching lanes keeps pace.
+// Baked from the supplied GLB by scripts/print-jake.mjs in row order.
+// The two dodges each span a nine-tick lane change.
 const poses = {
   run: [0, 8],
-  left: [8, 8],
-  right: [16, 8],
-  jump: [24, 16],
-  roll: [40, 13],
-  hurt: [53, 14],
-  fall: [67, 4],
-  land: [71, 3],
-  enter: [74, 34],
-  fish: [108, 36],
+  left: [8, 3],
+  right: [11, 3],
+  jump: [14, 16],
+  roll: [30, 13],
+  hurt: [43, 14],
+  fall: [57, 10],
+  land: [67, 3],
+  enter: [70, 36],
+  fish: [106, 38],
 } as const
 const cell = 240
 let sheet: HTMLImageElement | undefined
 
-export function loadPikachu() {
+export function loadJake() {
   if (sheet || typeof Image === 'undefined') return
   sheet = new Image()
-  sheet.src = import.meta.env.BASE_URL + 'temple/pikachu.webp'
+  sheet.src = import.meta.env.BASE_URL + 'temple/jake.webp'
 }
 
-export function drawPikachu(
+export function drawJake(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -29,7 +29,7 @@ export function drawPikachu(
   pose: keyof typeof poses,
   phase: number,
 ) {
-  if (!sheet) loadPikachu()
+  if (!sheet) loadJake()
   if (!sheet?.complete || !sheet.naturalWidth) return false
   const [first, count] = poses[pose]
   const frame = first + Math.max(0, Math.min(count - 1, Math.floor(phase * count)))

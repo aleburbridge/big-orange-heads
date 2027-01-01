@@ -1,5 +1,5 @@
 import { drawCat } from './cat'
-import { drawPikachu } from './pikachu'
+import { drawJake } from './jake'
 import { markerPose, type Drop, type Landing } from './respawn'
 
 export function drawMarker(
@@ -41,7 +41,7 @@ export function drawMarker(
   c.clip()
   c.fillStyle = '#30231f'
   c.fillRect(-31, -31, 62, 62)
-  if (genie) drawPikachu(c, 0, 45, 111, 'enter', 0)
+  if (genie) drawJake(c, -3, 127, 165, 'enter', 0)
   else drawCat(c, 0, 103, 135, 'jump', 0.5)
   c.restore()
 }
