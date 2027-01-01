@@ -189,6 +189,9 @@
 .sticker-punching :is(.guard, .jab) {
   background-image: var(--genie-glove, url('/art/glove.webp'));
 }
+.phone:not([data-genie]) .sticker-punching :is(.guard, .jab) {
+  background-image: url('/art/humanGlove.webp');
+}
 .sticker-punching .guard {
   inset: 48% 58% 0 2%;
   rotate: 12deg;

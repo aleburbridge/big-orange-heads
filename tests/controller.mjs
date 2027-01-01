@@ -160,10 +160,16 @@ async function checkOrientation(page, { send }) {
         layers.every((image) => image !== 'none'),
         roundId,
       )
-      assert.ok(
-        layers.some((image) => image.includes('/masks/oni/')),
-        roundId,
-      )
+      if (game === 'punching') {
+        const gloves = genie === 'pip' ? /masks\/oni\/glove\.webp/ : /art\/humanGlove\.webp/
+        assert.match(layers[1], gloves, roundId)
+        assert.match(layers[2], gloves, roundId)
+      } else {
+        assert.ok(
+          layers.some((image) => image.includes('/masks/oni/')),
+          roundId,
+        )
+      }
       if (game === 'horseRace') {
         const hat = icon.locator('.hat')
         assert.equal(await hat.evaluate((el) => getComputedStyle(el).display !== 'none'), genie === 'pip')

@@ -173,8 +173,21 @@ try {
       return piece
     }
 
-    function boxer(face, width, id) {
-      const glove = render('glove', id)
+    // The No. 100 illustration hangs by its cuff in the 1910 catalogue.
+    // Turn it upright with its thumb toward the Steeplechase Face.
+    const drawing = await clipping('/assets/portraits/spalding-glove.png')
+    art.humanGlove = canvas(400, 480)
+    const ink = art.humanGlove.getContext('2d')
+    ink.setTransform(-1, 0, 0, -1, 375, 492)
+    ink.clip(
+      new Path2D(
+        'M118 35 Q117 16 165 24 L179 31 Q190 17 228 20 Q262 16 254 64 L240 97 Q287 115 309 177 Q334 246 328 333 Q323 421 280 460 Q242 492 174 483 Q119 477 94 446 Q68 412 88 377 Q96 357 121 354 L108 329 Q88 346 53 343 Q20 340 20 292 Q21 228 55 170 Q86 116 124 102 L111 81 L98 86 95 81 110 74 110 66 Q80 64 85 43 Q88 28 115 40Z M111 59 L113 46 Q89 36 91 50 Q93 60 111 59Z',
+      ),
+      'evenodd',
+    )
+    ink.drawImage(drawing, 0, 0)
+
+    function boxer(face, width, glove) {
       const piece = canvas(420, 435)
       const guard = piece.getContext('2d')
       guard.drawImage(face, (420 - width) / 2, 2, width, 335)
@@ -185,7 +198,7 @@ try {
       }
       return piece
     }
-    art.humanBoxer = boxer(human, 335)
+    art.humanBoxer = boxer(human, 335, art.humanGlove)
 
     for (const id of Object.keys(masks)) {
       const model = await loadMask(id)
@@ -209,16 +222,17 @@ try {
 
       const path = id === defaultMask ? '' : 'masks/' + id + '/'
       const hand = offer(id)
+      const glove = render('glove', id)
       for (const [pose, c] of Object.entries({
         genie,
         genieHorse,
-        boxer: boxer(genie, w * 0.372, id),
+        boxer: boxer(genie, w * 0.372, glove),
         hand,
         glass: serve(hand),
         chess: pinch(id, knight, [-108, -108, 216, 216]),
         hat: wave(id),
         keycard: pinch(id, card, [-76, -88, 128, 166]),
-        glove: render('glove', id),
+        glove,
         point: render('point', id),
       }))
         art[path + pose] = c
