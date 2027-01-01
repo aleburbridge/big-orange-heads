@@ -151,6 +151,10 @@
     /* Project the title just in front of the screen plane. */
     transform: translate(calc(4cqw * sin(var(--roll, 0deg))), calc(-4cqw * sin(var(--pitch, 0deg))));
   }
+  .hero :is(.invitation, .seats)::before {
+    /* Keep the paper within the margins of the stationary text and controls. */
+    translate: calc(5em * sin(var(--roll, 0deg))) calc(-5em * sin(var(--pitch, 0deg)));
+  }
 }
 .host .masthead .cut-word {
   height: 92%;

@@ -147,6 +147,30 @@ try {
   assert.equal(await host.locator('.seats h2 + .seat-requirement').innerText(), '3 players required')
   assert.equal(await status.innerText(), '')
   await join(human)
+  const lobbyLayers = () =>
+    host.evaluate(() => ({
+      paper: Array.from(
+        document.querySelectorAll('.hero :is(.invitation, .seats)'),
+        (el) => getComputedStyle(el, '::before').translate,
+      ),
+      contents: Array.from(
+        document.querySelectorAll('.hero :is(h2, .qr img, .copy, .seated b, .seated button)'),
+        (el) => el.getBoundingClientRect().toJSON(),
+      ),
+    }))
+  await host.mouse.move(40, 160)
+  const left = await lobbyLayers()
+  await host.mouse.move(1240, 600)
+  const right = await lobbyLayers()
+  assert.equal(left.paper.length, 2)
+  assert.ok(
+    left.paper.every((offset, i) => offset !== right.paper[i]),
+    'Both lobby papers should move',
+  )
+  assert.deepEqual(right.contents, left.contents, 'Lobby text, QR and controls should stay fixed')
+  await host.emulateMedia({ reducedMotion: 'reduce' })
+  assert.deepEqual((await lobbyLayers()).paper, ['none', 'none'])
+  await host.emulateMedia({ reducedMotion: 'no-preference' })
   for (const selector of ['.seat-count', '.seat-requirement', '.seat-no', '.seated b'])
     assert.match(
       await host
