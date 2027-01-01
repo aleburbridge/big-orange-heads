@@ -217,8 +217,11 @@ try {
 
       const format = ['Bumper Balls 64', 'Temple Run'].includes(title) ? 'Genie showdown' : 'Reign 1'
       assert.equal(await message.locator('.dot-type').first().textContent(), format)
-      if (format === 'Genie showdown')
+      if (format === 'Genie showdown') {
         assert.match(await page.locator('.room-mark').textContent(), /Genie showdown/)
+        const field = title === 'Temple Run' ? '.temple-seat[aria-label]' : '.game-world'
+        await page.locator(`.preview-screen ${field}`).first().waitFor()
+      }
       const empty = format === 'Genie showdown' ? 2 : 0
       assert.equal(await meter.locator('.heart-off').count(), empty)
       assert.equal(await meter.locator('.heart-lost').count(), 0)
