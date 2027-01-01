@@ -1,4 +1,6 @@
 .round-panel.iq-recap {
+  --curtain: url('/art/vaudeville/trim.webp');
+  --stock-print: url('/art/vaudeville/stock.webp');
   overflow: clip;
   background: #090716b8;
   isolation: isolate;
@@ -22,7 +24,7 @@
 .iq-round {
   position: absolute;
   top: 17%;
-  background: var(--parchment) center / cover;
+  background: var(--stock-print) center / auto 100%;
   clip-path: var(--rag);
   font-size: min(2.8cqh, 3.6cqw);
   padding: 0.2em 0.55em;
@@ -54,12 +56,18 @@
   inset: 23% 0 9%;
   filter: drop-shadow(0.35cqh 1.15cqh 0.8cqh #0902179c);
 }
+.iq-mouth::before {
+  background:
+    url('/art/vaudeville/eyes.webp') center 4.2% / auto 9.8% repeat,
+    var(--stock-print) center / auto 27%,
+    var(--red) center / cover #ffcced;
+  background-blend-mode: overlay, multiply, multiply;
+}
 .iq-mouth::before,
 .iq-mouth::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--orange) var(--red) center / cover;
   clip-path: polygon(
     0 6%,
     12% 1%,
@@ -113,7 +121,11 @@
   white-space: nowrap;
   font-size: min(5.8cqh, 6cqw, 78cqw / var(--letters), 91cqh / var(--letters));
   padding: 0.16em 0.86em 0.23em;
-  background: var(--sun) var(--brass) center / cover;
+  background:
+    var(--curtain) center top / auto 22% repeat-x,
+    var(--curtain) center bottom / auto 22% repeat-x,
+    var(--stock-print) center / auto 100% var(--sun);
+  background-blend-mode: normal, normal, multiply;
   clip-path: var(--ribbon);
   rotate: -1deg;
 }
@@ -281,7 +293,7 @@
 .iq-stage footer > span {
   padding: 0.34em 0.58em;
   clip-path: var(--rag);
-  background: var(--parchment) center / cover;
+  background: var(--stock-print) center / auto 100%;
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
@@ -305,7 +317,8 @@
   vertical-align: middle;
 }
 .iq-stage footer > span:last-child {
-  background-image: var(--brass);
+  background-image: var(--curtain), var(--brass);
+  background-blend-mode: soft-light, normal;
   color: var(--ink);
   rotate: -1.4deg;
 }

@@ -1,5 +1,9 @@
 {
   "assets": {
+    "vaudeville/stock.webp": [306],
+    "vaudeville/scroll.webp": [307],
+    "vaudeville/eyes.webp": [308],
+    "vaudeville/trim.webp": [309],
     "omega/helix.webp": [224],
     "omega/sun.webp": [225],
     "omega/plasma.webp": [226],
@@ -435,6 +439,10 @@
     ["Killer Queen Black/StreamingAssets/assets_gameplay#Arrow_Blue",[0,0,100,100],null],
     ["big-orange-head.png",[0,0,100,100],"path('M122 262 C122 146 218 51 334 51 C451 51 545 147 545 262 C545 378 450 473 334 473 C218 473 122 379 122 262Z')"],
     ["big-orange-head.png",[0,0,100,100],"path('M185 800 Q185 673 200 583 Q201 568 228 561 L292 534 304 524 Q325 515 365 523 L379 534 453 565 Q471 571 473 592 Q488 676 487 800Z')"],
-    ["Killer Queen Black/StreamingAssets/assets_playersprites#blue-warrior-wingflap-1..5",[0,0,100,100],null]
+    ["Killer Queen Black/StreamingAssets/assets_playersprites#blue-warrior-wingflap-1..5",[0,0,100,100],null],
+    ["0362u.tif",[3.1206,1.2228,90.0236,4.2799],null],
+    ["0362u.tif",[9.7872,6.1141,80.3783,12.5679],null],
+    ["0348u.tif",[14.8737,38.8672,68.4752,11.7188],null],
+    ["1679u.tif",[31.2053,8.3106,47.6417,3.1335],null]
   ]
 }

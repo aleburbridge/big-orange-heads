@@ -56,6 +56,25 @@
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
+.match .round-banner {
+  isolation: isolate;
+  padding: 0.76em 1em 0.84em;
+  background: #70401e url('/art/vaudeville/scroll.webp') left top / auto 0.68em round;
+}
+.match .round-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0.37em 0.45em;
+  z-index: -1;
+  background: url('/art/vaudeville/stock.webp') center / auto 100%;
+  clip-path: var(--rag);
+}
+.match .round-banner .cut-word {
+  max-width: 100%;
+}
+.match .round-banner .cut-letter {
+  flex-shrink: 1;
+}
 .round-banner strong {
   font-weight: inherit;
 }
@@ -100,11 +119,4 @@
 .phone:has(.paused) .round-panel,
 .phone:has(.paused) .round-panel * {
   animation-play-state: paused;
-}
-
-.match .round-banner .cut-word {
-  max-width: 100%;
-}
-.match .round-banner .cut-letter {
-  flex-shrink: 1;
 }
