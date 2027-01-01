@@ -734,7 +734,11 @@ async function checkChess(page, { send, inputs }) {
   tall[100] = { piece: 'K' }
   send({ type: 'control', roundId: genieRound, data: { ...data, side: 'genie', board: tall, moves: {} } })
   await square(103).waitFor()
-  assert.match(await pieceArt(100), /art\/king\.webp/)
+  const king = square(100).locator('.ar-model')
+  assert.match(
+    await king.evaluate((el) => getComputedStyle(el, '::before').backgroundImage),
+    /art\/chess\/white-k\.webp/,
+  )
   assert.equal(await square(0).locator('.ar-rank').textContent(), '13')
   const avatar = (side) =>
     page.locator('.ar-team .scrap-' + side).evaluate((el) => getComputedStyle(el).backgroundImage)
