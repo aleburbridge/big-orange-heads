@@ -77,6 +77,12 @@ export function Choices({
       </div>
     )
   }
+  // A two-wish lock plays one chime, regardless of selection order.
+  const chime = wish
+    ? ['legendary', 'rare', 'common', 'head'].find((tier) =>
+        slots.some((i) => prompt.items[i].rarity === tier),
+      )
+    : undefined
   const [title, action] =
     prompt.title === 'My Nakama' ? ['Choose a teammate', 'Link reloads'] : choiceLabels(view, prompt.picks)
   return (
@@ -106,7 +112,6 @@ export function Choices({
             key={i}
             className={'pick ' + (item.wingdings ? 'symbols ' : '') + (item.rarity ?? '')}
             aria-pressed={slots.includes(i)}
-            data-selection-sound={wish && !slots.includes(i) ? item.rarity : undefined}
             onClick={() => select(i)}
           >
             <WishPaper className="ticket" rarity={item.rarity}>
@@ -124,7 +129,12 @@ export function Choices({
           </button>
         ))}
       </div>
-      <button className="action" disabled={slots.length !== prompt.picks} onClick={() => send(slots, true)}>
+      <button
+        className="action"
+        data-selection-sound={chime}
+        disabled={slots.length !== prompt.picks}
+        onClick={() => send(slots, true)}
+      >
         <CutType>{action}</CutType>
       </button>
     </section>

@@ -593,7 +593,7 @@ async function checkWishSlips(page, { send, inputs }) {
     assert.equal(await pick.locator('.slot i').innerText(), String(index + 1))
     assert.ok(await pick.locator('.slot svg').isVisible())
   }
-  assert.match(await takeClicks(page), /^wish-select-[1-5],wish-select-legendary$/)
+  assert.equal(await takeClicks(page), 'click-1,click-1')
   assert.equal(await choices.locator('[aria-pressed=true]').count(), 2)
   assert.equal(await choices.locator('.selection-note').count(), 0)
   assert.match(await choices.locator('.time').innerText(), /^\d+s$/)
@@ -601,6 +601,7 @@ async function checkWishSlips(page, { send, inputs }) {
   await page.screenshot({ path: 'test-results/selected-wishes.png' })
   await checkChoiceLayout(page, send, take)
   await take.tap()
+  assert.equal(await takeClicks(page), 'wish-select-legendary')
   await page.evaluate(() => new Promise(requestAnimationFrame))
   assert.deepEqual(
     inputs.filter((m) => m.type === 'choice' && m.confirm),
@@ -621,15 +622,19 @@ async function checkChoiceChanges(page, { send, inputs }) {
   await page.locator('.choices:not([inert]) .time.urgent').filter({ hasText: /^5s$/ }).waitFor()
   await page.locator('.pick').first().tap()
   assert.deepEqual(await selected(), [items[0].name, items[2].name])
-  // Restoring the rare draft is silent. Only picking it again plays its chime.
+  // Restoring the rare draft is silent. Editing it uses ordinary clicks.
   await page.locator('.pick.rare').tap()
   await page.locator('.pick.rare').tap()
-  assert.match(await takeClicks(page), /^wish-select-[1-5],click-1,wish-select-rare$/)
+  assert.equal(await takeClicks(page), 'click-1,click-1,click-1')
+  await page.getByRole('button', { name: 'Take both wishes' }).tap()
+  assert.equal(await takeClicks(page), 'wish-select-rare')
   // A new prompt starts from its own draft even if the previous offer still had local taps.
   const prompt = { ...wish.prompt, id: 'single', picks: 1, draft: [1] }
   send({ ...wish, prompt, player })
   await page.getByRole('button', { name: 'Take this wish' }).waitFor()
   assert.deepEqual(await selected(), [items[1].name])
+  await page.getByRole('button', { name: 'Take this wish' }).tap()
+  assert.match(await takeClicks(page), /^wish-select-[1-5]$/)
   const partner = {
     ...prompt,
     id: 'single/partner',

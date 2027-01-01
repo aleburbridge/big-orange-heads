@@ -86,7 +86,7 @@ export function installButtonSounds(doc = document) {
       if (!button) return
       const url = selectionSound(button.dataset.selectionSound)
       if (!url) return play(clickSound)
-      // Reuse one player so rapidly browsing masks or wishes doesn't stack their tails.
+      // Reuse one player so rapid mask changes don't layer the sounds.
       if (selection.getAttribute('src') !== url) selection.src = url
       play(selection)
     },
