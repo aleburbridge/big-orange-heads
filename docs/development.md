@@ -33,6 +33,8 @@ The app remembers the checkout you installed it from. To use a different checkou
 
 Opening the app runs the web build and Cargo's locked debug build, then opens the lobby in a Mac window. Allow local network access for phones on trusted private Wi-Fi. The server chooses a free port. **Play demo** opens a separate browser tab.
 
+The Mac window starts muted on every launch and relaunch. Use the lobby speaker to turn music and game effects on for the current session. Phones and the separate demo tab use their own audio settings.
+
 After editing the game, press **⌘R** and confirm **Rebuild and Relaunch**. This ends the room, rebuilds both parts and starts a new server. Players must scan the new QR code. Quit the app to stop its server. If the build fails, check `~/Library/Logs/Big Orange Heads.log` and select **Try Again** after fixing the error.
 
 ## GitHub Pages deployment
