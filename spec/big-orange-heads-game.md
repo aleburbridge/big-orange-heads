@@ -155,7 +155,7 @@ Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold 
 
 All four horses run automatically and change pace randomly. Ganondorf’s Horse is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. The other horses jump them. Strength has no effect.
 
-The first picked horse to cross the 160-unit finish wins for its side. Keep racing if an unpicked horse finishes first. If picked horses cross at exactly the same time, choose one of those horses at random.
+The first picked horse to cross the 320-unit finish wins for its side. Keep racing if an unpicked horse finishes first. If picked horses cross at exactly the same time, choose one of those horses at random.
 
 **Modifier choice** — Start an extra eighth of a track ahead or double every sixth step. Apply the perk once per picked horse on that side.
 

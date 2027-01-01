@@ -17,8 +17,10 @@ export function scenery(tiles: Uint16Array, sheet: HTMLImageElement) {
   }
 
   const field = document.createElement('canvas')
-  field.width = 2 * (straightX + radius + 128)
-  field.height = 2 * (straightY + radius + 128)
+  // Keep the edges aligned with the 32-pixel grass tiles beyond the field.
+  const extent = (size: number) => Math.ceil((size + radius + 128) / 32) * 32
+  field.width = 2 * extent(straightX)
+  field.height = 2 * extent(straightY)
   const c = field.getContext('2d')!
   const straight = sample(1025)
   const strip = straight.getContext('2d')!.getImageData(0, 24, 32, 80)
@@ -75,7 +77,8 @@ export function scenery(tiles: Uint16Array, sheet: HTMLImageElement) {
   }
   function draw(ctx: CanvasRenderingContext2D, start: boolean, still: boolean) {
     ctx.fillStyle = grass
-    ctx.fillRect(-1024, -1024, 2048, 2048)
+    const { a, d, e, f } = ctx.getTransform()
+    ctx.fillRect(-e / a, -f / d, ctx.canvas.width / a, ctx.canvas.height / d)
     ctx.drawImage(field, -field.width / 2, -field.height / 2)
     if (still) return
     if (start) {

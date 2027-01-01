@@ -2,9 +2,9 @@ import type { Runner } from './raceField'
 
 // The home straight runs left. The other half of the lap is its point reflection.
 // All dimensions are in the cartridge's 256 × 224 screen pixels.
-export const straightX = 192
-export const straightY = 64
-export const radius = 152
+export const straightX = 384
+export const straightY = 128
+export const radius = 304
 export const railOffset = 82
 export const lanes = [-54, -18, 18, 54]
 const quarter = (Math.PI * radius) / 2
@@ -48,7 +48,7 @@ export function progressAt(h: Runner, elapsed: number, total: number) {
   const step = h.gallop && h.steps % 6 === 5 ? 2 : 1
   // Open up the existing handicap as the field clears the stalls. Use the
   // actual stride clocks even between updates and on the final Gallop step.
-  const release = clamp(elapsed / 1200)
+  const release = clamp(elapsed / 2400)
   const distance = h.distance + fraction * Math.min(step, total - h.distance)
   return (distance - h.lead * (1 - release) ** 2) / total
 }

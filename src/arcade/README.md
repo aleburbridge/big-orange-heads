@@ -16,7 +16,7 @@ The clock starts at 60 seconds. Each additional human beyond the first takes two
 
 Humans pick #1 Sakura Dash, #3 Symboli Runner or #4 Gold Star. Multiple humans can pick the same horse. Only the Genie can pick #2 Ganondorf’s Horse, the Genie’s only choice. The first legal pick locks. After 30 seconds the host fills empty picks at random from each seat’s options.
 
-All four run automatically over 160 units. The three regular horses jump four hurdles. Ganondorf’s Horse is 50% bigger and smashes through its section of each hurdle. Keep racing past unpicked finishers. The first picked horse across wins for its side. Draw uniformly among picked horses that finish at exactly the same time.
+All four run automatically for one 320-unit lap. At the default pace, a horse without a head start or Gallop takes about 32 seconds to finish. The three regular horses jump four hurdles. Ganondorf’s Horse is 50% bigger and smashes through its section of each hurdle. Keep racing past unpicked finishers. The first picked horse across wins for its side. Draw uniformly among picked horses that finish at exactly the same time.
 
 Each horse gets a fresh random pace every eight strides. The Genie gets a 1% head start per human. Strength has no effect. Flying Start adds ⅛ of the track, with the total lead capped at 40% and rounded to whole units. Gallop doubles every sixth step. A side’s perk applies once to each horse that side picked.
 

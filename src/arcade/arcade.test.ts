@@ -140,14 +140,16 @@ describe('Async Chess', () => {
 
 describe('Playing the Ponies', () => {
   it('travels a continuous lap in every lane, including all four bends and the finish', () => {
+    expect(lap).toBeCloseTo(2048 + 608 * Math.PI)
+    const samples = Math.ceil(lap)
     for (const side of lanes) {
       const start = trackPoint(0, side)
       let previous = start
       let length = 0
       let largestStep = 0
       let largestTurn = 0
-      for (let i = 1; i <= 2000; i++) {
-        const point = trackPoint(i / 2000, side)
+      for (let i = 1; i <= samples; i++) {
+        const point = trackPoint(i / samples, side)
         const step = Math.hypot(point.x - previous.x, point.y - previous.y)
         length += step
         largestStep = Math.max(largestStep, step)
@@ -234,7 +236,7 @@ describe('Playing the Ponies', () => {
     let last = screen(0)
     let largestStep = 0
     let margin = Infinity
-    for (let t = 10; t <= 15000; t += 10) {
+    for (let t = 10; t <= 30000; t += 10) {
       const current = screen(t)
       for (const [i, { x, y, scale }] of current.entries()) {
         largestStep = Math.max(largestStep, Math.hypot(x - last[i].x, y - last[i].y))
@@ -278,7 +280,7 @@ describe('Playing the Ponies', () => {
     game.reconnect!('3')
     expect(states[3]).toEqual(states[0])
     expect(states[0]).toMatchObject({ horse: 4, distance: 5 })
-    expect(states[7]).toMatchObject({ horse: 2, distance: 16 })
+    expect(states[7]).toMatchObject({ horse: 2, distance: 27 })
     game.paused!(true)
     advance(0)
     game.paused!(false)
@@ -325,8 +327,12 @@ describe('Playing the Ponies', () => {
     game.input!('1', { horse: 1 })
     expect([states[0].horse, states[1].horse, states[2].horse]).toEqual([2, 3, 4])
     advance(16000)
+    expect(states[1].distance).toBe(160)
+    expect(winners).toEqual([])
+    advance(15400)
+    expect(states[0].distance).toBe(320)
     expect(winners).toEqual(['genie'])
-    expect(r.result).toHaveBeenCalledWith('Ganondorf’s Horse won in 15.7s')
+    expect(r.result).toHaveBeenCalledWith('Ganondorf’s Horse won in 31.4s')
   })
   it('varies pace every eight strides independently of rendering and reconnects', () => {
     function simulate(frames: number[]) {
@@ -343,7 +349,7 @@ describe('Playing the Ponies', () => {
       )
       const initial = race.field.map((h) => h.strideMs)
       for (const t of frames) race.advance(t)
-      const winner = race.advance(30000)
+      const winner = race.advance(50000)
       expect(race.field.map((h) => h.strideMs)).not.toEqual(initial)
       expect(
         race.field
@@ -353,7 +359,7 @@ describe('Playing the Ponies', () => {
       ).toBe(winner)
       return { field: race.field, times: race.times, n, winner }
     }
-    expect(simulate([])).toEqual(simulate(Array.from({ length: 2000 }, (_, i) => i * 10)))
+    expect(simulate([])).toEqual(simulate(Array.from({ length: 4000 }, (_, i) => i * 10)))
   })
   it('gives each backed horse its side perk once and ignores all strength', () => {
     const { r, players } = fixture()
@@ -366,11 +372,11 @@ describe('Playing the Ponies', () => {
     ])
     r.modifier = { side: 'humans', id: 'gallop' }
     const race = heat(r, picks)
-    expect(race.field.map((h) => h.lead)).toEqual([0, 3, 0, 0])
+    expect(race.field.map((h) => h.lead)).toEqual([0, 6, 0, 0])
     race.advance(600)
-    expect(race.field.map((h) => h.distance)).toEqual([7, 9, 6, 6])
+    expect(race.field.map((h) => h.distance)).toEqual([7, 12, 6, 6])
     r.modifier = { side: 'humans', id: 'flying-start' }
-    expect(heat(r, picks).field.map((h) => h.lead)).toEqual([20, 3, 0, 0])
+    expect(heat(r, picks).field.map((h) => h.lead)).toEqual([40, 6, 0, 0])
   })
   it('breaks an exact tie between picked horses without favoring the first lane', () => {
     const { r } = fixture()
@@ -406,7 +412,7 @@ it.each([2, 3, 4, 5, 6, 7, 8])('adjusts each Genie benefit and strength for %i p
   asyncChess.start(r).stop!()
   expect(states[0].deadline).toBe((60 - (count - 2) * 2 - 5) * 1000)
   const race = heat(r, new Map([['0', 2]]))
-  expect(race.field[1].lead).toBe(Math.round((count - 1) * 1.6))
+  expect(race.field[1].lead).toBe(Math.round(((count - 1) * r.options.minigames.horseRace.trackUnits) / 100))
 })
 
 it('reports the exact invalid key before play', () => {

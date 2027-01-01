@@ -198,7 +198,7 @@
     },
     "horseRace": {
       "baseIqLoss": 5,
-      "trackUnits": 160,
+      "trackUnits": 320,
       "strideMs": 100,
       "iqLossGrowthPercentPerRound": 10,
       "genieLeadPercentPerHuman": 1

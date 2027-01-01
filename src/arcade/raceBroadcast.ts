@@ -141,7 +141,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
         depth: y,
         draw: () => {
           c.save()
-          if (start && !still && progress < 0.04) {
+          if (start && !still && progress * lap < 64) {
             // Reveal from the front of the gate, including the long tail.
             c.beginPath()
             c.rect(-150, home.y - 112, 130, 200)

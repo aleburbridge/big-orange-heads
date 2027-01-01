@@ -463,7 +463,7 @@ After the countdown, accept one reliable pick per player. The Genie can only cho
 
 Run all four horses on the pausable round clock. Each draws a stride duration uniformly from 60% to 140% of `strideMs` (default 100 ms) at the start and every eight strides. Process strides in timestamp order across horses, even when one frame covers several steps. The Genie starts 1% of `trackUnits` per human ahead. Strength has no effect. Apply the side’s modifier once per picked horse. Flying Start adds 12.5 percentage points. Cap the combined lead at 40% and round to whole units. Gallop doubles every sixth step.
 
-An unpicked finisher keeps its place but cannot end the race. Stop when a picked horse reaches `trackUnits` (default 160). Draw uniformly among picked horses crossing at the same instant. The finish and split times exclude selection time and follow the leading picked horse.
+An unpicked finisher keeps its place but cannot end the race. Stop when a picked horse reaches `trackUnits` (default 320). Draw uniformly among picked horses crossing at the same instant. The finish and split times exclude selection time and follow the leading picked horse.
 
 The TV follows one continuous lap from the stalls to the finish on the same straight. Each horse follows its own lane and faces its direction of travel. Interpolate between strides for display only. Frame the entire field using the horses’ positions on the ground so a jump or lead change never causes a camera cut. With reduced motion, keep the camera on the straight. Each bend has one hurdle. The regular horses jump it and Ganondorf’s Horse smashes through its lane. Hurdles do not affect pace. The lower lamps show the winning side and bib. The board lists every horse’s place, name, pick count and distance.
 
