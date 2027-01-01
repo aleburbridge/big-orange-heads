@@ -312,6 +312,7 @@ try {
     await Promise.all(phones.map((p) => p.locator('.ar-pick').first().click()))
   }
   await host.locator('.ar-paddock').waitFor()
+  assert.equal(await host.locator('.ar-bets').count(), 0)
   assert.equal(await host.locator('.ar-card').count(), 4)
   const riderMask = /masks\/drama\/genieHorse\.webp/
   const rider = (steed) => steed.evaluate((el) => getComputedStyle(el, '::before').backgroundImage)
@@ -333,6 +334,12 @@ try {
   assert.match(await background(genie.locator('.phone-bar .scrap-genie')), /masks\/drama\/genie\.webp/)
   assert.equal(await background(human.locator('.phone-bar .scrap-human')), peaches)
   await pickHorses()
+  const bets = host.locator('.ar-bet')
+  await bets.first().waitFor()
+  assert.deepEqual(await bets.nth(0).locator('.ar-backers span').allTextContents(), ['Peaches', 'Olive'])
+  assert.equal(await bets.nth(0).locator('.ar-prediction').innerText(), 'Genie predicts last')
+  assert.equal(await bets.nth(1).locator('.ar-backers').innerText(), 'Grant')
+  assert.equal(await bets.locator('.ar-prediction').count(), 1)
   await genie.locator('.ar-book').getByText('Epona').waitFor()
   assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
   assert.match(await rider(genie.locator('.ar-steed')), riderMask)
@@ -359,6 +366,7 @@ try {
   await host.evaluate(() => (window.roll = 0.99))
   await ctx.clock.fastForward(14000)
   await resultBoard.waitFor()
+  assert.equal(await host.locator('.ar-bets').count(), 0)
   assert.match(await resultBoard.getAttribute('aria-label'), /^Sakura Dash won in .*s\. #1 Sakura Dash 6\/6/)
   const returning = host.locator('.round-palace[data-flight="return"]')
   const loss = returning.locator('.heart-lost')

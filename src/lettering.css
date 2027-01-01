@@ -162,7 +162,7 @@
 }
 .sticker-horseRace .prop {
   inset: 10% -10%;
-  background: url('/race/runners.png') 0 calc(200% / 7) / 400% 800% no-repeat;
+  background: var(--race-runners, url('/race/runners.png')) 0 calc(200% / 7) / 400% 800% no-repeat;
   image-rendering: pixelated;
 }
 .sticker-horseRace .hat {

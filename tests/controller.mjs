@@ -446,11 +446,11 @@ async function checkPenguinRecovery(page, { send, inputs }) {
 
 const items = [
   { rarity: 'common', name: 'Top Speed', text: 'Raise your horse’s top speed by 15%.' },
-  { rarity: 'common', name: 'Clear the Rail', text: 'Add 15 percentage points to your horse’s jump chance.' },
+  { rarity: 'common', name: 'Clear the Rail', text: 'Jump chance: 50% → 75%.' },
   {
     rarity: 'rare',
     name: 'Nitro Boost',
-    text: 'Go 50% faster for 2s with a blue trail. One charge per copy.',
+    text: 'Go 50% faster and break through hurdles for 2s. One charge per copy.',
   },
   { rarity: 'common', name: 'Banana Boost', text: 'Peels give 50% more speed for 1s per copy.' },
   {

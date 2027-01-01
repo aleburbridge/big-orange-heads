@@ -1,6 +1,7 @@
 import type { Phone } from '../types'
 import { element, record } from './shared'
 import { horses, genieHorse, type Slow } from './raceField'
+import { applySilks } from './raceSilks'
 
 type Picks = {
   choices: number[]
@@ -53,6 +54,7 @@ export function paddock(screen: HTMLElement) {
 }
 
 export function controller(phone: Phone) {
+  applySilks(phone.root.parentElement)
   const total = phone.options.minigames.horseRace.trackUnits
   const panel = element(phone.root, 'div', 'ar ar-race-pad')
   panel.hidden = true

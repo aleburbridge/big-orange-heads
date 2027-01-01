@@ -3,9 +3,10 @@ import { portrait, type Mask } from '../genie/selection'
 import { hurdleSound } from './raceAudio'
 import { drawResults } from './raceResults'
 import { element } from './shared'
-import { slowdownAt, standings, type Runner, type finishOrder } from './raceField'
+import { railAction, slowdownAt, standings, type Runner, type finishOrder } from './raceField'
 import { blast, hurdle, rail } from './raceHurdles'
 import { scenery } from './raceScenery'
+import { applySilks, imageAt, numberDiscs, raceImage, trackRunners } from './raceSilks'
 import {
   gapLabel,
   leader,
@@ -21,13 +22,6 @@ import {
 // The prototype recorded a 32 × 28 tile map every five video frames.
 // Only scenery comes from the recording. Positions always come from this race.
 const base = import.meta.env.BASE_URL + 'race/'
-async function image(file: string) {
-  const img = new Image()
-  img.src = file
-  await img.decode()
-  return img
-}
-
 async function course() {
   const response = await fetch(base + 'course.bin')
   if (!response.ok || !response.body) throw Error('Course unavailable')
@@ -36,27 +30,26 @@ async function course() {
 }
 
 function load(mask?: Mask) {
-  const raceImage = (file: string) => image(base + file)
   return Promise.all([
     course(),
     raceImage('course.png'),
-    raceImage('field.png'),
+    trackRunners(),
     raceImage('turns.webp'),
-    raceImage('numbers.png'),
+    numberDiscs(),
     raceImage('results.png'),
     raceImage('wood.png'),
     raceImage('hurdle-blast.webp').catch(() => undefined),
     raceImage('nitro.webp').catch(() => undefined),
     raceImage('banana.webp').catch(() => undefined),
     raceImage('shock.webp').catch(() => undefined),
-    image(portrait(mask, 'genieHorse')).catch(() => undefined),
+    imageAt(portrait(mask, 'genieHorse')).catch(() => undefined),
   ])
 }
 
 type Art = Awaited<ReturnType<typeof load>>
 // The human sheet bakes turf underneath every horse. Keep it on the
 // ground when a rider leaves the track.
-function transparentRunners(runners: HTMLImageElement) {
+function transparentRunners(runners: HTMLCanvasElement) {
   const sheet = document.createElement('canvas')
   sheet.width = runners.width
   sheet.height = runners.height
@@ -98,7 +91,28 @@ const saddleY = [
   [52, 52, 52, 51, 50, 49, 48, 48, 48, 48, 48, 49, 49, 49, 49, 49, 49, 49, 51, 51, 52, 51, 51, 52],
 ]
 
+// Reveal the whole field together after the last pick. Keep each group under
+// its numbered disc, including a prediction on a horse with no backers.
+export function showBets(screen: HTMLElement, field: Runner[], prediction: number) {
+  const strip = element(screen, 'div', 'ar-bets')
+  for (const horse of field) {
+    const slot = element(strip, 'div', 'ar-bet')
+    slot.role = 'group'
+    slot.ariaLabel = '#' + horse.number + ' ' + horse.name
+    if (horse.backers.length) {
+      const names = element(slot, 'div', 'ar-backers')
+      for (const name of horse.backers) {
+        const label = element(names, 'span', '', name)
+        label.style.setProperty('--letters', String(Array.from(name).length))
+      }
+    }
+    if (horse.number === prediction) element(slot, 'b', 'ar-prediction', 'Genie predicts last')
+  }
+  return strip
+}
+
 export function broadcast(screen: HTMLElement, total: number, round: Round) {
+  applySilks(screen)
   const tv = element(screen, 'canvas', 'ar-broadcast')
   const scale = 4
   tv.width = 256 * scale
@@ -164,8 +178,9 @@ export function broadcast(screen: HTMLElement, total: number, round: Round) {
       // Audio follows the race clock even when an impact is off camera.
       while (hits[h.number - 1] < h.rails.length) {
         const i = hits[h.number - 1]++
-        if (h.genie) sound?.smash()
-        else if (!h.jumps[i]) sound?.bonk(h.number)
+        const { action } = h.rails[i]
+        if (action === 'smash') sound?.smash()
+        else if (action === 'miss') sound?.bonk(h.number)
       }
       if (peel)
         for (const p of h.peels) {
@@ -188,13 +203,13 @@ export function broadcast(screen: HTMLElement, total: number, round: Round) {
         const screenY = camera.y + post.y * camera.zoom
         if (screenX < -64 || screenX > 320 || screenY < -64 || screenY > 288) continue
         const gap = (progress - fence) * lap
-        const action = h.genie ? 'smash' : h.jumps[i] ? 'jump' : 'miss'
+        const action = railAction(h, i, elapsed)
         const { jump, impact } = hurdle(gap, action)
         if (jump) {
           lift = still ? 24 : jump
           offset = gap
         }
-        const hitAt = h.rails[i]
+        const hitAt = h.rails[i]?.at
         if (h.shockRange && wave && hitAt !== undefined && elapsed - hitAt < 640) {
           const t = (elapsed - hitAt) / 640
           const radius = Math.min(190, (lap * h.shockRange) / total) * (still ? 1 : 1 - (1 - t) ** 2)
@@ -203,7 +218,7 @@ export function broadcast(screen: HTMLElement, total: number, round: Round) {
           c.drawImage(wave, post.x - radius, post.y - radius, radius * 2, radius * 2)
           c.restore()
         }
-        if (h.genie && fire && hitAt !== undefined) {
+        if (action === 'smash' && fire && hitAt !== undefined) {
           sprites.push({
             depth: Math.min(post.y, y) - 1,
             draw: () => blast(c, fire, post.x, post.y, elapsed - hitAt, still),
@@ -324,7 +339,7 @@ export function broadcast(screen: HTMLElement, total: number, round: Round) {
     const front = leader(field.map((h) => progressAt(h, elapsed, total)))
     const summary = order
       .map((h) => {
-        const picked = h.backers ? '' : ' (unpicked)'
+        const picked = h.backers.length ? '' : ' (unpicked)'
         const slowed = !winner && slowdownAt(h, elapsed) ? ' (slowed)' : ''
         const gap = winner ? '' : ' · ' + gapLabel(front, progressAt(h, elapsed, total), total)
         return `#${h.number} ${h.name} ${h.distance}/${total}${picked}${slowed}${gap}`

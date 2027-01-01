@@ -15,10 +15,10 @@ import {
   straightY,
   trackPoint,
 } from './raceTrack'
-import { heat, slowdownAt, standings } from './raceField'
+import { heat, railAction, slowdownAt, standings } from './raceField'
 import { contacts, fences, hurdle } from './raceHurdles'
 import { legal, setup, type ChessState } from './chess'
-import { eligibleWishes } from '../wishes'
+import { catalogFor, eligibleWishes } from '../wishes'
 
 // Drive the actual host instances without a browser, using a manually stepped clock.
 function fixture(count = 3) {
@@ -639,12 +639,25 @@ describe('Playing the Ponies', () => {
     expect(gapLabel(0.75, 0.75, 320)).toBe('LEAD')
     expect(gapLabel(0.75, 1, 320)).toBe('FIN')
   })
+  it('shows the next jump chance on the offer and the total in the wish book', () => {
+    const { players } = fixture()
+    const human = players[1]
+    const offer = () => eligibleWishes(horseRace, human, '0', 2).find((w) => w.id === 'jump')?.text
+    expect(offer()).toBe('Jump chance: 50% → 75%.')
+    human.wishIds.push('jump')
+    expect(offer()).toBe('Jump chance: 75% → 100%.')
+    human.wishIds.push('jump')
+    expect(offer()).toBe('Jump chance: 100% (max).')
+    expect(catalogFor(horseRace, human, '0').find((w) => w.id === 'jump')?.text).toBe(
+      'Jump chance: 50% → 100%.',
+    )
+  })
   it('takes the best copy count per horse bonus and leaves unpicked horses unchanged', () => {
     const { r, players } = fixture()
     players[1].wishIds = ['jump', 'speed', 'speed']
     players[2].wishIds = ['jump', 'jump', 'speed']
     players[0].wishIds = ['speed']
-    const draws = [0, 0, 0, 0, 0.64, 0.65, 0.799, 0.8]
+    const draws = [0, 0, 0, 0, 0.749, 0.75, 0.999, 0.8]
     r.random = () => draws.shift() ?? 0.5
     const race = heat(
       r,
@@ -654,7 +667,7 @@ describe('Playing the Ponies', () => {
         ['2', 1],
       ]),
     )
-    expect(race.field[0].jumps).toEqual([true, true, true, false])
+    expect(race.field[0].jumps).toEqual([true, true, true, true])
     expect(race.field[0].strideMs).toBeCloseTo(40 / 1.3)
     expect(race.field[1].strideMs).toBeCloseTo(40 / 1.15)
     expect(race.field[2].strideMs).toBeCloseTo(40)
@@ -723,6 +736,34 @@ describe('Playing the Ponies', () => {
       expect(h.distance).toBe(wishes.length ? 52 + 10 * wishes.length : 42)
     }
   })
+  it('smashes hurdles during nitro and preserves the outcome after the boost expires', () => {
+    const { r, players } = fixture()
+    r.options.minigames.horseRace.trackUnits = 100
+    r.random = () => 0.5
+    players[1].wishIds = ['nitro']
+    const race = heat(
+      r,
+      new Map([
+        ['0', 2],
+        ['1', 1],
+        ['2', 1],
+      ]),
+    )
+    const horse = race.field[0]
+    expect(race.use('1', { nitro: 1 }, 0)).toBe(true)
+    race.advance(2000)
+    expect(horse.rails.map((hit) => hit.action)).toEqual(['smash', 'smash'])
+    expect(horse.slowdowns).toHaveLength(0)
+    expect(r.adjustIq).not.toHaveBeenCalled()
+    expect(railAction(horse, 0, 2000)).toBe('smash')
+    race.advance(3000)
+    expect(horse.rails[2].action).toBe('miss')
+    expect(slowdownAt(horse, 3000)?.cause).toBe('hurdle')
+    expect(vi.mocked(r.adjustIq).mock.calls).toEqual([
+      ['1', -2, 'Hit a fence'],
+      ['2', -2, 'Hit a fence'],
+    ])
+  })
   it('applies nitro mid-stride without changing the clock or rerolling jumps', () => {
     const { r, players } = fixture()
     r.random = () => 0.5
@@ -767,7 +808,7 @@ describe('Playing the Ponies', () => {
     expect(field[1].shockRange).toBe(15)
     expect(field).toEqual(simulate(3, true))
     expect(field[0].slowdowns).toEqual([
-      { start: field[1].rails[0], end: field[1].rails[0] + 1000, cause: 'shock' },
+      { start: field[1].rails[0].at, end: field[1].rails[0].at + 1000, cause: 'shock' },
     ])
     expect(field[1].slowdowns).toHaveLength(0)
     expect(field[3].slowdowns).toEqual(field[0].slowdowns)
@@ -948,7 +989,7 @@ describe('Playing the Ponies', () => {
         race.field
           .slice()
           .sort(standings)
-          .find((h) => h.backers),
+          .find((h) => h.backers.length),
       ).toBe(winner)
       return { field: race.field, times: race.times, n, winner }
     }

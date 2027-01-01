@@ -31,7 +31,7 @@ export function hurdle(offset: number, action: 'jump' | 'miss' | 'smash') {
   return { jump, impact }
 }
 
-// Timber cut from the race's wooden frame. Split only the Genie's section.
+// Timber cut from the race's wooden frame. Split only the section that was smashed.
 export function rail(
   ctx: CanvasRenderingContext2D,
   wood: HTMLImageElement,
