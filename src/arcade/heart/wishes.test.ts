@@ -725,3 +725,16 @@ it('two mimics cannot bounce the same jump back and forth', () => {
   expect(r.jumping).toBe(7)
   expect(a.jumping).toBe(3)
 })
+
+it('Running Start tolerates lifting a thumb between the two buttons', () => {
+  for (const gap of [5, 15]) {
+    const { run, s, step } = fight(['running'])
+    run(false, false, 1)
+    step(31)
+    run()
+    step(gap)
+    run(false, false, -1)
+    step()
+    expect(s.shots.length).toBe(gap === 5 ? 5 : 0)
+  }
+})

@@ -6,4 +6,5 @@ export const tuning = {
   gooChargeSeconds: 2,
   lavaLimit: 2,
   echoSeconds: 2,
+  turnGraceSeconds: 0.2,
 }

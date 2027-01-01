@@ -85,6 +85,7 @@ export type Runner = Seat & {
   reserve: number
   echo?: 'wave' | 'locked' | 'slam'
   expiry: number
+  lastRun: number
 }
 type Shot = {
   x: number
@@ -195,6 +196,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         safe: 0,
         reserve: 0,
         expiry: 0,
+        lastRun: -100,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -392,6 +394,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       if (!r.ammo && !r.reload) startReload(r)
       r.jumpTap = -100
       r.echoDir = 0
+      r.sprint = 0
+      r.direction = 0
       r.tapDir = 0
       r.move = 0
       r.fire = false
@@ -584,8 +588,14 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (has(r, 'running')) {
       if (r.move && r.move === -r.direction && r.sprint >= ticks(tuning.runCharge))
         spread(r, 2 * count(r, 'running'))
-      r.sprint = r.move ? (r.direction === r.move ? r.sprint + 1 : 1) : 0
-      r.direction = r.move
+      if (r.move) {
+        r.sprint = r.direction === r.move ? r.sprint + 1 : 1
+        r.direction = r.move
+        r.lastRun = s.tick
+      } else if (s.tick - r.lastRun >= ticks(tuning.turnGraceSeconds)) {
+        r.sprint = 0
+        r.direction = 0
+      }
     }
     if (has(r, 'enjoy')) {
       const full = ticks(tuning.gooChargeSeconds)
