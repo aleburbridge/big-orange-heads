@@ -99,27 +99,29 @@ export function HeartLoss({
   useHeartSound(paused)
   return (
     <section className="round-panel heart-loss" role="status">
-      <Reaction mask={mask} />
-      <div className="loss-hearts" aria-hidden="true">
-        {Array.from({ length: remaining }, (_, i) => (
-          <div className="survivor" key={i}>
-            <i className="loss-heart" />
-          </div>
-        ))}
-        <div className="lost">
-          <i className="loss-heart" />
-          <i className="heart-flare" />
-          <i className="heart-shards" />
-          {Array.from({ length: 14 }, (_, i) => (
-            <i key={i} className="heart-spark" style={{ '--i': i } as CSSProperties} />
+      <div className="loss-scene">
+        <Reaction mask={mask} />
+        <div className="loss-hearts" aria-hidden="true">
+          {Array.from({ length: remaining }, (_, i) => (
+            <div className="survivor" key={i}>
+              <i className="loss-heart" />
+            </div>
           ))}
+          <div className="lost">
+            <i className="loss-heart" />
+            <i className="heart-flare" />
+            <i className="heart-shards" />
+            {Array.from({ length: 14 }, (_, i) => (
+              <i key={i} className="heart-spark" style={{ '--i': i } as CSSProperties} />
+            ))}
+          </div>
         </div>
+        <h1>
+          <CutType stock="sky">
+            {remaining === 1 ? '1 heart left!' : remaining ? remaining + ' hearts left!' : 'No hearts left!'}
+          </CutType>
+        </h1>
       </div>
-      <h1>
-        <CutType stock="sky">
-          {remaining === 1 ? '1 heart left!' : remaining ? remaining + ' hearts left!' : 'No hearts left!'}
-        </CutType>
-      </h1>
     </section>
   )
 }

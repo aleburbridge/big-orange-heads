@@ -133,10 +133,22 @@ export async function checkDemo(host, shot) {
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
     // One short bonk, two wood cracks and two explosions.
     assert.deepEqual(await demo.evaluate(() => window.hurdleCues()), [317, 716, 716, 1116, 1116])
-    await demo.locator('.heart-loss').waitFor()
+    const scene = demo.locator('.heart-loss .loss-scene')
+    await scene.waitFor()
+    const sky = () => scene.evaluate((node) => getComputedStyle(node, '::before').opacity)
+    assert.equal(await sky(), '0')
     assert.equal(await demo.locator('.loss-heart').count(), 3)
     assert.equal(await pad.locator('.heart-loss').count(), 0)
     await pad.locator('.cue-result').waitFor()
+    // The TV jolts at the burst and the red sky stays after the camera settles.
+    await demo.waitForFunction(
+      () => getComputedStyle(document.querySelector('.loss-scene')).transform !== 'none',
+    )
+    assert.equal(await sky(), '1')
+    await demo.waitForFunction(
+      () => getComputedStyle(document.querySelector('.loss-scene')).transform === 'none',
+    )
+    assert.equal(await sky(), '1')
     await demo.locator('.heart-loss h1').filter({ hasText: '2 hearts left!' }).waitFor()
     await demo.locator('.iq-recap').waitFor()
     // The two heartbeats and explosion play together once on the host.

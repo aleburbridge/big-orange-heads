@@ -25,7 +25,7 @@ Wish choices time out after 30 seconds. The game keeps any selected slots and fi
 
 ## IQ and orange heads
 
-When the humans win a regular round, the TV cuts from the winner banner to the smiling Genie above the hearts they had at the start of the round. Two heartbeats sound on the TV in time with the pulses. The last heart in the row bursts with an explosion sound 1.55 seconds into the scene. The Genie scowls, recoils and flashes twice as the remaining hearts move to the center. Show the new count even when it reaches zero. Reduced motion shows the final expression and count immediately.
+When the humans win a regular round, the TV cuts from the winner banner to the smiling Genie above the hearts they had at the start of the round. Two heartbeats sound on the TV in time with the pulses. The last heart in the row bursts with an explosion sound 1.55 seconds into the scene. At impact the sky turns red for the rest of the scene and the TV view shakes for just over half a second. The Genie scowls, recoils and flashes twice as the remaining hearts move to the center. Show the new count even when it reaches zero. Reduced motion shows the red sky, final expression and count immediately without shaking or flashing.
 
 After every regular round, the shared screen shows each human’s starting IQ, final IQ and net change. The Results board shows signed changes in digital meters. Five rows of lamps show each score, wrapping in green above 100 IQ. Unchanged scores stay still. This recap also plays before the showdown when the Genie loses the last heart.
 
