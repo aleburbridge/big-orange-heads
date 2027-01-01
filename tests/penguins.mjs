@@ -25,19 +25,29 @@ export async function checkPenguins(host, phones, shot) {
   }
   try {
     await rotate(320, 568)
+    const boxes = await Promise.all([sticks.first().boundingBox(), sticks.last().boundingBox()])
     const touches = []
-    for (let id = 0; id < 2; id++) {
-      const b = await sticks.nth(id).boundingBox()
+    for (const [id, b] of boxes.entries()) {
       assert(b.width >= 44 && b.y + b.height < 568)
       touches.push({ id, x: b.x + b.width * 0.5, y: b.y + b.height * (id ? 0.55 : 0.33) })
       await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touches })
     }
-    await human.getByText('Reloading…').waitFor()
-    const grips = await human
-      .locator('.penguin-grip')
-      .evaluateAll((elements) => elements.map((e) => new DOMMatrix(e.style.transform).m41))
+    const offsets = () =>
+      human
+        .locator('.penguin-grip')
+        .evaluateAll((elements) =>
+          elements.map((e) => (e.style.transform ? new DOMMatrix(e.style.transform).m41 : null)),
+        )
+    const grips = await offsets()
     assert(grips[0] < 0 && grips[1] > 0)
-    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: touches.slice(1) })
+    // Release Aim and recenter Move before the screenshot. Holding either
+    // across a slow frame can knock the Genie out or walk us off the ice.
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [touches[1]] })
+    const center = { ...touches[0], y: boxes[0].y + boxes[0].height / 2 }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [center] })
+    await human.getByText('Reloading…').waitFor()
+    // The left thumb is still down at rest. Rotation must release it.
+    assert.deepEqual(await offsets(), [0, null])
     await shot(human, 'penguins-small')
     await rotate(568, 320)
     await human.waitForFunction(() =>
