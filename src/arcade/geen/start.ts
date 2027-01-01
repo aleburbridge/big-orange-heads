@@ -7,11 +7,11 @@ import { createMatch, hz } from './simulation'
 import type { Character } from './types'
 
 export const start: Game['start'] = (round: Round) => {
-  const game = createMatch(round)
+  const audio = soundBank()
+  const game = createMatch(round, audio?.cue)
   const { state } = game
   const canvas = element(round.screen, 'canvas', 'geen-field')
   const view = display(canvas, round.twist)
-  const audio = soundBank()
   let raf = 0,
     lastFrame = 0,
     paused = false,
@@ -19,7 +19,7 @@ export const start: Game['start'] = (round: Round) => {
   const epochs = new Map<string, number>()
   function send(p: Character, reliable = true) {
     epochs.set(p.id, p.epoch)
-    round.send(p.id, frame(state, p), reliable ? 'reliable' : 'fast')
+    round.send(p.id, frame(state, p, round.twist), reliable ? 'reliable' : 'fast')
   }
   function reset(p: Character) {
     game.reset(p)
@@ -32,9 +32,8 @@ export const start: Game['start'] = (round: Round) => {
   function loop() {
     if (paused || done) return
     advance()
-    audio?.update(state)
     view.draw(state)
-    const periodic = state.tick - lastFrame >= hz / 10
+    const periodic = state.tick - lastFrame >= hz / 20
     const reliable = Math.floor(state.tick / hz) !== Math.floor(lastFrame / hz)
     for (const p of state.players) {
       const sync = !!state.winner || epochs.get(p.id) !== p.epoch

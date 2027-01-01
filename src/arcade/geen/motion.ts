@@ -1,3 +1,4 @@
+import type { Emit } from './events'
 import { record } from '../shared'
 import { clamp, halfHeight, halfWidth, hz, move, supported } from './physics'
 import type { Arena, Build, Character, Point } from './types'
@@ -15,11 +16,12 @@ function neutral() {
   }
 }
 
-export function motion(p: Character, spawn: Point, perks: Build) {
+export function motion(p: Character, spawn: Point, perks: Build, canFly = p.genie) {
   return {
     p,
     spawn,
     perks,
+    canFly,
     stick: neutral(),
     coyote: 0,
     jumping: -1,
@@ -36,7 +38,7 @@ export function resetInput(a: Actor) {
 
 const axis = (value: unknown): value is number => typeof value === 'number' && Math.abs(value) <= 1
 
-export function accept({ p, stick, glance }: Actor, data: unknown) {
+export function accept({ p, stick, glance, canFly }: Actor, data: unknown) {
   if (p.out || !record(data) || data.epoch !== p.epoch) return
   const { seq, x, y, action, jumpHeld } = data
   if (
@@ -46,25 +48,29 @@ export function accept({ p, stick, glance }: Actor, data: unknown) {
     !axis(x) ||
     !axis(y) ||
     (jumpHeld !== undefined && typeof jumpHeld !== 'boolean') ||
-    (action !== undefined && (p.genie ? action !== 'dash' : action !== 'jump' && action !== 'throw'))
+    (action !== undefined &&
+      !(action === 'jump' && !canFly) &&
+      !(action === 'throw' && !p.genie) &&
+      !(action === 'dash' && p.genie))
   )
     return
   // The reliable edge can arrive after newer, replaceable stick samples.
   if (seq > stick.seq) {
     stick.seq = seq
     stick.x = x
-    stick.y = p.genie ? y : 0
+    stick.y = canFly ? y : 0
     stick.jumpHeld = jumpHeld ?? (action === 'jump' || stick.jumpHeld)
   }
   if (!action || seq <= stick.edge) return
   stick.edge = seq
   if (glance) return
-  if (action === 'jump') stick.jump = 3
+  if (action === 'jump' && !p.dash && !stick.dash) stick.jump = 3
   if (action === 'throw' && p.carrying && !p.cooldown)
     stick.throw = Math.abs(x) > 0.1 ? Math.sign(x) : p.facing
   if (action === 'dash' && !p.dash && !p.cooldown && !stick.dash) {
-    const length = Math.hypot(x, y)
-    stick.dash = length > 0.1 ? { x: x / length, y: y / length } : { x: p.facing, y: 0 }
+    const vertical = canFly ? y : 0
+    const length = Math.hypot(x, vertical)
+    stick.dash = length > 0.1 ? { x: x / length, y: vertical / length } : { x: p.facing, y: 0 }
   }
 }
 
@@ -80,15 +86,17 @@ function horizontal(a: Actor, limit: number, acceleration: number, drag: number)
   p.vx = clamp(p.vx + (x * acceleration * perks.speed - friction) / hz, limit * perks.speed)
 }
 
-export function run(a: Actor, scale: number) {
+export function run(a: Actor, scale: number, emit?: Emit) {
   const { p, stick, perks } = a
-  horizontal(a, 7, 30, p.grounded ? 60 : 10.28)
+  const takeoff = (p.genie ? 28 : 14) * perks.jump
+  horizontal(a, p.genie ? 12 : 7, p.genie ? 60 : 30, p.grounded ? 60 : 10.28)
   if (stick.jump && (p.grounded || a.coyote) && !a.glance) {
-    p.vy = -14 * perks.jump
+    p.vy = -takeoff
     a.jumping = 0
     a.released = -1
     a.coyote = stick.jump = 0
     p.grounded = false
+    emit?.('jump')
   }
   if (stick.jump) stick.jump--
   let gravity = 56 * scale // Walking off an edge reduces gravity by 30%.
@@ -103,22 +111,27 @@ export function run(a: Actor, scale: number) {
     else if (a.released < 0.15 && a.released >= 0.06)
       gravity -= 20 * (1 - Math.sin((Math.min(1, (t - a.released) / 0.03) * Math.PI) / 2))
   }
-  p.vy = Math.max(-14 * perks.jump, Math.min(11.3, p.vy + gravity / hz))
+  p.vy = Math.max(-takeoff, Math.min(11.3, p.vy + gravity / hz))
 }
 
-export function fly(a: Actor, scale: number, duration: number) {
+export function moveQueen(a: Actor, scale: number, duration: number, emit?: Emit) {
   const { p, stick, perks } = a
   if (stick.dash) {
     p.dashX = stick.dash.x
     p.dashY = stick.dash.y
     stick.dash = undefined
     p.dash = duration
+    // A horizontal strike replaces jump momentum and cannot queue a later jump.
+    stick.jump = 0
+    a.jumping = -1
+    emit?.('dash')
     if (p.dashX) p.facing = Math.sign(p.dashX)
   }
   if (p.dash) {
     p.vx = 16 * p.dashX
     p.vy = 16 * p.dashY
-  } else if (p.flight > 0 && !a.glance) {
+  } else if (!a.canFly) run(a, scale, emit)
+  else if (p.flight > 0 && !a.glance) {
     // Aim in two dimensions. Cap diagonal speed and brake when the stick centres.
     const speed = (6 * perks.speed) / Math.max(1, Math.hypot(stick.x, stick.y))
     const dx = stick.x * speed - p.vx,
@@ -144,14 +157,17 @@ export function travel(a: Actor, arena: Arena, dt: number) {
   return hit
 }
 
-export function land(a: Actor, arena: Arena) {
+export function land(a: Actor, arena: Arena, emit?: Emit) {
   const { p } = a
   const wasGrounded = p.grounded
   p.grounded = p.vy >= 0 && supported(arena, p, halfWidth(p), halfHeight(p))
   if (p.grounded) {
+    if (!wasGrounded) emit?.('land')
     a.jumping = -1
     a.coyote = 0
     p.vy = 0
-  } else if (wasGrounded) a.coyote = 3
-  else if (a.coyote) a.coyote--
+  } else if (wasGrounded) {
+    if (a.canFly && p.vy < 0 && !p.dash) emit?.('flap')
+    a.coyote = 3
+  } else if (a.coyote) a.coyote--
 }

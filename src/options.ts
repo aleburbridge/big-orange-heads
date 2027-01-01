@@ -21,16 +21,17 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
     const distinct = (items: readonly { id: string }[]) =>
       new Set(items.map((i) => i.id)).size === items.length && items.every((i) => i.id)
     if (!game.twists.length || !distinct(game.twists)) throw Error('Invalid twists for ' + game.title)
-    for (const side of ['humans', 'genie'] as const) {
-      const wishes = game.wishes(side)
-      if (
-        wishes.some((w) => w.id === 'head') ||
-        !distinct(wishes) ||
-        wishes.filter((w) => w.rare).length > 1 ||
-        wishes.filter((w) => !w.unique && !w.rare).length < 5
-      )
-        throw Error('Need five repeatable wishes for ' + game.title)
-    }
+    for (const twist of game.twists)
+      for (const side of ['humans', 'genie'] as const) {
+        const wishes = game.wishes(side, twist.id)
+        if (
+          wishes.some((w) => w.id === 'head') ||
+          !distinct(wishes) ||
+          wishes.filter((w) => w.rare).length > 1 ||
+          wishes.filter((w) => !w.unique && !w.rare).length < 5
+        )
+          throw Error('Need five repeatable wishes for ' + game.title)
+      }
     game.validate(options)
   }
 }

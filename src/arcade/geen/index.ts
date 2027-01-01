@@ -11,7 +11,7 @@ export const geen: Game = {
   instructions:
     'Workers fill the hive with berries. The Queen dashes through Workers to knock them all out at once.',
   phoneReady: {
-    genie: 'Fly with the stick. Dash through Workers to knock them out. Land to refill flight.',
+    genie: 'Aim with the stick. Dash through Workers to knock them out. Land to recharge in flying twists.',
     humans: 'Run over berries to pick them up. Hold Jump for height. Carry or throw berries into the hive.',
   },
   readyCue: (options, seats) =>

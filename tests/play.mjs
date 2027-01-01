@@ -355,6 +355,12 @@ try {
   }
   await play()
   await host.locator('.geen-field').waitFor()
+  await Promise.all(
+    phones.map(async (phone) => {
+      await phone.locator('.geen-monitor').waitFor()
+      assert.equal(await phone.locator('.geen-score').textContent(), '0 / 20')
+    }),
+  )
   await queen.locator('.geen-dash').click()
   for (const worker of phones.slice(0, -1)) await worker.locator('.geen-jump').waitFor()
   await human.keyboard.down('ArrowRight')

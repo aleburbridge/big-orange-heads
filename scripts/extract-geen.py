@@ -1,5 +1,7 @@
 """Pack 2D sprites and sound effects from the supplied Mac app. See docs/art.md."""
 
+import json
+import subprocess
 import sys
 from functools import cache
 from pathlib import Path
@@ -135,6 +137,9 @@ def scenery():
     meter.alpha_composite(textures["Score_GoldBase_MatchScore"].read().image)
     meter.alpha_composite(textures["Score_Gold_3_MatchScore"].read().image, (0, 77))
     save("flight", meter)
+    for color in ("Gold", "Blue"):
+        arrow = textures[f"Arrow_{color}"].read().image
+        save(f"arrow-{color.lower()}", arrow.transpose(Image.Transpose.ROTATE_270))
     save("berry", textures["Berry"].read().image)
     save("hole", textures["blue-nest-hole"].read().image)
     save("hive", textures["refined tiles with moss"].read().image.crop((0, 858, 260, 1100)))
@@ -153,26 +158,57 @@ def scenery():
     save("tiles", tiles)
 
 
-def controls():
-    textures = assets("sharedui", "Texture2D")
-    for name in ("Button_Pink_Slanted_9x9", "Button_Purple_9x9", "FindingMatch_TipHex_Frame"):
-        save(name, textures[name].read().image)
-
-
 def effects():
-    clips = assets("sharedui", "AudioClip")
-    for name, clip in {
-        "dash": "snd_dash_new_1",
-        "throw": "strong_berry",
-        "ko": "n_sword_f",
-        "score": "sfx_digital_in_the_hole",
+    # Resolve the same AudioEvent objects as the supplied AudioEventConfig.
+    # Ignore unrelated sound banks, music and UI stingers.
+    bundle = UnityPy.load(str(source / "assets_sharedui"))
+    clips = {o.path_id: o for o in bundle.objects if o.type.name == "AudioClip"}
+    events = {o.peek_name(): o for o in bundle.objects if o.type.name == "MonoBehaviour"}
+    settings = {}
+    for name, event in {
+        "dash": "dash",
+        "throw": "throwBerry",
+        "ko": "death",
+        "score": "depositBerry",
+        "pickup": "pickUpBerry",
+        "jump": "jump",
+        "land": "workerLanding",
+        "hit": "berryGlance",
+        "flap": "wingFlap",
+        "glance": "glance",
+        "respawn": "respawnBlue",
+        "bounce": "warriorBump",
+        "bomb": "laserShotExplosion",
     }.items():
-        sample = clips[clip].read().samples[clip + ".wav"]
-        (output / f"{name}.wav").write_bytes(sample)
+        obj = events["snd_" + event].read_typetree()
+        # Repeated references give some variations a greater weight.
+        files = {}
+        choices = []
+        for ref in obj["clips"]:
+            key = ref["m_PathID"]
+            if key not in files:
+                file = name if not files else f"{name}-{len(files) + 1}"
+                clip = clips[key].read()
+                sample = clip.samples[clip.m_Name + ".wav"]
+                (output / f"{file}.wav").write_bytes(sample)
+                files[key] = file
+                print(file, event, clip.m_Name)
+            choices.append(files[key])
+        settings[name] = {
+            "clips": choices,
+            "volume": [round(obj["volume"][k], 6) for k in ("minValue", "maxValue")],
+            "pitch": [round(obj["pitch"][k], 6) for k in ("minValue", "maxValue")],
+            "monophonic": bool(obj["monophonic"]),
+        }
+    path = output.parents[1] / "src/arcade/geen/effects.json"
+    prettier = output.parents[1] / "node_modules/.bin/prettier"
+    formatted = subprocess.run(
+        [prettier, "--parser", "json"], input=json.dumps(settings).encode(), stdout=subprocess.PIPE, check=True
+    )
+    path.write_bytes(formatted.stdout)
 
 
 effects()
 players()
 items()
 scenery()
-controls()

@@ -8,15 +8,27 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 ## Killer Geen Black
 
-The [game assets](../public/geen/) come from the supplied Mac copy of _Killer Queen Black_ 1.70.10 (Liquid Bit, LLC). They are for this local adaptation. Check distribution rights before publishing them. The selected Genie mask stays in the TV score display and the standard phone identity area. No new portraits were made.
+The [game assets](../public/geen/) come from the supplied Mac copy of _Killer Queen Black_ 1.70.10 (Liquid Bit, LLC). They are for this local adaptation. Check distribution rights before publishing them. The active Genie’s selected mask sits on the Queen’s face on the title card and throughout play on the TV and phones. It also appears next to her name in the TV score display. The Workers keep their original sprites.
 
 The [extractor](../scripts/extract-geen.py) reads three bundles in `Contents/Resources/Data/StreamingAssets`. The [clipping register](clippings.json) identifies named sprites, animation ranges and texture crops before transparent padding is removed.
 
-- **Players.** `assets_playersprites` supplies five blue Worker outfits with idle, running and jumping poses, each with and without a berry. The gold Queen uses standing, running, flying, wing and dash poses. The [TV renderer](../src/arcade/geen/render.ts) mirrors the original frames and turns the Queen along the dash direction. The Ready panel uses a running carrier and a flying Queen. During play the phone shows the Worker’s outfit and changes pose when carrying a berry.
+- **Players.** `assets_playersprites` supplies five blue Worker outfits with idle, running and jumping poses, each with and without a berry. The gold Queen uses standing, running, flying, wing and dash poses. The [renderer](../src/arcade/geen/render.ts) mirrors the original frames, turns the Queen along the dash direction and positions the existing Genie mask over her head. The Ready panel uses a running carrier and a flying Queen. The TV and phone share the same animation frames.
 - **Stage.** `assets_gameplay` supplies six backgrounds and three platform cuts per tileset. [The maps](../src/arcade/geen/maps.ts) use Snail Temple, Fortress, City, Tally Field, Beetle and Throne Room in ascending seat order. A blue nest cut holds one socket per required berry. The gold match score shows remaining flight. The morning star selection frames mark bombs and a mirrored gold laser flash marks their blast. The blue shield breaks on a knockout and brackets a protected Worker. Reduced motion holds poses still and skips the shatter and berry pulse.
-- **Controls and sound.** `assets_sharedui` supplies the slanted pink and purple buttons, hexagonal stick frame and four sound effects. The dash, throw, knockout and score cues use `snd_dash_new_1`, `strong_berry`, `n_sword_f` and `sfx_digital_in_the_hole` respectively. The extraction excludes music.
+- **Phone.** The local character has a single triangle overhead. The extractor rotates `Arrow_Blue` and `Arrow_Gold` from `assets_gameplay` 90° clockwise. Translucent controls sit over a fixed view of the arena. The same background texture fills the margins.
 
-To rebuild from the project root, use a Python virtual environment and pass the path to the supplied `Contents` directory.
+The [host sound bank](../src/arcade/geen/audio.ts) uses 16 original effects from `assets_sharedui`. The extractor follows the `snd_*` event references and saves the [clip weights, pitch and gain ranges](../src/arcade/geen/effects.json). The host mixes these at 55% gain and groups nearly simultaneous repeats. The extraction excludes music.
+
+| Action                             | Sound event                                         | Original clip                                           |
+| ---------------------------------- | --------------------------------------------------- | ------------------------------------------------------- |
+| Jump and land                      | `jump`, `workerLanding`                             | `jumpy`, `workerLand1`                                  |
+| Pick up, throw and deposit         | `pickUpBerry`, `throwBerry`, `depositBerry`         | `alienphonecall_short`, `flap_2`, `cadey-pupsound`      |
+| Queen takeoff and dash             | `wingFlap`, `dash`                                  | `flap_3`, `snd_dash_new_1`                              |
+| Berry impact and kick              | `berryGlance`                                       | `berryhit1`                                             |
+| Body contact                       | `glance`                                            | `steam_hit` and variants 2–4                            |
+| Knockout and return                | `death`, `respawnBlue`                              | `sfx_regular_death_sting`, `snd_rise_up_feedback_3blue` |
+| Hard scenery bounce and bomb blast | Adapted from `warriorBump` and `laserShotExplosion` | `sfx_bounce_a`, `sfx_digital_fuzz`                      |
+
+To rebuild from the project root, install the project dependencies for Prettier, activate a Python virtual environment and pass the path to the supplied `Contents` directory.
 
 ```sh
 python3 -m pip install UnityPy==1.26.3 Pillow==13.0.0

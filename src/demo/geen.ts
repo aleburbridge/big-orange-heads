@@ -1,5 +1,5 @@
 import { arenaFor } from '../arcade/geen/maps'
-import { across, visible, workerHeight } from '../arcade/geen/physics'
+import { across, queenHeight, visible, workerHeight } from '../arcade/geen/physics'
 import type { Arena, Control, Frame, Point, Rect } from '../arcade/geen/types'
 
 type Player = Frame['players'][number]
@@ -111,7 +111,7 @@ function courseFor(seats: number) {
   return course
 }
 
-// Airborne Workers finish the jump they started. Keep the landing point local
+// Airborne runners finish the jump they started. Keep the landing point local
 // to this controller and clear it on a fresh round or input epoch.
 export function geenBot(random = Math.random) {
   let landing: number | undefined
@@ -123,7 +123,7 @@ export function geenBot(random = Math.random) {
     epoch = f.epoch
     if (f.winner || me.out) return
     const packet = { epoch, seq: step + 1 }
-    if (me.genie) return { ...packet, ...hunt(arena, f, me, random) }
+    if (me.genie && f.twist !== 'grounded') return { ...packet, ...hunt(arena, f, me, random) }
 
     const dx = (p: Point) => across(p.x - me.x, arena.width)
     const walk = (x: number, action?: Control['action']): Control => ({
@@ -133,6 +133,47 @@ export function geenBot(random = Math.random) {
       jumpHeld: true,
       action,
     })
+    function approach(goal: Point) {
+      if (landing !== undefined) {
+        const gap = across(landing - me.x, arena.width)
+        return walk(Math.abs(gap) < 0.45 ? 0 : gap)
+      }
+      const here = support(arena, {
+        x: me.x,
+        y: me.y + (me.genie ? queenHeight : me.size * workerHeight) / 2 - 0.05,
+      })
+      const options = paths.get(support(arena, goal))?.get(here)
+      if (!options?.length || !me.grounded) return walk(dx(goal))
+      const distance = (h: Hop) => Math.abs(across(h.launch - me.x, arena.width))
+      const hop = options.reduce((a, b) => (distance(a) < distance(b) ? a : b))
+      const dir = Math.sign(hop.land - hop.launch)
+      const offset = across(hop.launch - me.x, arena.width)
+      if (hop.jump && Math.abs(offset) > (me.genie ? 1 : 0.65)) return walk(offset)
+      // Brake before reversing at high speed under a low ceiling.
+      if (me.genie && hop.jump && me.vx * dir < -6) return walk(dir)
+      landing = hop.land
+      return walk(dir, hop.jump ? 'jump' : undefined)
+    }
+    if (me.genie) {
+      // Grounded dashes hold a single height, even in midair. Take an open
+      // horizontal shot first. Otherwise pursue a carrier using the ledges.
+      const live = f.players.filter((p) => !p.genie && !p.out && !p.protection)
+      const cost = (p: Player) => Math.abs(dx(p)) + 1.5 * Math.abs(p.y - me.y) - (p.carrying ? 2 : 0)
+      live.sort((a, b) => cost(a) - cost(b))
+      if (!live.length) return walk(0)
+      if (!me.dash && !me.cooldown) {
+        const y = me.y + queenHeight / 2 - 0.01
+        const strike = live.find(
+          (p) =>
+            Math.abs(p.y - me.y) < 1.15 &&
+            Math.abs(dx(p)) < 4.9 &&
+            visible(arena, me, p) &&
+            visible(arena, { x: me.x, y }, { x: p.x, y }),
+        )
+        if (strike) return walk(dx(strike) || me.facing, 'dash')
+      }
+      return approach(live[0])
+    }
     const { hive } = arena
     let goal: Point = { x: hive.x + hive.w / 2, y: hive.y + hive.h / 2 }
     if (me.carrying) {
@@ -183,19 +224,6 @@ export function geenBot(random = Math.random) {
       if (me.grounded && Math.hypot(queen.vx, queen.vy) > 0.5 && Math.abs(queen.y - me.y) < 1.6)
         return walk(-dx(queen), 'jump')
     }
-    if (landing !== undefined) {
-      const gap = across(landing - me.x, arena.width)
-      return walk(Math.abs(gap) < 0.45 ? 0 : gap)
-    }
-    const here = support(arena, { x: me.x, y: me.y + (me.size * workerHeight) / 2 - 0.05 })
-    const options = paths.get(support(arena, goal))?.get(here)
-    if (!options?.length || !me.grounded) return walk(dx(goal))
-    const distance = (h: Hop) => Math.abs(across(h.launch - me.x, arena.width))
-    const hop = options.reduce((a, b) => (distance(a) < distance(b) ? a : b))
-    const dir = Math.sign(hop.land - hop.launch)
-    const offset = across(hop.launch - me.x, arena.width)
-    if (hop.jump && Math.abs(offset) > 0.65) return walk(offset)
-    landing = hop.land
-    return walk(dir, hop.jump ? 'jump' : undefined)
+    return approach(goal)
   }
 }

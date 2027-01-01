@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games, validateOptions } from '../src/catalog'
 import { geenScenario, scenario } from '../src/demo/scenario'
+import { validateProgression } from '../src/progressionRules'
 import { Session } from '../src/session'
 import { flightMs, type Snapshot } from '../src/messages'
 import { build, respawnSeconds, twists } from '../src/arcade/geen/wishes'
@@ -186,7 +187,15 @@ it.each(twists)('keeps private controls, paused movement and once-only scoring f
   expect(stop).toHaveBeenCalledOnce()
   expect(views[genie].prompt?.items).toHaveLength(5)
   expect(views[worker].prompt?.items).toHaveLength(3)
-  expect(session.checkpoint()).toMatchObject({ phase: 'wish', hearts: 2, twist: id })
+  const saved = session.checkpoint()
+  expect(saved).toMatchObject({ phase: 'wish', hearts: 2, twist: id })
+  expect(() => validateProgression(saved, games)).not.toThrow()
+  if (id === 'grounded' && saved.phase === 'wish') {
+    const offer = saved.offers.find((o) => o.playerId === genie)!
+    expect(offer.ids).not.toContain('wings')
+    offer.ids[0] = 'wings'
+    expect(() => validateProgression(saved, games)).toThrow()
+  }
   session.dispose()
   expect(stop).toHaveBeenCalledOnce()
 })
@@ -213,4 +222,16 @@ it('keeps standard demo seats and twist on invalid URL parameters', () => {
   expect(geenScenario(defaults, new URLSearchParams('seats=8.5&twist=no'))).toEqual(
     scenario(defaults, 'geen'),
   )
+})
+
+it('only omits flight upgrades in Grounded, keeping five repeatable Queen choices', () => {
+  const catalog = games.geen.wishes('genie', 'grounded')
+  expect(catalog.some((w) => w.id === 'wings')).toBe(false)
+  expect(catalog.filter((w) => !w.unique).length).toBeGreaterThanOrEqual(5)
+  expect(games.geen.wishes('genie', 'classic').some((w) => w.id === 'wings')).toBe(true)
+  const state = geenScenario(defaults, new URLSearchParams({ twist: 'grounded' }))
+  state.players[0].wishIds = ['wings']
+  expect(() => validateProgression(state, games)).toThrow('owned wishes')
+  state.twist = 'classic'
+  expect(() => validateProgression(state, games)).not.toThrow()
 })

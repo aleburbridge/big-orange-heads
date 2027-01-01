@@ -33,7 +33,8 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 | `/?demo=heart` | Aim a boss attack or dodge waves as a runner. |
 | `/?demo=penguins` | Move and aim with separate thumbs. Pick up a weapon and use it. |
 | `/?demo=geen` | Play [Killer Geen Black](spec/big-orange-heads-game.md#killer-geen-black). Aim the Queen with the stick and dash through Workers. Switch seats to collect berries, jump and throw. On a keyboard, use WASD or arrows to move, Space to dash or jump, and F to throw. |
-| `/?demo=geen&seats=8&twist=bombs` | Try the largest map with bombs. Choose 3–8 seats and a twist from `classic`, `pinball`, `heavy`, `bombs` or `overdrive`. |
+| `/?demo=geen&seats=8&twist=bombs` | Try the largest map with bombs. Choose 3–8 seats and a twist from `classic`, `pinball`, `heavy`, `bombs`, `overdrive` or `grounded`. |
+| `/?demo=geen&twist=grounded` | Run and jump at double speed as the flightless Queen. Press W or ↑ to jump and Space to dash horizontally. |
 | `/?demo=temple` | Drop an anvil as the outgoing Genie or switch to a human and roll to dodge. |
 | `/?demo=showdown` | Aim a metal ball at the island or steer a human in Bumper Balls 64. |
 

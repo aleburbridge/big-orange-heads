@@ -1,11 +1,12 @@
 import { expect, it, vi } from 'vitest'
 import options from '../../../spec/big-orange-heads-options.json'
-import { createMatch, hz } from './simulation'
+import { createMatch, hz, type Cue } from './simulation'
+import type { Emit } from './events'
 import { berryRadius, bombRadius, clear, clearBall, moveBall, halfHeight, halfWidth, move } from './physics'
 import type { Character, Control } from './types'
 import { respawnTicks } from './wishes'
 
-function match(count = 3, queen: string[] = [], worker: string[] = [], twist = 'classic') {
+function match(count = 3, queen: string[] = [], worker: string[] = [], twist = 'classic', emit?: Emit) {
   const adjustIq = vi.fn()
   const players = Array.from({ length: count }, (_, index) => ({
     id: String(index),
@@ -14,7 +15,7 @@ function match(count = 3, queen: string[] = [], worker: string[] = [], twist = '
     hasOrangeHead: false,
     wishIds: index === 0 ? queen : index === 1 ? worker : [],
   }))
-  const game = createMatch({ players, genieId: '0', random: () => 0.5, options, adjustIq, twist })
+  const game = createMatch({ players, genieId: '0', random: () => 0.5, options, adjustIq, twist }, emit)
   const { state } = game
   const advance = (ticks: number) => {
     for (let tick = 0; tick < ticks; tick++) game.step()
@@ -27,8 +28,8 @@ function match(count = 3, queen: string[] = [], worker: string[] = [], twist = '
   return { ...game, adjustIq, send, advance, q, w, other }
 }
 
-function playground(queen: string[] = [], worker: string[] = [], twist = 'classic') {
-  const game = match(3, queen, worker, twist)
+function playground(queen: string[] = [], worker: string[] = [], twist = 'classic', emit?: Emit) {
+  const game = match(3, queen, worker, twist, emit)
   const { state, q, w, other } = game
   const { arena } = state
   arena.platforms.length = 1
@@ -411,4 +412,172 @@ it('keeps the floor solid through the horizontal seam in both directions', () =>
     expect(ball.y).toBeCloseTo(floor - berryRadius - 0.02)
     expect(ball.x).toBeCloseTo(sign === 1 ? 0.09 : state.arena.width - 0.09)
   }
+})
+
+it('emits sound only for confirmed actions, including a dash stopped in the first tick', () => {
+  const heard: Cue[] = []
+  const { state, send, step, advance, q, w, berry, floor } = playground(['mines'], [], 'classic', (event) =>
+    heard.push(event),
+  )
+  send(w, { action: 'throw' })
+  berry(w.x, floor - berryRadius)
+  step()
+  expect(heard).toEqual(['pickup'])
+  state.arena.platforms.push({ x: w.x - 1, y: w.y - 1, w: 2, h: 0.3 })
+  send(w, { action: 'throw' })
+  step()
+  expect(heard).toEqual(['pickup'])
+  state.arena.platforms.pop()
+  state.arena.hive = { x: w.x + 0.5, y: w.y - 1.2, w: 1, h: 0.6 }
+  state.arena.platforms.push({ x: q.x + 0.24, y: q.y - 1, w: 0.5, h: 2 })
+  send(w, { action: 'throw' })
+  send(q, { action: 'dash', x: 1 })
+  step()
+  expect(q.dash).toBe(0)
+  expect(heard).toEqual(['pickup', 'dash', 'throw', 'score'])
+  send(w, { action: 'throw' })
+  send(q, { action: 'dash', x: 1 })
+  advance(60)
+  expect(heard).toEqual(['pickup', 'dash', 'throw', 'score', 'bomb'])
+})
+
+it('emits takeoff, jump, landing, kick and impact cues only on transitions', () => {
+  const heard: Cue[] = []
+  const { w, q, floor, berry, advance, send } = playground([], [], 'classic', (cue) => heard.push(cue))
+  Object.assign(q, { y: floor - halfHeight(q), grounded: true })
+  berry(11, floor - berryRadius - 0.01, 0, 2)
+  berry(13, floor - berryRadius - 0.01, 0, 7)
+  send(w, { action: 'jump', jumpHeld: true })
+  send(q, { y: -1 })
+  advance(2)
+  send(q, { y: 1 })
+  advance(60)
+  expect(heard.sort()).toEqual(['bounce', 'flap', 'jump', 'land', 'land'])
+  heard.length = 0
+  berry(q.x + 1, floor - berryRadius)
+  send(q, { x: 1 })
+  advance(18)
+  expect(heard).toEqual(['kick'])
+})
+
+it('keeps gameplay identical if audio is disabled, active or fails', () => {
+  function play(emit?: Emit) {
+    const { state, w, q, floor, send, advance, berry, step } = playground([], ['bullseye'], 'classic', emit)
+    berry(w.x, floor - berryRadius)
+    Object.assign(q, { x: 7, y: w.y - 1 })
+    step()
+    send(w, { action: 'throw' })
+    advance(55)
+    Object.assign(q, { x: w.x, y: w.y, vx: 0, vy: 0 })
+    send(q, { action: 'dash', x: 1 })
+    step()
+    advance(7 * hz)
+    return state
+  }
+  const heard: Cue[] = []
+  const failing = vi.fn(() => {
+    throw new Error('Audio unavailable')
+  })
+  const silent = play()
+  expect(play((cue) => heard.push(cue))).toEqual(silent)
+  expect(heard.filter((c) => ['hit', 'death', 'respawn'].includes(c))).toEqual(['hit', 'death', 'respawn'])
+  expect(play(failing)).toEqual(silent)
+  expect(failing).toHaveBeenCalledOnce()
+})
+
+it('distinguishes a nonlethal glance from a dash or thrown hit', () => {
+  const heard: Cue[] = []
+  const { w, q, floor, send, advance } = playground([], [], 'classic', (cue) => heard.push(cue))
+  Object.assign(q, { x: w.x - 0.61, y: floor - halfHeight(q), grounded: true })
+  send(q, { x: 1 })
+  advance(10)
+  expect(heard).toEqual(['glance'])
+  expect(w.out).toBe(0)
+})
+
+it.each([3, 4, 5, 6, 7, 8])(
+  'starts a Grounded Queen ready to jump on the hive ledge for %i seats',
+  (count) => {
+    const heard: Cue[] = []
+    const { state, q, w, step, send } = match(count, ['wings'], [], 'grounded', (cue) => heard.push(cue))
+    expect(q.y + halfHeight(q)).toBeCloseTo(state.arena.hive.y + state.arena.hive.h)
+    expect(clear(state.arena, q, halfWidth(q), halfHeight(q))).toBe(true)
+    expect([q.flight, q.grounded]).toEqual([0, true])
+    send(q, { action: 'jump', jumpHeld: true, x: 1 })
+    send(w, { action: 'jump', jumpHeld: true, x: 1 })
+    step()
+    expect([q.vx, q.vy, q.flight, q.grounded]).toEqual([1, -28, 0, false])
+    expect([w.vx, w.vy]).toEqual([0.5, -14])
+    expect(heard).toEqual(['jump', 'jump'])
+  },
+)
+
+it('uses Worker jump hold and gravity without flight, air jumps or vertical steering in Grounded', () => {
+  const rise = (held: boolean) => {
+    const heard: Cue[] = []
+    const { q, w, other, floor, send, step, advance } = playground([], [], 'grounded', (cue) =>
+      heard.push(cue),
+    )
+    q.y = floor - halfHeight(q)
+    other.x = w.x + 1
+    send(q, { y: -1 })
+    advance(12)
+    expect(q.grounded).toBe(true)
+    const y = q.y
+    send(q, { action: 'jump', jumpHeld: held, y: -1 })
+    let highest = 0
+    for (let i = 0; i < 150; i++) {
+      if (i === 20) send(q, { action: 'jump', jumpHeld: true, y: -1 })
+      step()
+      highest = Math.max(highest, y - q.y)
+    }
+    expect([q.grounded, q.flight, q.vy]).toEqual([true, 0, 0])
+    expect(heard).toEqual(['jump', 'land'])
+    return highest
+  }
+  expect(rise(true)).toBeGreaterThan(rise(false))
+})
+
+it('locks Grounded air strikes horizontally and keeps dash speed, cooldown and stacked wishes', () => {
+  const { q, w, other, floor, state, send, step, advance } = playground(
+    ['swift', 'reach', 'mines', 'mines', 'quick'],
+    [],
+    'grounded',
+  )
+  q.y = floor - halfHeight(q)
+  other.x = w.x + 1
+  send(q, { x: 1 })
+  advance(12)
+  expect(q.vx).toBeCloseTo(12 * 1.15)
+  send(q, { action: 'jump', jumpHeld: true })
+  advance(6)
+  const { x, y } = q
+  send(q, { x: -0.5, y: -1, action: 'dash' })
+  send(q, { x: 1, y: 1 })
+  step()
+  expect([q.vx, q.vy, q.dashX, q.dashY]).toEqual([-16, 0, -1, 0])
+  advance(35)
+  expect(q.x).toBeCloseTo(x - 9.6)
+  expect([q.y, q.dash, q.cooldown, state.bombs.length]).toEqual([y, 0, 14, 2])
+  step()
+  expect(q.vy).toBeGreaterThan(0)
+})
+
+it('rejects wrong roles, malformed and stale packets, and allows only dash kills in Grounded', () => {
+  const { q, w, floor, send, step, reset } = playground([], [], 'grounded')
+  q.y = floor - halfHeight(q)
+  w.x = q.x
+  send(q, { x: 1, action: 'throw' })
+  send(w, { x: 1, action: 'dash' })
+  send(q, { x: -1, y: Infinity, action: 'jump' })
+  step()
+  expect([q.vx, q.vy, w.vx, w.out]).toEqual([0, 0, 0, 0])
+  send(q, { action: 'jump' })
+  reset(q)
+  send(q, { epoch: 1, action: 'dash' })
+  step()
+  expect([q.vy, q.dash, w.out]).toEqual([0, 0, 0])
+  send(q, { action: 'dash', y: 1 })
+  step()
+  expect([q.vx, q.vy, w.out]).toEqual([16, 0, 7 * hz])
 })

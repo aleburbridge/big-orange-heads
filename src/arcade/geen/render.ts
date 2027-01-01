@@ -1,7 +1,10 @@
 import { portrait } from '../../genie/selection'
-import { blastRadius, blastTicks, bombFuse, halfHeight, hz } from './physics'
-import type { Character, Field, Point } from './types'
+import { blastRadius, blastTicks, bombFuse, hz, queenHeight } from './physics'
+import type { Character, Field, Frame, Point } from './types'
 import { respawnTicks, twistRules } from './wishes'
+
+type Sprite = Frame['players'][number] & Pick<Character, 'mask'> & { name?: string }
+export type Scene = Omit<Field, 'players'> & { players: Sprite[] }
 
 const width = 1920,
   height = 1080
@@ -10,7 +13,7 @@ const blue = '#9beaff',
   white = '#fff'
 // Each scene owns three 80px rows of tiles.png. Record the source size
 // and height of the walking surface below the top of the grass or trim.
-const scenes = ['canopy', 'keep', 'ruins', 'arches', 'reef', 'orbit']
+export const scenes = ['canopy', 'keep', 'ruins', 'arches', 'reef', 'orbit']
 // prettier-ignore
 const ledges = [
   [[214, 60, 2], [214, 60, 2], [632, 68, 14]],
@@ -21,13 +24,14 @@ const ledges = [
   [[252, 46, 0], [280, 42, 0], [480, 44, 0]],
 ]
 
-export function display(canvas: HTMLCanvasElement, twist = 'classic') {
+export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: number) {
   canvas.width = width
   canvas.height = height
   const context = canvas.getContext?.('2d')
-  if (!context) return { draw(_field: Field) {}, stop() {} }
+  if (!context) return { draw(_field: Scene) {}, stop() {} }
   const ctx = context
-  const throwCooldown = hz * twistRules(twist).cooldown
+  const rules = twistRules(twist)
+  const throwCooldown = hz * rules.cooldown
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const images = new Map<string, HTMLImageElement>()
   let lastScore = 0,
@@ -71,7 +75,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic') {
     ctx.fillText(label, x, y, limit)
   }
 
-  function scenery({ arena, players }: Field, u: number) {
+  function scenery({ arena, players }: Scene, u: number) {
     const scene = players.length - 3
     ctx.fillStyle = '#0e0d22'
     ctx.fillRect(0, 0, width, height)
@@ -100,7 +104,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic') {
     }
   }
 
-  function nest({ arena: { hive }, tick, score, goal }: Field, u: number) {
+  function nest({ arena: { hive }, tick, score, goal }: Scene, u: number) {
     if (lastScore !== score) {
       scored = tick
       lastScore = score
@@ -128,7 +132,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic') {
     }
   }
 
-  function hud({ players, score, goal }: Field) {
+  function hud({ players, score, goal }: Scene) {
     const queen = players.find((p) => p.genie)!
     const mask = image('genie', portrait(queen.mask))
     if (mask) {
@@ -144,12 +148,16 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic') {
       ctx.imageSmoothingEnabled = false
     }
     ctx.textAlign = 'left'
-    text(queen.name, 116, 33, 34, gold, 264)
-    text('FLIGHT', 116, 75, 23)
-    cell('flight', 0, 0, 201, 77, 208, 54, 114, 44)
-    const meter = image('flight')
-    if (meter && queen.flight > 0)
-      ctx.drawImage(meter, 0, 77, 201 * queen.flight, 77, 208, 54, 114 * queen.flight, 44)
+    text(queen.name ?? 'Queen', 116, 33, 34, gold, 264)
+    if (rules.grounded) {
+      text(queen.dash ? 'DASHING' : queen.cooldown ? 'RECOVERING' : 'DASH READY', 116, 75, 23)
+    } else {
+      text('FLIGHT', 116, 75, 23)
+      cell('flight', 0, 0, 201, 77, 208, 54, 114, 44)
+      const meter = image('flight')
+      if (meter && queen.flight > 0)
+        ctx.drawImage(meter, 0, 77, 201 * queen.flight, 77, 208, 54, 114 * queen.flight, 44)
+    }
     const alive = players.filter((p) => !p.genie && !p.out).length
     cell('workers', 0, 0, 36, 48, width - 385, -4, 72, 96)
     text(alive + ' / ' + (players.length - 1), width - 305, 54, 42, blue, 109)
@@ -158,7 +166,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic') {
     ctx.textAlign = 'center'
   }
 
-  function worker(p: Character, skin: number, tick: number) {
+  function worker(p: Sprite, skin: number, tick: number) {
     ctx.scale(p.size * p.facing, p.size)
     const moving = Math.abs(p.vx) > 0.25
     const pose = !p.grounded || (!p.carrying && p.cooldown > throwCooldown - 8) ? 4 : moving ? 2 : 0
@@ -177,26 +185,46 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic') {
     }
   }
 
-  function queen(p: Character, tick: number) {
+  // These anchors follow the head in the source's 96 × 56 animation cells.
+  function queen(p: Sprite, tick: number) {
+    const mask = image('genie', portrait(p.mask))
+    function face(x: number, y: number) {
+      if (!mask) return
+      const scale = Math.min(21 / mask.width, 21 / mask.height)
+      const w = mask.width * scale,
+        h = mask.height * scale
+      ctx.imageSmoothingEnabled = true
+      ctx.drawImage(mask, x - w / 2, y - h / 2, w, h)
+      ctx.imageSmoothingEnabled = false
+    }
     if (p.dash) {
-      ctx.rotate(Math.atan2(p.dashY, p.dashX))
-      cell('queens', reduced ? 0 : Math.floor(tick / 3) % 6, 4, 96, 56, -52, -23)
+      // Mirror leftward poses before tilting so the mask stays right side up.
+      const sign = p.dashX < 0 ? -1 : 1
+      ctx.scale(sign, 1)
+      ctx.rotate(Math.atan2(p.dashY, Math.abs(p.dashX)))
+      const pose = reduced ? 0 : Math.floor(tick / 3) % 6
+      cell('queens', pose, 4, 96, 56, -52, -23)
+      face(7, pose < 2 ? -2 : 0)
       return
     }
     ctx.scale(p.facing, 1)
-    const y = p.grounded ? Math.round(halfHeight(p) * 22) - 52 : -31
+    const y = p.grounded ? Math.round(queenHeight * 11) - 52 : -31
     if (!p.grounded) {
       const flying = Math.abs(p.vx) > 0.25
-      cell('queens', reduced || !p.flight ? 0 : Math.floor(tick / 3) % 3, 3, 96, 56, -52, y)
-      cell('queens', !flying ? 0 : reduced ? 1 : 1 + (Math.floor(tick / 5) % 3), 2, 96, 56, -52, y)
+      if (!rules.grounded)
+        cell('queens', reduced || !p.flight ? 0 : Math.floor(tick / 3) % 3, 3, 96, 56, -52, y)
+      const pose = !flying ? 0 : reduced ? 1 : 1 + (Math.floor(tick / 5) % 3)
+      cell('queens', pose, 2, 96, 56, -52, y)
+      face([1, 2, 5, 6][pose], y + (pose < 2 ? 13 : 14))
     } else {
       const running = Math.abs(p.vx) > 0.25
       const pose = reduced ? 0 : Math.floor(tick * (running ? 0.33 : 0.2)) % (running ? 12 : 20)
       cell('queens', pose, Number(running), 96, 56, -52, y)
+      face(running ? 7 : 1, y + (running ? 15 : pose >= 2 && pose <= 4 ? 12 : 14))
     }
   }
 
-  function draw(field: Field) {
+  function draw(field: Scene) {
     const { arena, tick, players } = field
     const u = width / arena.width
     ctx.imageSmoothingEnabled = false
@@ -205,7 +233,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic') {
     ctx.lineJoin = 'round'
     scenery(field, u)
     nest(field, u)
-    hud(field)
+    if (self === undefined) hud(field)
     // The side exits are connected. Draw a second copy while any part of
     // the sprite crosses the seam, but label the player only once.
     function at(p: Point, r: number, draw: () => void) {
@@ -251,13 +279,38 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic') {
     }
     const genie = players.find((p) => p.genie)!
     at(genie, 2.5, () => queen(genie, tick))
-    names(genie, workers, arena.workers, u)
+    if (self === undefined) names(genie, workers, arena, u)
+    else {
+      const me = players[self]
+      if (me.out) return
+      // Keep a single pointer visible even as its character wraps around.
+      const x = Math.min(width - 53, Math.max(0, Math.round(me.x * u - 26.5)))
+      const head = me.genie ? 1.5 : (me.carrying ? 1.32 : 0.95) * me.size
+      const y = Math.round((me.y - head) * u) - 50
+      const arrow = me.genie ? 'arrow-gold' : 'arrow-blue'
+      if (y >= 0) put(arrow, x, y, 53, 46)
+      else {
+        // At the ceiling, point up from below instead of covering the face.
+        ctx.save()
+        ctx.translate(x, Math.round((me.y + (me.genie ? 1.3 : 0.9 * me.size)) * u) + 50)
+        ctx.scale(1, -1)
+        put(arrow, 0, 0, 53, 46)
+        ctx.restore()
+      }
+    }
   }
 
-  // Keep a single label at a wrapped edge. Reserve the HUD corners and
+  // Keep a single label at a wrapped edge. Reserve the hive and HUD corners and
   // alternate above and below when Workers share a landing.
-  function names(genie: Character, workers: Character[], spawns: Point[], u: number) {
+  function names(genie: Sprite, workers: Sprite[], arena: Scene['arena'], u: number) {
+    const { hive, workers: spawns } = arena
     const used = [
+      {
+        x: (hive.x + hive.w / 2) * u,
+        y: (hive.y + hive.h / 2) * u,
+        rx: (hive.w * u) / 2,
+        ry: (hive.h * u) / 2,
+      },
       { x: 185, y: 52, rx: 185, ry: 52 },
       { x: width - 195, y: 52, rx: 195, ry: 52 },
     ]
@@ -273,7 +326,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic') {
     }
     for (const [index, p] of cast.entries()) {
       const pos = p.out ? spawns[index - 1] : p
-      const label = p.name + (p.out ? '  ' + Math.ceil(p.out / hz) + 's' : '')
+      const label = (p.name ?? '') + (p.out ? '  ' + Math.ceil(p.out / hz) + 's' : '')
       ctx.font = '900 28px system-ui, sans-serif'
       const rx = Math.min(80, ctx.measureText(label).width / 2) + 6
       const x = Math.min(width - rx, Math.max(rx, pos.x * u))

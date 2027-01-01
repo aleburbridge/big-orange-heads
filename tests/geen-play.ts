@@ -14,7 +14,7 @@ function seeded(seed: number) {
 export function match(seats: number, seed: number, twist: string, withWishes = false) {
   const picks = seeded(seed + 2)
   function pair(queen: boolean) {
-    const pool = [...wishes(queen ? 'genie' : 'humans')]
+    const pool = [...wishes(queen ? 'genie' : 'humans', twist)]
     const first = Math.floor(picks() * pool.length)
     const chosen = pool[first]
     if (chosen.unique) pool.splice(first, 1)
@@ -37,7 +37,7 @@ export function match(seats: number, seed: number, twist: string, withWishes = f
   })
 }
 
-// Run the live rules through the same 10 Hz snapshots and phone inputs as the
+// Run the live rules through the same 20 Hz snapshots and phone inputs as the
 // demo. Each seat reacts on its own clock, independent of gameplay randomness.
 export function play(seats: number, seed: number, twist = 'classic', withWishes = false) {
   const random = seeded(seed)
@@ -47,7 +47,7 @@ export function play(seats: number, seed: number, twist = 'classic', withWishes 
     turn: geenBot(seeded(Math.floor(random() * 2 ** 32))),
     next: 12 + Math.floor(random() * 24),
     step: 0,
-    view: frame(state, p),
+    view: frame(state, p, twist),
   }))
   let jumps = 0,
     throws = 0,
@@ -57,8 +57,8 @@ export function play(seats: number, seed: number, twist = 'classic', withWishes 
   while (!state.winner && state.tick < 120 * hz) {
     for (const p of state.players) {
       const bot = bots[p.index]
-      if (state.tick % (hz / 10) === 0 || bot.view.epoch !== p.epoch) {
-        bot.view = frame(state, p)
+      if (state.tick % (hz / 20) === 0 || bot.view.epoch !== p.epoch) {
+        bot.view = frame(state, p, twist)
       }
       if (state.tick < bot.next) continue
       bot.next = state.tick + 6 + Math.floor(random() * 5)

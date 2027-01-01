@@ -1,3 +1,4 @@
+import type { Emit } from './events'
 import type { Arena, Body, Character, Point, Rect } from './types'
 
 // World units and seconds. See docs/geen-physics.md for the reference values.
@@ -193,7 +194,7 @@ export function sweepBall(a: Arena, b: Point, r: number, dx: number, dy: number)
   if (nx || ny) return { time, nx, ny }
 }
 
-export function moveBall(a: Arena, b: Body, r: number, dt: number, bounce = 0.4) {
+export function moveBall(a: Arena, b: Body, r: number, dt: number, bounce = 0.4, emit?: Emit) {
   // Travel the unused part of the interval after a rebound. The bound is
   // only for degenerate contacts between several surfaces at the same point.
   for (let i = 0; i < 4 && dt > epsilon; i++) {
@@ -201,6 +202,7 @@ export function moveBall(a: Arena, b: Body, r: number, dt: number, bounce = 0.4)
     if (!hit) return
     const { nx, ny, time } = hit
     const inward = -(b.vx * nx + b.vy * ny)
+    if (inward > 4) emit?.('bounce')
     const impulse = inward * (inward < 0.5 ? 1 : 1 + bounce)
     b.vx += nx * impulse
     b.vy += ny * impulse

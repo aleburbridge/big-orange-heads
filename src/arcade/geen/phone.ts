@@ -1,6 +1,7 @@
 import type { Phone } from '../../types'
 import { element } from '../shared'
-import { hz } from './simulation'
+import { hz } from './physics'
+import { monitor } from './monitor'
 import type { Action, Control, Frame } from './types'
 
 export function controller(phone: Phone) {
@@ -9,12 +10,14 @@ export function controller(phone: Phone) {
   const { signal } = events
   const panel = element(phone.root, 'div', 'geen-pad')
   panel.hidden = true
+  const canvas = element(panel, 'canvas', 'geen-monitor')
+  canvas.setAttribute('aria-label', 'Live arena')
+  let screen: ReturnType<typeof monitor> | undefined
   const header = element(panel, 'div', 'geen-hud')
   const role = element(header, 'strong', 'geen-role')
   const score = element(header, 'span', 'geen-score')
   const alive = element(header, 'span', 'geen-alive')
-  const sprite = element(panel, 'span', 'geen-sprite')
-  const flight = element(panel, 'progress', 'geen-fuel')
+  const flight = element(header, 'progress', 'geen-fuel')
   flight.setAttribute('aria-label', 'Flight time')
   const status = element(panel, 'div', 'geen-status')
   status.setAttribute('role', 'status')
@@ -31,7 +34,8 @@ export function controller(phone: Phone) {
     latest: Frame | undefined,
     paused = false,
     seq = 0,
-    genie = false
+    genie = false,
+    canFly = false
 
   function live() {
     return latest && !paused && !latest.winner && !latest.players[latest.self].out
@@ -47,9 +51,9 @@ export function controller(phone: Phone) {
       seq: ++seq,
       epoch: latest.epoch,
       x: horizontal || axis.x,
-      y: genie ? vertical || axis.y : 0,
+      y: canFly ? vertical || axis.y : 0,
     }
-    if (!genie) input.jumpHeld = held('jump')
+    if (!canFly) input.jumpHeld = held('jump')
     if (action) input.action = action
     phone.send(input, fast ? 'fast' : 'reliable')
   }
@@ -60,6 +64,7 @@ export function controller(phone: Phone) {
     pointer = undefined
     axis.x = axis.y = 0
     grip.style.translate = ''
+    stick.classList.remove('held')
   }
   function neutral() {
     clear()
@@ -69,12 +74,19 @@ export function controller(phone: Phone) {
   function drag(e: PointerEvent) {
     if (e.pointerId !== pointer) return
     const box = stick.getBoundingClientRect()
-    const dx = (e.clientX - box.left - box.width / 2) / (box.width * 0.32)
-    const dy = genie ? (e.clientY - box.top - box.height / 2) / (box.height * 0.32) : 0
-    const len = Math.max(1, Math.hypot(dx, dy))
-    axis.x = Math.abs(dx / len) < 0.12 ? 0 : dx / len
-    axis.y = Math.abs(dy / len) < 0.12 ? 0 : dy / len
-    grip.style.translate = axis.x * box.width * 0.32 + 'px ' + axis.y * box.height * 0.32 + 'px'
+    const reach = box.width * 0.3
+    const dx = (e.clientX - box.left - box.width / 2) / reach
+    const dy = canFly ? (e.clientY - box.top - box.height / 2) / reach : 0
+    // Preserve diagonal aim. Ignore small resting movements and clamp the knob
+    // to the gate while continuing to track a thumb outside the hit target.
+    const distance = Math.hypot(dx, dy)
+    const gain = distance <= 0.14 ? 0 : Math.min(1, (distance - 0.14) / 0.86) / distance
+    const x = dx * gain,
+      y = dy * gain
+    if (e.type === 'pointermove' && axis.x === x && axis.y === y) return
+    axis.x = x
+    axis.y = y
+    grip.style.translate = x * reach + 'px ' + y * reach + 'px'
     send(undefined, e.type === 'pointermove' && !!(axis.x || axis.y))
   }
   stick.onpointerdown = (e) => {
@@ -82,6 +94,7 @@ export function controller(phone: Phone) {
     e.preventDefault()
     stick.setPointerCapture(e.pointerId)
     pointer = e.pointerId
+    stick.classList.add('held')
     drag(e)
   }
   stick.onpointermove = drag
@@ -93,6 +106,7 @@ export function controller(phone: Phone) {
         pointer = undefined
         axis.x = axis.y = 0
         grip.style.translate = ''
+        stick.classList.remove('held')
         send()
       }
   function button(action: Action, label: string) {
@@ -134,10 +148,12 @@ export function controller(phone: Phone) {
   }
   function onKey(e: KeyboardEvent) {
     if (!live() || (e.type === 'keydown' && (e.altKey || e.ctrlKey || e.metaKey))) return
-    const action =
-      e.code === 'Space' ? (genie ? 'dash' : 'jump') : !genie && e.code === 'KeyF' ? 'throw' : undefined
+    let action: Action | undefined
+    if (e.code === 'Space') action = genie ? 'dash' : 'jump'
+    if (!genie && e.code === 'KeyF') action = 'throw'
+    if (genie && !canFly && movement[e.code] === 'up') action = 'jump'
     const k = action || movement[e.code]
-    if (!k || (!genie && (k === 'up' || k === 'down'))) return
+    if (!k || (!canFly && (k === 'up' || k === 'down'))) return
     e.preventDefault()
     if (e.repeat) return
     const down = e.type === 'keydown'
@@ -161,32 +177,32 @@ export function controller(phone: Phone) {
       if (latest && (latest.epoch > f.epoch || latest.tick > f.tick || latest.winner)) return
       const me = f.players[f.self]
       if (!latest) {
+        screen = monitor(canvas, f)
+        if (paused) screen.paused(true)
         genie = me.genie
+        canFly = genie && f.twist !== 'grounded'
         panel.dataset.role = genie ? 'queen' : 'worker'
+        panel.classList.toggle('horizontal', !canFly)
         role.textContent = genie ? 'Queen' : 'Worker'
-        help.textContent = genie
+        help.textContent = canFly
           ? 'WASD or arrows to fly · Space to dash'
-          : 'A / D to run · Space to jump · F to throw'
-        flight.hidden = !genie
-        stick.setAttribute('aria-label', genie ? 'Fly' : 'Move left or right')
+          : genie
+            ? 'A / D to run · W to jump · Space to dash'
+            : 'A / D to run · Space to jump · F to throw'
+        flight.hidden = !canFly
+        stick.setAttribute('aria-label', canFly ? 'Fly' : 'Move left or right')
+        if (canFly) element(stick, 'span', 'geen-vertical')
         if (genie) button('dash', 'Dash')
-        else {
-          button('throw', 'Throw')
-          button('jump', 'Jump')
-        }
+        else button('throw', 'Throw')
+        if (!canFly) button('jump', 'Jump')
       }
+      if (latest) screen?.receive(f)
       if (latest?.epoch !== f.epoch || me.out || f.winner) clear()
       latest = f
       // A fast pointermove can get lost just as the thumb stops moving.
       if (pointer !== undefined && (axis.x || axis.y)) send(undefined, true)
       panel.hidden = false
-      if (genie) flight.value = me.flight
-      else {
-        // The phone holds the same first idle pose and uniform as this TV seat.
-        const worker = f.self - Number(f.players.findIndex((p) => p.genie) < f.self)
-        const row = 6 * (worker % 5) + Number(me.carrying)
-        sprite.style.backgroundPositionY = (100 * row) / 29 + '%'
-      }
+      if (canFly) flight.value = me.flight
       panel.classList.toggle('out', !!me.out)
       stick.disabled = !!(me.out || f.winner)
       for (const [action, b] of actions) {
@@ -202,9 +218,11 @@ export function controller(phone: Phone) {
     },
     paused(value: boolean) {
       paused = value
+      screen?.paused(value)
       clear()
     },
     stop() {
+      screen?.stop()
       events.abort()
       panel.remove()
     },
@@ -217,7 +235,7 @@ function feedback(f: Frame, me: Frame['players'][number]) {
   if (me.genie) {
     if (me.dash) return 'Dashing'
     if (me.cooldown) return 'Recovering'
-    return me.flight <= 0 ? 'Land to recharge' : 'Dash ready'
+    return f.twist !== 'grounded' && me.flight <= 0 ? 'Land to recharge' : 'Dash ready'
   }
   if (me.carrying) return me.cooldown ? 'Throw in ' + (me.cooldown / hz).toFixed(1) + 's' : 'Berry in hand'
   return me.protection ? 'Shielded' : 'Find a berry'

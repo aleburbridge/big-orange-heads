@@ -31,7 +31,7 @@ export function controllerView(
   clock: MatchClock,
   cue?: Snapshot['cue'],
 ): Snapshot {
-  const wishes = player.wishIds.length ? catalogFor(m.currentGame, player, m.genie) : []
+  const wishes = player.wishIds.length ? catalogFor(m.currentGame, player, m.genie, m.state.twist) : []
   return structuredClone<Snapshot>({
     ...shared(m, cue),
     type: 'state',

@@ -17,8 +17,8 @@ export const penaltyWish = (id: string, name: string, text: string): Wish => ({
   ...pick(id, name, text + ' Humans lose 5 more IQ on each of your wins.'),
   extraIqLoss: 5,
 })
-export function catalogFor(game: Game, player: PlayerState, genie: string) {
-  return game.wishes(player.id === genie ? 'genie' : 'humans')
+export function catalogFor(game: Game, player: PlayerState, genie: string, twist?: string) {
+  return game.wishes(player.id === genie ? 'genie' : 'humans', twist)
 }
 export function displayWish({ name, text }: PickOption, chance: number, random: Random) {
   let wingdings = false
@@ -45,8 +45,8 @@ export function menu(playerId: string, list: readonly PickOption[]): Offer {
     },
   }
 }
-export function eligibleWishes(game: Game, player: PlayerState, genie: string) {
-  return catalogFor(game, player, genie).filter((w) => !w.unique || !player.wishIds.includes(w.id))
+export function eligibleWishes(game: Game, player: PlayerState, genie: string, twist?: string) {
+  return catalogFor(game, player, genie, twist).filter((w) => !w.unique || !player.wishIds.includes(w.id))
 }
 export function offer(
   player: PlayerState,

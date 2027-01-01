@@ -1,17 +1,31 @@
+import type { Emit } from './events'
 import { berryPhysics } from './berries'
 import { arenaFor } from './maps'
-import { accept, fly, land, motion, resetInput, run, travel, type Actor } from './motion'
-import { across, contact, halfHeight, halfWidth, hz, visible, workerHeight } from './physics'
+import { accept, moveQueen, land, motion, resetInput, run, travel, type Actor } from './motion'
+import { across, contact, halfHeight, halfWidth, hz, queenHeight, visible, workerHeight } from './physics'
 import type { Character, Field, Setup } from './types'
 import { build, respawnTicks, twistRules } from './wishes'
 
 export { hz } from './physics'
+export type { Cue } from './events'
 
-export function createMatch(round: Setup) {
+export function createMatch(round: Setup, audio?: Emit) {
+  // A failed playback callback must never interrupt a partially resolved tick.
+  const emit: Emit | undefined =
+    audio &&
+    ((cue) => {
+      try {
+        audio?.(cue)
+      } catch {
+        audio = undefined
+      }
+    })
   const count = round.players.length
   const arena = arenaFor(count)
   const rules = twistRules(round.twist)
   const downTime = respawnTicks(count, hz)
+  // Start on the hive ledge so the non-flying Queen can jump on the first tick.
+  if (rules.grounded) arena.queen.y = arena.hive.y + arena.hive.h - queenHeight / 2
   let worker = 0
   const actors = round.players.map(({ id, name, wishIds, mask }, index) => {
     const genie = id === round.genieId
@@ -32,7 +46,7 @@ export function createMatch(round: Setup) {
         vx: 0,
         vy: 0,
         facing: spawn.x <= arena.width / 2 ? 1 : -1,
-        grounded: !genie,
+        grounded: !genie || rules.grounded,
         carrying: false,
         size: perks.size,
         out: 0,
@@ -41,11 +55,12 @@ export function createMatch(round: Setup) {
         dashX: 0,
         dashY: 0,
         cooldown: 0,
-        flight: 1,
+        flight: genie && rules.grounded ? 0 : 1,
         epoch: 1,
       },
       spawn,
       perks,
+      genie && !rules.grounded,
     )
   })
   const queen = actors.find((a) => a.p.genie)!
@@ -66,7 +81,7 @@ export function createMatch(round: Setup) {
     bombs: [],
     blasts: [],
   }
-  const berries = berryPhysics(state, actors, round, rules)
+  const berries = berryPhysics(state, actors, round, rules, emit)
 
   function input(id: string, data: unknown) {
     const actor = actors.find((a) => a.p.id === id)
@@ -85,6 +100,7 @@ export function createMatch(round: Setup) {
     a.jumping = -1
     resetInput(a)
     if (perks.deathCost) round.adjustIq(p.id, -perks.deathCost)
+    emit?.('death')
   }
 
   function confront(a: Actor) {
@@ -106,10 +122,12 @@ export function createMatch(round: Setup) {
         p.vx = Math.sign(dx) * 10
         q.vx = -p.vx
         a.glance = queen.glance = 21
+        emit?.('glance')
       } else if (overlapY <= overlapX && dy * (p.vy - q.vy) < 0) {
         const vy = q.vy
         q.vy = p.vy
         p.vy = vy
+        emit?.('glance')
       }
     }
   }
@@ -141,12 +159,13 @@ export function createMatch(round: Setup) {
         p.grounded = true
         p.protection = Math.round(2.2 * hz)
         resetInput(a)
+        emit?.('respawn')
       } else if (p.protection) p.protection--
       if (p.cooldown) p.cooldown--
       if (a.glance) a.glance--
-      if (p.genie) fly(a, rules.gravity, dashTime)
+      if (p.genie) moveQueen(a, rules.gravity, dashTime, emit)
       else {
-        run(a, rules.gravity)
+        run(a, rules.gravity, emit)
         if (a.stick.throw) {
           berries.release(a, a.stick.throw)
           a.stick.throw = 0
@@ -181,8 +200,9 @@ export function createMatch(round: Setup) {
       }
       if (q.dash && stopped) endDash()
     }
-    for (const a of actors) if (!a.p.out) land(a, arena)
-    q.flight = q.grounded ? 1 : Math.max(0, Math.round(q.flight * flightTime) - 1) / flightTime
+    for (const a of actors) if (!a.p.out) land(a, arena, emit)
+    if (queen.canFly)
+      q.flight = q.grounded ? 1 : Math.max(0, Math.round(q.flight * flightTime) - 1) / flightTime
     if (q.dash > 0 && --q.dash === 0) endDash()
   }
   return { state, step, input, reset }

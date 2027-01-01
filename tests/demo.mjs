@@ -137,12 +137,19 @@ export async function checkDemo(host, shot) {
     await ready.waitFor()
     assert.equal(await demo.locator('.demo-phone select option').count(), 3)
     await demo.locator('.stage-ready .perk').filter({ hasText: 'Bombs Away' }).waitFor()
-    await demo.locator('.advantage').filter({ hasText: 'respawn in 7s' }).waitFor()
+    await demo.locator('.advantage').filter({ hasText: '5 berries · Workers respawn in 7s' }).waitFor()
+    for (const screen of [demo, pad]) {
+      const face = await screen
+        .locator('.sticker-geen .prop')
+        .evaluate((prop) => getComputedStyle(prop, '::after').backgroundImage)
+      assert.match(face, /genie\.webp/)
+    }
     await ready.click()
     await demo.locator('.match .cue-countdown').waitFor()
     await demo.locator('.match .cue-countdown').waitFor({ state: 'detached' })
     await pad.locator('.geen-dash').click()
     await demo.locator('.geen-field').waitFor()
+    await pad.locator('.geen-monitor').waitFor()
     await shot(demo, 'geen-dash')
     // Without another attack both bots can finish stocking the hive.
     await demo.locator('.match .cue-result').filter({ hasText: 'Humans win!' }).waitFor({ timeout: 35000 })

@@ -1,3 +1,4 @@
+import type { Emit } from './events'
 import {
   accelerateBall,
   across,
@@ -31,6 +32,7 @@ export function berryPhysics(
   actors: Actor[],
   round: Setup,
   rules: ReturnType<typeof twistRules>,
+  emit?: Emit,
 ) {
   const { arena, berries, bombs, blasts } = state
   // Throw credit is simulation-only. Changing hands ends a throw immediately.
@@ -80,6 +82,7 @@ export function berryPhysics(
       b.vy = Math.max(-maxLift, -11 * perks.throwSpeed * Math.sin(angle) + 0.75 * p.vy)
       p.cooldown = hz * rules.cooldown - 1
       throws.set(b, a)
+      emit?.('throw')
     }
     delete b.carrier
     p.carrying = false
@@ -91,6 +94,7 @@ export function berryPhysics(
     if (!contact(arena, b, radius, center, hive.w / 2, hive.h / 2)) return false
     if (b.carrier !== undefined) actors.find((a) => a.p.id === b.carrier)!.p.carrying = false
     state.score++
+    emit?.('score')
     return true
   }
 
@@ -111,7 +115,11 @@ export function berryPhysics(
     }
     if (!target) return
     const { p } = target
-    if (!p.genie && !p.carrying) return hold(b, target)
+    if (!p.genie && !p.carrying) {
+      hold(b, target)
+      emit?.('pickup')
+      return
+    }
     const n = contact(arena, b, radius, p, halfWidth(p), halfHeight(p))!
     const closing = (b.vx - p.vx) * n.x + (b.vy - p.vy) * n.y
     if (thrower && closing > 0) {
@@ -122,10 +130,14 @@ export function berryPhysics(
       b.vx -= 1.5 * closing * n.x
       b.vy -= 1.5 * closing * n.y
       target.glance = 21
+      emit?.('hit')
       throws.delete(b)
       if (p.genie && thrower.perks.hitIq) round.adjustIq(thrower.p.id, thrower.perks.hitIq)
     } else if (closing > 0) {
-      if (p.grounded && supported(arena, b, 0, radius)) b.vy -= 5
+      if (p.grounded && supported(arena, b, 0, radius)) {
+        b.vy -= 5
+        emit?.('kick')
+      }
       b.vx -= 2 * closing * n.x
       b.vy -= 2 * closing * n.y
     }
@@ -147,6 +159,7 @@ export function berryPhysics(
       if (--bomb.fuse > 0) continue
       bombs.splice(i, 1)
       blasts.push({ x: bomb.x, y: bomb.y, age: 0 })
+      emit?.('bomb')
       for (const b of berries) {
         if (b.carrier !== undefined) continue
         const dx = across(b.x - bomb.x, arena.width),
@@ -175,7 +188,7 @@ export function berryPhysics(
           b,
           actors.find((a) => a.p.id === b.carrier)!,
         )
-      else moveBall(arena, b, radius, dt, rules.bounce)
+      else moveBall(arena, b, radius, dt, rules.bounce, emit)
     }
     for (let i = berries.length - 1; i >= 0 && state.score < state.goal; i--) {
       const b = berries[i]

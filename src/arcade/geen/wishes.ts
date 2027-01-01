@@ -8,10 +8,16 @@ export const twists = [
   pick('heavy', 'Heavy Air', 'Gravity pulls 12% harder. Hold Jump to reach the high ledges.'),
   pick('bombs', 'Bombs Away', 'Every dash drops an extra bomb that scatters loose berries.'),
   pick('overdrive', 'Overdrive', 'Dash and throw cooldowns are one third shorter.'),
+  pick(
+    'grounded',
+    'Grounded',
+    'No flight. The Queen runs and jumps at double speed and dashes horizontally.',
+  ),
 ]
 
 export function twistRules(id: string) {
   return {
+    grounded: id === 'grounded',
     bounce: id === 'pinball' ? 0.8 : 0.4,
     gravity: id === 'heavy' ? 1.12 : 1,
     bombs: Number(id === 'bombs'),
@@ -50,7 +56,10 @@ const queen: Wish[] = [
   penaltyWish('tax', 'Honey Tax', 'Move 5% faster.'),
 ]
 
-export const wishes = (side: Side) => (side === 'genie' ? queen : worker)
+export function wishes(side: Side, twist?: string) {
+  if (side === 'humans') return worker
+  return twist === 'grounded' ? queen.filter((w) => w.id !== 'wings') : queen
+}
 
 export function build(genie: boolean, ids: readonly string[]): Build {
   const n = (id: string) => copies(ids, id)

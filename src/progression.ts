@@ -147,7 +147,7 @@ export class Progression {
     s.winner = winner
     this.deps.stopRound()
     if (winner === 'genie') {
-      const cards = game.wishes('genie')
+      const cards = game.wishes('genie', s.twist)
       const loss = this.leader.wishIds.reduce(
         (n, id) => n + (cards.find((c) => c.id === id)?.extraIqLoss ?? 0),
         this.options.iq.loss,
@@ -161,7 +161,7 @@ export class Progression {
       return
     }
     const offers = this.players.map((p) => {
-      const eligible = eligibleWishes(game, p, s.genie)
+      const eligible = eligibleWishes(game, p, s.genie, s.twist)
       return offer(
         p,
         eligible,
@@ -227,7 +227,7 @@ export class Progression {
     } else {
       const reveal = this.offers.map(({ playerId, ids, prompt }) => {
         const p = this.players.find((p) => p.id === playerId)!
-        const catalog = catalogFor(this.currentGame, p, this.genie)
+        const catalog = catalogFor(this.currentGame, p, this.genie, s.twist)
         const cards = prompt.draft.map((slot) => {
           const id = ids[slot]
           if (id === 'head') {

@@ -1,11 +1,27 @@
 import assert from 'node:assert/strict'
 
 export async function checkGeen(page, { send, inputs }, state, sizes) {
-  for (const genie of [true, false]) {
-    const roundId = genie ? 'geen-queen' : 'geen-worker'
+  for (const mode of ['queen', 'worker', 'grounded']) {
+    const genie = mode !== 'worker'
+    const flies = mode === 'queen'
+    const roundId = 'geen-' + mode
     const match = { ...state, game: 'geen', roundId, genie: genie ? 'pip' : 'grant', genieMask: 'cat' }
     send(match)
-    const me = { genie, carrying: !genie, flight: 0.6, dash: 0, cooldown: 0, out: 0, protection: 0 }
+    const me = {
+      x: 15,
+      y: 7,
+      vx: 1,
+      vy: 0,
+      size: 1,
+      facing: 1,
+      genie,
+      carrying: !genie,
+      flight: 0.6,
+      dash: 0,
+      cooldown: 0,
+      out: 0,
+      protection: 0,
+    }
     const update = (tick, epoch, changes = {}) =>
       send({
         type: 'control',
@@ -13,10 +29,19 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
         data: {
           self: 0,
           score: 1,
-          goal: 4,
+          goal: 5,
+          twist: mode === 'grounded' ? 'grounded' : 'bombs',
+          genieMask: 'cat',
+          berries: [{ x: 13, y: 8, vx: 4, vy: 0 }],
+          bombs: [{ x: 20, y: 12, vx: 0, vy: 1, fuse: 30 }],
+          blasts: [],
           epoch,
           tick,
-          players: [{ ...me, ...changes }, { genie: !genie }, { genie: false }],
+          players: [
+            { ...me, ...changes },
+            { ...me, x: 18, y: 5, genie: !genie },
+            { ...me, x: 22, y: 6, genie: false },
+          ],
         },
       })
     update(1, 5)
@@ -24,10 +49,22 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
     const stick = pad.locator('.geen-stick')
     const act = pad.getByRole('button', { name: genie ? 'Dash' : 'Jump' })
     await act.waitFor()
-    assert.equal(await pad.locator('button').count(), genie ? 2 : 3)
-    assert.equal(await pad.locator('progress').isVisible(), genie)
+    assert.equal(await pad.locator('button').count(), flies ? 2 : 3)
+    assert.equal(await pad.locator('progress').isVisible(), flies)
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
+      const canvas = pad.locator('.geen-monitor')
+      await page.waitForFunction(() => {
+        const field = document.querySelector('.geen-monitor')
+        return (
+          field &&
+          field.width === 1920 &&
+          field.height === 1080 &&
+          getComputedStyle(field).objectFit === 'contain' &&
+          field.getContext('2d').getImageData(12, 12, 1, 1).data[3] === 255
+        )
+      })
+      assert.deepEqual(await canvas.boundingBox(), { x: 0, y: 0, width, height })
       for (const b of await pad.locator('button').all()) {
         const r = await b.boundingBox()
         assert.ok(
@@ -49,6 +86,7 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
     await page.mouse.down()
     update(7, 5)
     await page.waitForFunction(() => document.querySelector('.geen-grip').style.translate !== '')
+    if (mode === 'grounded') await pad.getByRole('button', { name: 'Jump' }).tap()
     await act.tap()
     if (!genie) await pad.getByRole('button', { name: 'Throw' }).tap()
     await page.mouse.up()
@@ -59,9 +97,9 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
     assert.ok(data().filter((input) => !input.action && input.x > 0.6).length >= 2)
     assert.deepEqual(
       commands.map((c) => c.action),
-      genie ? ['dash'] : ['jump', 'throw'],
+      flies ? ['dash'] : genie ? ['jump', 'dash'] : ['jump', 'throw'],
     )
-    assert.ok(commands.every((c) => c.epoch === 5 && c.x > 0.6 && (genie ? c.y < -0.4 : c.y === 0)))
+    assert.ok(commands.every((c) => c.epoch === 5 && c.x > 0.6 && (flies ? c.y < -0.4 : c.y === 0)))
     assert.equal(data().at(-1).x, 0)
     if (!genie) {
       assert.ok(commands[0].jumpHeld && !commands[1].jumpHeld)
@@ -72,6 +110,18 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
       update(12, 6, { out: 420 })
       await pad.getByText('Find a berry').waitFor()
       assert.ok(await act.isEnabled())
+    }
+    if (mode === 'grounded') {
+      assert.ok(commands[0].jumpHeld && !commands[1].jumpHeld)
+      await page.keyboard.press('KeyW')
+      await page.waitForTimeout(60)
+      assert.equal(
+        data()
+          .filter((c) => c.action)
+          .at(-1).action,
+        'jump',
+      )
+      assert.equal(data().at(-1).jumpHeld, false)
     }
     await page.keyboard.down('ArrowLeft')
     await page.evaluate(() => window.dispatchEvent(new Event('blur')))

@@ -11,7 +11,7 @@ function body({ x, y, vx, vy }: Body) {
   }
 }
 
-export function frame(field: Field, seat: Character): Frame {
+export function frame(field: Field, seat: Character, twist = 'classic'): Frame {
   const { tick, winner, score, goal, players, berries } = field
   return {
     tick,
@@ -19,6 +19,8 @@ export function frame(field: Field, seat: Character): Frame {
     score,
     goal,
     self: seat.index,
+    genieMask: players.find((p) => p.genie)?.mask,
+    twist,
     epoch: seat.epoch,
     players: players.map((p) => ({
       ...body(p),
@@ -30,9 +32,13 @@ export function frame(field: Field, seat: Character): Frame {
       out: p.out,
       protection: p.protection,
       dash: p.dash,
+      dashX: p.dashX,
+      dashY: p.dashY,
       cooldown: p.cooldown,
       flight: p.flight,
     })),
+    bombs: field.bombs.map((b) => ({ ...body(b), fuse: b.fuse })),
+    blasts: field.blasts.map((b) => ({ ...b })),
     berries: berries.filter((b) => b.carrier === undefined).map(body),
   }
 }

@@ -64,12 +64,16 @@ export type Field = {
   blasts: (Point & { age: number })[]
 }
 export type Frame = {
+  genieMask?: Mask
+  twist: string
   self: number
   epoch: number
   tick: number
   goal: number
   score: number
   winner?: Side
-  players: Omit<Character, 'id' | 'index' | 'epoch' | 'mask' | 'name' | 'dashX' | 'dashY'>[]
+  players: Omit<Character, 'id' | 'index' | 'epoch' | 'mask' | 'name'>[]
   berries: Body[]
+  bombs: Field['bombs']
+  blasts: Field['blasts']
 }
