@@ -88,7 +88,7 @@ try {
       ctx.drawImage(hand, 0, 0, 418, 233)
       ctx.restore()
       ctx.globalCompositeOperation = 'destination-over'
-      ctx.translate(187, 24)
+      ctx.translate(187, 30)
       ctx.scale(3, 3)
       function cut(path, dy) {
         ctx.save()
