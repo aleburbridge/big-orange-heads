@@ -285,6 +285,9 @@ try {
   const returning = host.locator('.round-palace[data-flight="return"]')
   const loss = returning.locator('.heart-lost')
   await ctx.clock.fastForward(5200)
+  await host.locator('.heart-loss').waitFor()
+  assert.equal(await human.locator('.heart-loss').count(), 0)
+  await ctx.clock.fastForward(4000)
   // Everyone backed the winning horse and cleared all fences. Keep the opening IQ on screen.
   const totals = host.locator('.iq-recap[data-stage="opening"]')
   await totals.waitFor()

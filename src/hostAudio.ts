@@ -53,15 +53,17 @@ export function lobbyJoinSound() {
 
 // Use one context unlocked by a host gesture. A remote start alone cannot
 // override the browser's autoplay setting.
-let countdown: AudioContext | undefined
+let roundAudio: AudioContext | undefined
+export function roundAudioContext() {
+  if (sessionMuted) return
+  return (roundAudio ??= hostAudioContext())
+}
 export function unlockCountdown() {
-  countdown ??= hostAudioContext()
-  if (countdown?.state === 'suspended') void countdown.resume().catch(() => {})
+  const ctx = roundAudioContext()
+  if (ctx?.state === 'suspended') void ctx.resume().catch(() => {})
 }
 export function countdownBeep(count: number) {
-  if (sessionMuted) return
-  countdown ??= hostAudioContext()
-  const ctx = countdown
+  const ctx = roundAudioContext()
   if (!ctx || ctx.state !== 'running') return
   const tone = ctx.createOscillator(),
     level = ctx.createGain(),

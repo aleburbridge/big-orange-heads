@@ -447,6 +447,13 @@ it('skips all deduction beats on a gains-only win and carries no results into th
   p.round.adjustIq('a', 2)
   p.round.finish('humans')
   p.advance(5100)
+  expect(p.view().heartLoss).toBe(true)
+  expect(p.phones.a).not.toHaveProperty('heartLoss')
+  expect(p.phones.a.cue?.kind).toBe('result')
+  p.advance(3999)
+  expect(p.view().iqRecap).toBeUndefined()
+  p.advance(1)
+  expect(p.view().heartLoss).toBe(false)
   expect(p.view().iqRecap).toMatchObject({
     stage: 'opening',
     humans: [
@@ -473,6 +480,7 @@ it('skips all deduction beats on a gains-only win and carries no results into th
   p.round.adjustIq('a', -5, 'Horse lost')
   p.round.finish('humans')
   p.advance(5100)
+  p.advance(4000)
   expect(p.view().iqRecap?.humans[0]).toMatchObject({ before: 102, earned: 0, after: 97 })
   p.advance(1999)
   expect(p.view().iqRecap).toMatchObject({ stage: 'opening', label: '' })

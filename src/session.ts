@@ -9,6 +9,7 @@ import { startShowdown } from './showdown'
 import { flightMs, isLive, isReady, record, type HostPacket, type RoundCue } from './messages'
 
 export const headRevealMs = 5000
+const heartLossMs = 4000
 
 export type Runtime = {
   screen: HTMLElement
@@ -30,6 +31,7 @@ export class Session {
   private readonly disconnected: Set<string>
   private current?: ReturnType<Game['start']>
   private newHeads?: MatchView['newHeads']
+  private heartLoss = false
   private resultIq?: ReturnType<typeof iqResults> & { started?: number }
   private cue?: RoundCue
   private cueStart = 0
@@ -64,7 +66,7 @@ export class Session {
   }
 
   view() {
-    const recap = this.resultIq?.frames[this.resultIq.index]
+    const recap = this.heartLoss ? 'heart' : this.resultIq?.frames[this.resultIq.index]
     return matchView(this.match, this.id, this.clock, this.waiting, this.cue, this.newHeads, recap)
   }
   private now = () => this.clock.now()
@@ -223,7 +225,13 @@ export class Session {
         // Keep phones on the winner and the choice deadline frozen while the TV shows IQ.
         if (this.resultIq) {
           const results = this.resultIq
-          results.started ??= elapsed
+          if (results.started === undefined) {
+            this.heartLoss = cue.side === 'humans'
+            results.started = elapsed + (this.heartLoss ? heartLossMs : 0)
+            if (this.heartLoss) this.io.changed()
+          }
+          if (elapsed < results.started) return
+          this.heartLoss = false
           const time = elapsed - results.started
           const previous = results.index
           while (results.frames[results.index + 1]?.at <= time) results.index++

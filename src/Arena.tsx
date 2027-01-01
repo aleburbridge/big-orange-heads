@@ -1,5 +1,6 @@
 import { IqMeters } from './IqMeters'
 import { hoverMs, slamMs } from './iqRecap'
+import { HeartLoss, prepareHeartLoss } from './HeartLoss'
 import { HeadReveal } from './HeadReveal'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
@@ -195,6 +196,10 @@ export function Arena({
 }
 
 function Scene({ game: g }: { game: MatchView }) {
+  const lost = g.cue?.kind === 'result' && g.cue.side === 'humans'
+  useEffect(() => {
+    if (lost) void prepareHeartLoss()
+  }, [lost])
   const flight = g.cue?.kind === 'enter' || g.cue?.kind === 'return' ? g.cue.kind : undefined
   // Keep the Ready artwork mounted while the field appears behind it.
   const scene: MatchView =
@@ -216,7 +221,9 @@ function Scene({ game: g }: { game: MatchView }) {
           </CloudPalace>
         </div>
       )}
-      {g.iqRecap ? (
+      {g.heartLoss ? (
+        <HeartLoss mask={g.genieMask} remaining={g.hearts} paused={g.paused} />
+      ) : g.iqRecap ? (
         <IqMeters recap={g.iqRecap} game={g} />
       ) : (
         g.cue && <RoundPanel cue={g.cue} mask={g.genieMask} />

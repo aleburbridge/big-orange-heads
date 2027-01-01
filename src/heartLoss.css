@@ -1,0 +1,379 @@
+.round-panel.heart-loss {
+  --hit: 1.55s;
+  overflow: clip;
+}
+.loss-scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  --clouds: url('./sky/near.webp') center bottom / 100% 95% no-repeat;
+  --sky: url('./sky/stars.webp') center / cover;
+  background: var(--clouds), var(--sky), var(--ocean);
+}
+/* Tint the sky and clouds behind the cast, preserving the printed stars. */
+.loss-scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent 8%, #33001777 70%, #1b0015bb),
+    linear-gradient(#bd0026, #e11713 45%, #91002d), var(--clouds), var(--sky), #580015;
+  background-blend-mode: normal, color, normal, normal;
+}
+.heart-loss h1 {
+  position: absolute;
+  top: 5%;
+  rotate: -2deg;
+  font-size: min(8.3cqw, 10cqh);
+  filter: drop-shadow(0.2cqh 0.6cqh #170b26) drop-shadow(0 0.7cqh 0.8cqh #100a22aa);
+}
+.loss-genie {
+  position: absolute;
+  top: 16%;
+  width: min(50cqh, 52cqw);
+  aspect-ratio: 900/1060;
+  filter: drop-shadow(0 1.4cqh 1cqh #100a2277);
+}
+.loss-face,
+.loss-hand {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+.loss-hand {
+  top: 63%;
+  width: 66%;
+  left: -48%;
+  rotate: 32deg;
+}
+.loss-hand.right {
+  left: 82%;
+  scale: -1 1;
+  rotate: -32deg;
+}
+.loss-hearts {
+  position: absolute;
+  top: 84%;
+  translate: 0 -50%;
+  display: flex;
+  font-size: min(24cqh, 29cqw);
+}
+.loss-hearts div {
+  position: relative;
+  width: 1em;
+  height: 1em;
+}
+.loss-hearts i {
+  position: absolute;
+  inset: 0;
+}
+.loss-heart {
+  background: url('/art/genie-heart.webp') center / contain no-repeat;
+  filter: drop-shadow(0.2cqh 0.8cqh 0.65cqh #24081799) drop-shadow(0 0 0.8cqh #ffdab680);
+}
+.loss-face.grin,
+.loss-hearts .lost {
+  display: none;
+}
+@container match (aspect-ratio < 0.86) {
+  .loss-genie {
+    top: 43%;
+    translate: 0 -50%;
+    width: 48cqw;
+  }
+  .loss-hearts {
+    top: 77%;
+  }
+  .heart-loss h1 {
+    top: 11%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loss-scene {
+    animation: loss-shake 1.05s var(--hit) linear;
+  }
+  .loss-scene::before {
+    animation: heart-appear var(--hit) step-end backwards;
+    animation-play-state: inherit;
+  }
+  .loss-face.grin,
+  .loss-hearts .lost {
+    display: block;
+  }
+  .loss-genie {
+    animation:
+      loss-enter var(--hit) ease-out backwards,
+      loss-kick 1.65s var(--hit) ease-out;
+  }
+  .loss-hand {
+    animation: loss-flinch 1.05s var(--hit) ease-out;
+  }
+  .loss-face.grin {
+    animation: lose-heart var(--hit) step-end forwards;
+  }
+  .loss-face.scowl {
+    animation: heart-appear var(--hit) step-end backwards;
+  }
+  .loss-hearts .survivor {
+    animation: heart-center 0.5s 2.27s cubic-bezier(0.15, 0.75, 0.3, 1.2) forwards;
+  }
+  .loss-heart {
+    animation: heart-beat 0.75s ease-in-out 2;
+  }
+  .lost .loss-heart {
+    animation: heart-overload var(--hit) ease-in forwards;
+  }
+  .heart-loss h1 {
+    animation: loss-caption 0.43s 2.4s cubic-bezier(0.15, 0.75, 0.3, 1.25) backwards;
+  }
+  .lost .heart-shards {
+    inset: -250%;
+    background: url('/art/heart-burst.webp') 0 0 / 400% 400%;
+    animation:
+      shard-x 0.2s steps(4) var(--hit) 4,
+      shard-y 0.8s steps(4) var(--hit),
+      heart-fade 0.8s linear var(--hit) both;
+  }
+  .lost .heart-flare {
+    inset: -100%;
+    background: radial-gradient(
+      closest-side,
+      white 0 9%,
+      #fff9a6 14%,
+      #ffa029bd 33%,
+      #ff262658 57%,
+      transparent
+    );
+    animation: heart-flare 0.48s var(--hit) ease-out both;
+  }
+  .lost .heart-spark {
+    inset: 50% auto auto 50%;
+    width: calc(12% + mod(var(--i), 4) * 3%);
+    aspect-ratio: 1;
+    background: url('/art/star.webp') center / contain no-repeat;
+    --angle: calc(var(--i) * 137.5deg);
+    --reach: calc(0.95em + mod(var(--i) * 7, 9) * 0.14em);
+    animation: heart-spark 0.8s var(--hit) cubic-bezier(0.1, 0.55, 0.39, 1) both;
+  }
+}
+/* Punch in with the first jolt so the edges never expose the game underneath. */
+@keyframes loss-shake {
+  3% {
+    transform: translate(-10%, -6.5%) rotate(-4deg) scale(1.29);
+  }
+  6.5% {
+    transform: translate(9.5%, 7%) rotate(3.6deg) scale(1.28);
+  }
+  10% {
+    transform: translate(-8.5%, 4%) rotate(-3.2deg) scale(1.24);
+  }
+  14% {
+    transform: translate(8%, -6%) rotate(3deg) scale(1.24);
+  }
+  18% {
+    transform: translate(-7%, 5%) rotate(-2.6deg) scale(1.22);
+  }
+  23% {
+    transform: translate(6.5%, -5.5%) rotate(2.4deg) scale(1.21);
+  }
+  28% {
+    transform: translate(-5.8%, 5%) rotate(-2.1deg) scale(1.19);
+  }
+  34% {
+    transform: translate(5%, 2%) rotate(1.8deg) scale(1.16);
+  }
+  40% {
+    transform: translate(-4%, -4%) rotate(-1.5deg) scale(1.15);
+  }
+  46% {
+    transform: translate(3.4%, 3.5%) rotate(1.3deg) scale(1.13);
+  }
+  53% {
+    transform: translate(-2.8%, -1.8%) rotate(-1deg) scale(1.1);
+  }
+  60% {
+    transform: translate(2%, -2%) rotate(0.8deg) scale(1.08);
+  }
+  68% {
+    transform: translate(-1.4%, 1.5%) rotate(-0.55deg) scale(1.06);
+  }
+  76% {
+    transform: translate(1%, -1.2%) rotate(0.4deg) scale(1.04);
+  }
+  84% {
+    transform: translate(-0.7%, 0.8%) rotate(-0.3deg) scale(1.03);
+  }
+  92% {
+    transform: translate(0.35%, -0.4%) rotate(0.15deg) scale(1.015);
+  }
+}
+@keyframes loss-enter {
+  from {
+    transform: translateY(26%) scale(0.48);
+  }
+  23% {
+    transform: translateY(-19%) scale(1.1);
+  }
+  66% {
+    transform: translateY(-12%) rotate(-3deg);
+  }
+  to {
+    transform: translateY(-8%) rotate(2deg);
+  }
+}
+@keyframes loss-kick {
+  from {
+    transform: translateY(-8%) rotate(2deg);
+  }
+  5% {
+    filter: brightness(1.42);
+  }
+  10% {
+    transform: translate(-16%, -22%) rotate(-18deg) scale(0.87);
+    opacity: 1;
+    filter: brightness(1);
+  }
+  21% {
+    opacity: 0.4;
+  }
+  31% {
+    transform: translate(6%, 3%) rotate(9deg);
+    opacity: 1;
+    filter: brightness(1.17);
+  }
+  43% {
+    opacity: 0.45;
+    filter: brightness(1);
+  }
+  55% {
+    transform: translate(-2%, -3%) rotate(-5deg);
+    opacity: 1;
+  }
+  76% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes loss-flinch {
+  18% {
+    translate: 0 -100%;
+    transform: rotate(52deg);
+  }
+  55% {
+    translate: 0 8%;
+    transform: rotate(-22deg);
+  }
+}
+@keyframes heart-beat {
+  18%,
+  48% {
+    transform: scale(1.08);
+  }
+  36%,
+  75% {
+    transform: scale(1);
+  }
+}
+@keyframes heart-overload {
+  9%,
+  23%,
+  57%,
+  68% {
+    transform: scale(1.1);
+  }
+  17%,
+  36%,
+  62%,
+  77% {
+    transform: scale(1);
+  }
+  84% {
+    transform: scale(1.12) rotate(6deg);
+  }
+  89% {
+    transform: scale(1.18) rotate(-8deg);
+  }
+  94% {
+    transform: scale(1.24) rotate(7deg);
+  }
+  99.99% {
+    opacity: 1;
+    transform: scale(1.28);
+    filter: brightness(2.1) drop-shadow(0 0 2cqh #ff7221);
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes lose-heart {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes heart-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes heart-center {
+  to {
+    transform: translateX(50%);
+  }
+}
+@keyframes shard-x {
+  to {
+    background-position-x: 133.3333%;
+  }
+}
+@keyframes shard-y {
+  to {
+    background-position-y: 133.3333%;
+  }
+}
+@keyframes heart-fade {
+  from {
+    opacity: 0;
+  }
+  2%,
+  66% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes heart-flare {
+  from {
+    opacity: 0;
+    scale: 0.25;
+  }
+  16% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.25;
+  }
+}
+@keyframes heart-spark {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  14%,
+  69% {
+    opacity: 1;
+  }
+  to {
+    translate: calc(cos(var(--angle)) * var(--reach)) calc(sin(var(--angle)) * var(--reach));
+    transform: rotate(210deg) scale(0.68);
+    opacity: 0;
+  }
+}
+@keyframes loss-caption {
+  from {
+    transform: scale(0.36) rotate(11deg);
+    opacity: 0;
+  }
+}
