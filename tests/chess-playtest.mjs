@@ -100,15 +100,25 @@ try {
     return { humanWin: winner === 'humans', used, now }
   }
 
-  for (const seats of [3, 4, 8]) {
-    const wishes = asyncChess.wishes('humans').filter((w) => w.unique && (w.requires?.minHumans ?? 0) < seats)
+  for (let seats = 3; seats <= 8; seats++) {
+    // Check the opening at every room size. Sample individual wishes in small, medium and full rooms.
+    const wishes = [3, 4, 8].includes(seats)
+      ? [
+          ...asyncChess
+            .wishes('humans')
+            .filter((w) => w.unique && (w.requires?.minHumans ?? 0) < seats)
+            .map((w) => w.id),
+          'guard',
+        ]
+      : []
     const results = []
-    for (const wish of [undefined, ...wishes.map((w) => w.id), 'guard']) {
+    for (const wish of [undefined, ...wishes]) {
       const games = Array.from({ length: 100 }, (_, i) => simulate(seats, wish, i + 1))
       results.push({
         seats,
         wish: wish ?? 'baseline',
         humanWins: games.filter((g) => g.humanWin).length,
+        under10s: games.filter((g) => g.now < 10000).length,
         roundsUsed: games.filter((g) => g.used).length,
         meanSeconds: (games.reduce((sum, g) => sum + g.now, 0) / games.length / 1000).toFixed(2),
       })
