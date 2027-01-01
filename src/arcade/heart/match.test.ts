@@ -228,6 +228,23 @@ it.each([
   expect(hand()).toEqual(idle)
 })
 
+it('charges the displayed slam cost and resets Slam Rhythm after three seconds', () => {
+  const { game, s, press, step } = setup(3, { initialEnergy: 100 }, [['rhythm']])
+  for (const [side, cost] of [
+    ['left', 20],
+    ['right', 10],
+    ['left', 5],
+  ] as const) {
+    const before = s.energy
+    expect(game.frame(s.boss).slamCost).toBe(cost)
+    press(side)
+    expect(s.energy).toBeCloseTo(before - cost)
+    step(ticks(s.c.slamWarningSeconds))
+  }
+  step(3 * hz - ticks(s.c.slamWarningSeconds))
+  expect(game.frame(s.boss).slamCost).toBe(20)
+})
+
 it('charges a direct fist hit and the first death, sparing wave hits and subsequent deaths', () => {
   const { s, r, press, step, changes } = setup(3, { initialEnergy: 100, runnerHealth: 20 })
   r.x = 100

@@ -1,3 +1,4 @@
+import { arsenal } from '../arcade/heart/arsenal'
 import { games } from '../catalog'
 import { createGame, validSize, type GameState } from '../gameState'
 import type { Options } from '../types'
@@ -25,6 +26,17 @@ export function omegaWishes(settings: Options) {
       p.id === state.genie
         ? ['goo', 'efficient', 'beam', 'heated', 'reserves', 'rhythm', 'pierce']
         : ['dash', 'air', 'warmth', 'stone', 'dumb', 'helium', 'shield']
+  return state
+}
+
+export function omegaArsenal(settings: Options) {
+  const state = scenario(settings, 'heartAttack')
+  const c = state.options.minigames.heartAttack
+  c.initialEnergy = 100
+  c.energyPerSecond = 40
+  c.genieHealth = 8000
+  c.runnerHealth = 500
+  state.players[0].wishIds = ['goo', ...arsenal.map((m) => m.id)]
   return state
 }
 

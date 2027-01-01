@@ -12,7 +12,15 @@ import { MaskPicker } from '../MaskPicker'
 import { Modal, playSurface } from '../common'
 import { DemoTable } from './table'
 import { isReady, isShowdown } from '../messages'
-import { geenScenario, showdownScenario, players, scenario, omegaWishes, omegaRunners } from './scenario'
+import {
+  geenScenario,
+  showdownScenario,
+  players,
+  scenario,
+  omegaArsenal,
+  omegaWishes,
+  omegaRunners,
+} from './scenario'
 import { headWish, midgame } from './midgame'
 import type { GameState } from '../gameState'
 import type { Options } from '../types'
@@ -31,6 +39,7 @@ function initialDemo(settings: Options) {
   if (preset === 'reign') return scenario(settings, 'reign')
   if (preset === 'chess') return scenario(settings, 'asyncChess')
   if (preset === 'omega-runners') return omegaRunners(settings)
+  if (preset === 'omega-arsenal') return omegaArsenal(settings)
   if (preset === 'omega-wishes') return omegaWishes(settings)
   if (preset === 'omega' || preset === 'heart') return scenario(settings, 'heartAttack')
   if (preset === 'temple') return scenario(settings, 'templeRun')
