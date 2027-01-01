@@ -218,6 +218,23 @@ describe('Async Chess', () => {
     game.stop!()
   })
 
+  it('lets Alley-Oop open a second attack without bypassing the shared rook cooldown', () => {
+    const { r, players, states, advance, winners } = fixture()
+    players[1].wishIds = ['rook', 'alley']
+    const game = asyncChess.start(r)
+    game.input!('1', { from: 12, to: 28 })
+    advance(1500)
+    game.input!('2', { from: 28, to: 52 })
+    expect(states[1].until).toBe(0)
+    expect(states[1].board).toMatchObject({ 52: { piece: 'r', readyAt: 3000 } })
+    game.input!('1', { from: 52, to: 60 })
+    expect(states[1].rejected).toBe('wait')
+    expect(winners).toEqual([])
+    game.input!('1', { from: 11, to: 27 })
+    expect(states[1].last).toEqual([11, 27])
+    game.stop!()
+  })
+
   it('scales shared waits with the round default and Bullet Time, independently of personal wishes', () => {
     const { r, players, states, advance, nodes } = fixture(4)
     r.options.minigames.asyncChess.moveCooldownSeconds = 4
