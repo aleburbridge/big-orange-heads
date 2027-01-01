@@ -295,6 +295,11 @@ export const heartAttack: Game = {
             'Blood Transfusion',
             'Overlap to equalize health by 5 HP per second. While equal, both fire an extra bullet per shot.',
           ),
+          pick(
+            'nepotism',
+            'Nepotism',
+            'Copy teammates’ IQ gains. Every 20 IQ copied launches a homing missile. Copies cannot be copied.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

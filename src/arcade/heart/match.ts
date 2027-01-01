@@ -78,6 +78,7 @@ export type Runner = Seat & {
   explosion: number
   review?: { shot: Shot; at: number; spot: number }
   blood: number
+  copied: number
 }
 type Shot = {
   x: number
@@ -181,6 +182,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         contacts: new Map(),
         explosion: 0,
         blood: 0,
+        copied: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -296,10 +298,19 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   }
   const covering = (r: Runner) => has(r, 'cover') && runners.some((p) => touching(r, p) && p.reload > s.tick)
 
-  function changeIq(r: Runner, delta: number) {
+  function changeIq(r: Runner, delta: number, shared = false) {
     if (round.players[r.index].hasOrangeHead) return
     r.iq = Math.max(0, r.iq + delta)
     round.adjustIq(r.id, delta)
+    if (delta > 0 && !shared)
+      for (const p of runners) {
+        if (p === r || !p.hp || !has(p, 'nepotism') || round.players[p.index].hasOrangeHead) continue
+        const amount = delta * count(p, 'nepotism')
+        changeIq(p, amount, true)
+        p.copied += amount
+        volley(p, Math.floor(p.copied / 20), nearest(p.x), tuning.missileDamage)
+        p.copied %= 20
+      }
   }
   function clear(p: Seat) {
     p.epoch++

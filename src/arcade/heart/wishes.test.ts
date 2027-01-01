@@ -562,3 +562,13 @@ it('Blood Transfusion', () => {
   expect([a.hp, r.hp]).toEqual([95, 95])
   expect(s.shots).toHaveLength(4)
 })
+
+it('Nepotism', () => {
+  const { r, a, run, step, wave, s, changes } = fight(['nepotism', 'calculated'], ['nepotism', 'nepotism'])
+  run(false, true)
+  step(18)
+  wave()
+  expect([r.iq, a.iq]).toEqual([110, 120])
+  expect(changes).toHaveLength(2)
+  expect(s.shots[0].seek).toBe(eyes[1])
+})
