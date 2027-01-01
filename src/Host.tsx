@@ -13,7 +13,7 @@ import { isLive, isShowdown, record } from './messages'
 import { validSize, createGame, maxPlayers } from './gameState'
 import { applyRoster, hosted, lobbyStatus, type LobbySeat } from './lobby'
 import type { MatchView } from './views'
-import { Mascot, Modal, Star } from './common'
+import { Mascot, Modal, playSurface, Star } from './common'
 import { Arena } from './Arena'
 import { CloudPalace } from './sky/CloudPalace'
 import { Masthead, CutType } from './Lettering'
@@ -181,6 +181,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const closePanel = () => setPanel(undefined)
   return (
     <main
+      {...(active && playSurface)}
       style={maskStyle(active?.genieMask, moodOf(active))}
       className={
         'host ' + (!active ? 'lobby-show' : isLive(active.phase) || active.cue ? 'live on-air' : 'live')

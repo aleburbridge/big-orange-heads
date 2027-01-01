@@ -74,6 +74,16 @@ async function connect(page, origin) {
     assert.ok(join.x >= 0 && join.x + join.width <= width && join.y + join.height <= height)
   }
   await page.locator('#name').fill(player.name)
+  // Joining still needs native selection and paste.
+  assert.ok(
+    await page.locator('#name').evaluate((input) => {
+      input.select()
+      return (
+        input.selectionEnd === input.value.length &&
+        input.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+      )
+    }),
+  )
   await page.locator('form button:not(.secondary)').click()
   await page.locator('.buzz').waitFor()
   // Orientation still tilts the lobby independently of the game inputs.
@@ -220,6 +230,9 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   assert(failed)
   assert(inputs.some((m) => m.type === 'ready' && m.roundId === roundId))
   assert.deepEqual(await eyes.boundingBox(), { x: 0, y: 0, width: 320, height: 568 })
+  const aim = page.getByLabel('Aim & throw')
+  await aim.click({ button: 'right' })
+  assert.ok(!inputs.some((m) => m.roundId === roundId && m.data?.fire))
   await page.getByLabel('Aim & throw').tap()
   assert.equal(await page.evaluate(() => window.fullscreenRequests), 0)
   await page.evaluate(() => delete document.documentElement.requestFullscreen)
@@ -463,6 +476,15 @@ try {
   const phone = await connect(page, server.resolvedUrls.local[0])
   phone.send({ ...state, phase: 'ready', ready: false })
   await page.locator('.ready-cta').waitFor()
+  const name = page.locator('.phone-bar strong')
+  await name.dblclick()
+  assert.equal(await page.evaluate(() => getSelection().toString()), '')
+  assert.equal(
+    await name.evaluate((el) =>
+      el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })),
+    ),
+    false,
+  )
   await checkOrrery(page)
   await checkHeart(page, phone)
   await checkPenguinRecovery(page, phone)

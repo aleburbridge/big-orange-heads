@@ -38,6 +38,21 @@ export async function checkDemo(host, shot) {
   }
   try {
     await ready.waitFor()
+    // The demo phone lives in a different document from the host.
+    for (const label of [demo.locator('.room-mark'), pad.locator('.phone-bar strong')]) {
+      const gestures = await label.evaluate((el) => {
+        const allowed = (type, button = 0) =>
+          el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button }))
+        return [
+          getComputedStyle(el).userSelect,
+          allowed('contextmenu', 2),
+          allowed('mousedown', 1),
+          allowed('dragstart'),
+          allowed('mousedown'),
+        ]
+      })
+      assert.deepEqual(gestures, ['none', false, false, false, true])
+    }
     await demo.getByRole('button', { name: 'New demo' }).click()
     assert.equal(await demo.locator('.demo-games button').count(), 7)
     await demo.getByText('Full reign', { exact: true }).click()
