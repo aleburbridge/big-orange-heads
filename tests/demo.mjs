@@ -107,13 +107,23 @@ export async function checkDemo(host, shot) {
       await pad.locator('.phone-bar .scrap-genie').evaluate((el) => getComputedStyle(el).backgroundImage),
       /masks\/oni\/genie\.webp/,
     )
-    await checkGenieTiming(demo.locator('.playbill .sticker-horseRace .hat'), 1)
     await checkGenieTiming(pad.locator('.phone-title .sticker-horseRace .hat'), 1)
     const rider = roles.findLastIndex((seat) => !seat.includes('Genie'))
     await select.selectOption({ index: rider })
     await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
     await pad.locator('.phone-bar .role .hash-brown').waitFor()
     await demo.locator('.score-message').filter({ hasText: '3/4' }).waitFor()
+    for (const icon of [
+      demo.locator('.playbill .sticker-horseRace .prop'),
+      pad.locator('.phone-title .sticker-horseRace .prop'),
+    ]) {
+      const sprite = await icon.evaluate((el) => {
+        const style = getComputedStyle(el)
+        return [style.backgroundImage, style.imageRendering, style.animationName]
+      })
+      assert.match(sprite[0], /race\/runners\.png/)
+      assert.deepEqual(sprite.slice(1), ['pixelated', 'race-run'])
+    }
     assert.equal(await demo.locator('.stage-ready p').count(), 0)
     assert.equal(await pad.locator('.phone-title p').count(), 0)
     await shot(demo, 'demo-ready')
