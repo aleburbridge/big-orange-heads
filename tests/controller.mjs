@@ -540,7 +540,8 @@ async function checkPenguinRecovery(page, { send, inputs }) {
     roundId,
     data: {
       ...data,
-      tick: 70,
+      // End at the round limit so terrain loading time cannot skip the last fall.
+      tick: data.limit,
       pickups: [],
       winner: 'genie',
       summary: 'All humans fell',
@@ -554,6 +555,12 @@ async function checkPenguinRecovery(page, { send, inputs }) {
     },
   })
   await page.locator('.penguin-eyes[data-view="first-person-3d"][aria-label="Genie wins"]').waitFor()
+  send({
+    type: 'control',
+    roundId,
+    data: { ...data, tick: data.limit, pickups: [], winner: 'genie', summary: 'All humans fell', ending: 38 },
+  })
+  await page.locator('.penguin-eyes[data-view="victory-3d"][aria-label="Genie wins"]').waitFor()
 }
 
 async function checkTempleNotice(page, { send, inputs }) {
