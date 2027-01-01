@@ -22,14 +22,16 @@ export function experience(xp: number) {
 }
 
 export type Swipe = 'left' | 'right' | 'up' | 'down'
-type Runner = {
+export type Stride = {
   lane: number
   x: number
   distance: number
   speed: number
-  xp: number
   jump: number
   roll: number
+}
+type Runner = Stride & {
+  xp: number
   shatter: number
   recovering: number
   fall?: { tick: number; x: number; distance: number }
@@ -39,7 +41,11 @@ type Runner = {
 // Keep missed orbs visible as they pass the camera. Only the last three
 // rows can still be in view behind the cat.
 export const trailBehind = 3
+export const trailTicks = 6
 export type Frame = Runner & {
+  genie: boolean
+  trail?: Stride
+  humans?: (Stride & { recovering: number })[]
   collected: number[]
   seed: number
   tick: number
@@ -57,6 +63,10 @@ export function move(p: Runner) {
     if (--p.recovering === 0) p.fall = undefined
     return
   }
+  advanceStride(p)
+}
+
+export function advanceStride(p: Stride) {
   p.x += Math.max(-1 / laneTicks, Math.min(1 / laneTicks, p.lane - p.x))
   p.distance += p.speed / hz
   if (p.jump) p.jump--
@@ -103,9 +113,32 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
   let leaders: Seat[] = []
   let winner: Side | undefined
 
+  // Retain only the Genie's public movement for a short afterimage. A
+  // reconnect sees the same trail as a phone that was present at the start.
+  const tracks: Stride[] = []
+  function stride({ lane, x, distance, speed, jump, roll }: Runner): Stride {
+    return { lane, x, distance, speed, jump, roll }
+  }
+  function recordStride(p: Runner) {
+    if (p.recovering) {
+      tracks.length = 0
+      return
+    }
+    tracks.push(stride(p))
+    if (tracks.length > trailTicks + 1) tracks.shift()
+  }
+
   function frame(seat: Seat): Frame {
     return {
       ...seat.runner,
+      genie: seat.genie,
+      trail: !winner && tracks.length > trailTicks ? { ...tracks[0] } : undefined,
+      humans:
+        seat.genie && tick >= introTicks && !winner
+          ? seats
+              .filter((s) => !s.genie)
+              .map(({ runner }) => ({ ...stride(runner), recovering: runner.recovering }))
+          : undefined,
       fall: seat.runner.fall && { ...seat.runner.fall },
       collected: seat.collected.slice(),
       seed,
@@ -180,6 +213,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     const arrivals: Seat[] = []
     for (const seat of seats) {
       const fraction = run(seat)
+      if (seat.genie) recordStride(seat.runner)
       if (fraction === undefined || fraction > best) continue
       if (fraction < best) arrivals.length = 0
       best = fraction
