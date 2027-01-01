@@ -10,7 +10,7 @@ Big Orange Heads is a local party game for 3–8 players. One Genie faces a team
 
 The [solo demo](../README.md#solo-demo) at `/?demo` runs one host session and an embedded controller in the same tab. The four seats are temporary. The player can change seats at Ready while three bots submit ordinary game inputs and required choices. The demo creates no network room and stores no phone identity. Joining a real room through `/join/<room>` still opens a phone controller.
 
-The `/?demo=showdown` preset uses a validated `showdownReady` checkpoint with 100 Genieousness and 12 Humanity. After the handoff the standalone demo reloads that preset. For regular games, the demo supplies a single game to the session so every spin repeats Horse Race or the game selected through **New demo**. It caps the wheel spin at 6 seconds, Async Chess at a base of 25 seconds, Don’t Spill at 20 seconds and Punching at 10 seconds. These caps apply only to the demo’s in-memory settings. Scoring, wishes and subsequent spins use the shared match logic.
+The `/?demo=showdown` preset uses a validated `showdownReady` checkpoint with 100 Genieousness and 12 Humanity. After the handoff the standalone demo reloads that preset. For regular games, the demo supplies a single game to the session so every spin repeats Playing the Ponies or the game selected through **New demo**. It caps the wheel spin at 6 seconds, Async Chess at a base of 25 seconds, Don’t Spill at 20 seconds and Punching at 10 seconds. These caps apply only to the demo’s in-memory settings. Scoring, wishes and subsequent spins use the shared match logic.
 
 The `/?demo=temple` preset selects Temple Run with Grant as the Genie. The normal course length and speed apply. Bots steer, roll and jump from the same snapshots as the selected player. Each deliberately misses one jump and three rolls. A typical bot reaches the fish in about 40–41 seconds of running plus the entrance.
 
@@ -42,7 +42,7 @@ For example, a minigame reports a winner through `finish`. The session accepts a
 
 **Keep the framework small.** A minigame owns its rules, shared screen and phone controller. A wish owns its trigger, conditions, counters and reward. Keep similar code in two games if sharing it would force either game to adopt the other’s mechanics.
 
-For example, Async Chess sends a move from a phone and checks the player’s three-second timer. Horse Race sends a hoof tap and checks which foot moved last. Both need a player identity, a way to exchange messages and a way to finish a round. Only Chess needs a board or a cooldown. Only Horse Race needs to remember a hoof.
+For example, Async Chess sends a move from a phone and checks the player’s three-second timer. Playing the Ponies sends a horse number and checks the player’s options. Both need a player identity, a way to exchange messages and a way to finish a round. Chess tracks a board and cooldowns. Playing the Ponies tracks picks and stride times.
 
 | Owner | Responsibility |
 | --- | --- |
@@ -106,7 +106,7 @@ Each feature chooses its own option names and structure. Two games may use the s
 | Choice timeout | `choices.timeoutSeconds` |
 | Dragon | `balance.dragonPriceGold`, `balance.dragonStrengthBonus` |
 | Draws and card rewards | `deck`, `wishes.<id>` |
-| Minigame tuning | `minigames.<id>` for the settings that specific game uses, such as punch detection thresholds or Horse Race track length |
+| Minigame tuning | `minigames.<id>` for the settings that specific game uses, such as punch detection thresholds or Playing the Ponies track length |
 | Popup frequency and luck | `popups` |
 | Challenge rewards and wagers | `popups.<id>` for each challenge, including `popups.betNow` |
 | Latency targets for playtests | `testing` |
@@ -212,7 +212,7 @@ type Game = {
 
 **Ready and start.** Mount `game.controller(phone)` once on each phone. A controller is ready when it returns, or when its optional `ready` promise resolves after setup such as a permission prompt. At Ready, setup enables the player’s button. Once everyone confirms, the host calls `game.start(round)` and holds gameplay through the countdown. The [round panel](../src/RoundPanel.tsx) shows the active Genie’s hand on the host and phones. Use the session count for both the raised fingers and the screen-reader text. Between consecutive counts, show a closed fist for 150 ms while turning the wrist 9°. Snap to the new pose and turn back over the next 150 ms. Keep the fist out of the spoken count. On reconnect, a skipped beat or reduced motion, show the current number immediately. Only the host plays the beeps. On a live reconnect the replacement controller reports readiness automatically so the host can resend its private frame. Ignore input, late setup results and failures from retired controllers, even within the same round. Never wait for a message from `start` to resolve `ready`.
 
-**Genie balance.** Each minigame uses `round.players` and `round.genieId` to decide how its cheats work against two to seven humans in a 3–8 player room. It also decides how strength helps a player. The framework supplies the roster and raw stats. It never calculates an advantage or adjusts the result. If a game needs a tuning value, give it a name specific to that mechanic under `minigames.<id>` in the options file. Other games need no matching field.
+**Genie balance.** Each minigame uses `round.players` and `round.genieId` to decide how its cheats work against two to seven humans in a 3–8 player room. It also decides whether and how strength helps a player. The framework supplies the roster and raw stats. It never calculates an advantage or adjusts the result. If a game needs a tuning value, give it a name specific to that mechanic under `minigames.<id>` in the options file. Other games need no matching field.
 
 **Routing.** Bind each connection to a player and each controller instance to a round. Use a fresh round ID even for back-to-back rounds of the same game. Keep that routing information outside the game’s payload. Deliver initial updates once the controller has mounted. Use the existing connection for choices and popups. Route replies to the originating prompt so a late answer cannot become a move.
 
@@ -239,9 +239,9 @@ Stop the phone controls when play ends. Keep the host’s final frame through th
 | Penguin’s Arena | Movement, heading, throw, sequence and epoch. A separate Use press carries the pickup tick and epoch. | Resolve snowball impacts and falls at 60 Hz. | Give each phone its own viewpoint and reload time. |
 | Heart Attack | Move, jump, fire or drag to aim, sequence and epoch | Simulate the fight and settle simultaneous hits. | Send health, ammo or energy and attack feedback. |
 | Thing-Thing Arena Classic | Movement, jump, latest jump sequence, aim vector, sequence and epoch | Simulate the shared arena on the match clock. Reject stale controls. | Send each player their own status and the visible target coordinates. |
-| Horse Race | `{foot: "left", tap: 1}` | Remember the sequence number and last accepted hoof per player. Advance only that horse. | Optional feedback. The shared track can show progress on its own. |
+| Playing the Ponies | `{horse: 3}` | Lock the first legal pick for that seat. Advance the four horses automatically. | Legal choices, then the selected horse, live place and distance. |
 
-The chess coordinates and hoof messages are examples local to those two games. Neither format is part of the framework. A new controller can use a completely different format without a transport change.
+The chess coordinates and horse picks are examples local to those two games. Neither format is part of the framework. A new controller can use a completely different format without a transport change.
 
 ### Wish
 
@@ -309,9 +309,9 @@ Unless immediate victory has ended play, use the accepted result’s player IDs 
 
 ### One round from controller to wish
 
-1. A Horse Race controller calls `phone.send({foot: "left", tap: 1})`. The host delivers `input("chris", {foot: "left", tap: 1})` to that round’s Horse Race instance.
-2. Horse Race checks the previous hoof, advances Chris’s horse if appropriate and redraws the track. A second left tap is a Horse Race decision. The transport simply delivers it.
-3. Suppose Horse Race resolves a human-side win. It calls `round.finish("humans", applyHorseRaceIQ)` with its own function for updating IQ. The first horse to cross wins for its side.
+1. A Playing the Ponies controller calls `phone.send({horse: 3})`. The host delivers `input("chris", {horse: 3})` to that round’s game.
+2. Playing the Ponies checks that Chris is human and has no earlier pick. It locks #3 for Chris and sends back a private race card. The host runs the race automatically once picks close.
+3. Suppose Chris’s horse is the first picked horse to cross the line. Playing the Ponies calls `round.finish("humans", penalty(round, settings))` to award the win and apply IQ loss.
 4. The host accepts the result, runs that function once and emits `round.ended`. If Chris won after losing the preceding race, two active copies of The Comeback Kid grant a total of 4 strength.
 5. The round’s controls and timers end. Chris’s wishes remain subscribed through wish selection, any rematch vote and the next round.
 
@@ -335,7 +335,7 @@ Use a one-based `roundNumber` across the whole game, including later sets. Each 
 
 Each minigame supplies its IQ calculation as the optional callback to `round.finish`. Apply it to each participant only after the host accepts the result. The host creates wish offers using the resulting IQ. Only humans at 0 without a head get replacement choices when they win. The Genie may deliberately lose to make that happen.
 
-For this playtest, the eight games that cost IQ each use their own `baseIqLoss` and `iqLossGrowthPercentPerRound`. Start at 3 for liquid, 4 for Temple Run, Heart Attack, Penguin’s Arena and Thing-Thing Arena Classic, 5 for Horse Race, 6 for punching and 7 for the throw. Each starts with 10% growth. For example, punching rounds `6 × (1 + (round.roundNumber − 1) × 0.10)` to the nearest integer, with halves rounded up. That costs 6, 9 and 12 IQ in rounds 1, 6 and 11. Stop at 0. Each game can change its calculation independently. Chess reads only its own `iqGain` for this step. The framework supplies the round number and never calculates IQ changes.
+For this playtest, the eight games that cost IQ each use their own `baseIqLoss` and `iqLossGrowthPercentPerRound`. Start at 3 for liquid, 4 for Temple Run, Heart Attack, Penguin’s Arena and Thing-Thing Arena Classic, 5 for Playing the Ponies, 6 for punching and 7 for the throw. Each starts with 10% growth. For example, punching rounds `6 × (1 + (round.roundNumber − 1) × 0.10)` to the nearest integer, with halves rounded up. That costs 6, 9 and 12 IQ in rounds 1, 6 and 11. Stop at 0. Each game can change its calculation independently. Chess reads only its own `iqGain` for this step. The framework supplies the round number and never calculates IQ changes.
 
 ### Minigames and rewards
 
@@ -416,7 +416,7 @@ The [player module](../src/players.ts) defines the seven personal stats and vali
 | Stat | Defined behavior |
 | --- | --- |
 | IQ | Affects wish readability. Only humans at 0 without a head get head replacements. A head locks IQ at 0 until becoming Genie. |
-| Strength | Gives the player an advantage in every minigame. Each minigame needs a way to apply that benefit. |
+| Strength | Gives the player an advantage in every minigame except Playing the Ponies. Each game applies its own benefit. |
 | Piousness | Visible for comic effect only. |
 | Love | Track the value. Its effect is deferred. |
 | Respect | Track the value. Its effect is deferred. |
@@ -441,7 +441,7 @@ Each positive strength event from that partner grants one permanent strength reg
 
 Use the following playtest rules when the earlier implementations differ. Freeze starting advantages for the active round. Let H be the number of humans and S the player’s strength above starting strength, floored at zero. The Genie receives both personal and team-size bonuses except in Penguin’s Arena, which fixes the Genie reload rate across all rosters. Show what changed before play and the deciding result afterward. Each game can supply its own rematch modifier choices and calls `round.finish` once.
 
-**Ties.** Compare the best human to the Genie for Throw and Liquid. Compare unrounded side averages in Punching. An exact tie in these three games draws one of the two sides uniformly, regardless of how many humans tied. Chess and Race use host acceptance order.
+**Ties.** Compare the best human to the Genie for Throw and Liquid. Compare unrounded side averages in Punching. An exact tie in these three games draws one of the two sides uniformly, regardless of how many humans tied. Chess uses host acceptance order. Playing the Ponies draws uniformly among tied picked horses.
 
 ### Async Chess
 
@@ -457,9 +457,15 @@ Keep hold of the device. The ten-second window opens on Go. Measure upward accel
 
 Start full. Over 40 seconds lose 0.5 percentage points of the original volume per second for every degree beyond 8°. Clamp at zero. Add 0.1° per S and 0.3° per H for the Genie. Taller Rim adds 3°. Thick Juice reduces the loss rate by 35%. Calibrate on Go and track the same moving ring with tilt or touch. Keep the same score and elapsed time on mode changes. The host plays [N. Sanity Island](../public/music/dont-spill.mp3) after the countdown, pauses it with the round and fades it out over the final second.
 
-### Horse Race
+### Playing the Ponies
 
-Keep the phone in portrait with no rotation prompt. Start with either hoof. Reject repeats, gaps and replayed numbers. Each valid alternating tap moves one unit. The first horse to reach 160 wins. Start ahead by 0.5% of the track per S and 1% per H for the Genie. Flying Start adds 12.5 percentage points. Cap the total lead at 40% and round to whole units. Gallop doubles every sixth accepted step. Resume with the same number, distance, tap sequence and last hoof. The demo uses the configured track length, also 160 by default. The camera runs on the pausable round clock. The leader’s progress cues cuts to later sections of the course without speeding up the footage. Each sampled frame selects a recorded heading for the riders and Epona’s ground shadow. Only pack spacing eases through the turn. The results board shows the winning side and horse number in the lower lamps, with live ranks, riders and strides below.
+After the countdown, accept one reliable pick per player. The Genie can only choose #2 Ganondorf’s Horse. Humans can share #1, #3 or #4. Keep each pick private and show the group count on the TV. Start once everyone has picked or at the `choices.timeoutSeconds` deadline (30 seconds by default). Fill missing picks uniformly from each seat’s legal options. Ignore late, repeated or invalid picks. On reconnect, send that seat its choices or locked horse, then its live place and distance.
+
+Run all four horses on the pausable round clock. Each draws a stride duration uniformly from 60% to 140% of `strideMs` (default 100 ms) at the start and every eight strides. Process strides in timestamp order across horses, even when one frame covers several steps. The Genie starts 1% of `trackUnits` per human ahead. Strength has no effect. Apply the side’s modifier once per picked horse. Flying Start adds 12.5 percentage points. Cap the combined lead at 40% and round to whole units. Gallop doubles every sixth step.
+
+An unpicked finisher keeps its place but cannot end the race. Stop when a picked horse reaches `trackUnits` (default 160). Draw uniformly among picked horses crossing at the same instant. The finish and split times exclude selection time and follow the leading picked horse.
+
+The TV cuts between recorded views as the leading picked horse advances. The regular horses jump four hurdles and Ganondorf’s Horse smashes through its lane. Hurdles do not affect pace. The lower lamps show the winning side and bib. The board lists every horse’s place, name, pick count and distance.
 
 ### Temple Run
 
@@ -558,7 +564,7 @@ Pause play if any participant disconnects. Stop accepting gameplay inputs and fi
 
 Rebind the returning phone to its existing seat and invalidate its old connection. Restore the current prompt, draft and remaining deadline or remount its controller for the active round. After the controller is ready, call the active game’s optional `reconnect(playerId)` so it can resend private state via `round.send`. For example, Chess can send the board and the player’s remaining wait. Resume with `paused(false)` once everyone is connected and ready. Never restart the running game, reroll an offer or reinstall a wish on reconnect. For a phone-owned score, the game can resume from the last cumulative count it received or restore a retained local count. Replace the previous count instead of adding it again.
 
-**Freeze the whole session clock.** Save remaining round time, choice and popup deadlines, cooldowns and in-flight balls or active throw windows. Preserve race distance and last hoof, Chess position, locked picks, slot flags, hands and private drafts. Reject stale input by session, round or prompt ID and current connection. A superseded socket closing must never evict its replacement. Invalidate pending start or restart callbacks when returning to the lobby.
+**Freeze the whole session clock.** Save remaining round time, choice and popup deadlines, cooldowns and in-flight balls or active throw windows. Preserve horse picks, distances and stride clocks, Chess position, locked picks, slot flags, hands and private drafts. Reject stale input by session, round or prompt ID and current connection. A superseded socket closing must never evict its replacement. Invalidate pending start or restart callbacks when returning to the lobby.
 
 ### Host delivery
 
@@ -575,7 +581,7 @@ Run the same Rust server on macOS, Linux and Windows. Package the executable wit
 
 | Channel | Configuration | Use |
 | --- | --- | --- |
-| `reliable` (default) | Ordered with retransmission | Chess moves, individual hoof taps, Genie Pachinko drops, confirmed choices, final scores and lifecycle messages. |
+| `reliable` (default) | Ordered with retransmission | Chess moves, horse picks, Genie Pachinko drops, confirmed choices, final scores and lifecycle messages. |
 | `fast` (opt in) | `ordered: false`, `maxRetransmits: 0` | Replaceable values such as current tilt, aim or a cumulative count shown during play. |
 
 For example, punching can call `phone.send({ count }, "fast")` for display updates and `phone.send({ count, final: true })` to finish. A later total supersedes a missed update. The game ignores older progress and all progress after accepting a final result, even if a fast message arrives late. Other games choose their own payloads and rules for recognizing stale values. Never rely on ordering between the two channels.

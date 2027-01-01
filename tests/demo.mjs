@@ -62,10 +62,16 @@ export async function checkDemo(host, shot) {
   }
   try {
     await ready.waitFor()
+    await demo.addInitScript(() => {
+      const random = Math.random
+      Math.random = () => window.paces?.shift() ?? random()
+    })
     let fullCatalog = false
     await demo.route('**/big-orange-heads-options.json', async (route) => {
       const settings = await (await route.fetch()).json()
       settings.popups.chancePerPlayerPercent = 0
+      settings.minigames.horseRace.trackUnits = 8
+      settings.minigames.horseRace.strideMs = 650
       if (fullCatalog) settings.wheel.disabled = []
       await route.fulfill({ json: settings })
     })
@@ -102,7 +108,7 @@ export async function checkDemo(host, shot) {
     })
     assert.deepEqual(wheel, {
       clipped: [],
-      labels: ['Chess', 'Heart Attack', 'Penguins', 'Horse Race', 'Temple'],
+      labels: ['Chess', 'Heart Attack', 'Penguins', 'Ponies', 'Temple'],
       pegs: 5,
       art: 0,
     })
@@ -112,7 +118,7 @@ export async function checkDemo(host, shot) {
       'Async Chess',
       'Heart Attack',
       'Penguin’s Arena',
-      'Horse Race',
+      'Playing the Ponies',
       'Temple Run',
     ])
     await demo.getByRole('button', { name: 'Close', exact: true }).click()
@@ -153,7 +159,7 @@ export async function checkDemo(host, shot) {
     const horse = demo.locator('.playbill .sticker-horseRace .prop')
     assert.match(
       await horse.evaluate((el) => getComputedStyle(el, '::before').backgroundImage),
-      /race\/genie\.webp/,
+      /race\/ganondorf\.webp/,
     )
     assert.match(
       await horse.evaluate((el) => getComputedStyle(el, '::after').backgroundImage),
@@ -170,21 +176,22 @@ export async function checkDemo(host, shot) {
     await shot(demo, 'demo-ready')
     await play()
     assert(await masks.isDisabled())
-    const bot = names.find((_, i) => i !== rider && !roles[i].includes('Genie'))
-    await demo.locator('.ar-broadcast[aria-label]').filter({ visible: true }).waitFor()
-    await demo.waitForFunction((name) => {
-      const field = document.querySelector('.ar-broadcast')?.ariaLabel
-      return field?.includes(name + ' ') && !field.includes(name + ' 0/')
-    }, bot)
-    await shot(demo, 'demo-race')
-    // Alternate between two fixed points, without waiting for fresh layout frames on every stride.
-    const steps = await pad.locator('.ar-meter').evaluate(({ max, value }) => max - value)
-    const hooves = await Promise.all([0, 1].map((i) => pad.locator('.ar-hoof').nth(i).boundingBox()))
-    for (const hit of hooves) assert.ok(hit.width >= 44 && hit.height >= 44)
-    for (let n = 0; n < steps; n++) {
-      const { x, y, width, height } = hooves[n % 2]
-      await demo.mouse.click(x + width / 2, y + height / 2)
+    const picks = pad.locator('.ar-pick')
+    await picks.first().waitFor()
+    assert.equal(await picks.count(), 3)
+    for (const choice of await picks.all()) {
+      const hit = await choice.boundingBox()
+      assert.ok(hit.width >= 44 && hit.height >= 44)
     }
+    await demo.locator('.ar-paddock').filter({ hasText: '3 / 4 picked' }).waitFor()
+    await demo.evaluate(() => {
+      window.paces = [0, 0.97, 0.8, 0.9]
+    })
+    await picks.first().click()
+    await pad.locator('.ar-tag').filter({ hasText: '2 / 8' }).waitFor()
+    assert.equal(await picks.count(), 0)
+    await demo.locator('.ar-broadcast[aria-label]').waitFor()
+    await shot(demo, 'demo-race')
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
     for (const screen of [demo, pad]) {
       await screen.locator('.cue-result .hash-brown').waitFor({ state: 'attached' })
@@ -230,7 +237,7 @@ export async function checkDemo(host, shot) {
       await demo.locator('.forum-rig').evaluate((el) => getComputedStyle(el).animationName),
       /forum-settle/,
     )
-    await demo.getByText(names[rider] + ' crossed first').waitFor()
+    await demo.getByText(/Sakura Dash won in/).waitFor()
     const wish = demo.locator('.stage-wish')
     await wish.locator('.tag .hash-brown').waitFor()
     await checkMask(wish.locator('.genie-face[data-mask="oni"]'))

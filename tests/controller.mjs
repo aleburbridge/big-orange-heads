@@ -165,7 +165,7 @@ async function checkStickerMotion(icon, game) {
   if (game === 'horseRace') {
     assert.equal(new Set(cells).size, 24)
     assert.ok(frames.every((f) => f.base === 'none' && f.angle === 0))
-    assert.ok(frames[0].rider > frames[7].rider)
+    assert.ok(frames[5].rider > frames[17].rider)
     // The alternate animation reverses at frame 15. Test the interior of the sweep.
     for (let i = 1; i < 15; i++) {
       assert.ok(frames[i].lift < frames[i - 1].lift)
@@ -248,7 +248,7 @@ async function checkOrientation(page, { send, inputs }) {
         const horse = await icon
           .locator('.prop')
           .evaluate((el) => getComputedStyle(el, '::before').backgroundImage)
-        assert.match(horse, /race\/genie\.webp/)
+        assert.match(horse, /race\/ganondorf\.webp/)
         const hat = icon.locator('.hat')
         assert.ok(await hat.isVisible())
         assert.match(await hat.evaluate((el) => getComputedStyle(el).backgroundImage), /oni\/hat\.webp/)
@@ -446,7 +446,7 @@ async function checkPlaying(page, phone) {
     phoneThrow: { type: 'begin', attempts: 1, max: 30, deadline: 30000, used: 0, height: 0 },
     punching: { type: 'begin', score: 0, sensitivity: 1, gap: 150 },
     dontSpill: { type: 'begin', score: 100, tolerance: 8, rate: 1 },
-    horseRace: { taps: 0, distance: 0 },
+    horseRace: { choices: [1, 3, 4], picked: 0, seats: 4, seconds: 30 },
     asyncChess: {
       board: Array.from('........pppppppp' + '.'.repeat(32) + 'PPPPPPPPRNBQKBNR', (piece) =>
         piece === '.' ? null : { piece, ready: 0 },
@@ -470,7 +470,7 @@ async function checkPlaying(page, phone) {
 // An accepted bet can leave a receipt on screen for the first 2.6 seconds of play.
 async function checkNotice(page, { send, inputs }, match, data) {
   const notice = page.locator('.extra-notice')
-  const pad = page.locator('.mo-pad, .ar-hooves, .ar-board')
+  const pad = page.locator('.mo-pad, .ar-picks, .ar-board')
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     const heights = []
@@ -513,16 +513,24 @@ async function checkNotice(page, { send, inputs }, match, data) {
 }
 
 async function checkPadSpace(page, match) {
-  const pad = page.locator('.mo-pad, .ar-hooves, .ar-board')
+  const pad = page.locator('.mo-pad, .ar-picks, .ar-board')
   await pad.waitFor()
   await page.evaluate(() => document.fonts.ready)
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     const initial = await pad.boundingBox()
-    const controls = await page.locator('.mo-controls, .ar-hooves, .ar-board').boundingBox()
+    const controls = await page.locator('.mo-controls, .ar-picks, .ar-board').boundingBox()
     assert.ok(controls.y + controls.height <= height)
     assert.ok(initial.height >= (match.game === 'horseRace' ? 44 : 130))
     await page.screenshot({ path: 'test-results/' + match.game + '-pad-' + width + '.png' })
+    if (match.game === 'horseRace') {
+      const choices = page.locator('.ar-pick')
+      assert.equal(await choices.count(), 3)
+      for (const choice of await choices.all()) {
+        const hit = await choice.boundingBox()
+        assert.ok(hit.width >= 44 && hit.height >= 44 && hit.y + hit.height <= height)
+      }
+    }
     if (match.game === 'asyncChess') {
       await page.getByRole('button', { name: 'a7 Black pawn' }).tap()
       assert.deepEqual(await pad.boundingBox(), initial)

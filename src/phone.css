@@ -901,7 +901,7 @@
   user-select: none;
   overscroll-behavior: none;
 }
-.phone-root :is(.penguin-stick, .tt-base, .ar-hoof, .heart-pad button) > * {
+.phone-root :is(.penguin-stick, .tt-base, .ar-pick, .heart-pad button) > * {
   pointer-events: none;
 }
 @media (orientation: landscape) {

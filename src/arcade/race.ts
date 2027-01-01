@@ -1,186 +1,139 @@
 import './race.css'
-import type { Game, Round, Phone, Options } from '../types'
-import { element, side, bonus, requireValue, validateLoss, record } from './shared'
+import type { Game, Round, Options } from '../types'
+import { element, requireValue, validateLoss, record } from './shared'
 import { broadcast } from './raceBroadcast'
+import { heat, humanHorses, genieHorse, standings } from './raceField'
+import { controller, paddock, type Ticket } from './racePhone'
 import { penalty } from '../roundEffects'
-
-type Foot = 'left' | 'right'
-export type Stride = { foot?: Foot; distance: number; taps: number }
-
-// The eight silk colors and matching number discs use the same row order.
-function row(index: number) {
-  return (index / 7) * 100 + '%'
-}
 
 function validate(o: Options) {
   const c = o.minigames.horseRace
   validateLoss('horseRace', c)
-  for (const key of ['trackUnits', 'unitsPerValidTap'] as const) {
+  for (const key of ['trackUnits', 'strideMs'] as const) {
     requireValue('horseRace.' + key, Number.isSafeInteger(c[key]) && c[key] > 0)
   }
-  for (const key of ['genieLeadPercentPerHuman', 'leadPercentPerStrength'] as const) {
-    requireValue('horseRace.' + key, Number.isFinite(c[key]) && c[key] >= 0)
-  }
+  requireValue(
+    'horseRace.genieLeadPercentPerHuman',
+    Number.isFinite(c.genieLeadPercentPerHuman) && c.genieLeadPercentPerHuman >= 0,
+  )
 }
 
 function start(r: Round) {
   const c = r.options.minigames.horseRace
   const screen = element(r.screen, 'div', 'ar ar-host ar-race')
-  const field = new Map(
-    r.players.map((player, index) => {
-      const genie = player.id === r.genieId
-      const advantage = bonus(r, player)
-      const strength = Math.max(0, player.stats.strength - r.options.startingStats.strength)
-      const lead =
-        (genie ? c.genieLeadPercentPerHuman * (r.players.length - 1) : 0) +
-        c.leadPercentPerStrength * strength +
-        (advantage === 'flying-start' ? 12.5 : 0)
-      const distance = Math.round(c.trackUnits * Math.min(0.4, lead / 100))
-      const state: Stride = { distance, taps: 0 }
-      function update(resync = false) {
-        r.send(player.id, {
-          ...state,
-          resync,
-          number: index + 1,
-          lead: distance,
-          gallop: advantage === 'gallop',
-        })
-      }
-      update()
-      return [player.id, { player, state, update, advantage }] as const
-    }),
-  )
-
-  const tv = broadcast(screen, Array.from(field.values()), r.genieId, c.trackUnits, r.now, r.roundNumber)
-
+  const tv = broadcast(screen, c.trackUnits, r.roundNumber)
+  const card = paddock(screen)
+  const picks = new Map<string, number>()
+  const deadline = r.options.choices.timeoutSeconds * 1000
+  const choices = (id: string) => (id === r.genieId ? [genieHorse] : humanHorses)
+  let race: ReturnType<typeof heat> | undefined
+  let startTime = 0,
+    seconds = Math.ceil(deadline / 1000),
+    lastSent = -Infinity,
+    frame = 0
   let closed = false,
     paused = false
 
+  function send(id: string) {
+    const horse = picks.get(id)
+    let ticket: Ticket
+    if (horse && race) {
+      const runner = race.field[horse - 1]
+      ticket = {
+        horse,
+        distance: runner.distance,
+        place: 1 + race.field.filter((other) => standings(other, runner) < 0).length,
+      }
+    } else {
+      ticket = { choices: choices(id), horse, picked: picks.size, seats: r.players.length, seconds }
+    }
+    r.send(id, ticket)
+  }
+  function notify() {
+    if (!race) card.update(picks.size, r.players.length, seconds)
+    for (const player of r.players) send(player.id)
+  }
+  function run(now: number) {
+    startTime = now
+    race = heat(r, picks)
+    card.stop()
+    notify()
+    lastSent = 0
+    tv?.update(race.field, 0, race.times)
+  }
+  function loop() {
+    if (paused || closed) return
+    const now = r.now()
+    if (!race && now >= deadline) {
+      for (const { id } of r.players) {
+        if (picks.has(id)) continue
+        const options = choices(id)
+        picks.set(id, options.length === 1 ? options[0] : options[Math.floor(r.random() * options.length)])
+      }
+      run(deadline)
+    }
+    if (race) {
+      const elapsed = now - startTime
+      const winner = race.advance(elapsed)
+      tv?.update(race.field, elapsed, race.times, winner)
+      if (winner || elapsed - lastSent >= 125) {
+        notify()
+        lastSent = elapsed
+      }
+      if (winner) {
+        closed = true
+        r.result?.(winner.name + ' won in ' + (race.times[0] / 1000).toFixed(1) + 's')
+        r.finish(winner.genie ? 'genie' : 'humans', penalty(r, c))
+        return
+      }
+    } else {
+      const remaining = Math.ceil((deadline - now) / 1000)
+      if (remaining !== seconds) {
+        seconds = remaining
+        notify()
+      }
+    }
+    frame = requestAnimationFrame(loop)
+  }
+
+  notify()
+  frame = requestAnimationFrame(loop)
   return {
     reconnect(id: string) {
-      field.get(id)?.update(true)
+      if (!closed && r.players.some((p) => p.id === id)) send(id)
     },
     paused(value: boolean) {
+      if (closed || value === paused) return
       paused = value
-      tv?.pause(paused || closed)
-      if (!value) for (const entry of field.values()) entry.update(true)
+      screen.classList.toggle('ar-frozen', paused)
+      cancelAnimationFrame(frame)
+      if (!value) {
+        notify()
+        frame = requestAnimationFrame(loop)
+      }
     },
     input(id: string, message: unknown) {
-      const entry = field.get(id)
-      if (paused || closed || !entry || !record(message)) return
-      const { state, player, update, advantage } = entry
-      const { foot, tap } = message
-      if ((foot !== 'left' && foot !== 'right') || foot === state.foot || tap !== state.taps + 1) return
-      state.foot = foot
-      state.taps++
-      const extra = advantage === 'gallop' && state.taps % 6 === 0
-      state.distance = Math.min(c.trackUnits, state.distance + c.unitsPerValidTap * (extra ? 2 : 1))
-      update()
-      tv?.update()
-      if (state.distance < c.trackUnits) return
-      closed = true
-      r.result?.(player.name + ' crossed first in ' + (r.now() / 1000).toFixed(1) + 's')
-      r.finish(side(r, player), penalty(r, c))
+      if (paused || closed || race || picks.has(id) || !record(message)) return
+      const now = r.now()
+      if (now >= deadline || !r.players.some((p) => p.id === id)) return
+      const { horse } = message
+      if (typeof horse !== 'number' || !choices(id).includes(horse)) return
+      picks.set(id, horse)
+      if (picks.size === r.players.length) run(now)
+      else notify()
     },
     stop() {
       closed = true
+      cancelAnimationFrame(frame)
       tv?.stop()
       screen.remove()
     },
   }
 }
 
-function controller(phone: Phone) {
-  const c = phone.options.minigames.horseRace
-  const panel = element(phone.root, 'div', 'ar ar-race-pad')
-  panel.hidden = true
-  const book = element(panel, 'div', 'ar-book')
-  const title = element(book, 'div', 'ar-entry')
-  const bib = element(title, 'span', 'ar-bib')
-  element(title, 'strong', '', '中山　HORSE RACE')
-  const mount = element(book, 'div', 'ar-mount')
-  const runner = element(mount, 'span', 'ar-steed')
-  const stats = element(book, 'div', 'ar-stats')
-  element(stats, 'span', '', '歩数')
-  const count = element(stats, 'span', 'ar-tag', '0 / ' + c.trackUnits)
-  const progress = element(book, 'progress', 'ar-meter')
-  progress.max = c.trackUnits
-  progress.value = 0
-  progress.ariaLabel = 'Distance'
-  const hint = element(panel, 'b', 'ar-hint', 'Get ready')
-  const buttons = element(panel, 'div', 'ar-hooves')
-  let last: Foot | undefined,
-    taps = 0,
-    started = false,
-    paused = false,
-    stopped = false
-  function paint() {
-    hint.textContent = !started
-      ? 'Get ready'
-      : !last
-        ? 'Tap either hoof'
-        : last === 'left'
-          ? 'Right hoof!'
-          : 'Left hoof!'
-    for (const [foot, button] of controls) {
-      button.classList.toggle('ar-next', foot !== last && started)
-      button.disabled = !started || paused || stopped
-    }
-  }
-  const controls = (['left', 'right'] as const).map((foot) => {
-    const button = element(buttons, 'button', 'ar-hoof')
-    button.type = 'button'
-    button.ariaLabel = foot === 'left' ? 'Left hoof' : 'Right hoof'
-    element(button, 'strong', '', foot === 'left' ? 'Left' : 'Right')
-    function press() {
-      if (!started || paused || stopped || last === foot) return
-      last = foot
-      paint()
-      phone.send({ foot, tap: ++taps })
-    }
-    button.onpointerdown = (event) => {
-      if (event.button === 0) {
-        event.preventDefault()
-        press()
-      }
-    }
-    button.onclick = (event) => {
-      if (event.detail === 0) press()
-    }
-    return [foot, button] as const
-  })
-  paint()
-  return {
-    paused(value: boolean) {
-      paused = value
-      panel.classList.toggle('ar-frozen', paused)
-      paint()
-    },
-    receive(message: unknown) {
-      if (!record(message) || stopped) return
-      const state = message as Stride & { resync: boolean; number?: number }
-      const silk = row((state.number ?? 1) - 1)
-      bib.style.backgroundPositionY = runner.style.backgroundPositionY = silk
-      bib.ariaLabel = 'Horse ' + (state.number ?? 1)
-      panel.hidden = false
-      started = true
-      if (taps <= state.taps || paused || state.resync) {
-        last = state.foot
-        taps = state.taps
-      }
-      count.textContent = state.distance + ' / ' + c.trackUnits
-      progress.value = state.distance
-      paint()
-    },
-    stop() {
-      stopped = true
-      panel.remove()
-    },
-  }
-}
-
 export const horseRace: Game = {
-  title: 'Horse Race',
+  title: 'Playing the Ponies',
+  wheelLabel: 'Ponies',
   instructions: '',
   modifierOptions: () => [
     { id: 'flying-start', label: 'Start ⅛ of a track ahead' },

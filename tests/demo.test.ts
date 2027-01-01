@@ -18,7 +18,7 @@ import { penguinMove } from '../src/demo/penguinBot'
 
 const fullCatalog = { ...defaults, wheel: { ...defaults.wheel, disabled: [] } }
 
-it('falls back to Horse Race for a disabled demo preset', () => {
+it('falls back to Playing the Ponies for a disabled demo preset', () => {
   expect(scenario(defaults, 'thingThing').game).toBe('horseRace')
 })
 

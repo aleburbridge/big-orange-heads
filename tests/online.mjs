@@ -84,7 +84,7 @@ try {
     .waitFor()
   console.log(await host.locator('.network-row').allTextContents())
   await host.getByRole('button', { name: 'Close', exact: true }).click()
-  // Choose Horse Race deterministically after the real room and seats are created.
+  // Choose Playing the Ponies deterministically after the real room and seats are created.
   await host.evaluate(() => {
     Math.random = () => 0.67
   })
@@ -100,16 +100,16 @@ try {
     .filter({ hasText: /progress/ })
     .waitFor()
   console.log('Locked room rejected a late join')
+  await Promise.all(phones.map((p) => p.locator('.ar-pick').first().click()))
   for (const p of phones) {
-    // The Genie can start ahead. Compare the acknowledged stride before and after reconnect.
     const tag = p.locator('.ar-tag')
-    const before = await tag.innerText()
-    await p.locator('.ar-hoof').first().click()
-    await tag.filter({ hasNotText: before }).waitFor()
-    const after = await tag.innerText()
-    assert.equal(parseInt(after), parseInt(before) + 1)
+    await tag.waitFor()
+    const name = await p.locator('.ar-book .ar-entry strong').innerText()
+    const before = parseInt(await tag.innerText())
     await p.reload()
-    await tag.filter({ hasText: after }).waitFor()
+    await p.locator('.ar-book .ar-entry strong').filter({ hasText: name }).waitFor()
+    assert.ok(parseInt(await tag.innerText()) >= before)
+    assert.equal(await p.locator('.ar-pick').count(), 0)
   }
   await host.close()
   for (const p of phones)

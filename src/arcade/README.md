@@ -2,7 +2,7 @@
 
 For new games and adaptations, see [Implementing a minigame](../../docs/minigames.md).
 
-Arcade games read the host’s per-game settings from [the options file](../../spec/big-orange-heads-options.json). They sample strength at the start of the round. Modifiers benefit whoever belongs to the chosen side when play begins. Each game applies IQ only inside its accepted finish callback.
+Arcade games read the host’s per-game settings from [the options file](../../spec/big-orange-heads-options.json). Games that use strength sample it at the start of the round. Modifiers benefit whoever belongs to the chosen side when play begins. Each game applies IQ only inside its accepted finish callback.
 
 ## Async Chess
 
@@ -12,11 +12,13 @@ Pieces follow ordinary chess movement, including initial two-square pawn moves a
 
 The clock starts at 60 seconds. Each additional human beyond the first takes two seconds off. Each point by which mean human strength exceeds Genie strength adds half a second, or subtracts it when the Genie is stronger. The clock modifier changes the time by a quarter of its base in the winning direction for that side. The combined limit stays between half and twice the base duration. The other modifier shortens the usual three-second wait by 25%. Chess grants one IQ at any round number, subject to the orange-head lock.
 
-## Horse Race
+## Playing the Ponies
 
-Begin with either hoof, then alternate. Each reliable message carries the foot and the next tap number. Repeated feet, gaps and replays have no effect. The first horse to reach 80 units wins for its side. The host resolves simultaneous finishes in arrival order.
+Humans pick #1 Sakura Dash, #3 Symboli Runner or #4 Gold Star. Multiple humans can pick the same horse. Only the Genie can pick #2 Ganondorf’s Horse, the Genie’s only choice. The first legal pick locks. After 30 seconds the host fills empty picks at random from each seat’s options.
 
-The Genie gets 1% of the track per human. Every rider gets 0.5% per strength point above starting strength. Flying Start adds ⅛ of a track. The total lead is capped at 40% then rounded to whole units. Gallop doubles every sixth valid step.
+All four run automatically over 160 units. The three regular horses jump four hurdles. Ganondorf’s Horse is 50% bigger and smashes through its section of each hurdle. Keep racing past unpicked finishers. The first picked horse across wins for its side. Draw uniformly among picked horses that finish at exactly the same time.
+
+Each horse gets a fresh random pace every eight strides. The Genie gets a 1% head start per human. Strength has no effect. Flying Start adds ⅛ of the track, with the total lead capped at 40% and rounded to whole units. Gallop doubles every sixth step. A side’s perk applies once to each horse that side picked.
 
 ## Thing-Thing Arena Classic
 

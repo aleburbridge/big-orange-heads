@@ -71,7 +71,7 @@ try {
     }
     const [print, gallop, surround, saturn] = await Promise.all([
       clipping('/assets/portraits/steeplechase.png'),
-      clipping('/race/genie.webp'),
+      clipping('/race/ganondorf.webp'),
       clipping('/assets/portraits/surround.webp'),
       clipping('/art/saturn.webp'),
     ])
@@ -96,7 +96,7 @@ try {
     art.horse = canvas(horse.width, horse.height)
     const jockey = art.horse.getContext('2d')
     jockey.drawImage(horse, 0, 0)
-    jockey.drawImage(human, 114, 9, 132, 132)
+    jockey.drawImage(human, 158, 5, 132, 132)
 
     const nokia = await clipping('/assets/portraits/nokia.png')
     art.phone = canvas(252, 566)

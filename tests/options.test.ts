@@ -46,6 +46,7 @@ it('accepts all nine catalog defaults and reports active feature keys', () => {
     rejects('startingStats.' + key, (o) => Object.assign(o.startingStats, { [key]: 1 }))
   rejects('choices.timeoutSeconds', (o) => (o.choices.timeoutSeconds = -1))
   rejects('minigames.punching.resetAccelerationMps2', (o) => (o.minigames.punching.resetAccelerationMps2 = 6))
+  rejects('minigames.horseRace.strideMs', (o) => (o.minigames.horseRace.strideMs = 0))
   rejects('minigames.horseRace.trackUnits', (o) => (o.minigames.horseRace.trackUnits = 1.5))
   rejects('popups.simonSays.responseSeconds', (o) => (o.popups.simonSays.responseSeconds = -1))
   rejects('testing.tapToScreenP95Ms', (o) => (o.testing.tapToScreenP95Ms = 0))
@@ -64,7 +65,8 @@ it('keeps short wheel labels with the games and suppresses disabled Ready advant
   expect(games.asyncChess.wheelLabel).toBe('Chess')
   expect(games.phoneThrow.wheelLabel).toBe('Throw')
   expect(games.horseRace.readyCue?.(options)).toBeUndefined()
-  expect(games.horseRace.instructions).toBe('')
+  expect(games.horseRace.wheelLabel).toBe('Ponies')
+  expect(games.horseRace.title).toBe('Playing the Ponies')
   const motion = [games.phoneThrow, games.punching, games.dontSpill]
   for (const game of motion) expect(game.readyCue?.(options)).toBeTruthy()
   phoneThrow.genieBoostPercentPerHuman = 0

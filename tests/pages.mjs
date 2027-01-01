@@ -160,14 +160,14 @@ try {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   assert.ok((await sky.evaluate((el) => el.getAnimations({ subtree: true }).length)) > 0)
   for (const title of [
-    'Horse Race',
+    'Playing the Ponies',
     'Heart Attack',
     'Penguin’s Arena',
     'Async Chess',
     'Temple Run',
     'Bumper Balls 64',
   ]) {
-    if (title !== 'Horse Race') {
+    if (title !== 'Playing the Ponies') {
       await page.getByRole('button', { name: 'New demo' }).click()
       await page.locator('dialog').getByRole('button', { name: title, exact: true }).click()
     }
@@ -177,7 +177,7 @@ try {
     const format =
       title === 'Bumper Balls 64'
         ? 'Genie showdown'
-        : ['Horse Race', 'Async Chess'].includes(title)
+        : ['Playing the Ponies', 'Async Chess'].includes(title)
           ? 'Best of 3'
           : 'Single round'
     assert.equal(await message.locator('.dot-type').first().textContent(), format)
@@ -198,7 +198,7 @@ try {
         )
       }
     }
-    const reduce = title === 'Horse Race'
+    const reduce = title === 'Playing the Ponies'
     if (reduce) await page.emulateMedia({ reducedMotion: 'reduce' })
     // Capture the short entrance while the game initializes its renderer.
     const flight = page.locator('.round-palace[data-flight="enter"]')

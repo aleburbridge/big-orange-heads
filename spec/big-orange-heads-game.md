@@ -34,7 +34,7 @@ A disconnected phone pauses play for everyone. Reopen the room in the same brows
 
 ## How a set works
 
-Spin the wheel once for each new Genie. Keep playing that game across sets until the Genie changes. Async Chess and Horse Race are best of three. Heart Attack, Penguin’s Arena and Temple Run are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
+Spin the wheel once for each new Genie. Keep playing that game across sets until the Genie changes. Async Chess and Playing the Ponies are best of three. Heart Attack, Penguin’s Arena and Temple Run are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
 
 Phone Throw, Thing-Thing Arena Classic, Don’t Spill and Punching are disabled by default on the wheel and in **New demo**. Their rules and settings remain available for testing.
 
@@ -65,15 +65,15 @@ For the first playtest, add 10% of the starting penalty for each round after the
 | Heart Attack | −4 | −8 |
 | Penguin’s Arena | −4 | −8 |
 | Thing-Thing Arena Classic | −4 | −8 |
-| Horse Race | −5 | −10 |
+| Playing the Ponies | −5 | −10 |
 | Punching | −6 | −12 |
 | Throw Your Phone in the Air | −7 | −14 |
 
 ## Minigames
 
-The best human result represents the team in Throw and Liquid. Punching uses the team average. In all three, an exact tie between sides gives each side a 50% chance, even if several humans tied the Genie. Chess and Horse Race use the first decisive action the host accepts.
+The best human result represents the team in Throw and Liquid. Punching uses the team average. In all three, an exact tie between sides gives each side a 50% chance, even if several humans tied the Genie. Chess uses the first decisive action the host accepts. Playing the Ponies breaks ties among picked horses at the finish line.
 
-Strength and the Genie’s advantage take effect at the start of each minigame. The Genie gets more help against a larger team except in Penguin’s Arena, where the reload bonus is fixed. Show the advantage before play so everyone knows what the Genie can get away with.
+Apply the Genie’s advantage at the start of each minigame. Apply strength in every game except Playing the Ponies. The Genie gets more help against a larger team except in Penguin’s Arena, where the reload bonus is fixed. Show the advantage before play so everyone knows what the Genie can get away with.
 
 ### Heart Attack
 
@@ -149,11 +149,15 @@ Start in a comfortable position. Tilt from that angle to follow the moving ring 
 
 **One-off.** No modifier vote.
 
-### Horse Race
+### Playing the Ponies
 
-Keep the phone upright. Start on either hoof and alternate left and right. Repeating a hoof does nothing. Each valid tap advances your horse one unit. Strength and the Genie bonus give a head start. The first horse to reach 160 units wins for its side.
+Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie has one exclusive pick, Ganondorf’s Horse. When the timer runs out, the host randomly fills any missing picks from that player’s choices.
 
-**Modifier choice** — Start an extra eighth of a track ahead or double every sixth valid step.
+All four horses run automatically and change pace randomly. Ganondorf’s Horse is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. The other horses jump them. Strength has no effect.
+
+The first picked horse to cross the 160-unit finish wins for its side. Keep racing if an unpicked horse finishes first. If picked horses cross at exactly the same time, choose one of those horses at random.
+
+**Modifier choice** — Start an extra eighth of a track ahead or double every sixth step. Apply the perk once per picked horse on that side.
 
 ## Becoming the Genie
 
@@ -244,7 +248,7 @@ Everyone starts with the same stats, including the first Genie. Wishes, minigame
 | Stat | Start | What it does |
 | --- | --- | --- |
 | **IQ** | 100 | Affects wish text and choices. |
-| **Strength** | 1 | Gives you an advantage in every minigame. Adds mass in Bumper Balls 64. |
+| **Strength** | 1 | Gives you an advantage in every minigame except Playing the Ponies. Adds mass in Bumper Balls 64. |
 | **Piousness** | 0 | Purely for laughs. It has no effect on play. |
 | **Love** | 0 | Its effect is undecided. |
 | **Respect** | 0 | Its effect is undecided. |

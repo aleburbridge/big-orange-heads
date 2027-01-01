@@ -3,7 +3,7 @@ import type { GameId } from '../catalog'
 import type { Snapshot } from '../messages'
 import type { Options } from '../types'
 import { legal, type ChessState } from '../arcade/chess'
-import type { Stride } from '../arcade/race'
+import type { Ticket } from '../arcade/racePhone'
 import type { ThrowState } from '../motion/throw'
 import { arenaMove } from './thingBot'
 import type { Frame as ArenaFrame } from '../arcade/thing/match'
@@ -46,9 +46,8 @@ const chessBot: BotMove = ({ data, elapsed, send }) => {
 }
 
 const raceBot: BotMove = ({ data, index, send }) => {
-  const { taps, foot } = data as Stride
-  send({ tap: taps + 1, foot: foot === 'left' ? 'right' : 'left' })
-  return 315 + index * 45 + Math.random() * 95
+  const ticket = data as Ticket
+  if ('choices' in ticket && !ticket.horse) send({ horse: ticket.choices[index % ticket.choices.length] })
 }
 
 const throwBot: BotMove = ({ data, step, send }) => {

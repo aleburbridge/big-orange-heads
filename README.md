@@ -22,10 +22,10 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
 2. At Ready, open **Genie mask** and pick one of eight portraits for the current Genie. Hover over a portrait or focus it with the keyboard to preview the mask. You can try several masks without changing seats or resetting the round.
-3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right.
-4. Use **New demo** to reset the players and choose any of the five games on the wheel or Bumper Balls 64. The default is Horse Race. Open `/?demo=heart` for Heart Attack. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins and some timed games.
+3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Playing the Ponies, pick a horse and watch the race. The first picked horse across the line wins for its side.
+4. Use **New demo** to reset the players and choose any of the five games on the wheel or Bumper Balls 64. The default is Playing the Ponies. Open `/?demo=heart` for Heart Attack. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins and some timed games.
 
-For a midgame start, open `/?demo=midgame`. Grant has six wishes in the backpack. Pip is the Genie for Horse Race.
+For a midgame start, open `/?demo=midgame`. Grant has six wishes in the backpack. Pip is the Genie for Playing the Ponies.
 
 Try **Temple Run** at `/?demo=temple`. Grant starts as the Genie and races as Jake. Humans race as cats and see a translucent Jake following the Genie’s path. The Genie sees translucent cats marking the humans. Follow the glowing XP trail. Nearby orbs speed toward you as you approach. Swipe sideways onto narrow bridges and away from growing anvil shadows, up over gaps and lava streams, and down under arrows. Each time the green bar fills, a chime plays and you run 5% faster. A mouse drag works too. For keyboard play, click inside the controller and use the arrow keys. The first runner to reach the fish wins for its side.
 
@@ -54,9 +54,9 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 
 ## How a set works
 
-- **Play.** The wheel gives equal odds to Async Chess, Heart Attack, Penguin’s Arena, Horse Race and Temple Run. The Genie gets different advantages as the team grows.
+- **Play.** The wheel gives equal odds to Async Chess, Heart Attack, Penguin’s Arena, Playing the Ponies and Temple Run. The Genie gets different advantages as the team grows.
 - **Wish.** Winners choose in private. Humans pick from three cards each. The Genie picks from five and adds a copy of any repeatable pick to the deck. IQ gives the chance that each character stays readable. At 20 IQ about one in five characters stays visible. A head locks IQ at zero and grants two picks on future offers.
-- **Rematch.** Each Genie spins once and keeps that game across sets until the jewel changes hands. Chess and Horse Race are best of three. If another round remains, the losing side chooses a perk while the winners choose wishes. The Genie picks directly or the humans vote and one ballot is drawn at random. The perk lasts one round.
+- **Rematch.** Each Genie spins once and keeps that game across sets until the jewel changes hands. Chess and Playing the Ponies are best of three. If another round remains, the losing side chooses a perk while the winners choose wishes. The Genie picks directly or the humans vote and one ballot is drawn at random. The perk lasts one round.
 - **Set rewards.** Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.
 - **Genie Showdown.** At 100 shared Genieousness, finish the set and its rewards. All humans steer balls on a shrinking platform. Last one standing takes the jewel, loses any orange head and unlocks IQ. The outgoing Genie plays Pachinko with 10 balls plus 3 per Humanity. Keep stat prizes and spend tokens to throw metal balls onto the island. Both meters reset after the showdown.
 

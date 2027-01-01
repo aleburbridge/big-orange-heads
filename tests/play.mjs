@@ -63,7 +63,7 @@ try {
   await host.addInitScript(() => {
     window.roll = 0.67
     window.browserRandom = Math.random
-    Math.random = () => window.roll
+    Math.random = () => window.paces?.shift() ?? window.roll
   })
   await host.route('**/big-orange-heads-options.json', async (route) => {
     const config = structuredClone(defaults)
@@ -76,6 +76,7 @@ try {
     config.minigames.punching.durationSeconds = 1.5
     config.minigames.dontSpill.durationSeconds = 1.8
     config.minigames.horseRace.trackUnits = 6
+    config.minigames.horseRace.strideMs = 850
     if (popup === 'dragon') config.startingStats.gold = config.balance.dragonPriceGold
     else if (popup) {
       config.popups.checkIntervalSeconds = 0.2
@@ -254,47 +255,46 @@ try {
     await p.locator('.choices .action').click()
   }
   await play()
-  await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
-  assert.ok(await host.getByRole('region', { name: 'Horse Race', exact: true }).isVisible())
+  await human.getByRole('heading', { name: 'Playing the Ponies', exact: true }).waitFor()
+  assert.ok(await host.getByRole('region', { name: 'Playing the Ponies', exact: true }).isVisible())
   const race = host.locator('.ar-broadcast')
+  const pickHorses = async () => {
+    await host.evaluate(() => {
+      window.paces = [0, 0.98, 0.8, 0.9]
+    })
+    await Promise.all(phones.map((p) => p.locator('.ar-pick').first().click()))
+  }
+  await host.locator('.ar-paddock').waitFor()
+  assert.equal(await host.locator('.ar-card').count(), 4)
+  await genie.getByRole('button', { name: 'Pick #2 Ganondorf’s Horse' }).waitFor()
+  assert.equal(await genie.locator('.ar-pick').count(), 1)
+  assert.equal(await human.locator('.ar-pick').count(), 3)
+  assert.equal(await human.getByRole('button', { name: /Ganondorf’s Horse/ }).count(), 0)
+  await shot(host, 'horse-paddock')
+  await shot(genie, 'genie-horse')
+  const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
+  assert.match(await background(genie.locator('.phone-bar .scrap-genie')), /masks\/drama\/genie\.webp/)
+  assert.match(await background(human.locator('.phone-bar .scrap-human')), /human\.webp/)
+  assert.match(await background(genie.locator('.ar-steed')), /race\/ganondorf\.webp/)
+  assert.match(await background(human.locator('.ar-steed').first()), /race\/runners\.png/)
+  await shot(human, 'mobile-horse')
+  await human.setViewportSize({ width: 568, height: 320 })
+  await shot(human, 'short-horse')
+  await human.setViewportSize({ width: 390, height: 844 })
+  await pickHorses()
+  await human.waitForSelector('.ar-tag:text("1 / 6")')
   assert.equal((await race.getAttribute('aria-label')).split('/6').length - 1, 4)
   await host.waitForFunction(() => {
     const screen = document.querySelector('.ar-broadcast')
     return screen?.getContext('2d').getImageData(480, 160, 1, 1).data[3] === 255
   })
-  const gate = await race.evaluate((el) => el.getContext('2d').getImageData(480, 160, 1, 1).data[2])
-  const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
-  assert.match(await background(genie.locator('.phone-bar .scrap-genie')), /masks\/drama\/genie\.webp/)
-  assert.match(await background(human.locator('.phone-bar .scrap-human')), /human\.webp/)
-  assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
-  assert.match(await background(human.locator('.ar-steed')), /race\/runners\.png/)
-  await shot(human, 'mobile-horse')
-  await human.setViewportSize({ width: 568, height: 320 })
-  await shot(human, 'short-horse')
-  await human.setViewportSize({ width: 390, height: 844 })
-  await human.locator('.ar-hoof').first().click()
-  await human.waitForSelector('.ar-tag:text("1 / 6")')
-  await host.waitForFunction((blue) => {
-    const tv = document.querySelector('.ar-broadcast')
-    return tv.getContext('2d').getImageData(480, 160, 1, 1).data[2] !== blue
-  }, gate)
   await human.reload()
-  await human.waitForSelector('.ar-tag:text("1 / 6")')
-  assert.equal(
-    await human
-      .locator('.ar-hoof.ar-next')
-      .innerText()
-      .then((s) => s.toLowerCase()),
-    'right',
-  )
-  for (let i = 1; i < 6; i++)
-    await human
-      .locator('.ar-hoof')
-      .nth(i % 2)
-      .click()
+  await human.locator('.ar-book').getByText('Sakura Dash').waitFor()
+  assert.equal(await human.locator('.ar-pick').count(), 0)
+  assert.ok((await human.locator('.ar-meter').evaluate((el) => el.value)) >= 1)
   const resultBoard = host.locator('.ar-result-board')
   await resultBoard.waitFor()
-  assert.match(await resultBoard.getAttribute('aria-label'), /^Peaches won in .*s\. #1 Peaches 6\/6/)
+  assert.match(await resultBoard.getAttribute('aria-label'), /^Sakura Dash won in .*s\. #1 Sakura Dash 6\/6/)
   await shot(host, 'horse-results')
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
   await host.locator('.stage-wish [data-mood="tragedy"]').waitFor()
@@ -332,7 +332,7 @@ try {
   await palace.waitFor()
   assert.equal(await jumbotron.count(), 0)
   await shot(host, 'winner')
-  console.log('Passed · restored a horse stride and draft, resolved immediate Genie victory')
+  console.log('Passed · restored a horse pick and draft, resolved immediate Genie victory')
   iq = 100
   await host.locator('.replay button').first().click()
   await waitReady()
@@ -345,11 +345,7 @@ try {
   }
   for (let n = 1; n <= 2; n++) {
     await play()
-    for (let j = 0; j < 6; j++)
-      await human
-        .locator('.ar-hoof')
-        .nth(j % 2)
-        .click()
+    await pickHorses()
     await human.waitForSelector('.pick')
     const tag = host.locator('.stage-wish .tag')
     await tag.waitFor()
@@ -645,7 +641,7 @@ try {
   const rescan = await tab(375, 667)
   await rescan.goto(link)
   await rescan.getByRole('button', { name: 'Rejoin as Player 8' }).click()
-  await rescan.waitForSelector('.ar-hoof:enabled')
+  await rescan.waitForSelector('.ar-pick:enabled')
   await host.waitForSelector('.paused', { state: 'hidden' })
   await rescan.close()
   await host.waitForSelector('.paused')
