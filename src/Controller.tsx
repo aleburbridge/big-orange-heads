@@ -1,3 +1,4 @@
+import { HashBrown } from './HashBrown'
 import { maskStyle, moodOf } from './genie/selection'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Backpack, Check, Gem, RotateCcw, Smartphone } from 'lucide-react'
@@ -304,7 +305,9 @@ export function Controller({ room, connect }: ControllerProps) {
               ) : view.player.hasOrangeHead ? (
                 'Orange head'
               ) : (
-                'Human'
+                <>
+                  <HashBrown /> Human
+                </>
               )}
               {!isLive(view.phase) && (
                 <>
@@ -391,10 +394,7 @@ export function Controller({ room, connect }: ControllerProps) {
             <button
               className="action ready-cta"
               disabled={!setup || view.ready || view.paused}
-              onClick={() => {
-                active.current?.handle.onReadyPress?.()
-                link.current?.send({ type: 'ready', roundId: view.roundId })
-              }}
+              onClick={() => link.current?.send({ type: 'ready', roundId: view.roundId })}
             >
               {view.ready ? (
                 <>
@@ -493,7 +493,7 @@ function Idle({ view: v }: { view: Snapshot }) {
   }[v.phase]
   const showGenie =
     v.genie === v.player.id || v.genieMask === 'drama' || v.phase === 'victory' || v.phase === 'handoff'
-  const kind = v.phase === 'wish' ? 'wish' : showGenie ? 'palace' : v.phase === 'vote' ? 'tiger' : 'oracle'
+  const kind = v.phase === 'wish' ? 'wish' : showGenie ? 'palace' : v.phase === 'vote' ? 'human' : 'oracle'
   return (
     <div className="idle" role="status">
       <DepthScene>
@@ -553,17 +553,19 @@ function Choose({
   }
   const wish = v.phase === 'wish'
   const partner = v.phase === 'partner'
+  const humanVote = v.phase === 'vote' && v.genie !== v.player.id
   const head = p.items[0]?.rarity === 'head'
   // Position-dependent wishes need the original slot even when both picks are marked.
   const numbered = wish && !head
-  if (p.locked)
+  if (p.locked) {
+    const showGenie = v.genie === v.player.id || v.genieMask === 'drama'
     return (
       <div className="idle locked">
         <Check aria-hidden />
         <Mascot
           mask={v.genieMask}
           mood={moodOf(v)}
-          kind={wish ? 'wish' : v.genie === v.player.id || v.genieMask === 'drama' ? 'palace' : 'tiger'}
+          kind={wish ? 'wish' : humanVote ? 'human' : showGenie ? 'palace' : 'tiger'}
         />
         <h2>
           <CutType stock="sky">Locked in!</CutType>
@@ -571,15 +573,16 @@ function Choose({
         <Countdown now={now} until={v.until} />
       </div>
     )
+  }
   const title = wish
     ? p.picks === 2
       ? 'Pick two wishes'
       : 'Make a wish'
     : partner
       ? 'Choose a partner'
-      : v.genie === v.player.id
-        ? 'Pick a perk'
-        : 'Vote for a perk'
+      : humanVote
+        ? 'Vote for a perk'
+        : 'Pick a perk'
   return (
     <section className="choices" aria-labelledby="choice-title">
       <header>
@@ -635,9 +638,9 @@ function Choose({
               : 'Take this wish'
             : partner
               ? 'Confirm partner'
-              : v.genie === v.player.id
-                ? 'Take this perk'
-                : 'Cast vote'}
+              : humanVote
+                ? 'Cast vote'
+                : 'Take this perk'}
         </CutType>
       </button>
     </section>

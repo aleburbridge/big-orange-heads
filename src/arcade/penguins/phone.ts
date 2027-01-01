@@ -1,7 +1,7 @@
 import type { Phone } from '../../types'
 import { element } from '../shared'
 import { hz, type Frame } from './match'
-import { fullscreen } from './fullscreen'
+import { weaponNames } from './ice'
 import { display } from './view'
 
 export function controller(phone: Phone) {
@@ -14,7 +14,6 @@ export function controller(phone: Phone) {
   const controls = element(panel, 'div', 'penguin-controls')
   const win = phone.root.ownerDocument.defaultView!
   const events = new AbortController()
-  const onReadyPress = fullscreen(panel, events.signal)
   const portrait = win.matchMedia('(orientation: portrait)')
   const keys = new Set<string>()
   let frame: Frame | undefined,
@@ -126,7 +125,6 @@ export function controller(phone: Phone) {
   }
   raf = win.requestAnimationFrame(loop)
   return {
-    onReadyPress,
     receive(data: unknown) {
       const f = data as Frame
       if (frame && (frame.epoch > f.epoch || frame.tick > f.tick || (frame.winner && !f.winner))) return
@@ -144,9 +142,11 @@ export function controller(phone: Phone) {
           : 'Humans win'
         : self.out
           ? 'You fell in'
-          : f.tick - self.shot < f.reload
-            ? 'Reloading…'
-            : 'Snowball ready'
+          : f.weapon
+            ? weaponNames[f.weapon] + ' equipped'
+            : f.tick - self.shot < f.reload
+              ? 'Reloading…'
+              : 'Snowball ready'
       if (status.textContent !== message) status.textContent = message
     },
     paused(value: boolean) {

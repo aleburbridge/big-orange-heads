@@ -1,3 +1,4 @@
+import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { prepareShowdown, showdownTitle } from './showdown'
@@ -132,14 +133,17 @@ function Stage({ game: g }: { game: MatchView }) {
             kind={
               g.phase === 'wish'
                 ? 'wish'
-                : g.phase === 'vote' && g.losingSide !== 'genie' && g.genieMask !== 'drama'
-                  ? 'tiger'
+                : g.phase === 'vote' && g.losingSide === 'humans'
+                  ? 'human'
                   : 'palace'
             }
           />
           <div className="announcement">
             <div className="timed-head">
-              <span className="tag">{g.phase === 'vote' ? title : result}</span>
+              <span className="tag">
+                {g.phase !== 'vote' && g.winner === 'humans' && <HashBrown />}
+                {g.phase === 'vote' ? title : result}
+              </span>
               <Countdown now={g.now} until={g.until} />
             </div>
             <h1>

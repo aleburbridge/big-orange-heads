@@ -3,7 +3,7 @@ import type { Cue } from './match'
 
 export const asset = (name: string) => import.meta.env.BASE_URL + 'penguins/' + name
 
-// The WAVs start with 20–52 ms of silence. Keep one voice per type per tick batch.
+// Skip leading silence on the three original snowball and fall cues. Keep one voice per type per tick batch.
 export function soundBank() {
   const ctx = hostAudioContext()
   if (!ctx) return
@@ -11,7 +11,16 @@ export function soundBank() {
   const clips = new Map<Cue, AudioBuffer>()
   const next = new Map<Cue, number>()
   let paused = false
-  const offsets = { fire_bdn: 0.029, impact_bdn: 0.018, GuiPenguinDeath: 0.05 }
+  const offsets = {
+    fire_bdn: 0.029,
+    impact_bdn: 0.018,
+    GuiPenguinDeath: 0.05,
+    bonus: 0,
+    fire_rafale: 0,
+    impact_rafale: 0,
+    impact_geante: 0,
+    explosion: 0,
+  } satisfies Record<Cue, number>
   for (const key of Object.keys(offsets) as Cue[]) {
     void fetch(asset(key + '.wav'), { signal: abort.signal })
       .then((r) => r.arrayBuffer())

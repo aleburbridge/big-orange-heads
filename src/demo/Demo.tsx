@@ -129,7 +129,6 @@ export default function Demo() {
 
           <iframe
             title="Demo controller"
-            allowFullScreen
             srcDoc="<!doctype html><html lang='en'><head></head><body></body></html>"
             onLoad={(e) => {
               // Keep the real controller's phone viewport, breakpoints and scrolling.

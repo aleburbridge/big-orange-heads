@@ -11,6 +11,7 @@ export const props = {
   lamp: { width: 600, height: 340, mesh: facets(lamp) },
   pinch: { width: 420, height: 420, mesh: facets(pinch) },
   point: { width: 510, height: 190, mesh: facets(point) },
+  grip: { width: 460, height: 256, mesh: facets(palm, [palm.grip, 1]) },
   palm: { width: 460, height: 256, mesh: facets(palm) },
 }
 
@@ -24,7 +25,7 @@ const colors = {
   majora: 0x592790,
   bat: 0x263043,
 }
-type Hand = 'glove' | 'palm' | 'point' | 'pinch'
+type Hand = Exclude<keyof typeof props, 'lamp'>
 const hands = new Map<string, ReturnType<typeof facets>>()
 export function handMesh(part: Hand, id: Mask) {
   const key = part + id

@@ -1,4 +1,4 @@
-import type { Delivery, Game, Random } from './types'
+import type { Delivery, Game, Random, Side } from './types'
 import { validateGameState, type GameState } from './gameState'
 import { MatchClock } from './matchClock'
 import { controllerView, matchView } from './views'
@@ -163,7 +163,7 @@ export class Session {
       finish: (winner, accepted) => {
         if (!open() || this.paused || this.cue || (winner !== 'genie' && winner !== 'humans')) return
         closed = true
-        this.showResult(winner === 'genie' ? m.leader.name + ' wins!' : 'Humans win!')
+        this.showResult(winner === 'genie' ? m.leader.name + ' wins!' : 'Humans win!', winner)
         this.settle(() =>
           m.finish(
             winner,
@@ -187,10 +187,10 @@ export class Session {
       this.io.screen.replaceChildren()
     }
   }
-  private showResult(winner: string) {
+  private showResult(winner: string, side?: Side) {
     if (!this.io.roundScreens) return
     this.clock.hold()
-    this.cue = { kind: 'result', winner }
+    this.cue = { kind: 'result', winner, side }
     this.current?.paused?.(true)
   }
   private advanceCue(cue: RoundCue) {
@@ -210,7 +210,7 @@ export class Session {
       case 'result':
         if (elapsed < 5100) return
         this.cueStart = elapsed
-        this.cue = { kind: 'return', winner: cue.winner }
+        this.cue = { ...cue, kind: 'return' }
         break
       case 'return':
         if (elapsed - this.cueStart < flightMs) return

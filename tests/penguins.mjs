@@ -2,10 +2,9 @@ import { strict as assert } from 'node:assert'
 
 export async function checkPenguins(host, phones, shot) {
   const [human, genie] = phones
-  const field = host.locator('.penguin-field')
   const eyes = human.locator('.penguin-eyes')
-  await field.waitFor()
-  await eyes.waitFor()
+  await host.locator('.penguin-field[data-view="overhead-3d"]').waitFor()
+  await human.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
   for (const phone of [human, genie]) {
     assert.deepEqual(
       await phone
@@ -15,7 +14,7 @@ export async function checkPenguins(host, phones, shot) {
     )
     assert.equal(await phone.locator('.penguin-eyes').getAttribute('aria-label'), 'First person')
   }
-  await human.evaluate(() => document.exitFullscreen())
+  assert.equal(await human.evaluate(() => !!document.fullscreenElement), false)
   await human.emulateMedia({ reducedMotion: 'reduce' })
   const sticks = human.locator('.penguin-stick')
   const session = await human.context().newCDPSession(human)
@@ -54,18 +53,27 @@ export async function checkPenguins(host, phones, shot) {
   await host.locator('.paused').waitFor()
   await human.goto(url)
   await host.locator('.paused').waitFor({ state: 'hidden' })
-  await eyes.waitFor()
+  await human.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
   await human.emulateMedia({ reducedMotion: 'no-preference' })
   await human.setViewportSize({ width: 390, height: 844 })
   await human.getByLabel('Move').click()
-  await human.waitForFunction(() => document.fullscreenElement === document.documentElement)
+  assert.equal(await human.evaluate(() => !!document.fullscreenElement), false)
   await shot(host, 'penguins-host')
   await shot(genie, 'penguins-genie')
+  // The original Big Bomb is just behind the Genie on the way to the north rim.
+  await genie.keyboard.down('s')
+  await genie.getByText('Big Bomb equipped', { exact: true }).waitFor({ state: 'attached' })
+  await genie.keyboard.up('s')
+  await shot(genie, 'penguins-bomb')
+  await genie.getByLabel('Aim & throw').click()
+  await genie.getByText('Reloading…', { exact: true }).waitFor({ state: 'attached' })
+  assert.equal(await genie.evaluate(() => !!document.fullscreenElement), false)
   // The Genie backs over the north rim. The result locks on both phones.
   await genie.keyboard.down('s')
   await human.getByText('Humans win', { exact: true }).waitFor()
   await genie.keyboard.up('s')
   await genie.getByText('Humans win', { exact: true }).waitFor()
+  await host.locator('.penguin-field[data-view="overhead-3d"][aria-label="Humans win"]').waitFor()
   await shot(host, 'penguins-finish')
   await eyes.waitFor({ state: 'detached' })
   await human.waitForFunction(() => !document.fullscreenElement)

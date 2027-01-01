@@ -84,6 +84,11 @@
 .genie-scene > div {
   inset: 0;
 }
+.spirit-human .genie-portrait {
+  inset: 0 0 33%;
+  background-image: url('/art/human.webp');
+  filter: drop-shadow(2px 6px 5px #100a2261);
+}
 .spirit-tiger .genie-portrait {
   background-image: url('/art/tiger.webp');
 }
@@ -93,15 +98,24 @@
 .spirit-palace .genie-orbit {
   background-image: url('/art/palaceOrbit.webp');
 }
-.spirit-wish .genie-palm {
+.wish-hand {
   position: absolute;
   width: 27%;
   top: 46%;
   right: 0;
 }
-.spirit-wish .genie-palm:first-child {
+.wish-hand:first-child {
   left: 0;
   scale: -1 1;
+}
+.wish-hand .genie-palm {
+  display: block;
+  width: 100%;
+}
+.wish-hand .cuff {
+  position: absolute;
+  left: 10%;
+  top: 73%;
 }
 .spirit-oracle .genie-orbit {
   background-image: url('/art/oracleOrbit.webp');
@@ -117,6 +131,16 @@
   height: 26.65%;
   object-fit: contain;
   rotate: -4deg;
+}
+.genie-trails {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.genie-scene .genie-trails {
+  --trail-layout: wish;
 }
 .genie-smoke,
 .genie-trails {
@@ -144,16 +168,32 @@
   rotate: -22deg;
 }
 .sticker-horseRace .prop {
-  inset: 34% -4% 3% -4%;
-  background-image: var(--genie-rider, url('/art/genieHorse.webp'));
+  inset: 21% -1% 1% 1%;
+  --rider: var(--genie-rider, url('/art/genieHorse.webp'));
+}
+.sticker-horseRace .prop::before,
+.sticker-horseRace .prop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.sticker-horseRace .prop::before {
+  /* Mirror the 24 side views. The still frame is the tenth cell. */
+  top: 12%;
+  height: 96%;
+  scale: -1 1;
+  background: url('/race/genie.webp') calc(900% / 23) 0 / 2400% 100% no-repeat;
+}
+.sticker-horseRace .prop::after {
+  background: var(--rider) center / contain no-repeat;
 }
 .sticker-horseRace .hat {
   position: absolute;
-  width: 53%;
+  width: 57%;
   aspect-ratio: 1;
-  left: 10%;
-  bottom: 63%;
-  transform-origin: 48% 81%;
+  left: -10%;
+  bottom: 70%;
+  z-index: 1;
   background: var(--genie-hat, url('/art/hat.webp')) center / contain no-repeat;
 }
 .sticker-horseRace .gesture,
@@ -164,16 +204,29 @@
   display: block;
 }
 .phone:not([data-genie]) .sticker-horseRace .prop {
-  inset: 8% -2% 29% -6%;
-  background-image: url('/art/horse.webp');
+  inset: 1% 6% 30% 5%;
+  --rider: url('/art/human.webp');
+}
+.phone:not([data-genie]) .sticker-horseRace .prop::after {
+  background-size: auto 44%;
+  background-position: 45.2% 5.36%;
 }
 .sticker-asyncChess .prop {
   background-image: var(--genie-chess, url('/art/chess.webp'));
 }
 .sticker-phoneThrow .prop {
-  inset: 0 20% 35% 10%;
-  rotate: -14deg;
+  /* The closed hand includes its phone. The flying one clears the fingers. */
+  z-index: 1;
+  inset: 1% 39% 46% 31%;
+  transform: rotate(-24deg);
   background-image: url('/art/phone.webp');
+}
+.sticker-phoneThrow .gesture {
+  background-image: var(--genie-throw, url('/art/throw.webp'));
+  inset: 12% 6% -2% 13%;
+  transform-origin: 50% 75%;
+  background-size: 200% 100%;
+  background-position: left center;
 }
 .sticker-dontSpill .prop {
   background-image: var(--genie-glass, url('/art/glass.webp'));
@@ -226,20 +279,30 @@
     animation: move-knight 2.4s ease-in-out infinite alternate;
   }
   .sticker-phoneThrow .prop {
-    animation: toss 2.4s ease-in-out infinite;
+    animation: toss 2s ease-in-out infinite;
   }
   .sticker-phoneThrow .gesture {
-    animation: lift-palm 2.4s ease-in-out infinite;
+    animation:
+      lift-palm 2s ease-in-out infinite,
+      grip-phone 2s steps(1) infinite;
   }
-  .sticker-templeRun .prop,
-  .sticker-horseRace .prop {
+  .sticker-templeRun .prop {
     animation: leap 1.6s ease-in-out infinite;
   }
   .sticker-horseRace .prop {
-    animation-duration: 1s;
+    animation: none;
+  }
+  .sticker-horseRace .prop::before {
+    animation: gallop 1.2s steps(24) infinite;
+  }
+  .sticker-horseRace .prop::after {
+    animation: ride 1.2s steps(1) infinite;
   }
   .sticker-horseRace .hat {
-    animation: wave-hat 1s ease-in-out infinite alternate;
+    /* Lift ahead of the sideways sweep. Ease only at the two ends of the arc. */
+    animation:
+      wave-across 0.75s cubic-bezier(0.47, 0, 0.72, 1) infinite alternate,
+      wave-up 0.75s cubic-bezier(0.28, 0, 0.53, 1) infinite alternate;
   }
   .sticker-thingThing .gesture {
     animation: snatch 2s ease-in-out infinite;
@@ -271,32 +334,122 @@
     animation: arrive 0.38s cubic-bezier(0.2, 1.5, 0.4, 1) both;
   }
 }
+/* Only the free phone moves independently. The closed pose already holds it. */
 @keyframes toss {
   0%,
-  90%,
+  19%,
+  75%,
   100% {
-    transform: translateY(7%) rotate(14deg);
+    visibility: hidden;
+    transform: translate(0, 32%) rotate(-6deg);
   }
-  46% {
-    transform: translate(-9%, -16%) rotate(-14deg);
+  20% {
+    visibility: visible;
+    transform: translate(0, 31%) rotate(-6deg);
+    animation-timing-function: ease-out;
+  }
+  48% {
+    transform: translate(-6%, -12%) rotate(-35deg);
+    animation-timing-function: ease-in;
+  }
+  74% {
+    visibility: visible;
+    transform: translate(0, 31%) rotate(-6deg);
   }
 }
 @keyframes lift-palm {
   0%,
   90%,
   100% {
-    transform: translateY(5%);
+    transform: none;
   }
-  24% {
-    transform: translateY(-12%) rotate(8deg);
+  10% {
+    transform: translateY(8%) rotate(-5deg);
+    animation-timing-function: ease-in;
+  }
+  20%,
+  76% {
+    transform: translateY(-8.5%) rotate(5deg);
+  }
+  29% {
+    transform: translateY(-11.5%) rotate(11deg);
+  }
+  53% {
+    transform: translateY(2%) rotate(-3deg);
+  }
+  82% {
+    transform: translateY(7%) rotate(-4deg);
   }
 }
-@keyframes wave-hat {
+@keyframes grip-phone {
+  0%,
+  75%,
+  100% {
+    background-position-x: right;
+  }
+  20% {
+    background-position-x: left;
+  }
+}
+@keyframes gallop {
   from {
-    transform: rotate(-16deg);
+    background-position-x: 0;
   }
   to {
-    transform: rotate(10deg);
+    background-position-x: calc(2400% / 23);
+  }
+}
+/* Saddle height at the center of each 192 × 144 cell, relative to pose ten.
+   One source pixel equals two pixels on the 300px rider layer. */
+@keyframes ride {
+  0%,
+  83.33%,
+  95.83%,
+  100% {
+    transform: translateY(4%);
+  }
+  8.33%,
+  75%,
+  87.5% {
+    transform: translateY(3.333%);
+  }
+  12.5%,
+  91.66% {
+    transform: translateY(2.667%);
+  }
+  16.66%,
+  58.33% {
+    transform: translateY(2%);
+  }
+  20.83%,
+  41.66% {
+    transform: translateY(0.667%);
+  }
+  25%,
+  37.5% {
+    transform: translateY(0);
+  }
+  29.16% {
+    transform: translateY(-0.667%);
+  }
+  45.83% {
+    transform: translateY(1.333%);
+  }
+}
+@keyframes wave-across {
+  from {
+    translate: -6% 0;
+  }
+  to {
+    translate: 17% 0;
+  }
+}
+@keyframes wave-up {
+  from {
+    transform: translateY(5%);
+  }
+  to {
+    transform: translateY(-14%);
   }
 }
 @keyframes leap {

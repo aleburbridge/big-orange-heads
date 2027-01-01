@@ -87,9 +87,9 @@ Use `/?demo=heart` to play as Grant. Choose another seat at Ready to play a runn
 
 ### Temple Run
 
-**One-off.** The first runner to reach the fish wins for their side. The Genie races as Pikachu and humans race as cats. Every phone shows a half-transparent Pikachu following the Genie’s path when it’s in view. The Genie sees human runners as faint cats. Small cats below the hotbar mark runners who have fallen behind the camera. Everyone races the same three-lane course, with slightly different bends, gaps and arrow positions each round. A typical race takes about 45 seconds. The host shows each runner’s level, XP bar and progress toward the fish.
+**One-off.** The first runner to reach the fish wins for their side. The Genie races as Jake and humans race as cats. Human phones show Jake following the Genie’s path. The Genie sees the human runners as cats. Opponents appear at 60% opacity and your own runner stays solid. Small cats below the hotbar mark runners who have fallen behind the camera. Everyone races the same three-lane course, with slightly different bends, gaps and arrow positions each round. A typical race takes about 45 seconds. The host shows each runner’s level, XP bar and progress toward the fish.
 
-Follow the XP trail when the center of the bridge drops away. Swipe sideways onto the surviving blocks and out of growing shadows. Falling anvils shatter on impact and hit anyone in their lane, even mid-jump or mid-roll. Swipe up over gaps and lava streams. Swipe down under arrows. Only a roll clears the volley. Each glowing orb gives one XP. Fill the green bar to gain a level and run faster for the rest of the race. The first level takes seven orbs. Each new level takes two more orbs than the last. The Genie starts faster. Strength gives you more room to collect XP during a lane change. You still need to move into the orb’s lane.
+Follow the XP trail when the center of the bridge drops away. Swipe sideways onto the surviving blocks and out of growing shadows. Falling anvils shatter on impact and hit anyone in their lane, even mid-jump or mid-roll. Swipe up over gaps and lava streams. Swipe down under arrows. Only a roll clears the volley. Nearby orbs drift toward you, speeding up as you close in. Each glowing orb gives one XP. Fill the green bar to gain a level and run faster for the rest of the race. The first level takes seven orbs. Each new level takes two more orbs than the last. The Genie starts faster. Strength gives you more room to collect XP during a lane change. You still need to move into the orb’s lane.
 
 Your runner turns red and tumbles when hit. Arrows and anvils cost 0.7 seconds. After a fall or a missed lava jump, you regain control in two seconds. A small portrait of your runner above your landing lane grows as you return to view. You keep your XP and miss any orbs you skipped. The first finish locks the result before the winner claims the fish and the floor collapses. If both sides arrive at exactly the same time, each side has an equal chance to win.
 
@@ -97,7 +97,13 @@ Your runner turns red and tumbles when hit. Arrows and anvils cost 0.7 seconds. 
 
 **One-off.** Play on a smaller version of Flow of Ice. The Genie wins by knocking every human off the ice. Humans win when the Genie falls. Falling ends your turn and switches your phone to the overhead view. Snowballs pass through teammates. If both sides fall together or both survive 90 seconds, a coin toss decides the round. Falls on the last tick count before the coin toss.
 
-Watch the ice from above on the host. Hold your phone sideways for a fullscreen first-person view. Move with the left thumb. Hold the right stick to throw repeatedly and drag it sideways to turn. The Genie’s hit radius is four times a human’s. With two humans, each human snowball has 70% of the Genie’s base knockback. Subtract 10 percentage points for each additional human, down to 20% with seven. Falls do not change this percentage. Each point of starting Strength adds 1% to your snowballs’ knockback. The Genie reloads in 0.6 seconds, twice as fast as a human, at every team size. Knockback rises continuously to 2× at 15 seconds, 3× at 30 seconds and 11× at 60 seconds. It stays at 11× for the rest of the round.
+Watch the ice from above on the host. Hold your phone sideways for a landscape first-person view. Move with the left thumb. Hold the right stick to throw repeatedly and drag it sideways to turn. The Genie and the Genie’s regular snowballs each have four times the hit radius of their human counterparts. With two humans, each human snowball has 70% of the Genie’s base knockback. Subtract 10 percentage points for each additional human, down to 20% with seven. Falls do not change this percentage. Each point of starting Strength adds 1% to your snowballs’ knockback. The Genie reloads in 0.6 seconds, twice as fast as a human, at every team size. Knockback rises continuously to 2× at 15 seconds, 3× at 30 seconds and 11× at 60 seconds. It stays at 11× for the rest of the round.
+
+Walk over a weapon under an arrow to equip it. Either side can carry one weapon at a time. The next throw uses it automatically, and the spot refills 10 seconds after pickup. Each effect scales with the thrower’s current snowball knockback.
+
+- **Big Bomb** hits one opponent for 3× knockback.
+- **Dynamite Fish** bursts on contact. The target takes 2× knockback. Nearby opponents get pushed away from the target, with less force farther out.
+- **Gust of Clownfishes** fires ten fish in one burst at ¼× knockback each. Keep aiming while they fly.
 
 ### Thing-Thing Arena Classic
 
@@ -135,7 +141,7 @@ Tap or make gentle forward jabs for 15 seconds. A return movement never scores. 
 
 ### Don’t Spill the Liquid
 
-Keep the phone level, screen up, or drag a drifting dot back to the center. After 20 seconds the fullest glass wins. Strength and the Genie bonus widen the safe angle.
+Keep the phone level, screen up, or drag a drifting dot back to the center. After 40 seconds the fullest glass wins. Strength and the Genie bonus widen the safe angle.
 
 **One-off.** No modifier vote.
 

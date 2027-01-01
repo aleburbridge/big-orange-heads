@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { checkGenieTiming, checkMask } from './genie.mjs'
+import { checkGenieTiming, checkMask, checkTrails } from './genie.mjs'
 
 // A blue ocean fills the corners in 3D. The overhead fallback leaves them transparent.
 export function waitForIsland(page) {
@@ -112,6 +112,7 @@ export async function checkDemo(host, shot) {
     const rider = roles.findLastIndex((seat) => !seat.includes('Genie'))
     await select.selectOption({ index: rider })
     await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
+    await pad.locator('.phone-bar .role .hash-brown').waitFor()
     await demo.locator('.score-message').filter({ hasText: '3/4' }).waitFor()
     assert.equal(await demo.locator('.stage-ready p').count(), 0)
     assert.equal(await pad.locator('.phone-title p').count(), 0)
@@ -134,7 +135,10 @@ export async function checkDemo(host, shot) {
       await demo.mouse.click(x + width / 2, y + height / 2)
     }
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
-    await demo.locator('.cue-result .lucide-gem').waitFor({ state: 'attached' })
+    for (const screen of [demo, pad]) {
+      await screen.locator('.cue-result .hash-brown').waitFor({ state: 'attached' })
+      assert.equal(await screen.locator('.cue-result .lucide-gem').count(), 0)
+    }
     const hoist = await demo.locator('[data-flight="return"] .jumbotron').evaluate((board) => {
       const rope = board.querySelector('.forum-rope')
       const field = board.closest('.match').getBoundingClientRect()
@@ -177,10 +181,12 @@ export async function checkDemo(host, shot) {
     )
     await demo.getByText(names[rider] + ' crossed first').waitFor()
     const wish = demo.locator('.stage-wish')
+    await wish.locator('.tag .hash-brown').waitFor()
     await checkMask(wish.locator('.genie-face[data-mask="oni"]'))
     assert.equal(await wish.locator('.genie-palm:visible').count(), 2)
     assert.equal(await demo.locator('.copper-moon').isVisible(), false)
     await checkGenieTiming(wish.locator('.genie-portrait, .genie-orbit'), 2)
+    await checkTrails(wish)
     await shot(demo, 'demo-wish')
     // Countdown and bot lock updates must leave the Genie's motion running.
     await demo.setViewportSize({ width: 947, height: 867 })
@@ -254,10 +260,8 @@ export async function checkDemo(host, shot) {
     await pad.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
     await pad.getByLabel('Aim & throw').click()
     await pad.getByText('Reloading…').waitFor({ state: 'attached' })
-    assert.deepEqual(await pad.locator('.penguin-eyes').boundingBox(), { x: 0, y: 0, ...demo.viewportSize() })
+    assert.equal(await demo.evaluate(() => !!document.fullscreenElement), false)
     await shot(demo, 'demo-penguins')
-    await demo.evaluate(() => document.exitFullscreen())
-    await demo.waitForFunction(() => !document.fullscreenElement)
     const embedded = await pad.locator('.penguin-eyes').boundingBox()
     assert(embedded.width > embedded.height && embedded.width < demo.viewportSize().width)
     await demo.goto(new URL('/?demo=penguins', demo.url()).href)
@@ -267,7 +271,6 @@ export async function checkDemo(host, shot) {
     await play()
     await pad.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
     await shot(demo, 'demo-penguins-human')
-    await demo.evaluate(() => document.exitFullscreen())
     await fresh('Heart Attack')
     await play()
     await demo.locator('.heart-field').waitFor()

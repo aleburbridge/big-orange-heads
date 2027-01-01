@@ -1,13 +1,19 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { drawCat } from './cat'
-import type { Course } from './course'
+import { finish, type Course } from './course'
 import type { Frame } from './match'
 import { draw, drawXp } from './draw'
 
-vi.mock('./art', () => ({ ready: () => true, texture: (name: string) => name }))
+vi.mock('./art', () => ({
+  ready: () => true,
+  texture: (name: string) => name,
+  orbSheet: () => ({ src: 'orb' }),
+}))
 const pack = vi.hoisted(() => ({ canvas: { src: 'pack' }, clearRect: vi.fn(), drawImage: vi.fn() }))
 vi.mock('./worldTextures', () => ({ surface: () => pack }))
-vi.mock('./world', () => ({ drawWorld: () => () => ({ x: 240, y: 635, scale: 96 }) }))
+vi.mock('./world', () => ({
+  drawWorld: () => (lane: number, ahead: number) => ({ x: 240 + lane * 100, y: 635 - ahead * 80, scale: 96 }),
+}))
 vi.mock('./anvil', () => ({ drawAnvils: () => {} }))
 afterEach(() => vi.unstubAllGlobals())
 
@@ -60,7 +66,7 @@ it.each([true, false])('centers the earned level over the XP bar (host %s)', (ho
   }
 })
 
-it('shows the 30% human layer only on the Genie phone and the 50% Pikachu trail on all phones', () => {
+function raceCanvas() {
   vi.stubGlobal(
     'Image',
     class {
@@ -78,9 +84,11 @@ it('shows the 30% human layer only on the Genie phone and the 50% Pikachu trail 
     globalAlpha: 1,
     setTransform() {},
     translate() {},
+    rotate() {},
     scale() {},
     fillRect() {},
     createRadialGradient: () => ({ addColorStop() {} }),
+    createLinearGradient: () => ({ addColorStop() {} }),
     save() {
       stack.push(this.globalAlpha)
     },
@@ -91,6 +99,11 @@ it('shows the 30% human layer only on the Genie phone and the 50% Pikachu trail 
       if (image.src) sprites.push([image.src.split('/').pop()!, this.globalAlpha, (sy / 240) * 12 + sx / 240])
     },
   }
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, sprites, stride, course }
+}
+
+it('shows only the opposing side on phones and no overlays on host panels', () => {
+  const { ctx, sprites, stride, course } = raceCanvas()
   function render(genie: boolean, small: boolean) {
     const frame = {
       ...stride,
@@ -102,15 +115,100 @@ it('shows the 30% human layer only on the Genie phone and the 50% Pikachu trail 
       jump: 0,
       roll: 21,
     } as Frame
-    draw(ctx as unknown as CanvasRenderingContext2D, course, frame, false, small)
+    draw(ctx, course, frame, false, small)
     return sprites.splice(0)
   }
-  const ghost = ['pikachu.webp', 0.5, 35]
-  const solid = ['pikachu.webp', 1, 46]
-  expect(render(true, false)).toEqual([['pack', 0.3, expect.any(Number)], ghost, solid])
+  const ghost = ['jake.webp', 0.6, 25]
+  const solid = ['jake.webp', 1, 36]
+  expect(render(true, false)).toEqual([['pack', 0.6, expect.any(Number)], solid])
   expect(pack.drawImage).toHaveBeenCalledTimes(7)
   expect(render(true, true)).toEqual([solid])
   expect(render(false, false)).toEqual([ghost, ['cat-poses.webp', 1, expect.any(Number)]])
   expect(render(false, true)).toEqual([['cat-poses.webp', 1, expect.any(Number)]])
   expect(pack.clearRect).toHaveBeenCalledTimes(1)
+})
+
+it('keeps Jake and the trail at half size with the same foot anchor on both screens', () => {
+  const { ctx, course, stride } = raceCanvas()
+  const paint = vi.spyOn(ctx, 'drawImage')
+  const running = { ...stride, jump: 0 }
+  for (const [genie, small] of [
+    [true, true],
+    [true, false],
+    [false, false],
+  ]) {
+    paint.mockClear()
+    const frame = { ...running, genie, tick: 180, xp: 0, trail: running } as Frame
+    draw(ctx, course, frame, false, small)
+    const jake = paint.mock.calls.filter(([image]) => (image as HTMLImageElement).src?.endsWith('jake.webp'))
+    expect(jake).toHaveLength(1)
+    const [left, top, width, height] = jake[0].slice(5).map(Number)
+    expect(width).toBeCloseTo(149 * 1.24)
+    expect(height).toBe(width)
+    expect(left + width / 2).toBeCloseTo(240)
+    expect(top + height * 0.875).toBeCloseTo(635)
+  }
+})
+
+it('hands the salmon to Jake on the first catch pose and holds still with reduced motion', () => {
+  const { ctx, course, stride, sprites } = raceCanvas()
+  const paint = vi.spyOn(ctx, 'drawImage')
+  function sample(ending: number, reduced = false) {
+    paint.mockClear()
+    const frame = {
+      ...stride,
+      distance: finish,
+      tick: 2800,
+      genie: true,
+      xp: 5,
+      won: true,
+      winner: 'genie',
+      ending,
+    } as Frame
+    draw(ctx, course, frame, reduced, true)
+    const pedestal = paint.mock.calls.some(([image]) => String(image) === 'salmon')
+    return { pedestal, pose: sprites.pop()![2] }
+  }
+  expect(sample(11)).toEqual({ pedestal: true, pose: 108 })
+  expect(sample(12)).toEqual({ pedestal: false, pose: 109 })
+  expect(sample(12, true).pose).toBe(sample(112, true).pose)
+})
+
+it('accelerates nearby orbs toward the runner without pulling across lanes or in reduced motion', () => {
+  const { ctx, course, stride } = raceCanvas()
+  course.jumpAt = () => false
+  course.orbs = [
+    { z: 1, lane: 0 },
+    { z: 2, lane: 0 },
+    { z: 3, lane: 0 },
+  ]
+  const paint = vi.spyOn(ctx, 'drawImage')
+  function sample(ahead: number, x = 0.25, reduced = false, jump = 0) {
+    paint.mockClear()
+    const frame = {
+      ...stride,
+      x,
+      reach: 0.3,
+      jump,
+      distance: 3 - ahead,
+      collected: [1, 2],
+      tick: 210,
+      xp: 2,
+    } as Frame
+    draw(ctx, course, frame, reduced, true)
+    const orb = paint.mock.calls.find(([image]) => (image as HTMLImageElement).src === 'orb')!
+    const [left, top, size] = orb.slice(5).map(Number)
+    return { x: left + size / 2, y: top + size / 2, size }
+  }
+  const start = sample(2.5),
+    next = sample(2),
+    close = sample(1),
+    last = sample(0.5)
+  expect(next.x).toBeGreaterThan(start.x)
+  expect(last.x - close.x).toBeGreaterThan(next.x - start.x)
+  expect(last.y - close.y).toBeGreaterThan(next.y - start.y)
+  expect(last.size).toBeLessThan(close.size)
+  expect(sample(0.5, 0.25, false, 24).y).toBeLessThan(last.y)
+  expect(sample(0.5, 1).x).toBe(240)
+  expect(sample(0.5, 0.25, true).x).toBe(240)
 })

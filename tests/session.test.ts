@@ -154,9 +154,9 @@ describe('Session lifecycle', () => {
     round.finish('humans')
     const decisionStart = s.view().now()
     advance(5000)
-    expect(state('p0').cue).toEqual({ kind: 'result', winner: 'Humans win!' })
+    expect(state('p0').cue).toEqual({ kind: 'result', winner: 'Humans win!', side: 'humans' })
     advance(150)
-    expect(s.view().cue?.kind).toBe('return')
+    expect(s.view().cue).toEqual({ kind: 'return', winner: 'Humans win!', side: 'humans' })
     advance(flightMs - 1)
     lockAll()
     expect(s.view().phase).toBe('wish')
@@ -167,6 +167,16 @@ describe('Session lifecycle', () => {
     expect(s.view().now()).toBe(decisionStart)
     lockAll()
     expect(s.view().phase).toBe('reveal')
+  })
+
+  it('keeps the Genie team distinct from the player name on both screens', () => {
+    const { s, begin, advance, state } = setup(4, undefined, undefined, true)
+    const round = begin()
+    advance(flightMs)
+    advance(5000)
+    round.finish('genie')
+    expect(s.view().cue).toEqual({ kind: 'result', winner: 'Seat 0 wins!', side: 'genie' })
+    expect(state('p1').cue).toEqual(s.view().cue)
   })
 
   it('shows the actual personal IQ change after clamping and keeps it across a private rejoin', () => {

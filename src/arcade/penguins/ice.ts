@@ -4,11 +4,24 @@ import flow from './flow.json'
 // player mesh's units and shrink the horizontal distances by one fifth.
 export const playerScale = 0.72
 export const genieScale = 4
-export const snowballRadius = 0.19
+export function projectileRadius(ball: { genie: boolean; weapon?: Weapon }) {
+  return 0.19 * (ball.genie && !ball.weapon ? genieScale : 1)
+}
 export const mapScale = playerScale * 0.8
 export function fromMission(x: number, y: number) {
   return { x: (x - 285.5) * mapScale, y: (81 - y) * mapScale }
 }
+
+export type Weapon = keyof typeof flow.pickups
+export const pickups = (Object.keys(flow.pickups) as Weapon[]).map((weapon) => {
+  const [x, y] = flow.pickups[weapon]
+  return { weapon, ...fromMission(x, y) }
+})
+export const weaponNames = {
+  bomb: 'Big Bomb',
+  burst: 'Gust of Clownfishes',
+  dynamite: 'Dynamite Fish',
+} satisfies Record<Weapon, string>
 
 export const coast = flow.coast.map(([x, y]) => fromMission(x, y))
 export const halfWidth = Math.max(...coast.map((p) => Math.abs(p.x)))

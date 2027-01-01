@@ -293,7 +293,7 @@ try {
   await genie.locator('.phone-bar').getByRole('img', { name: 'IQ' }).waitFor()
   assert.match(await genie.locator('.phone-bar .role').innerText(), /\b100\b/)
   const vote = async () => {
-    await host.waitForSelector('.stage-vote')
+    await host.locator('.stage-vote .spirit-palace').waitFor()
     // The losing Genie picks directly. Other seats leave the vote immediately.
     await choose(genie)
   }
@@ -458,6 +458,15 @@ try {
       assert.ok(ribbon.y + ribbon.height <= human.viewportSize().height)
       await shot(human, 'five-selected')
       await human.setViewportSize({ width: 390, height: 844 })
+      // Peaches is the Genie in this round. Grant votes as a human.
+      if (await last.evaluate((card) => card.classList.contains('legendary')))
+        await human.locator('.pick:not(.legendary)').first().click()
+      await take.click()
+      const face = host.locator('.stage-vote .spirit-human .genie-portrait')
+      assert.match(await background(face), /\/art\/human\.webp/)
+      assert.equal(await host.locator('.round-palace .butterfly:visible').count(), 0)
+      await choose(genie)
+      assert.equal(await background(genie.locator('.locked .genie-portrait')), await background(face))
     }
     console.log('Passed · ' + name + ' and wish transition')
     await toLobby()

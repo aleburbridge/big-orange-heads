@@ -1,3 +1,4 @@
+import { HashBrown } from './HashBrown'
 import { Gem } from 'lucide-react'
 import { CutType } from './Lettering'
 import type { RoundCue } from './messages'
@@ -13,7 +14,7 @@ export function RoundPanel({ cue, phone = false }: { cue: RoundCue; phone?: bool
         </div>
       ) : (
         <div className="round-banner">
-          {'winner' in cue && <Gem aria-hidden="true" />}
+          {'winner' in cue && (cue.side === 'humans' ? <HashBrown /> : <Gem aria-hidden="true" />)}
           <strong>{'winner' in cue ? cue.winner : 'Get ready'}</strong>
         </div>
       )}
