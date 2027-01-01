@@ -64,6 +64,9 @@ export type Runner = Seat & {
   direction: number
   charge: number
   emplacements: number
+  echoDir: number
+  echoAt: number
+  dashEcho: number
 }
 type Shot = {
   x: number
@@ -156,6 +159,9 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         direction: 0,
         charge: 0,
         emplacements: 0,
+        echoDir: 0,
+        echoAt: 0,
+        dashEcho: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -259,6 +265,9 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   function evade(r: Runner, kind: 'wave' | 'locked' | 'slam') {
     if (kind !== 'slam' && has(r, 'calculated')) changeIq(r, 10 * count(r, 'calculated'))
   }
+  function echo(r: Runner) {
+    copyGun(r, Math.ceil(2 * c.shotsPerSecond * r.haste), count(r, 'afterimage'))
+  }
 
   function changeIq(r: Runner, delta: number) {
     if (round.players[r.index].hasOrangeHead) return
@@ -277,6 +286,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       r.shootTap = -100
       if (!r.ammo && !r.reload) startReload(r)
       r.jumpTap = -100
+      r.echoDir = 0
       r.tapDir = 0
       r.move = 0
       r.fire = false
@@ -373,6 +383,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       if (r.dash && m.move && !r.move && s.tick >= r.dashUntil) {
         if (m.move === r.tapDir && s.tick - r.tapAt <= ticks(c.dashTapSeconds)) {
           r.dashDir = m.move
+          if (has(r, 'afterimage') && s.tick >= r.dashEcho) {
+            echo(r)
+            r.dashEcho = s.tick + hz / 2
+          }
 
           r.dashUntil = s.tick + ticks(c.dashSeconds)
           r.tapDir = 0
@@ -461,6 +475,13 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         if (r.charge >= full) volley(r, count(r, 'enjoy'), nearest(r.x), 6)
         r.charge = 0
       }
+    }
+    if (r.move && has(r, 'afterimage')) {
+      if (r.move === -r.echoDir && s.tick >= r.echoAt) {
+        echo(r)
+        r.echoAt = s.tick + hz / 2
+      }
+      r.echoDir = r.move
     }
     const dx = r.dive
       ? (r.dive * c.runSpeed * 1.4) / hz

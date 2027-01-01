@@ -93,6 +93,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Recycling | Walk over a discarded magazine to load 15 rounds immediately. Includes your own. | Yes |
 | Reverse Engineering | Start reloading to fire 5 homing rounds. Absorb machine gun fire during reloads and return it as homing rounds. | Yes |
 | Overtime | Finish reloading to leave a gun firing one magazine from that spot. | Yes |
+| Afterimage | Reverse direction to leave a copy shooting for 2 seconds. Dashes leave an extra copy. 0.5s cooldown per effect. | Yes |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

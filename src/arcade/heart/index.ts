@@ -245,6 +245,11 @@ export const heartAttack: Game = {
             'Start reloading to fire 5 homing rounds. Absorb machine gun fire during reloads and return it as homing rounds.',
           ),
           pick('overtime', 'Overtime', 'Finish reloading to leave a gun firing one magazine from that spot.'),
+          pick(
+            'afterimage',
+            'Afterimage',
+            'Reverse direction to leave a copy shooting for 2 seconds. Dashes leave an extra copy. 0.5s cooldown per effect.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
