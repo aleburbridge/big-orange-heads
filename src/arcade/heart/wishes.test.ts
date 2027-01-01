@@ -738,3 +738,11 @@ it('Running Start tolerates lifting a thumb between the two buttons', () => {
     expect(s.shots.length).toBe(gap === 5 ? 5 : 0)
   }
 })
+
+it('a hit cannot release a destroyed reserve using Mutually Assured Destruction', () => {
+  const { r, s, hit } = fight(['glass', 'mad'])
+  r.reserve = 20
+  hit()
+  expect(r.reload).toBeGreaterThan(0)
+  expect(s.shots).toHaveLength(0)
+})

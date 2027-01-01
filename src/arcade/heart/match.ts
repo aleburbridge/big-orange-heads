@@ -811,6 +811,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (s.tick < r.safe) return false
     if (r.expiry) return false
     damageSeat(r, damage * boss.power, pierce)
+    r.reserve = 0
     if (!r.hp && has(r, 'insurance')) {
       r.hp = 1
       r.expiry = s.tick + 5 * hz
@@ -837,7 +838,6 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         if (p !== r && p.hp && Math.hypot(r.x - p.x, r.y - p.y) < 250) p.safe = s.tick + hz
       volley(r, 5 * count(r, 'martyr'), nearest(r.x))
     }
-    r.reserve = 0
 
     r.hit = s.tick
     if (!r.hp) die(r)
