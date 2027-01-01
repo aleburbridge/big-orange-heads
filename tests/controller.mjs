@@ -392,6 +392,8 @@ async function checkPenguinRecovery(page, { send, inputs }) {
     ending: 0,
     self: 0,
     reload: 36,
+    pickups: ['bomb', 'burst', 'dynamite'],
+    blasts: [],
     balls: [],
     players: [{ name: 'Pip', x: 0, y: 0, yaw: 0, genie: true, skin: 0, shot: -100, hit: -100, out: 0 }],
   }
@@ -409,6 +411,26 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   assert.equal(await page.locator('.phone-bar, .penguin-pad .icon').filter({ visible: true }).count(), 0)
   assert(inputs.some((m) => m.roundId === roundId && m.data?.fire))
   await page.screenshot({ path: 'test-results/penguins-notice.png' })
+  // All three pickup models must remain available after they leave the ice.
+  send({
+    type: 'control',
+    roundId,
+    data: {
+      ...data,
+      tick: 70,
+      pickups: [],
+      winner: 'genie',
+      summary: 'All humans fell',
+      balls: ['bomb', 'dynamite', 'burst', undefined].map((weapon, i) => ({
+        weapon,
+        genie: true,
+        x: i * 2 - 3,
+        y: -6,
+        yaw: 0,
+      })),
+    },
+  })
+  await page.locator('.penguin-eyes[data-view="first-person-3d"][aria-label="Genie wins"]').waitFor()
 }
 
 async function checkTempleNotice(page, { send, inputs }) {

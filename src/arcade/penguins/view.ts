@@ -1,5 +1,5 @@
-import { hz, knockback, type Frame } from './match'
-import { genieScale, halfDepth, halfWidth, snowballRadius } from './ice'
+import { blastRadius, blastTicks, hz, knockback, type Frame } from './match'
+import { pickups, weaponNames, genieScale, halfDepth, halfWidth, projectileRadius } from './ice'
 import { asset } from './audio'
 import type { scene } from './scene'
 
@@ -53,12 +53,22 @@ function label(c: Pen, text: string, x: number, y: number, size: number, color =
 export function display(canvas: HTMLCanvasElement) {
   const c = canvas.getContext('2d', { alpha: false })!
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const icons = ['pingouinMort.png', 'crossHair.png'].map((name) => {
+  const icons = [
+    'pingouinMort.png',
+    'crossHair.png',
+    'fleche.png',
+    'bonusdemo1.png',
+    'bonusdemo2.png',
+    'bonusdemo3.png',
+    'poisson1.png',
+    'poisson2.png',
+  ].map((name) => {
     const image = new Image()
     image.src = asset(name)
     return image
   })
-  const [fallen, sight] = icons
+  const [fallen, sight, arrow, dynamite, bomb, burst, fishA, fishB] = icons
+  const badges = { dynamite, bomb, burst }
   let render: Awaited<ReturnType<typeof scene>> | undefined
   let firstFrame: Frame | undefined
   let abort = new AbortController()
@@ -130,6 +140,32 @@ export function display(canvas: HTMLCanvasElement) {
     const seconds = Math.ceil((f.limit - f.tick) / hz)
     const push = knockback(f.tick / hz).toFixed(1) + '×'
     const time = f.tick + f.ending
+    if (arrow.naturalWidth)
+      for (const spot of pickups) {
+        if (!f.pickups.includes(spot.weapon)) continue
+        const [x, y, k] = project(spot.x, spot.y, 2.2)
+        if (!k || (me && k > cam.scale / 1.25)) continue
+        const span = Math.min(size * 1.7, Math.max(14, k * 1.5))
+        c.drawImage(arrow, x - span / 2, y - span, span, span)
+      }
+    for (const blast of f.blasts) {
+      const age = (time - blast.tick) / blastTicks
+      if (age >= 1) continue
+      c.globalAlpha = 1 - age
+      for (let i = 0; i < 16; i++) {
+        const image = i % 2 ? fishA : fishB
+        if (!image.naturalWidth) continue
+        const radius = blastRadius * (reduced.matches ? 0.35 : age)
+        const [x, y, k] = project(
+          blast.x + Math.sin((i * Math.PI) / 8) * radius,
+          blast.y + Math.cos((i * Math.PI) / 8) * radius,
+          1.1 + (reduced.matches ? 0 : 4 * age * (1 - age)),
+        )
+        const span = Math.min(size * 3, k * 0.75)
+        if (k) c.drawImage(image, x - span / 2, y - span / 2, span, span)
+      }
+      c.globalAlpha = 1
+    }
     const tags: { x: number; y: number; margin: number }[] = []
     for (const p of f.players) {
       const [x, y, k] = project(p.x, p.y)
@@ -180,8 +216,8 @@ export function display(canvas: HTMLCanvasElement) {
     }
     for (const b of f.balls) {
       const [x, y, k] = project(b.x, b.y, 1.1)
-      if (!k || (me && Math.hypot(b.x - me.x, b.y - me.y) <= 0.6)) continue
-      const r = Math.max(me ? 3 : 4, k * snowballRadius)
+      if (!k || (me && Math.hypot(b.x - me.x, b.y - me.y) <= 3 * projectileRadius(b))) continue
+      const r = Math.max(me ? 3 : 4, k * projectileRadius(b))
       if (b.tail && !reduced.matches) {
         const [tx, ty] = project(b.tail.x, b.tail.y, 1.1)
         c.beginPath()
@@ -191,9 +227,10 @@ export function display(canvas: HTMLCanvasElement) {
         c.strokeStyle = '#fff9'
         c.stroke()
       }
-      c.lineWidth = Math.max(1, r * 0.22)
+      if (b.weapon) continue
+      c.lineWidth = Math.min(3, Math.max(1, r * 0.22))
       c.strokeStyle = b.genie ? '#00488f' : '#bc2559'
-      disk(c, x, y, r, k * snowballRadius >= r ? 'transparent' : 'white')
+      disk(c, x, y, r, k * projectileRadius(b) >= r ? 'transparent' : 'white')
       c.stroke()
     }
     if (me) {
@@ -201,6 +238,12 @@ export function display(canvas: HTMLCanvasElement) {
         c.lineWidth = size * (1 - (time - me.hit) / 14)
         c.strokeStyle = '#f85445'
         c.strokeRect(0, 0, w, h)
+      }
+      if (!f.winner && f.weapon) {
+        const icon = badges[f.weapon]
+        const y = h - size * 1.6
+        if (icon.naturalWidth) c.drawImage(icon, w / 2 - size, y - size * 2.45, size * 2, size * 2)
+        label(c, weaponNames[f.weapon], w / 2, y, size * 0.86)
       }
       if (!f.winner && sight.naturalWidth) {
         const r = size * 0.7

@@ -4,10 +4,11 @@ The user supplied a Penguins Arena installation. Paths below start at its `start
 
 ## Flow of Ice
 
-[flow.json](../../src/arcade/penguins/flow.json) preserves coordinates from `data/missions/map03.mis` in original units. The map uses three sets of data.
+[flow.json](../../src/arcade/penguins/flow.json) preserves coordinates from `data/missions/map03.mis` in original units. The map uses four sets of data.
 
 - **Coast.** Read `data/missions_terrains/08_flow.ter` as a version byte and a 256 × 256 grid of little-endian 16-bit heights in thirty-seconds of a unit. The grid starts at (−1024, −1024) with 8 units per square. Split squares along alternating diagonals and intersect the triangles with the water plane at 215. Join the resulting land with the top faces of `data/shapes/decors/glaciere.dts` in its initial pose, using the mission position and scale. This southern glacier supports the low-numbered drop points. Simplify the exterior to 0.28 source units and round to hundredths.
 - **Spawns.** Keep the twelve numbered player drop points in order. The Genie starts at point 5. The humans face the Genie from the opposite arc, spreading to the flanks for larger teams.
+- **Pickups.** Keep the three original X and Y coordinates in the mission’s `SimGroup(Bonus)`. The Big Bomb, Gust of Clownfishes and Dynamite Fish correspond to `BdNgeante`, `rafaleAmmo` and `BdNexplosive`.
 - **Paint.** After the heights, material index grid and eight length-prefixed texture names, read one byte per vertex per painted layer. Take columns 158–169 and rows 145–136, north first. Each entry stores the weights of snow1, snow4 and rock1 and the height above water normalized over 15 units. The [terrain material](../../src/arcade/penguins/terrain.ts) uses this final value to blend the snow into the southern shelf.
 
 [Map coordinates](../../src/arcade/penguins/ice.ts) account for the 0.72 scale of the human models, then reduce horizontal distances to 80%. The whole floe stays at one playable height for horizontal aiming. The original glacier A–D meshes sit back from the edge in first person and are hidden overhead. The map stays fixed during the round.
@@ -31,4 +32,4 @@ The [power-up collection](powerups/) comes from the supplied installation. [bonu
 | Bear’s Claws (`claws`) | `griffes/griffesbonus.dts` | `griffes.png` | `bonusdemo4.png` |
 | Sedna’s Egg (`egg`) | `invincible/invincibleBonus.dts` | `Bonus_invinciblee.png` | `bonusdemo5.png` |
 
-The shared marker is `BdNgeante/fleche.png`. The WAV files come directly from `data/sound`. The three original positions are in `SimGroup(Bonus)` in `data/missions/map03.mis`.
+The shared marker is `BdNgeante/fleche.png`. The WAV files come directly from `data/sound`. The two burst particles are `data/shapes/particles/poisson1.png` and `poisson2.png`. The active icons, marker, particles and audio are in [public/penguins](../../public/penguins). The two defensive items are unused on Flow of Ice.

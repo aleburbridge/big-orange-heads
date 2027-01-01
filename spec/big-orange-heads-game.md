@@ -82,7 +82,13 @@ Your runner turns red and tumbles when hit. Arrows and anvils cost 0.7 seconds. 
 
 **One-off.** Play on a smaller version of Flow of Ice. The Genie wins by knocking every human off the ice. Humans win when the Genie falls. Falling ends your turn and switches your phone to the overhead view. Snowballs pass through teammates. If both sides fall together or both survive 90 seconds, a coin toss decides the round. Falls on the last tick count before the coin toss.
 
-Watch the ice from above on the host. Hold your phone sideways for a landscape first-person view. Move with the left thumb. Hold the right stick to throw repeatedly and drag it sideways to turn. The Genie’s hit radius is four times a human’s. With two humans, each human snowball has 70% of the Genie’s base knockback. Subtract 10 percentage points for each additional human, down to 20% with seven. Falls do not change this percentage. Each point of starting Strength adds 1% to your snowballs’ knockback. The Genie reloads in 0.6 seconds, twice as fast as a human, at every team size. Knockback rises continuously to 2× at 15 seconds, 3× at 30 seconds and 11× at 60 seconds. It stays at 11× for the rest of the round.
+Watch the ice from above on the host. Hold your phone sideways for a landscape first-person view. Move with the left thumb. Hold the right stick to throw repeatedly and drag it sideways to turn. The Genie and the Genie’s regular snowballs each have four times the hit radius of their human counterparts. With two humans, each human snowball has 70% of the Genie’s base knockback. Subtract 10 percentage points for each additional human, down to 20% with seven. Falls do not change this percentage. Each point of starting Strength adds 1% to your snowballs’ knockback. The Genie reloads in 0.6 seconds, twice as fast as a human, at every team size. Knockback rises continuously to 2× at 15 seconds, 3× at 30 seconds and 11× at 60 seconds. It stays at 11× for the rest of the round.
+
+Walk over a weapon under an arrow to equip it. Either side can carry one weapon at a time. The next throw uses it automatically, and the spot refills 10 seconds after pickup. Each effect scales with the thrower’s current snowball knockback.
+
+- **Big Bomb** hits one opponent for 3× knockback.
+- **Dynamite Fish** bursts on contact. The target takes 2× knockback. Nearby opponents get pushed away from the target, with less force farther out.
+- **Gust of Clownfishes** fires ten fish in one burst at ¼× knockback each. Keep aiming while they fly.
 
 ### Thing-Thing Arena Classic
 

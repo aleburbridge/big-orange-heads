@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import defaults from '../../../spec/big-orange-heads-options.json'
 import { createMatch, endingTicks, hz, knockback } from './match'
-import { fromMission, halfWidth, halfDepth, moveOnIce, onIce } from './ice'
+import { pickups, fromMission, halfWidth, halfDepth, moveOnIce, onIce } from './ice'
 
 function game(count = 4, roll = 0.5) {
   const players = Array.from({ length: count }, (_, i) => ({
@@ -95,7 +95,7 @@ it('scales each impact by starting Strength and time of impact, including the 11
 it('keeps full Genie power and accounts for body and snowball radii separately', () => {
   for (const genieShooting of [false, true]) {
     // The ball grazes the target on the inside pass and misses by 0.01 on the other.
-    const reach = genieShooting ? 0.79 : 2.59
+    const reach = genieShooting ? 1.36 : 2.59
     for (const offset of [-0.01, 0.01]) {
       const { seats, input, advance } = game()
       const [shooter, target] = genieShooting ? seats : [seats[1], seats[0]]
@@ -223,4 +223,154 @@ it('stops a fast hit on the first edge of the inlet, even with ice at both endpo
   expect(onIce(end.x, end.y)).toBe(true)
   expect(moveOnIce(start, 0, end.y - start.y)).toBe(false)
   expect(start.y).toBeCloseTo(fromMission(314, 73.275).y, 2)
+})
+
+it.each([3, 8])('places only the three Flow of Ice weapons on playable ice with %i seats', (count) => {
+  const { seats, frame, step } = game(count)
+  expect(frame().pickups).toEqual(['bomb', 'burst', 'dynamite'])
+  for (const { x, y } of pickups) expect(onIce(x, y)).toBe(true)
+  step()
+  expect(seats.every((p) => !p.weapon)).toBe(true)
+})
+
+it('awards one weapon to the closest player, keeps it through reconnect and respawns after 600 ticks', () => {
+  const {
+    frame,
+    step,
+    advance,
+    seats: [genie, human],
+    input,
+    reset,
+    state,
+  } = game()
+  const [bomb, burst] = pickups
+  Object.assign(genie, { x: bomb.x + 1, y: bomb.y })
+  Object.assign(human, { x: bomb.x, y: bomb.y })
+  step()
+  expect(state.cues.has('bonus')).toBe(true)
+  expect(frame(human).weapon).toBe('bomb')
+  expect(frame(genie).weapon).toBeUndefined()
+  expect(frame().players[1]).not.toHaveProperty('weapon')
+  reset(human)
+  Object.assign(human, { x: burst.x, y: burst.y })
+  step()
+  expect(frame(human).weapon).toBe('bomb')
+  expect(frame().pickups).toEqual(['burst', 'dynamite'])
+  input(human.id, { ...shot, epoch: human.epoch })
+  input(human.id, { ...shot, epoch: human.epoch, seq: 2, fire: false })
+  expect(state.balls[0].power).toBeCloseTo(3 * 0.6 * 1.1)
+  expect(frame(human).weapon).toBeUndefined()
+  advance(598)
+  expect(frame().pickups).not.toContain('bomb')
+  expect(frame(genie).weapon).toBeUndefined()
+  step()
+  expect(frame(genie).weapon).toBe('bomb')
+})
+
+it.each(['bomb', 'dynamite'] as const)(
+  'uses %s on just the next legal shot and respects the impact clock',
+  (weapon) => {
+    const {
+      state,
+      frame,
+      step,
+      input,
+      seats: [genie, direct, near, far],
+    } = game()
+    const spot = pickups.find((p) => p.weapon === weapon)!
+    Object.assign(genie, { x: spot.x, y: spot.y })
+    input(genie.id, { ...shot, yaw: Math.PI })
+    input(genie.id, { ...shot, seq: 2, fire: false })
+    step()
+    input(genie.id, { ...shot, seq: 3 })
+    expect(frame(genie).weapon).toBe(weapon)
+    state.tick = 15 * hz - 2
+    Object.assign(genie, { x: 0, y: 1 })
+    Object.assign(direct, { x: 0, y: 0 })
+    Object.assign(near, { x: 2.5, y: 0 })
+    Object.assign(far, { x: 5, y: 0 })
+    step()
+    expect(frame(genie).weapon).toBeUndefined()
+    const power = 18 * (weapon === 'bomb' ? 3 : 2) * knockback(state.tick / hz) * 0.92
+    expect(direct.vy).toBeCloseTo(-power)
+    expect(near.vx).toBeCloseTo(weapon === 'bomb' ? 0 : power / 2)
+    expect(far.hit).toBeLessThan(0)
+    expect(genie.hit).toBeLessThan(0)
+    expect(frame().blasts.length).toBe(weapon === 'bomb' ? 0 : 1)
+    for (let i = 0; i < genie.reload; i++) step()
+    expect(state.balls.some((b) => b.weapon)).toBe(false)
+    expect(frame().blasts).toEqual([])
+  },
+)
+
+it('auto-fires ten quarter-strength fish, tracks steering and resumes normal reload from the last fish', () => {
+  const {
+    state,
+    step,
+    seats: [, human],
+    input,
+    advance,
+    reset,
+  } = game()
+  const [, spot] = pickups
+  Object.assign(human, { x: spot.x, y: spot.y })
+  step()
+  input(human.id, shot)
+  input(human.id, { ...shot, seq: 2, yaw: 0.4, fire: false })
+  advance(5)
+  expect(state.balls).toHaveLength(1)
+  reset(human)
+  advance(49)
+  expect(state.balls).toHaveLength(10)
+  expect(state.balls[0].dx).toBe(0)
+  for (const b of state.balls) {
+    expect(b.weapon).toBe('burst')
+    expect(b.power).toBeCloseTo((0.6 * 1.1) / 4)
+  }
+  expect(state.balls[9].dx).toBeCloseTo(Math.sin(0.4))
+  const last = human.shot
+  input(human.id, { ...shot, epoch: human.epoch })
+  advance(human.reload - 1)
+  expect(human.shot).toBe(last)
+  step()
+  expect(human.shot).toBe(last + human.reload)
+  expect(state.balls.at(-1)?.weapon).toBeUndefined()
+})
+
+it('cancels the rest of a burst on a fall', () => {
+  const {
+    seats: [, human],
+    step,
+    input,
+    advance,
+  } = game()
+  const [, spot] = pickups
+  Object.assign(human, { x: spot.x, y: spot.y })
+  step()
+  input(human.id, shot)
+  human.x = halfWidth + 1
+  advance(hz)
+  expect(human.out).toBe(2)
+  expect(human.shot).toBe(1)
+})
+
+it('keeps Dynamite Fish splash off nearby teammates and the shooter', () => {
+  const {
+    seats: [genie, human, ally],
+    step,
+    input,
+    frame,
+  } = game(3)
+  const spot = pickups.find((p) => p.weapon === 'dynamite')!
+  Object.assign(human, { x: spot.x, y: spot.y })
+  step()
+  Object.assign(genie, { x: 0, y: 0 })
+  Object.assign(human, { x: 0, y: 2.8 })
+  Object.assign(ally, { x: 0, y: 1 })
+  input(human.id, shot)
+  step()
+  expect(frame().blasts).toHaveLength(1)
+  expect(genie.vy).toBeCloseTo(-2 * 18 * 0.7 * 1.1 * knockback(2 / hz) * 0.92)
+  expect(ally.hit).toBeLessThan(0)
+  expect(human.hit).toBeLessThan(0)
 })

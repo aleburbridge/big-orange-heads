@@ -4,18 +4,19 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { animateKorora } from './korora'
 import { asset } from './audio'
 import { hz, type Frame } from './match'
-import { fromMission, genieScale, playerScale, mapScale, reach, snowballRadius } from './ice'
+import bonusesUrl from '../../../assets/penguins/powerups/bonuses.glb?url'
+import { pickups, fromMission, genieScale, playerScale, mapScale, reach, projectileRadius } from './ice'
 import { terrain } from './terrain'
 import type { Camera } from './view'
 
 export async function scene(signal: AbortSignal) {
   async function fetchAsset(name: string) {
-    const response = await fetch(asset(name), { signal, cache: 'no-cache' })
+    const response = await fetch(name, { signal, cache: 'no-cache' })
     if (!response.ok) throw Error(name + ' HTTP ' + response.status)
     return response
   }
   const texture = async (name: string) => {
-    const response = await fetchAsset(name)
+    const response = await fetchAsset(asset(name))
     const bitmap = await createImageBitmap(await response.blob())
     if (signal.aborted) {
       bitmap.close()
@@ -47,16 +48,17 @@ export async function scene(signal: AbortSignal) {
     })
     return gltf
   }
-  const [model, korora, ice, drifts, rock, wall, water, snow, jewel, skins] = await Promise.all([
-    modelFrom('penguin.glb'),
-    modelFrom('korora.glb'),
+  const [model, korora, ice, drifts, rock, wall, water, snow, jewel, bonuses, skins] = await Promise.all([
+    modelFrom(asset('penguin.glb')),
+    modelFrom(asset('korora.glb')),
     texture('snow1.jpg'),
     texture('snow4.jpg'),
     texture('rock1.jpg'),
     texture('glace02.jpg'),
     texture('blue_water.png'),
     texture('neige.jpg'),
-    modelFrom('jewel.glb'),
+    modelFrom(asset('jewel.glb')),
+    modelFrom(bonusesUrl),
     Promise.all(
       ['player2', 'player3', 'player4'].map((name) =>
         Promise.all([texture(name + '.png'), texture(name + '-hit.png')]),
@@ -107,7 +109,17 @@ export async function scene(signal: AbortSignal) {
   )
   shadow.rotation.x = -Math.PI / 2
   const ball = new T.Mesh(mesh('projectile'), new T.MeshLambertMaterial({ map: snow, side: T.DoubleSide }))
-  ball.scale.setScalar(snowballRadius / 0.35)
+  const item = (name: string) => bonuses.scene.getObjectByName(name) as T.Mesh
+  const drops = pickups.map(({ weapon, x, y }) => {
+    const body = item(weapon).clone()
+    body.scale.setScalar(weapon === 'dynamite' ? 1.55 : 1.85)
+    const shade = shadow.clone()
+    shade.position.set(x, 0.02, y)
+    body.position.set(x, 1, y)
+    world.add(body, shade)
+    return { body, shade, weapon }
+  })
+  const projectiles = { snow: ball, bomb: item('bomb'), dynamite: item('dynamite'), burst: item('clownfish') }
   const shots: T.Mesh[] = []
   korora.scene.getObjectByName('Head')!.add(jewel.scene)
   korora.scene.scale.setScalar(1.23)
@@ -226,6 +238,13 @@ export async function scene(signal: AbortSignal) {
         a.animate('fire', (time - p.shot) / hz, reduced)
       else a.animate(p.moving && !f.winner ? 'run' : 'idle', time / hz, reduced)
     }
+    for (const { body, shade, weapon } of drops) {
+      // Keep the sight line clear when passing a pickup with a full slot.
+      const near = me && Math.hypot(body.position.x - me.x, body.position.z - me.y) < 1.25
+      body.visible = shade.visible = !near && !champion && f.pickups.includes(weapon)
+      body.rotation.y = 1.1 + (reduced ? 0 : Math.floor(time / 5) * 0.12)
+      body.position.y = 1 + (reduced ? 0 : 0.11 * Math.sin(time / 16))
+    }
     for (const shot of shots) shot.visible = false
     if (!champion)
       for (const [i, b] of f.balls.entries()) {
@@ -233,8 +252,14 @@ export async function scene(signal: AbortSignal) {
           shots[i] = ball.clone()
           world.add(shots[i])
         }
-        shots[i].visible = !me || Math.hypot(b.x - me.x, b.y - me.y) > 0.6
-        shots[i].position.set(b.x, 1.1, b.y)
+        const shot = shots[i]
+        const source = projectiles[b.weapon ?? 'snow']
+        shot.geometry = source.geometry
+        shot.material = source.material
+        shot.scale.setScalar(b.weapon ? (b.weapon === 'bomb' ? 0.95 : 0.68) : projectileRadius(b) / 0.35)
+        shot.rotation.y = b.weapon ? -(b.yaw ?? 0) - Math.PI / 2 : 0
+        shot.visible = !me || Math.hypot(b.x - me.x, b.y - me.y) > (b.weapon ? 1.2 : 3 * projectileRadius(b))
+        shot.position.set(b.x, 1.1, b.y)
       }
     renderer.render(world, me || champion ? eyes : overhead)
     c.drawImage(renderer.domElement, 0, 0)

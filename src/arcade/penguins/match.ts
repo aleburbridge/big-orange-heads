@@ -1,15 +1,27 @@
 import type { Round, Side } from '../../types'
-import { genieScale, moveOnIce, reach, snowballRadius, spawn } from './ice'
+import { genieScale, moveOnIce, reach, projectileRadius, spawn, pickups, type Weapon } from './ice'
 import { record } from '../shared'
 
 export const hz = 60
+export const blastRadius = 5
+export const blastTicks = 24
+const fishInterval = hz / 10
+const burstSize = 10
 export const endingTicks = 2 * hz
 export function knockback(seconds: number) {
   return seconds <= 30 ? 1 + seconds / 15 : Math.min(11, 3 + ((seconds - 30) * 8) / 30)
 }
 type Point = { x: number; y: number }
-type Ball = Point & { dx: number; dy: number; genie: boolean; power: number }
-export type Cue = 'fire_bdn' | 'impact_bdn' | 'GuiPenguinDeath'
+type Ball = Point & { dx: number; dy: number; genie: boolean; power: number; weapon?: Weapon }
+export type Cue =
+  | 'fire_bdn'
+  | 'impact_bdn'
+  | 'GuiPenguinDeath'
+  | 'bonus'
+  | 'fire_rafale'
+  | 'impact_rafale'
+  | 'impact_geante'
+  | 'explosion'
 export type Frame = ReturnType<ReturnType<typeof createMatch>['frame']>
 export type Penguin = Frame['players'][number]
 
@@ -36,6 +48,8 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       index,
       power: (genie ? 1 : humanPower) * (1 + (stats.strength * config.knockbackPercentPerStrength) / 100),
       reload: quick * (genie ? 1 : 2),
+      weapon: undefined as Weapon | undefined,
+      fishLeft: 0,
       shot: -10000,
       hit: -10000,
       out: 0,
@@ -48,6 +62,8 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
   })
   type Seat = (typeof seats)[number]
   const balls: Ball[] = []
+  const spots = pickups.map((spot) => ({ ...spot, ready: 0 }))
+  const blasts: (Point & { tick: number })[] = []
   const cues = new Set<Cue>()
   const state = { tick: 0, ending: 0, winner: undefined as Side | undefined, summary: '', seats, balls, cues }
   function reset(p: Seat) {
@@ -55,11 +71,47 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
     p.seq = 0
     p.control = neutral()
   }
+  function collect() {
+    for (const spot of spots) {
+      if (state.tick < spot.ready) continue
+      let closest = Infinity
+      let ties = 0
+      let taker: Seat | undefined
+      for (const p of seats) {
+        if (p.out || p.weapon || p.fishLeft) continue
+        const distance = Math.hypot(spot.x - p.x, spot.y - p.y)
+        if (distance > 0.7 + 0.6 * (p.genie ? genieScale : 1) || distance > closest) continue
+        if (distance < closest) ties = 0
+        closest = distance
+        if (++ties === 1 || round.random() < 1 / ties) taker = p
+      }
+      if (taker) {
+        taker.weapon = spot.weapon
+        spot.ready = state.tick + 10 * hz
+        cues.add('bonus')
+      }
+    }
+  }
+  function launch(p: Seat, weapon?: Weapon) {
+    p.shot = state.tick
+    const multiplier = weapon === 'bomb' ? 3 : weapon === 'burst' ? 0.25 : weapon === 'dynamite' ? 2 : 1
+    balls.push({
+      x: p.x,
+      y: p.y,
+      dx: Math.sin(p.yaw),
+      dy: -Math.cos(p.yaw),
+      genie: p.genie,
+      power: p.power * multiplier,
+      weapon,
+    })
+    cues.add(weapon === 'burst' ? 'fire_rafale' : 'fire_bdn')
+  }
   function shoot(p: Seat) {
     if (state.tick - p.shot < p.reload) return
-    p.shot = state.tick
-    balls.push({ x: p.x, y: p.y, dx: Math.sin(p.yaw), dy: -Math.cos(p.yaw), genie: p.genie, power: p.power })
-    cues.add('fire_bdn')
+    if (p.fishLeft) return
+    launch(p, p.weapon)
+    if (p.weapon === 'burst') p.fishLeft = burstSize - 1
+    p.weapon = undefined
   }
   function input(id: string, data: unknown) {
     const p = seats.find((p) => p.id === id)
@@ -82,6 +134,11 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
     // A press released before the next tick still gets one legal shot.
     if (fire) shoot(p)
   }
+  function hit(p: Seat, dx: number, dy: number, impulse: number) {
+    p.vx += dx * impulse
+    p.vy += dy * impulse
+    p.hit = state.tick
+  }
   function travel(b: Ball) {
     const distance = 20 / hz
     let nearest = Infinity
@@ -91,7 +148,7 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       const x = p.x - b.x,
         y = p.y - b.y
       const along = x * b.dx + y * b.dy
-      const radius = 0.6 * (p.genie ? genieScale : 1) + snowballRadius
+      const radius = 0.6 * (p.genie ? genieScale : 1) + projectileRadius(b)
       const chord = radius ** 2 - (x * b.dy - y * b.dx) ** 2
       if (chord < 0) continue
       const half = Math.sqrt(chord)
@@ -101,10 +158,21 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
     }
     if (victim) {
       const impulse = 18 * b.power * knockback(state.tick / hz)
-      victim.vx += b.dx * impulse
-      victim.vy += b.dy * impulse
-      victim.hit = state.tick
-      cues.add('impact_bdn')
+      hit(victim, b.dx, b.dy, impulse)
+      if (b.weapon === 'dynamite') {
+        blasts.push({ x: victim.x, y: victim.y, tick: state.tick })
+        cues.add('explosion')
+        for (const p of seats) {
+          if (p === victim || p.out || p.genie === b.genie) continue
+          const dx = p.x - victim.x,
+            dy = p.y - victim.y
+          const d = Math.hypot(dx, dy)
+          if (d < blastRadius) hit(p, d ? dx / d : b.dx, d ? dy / d : b.dy, impulse * (1 - d / blastRadius))
+        }
+      } else
+        cues.add(
+          b.weapon === 'bomb' ? 'impact_geante' : b.weapon === 'burst' ? 'impact_rafale' : 'impact_bdn',
+        )
       return false
     }
     b.x += distance * b.dx
@@ -117,7 +185,15 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       return
     }
     state.tick++
-    for (const p of seats) if (!p.out && p.control.fire) shoot(p)
+    while (blasts.length && state.tick - blasts[0].tick >= blastTicks) blasts.shift()
+    for (const p of seats) {
+      if (p.out) continue
+      // A single trigger press commits the burst. Steering still aims each fish.
+      if (p.fishLeft && state.tick - p.shot >= fishInterval) {
+        launch(p, 'burst')
+        p.fishLeft--
+      } else if (p.control.fire) shoot(p)
+    }
     for (let i = balls.length - 1; i >= 0; i--) if (!travel(balls[i])) balls.splice(i, 1)
     for (const p of seats) {
       if (p.out) continue
@@ -133,11 +209,14 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       p.vx *= 0.92
       p.vy *= 0.92
       if (!stayed) {
+        p.weapon = undefined
+        p.fishLeft = 0
         p.out = state.tick
         reset(p)
         cues.add('GuiPenguinDeath')
       }
     }
+    collect()
     const genie = seats.some((p) => p.genie && !p.out)
     const humans = seats.some((p) => !p.genie && !p.out)
     if (genie && humans && state.tick < limit) return
@@ -159,6 +238,9 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       self: self?.index,
       epoch: self?.epoch ?? 0,
       reload: self?.reload ?? 0,
+      weapon: self?.weapon,
+      pickups: spots.filter((s) => state.tick >= s.ready).map((s) => s.weapon),
+      blasts: blasts.map((b) => ({ ...b })),
       players: seats.map(({ x, y, yaw, genie, index, name, skin, shot, hit, out, control }) => ({
         x,
         y,
@@ -172,7 +254,9 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
         out,
         moving: !!(control.strafe || control.forward),
       })),
-      balls: balls.map(({ x, y, genie, dx, dy }) => ({
+      balls: balls.map(({ x, y, genie, dx, dy, weapon }) => ({
+        weapon,
+        yaw: weapon ? Math.atan2(dx, -dy) : undefined,
         x,
         y,
         genie,

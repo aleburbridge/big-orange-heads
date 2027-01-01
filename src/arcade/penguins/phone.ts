@@ -1,6 +1,7 @@
 import type { Phone } from '../../types'
 import { element } from '../shared'
 import { hz, type Frame } from './match'
+import { weaponNames } from './ice'
 import { display } from './view'
 
 export function controller(phone: Phone) {
@@ -141,9 +142,11 @@ export function controller(phone: Phone) {
           : 'Humans win'
         : self.out
           ? 'You fell in'
-          : f.tick - self.shot < f.reload
-            ? 'Reloading…'
-            : 'Snowball ready'
+          : f.weapon
+            ? weaponNames[f.weapon] + ' equipped'
+            : f.tick - self.shot < f.reload
+              ? 'Reloading…'
+              : 'Snowball ready'
       if (status.textContent !== message) status.textContent = message
     },
     paused(value: boolean) {
