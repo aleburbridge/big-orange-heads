@@ -44,6 +44,7 @@ export const trailBehind = 3
 export const trailTicks = 6
 export type Frame = Runner & {
   genie: boolean
+  reach: number
   trail?: Stride
   humans?: (Stride & { recovering: number })[]
   collected: number[]
@@ -132,7 +133,8 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     return {
       ...seat.runner,
       genie: seat.genie,
-      trail: !winner && tracks.length > trailTicks ? { ...tracks[0] } : undefined,
+      reach: seat.reach,
+      trail: !seat.genie && !winner && tracks.length > trailTicks ? { ...tracks[0] } : undefined,
       humans:
         seat.genie && tick >= introTicks && !winner
           ? seats

@@ -123,7 +123,7 @@ it.each(['minimum', 'default', 'maximum'])('can clear every obstacle at %s speed
   }
 })
 
-it.each([4, 8])('shares only a delayed Genie stride with all %i phones and clears it on impact', (count) => {
+it.each([4, 8])('sends the delayed Genie pose only to humans at %i seats', (count) => {
   const round = setup(count)
   round.genieId = String(count - 1)
   const race = createRace(round)
@@ -140,8 +140,8 @@ it.each([4, 8])('shares only a delayed Genie stride with all %i phones and clear
   for (const seat of race.seats) {
     const f = race.frame(seat)
     expect(f.genie).toBe(seat === genie)
-    expect(f.trail).toEqual(expected)
-    f.trail!.x = -1
+    expect(f.trail).toEqual(seat === genie ? undefined : expected)
+    if (f.trail) f.trail.x = -1
   }
   race.reset(human)
   expect(race.frame(human).trail).toEqual(expected)
@@ -222,6 +222,7 @@ it('never collects from a neighboring lane, even at maximum pickup reach', () =>
   advance(race, introTicks)
   race.input(seat.id, { seq: 1, epoch: 0, swipe: 'right' })
   advance(race, 21)
+  expect(race.frame(seat).reach).toBe(seat.reach)
   expect(seat.runner.x).toBeCloseTo(1)
   expect(seat.nextOrb).toBe(2)
   expect(seat.runner.xp).toBe(0)

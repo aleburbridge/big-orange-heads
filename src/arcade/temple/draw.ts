@@ -21,6 +21,7 @@ import {
   type Stride,
 } from './match'
 
+const opponentOpacity = 0.6
 const genieTick = (tick: number) => (genieFrame((tick * 1000) / hz) * hz) / 1000
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
 type Project = ReturnType<typeof drawWorld>
@@ -132,18 +133,45 @@ function treasure(c: Context, project: Project, distance: number, time: number, 
   }
 }
 
-function orbs(c: Context, project: Project, course: Course, f: Frame, time: number) {
-  // Each visible orb is one XP. Let the line arc over a jump.
-  for (let i = Math.min(course.orbs.length - 1, Math.floor(f.distance + 31) - 1); i >= 0; i--) {
+// Let the runner catch up to a drifting orb, then accelerate it into the
+// runner. Progress follows course distance, so pause and reconnect keep the
+// same pose. Only the host awards XP when the runner crosses the row.
+const pullRange = 2.6
+function orbs(
+  c: Context,
+  project: Project,
+  course: Course,
+  f: Frame,
+  time: number,
+  reduced: boolean,
+  front: boolean,
+) {
+  const limit = front ? pullRange : 31
+  for (let i = Math.min(course.orbs.length - 1, Math.floor(f.distance + limit) - 1); i >= 0; i--) {
     const { z, lane } = course.orbs[i]
     const ahead = z - f.distance
-    if (ahead <= -trailBehind) break
+    if (ahead <= (front ? 0 : -trailBehind)) break
     if (ahead <= 0 && f.collected.includes(z)) continue
+    const gap = Math.abs(lane - f.x)
+    const pulling =
+      !reduced && !f.winner && !f.recovering && ahead > 0 && ahead <= pullRange && gap <= f.reach
+    if (front !== pulling) continue
     const lift = course.jumpAt(z) ? 1.13 : course.jumpAt(z - 1) || course.jumpAt(z + 1) ? 0.55 : 0
-    const p = project(lane, ahead, 0.68 + lift + 0.08 * Math.sin(i * 2 + time * 6))
-    const size = p.scale * 0.74
+    const height = 0.68 + lift + 0.08 * Math.sin(i * 2 + time * 6)
+    const p = project(lane, ahead, height)
+    let size = p.scale * 0.74
     const phase = Math.floor(i * 3.72 + time * 12) % 12
     c.globalAlpha = clamp((31 - ahead) / 12) * clamp(ahead + trailBehind)
+    if (pulling) {
+      const t = clamp(1 - ahead / pullRange)
+      const pull = t * (0.45 + 0.55 * t * t)
+      const start = project(lane, pullRange, height)
+      const target = project(f.x, 0)
+      const jump = f.jump ? stride(f, f.tick, false, f.genie).lift : 0
+      p.x = start.x + (target.x - start.x) * pull
+      p.y = start.y + (target.y - jump - (f.roll ? 42 : 74) - start.y) * pull
+      size *= 1 - t ** 3
+    }
     c.drawImage(orbSheet(), phase * 16, 0, 16, 16, p.x - size / 2, p.y - size / 2, size, size)
   }
   c.globalAlpha = 1
@@ -196,10 +224,10 @@ function stride(p: Stride, tick: number, reduced: boolean, genie: boolean) {
   return { pose, phase: reduced ? 0.4 : phase, lift }
 }
 
-// Composite the pack once so seven runners in one lane still read at 30%.
+// Composite the pack once so overlapping runners stay translucent.
 let pack: Context | undefined
 function otherRunners(c: Context, project: Project, f: Frame, reduced: boolean) {
-  if (!f.genie || !f.humans?.length) return
+  if (!f.humans?.length) return
   const layer = (pack ??= surface(480, 854))
   layer.clearRect(0, 0, 480, 854)
   const near = project(0, 0).scale
@@ -221,7 +249,7 @@ function otherRunners(c: Context, project: Project, f: Frame, reduced: boolean) 
     }
   })
   c.save()
-  c.globalAlpha = 0.3
+  c.globalAlpha = opponentOpacity
   c.drawImage(layer.canvas, 0, 0)
   c.restore()
 }
@@ -235,7 +263,7 @@ function afterimage(c: Context, project: Project, f: Frame, reduced: boolean) {
   const { pose, phase, lift } = stride(f.trail, f.tick - trailTicks, reduced, true)
   c.save()
   c.imageSmoothingEnabled = true
-  c.globalAlpha = 0.5
+  c.globalAlpha = opponentOpacity
   drawPikachu(c, p.x, p.y - lift * scale, 298 * scale, pose, phase)
   c.restore()
 }
@@ -410,15 +438,16 @@ export function draw(
     c.imageSmoothingEnabled = false
     treasure(c, project, view.distance, time, ending)
     if (!small) {
-      otherRunners(c, project, view, reduced)
-      afterimage(c, project, view, reduced)
+      if (view.genie) otherRunners(c, project, view, reduced)
+      else afterimage(c, project, view, reduced)
     }
-    orbs(c, project, course, view, time)
+    orbs(c, project, course, view, time, reduced, false)
     arrows(c, project, course, view, time, false)
     drawAnvils(c, project, course, view, reduced, false)
     c.imageSmoothingEnabled = true
     runner(c, project, f, time, ending, reduced, drop)
     c.imageSmoothingEnabled = false
+    if (!reduced) orbs(c, project, course, view, time, reduced, true)
     drawAnvils(c, project, course, view, reduced, true)
     arrows(c, project, course, view, time, true)
     if (drop && !f.winner) drawMarker(c, drop, project(f.x, f.distance - view.distance), small, f.genie)
