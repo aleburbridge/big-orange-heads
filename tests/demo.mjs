@@ -185,6 +185,18 @@ export async function checkDemo(host, shot) {
     }
     await demo.locator('.ar-paddock').filter({ hasText: '3 / 4 picked' }).waitFor()
     await demo.evaluate(() => {
+      // In this short race #2 reaches two rails before #1 wins. Count real
+      // Web Audio starts to catch repeated cracks or sounds on normal jumps.
+      const start = AudioBufferSourceNode.prototype.start
+      let breaks = 0
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        start.apply(this, args)
+        if (this.context.state === 'running') breaks++
+      }
+      window.countBreaks = () => {
+        AudioBufferSourceNode.prototype.start = start
+        return breaks
+      }
       window.paces = [0, 0.97, 0.8, 0.9]
     })
     await picks.first().click()
@@ -193,6 +205,7 @@ export async function checkDemo(host, shot) {
     await demo.locator('.ar-broadcast[aria-label]').waitFor()
     await shot(demo, 'demo-race')
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
+    assert.equal(await demo.evaluate(() => window.countBreaks()), 2)
     for (const screen of [demo, pad]) {
       await screen.locator('.cue-result .hash-brown').waitFor({ state: 'attached' })
       assert.equal(await screen.locator('.cue-result .lucide-gem').count(), 0)

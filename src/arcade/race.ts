@@ -105,6 +105,7 @@ function start(r: Round) {
     paused(value: boolean) {
       if (closed || value === paused) return
       paused = value
+      tv?.pause?.(paused)
       screen.classList.toggle('ar-frozen', paused)
       cancelAnimationFrame(frame)
       if (!value) {

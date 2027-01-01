@@ -1,3 +1,4 @@
+import { hurdleSound } from './raceAudio'
 import { drawResults } from './raceResults'
 import { element } from './shared'
 import { standings, type Runner } from './raceField'
@@ -79,6 +80,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
   if (!ctx) return
   ctx.scale(scale, scale)
   ctx.imageSmoothingEnabled = false
+  const sound = hurdleSound()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let map: ReturnType<typeof scenery>
   let art: Art | undefined
@@ -130,6 +132,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
         if (screenX < -64 || screenX > 320 || screenY < -64 || screenY > 288) continue
         const gap = (progress - fence) * lap
         const impact = hurdle(gap, h.genie).impact
+        if (impact) sound?.hit(fence)
         const dx = still ? -0.45 : -Math.sin(post.angle)
         sprites.push({
           depth: lift && fence === nearest ? y - 1 : post.y,
@@ -232,8 +235,10 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
     })
   return {
     update,
+    pause: sound?.pause,
     stop() {
       stopped = true
+      sound?.stop()
       latest = undefined
     },
   }
