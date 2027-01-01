@@ -1,12 +1,11 @@
 """Build the editable Genie study from the two upstream XR Tools files. See README.md."""
 
 import sys
-from math import cos, pi, radians, sin
+from math import pi, radians
 from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Quaternion
-from mathutils.bvhtree import BVHTree
 
 # Open the upstream hand_r.blend, with animations_hand_r.blend in the same folder.
 folder = Path(bpy.data.filepath).parent
@@ -15,7 +14,8 @@ assert Path(bpy.data.filepath).name == "hand_r.blend"
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(output))
-from render import A, B, pose, studio
+from panels import build_panels
+from render import A, B, intersections, pose, studio
 
 with bpy.data.libraries.load(str(folder / "animations_hand_r.blend")) as (src, dst):
     dst.actions = src.actions
@@ -77,106 +77,19 @@ amber = palette(
 hand.data.materials.append(opal[0])
 
 
-def make_cuff():
-    verts, faces, indices = [], [], []
-
-    def bridge(a, b, mat):
-        for i in range(len(a)):
-            faces.append((a[i - 1], a[i], b[i], b[i - 1]))
-            indices.append(mat if isinstance(mat, int) else mat[i])
-
-    def loop(points):
-        ids = list(range(len(verts), len(verts) + len(points)))
-        verts.extend(points)
-        return ids
-
-    # Millimetres, with the long axis of the oval running across the wrist.
-    last = None
-    for y, r, m in [
-        (-44, 1.03, 1),
-        (-44, 1.21, 2),
-        (-42, 1.26, 3),
-        (-38, 1.24, 2),
-        (-37, 1.17, 3),
-        (-35, 1.16, 4),
-        (-10, 1.04, 1),
-        (-9, 1.07, 4),
-        (-8, 1.10, 3),
-        (-4, 1.10, 2),
-        (-3, 1.09, 3),
-        (-3, 0.73, 2),
-        (-44, 1.03, 1),
-    ]:
-        ring = loop(
-            [
-                (-3 + 28 * r * cos(a), y - 5, -1 + 39 * r * sin(a))
-                for a in [(i + 0.5) * pi / 8 for i in range(16)]
-            ]
-        )
-        if last:
-            bridge(last, ring, m)
-        last = ring
-    faces = [tuple(reversed(f)) for f in faces]
-    for side in [-1, 1]:
-        last = None
-        for h, r, m in [
-            (26, 14, 2),
-            (32, 14, 2),
-            (33, 12, 3),
-            (33, 10.5, 4),
-            (35, 10.5, 2),
-            (39, 5, [6, 5, 7, 5]),
-            (39, 0.01, 5),
-        ]:
-            ring = loop(
-                [
-                    (
-                        -3 + side * (h - r * cos(a) * 0.12),
-                        -28 + r * cos(a),
-                        -1 + side * 1.2 * r * sin(a),
-                    )
-                    for a in [i * pi / 2 for i in range(4)]
-                ]
-            )
-            if last:
-                bridge(last, ring, m)
-            last = ring
-    mesh = bpy.data.meshes.new("Genie cuff")
-    mesh.from_pydata([tuple(i * 0.001 for i in v) for v in verts], [], faces)
-    for m in opal:
-        mesh.materials.append(m)
-    for p, i in zip(mesh.polygons, indices):
-        p.material_index = i
-    ob = bpy.data.objects.new("Cuff", mesh)
-    scene.collection.objects.link(ob)
-    return ob
-
-
-cuff = make_cuff()
-
-
+build_panels(hand, opal)
 hand.modifiers[0].use_deform_preserve_volume = True
-sm = hand.modifiers.new("Ease creases", "SMOOTH")
-sm.factor = 0.42
-sm.iterations = 1
 bones = arm.pose.bones
 quats = {}
 for act in bpy.data.actions:
     pose(arm, act.name)
     quats[act.name] = {b.name: b.rotation_quaternion.copy() for b in bones}
 arm.animation_data.action = None
-polys = [p.vertices[:] for p in hand.data.polygons]
 
 
 def inspect():
     bpy.context.view_layer.update()
-    mesh = hand.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
-    bvh = BVHTree.FromPolygons([v.co for v in mesh.vertices], polys)
-    return [
-        (p, k)
-        for p, k in bvh.overlap(bvh)
-        if p < k and not set(polys[p]) & set(polys[k])
-    ]
+    return intersections(hand.evaluated_get(bpy.context.evaluated_depsgraph_get()).data)
 
 
 def choose(d, src, w):
@@ -205,6 +118,9 @@ def adjust(name):
         choose("Ring", "Horns", 0.05)
         if name != "Surfer":
             choose("Little", "Sign 3", 0.03)
+            # Leave space between flat ring and pinky fingertip panels.
+            bpy.context.view_layer.update()
+            rotate("Little_Metacarpal", "X", -1.25)
         if name in ["Thumb", "Grip", "Surfer"]:
             choose("Index", "Grip", 0.13)
     if name in ["Sign 2", "Peace", "Sign 1", "Grip", "Horns"]:
@@ -249,10 +165,12 @@ for name in sorted({v[0] for v in A + B}):
     adjust(name)
     if name == "Grip":
         bpy.context.view_layer.update()
-        rotate("Thumb_Metacarpal", "Z", 6.5)
+        rotate("Thumb_Metacarpal", "Z", 8.85)
     if name in ["Hold", "OK", "Pinch Tight"]:
         axis = close_gap()
-        low, high = 0, {"Hold": 7, "OK": 2, "Pinch Tight": 16}[name]
+        low, high = 0, {"Hold": 11, "OK": 4, "Pinch Tight": 16}[name]
+        rotate("Index_Proximal", axis, high)
+        assert inspect(), name
         for _ in range(10):
             angle = (low + high) * 0.5
             adjust(name)
@@ -266,7 +184,7 @@ for name in sorted({v[0] for v in A + B}):
         bpy.context.view_layer.update()
         # Leave room for quaternion rounding when Blender reloads the action.
         rotate("Index_Proximal", axis, low - 0.03)
-    assert not inspect(), name
+    assert not inspect(), (name, inspect())
     act = bpy.data.actions[name]
     for fc in act.fcurves:
         if fc.data_path.endswith("rotation_quaternion"):

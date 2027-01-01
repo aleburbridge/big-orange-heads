@@ -86,16 +86,37 @@ def pose(arm, name):
             assert (b.head - b.parent.tail).length < 1e-6
 
 
+def intersections(mesh):
+    faces = [p.vertices[:] for p in mesh.polygons]
+    tree = BVHTree.FromPolygons([v.co for v in mesh.vertices], faces)
+    return [
+        (a, b)
+        for a, b in tree.overlap(tree)
+        if a < b and set(faces[a]).isdisjoint(faces[b])
+    ]
+
+
 def checked_mesh(hand, name):
     mesh = bpy.data.meshes.new_from_object(
         hand.evaluated_get(bpy.context.evaluated_depsgraph_get())
     )
-    faces = [p.vertices[:] for p in mesh.polygons]
-    tree = BVHTree.FromPolygons([v.co for v in mesh.vertices], faces)
-    for a, b in tree.overlap(tree):
-        if a < b and set(faces[a]).isdisjoint(faces[b]):
-            raise ValueError(f"{name} intersects itself at faces {a} and {b}")
+    clashes = intersections(mesh)
+    if clashes:
+        raise ValueError(f"{name} has intersecting panels {clashes}")
+    # One reflection per quad, even when bending warps its two triangles.
+    for p in mesh.polygons:
+        p.use_smooth = True
+    mesh.normals_split_custom_set(
+        [p.normal for p in mesh.polygons for _ in p.loop_indices]
+    )
     return mesh
+
+
+def check_budget(mesh, cuff):
+    faces = [len(p.vertices) for data in (mesh, cuff) for p in data.polygons]
+    assert set(faces) == {3, 4}
+    assert faces.count(4) >= 50
+    assert sum(n - 2 for n in faces) == 192
 
 
 def studio(s):
@@ -162,6 +183,7 @@ def sheet(key, views):
         if name not in meshes:
             pose(arm, name)
             meshes[name] = checked_mesh(hand, name)
+            check_budget(meshes[name], cuff.data)
         mesh = meshes[name]
         R = (
             Matrix.Rotation(radians(roll), 4, "Z")
