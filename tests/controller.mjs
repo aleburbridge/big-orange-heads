@@ -635,6 +635,7 @@ async function checkChess(page, { send, inputs }) {
   await bar.waitFor()
   assert.equal(await page.locator('.ar-cooling').count(), 2)
   assert.match(await bar.innerText(), /^\d+\.\ds$/)
+  assert.equal(await bar.locator('.ar-cooldown-time').evaluate((el) => getComputedStyle(el).fontSize), '14px')
   const track = bar.locator('.cc-progress-bar-component')
   assert.equal((await track.boundingBox()).height, 16)
   assert.equal(
