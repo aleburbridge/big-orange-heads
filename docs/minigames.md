@@ -10,6 +10,8 @@ Use the [game rules](../spec/big-orange-heads-game.md) and [implementation inter
 4. Implement bot input in [demo bots](../src/demo/bots.ts) using ordinary phone frames and packets. Stage three seven-second [Ready examples](../src/demo/examples.ts) that show different actions for the chosen game. Skip host audio when `round.silent` is set. Keep demo state in [src/demo](../src/demo/). See [Ready scenarios](development.md#building-a-ready-scenario).
 5. A succession showdown uses the [showdown contract](../src/showdown/types.ts) and returns a human seat ID. The outgoing Genie has no competing seat. Keep its cooldown on the same simulation clock as human play.
 
+For a soundtrack, register the game ID and audio URL in [game music](../src/gameMusic.ts). The host owns one loop per round, including the Ready previews. Use the game's audio module for effects.
+
 ## Time the countdown and victory screen
 
 Every round, including rematches and showdowns, ends with a victory screen. Playing the Ponies alone skips the opening countdown (`skipCountdown`) and goes straight from the entrance to untimed horse selection.

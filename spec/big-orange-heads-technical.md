@@ -40,6 +40,10 @@ Play [button sounds](../docs/art.md#button-sounds) on the device that received t
 6. At zero hearts, skip the deal. Draw the showdown once and store its ID at showdown Ready. Release the former game’s wishes. The outgoing Genie gets one attack every eight seconds of active simulation, starting eight seconds in. The [arena](../src/showdown/index.ts) owns metal balls. The [race](../src/arcade/temple/match.ts) owns a single targeted anvil, 90 ticks of warning at 60 Hz, lane and roll checks, finish fractions and an equal draw among exact first-place ties.
 7. Accept only a human winner. Rebuild players from seat identity and masks, clear the selected game and twist, reset IQ and heads, and start the next reign at two hearts and round one. Show the new Genie before asking for a game.
 
+### Game music
+
+The [host player](../src/gameMusic.ts) starts the selected game's loop at Ready. Play it quietly through a five-bit quantizer and low-pass filter during Ready, the entrance and countdown. Crossfade to the full track when play begins, keeping the same position. Resume from the paused position after a disconnect. Fade out when the result banner appears and wait for the next Ready screen to start a new loop. Bumper Balls uses `lasvegas.mp3` and Temple Run uses [Running Music](../assets/sound/temple-run/running.webm).
+
 ### Ready previews
 
 The [preview player](../src/demo/preview.ts) cycles through three seven-second [examples](../src/demo/examples.ts) of the selected game and twist on the shared screen. Each example runs in its own silent session with standard settings, a synthetic roster, the active Genie mask and a separate random source. The bots exchange ordinary packets locally. No preview messages go to the room. The example clock can skip ahead to an action without advancing the match clock.
