@@ -85,6 +85,10 @@ try {
       // Count a later ordinary move by anyone with the new piece or the one brought forward.
       if (!data.trade && created.has(unit)) followUp = true
       if (i !== holder) return
+      if (wish === 'orders' && states[i].last.length === 4) {
+        used = true
+        created.add(after[states[i].last[3]])
+      }
       if (data.trade) created.add(after[to])
       if (['flat', 'reckless', 'trade'].includes(wish) && !ordinary) used = true
       if (!pawn || winner) return

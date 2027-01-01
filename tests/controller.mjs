@@ -694,6 +694,18 @@ async function checkChess(page, { send, inputs }) {
     inputs.filter((i) => i.type === 'control' && i.roundId === roundId).map((i) => i.data),
     [{ from: 3, to: 11, trade: true }],
   )
+  // Both arrivals in a Marching Orders turn share one host update.
+  const marched = Array(64).fill(null)
+  marched[18] = { piece: 'p', readyAt: 16500 }
+  marched[19] = { piece: 'p', readyAt: 16500 }
+  send({
+    type: 'control',
+    roundId,
+    data: { ...data, now: 15000, board: marched, last: [11, 19, 10, 18] },
+  })
+  await square(18).locator('.ar-arrived').waitFor()
+  assert.equal(await square(19).locator('.ar-arrived').count(), 1)
+  assert.equal(await page.locator('.ar-square.ar-last').count(), 4)
   const genieRound = 'chess-genie'
   send({ ...state, game: 'asyncChess', roundId: genieRound })
   // Eight seats with An Army of Pawns.

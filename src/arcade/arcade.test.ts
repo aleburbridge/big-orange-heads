@@ -439,6 +439,115 @@ describe('Async Chess', () => {
     game.stop!()
   })
 
+  it('offers Marching Orders once to humans only, separately from March', () => {
+    const { players } = fixture()
+    const orders = (player: PlayerState) =>
+      eligibleWishes(asyncChess, player, '0', 2).find((w) => w.id === 'orders')
+    expect(orders(players[0])).toBeUndefined()
+    players[1].wishIds = ['march']
+    expect(orders(players[1])).toMatchObject({ name: 'Marching Orders', rarity: 'legendary' })
+    players[1].wishIds.push('orders')
+    expect(orders(players[1])).toBeUndefined()
+  })
+
+  it.each([
+    [0, 10, 12, 'c6'],
+    [0.99, 12, 10, 'e6'],
+  ] as const)(
+    'uses one host roll (%s) to march just one neighbor in the same turn',
+    (roll, neighbor, stationary, label) => {
+      const { r, players, states, advance, nodes } = fixture()
+      r.random = vi.fn(() => roll)
+      players[1].wishIds = ['orders', 'rook', 'march']
+      const game = asyncChess.start(r)
+      game.input!('1', { from: 11, to: 19 })
+      const last = [11, 19, neighbor, neighbor + 8]
+      expect(states[1].until).toBe(2550)
+      expect(states[2].last).toEqual(last)
+      expect(states[0].board).toMatchObject({
+        11: null,
+        19: { piece: 'r', readyAt: 1500 },
+        [neighbor]: null,
+        [neighbor + 8]: { piece: 'p', readyAt: 1500 },
+        [stationary]: { piece: 'p', opening: true },
+      })
+      expect(nodes.filter((n) => n.classList.contains('ar-arrived'))).toHaveLength(2)
+      expect(nodes.filter((n) => n.className === 'ar-notation').map((n) => n.textContent)).toEqual([
+        'd6=R + ' + label,
+      ])
+      game.input!('1', { from: 14, to: 22 })
+      expect(states[1].rejected).toBe('wait')
+      game.reconnect!('1')
+      expect(states[1].last).toEqual(last)
+      expect(r.random).toHaveBeenCalledTimes(1)
+      game.input!('2', { from: neighbor + 8, to: neighbor + 16 })
+      expect(states[2].rejected).toBe('wait')
+      advance(1500)
+      game.input!('2', { from: neighbor + 8, to: neighbor + 24 })
+      expect(states[2].rejected).toBe('changed')
+      game.stop!()
+    },
+  )
+
+  it('marches across the edge only with Flat Earth and rolls only for a tie', () => {
+    for (const wrap of [false, true]) {
+      const { r, players, states } = fixture()
+      r.random = vi.fn(() => 0)
+      players[1].wishIds = wrap ? ['orders', 'flat'] : ['orders']
+      const game = asyncChess.start(r)
+      game.input!('1', { from: 8, to: 16 })
+      expect(states[1].last).toEqual(wrap ? [8, 16, 15, 23] : [8, 16, 9, 17])
+      expect(r.random).toHaveBeenCalledTimes(wrap ? 1 : 0)
+      game.stop!()
+    }
+  })
+
+  it('keeps the main move when a neighbor is blocked or cooling', () => {
+    const { r, players, states, advance } = fixture(4)
+    players[1].wishIds = ['orders']
+    const game = asyncChess.start(r)
+    game.input!('2', { from: 16, to: 24 })
+    game.input!('1', { from: 8, to: 16 })
+    expect(states[1].last).toEqual([8, 16])
+    advance(3000)
+    game.input!('3', { from: 17, to: 25 })
+    game.input!('1', { from: 24, to: 32 })
+    expect(states[1].last).toEqual([24, 32])
+    expect(states[1].board).toMatchObject({ 25: { piece: 'p', readyAt: 4500 } })
+    game.stop!()
+  })
+
+  it('skips Marching Orders for double steps and straight captures', () => {
+    const { r, players, states, advance } = fixture()
+    players[1].wishIds = ['orders', 'reckless']
+    players[1].iq = 30
+    const game = asyncChess.start(r)
+    game.input!('1', { from: 8, to: 24 })
+    expect(states[1].last).toEqual([8, 24])
+    game.input!('2', { from: 9, to: 25 })
+    game.input!('0', { from: 48, to: 32 })
+    advance(3000)
+    game.input!('1', { from: 24, to: 32 })
+    expect(states[1].last).toEqual([24, 32])
+    expect(states[1].board).toMatchObject({ 25: { piece: 'p' }, 33: null })
+    game.stop!()
+  })
+
+  it('credits the marching player for a neighboring Group Project promotion', () => {
+    const { r, players, states, advance } = fixture(4)
+    players[1].wishIds = ['orders', 'project']
+    const game = asyncChess.start(r)
+    game.input!('1', { from: 16, to: 32 })
+    game.input!('2', { from: 17, to: 25 })
+    advance(1500)
+    game.input!('3', { from: 25, to: 33 })
+    advance(1500)
+    game.input!('1', { from: 32, to: 40 })
+    expect(states[1].last).toEqual([32, 40, 33, 41])
+    expect(states[2].board).toMatchObject({ 41: { piece: 'q', readyAt: 4500 } })
+    game.stop!()
+  })
+
   it('only offers Group Project with three humans and counts distinct movers on one pawn', () => {
     const { r, players, states, advance } = fixture(4)
     for (const n of [2, 3])

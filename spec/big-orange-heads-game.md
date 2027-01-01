@@ -136,6 +136,8 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 ### More Async Chess wishes
 
+- **Marching Orders** is a legendary human wish. When you advance a pawn one square into an empty square, a ready pawn immediately to its left or right on the starting rank also advances one square if its path is clear. If both qualify, the host chooses one at random. Flat Earth connects the edge files. Both pawns count as moved by you and start their shared cooldowns. The pair costs one turn and never starts another march. Captures, double steps and trades do not trigger it.
+
 - **Mitosis** leaves a pawn on the starting square of your first pawn capture each round. The copy moves one square at a time.
 
 - **Identity Theft** copies the piece your pawn captures. A captured pawn leaves it a pawn. Queen promotions and Fortify take priority. Copied Shogi generals face White.

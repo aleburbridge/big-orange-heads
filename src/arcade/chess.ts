@@ -171,6 +171,22 @@ export function canMoveBlack(board: Board, moves: MoveRules = {}) {
   )
 }
 
+// Marching Orders only considers pawns alongside the starting square.
+function marchingPawn(
+  board: Board,
+  from: number,
+  now: number,
+  wrap: boolean,
+  random: () => number,
+): number | undefined {
+  const file = from % 8
+  const neighbors = [file - 1, file + 1]
+    .filter((f) => wrap || (f >= 0 && f < 8))
+    .map((f) => from - file + ((f + 8) % 8))
+    .filter((i) => board[i]?.piece === 'p' && !cooling(board[i], now) && !board[i + 8])
+  return neighbors.length === 2 ? neighbors[Math.floor(random() * 2)] : neighbors[0]
+}
+
 function adjacent(a: number, b: number, wrap = false) {
   const files = Math.abs((a % 8) - (b % 8))
   return (
@@ -275,7 +291,6 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       board.style.setProperty('--ranks', String(state.board.length / 8))
       while (cells.length < state.board.length) add(cells.length, state.board, flipped)
     }
-    const [from, to] = state.last
     const showMoves = ready && selected >= 0 && !cooling(state.board[selected], now)
     rings.clear()
     for (const [i, { cell, piece }] of cells.entries()) {
@@ -297,9 +312,14 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       }
       // Animate the piece only. The underlying tap targets never move.
       if (previousMove && previousMove !== state.last) {
-        const arrived = i === to && (previousMove[0] !== from || previousMove[1] !== to)
+        // Each pair in last is one source and destination from the same turn.
+        const index = state.last.indexOf(i)
+        const arrived =
+          index % 2 === 1 && (previousMove[index] !== i || previousMove[index - 1] !== state.last[index - 1])
         piece.classList.toggle('ar-arrived', arrived)
         if (arrived) {
+          const from = state.last[index - 1]
+          const to = i
           const step = flipped ? -100 : 100
           piece.style.setProperty('--dx', ((from % 8) - (to % 8)) * step + '%')
           piece.style.setProperty('--dy', (Math.floor(from / 8) - Math.floor(to / 8)) * step + '%')
@@ -527,6 +547,40 @@ function start(r: Round) {
   element(remove, 'span', 'ar-glyph', glyph.remove)
   element(remove, 'b', '', 'Remove Ads')
 
+  function markMoved(square: Square, player: RoundPlayer, now: number) {
+    if (owner(square) === 'humans') square.readyAt = now + pieceCooldown
+    lastMover.set(square, player)
+  }
+
+  function movePiece(from: number, to: number, player: RoundPlayer, now: number) {
+    const { id } = player
+    const unit = board[from]!
+    const captured = board[to]
+    if (captured) {
+      const mover = lastMover.get(captured)
+      if (mover) adjustIq(mover, -1, 'Piece lost')
+      adjustIq(player, 1 + 5 * copies(player.wishIds, 'study'), 'Pieces Captured')
+    }
+    const assist = assists.get(unit)
+    if (captured && assist && assist !== id) waits.delete(assist)
+    let piece = unit.piece
+    if (piece === 'P' && to < 8) piece = 'Q'
+    if (piece === 'p') {
+      // Only an accepted pawn move can spend the mover's wish. A queen takes priority.
+      if (to >= board.length - 8 || (player.wishIds.includes('project') && projectCount(unit, id) >= 3))
+        piece = 'q'
+      else if (captured && queenWishes.delete(id)) piece = 'q'
+      else if (rookWishes.delete(id)) piece = 'r'
+      else if (captured && captured.piece !== 'K' && player.wishIds.includes('theft'))
+        piece = captured.piece.toLowerCase()
+    }
+    board[from] = captured && unit.piece === 'p' && mitosis.delete(id) ? { piece: 'p' } : null
+    board[to] = { piece }
+    if (player.wishIds.includes('alley')) assists.set(board[to], id)
+    if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
+    markMoved(board[to], player, now)
+  }
+
   function paint() {
     view.draw({ board, last, guard: guard(), side: 'humans', pieceCooldown }, r.now())
     for (const p of r.players) sync(p.id)
@@ -619,53 +673,42 @@ function start(r: Round) {
         (!trading && unit.piece.toLowerCase() === 'p' ? 0.85 ** count('march') : 1)
       const duration = (id === r.genieId ? genieDelay : humanDelay) * speed
       waits.set(id, { until: now + duration, duration })
+      last = [from, to]
       if (trading) {
         board[from] = board[to]
         board[to] = unit
-        board[from]!.readyAt = now + pieceCooldown
-        lastMover.set(board[from]!, player)
+        markMoved(board[from]!, player, now)
+        markMoved(unit, player, now)
       } else {
-        if (captured) {
-          const mover = lastMover.get(captured)
-          if (mover) adjustIq(mover, -1, 'Piece lost')
-          adjustIq(player, 1 + 5 * count('study'), 'Pieces Captured')
+        movePiece(from, to, player, now)
+        if (unit.piece === 'p' && !captured && to === from + 8 && count('orders')) {
+          const neighbor = marchingPawn(board, from, now, player.wishIds.includes('flat'), r.random)
+          if (neighbor !== undefined) {
+            movePiece(neighbor, neighbor + 8, player, now)
+            last.push(neighbor, neighbor + 8)
+          }
         }
-        const assist = assists.get(unit)
-        if (captured && assist && assist !== id) waits.delete(assist)
-        let piece = unit.piece
-        if (piece === 'P' && to < 8) piece = 'Q'
-        if (piece === 'p') {
-          // Only an accepted pawn move can spend the mover's wish. A queen takes priority.
-          if (to >= board.length - 8 || (count('project') && projectCount(unit, id) >= 3)) piece = 'q'
-          else if (captured && queenWishes.delete(id)) piece = 'q'
-          else if (rookWishes.delete(id)) piece = 'r'
-          else if (captured && captured.piece !== 'K' && count('theft')) piece = captured.piece.toLowerCase()
-        }
-        board[from] = captured && unit.piece === 'p' && mitosis.delete(id) ? { piece: 'p' } : null
-        board[to] = { piece }
-        if (count('alley')) assists.set(board[to], id)
-        if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
       }
-      if (owner(unit) === 'humans') board[to]!.readyAt = now + pieceCooldown
-      lastMover.set(board[to]!, player)
-      last = [from, to]
       const origin = coord(from, board)
       const destination = coord(to, board)
       const kind = unit.piece.toUpperCase()
       if (captured) view.capture(owner(unit), captured)
       const prefix = kind === 'P' ? (captured ? origin[0] : '') : (generals[kind] ?? '')
       const promoted = board[to]!.piece !== unit.piece ? board[to]!.piece : ''
-      const notation = trading
+      let notation = trading
         ? origin + ' ↔ ' + destination
         : prefix + (captured ? 'x' : '') + destination + (promoted ? '=' + promoted.toUpperCase() : '')
-      const detail = origin + (trading ? ' ↔ ' : captured ? ' × ' : ' → ') + destination
+      let detail = origin + (trading ? ' ↔ ' : captured ? ' × ' : ' → ') + destination
+      if (promoted) detail += ' · ' + pieces[promoted]
+      if (last.length === 4) {
+        const [, , start, end] = last
+        const extra = board[end]!.piece
+        notation += ' + ' + coord(end, board) + (extra === 'p' ? '' : '=' + extra.toUpperCase())
+        detail += ' · Marching Orders · ' + coord(start, board) + ' → ' + coord(end, board)
+        if (extra !== 'p') detail += ' · ' + pieces[extra]
+      }
       const guardLabel = sacrifice === undefined ? '' : 'Bodyguard · '
-      logMove(
-        unit,
-        guardLabel + notation,
-        guardLabel + detail + (promoted ? ' · ' + pieces[promoted] : ''),
-        now,
-      )
+      logMove(unit, guardLabel + notation, guardLabel + detail, now)
       paint()
       if (captured?.piece === 'K') finish('humans', player.name + ' captured the king')
       else if (!humans.some((p) => canMoveBlack(board, movesFor(p))))
@@ -817,6 +860,12 @@ export const asyncChess: Game = {
             ),
             requires: { anyWish: ['rook', 'queen', 'theft', 'project'] },
           },
+          once(
+            'legendary',
+            'orders',
+            'Marching Orders',
+            'Move a pawn one step without capturing. One ready pawn beside it advances too, chosen at random.',
+          ),
           once('legendary', 'flat', 'Flat Earth', 'Your pieces can cross between the left and right edges.'),
           once(
             'rare',
