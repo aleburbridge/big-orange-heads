@@ -213,11 +213,14 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
             c.clip()
           }
           c.translate(x, y - 12)
+          const pitch = lift && !still ? (-0.23 * Math.abs(Math.cos(angle)) * offset) / 42 : 0
           if (trail && elapsed < h.nitroUntil) {
             c.save()
-            c.rotate(angle)
+            // Raise the origin in screen space so it stays on the back in both directions.
+            c.translate(0, -lift - (h.genie ? 7 : 5))
+            c.rotate(angle + pitch)
             const frame = still ? 0 : Math.floor(elapsed / 62.5) % 8
-            c.drawImage(trail, frame * 128, 0, 128, 64, h.genie ? 14 : 9, -9, 36, 18)
+            c.drawImage(trail, frame * 128, 0, 128, 64, h.genie ? 13 : 7, -9, 36, 18)
             c.restore()
           }
           if (h.bananaUntil > elapsed && peel) c.drawImage(peel, -10, -43, 20, 20)
@@ -245,11 +248,11 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
                 c.globalAlpha = still ? 0.55 : dim ? 0.28 : 1
               } else {
                 c.translate(0, -lift)
-                if (!still) c.rotate((-0.23 * Math.abs(Math.cos(angle)) * offset) / 42)
+                if (pitch) c.rotate(pitch)
               }
             }
             if (mirror) c.scale(-1, 1)
-            const sheet = lift || slow ? cutouts : runners
+            const sheet = lift || slow || elapsed < h.nitroUntil ? cutouts : runners
             c.drawImage(sheet, pose * 48, (row * 8 + i) * 48, 48, 48, -24, -24, 48, 48)
           }
           c.restore()
