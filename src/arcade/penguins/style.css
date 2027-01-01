@@ -131,3 +131,65 @@ body:has(.penguin-pad:not([hidden])) {
 .penguin-stick:focus-visible {
   outline: 3px solid #ffc439;
 }
+.penguin-hand {
+  position: absolute;
+  width: min(26cqw, 40cqh);
+  right: 23%;
+  bottom: 1%;
+  pointer-events: none;
+  transform: scaleX(-1) rotate(-18deg);
+  filter: drop-shadow(0 2px 3px #07295888);
+}
+.penguin-power {
+  position: absolute;
+  pointer-events: auto;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  min-height: 46px;
+  max-width: 48%;
+  color: #06244b;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  background: #ffcf55;
+  box-shadow: 0 4px 0 #154982;
+  padding: 5px 12px;
+  font: 400 clamp(16px, 5cqh, 26px)/1 var(--display);
+}
+.penguin-power:disabled {
+  background: #ccefff;
+}
+
+.sticker-penguins .genie-grip {
+  display: none;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(-1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sticker-penguins .gesture {
+    animation: catch-snowball 1.6s steps(1) infinite;
+  }
+  .sticker-penguins .genie-grip {
+    display: block;
+    animation: close-hand 1.6s steps(1) infinite;
+  }
+  @keyframes catch-snowball {
+    0%,
+    80% {
+      background-size: 0;
+    }
+    16% {
+      background-size: contain;
+    }
+  }
+  @keyframes close-hand {
+    0%,
+    80% {
+      opacity: 1;
+    }
+    16% {
+      opacity: 0;
+    }
+  }
+}

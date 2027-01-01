@@ -24,6 +24,7 @@ export type RoundCue =
   | { kind: 'result' | 'return'; winner: string; side?: Side }
 export const flightMs = 1800
 export type Snapshot = {
+  ball?: number
   cue?: RoundCue
   type: 'state'
   session: string

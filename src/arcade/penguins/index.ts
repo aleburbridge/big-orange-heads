@@ -83,8 +83,7 @@ export const penguins: Game = {
   title: 'Penguin’s Arena',
   wheelLabel: 'Penguins',
   bestOf: 1,
-  instructions:
-    'Move with your left thumb. Aim and throw with your right. Walk over a weapon to use it next.',
+  instructions: 'Move with your left thumb. Aim and throw with your right. Collect a weapon, then tap Use.',
   readyCue: ({ minigames: { penguins: c } }) =>
     c.durationSeconds +
     's · Genie reloads 2× faster · +' +

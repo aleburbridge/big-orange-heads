@@ -1,5 +1,5 @@
 import { blastRadius, blastTicks, hz, knockback, type Frame } from './match'
-import { pickups, weaponNames, genieScale, halfDepth, halfWidth, projectileRadius } from './ice'
+import { pickups, genieScale, halfDepth, halfWidth, projectileRadius } from './ice'
 import { asset } from './audio'
 import type { scene } from './scene'
 
@@ -241,9 +241,8 @@ export function display(canvas: HTMLCanvasElement) {
       }
       if (!f.winner && f.weapon) {
         const icon = badges[f.weapon]
-        const y = h - size * 1.6
+        const y = h * 0.78
         if (icon.naturalWidth) c.drawImage(icon, w / 2 - size, y - size * 2.45, size * 2, size * 2)
-        label(c, weaponNames[f.weapon], w / 2, y, size * 0.86)
       }
       if (!f.winner && sight.naturalWidth) {
         const r = size * 0.7

@@ -353,6 +353,7 @@ export async function checkDemo(host, shot) {
     await select.selectOption({ index: 1 })
     await play()
     await pad.getByText(/You’re ball/).waitFor()
+    await pad.locator('.showdown-stick').waitFor()
     const area = await board.boundingBox()
     await demo.mouse.move(area.x + 90, area.y + 125)
     await demo.mouse.down()

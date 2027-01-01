@@ -1,3 +1,5 @@
+import { paintProp } from '../../genie/render'
+import { defaultMask, genieFinish } from '../../genie/selection'
 import type { Phone } from '../../types'
 import { element } from '../shared'
 import { hz, type Frame } from './match'
@@ -11,10 +13,30 @@ export function controller(phone: Phone) {
   const view = display(canvas)
   const status = element(panel, 'span', 'read-title')
   status.setAttribute('role', 'status')
+  const hand = element(panel, 'canvas', 'penguin-hand')
+  hand.width = 460
+  hand.height = 256
+  hand.hidden = true
   const controls = element(panel, 'div', 'penguin-controls')
+  const power = element(controls, 'button', 'penguin-power')
+  power.type = 'button'
+  power.hidden = true
+  function usePower() {
+    if (active() && frame?.weapon && !frame.powerQueued)
+      phone.send({ type: 'power', epoch: frame.epoch, pickup: frame.pickup }, 'reliable')
+  }
+  power.onpointerdown = (e) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    usePower()
+  }
+  power.onclick = (e) => {
+    if (e.detail === 0) usePower()
+  }
   const win = phone.root.ownerDocument.defaultView!
   const events = new AbortController()
   const portrait = win.matchMedia('(orientation: portrait)')
+  const reduced = win.matchMedia('(prefers-reduced-motion: reduce)')
   const keys = new Set<string>()
   let frame: Frame | undefined,
     paused = false,
@@ -137,6 +159,20 @@ export function controller(phone: Phone) {
       frame = f
       panel.hidden = false
       controls.hidden = !!(self.out || f.winner)
+      power.hidden = !f.weapon
+      power.disabled = !!f.powerQueued
+      if (f.weapon) {
+        const label = (f.powerQueued ? 'Queued · ' : 'Use ') + weaponNames[f.weapon]
+        if (power.textContent !== label) power.textContent = label
+      }
+      hand.hidden = !self.genie || controls.hidden
+      if (!hand.hidden) {
+        const pose = !reduced.matches && f.tick - self.shot < 12 ? 'palm' : 'grip'
+        if (hand.dataset.pose !== pose) {
+          paintProp(hand.getContext('2d')!, genieFinish(), 0, pose, f.mask ?? defaultMask)
+          hand.dataset.pose = pose
+        }
+      }
       const message = f.winner
         ? f.winner === 'genie'
           ? 'Genie wins'

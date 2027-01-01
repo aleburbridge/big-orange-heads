@@ -99,7 +99,9 @@ const moves: Record<GameId, BotMove> = {
     return 100
   },
   penguins: ({ data, send, step }) => {
-    const move = penguinMove(data as PenguinFrame, step)
+    const f = data as PenguinFrame
+    const move = penguinMove(f, step)
+    if (move?.fire && f.weapon && !f.powerQueued) send({ type: 'power', epoch: f.epoch, pickup: f.pickup })
     if (move) send(move)
     return 100
   },

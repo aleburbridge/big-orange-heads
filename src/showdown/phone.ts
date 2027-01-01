@@ -34,7 +34,12 @@ export const showdownController: Game['controller'] = (phone) => {
   toggle.append(toggleLabel)
   const pen = canvas.getContext('2d')!
   const display = arenaDisplay(pen, phone.playerId)
-  panel.append(status, field, toggle, hint)
+  const joystick = doc.createElement('div')
+  joystick.className = 'showdown-stick'
+  joystick.setAttribute('aria-hidden', 'true')
+  const knob = doc.createElement('span')
+  joystick.append(knob)
+  panel.append(status, field, toggle, hint, joystick)
   let last: Frame | undefined,
     targeting = false,
     aim = 0.5,
@@ -52,6 +57,8 @@ export const showdownController: Game['controller'] = (phone) => {
     }
     if (board && !targeting) drawBoard(pen, board)
     else display.draw(arena, last.time, last.genieSeat)
+    panel.classList.toggle('steering', !board)
+    joystick.hidden = !!board
     drop.hidden = !boardOpen
     drop.disabled = !boardOpen || !board.remaining || board.closed || paused || !!arena.winner
     toggle.hidden = !board
@@ -69,23 +76,13 @@ export const showdownController: Game['controller'] = (phone) => {
       canvas.setAttribute('aria-label', targeting ? 'Choose impact point' : 'Pachinko drop board')
     } else {
       const me = arena.players.find((p) => p.id === phone.playerId)
-      status.textContent = me ? 'You’re ball ' + me.seat : 'You rolled out!'
+      status.textContent = me ? me.name + ' · You’re ball ' + me.seat : 'You rolled out!'
       hint.textContent = me ? 'Drag to steer.' : 'Watch the arena.'
       canvas.setAttribute('aria-label', 'Drag to steer')
-      if (stick && me) {
-        const n = 1000 / canvas.getBoundingClientRect().width
-        pen.fillStyle = '#08183088'
-        pen.strokeStyle = '#fff'
-        pen.lineWidth = 4
-        pen.beginPath()
-        pen.arc(stick.x * n, stick.y * n, 46 * n, 0, Math.PI * 2)
-        pen.fill()
-        pen.stroke()
-        pen.fillStyle = '#ffce74'
-        pen.beginPath()
-        pen.arc((stick.x + stick.dx * 46) * n, (stick.y + stick.dy * 46) * n, 18 * n, 0, Math.PI * 2)
-        pen.fill()
-      }
+      joystick.hidden = !me || !!arena.winner
+      joystick.style.left = stick ? stick.x + 'px' : ''
+      joystick.style.top = stick ? stick.y + 'px' : ''
+      knob.style.transform = stick ? 'translate(' + stick.dx * 35 + 'px,' + stick.dy * 35 + 'px)' : ''
     }
     if (arena.winner) hint.textContent = 'Final drops are landing…'
   }
@@ -130,25 +127,28 @@ export const showdownController: Game['controller'] = (phone) => {
     // Keyboard and assistive activation have no preceding pointer press.
     if (e.detail === 0) send('drop', aim)
   }
-  canvas.onpointerdown = (e) => {
+  panel.onpointerdown = (e) => {
     if (!last || paused || last.arena.winner || e.button !== 0) return
     const rect = canvas.getBoundingClientRect(),
       x = e.clientX - rect.left,
       y = e.clientY - rect.top
     if (last.board) {
+      if (e.target !== canvas) return
       if (targeting) {
         const point = display.target(x / rect.width, y / rect.height)
         if (point && Math.hypot(point.x, point.y) <= last.arena.radius) send('target', point.x, point.y)
       }
-    } else if (!stick) {
-      canvas.setPointerCapture(e.pointerId)
-      stick = { id: e.pointerId, x, y, dx: 0, dy: 0 }
+    } else if (!stick && last.arena.players.some((p) => p.id === phone.playerId)) {
+      e.preventDefault()
+      panel.setPointerCapture(e.pointerId)
+      const area = panel.getBoundingClientRect()
+      stick = { id: e.pointerId, x: e.clientX - area.left, y: e.clientY - area.top, dx: 0, dy: 0 }
       paint()
     }
   }
-  canvas.onpointermove = (e) => {
+  panel.onpointermove = (e) => {
     if (!stick || e.pointerId !== stick.id) return
-    const rect = canvas.getBoundingClientRect()
+    const rect = panel.getBoundingClientRect()
     const x = e.clientX - rect.left - stick.x,
       y = e.clientY - rect.top - stick.y
     const length = Math.max(46, Math.hypot(x, y))
@@ -157,20 +157,24 @@ export const showdownController: Game['controller'] = (phone) => {
     send('steer', stick.dx, stick.dy)
     paint()
   }
-  canvas.onlostpointercapture =
-    canvas.onpointercancel =
-    canvas.onpointerup =
+  function release() {
+    if (!stick) return
+    stick = undefined
+    send('steer', 0)
+    paint()
+  }
+  panel.onlostpointercapture =
+    panel.onpointercancel =
+    panel.onpointerup =
       (e) => {
-        if (e.pointerId === stick?.id) {
-          stick = undefined
-          send('steer', 0)
-          paint()
-        }
+        if (e.pointerId === stick?.id) release()
       }
+  doc.defaultView?.addEventListener('blur', release)
   return {
     receive(data) {
       const f = data as Frame
       if (last && (last.epoch > f.epoch || (last.epoch === f.epoch && last.time > f.time))) return
+      if (last?.epoch !== f.epoch || f.arena.winner) stick = undefined
       last = f
       panel.hidden = false
       paint()
@@ -181,6 +185,7 @@ export const showdownController: Game['controller'] = (phone) => {
       paint()
     },
     stop() {
+      doc.defaultView?.removeEventListener('blur', release)
       display.stop()
       panel.remove()
     },

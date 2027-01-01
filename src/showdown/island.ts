@@ -106,6 +106,7 @@ export function createIsland(gltf: GLTF, self?: string) {
     island.scale.set(a.radius / 500, 1 / 500, a.radius / 500)
     sea.update(reduced.matches ? 0 : time)
     effects.clear()
+    disc(ripple, 0, 0, a.radius)
     for (const [seat, rider] of riders) {
       if (!a.players.some((p) => p.seat === seat)) {
         if (reduced.matches) rider.group.visible = false

@@ -66,6 +66,8 @@ export async function checkPenguins(host, phones, shot) {
   await genie.keyboard.up('s')
   await shot(genie, 'penguins-bomb')
   await genie.getByLabel('Aim & throw').click()
+  await genie.locator('.penguin-hand[data-pose="palm"]').waitFor()
+  await genie.getByRole('button', { name: 'Use Big Bomb' }).click()
   await genie.getByText('Reloading…', { exact: true }).waitFor({ state: 'attached' })
   assert.equal(await genie.evaluate(() => !!document.fullscreenElement), false)
   // The Genie backs over the north rim. The result locks on both phones.

@@ -111,7 +111,7 @@ export function Countdown({ now, until }: { now: () => number; until: number }) 
 
 export const sideName = (winner?: string) => (winner === 'genie' ? 'Genie' : 'Humans')
 
-export function Sticker({ game }: { game: string }) {
+export function Sticker({ game, mask }: { game: string; mask?: Mask }) {
   return (
     <div aria-hidden="true" className={'sticker sticker-' + game} onAnimationStart={stepGenieMotion}>
       <span className="prop">{game === 'horseRace' && <span className="hat" />}</span>
@@ -121,7 +121,7 @@ export function Sticker({ game }: { game: string }) {
           <span className="jab" />
         </>
       ) : game !== 'asyncChess' && game !== 'dontSpill' && game !== 'horseRace' ? (
-        <span className="gesture" />
+        <span className="gesture">{game === 'penguins' && <GenieArt part="grip" mask={mask} />}</span>
       ) : null}
       {game === 'phoneThrow' && <span className="gesture thumb" />}
       {(game === 'penguins' || game === 'showdown') && <span className="ball" />}

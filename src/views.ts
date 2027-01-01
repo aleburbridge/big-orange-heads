@@ -3,7 +3,7 @@ import type { MatchClock } from './matchClock'
 import { roundRoster } from './roundEffects'
 import type { RoundPlayer } from './types'
 import type { Player } from './types'
-import type { Snapshot } from './messages'
+import { isShowdown, type Snapshot } from './messages'
 import { displayWish } from './wishes'
 
 // A transport can retain this packet indefinitely. No live objects or other seats' choices escape.
@@ -17,6 +17,8 @@ export function controllerView(
   return structuredClone<Snapshot>({
     type: 'state',
     cue,
+    ball:
+      isShowdown(match.phase) && player.id !== match.genie ? match.players.indexOf(player) + 1 : undefined,
     session,
     // Keep the existing vote controls private to the losing seats.
     phase:

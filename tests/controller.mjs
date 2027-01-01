@@ -726,7 +726,7 @@ const items = [
     rarity: 'legendary',
     text: 'Whenever you choose a wish written in Wingdings, gain 5 shared Genieousness or 1 Humanity as Genie.',
   },
-  { name: 'The Comeback Kid', text: 'Win a minigame immediately after losing one to gain 2 strength.' },
+  { name: 'The Comeback Kid', text: 'Lose a round, then win the next for +2 strength.' },
 ]
 const wish = {
   ...state,

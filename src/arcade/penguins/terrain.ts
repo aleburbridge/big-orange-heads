@@ -63,6 +63,14 @@ export function terrain(snow: T.Texture, drifts: T.Texture, rock: T.Texture, wal
   )
   waterline.scale.setScalar(1.055)
   waterline.position.z = 0.21
-  floe.add(waterline)
+  // Trace the collision polygon at ice level, including its narrow inlets.
+  const path = new T.CurvePath<T.Vector3>()
+  const edge = coast.map((p) => new T.Vector3(p.x, -p.y, depth + 0.03))
+  edge.forEach((point, i) => path.add(new T.LineCurve3(point, edge[(i + 1) % edge.length])))
+  const boundary = new T.Mesh(
+    new T.TubeGeometry(path, edge.length * 4, 0.115, 5, true),
+    new T.MeshBasicMaterial({ color: 0x084478 }),
+  )
+  floe.add(waterline, boundary)
   return floe
 }

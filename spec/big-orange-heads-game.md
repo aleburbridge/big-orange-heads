@@ -101,7 +101,7 @@ Your runner turns red and tumbles when hit. Arrows and anvils cost 0.7 seconds. 
 
 Watch the ice from above on the host. Hold your phone sideways for a landscape first-person view. Move with the left thumb. Hold the right stick to throw repeatedly and drag it sideways to turn. The Genie and the Genie’s regular snowballs each have four times the hit radius of their human counterparts. With two humans, each human snowball has 70% of the Genie’s base knockback. Subtract 10 percentage points for each additional human, down to 20% with seven. Falls do not change this percentage. Each point of starting Strength adds 1% to your snowballs’ knockback. The Genie reloads in 0.6 seconds, twice as fast as a human, at every team size. Knockback rises continuously to 2× at 15 seconds, 3× at 30 seconds and 11× at 60 seconds. It stays at 11× for the rest of the round.
 
-Walk over a weapon under an arrow to equip it. Either side can carry one weapon at a time. The next throw uses it automatically, and the spot refills 10 seconds after pickup. Each effect scales with the thrower’s current snowball knockback.
+Walk over a weapon under an arrow to equip it. Either side can carry one weapon at a time. Hold it through ordinary shots and tap Use to fire it when reloaded. The spot refills 10 seconds after pickup. Each effect scales with the thrower’s current snowball knockback.
 
 - **Big Bomb** hits one opponent for 3× knockback.
 - **Dynamite Fish** bursts on contact. The target takes 2× knockback. Nearby opponents get pushed away from the target, with less force farther out.
@@ -158,6 +158,8 @@ Start on either hoof and alternate left and right. Repeating a hoof does nothing
 The humans share one Genieousness meter. The current Genie builds Humanity. Both start at zero. Four human set wins trigger a showdown on their own. If a wish reaches 100 during a set, finish it and pay all rewards, even if the Genie wins that set. Immediate Genie victory still takes priority.
 
 ### Bumper Balls 64
+
+Find your ball number on Ready and during the countdown. Match it to your rider on the island. Drag anywhere on your phone to steer. The gold ring marks the shrinking edge.
 
 All 2–7 humans, including those with heads, compete for the Genie’s jewel. Touch anywhere on the phone arena and drag to steer. Lift to coast and touch again to recenter. Knock other players off the platform as it shrinks. Strength adds mass and helps resist knockback with diminishing returns. The last player on the platform becomes Genie. If all finalists fall together, pick uniformly among just those finalists.
 

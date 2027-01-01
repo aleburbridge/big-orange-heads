@@ -114,7 +114,7 @@ function Stage({ game: g }: { game: MatchView }) {
       {isReady(g.phase) && (
         <>
           <div className="playbill" aria-hidden="true">
-            <Sticker game={isShowdown(g.phase) ? 'showdown' : g.game} />
+            <Sticker mask={g.genieMask} game={isShowdown(g.phase) ? 'showdown' : g.game} />
           </div>
           <div className="announcement">
             <h1>

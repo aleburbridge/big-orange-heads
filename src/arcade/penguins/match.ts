@@ -42,6 +42,7 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
     return {
       id,
       name,
+      mask: genie ? round.players[index].mask : undefined,
       ...spawn(genie ? undefined : human++, humanCount),
       genie,
       skin: genie ? 0 : 1 + ((human - 1) % 3),
@@ -49,6 +50,8 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       power: (genie ? 1 : humanPower) * (1 + (stats.strength * config.knockbackPercentPerStrength) / 100),
       reload: quick * (genie ? 1 : 2),
       weapon: undefined as Weapon | undefined,
+      pickup: 0,
+      powerQueued: false,
       fishLeft: 0,
       shot: -10000,
       hit: -10000,
@@ -70,6 +73,7 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
     p.epoch++
     p.seq = 0
     p.control = neutral()
+    p.powerQueued = false
   }
   function collect() {
     for (const spot of spots) {
@@ -87,6 +91,7 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       }
       if (taker) {
         taker.weapon = spot.weapon
+        taker.pickup = state.tick
         spot.ready = state.tick + 10 * hz
         cues.add('bonus')
       }
@@ -109,6 +114,8 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
   function shoot(p: Seat) {
     if (state.tick - p.shot < p.reload) return
     if (p.fishLeft) return
+    if (!p.powerQueued) return launch(p)
+    p.powerQueued = false
     launch(p, p.weapon)
     if (p.weapon === 'burst') p.fishLeft = burstSize - 1
     p.weapon = undefined
@@ -116,6 +123,13 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
   function input(id: string, data: unknown) {
     const p = seats.find((p) => p.id === id)
     if (!p || p.out || state.winner || !record(data) || data.epoch !== p.epoch) return
+    // Power presses have their own identity. Newer steering packets may arrive first.
+    if (data.type === 'power') {
+      if (!p.weapon || data.pickup !== p.pickup || p.powerQueued) return
+      p.powerQueued = true
+      shoot(p)
+      return
+    }
     const { seq, strafe, forward, yaw, fire } = data
     if (
       typeof seq !== 'number' ||
@@ -192,7 +206,7 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       if (p.fishLeft && state.tick - p.shot >= fishInterval) {
         launch(p, 'burst')
         p.fishLeft--
-      } else if (p.control.fire) shoot(p)
+      } else if (p.control.fire || p.powerQueued) shoot(p)
     }
     for (let i = balls.length - 1; i >= 0; i--) if (!travel(balls[i])) balls.splice(i, 1)
     for (const p of seats) {
@@ -238,7 +252,10 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       self: self?.index,
       epoch: self?.epoch ?? 0,
       reload: self?.reload ?? 0,
+      mask: self?.mask,
       weapon: self?.weapon,
+      pickup: self?.pickup,
+      powerQueued: self?.powerQueued,
       pickups: spots.filter((s) => state.tick >= s.ready).map((s) => s.weapon),
       blasts: blasts.map((b) => ({ ...b })),
       players: seats.map(({ x, y, yaw, genie, index, name, skin, shot, hit, out, control }) => ({

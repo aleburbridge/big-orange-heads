@@ -370,7 +370,7 @@ export function Controller({ room, connect }: ControllerProps) {
                 {isShowdown(view.phase) ? (
                   <Mascot mask={view.genieMask} mood={moodOf(view)} kind={isGenie ? 'palace' : 'tiger'} />
                 ) : (
-                  <Sticker game={view.game} />
+                  <Sticker mask={view.genieMask} game={view.game} />
                 )}
               </DepthScene>
               <h2>
@@ -379,7 +379,10 @@ export function Controller({ room, connect }: ControllerProps) {
                 </CutType>
               </h2>
               {isShowdown(view.phase) ? (
-                <p>{instructions(!!isGenie, view.humanity)}</p>
+                <p>
+                  {view.ball && <strong>You’re ball {view.ball}. </strong>}
+                  {instructions(!!isGenie, view.humanity)}
+                </p>
               ) : view.game === 'heartAttack' ? (
                 <p>
                   {isGenie
@@ -432,7 +435,7 @@ export function Controller({ room, connect }: ControllerProps) {
             </button>
           )}
           {view.cue ? (
-            <RoundPanel cue={view.cue} phone />
+            <RoundPanel cue={view.cue} phone ball={view.ball} />
           ) : view.prompt ? (
             <Choose
               key={view.prompt.id + (view.paused ? '/paused' : '/live')}
@@ -617,7 +620,7 @@ function Choose({
             kind={wish ? 'wish' : v.genie === v.player.id ? 'palace' : 'tiger'}
           />
         ) : (
-          <Sticker game={v.game} />
+          <Sticker mask={v.genieMask} game={v.game} />
         )}
         <div>
           {p.title && <span>{p.title}</span>}

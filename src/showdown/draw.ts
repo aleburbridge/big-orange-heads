@@ -57,7 +57,7 @@ export function drawArena(c: Pen, a: ArenaView, time: number, self?: string) {
   c.translate(center, center)
   const r = a.radius * scale
   circle(c, 0, 15, r + 5, ink, gold, 4)
-  circle(c, 0, 0, r + 5, ink, gold, 7)
+  circle(c, 0, 0, r + 5, ink, gold, 14)
   cut(c, 'chart', -r, -r, r * 2)
   label(c, '▲', 0, -461, 35, gold)
   const reduced =

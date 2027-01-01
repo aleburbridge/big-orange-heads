@@ -256,7 +256,7 @@ it('awards one weapon to the closest player, keeps it through reconnect and resp
   step()
   expect(frame(human).weapon).toBe('bomb')
   expect(frame().pickups).toEqual(['burst', 'dynamite'])
-  input(human.id, { ...shot, epoch: human.epoch })
+  input(human.id, { type: 'power', epoch: human.epoch, pickup: human.pickup })
   input(human.id, { ...shot, epoch: human.epoch, seq: 2, fire: false })
   expect(state.balls[0].power).toBeCloseTo(3 * 0.6 * 1.1)
   expect(frame(human).weapon).toBeUndefined()
@@ -283,6 +283,8 @@ it.each(['bomb', 'dynamite'] as const)(
     input(genie.id, { ...shot, seq: 2, fire: false })
     step()
     input(genie.id, { ...shot, seq: 3 })
+    input(genie.id, { type: 'power', epoch: genie.epoch, pickup: genie.pickup })
+    expect(frame(genie).powerQueued).toBe(true)
     expect(frame(genie).weapon).toBe(weapon)
     state.tick = 15 * hz - 2
     Object.assign(genie, { x: 0, y: 1 })
@@ -315,7 +317,8 @@ it('auto-fires ten quarter-strength fish, tracks steering and resumes normal rel
   const [, spot] = pickups
   Object.assign(human, { x: spot.x, y: spot.y })
   step()
-  input(human.id, shot)
+  input(human.id, { ...shot, fire: false })
+  input(human.id, { type: 'power', epoch: human.epoch, pickup: human.pickup })
   input(human.id, { ...shot, seq: 2, yaw: 0.4, fire: false })
   advance(5)
   expect(state.balls).toHaveLength(1)
@@ -347,7 +350,8 @@ it('cancels the rest of a burst on a fall', () => {
   const [, spot] = pickups
   Object.assign(human, { x: spot.x, y: spot.y })
   step()
-  input(human.id, shot)
+  input(human.id, { ...shot, fire: false })
+  input(human.id, { type: 'power', epoch: human.epoch, pickup: human.pickup })
   human.x = halfWidth + 1
   advance(hz)
   expect(human.out).toBe(2)
@@ -367,10 +371,33 @@ it('keeps Dynamite Fish splash off nearby teammates and the shooter', () => {
   Object.assign(genie, { x: 0, y: 0 })
   Object.assign(human, { x: 0, y: 2.8 })
   Object.assign(ally, { x: 0, y: 1 })
-  input(human.id, shot)
+  input(human.id, { ...shot, fire: false })
+  input(human.id, { type: 'power', epoch: human.epoch, pickup: human.pickup })
   step()
   expect(frame().blasts).toHaveLength(1)
   expect(genie.vy).toBeCloseTo(-2 * 18 * 0.7 * 1.1 * knockback(2 / hz) * 0.92)
   expect(ally.hit).toBeLessThan(0)
   expect(human.hit).toBeLessThan(0)
+})
+
+it('holds a pickup through regular fire and ignores stale power presses', () => {
+  const {
+    input,
+    step,
+    seats: [genie],
+    state,
+    advance,
+  } = game()
+  const spot = pickups[0]
+  Object.assign(genie, { x: spot.x, y: spot.y })
+  input(genie.id, shot)
+  step()
+  input(genie.id, { type: 'power', epoch: genie.epoch, pickup: genie.pickup - 1 })
+  advance(genie.reload)
+  expect(genie.weapon).toBe(spot.weapon)
+  expect(state.balls.at(-1)?.weapon).toBeUndefined()
+  input(genie.id, { type: 'power', epoch: genie.epoch, pickup: genie.pickup })
+  advance(genie.reload)
+  expect(genie.weapon).toBeUndefined()
+  expect(state.balls.at(-1)?.weapon).toBe(spot.weapon)
 })
