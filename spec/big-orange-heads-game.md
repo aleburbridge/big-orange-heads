@@ -37,10 +37,21 @@ A head locks your IQ at zero for the rest of the reign. Future offers contain or
 
 | Game | How to win | Twists and examples |
 | --- | --- | --- |
-| Async Chess | The Genie controls White. Humans share Black’s pawns. Capture the white king or reach the far rank to win as humans. The Genie wins by stopping all pawns or surviving the clock. Each player has a separate move cooldown. | Classic, Bullet Time for half cooldowns, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 IQ per capture. |
+| Async Chess | The Genie controls White. Humans share Black’s pieces and must capture the white king. The Genie wins when Black has no legal move or time runs out. Each player has a separate move cooldown. | Classic, Bullet Time for half cooldowns, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 IQ per capture. |
 | Omega Genie | The Genie controls the boss. Runners shoot the eyes and dodge attacks. When the heart opens, the eyes close and only the heart takes bonus damage. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupifying Laser drains 5 IQ from each runner hit by the laser. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
 | Horse Race | Alternate hooves. The first horse across the line wins for its side. | Classic or Sprint, which doubles stride distance. Pace Notes grants 5 IQ on tap twenty. |
 | Penguin’s Arena | Steer, aim and throw snowballs to push the other side off the ice. Pick up weapons for special throws. | Classic, Blizzard for twice as fast reloads or Thin Ice for double push. Ice Fishing grants 5 IQ per pickup. |
+
+### Async Chess promotions
+
+Black starts with one rank per human. Rooks replace the two center pawns on Black’s back rank in every twist. On either side, a pawn reaching the far rank becomes a queen and play continues.
+
+Humans can each take these wishes once per reign. Each triggers once per round on that player’s own moves. Any teammate can move the new piece.
+
+- **Fortify** turns the first pawn you move into a rook.
+- **Crowning Glory** turns your pawn into a queen the first time you capture a piece with a pawn.
+
+If both wishes apply to the same move, you get a queen and keep Fortify for your next pawn move. A pawn reaching the far rank always becomes a queen.
 
 ### Omega Genie wishes
 

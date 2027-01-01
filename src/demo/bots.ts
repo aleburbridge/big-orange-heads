@@ -2,7 +2,7 @@ import type { Frame } from '../showdown'
 import type { GameId } from '../catalog'
 import type { Snapshot } from '../messages'
 import type { Options } from '../types'
-import { legal, type ChessState } from '../arcade/chess'
+import { legal, owner, type ChessState } from '../arcade/chess'
 import type { Stride } from '../arcade/race'
 import type { TargetFrame } from '../arcade/temple/target'
 import { penguinMove } from './penguinBot'
@@ -28,11 +28,11 @@ const chessBot: BotMove = ({ data, elapsed, send }) => {
   let best = -1
   let choice
   for (const [from, unit] of board.entries()) {
-    if (!unit || (unit.piece === 'p' ? 'humans' : 'genie') !== side) continue
+    if (!unit || owner(unit) !== side) continue
     for (let to = 0; to < board.length; to++) {
       if (!legal(board, from, to)) continue
-      const win = board[to]?.piece === 'K' || (side === 'humans' && to >= board.length - 8)
-      const value = (win ? 10 : board[to] ? 3 : 0) + Math.random()
+      const promotes = (unit.piece === 'p' && to >= board.length - 8) || (unit.piece === 'P' && to < 8)
+      const value = (board[to]?.piece === 'K' ? 10 : promotes ? 5 : board[to] ? 3 : 0) + Math.random()
       if (value > best) {
         best = value
         choice = { from, to }

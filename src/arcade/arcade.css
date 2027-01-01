@@ -164,6 +164,12 @@
   color: #fff;
   -webkit-text-stroke: 0.5cqw var(--ink);
 }
+.ar .ar-occupied:not(.ar-white, :empty) {
+  padding-top: 2.8cqw;
+  line-height: 0.8;
+  -webkit-text-stroke: 0.85cqw var(--paper);
+  paint-order: stroke fill;
+}
 .ar .ar-last {
   background-color: var(--sun);
 }

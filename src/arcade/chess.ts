@@ -25,20 +25,22 @@ const artwork: Record<string, string> = {
 }
 const pieces: Record<string, string> = {
   p: 'Black pawn',
+  r: 'Black rook',
+  q: 'Black queen',
   P: 'White pawn',
   N: 'Knight',
   B: 'Bishop',
-  Q: 'Queen',
+  Q: 'White queen',
   K: 'King',
-  R: 'Rook',
+  R: 'White rook',
   G: 'Gold general',
   S: 'Silver general',
 }
 function coord(i: number, board: Board) {
   return 'abcdefgh'[i % 8] + (board.length / 8 - Math.floor(i / 8))
 }
-function owner(s: Square) {
-  return s.piece === 'p' ? 'humans' : 'genie'
+export function owner(s: Square) {
+  return s.piece === s.piece.toLowerCase() ? 'humans' : 'genie'
 }
 
 function shuffledRank(random: () => number) {
@@ -54,7 +56,7 @@ function shuffledRank(random: () => number) {
   return rank.join('')
 }
 export function setup(humans = 1, twist = 'classic', random = Math.random): Board {
-  const black = 'p'.repeat(8 * humans)
+  const black = 'ppprrppp' + 'p'.repeat(8 * (humans - 1))
   const clearRanks = Math.max(2, 6 - humans)
   const ranks = humans === 1 ? '........' + black + '.'.repeat(32) : black + '.'.repeat(8 * clearRanks)
   const rank = twist === '960' ? shuffledRank(random) : twist === 'shogi' ? 'RSGQKGSR' : 'RNBQKBNR'
@@ -80,8 +82,8 @@ export function legal(board: Board, from: number, to: number) {
   const dy = Math.floor(to / 8) - row
   const x = Math.abs(dx),
     y = Math.abs(dy)
-  switch (unit.piece) {
-    case 'p':
+  const kind = unit.piece.toUpperCase()
+  switch (kind) {
     case 'P': {
       const dir = unit.piece === 'p' ? 1 : -1
       if (target) return x === 1 && dy === dir
@@ -98,8 +100,8 @@ export function legal(board: Board, from: number, to: number) {
     case 'Q':
     case 'B':
     case 'R': {
-      if (unit.piece === 'B' && x !== y) return false
-      if (unit.piece === 'R' && x && y) return false
+      if (kind === 'B' && x !== y) return false
+      if (kind === 'R' && x && y) return false
       if (x && y && x !== y) return false
       const step = Math.sign(dx) + 8 * Math.sign(dy)
       for (let i = from + step; i !== to; i += step) if (board[i]) return false
@@ -110,9 +112,11 @@ export function legal(board: Board, from: number, to: number) {
   }
 }
 
-function canAdvance(board: Board) {
-  return board.some((s, i) => s?.piece === 'p' && [7, 8, 9, 16].some((step) => legal(board, i, i + step)))
+export function canMoveBlack(board: Board) {
+  return board.some((s, from) => s && owner(s) === 'humans' && board.some((_, to) => legal(board, from, to)))
 }
+
+const symbols: Record<string, string> = { r: '♜', q: '♛', S: '銀', G: '金' }
 
 function grid(parent: HTMLElement, tap?: (square: number) => void) {
   const board = element(parent, 'div', 'ar-board')
@@ -131,13 +135,15 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
     for (const [i, cell] of cells.entries()) {
       const square = state.board[i]
       const code = square?.piece ?? ''
-      const image = code ? `url('${import.meta.env.BASE_URL}art/${artwork[code]}.webp')` : ''
-      if (cell.ariaLabel !== coord(i, state.board) + ' ' + (pieces[code] ?? 'empty'))
-        cell.style.backgroundImage = image
-      cell.textContent = code === 'S' ? '銀' : code === 'G' ? '金' : ''
-      cell.classList.toggle('ar-occupied', !!code)
-      cell.ariaLabel = [coord(i, state.board), pieces[code] ?? 'empty'].join(' ')
-      cell.classList.toggle('ar-white', !!square && owner(square) === 'genie')
+      const label = coord(i, state.board) + ' ' + (pieces[code] ?? 'empty')
+      if (cell.ariaLabel !== label) {
+        const image = artwork[code]
+        cell.style.backgroundImage = image ? `url('${import.meta.env.BASE_URL}art/${image}.webp')` : ''
+        cell.textContent = symbols[code] ?? ''
+        cell.classList.toggle('ar-occupied', !!code)
+        cell.classList.toggle('ar-white', !!square && owner(square) === 'genie')
+        cell.ariaLabel = label
+      }
       cell.classList.toggle('ar-last', state.last.includes(i))
       cell.classList.toggle('ar-source', i === selected)
       cell.classList.toggle('ar-legal', selected >= 0 && legal(state.board, selected, i))
@@ -157,6 +163,9 @@ function start(r: Round) {
   const c = r.options.minigames.asyncChess
   const board = setup(r.players.length - 1, r.twist, r.random)
   const humans = r.players.filter((p) => p.id !== r.genieId)
+  const holders = (wish: string) => new Set(humans.filter((p) => p.wishIds.includes(wish)).map((p) => p.id))
+  const rookWishes = holders('rook')
+  const queenWishes = holders('queen')
   const genie = r.players.find((p) => p.id === r.genieId)!
   const deadline =
     1000 *
@@ -175,12 +184,12 @@ function start(r: Round) {
   const clock = element(strip, 'strong', 'ar-countdown')
   const remaining = element(strip, 'b', 'ar-tag')
   element(strip, 'b', 'ar-rule', 'White · Protect the king')
-  element(strip, 'b', 'ar-rule', 'Black · Reach the bottom or take the king')
+  element(strip, 'b', 'ar-rule', 'Black · Capture the king')
   const log = element(strip, 'div', 'ar-note', 'Tap a piece, then a square.')
 
   function paint() {
     draw({ board, last })
-    remaining.textContent = board.filter((s) => s?.piece === 'p').length + ' pawns left'
+    remaining.textContent = board.filter((s) => s && owner(s) === 'humans').length + ' black pieces left'
   }
   function sync(id: string, notice?: string) {
     const player = r.players.find((p) => p.id === id)
@@ -257,19 +266,27 @@ function start(r: Round) {
       const delay = c.moveCooldownSeconds * (r.twist === 'bullet' ? 500 : 1000)
       waits.set(id, now + delay * speed)
       if (captured && count('study')) r.adjustIq(id, 5 * count('study'))
-      board[from] = null
-      board[to] = {
-        piece: unit.piece === 'P' && to < 8 ? 'Q' : unit.piece,
+      let piece = unit.piece
+      if (piece === 'P' && to < 8) piece = 'Q'
+      if (piece === 'p') {
+        // Only an accepted pawn move can spend the mover's wish. A queen takes priority.
+        if ((captured && queenWishes.delete(id)) || to >= board.length - 8) piece = 'q'
+        else if (rookWishes.delete(id)) piece = 'r'
       }
+      board[from] = null
+      board[to] = { piece }
       last = [from, to]
       log.textContent =
-        player.name + ' · ' + coord(from, board) + (captured ? ' × ' : ' → ') + coord(to, board)
+        player.name +
+        ' · ' +
+        coord(from, board) +
+        (captured ? ' × ' : ' → ') +
+        coord(to, board) +
+        (piece === unit.piece ? '' : ' · ' + pieces[piece])
       paint()
       for (const p of r.players) sync(p.id)
       if (captured?.piece === 'K') finish('humans', player.name + ' captured the king')
-      else if (unit.piece === 'p' && to >= board.length - 8)
-        finish('humans', player.name + ' promoted a pawn on ' + coord(to, board))
-      else if (!canAdvance(board)) finish('genie', genie.name + ' stopped every pawn')
+      else if (!canMoveBlack(board)) finish('genie', genie.name + ' stopped every black piece')
     },
   }
 }
@@ -343,12 +360,12 @@ function controller(phone: Phone) {
       updateClock()
       pending = false
       if (state.last.includes(selected)) selected = -1
-      role.textContent = state.side === 'genie' ? 'White · Defend' : 'Black · Move down'
+      role.textContent = state.side === 'genie' ? 'White · Defend' : 'Black · Attack'
       note.textContent =
         state.notice ??
         (state.side === 'genie'
-          ? 'Protect your king and back rank until time runs out.'
-          : 'Take the king or reach the bottom. Share all pawns.')
+          ? 'Keep your king safe until time runs out.'
+          : 'Capture the king. Pawns become queens at the bottom.')
       draw(state, selected)
     },
     stop() {
@@ -362,7 +379,7 @@ function controller(phone: Phone) {
 export const asyncChess: Game = {
   title: 'Async Chess',
   twists: [
-    pick('classic', 'Classic', 'Defend the king against the pawn swarm.'),
+    pick('classic', 'Classic', 'Defend the king against pawns and two rooks.'),
     pick('bullet', 'Bullet Time', 'Everyone waits half as long after a move.'),
     pick('960', 'Chess960', 'Shuffle the white back rank each round.'),
     pick('shogi', 'Shogi', 'Gold 金 and Silver 銀 generals replace bishops and knights.'),
@@ -372,12 +389,23 @@ export const asyncChess: Game = {
     pick('opening', 'Opening Book', '40% shorter waits on your first two moves.'),
     pick('capture', 'Take Five', '30% shorter waits after a capture.'),
     pick('march', 'March', '15% shorter waits on pawn moves.'),
-    side === 'genie'
-      ? penaltyWish('gambit', 'Gambit', '5% shorter waits.')
-      : pick('study', 'Field Study', 'Earn 5 IQ each time you capture a piece.'),
+    ...(side === 'genie'
+      ? [penaltyWish('gambit', 'Gambit', '5% shorter waits.')]
+      : [
+          pick('study', 'Field Study', 'Earn 5 IQ each time you capture a piece.'),
+          { ...pick('rook', 'Fortify', 'The first pawn you move each round becomes a rook.'), unique: true },
+          {
+            ...pick(
+              'queen',
+              'Crowning Glory',
+              'Your first pawn capture each round turns that pawn into a queen.',
+            ),
+            unique: true,
+          },
+        ]),
   ],
 
-  readyCue: () => 'Black wins by taking the king or reaching the bottom.',
+  readyCue: () => 'Black must capture the white king. Pawns become queens on the far rank.',
   instructions: 'Tap a piece, then its destination.',
   validate,
   start,

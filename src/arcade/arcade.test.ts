@@ -3,7 +3,8 @@ import type { Game, Options, PlayerState, Round, Side } from '../types'
 import defaults from '../../spec/big-orange-heads-options.json'
 import { asyncChess, horseRace } from './index'
 import { raceCamera, raceView } from './raceBroadcast'
-import { legal, setup } from './chess'
+import { canMoveBlack, legal, setup, type ChessState } from './chess'
+import { eligibleWishes } from '../wishes'
 
 // Drive the actual host instances without a browser, using a manually stepped clock.
 function fixture(count = 3) {
@@ -115,7 +116,7 @@ describe('Async Chess', () => {
     expect(legal(b, 8, 16)).toBe(false)
     expect(legal(b, 8, 8)).toBe(false)
   })
-  it('accepts teammate moves, resolves conflicts, restores waits without altering IQ', () => {
+  it('shares moves and promotes on the last rank, but only capturing the king wins', () => {
     const { r, states, players, winners, advance } = fixture()
     players[2].hasOrangeHead = true
     players[2].iq = 0
@@ -139,19 +140,116 @@ describe('Async Chess', () => {
     move('1', 40, 49)
     advance(3000)
     move('1', 49, 56)
+    expect(states[2].board).toMatchObject({ 56: { piece: 'q' } })
+    expect(winners).toEqual([])
+    for (let from = 56; from < 60; from++) {
+      advance(3000)
+      move('2', from, from + 1)
+    }
     advance(60000)
     expect(winners).toEqual(['humans'])
     expect(players.map((p) => p.iq)).toEqual([100, 100, 0])
     expect(r.adjustIq).not.toHaveBeenCalled()
     game.stop!()
   })
-  it.each([2, 3, 4, 5, 6, 7])('fields one pawn rank per human for %i humans', (n) => {
+  it.each([2, 3, 4, 5, 6, 7])('starts %i humans with two center rooks and the remaining pawns', (n) => {
     const board = setup(n)
-    expect(board.filter((s) => s?.piece === 'p')).toHaveLength(n * 8)
+    expect(
+      board
+        .slice(0, 8)
+        .map((s) => s?.piece)
+        .join(''),
+    ).toBe('ppprrppp')
+    expect(board.filter((s) => s?.piece === 'p')).toHaveLength(n * 8 - 2)
     expect(board.length).toBe(Math.max(8, n + 4) * 8)
     expect(board.slice(n * 8, -16).every((s) => !s)).toBe(true)
     expect(legal(board, board.length - 16, board.length - 32)).toBe(true)
     expect(legal(board, board.length - 1, board.length)).toBe(false)
+  })
+  it('lets either human use the starting rooks once the pawns clear a path', () => {
+    const { r, states, advance } = fixture()
+    const game = asyncChess.start(r)
+    const move = (id: string, from: number, to: number) => game.input!(id, { from, to })
+    move('1', 3, 19)
+    expect(states[1].until).toBe(0)
+    move('1', 11, 27)
+    move('0', 3, 19)
+    expect(states[0].until).toBe(0)
+    move('2', 3, 19)
+    expect(states[0].last).toEqual([3, 19])
+    advance(3000)
+    move('1', 19, 17)
+    expect(states[2].last).toEqual([19, 17])
+    game.stop!()
+  })
+  it('counts rook and queen moves when no pawn can advance', () => {
+    const board = setup(2).fill(null)
+    board[8] = { piece: 'p' }
+    board[16] = { piece: 'P' }
+    expect(canMoveBlack(board)).toBe(false)
+    board[0] = { piece: 'r' }
+    expect(canMoveBlack(board)).toBe(true)
+    expect(legal(board, 0, 9)).toBe(false)
+    expect(legal(board, 0, 16)).toBe(false)
+    board[0] = { piece: 'q' }
+    expect(canMoveBlack(board)).toBe(true)
+    expect(legal(board, 0, 9)).toBe(true)
+    expect(legal(board, 0, 8)).toBe(false)
+  })
+  it('offers each pawn upgrade once per human and never to White', () => {
+    const { players } = fixture()
+    players[1].wishIds = ['rook', 'queen']
+    const available = players.map((p) => eligibleWishes(asyncChess, p, '0').map((w) => w.id))
+    for (const key of ['rook', 'queen']) {
+      expect(available[0]).not.toContain(key)
+      expect(available[1]).not.toContain(key)
+      expect(available[2]).toContain(key)
+    }
+    expect(available[1]).toHaveLength(5)
+  })
+  it('spends Fortify on the first accepted pawn move per player each round', () => {
+    const { r, states, players, advance } = fixture()
+    players[1].wishIds = ['rook', 'march']
+    players[2].wishIds = ['rook']
+    for (let round = 0; round < 2; round++) {
+      const game = asyncChess.start(r)
+      const move = (id: string, from: number, to: number) => game.input!(id, { from, to })
+      move('1', 8, 17)
+      move('2', 8, 24)
+      move('1', 24, 25)
+      expect(states[1].until).toBe(r.now() + 3000)
+      move('1', 10, 26)
+      advance(3000)
+      move('1', 10, 26)
+      expect(states[1].until).toBe(r.now() + 2550)
+      game.reconnect!('1')
+      advance(3000)
+      move('1', 11, 27)
+      const board = states[2].board as ChessState['board']
+      expect([25, 26, 27].map((i) => board[i]?.piece)).toEqual(['r', 'r', 'p'])
+      game.stop!()
+    }
+  })
+  it('crowns a first capture, saves Fortify, then shares both upgrades with teammates', () => {
+    const { r, states, players, advance } = fixture()
+    players[1].wishIds = ['rook', 'queen', 'study']
+    const game = asyncChess.start(r)
+    const move = (id: string, from: number, to: number) => game.input!(id, { from, to })
+    move('2', 8, 24)
+    move('0', 49, 33)
+    move('1', 24, 33)
+    expect(states[2].board).toMatchObject({ 33: { piece: 'q' } })
+    expect(r.adjustIq).toHaveBeenCalledWith('1', 5)
+    advance(3000)
+    move('2', 33, 51)
+    move('1', 9, 25)
+    move('0', 53, 37)
+    advance(3000)
+    move('2', 12, 28)
+    move('1', 28, 37)
+    const board = states[0].board as ChessState['board']
+    expect([51, 25, 37].map((i) => board[i]?.piece)).toEqual(['q', 'r', 'p'])
+    game.stop!()
   })
   it('holds on timeout and ignores paused inputs', () => {
     const { r, states, advance, winners } = fixture(2)
