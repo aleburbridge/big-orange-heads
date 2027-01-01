@@ -30,7 +30,7 @@
   background-image: url('/art/phone.webp');
 }
 .scrap-glass {
-  background-image: url('/art/glass.webp');
+  background-image: var(--genie-glass, url('/art/glass.webp'));
 }
 .scrap-grin {
   background-image: url('/art/grin.webp');

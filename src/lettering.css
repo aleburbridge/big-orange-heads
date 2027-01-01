@@ -160,7 +160,7 @@
   background-image: url('/art/phone.webp');
 }
 .sticker-dontSpill .prop {
-  background-image: url('/art/glass.webp');
+  background-image: var(--genie-glass, url('/art/glass.webp'));
 }
 .sticker-punching .prop {
   background-image: url('/art/humanBoxer.webp');

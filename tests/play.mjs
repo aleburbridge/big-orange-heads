@@ -389,6 +389,12 @@ try {
     } else if (name === 'penguins') {
       await checkPenguins(host, phones, shot)
     } else if (name === 'liquid') {
+      const glass = await background(host.locator('.mo-genie .mo-cup'))
+      assert.match(glass, /\/glass\.webp/)
+      for (const phone of phones) {
+        assert.equal(await background(phone.locator('.mo-balance .mo-cup')), glass)
+        assert.equal(await background(phone.locator('.mo-balance .mo-dot')), 'none')
+      }
       await human.locator('.mo-balance').click()
     } else {
       // This roll makes Pip the Genie. Grant still has Drama saved as a human.

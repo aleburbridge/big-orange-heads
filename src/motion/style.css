@@ -117,8 +117,7 @@
   rotate: 15deg;
 }
 .mo-spill .mo-scene::before {
-  background-image: url('/art/planet.webp');
-  inset: 5% 2% 14%;
+  content: none;
 }
 .mo-lane:nth-child(even)::after {
   transform: scaleX(-1);
@@ -232,7 +231,7 @@
   transform-origin: 50% 75%;
 }
 .mo-cup {
-  background-image: url('/art/glass.webp');
+  background-image: var(--genie-glass, url('/art/glass.webp'));
   transform-origin: 50% 74%;
 }
 .mo-scene .mo-target {
@@ -370,6 +369,7 @@
   height: min(63cqh, 70cqw);
 }
 .mo-pad.mo-balance::after {
+  background: var(--dark) center / cover;
   height: min(60cqh, 67cqw);
 }
 .mo-pad.mo-danger::before,
@@ -377,7 +377,7 @@
   background: var(--red);
 }
 .mo-pad .mo-cup {
-  inset: -9% 17% 32%;
+  inset: 0 17% 32%;
 }
 .mo-pad .mo-gauge {
   bottom: 22%;
@@ -402,7 +402,7 @@
 }
 .mo-dot {
   width: min(10cqw, 10cqh);
-  background: url('/art/planet.webp') center / contain no-repeat;
+  background: var(--sun);
   outline: 2px solid var(--paper);
 }
 .mo-danger .mo-ring {

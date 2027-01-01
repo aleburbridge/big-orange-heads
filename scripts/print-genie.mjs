@@ -76,6 +76,37 @@ try {
     oracle.scale(-1, 1)
     oracle.drawImage(saturn, -210, -80)
 
+    // The original fingers cover the stem. Seat the bowl on the exposed
+    // half of the foot, reflected across its center, and balance it on the palm.
+    const scan = await clipping('/assets/spill/glass.png')
+    function serve(hand) {
+      const piece = canvas(460, 510)
+      const ctx = piece.getContext('2d')
+      ctx.save()
+      ctx.translate(4, 339)
+      ctx.rotate(-0.4)
+      ctx.drawImage(hand, 0, 0, 418, 233)
+      ctx.restore()
+      ctx.globalCompositeOperation = 'destination-over'
+      ctx.translate(187, 24)
+      ctx.scale(3, 3)
+      function cut(path, dy) {
+        ctx.save()
+        ctx.translate(-36, dy)
+        ctx.clip(new Path2D(path))
+        ctx.drawImage(scan, 0, 0)
+        ctx.restore()
+      }
+      cut('M13 21 Q15 14 36 15 Q55 15 57 21 L44 93 Q42 98 37 98 Q31 98 29 93Z', -15)
+      for (const side of [1, -1]) {
+        ctx.save()
+        ctx.scale(side, 1)
+        cut('M35.9 141 L42 141 Q46 148 59 152 L59 155 H35.9Z', -60)
+        ctx.restore()
+      }
+      return piece
+    }
+
     function boxer(face, width, id) {
       const glove = render('glove', id)
       const piece = canvas(420, 435)
@@ -111,11 +142,13 @@ try {
       rider.drawImage(face, -83, -98, 166, 196)
 
       const path = id === defaultMask ? '' : 'masks/' + id + '/'
+      const hand = offer(id)
       for (const [pose, c] of Object.entries({
         genie,
         genieHorse,
         boxer: boxer(genie, w * 0.372, id),
-        hand: offer(id),
+        hand,
+        glass: serve(hand),
         point: render('point', id),
       }))
         art[path + pose] = c

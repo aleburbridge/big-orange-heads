@@ -33,7 +33,7 @@ export const dontSpill: Game = {
   wheelLabel: 'Liquid',
   readyCue: ({ minigames }) =>
     minigames.dontSpill.genieDegreesPerHuman > 0 ? 'The Genie can tilt farther.' : undefined,
-  instructions: 'Drag to keep the planet in the ring, or tilt with your phone flat.',
+  instructions: 'Drag to keep the dot in the ring, or tilt with your phone flat.',
   modifierOptions: () => [
     { id: 'lip', label: 'Taller rim · more tilt allowed' },
     { id: 'syrup', label: 'Thick juice · slower spills' },
@@ -113,7 +113,7 @@ export const dontSpill: Game = {
     })
     letter(ui.time, clock(c.durationSeconds))
     ui.pad.classList.add('mo-balance')
-    ui.pad.setAttribute('aria-label', 'Drag to keep the planet in the ring')
+    ui.pad.setAttribute('aria-label', 'Drag to keep the dot in the ring')
     const draw = glass(ui.pad)
     const ring = el(ui.pad, 'div', 'ring')
     const dot = el(ui.pad, 'div', 'dot')
@@ -170,7 +170,7 @@ export const dontSpill: Game = {
       letter(ui.time, clock((end - now) / 1000))
       letter(ui.value, amount.toFixed(1) + '%')
       const hint =
-        (ui.live() ? 'Hold flat' : 'Drag to center the planet') +
+        (ui.live() ? 'Hold flat' : 'Drag to center the dot') +
         ' · ' +
         degrees.toFixed(1) +
         '° / ' +

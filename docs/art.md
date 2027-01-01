@@ -258,7 +258,9 @@ Public domain in the United States, published in 1897. Library of Congress, LC-D
 
 Public domain in the United States, published before 1920. Library of Congress, LC-DIG-ppmsca-78899.
 
-- `prop-glass.jpg`
+- `prop-glass.jpg` · [Library of Congress scan](https://tile.loc.gov/storage-services/service/pnp/ppmsca/78800/78899v.jpg)
+
+The [glass crop](../assets/spill/glass.png) starts at (75, 43) in the 441 × 1024 scan. The printer cuts out the bowl and mirrors the visible half of the foot. Each mask’s `glass.webp` balances it on the Genie’s open hand. The hand and glass tilt together on the host and phones. A gold dot marks the phone’s tilt inside the target ring.
 
 ## [Desk Stand for Two-Wire System, figure 400 from Cyclopedia of Telephony and Telegraphy, volume 2, American School of Correspondence, Chicago, 1919](https://www.gutenberg.org/files/33437/33437-h/33437-h.htm#Page_204)
 
