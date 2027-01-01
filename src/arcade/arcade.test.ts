@@ -327,6 +327,35 @@ describe('Async Chess', () => {
     expect(states[2].board).toMatchObject({ 28: null, 37: { piece: 'p' } })
     game.stop!()
   })
+  it.each([
+    ['classic', 'n'],
+    ['shogi', 's'],
+  ])('copies a captured %s piece with black movement', (twist, copy) => {
+    const { r, players, states, advance } = fixture()
+    r.twist = twist
+    players[1].wishIds = ['theft']
+    const game = asyncChess.start(r)
+    const move = (id: string, from: number, to: number) => game.input!(id, { from, to })
+    move('1', 9, 25)
+    advance(3000)
+    move('1', 25, 33)
+    if (twist === 'classic') move('0', 57, 40)
+    else {
+      move('0', 48, 32)
+      advance(3000)
+      move('0', 57, 48)
+      advance(3000)
+      move('0', 48, 40)
+    }
+    advance(3000)
+    move('1', 33, 40)
+    const board = states[2].board as ChessState['board']
+    expect(board[40]?.piece).toBe(copy)
+    expect(legal(board, 40, 50)).toBe(copy === 'n')
+    expect(legal(board, 40, 49)).toBe(copy === 's')
+    if (copy === 's') expect(legal(board, 40, 48)).toBe(true)
+    game.stop!()
+  })
   it('holds on timeout and ignores paused inputs', () => {
     const { r, states, advance, winners } = fixture(2)
     const game = asyncChess.start(r)

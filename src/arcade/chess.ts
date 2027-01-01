@@ -28,6 +28,10 @@ const pieces: Record<string, string> = {
   p: 'Black pawn',
   r: 'Black rook',
   q: 'Black queen',
+  n: 'Black knight',
+  b: 'Black bishop',
+  g: 'Black Gold general',
+  s: 'Black Silver general',
   P: 'White pawn',
   N: 'Knight',
   B: 'Bishop',
@@ -83,17 +87,17 @@ export function legal(board: Board, from: number, to: number) {
   const dy = Math.floor(to / 8) - row
   const x = Math.abs(dx),
     y = Math.abs(dy)
+  const forward = owner(unit) === 'humans' ? 1 : -1
   const kind = unit.piece.toUpperCase()
   switch (kind) {
     case 'P': {
-      const dir = unit.piece === 'p' ? 1 : -1
-      if (target) return x === 1 && dy === dir
-      return !dx && (dy === dir || (dy === 2 * dir && !!unit.opening && !board[from + 8 * dir]))
+      if (target) return x === 1 && dy === forward
+      return !dx && (dy === forward || (dy === 2 * forward && !!unit.opening && !board[from + 8 * forward]))
     }
     case 'S':
-      return (x === 1 && y === 1) || (!dx && dy === -1)
+      return (x === 1 && y === 1) || (!dx && dy === forward)
     case 'G':
-      return Math.max(x, y) === 1 && !(dy === 1 && x === 1)
+      return Math.max(x, y) === 1 && !(dy === -forward && x === 1)
     case 'K':
       return Math.max(x, y) === 1
     case 'N':
@@ -117,7 +121,7 @@ export function canMoveBlack(board: Board) {
   return board.some((s, from) => s && owner(s) === 'humans' && board.some((_, to) => legal(board, from, to)))
 }
 
-const symbols: Record<string, string> = { r: '♜', q: '♛', S: '銀', G: '金' }
+const symbols: Record<string, string> = { r: '♜', q: '♛', n: '♞', b: '♝', s: '銀', g: '金', S: '銀', G: '金' }
 
 function grid(parent: HTMLElement, tap?: (square: number) => void) {
   const board = element(parent, 'div', 'ar-board')
@@ -275,6 +279,7 @@ function start(r: Round) {
         // Only an accepted pawn move can spend the mover's wish. A queen takes priority.
         if ((captured && queenWishes.delete(id)) || to >= board.length - 8) piece = 'q'
         else if (rookWishes.delete(id)) piece = 'r'
+        else if (captured && captured.piece !== 'K' && count('theft')) piece = captured.piece.toLowerCase()
       }
       board[from] = captured && unit.piece === 'p' && mitosis.delete(id) ? { piece: 'p' } : null
       board[to] = { piece }
@@ -394,6 +399,7 @@ export const asyncChess: Game = {
       ? [penaltyWish('gambit', 'Gambit', '5% shorter waits.')]
       : [
           pick('study', 'Field Study', 'Earn 5 IQ each time you capture a piece.'),
+          once('theft', 'Identity Theft', 'Your pawn takes the form of each piece it captures.'),
           once('mitosis', 'Mitosis', 'Your first pawn capture each round leaves a pawn behind.'),
           once('rook', 'Fortify', 'The first pawn you move each round becomes a rook.'),
           once('queen', 'Crowning Glory', 'Your first pawn capture each round turns that pawn into a queen.'),

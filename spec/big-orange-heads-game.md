@@ -57,6 +57,8 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 - **Mitosis** leaves a pawn on the starting square of your first pawn capture each round. The copy moves one square at a time.
 
+- **Identity Theft** copies the piece your pawn captures. A captured pawn leaves it a pawn. Queen promotions and Fortify take priority. Copied Shogi generals face White.
+
 ### Omega Genie wishes
 
 Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
