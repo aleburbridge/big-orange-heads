@@ -10,6 +10,8 @@ Use the [game rules](../spec/big-orange-heads-game.md) and [implementation inter
 4. Implement bot input in [demo bots](../src/demo/bots.ts) using ordinary phone frames and packets. Stage three seven-second [Ready examples](../src/demo/examples.ts) that show different actions for the chosen game. Skip host audio when `round.silent` is set. Keep demo state in [src/demo](../src/demo/). See [Ready scenarios](development.md#building-a-ready-scenario).
 5. A succession showdown uses the [showdown contract](../src/showdown/types.ts) and returns a human seat ID. The outgoing Genie has no competing seat. Keep its cooldown on the same simulation clock as human play.
 
+For a soundtrack, register the game ID and audio URL in [game music](../src/gameMusic.ts). The host owns one loop per round, including the Ready previews. Use the game's audio module for effects.
+
 ## Time the countdown and victory screen
 
 Every round, including rematches and showdowns, ends with a victory screen. Playing the Ponies alone skips the opening countdown (`skipCountdown`) and goes straight from the entrance to untimed horse selection.
@@ -33,6 +35,10 @@ The host owns outcomes. Use the sender ID supplied to `input`, check the role an
 | Reconnect or respawn | Clear old input on the host, invalidate queued controls and send a reliable snapshot that can rebuild the controller. Penguin’s Arena uses a per-seat epoch for each fresh set of controls. |
 
 Use `round.now()` for game time. For continuous physics, advance in fixed steps to the current round time before applying new input. Draw independently of simulation speed. Check the path of fast projectiles so they cannot skip thin walls. Give independently acting players their own timers. Use `round.random` for rule decisions and a separate source for cosmetic variation. Skipping an animation must leave the next gameplay draw unchanged.
+
+Size canvas buffers to the visible field and device density. [Killer Geen and Omega Genie](../src/arcade/fieldCanvas.ts) keep 16:9 world coordinates at every size. Omega Genie draws its stop-motion puppet on a separate layer so the browser can reuse it while the action continues. A paused field must survive a resize. A phone that finishes interpolating can wait for its next packet, image load or resize.
+
+For a 3D field, [mount WebGL behind the 2D labels](../src/worldRenderer.ts). Penguin’s Arena and Bumper Balls require a WebGL 2 context. Keep the input surface stable while loading and show a short message if the browser cannot create the context. Bumper Balls uses the island camera for targeting. Copying an entire WebGL frame into a 2D canvas can block the main thread until rendering finishes.
 
 ## End the round once
 

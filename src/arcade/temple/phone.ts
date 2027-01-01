@@ -31,7 +31,8 @@ export function controller(phone: Phone) {
     raf = 0,
     paused = false,
     stopped = false,
-    receivedAt = 0
+    receivedAt = 0,
+    lastPaint = -1
   function send(swipe: Swipe) {
     if (!last || last.winner || last.tick < introTicks || paused || stopped) return
     phone.send({ epoch: last.epoch, seq: ++seq, swipe })
@@ -93,16 +94,19 @@ export function controller(phone: Phone) {
       }
       return
     }
+    raf = requestAnimationFrame(paint)
+    const ticks = Math.max(0, Math.floor(((phone.now() - receivedAt) * hz) / 1000))
+    const elapsed = last.winner ? ticks : Math.min(6, ticks)
+    if (elapsed === lastPaint || !artReady()) return
+    lastPaint = elapsed
     const f = { ...last }
-    const elapsed = Math.max(0, Math.floor(((phone.now() - receivedAt) * hz) / 1000))
     if (f.winner) f.ending += elapsed
     else
-      for (let i = 0; i < Math.min(6, elapsed); i++) {
+      for (let i = 0; i < elapsed; i++) {
         if (++f.tick <= introTicks) continue
         move(f)
       }
     draw(ctx, course, f, reduced.matches, false, film.image(f))
-    raf = requestAnimationFrame(paint)
   }
   return {
     receive(data: unknown) {
@@ -121,8 +125,10 @@ export function controller(phone: Phone) {
       const first = !last
       last = f
       receivedAt = phone.now()
+      lastPaint = -1
       pad.hidden = false
-      pad.setAttribute('aria-label', describe(f))
+      const label = describe(f)
+      if (pad.ariaLabel !== label) pad.ariaLabel = label
       if (f.winner) {
         result.hidden = false
         result.textContent = f.first + ' becomes Genie!'
@@ -136,6 +142,7 @@ export function controller(phone: Phone) {
       cancelAnimationFrame(raf)
       audio?.pause(paused)
       if (paused) film.pause()
+      lastPaint = -1
       paint()
     },
     stop() {

@@ -65,8 +65,8 @@ The TV plays the success effect only on the final Genie win screen, when the Gen
 
 | Game | How to win | Twists and examples |
 | --- | --- | --- |
-| Async Chess | The Genie controls White. Humans share Black’s pieces and must capture the white king. The Genie wins when Black has no legal move or time runs out. Each player has a separate move cooldown. | Classic, Bullet Time for half the round duration and cooldowns, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 extra IQ per capture. |
-| Omega Genie | The Genie controls the boss. Runners shoot the eyes and dodge attacks. Move out from under a raised fist before it lands, then jump the shockwave. When the heart opens, the eyes close and only the heart takes bonus damage. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupifying Laser drains 5 extra IQ from each runner hit by the laser. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
+| Async Chess | The Genie controls White. Humans share Black’s pieces and must capture the white king. The Genie wins when Black has no legal move or time runs out. Each player has a separate move cooldown. | Classic, Bullet Time for half the round duration and shorter waits where the Genie minimum allows, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 extra IQ per capture. |
+| Omega Genie | The Genie controls the boss. Runners shoot the eyes and dodge attacks. Each slam costs 20 energy. Move out from under a raised fist before it lands, then jump the shockwave. When the heart opens, the eyes close and only the heart takes bonus damage. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupifying Laser drains 5 extra IQ from each runner hit by the laser. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
 | Playing the Ponies | The first horse backed by the Genie or a human wins for its side. | Classic or Sprint, which doubles stride distance. |
 | Killer Geen Black | Fill the hive with berries, or dash through every Worker before anyone respawns. | Classic, Pinball, Heavy Air, Bombs Away, Overdrive or Grounded. Bullseye rewards hitting the Queen with a berry. |
 | Penguin’s Arena | Steer, aim and throw snowballs to push the other side off the ice. Pick up weapons for special throws. | Classic, Blizzard for twice as fast reloads or Thin Ice for double push. Ice Fishing grants 5 IQ per pickup. |
@@ -129,11 +129,13 @@ The hive fills as berries arrive. Only phones show the berry and surviving Worke
 
 ### Async Chess promotions
 
-At the default speed, the Genie waits 3 seconds after moving. Humans wait 2.4 seconds with three players, 2.6 with four, 2.8 with five and 3 with six or more, counting the Genie. These times scale with the configured move cooldown. Personal wishes apply after room scaling.
+The round clock starts at 120 seconds and loses 4 seconds for each human after the first, down to a minimum of 60 seconds. Bullet Time halves the resulting duration.
 
-Each black piece has a shared cooldown of half the round's base move cooldown after it moves. This is 1.5 seconds by default and 0.75 seconds in Bullet Time. Personal wishes only change the player's wait. Trading moves both pieces, so both must be ready and both start a cooldown. White can capture a cooling piece.
+The Genie can make one move for every two moves humans can make together. Start with the configured human cooldown (3 seconds by default, halved in Bullet Time). The Genie's base wait is twice the human wait divided by the number of humans. If that would be less than 1 second, set the Genie's wait to 1 second and each human's wait to half a second per human. With seven humans, for example, each waits 3.5 seconds. Apply personal wishes afterward, so they can reduce the Genie's wait below 1 second.
 
-In every twist, Black starts with one full rank of pawns per human. Four empty ranks separate the armies. On either side, a pawn reaching the far rank becomes a queen and play continues.
+Each black piece has a shared cooldown of half the adjusted human base wait after it moves. Personal wishes only change the player's wait. Trading moves both pieces, so both must be ready and both start a cooldown. White can capture a cooling piece.
+
+In every twist, Black starts with one rank per human. Knights occupy the queen and king squares (d and e) on Black’s back rank. All other black pieces start as pawns. Four empty ranks separate the armies. On either side, a pawn reaching the far rank becomes a queen and play continues.
 
 Humans can each take these wishes once per reign. Each triggers once per round on that player’s own moves. Any teammate can move the new piece.
 
@@ -143,6 +145,8 @@ Humans can each take these wishes once per reign. Each triggers once per round o
 If both wishes apply to the same move, you get a queen and keep Fortify for your next pawn move. A pawn reaching the far rank always becomes a queen.
 
 ### More Async Chess wishes
+
+- **Marching Orders** is a legendary human wish. When you advance a pawn one square into an empty square, a ready pawn immediately to its left or right on the starting rank also advances one square if its path is clear. If both qualify, the host chooses one at random. Flat Earth connects the edge files. Both pawns count as moved by you and start their shared cooldowns. The pair costs one turn and never starts another march. Captures, double steps and trades do not trigger it.
 
 - **Mitosis** leaves a pawn on the starting square of your first pawn capture each round. The copy moves one square at a time.
 
@@ -156,6 +160,8 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 - **Flat Earth** connects the left and right edges for the owner’s moves. Sliding pieces can take either clear route, including long diagonals on taller boards. The top and bottom never connect.
 
+- **An Army of Pawns** is a legendary Genie wish. Start each round with a second full rank of white pawns in front of the first. The board grows by one rank to keep four empty ranks between the armies.
+
 - **Royal Bodyguard** protects the Genie once each round. The outlined neighboring white piece is sacrificed and the attacker lands on its square. A pawn guards first, then the first other neighbor in board order. An isolated king is unprotected.
 
 - **Trade Places** is a rare wish. It becomes available after you take Fortify, Crowning Glory, Identity Theft or Group Project. It adds a Trade Places button above the board. Select two neighboring black pieces, including diagonals, to swap them for a normal turn. The pieces keep their histories. Swapping is neither a pawn move nor a capture.
@@ -163,6 +169,8 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 ### Omega Genie wishes
 
 Fixed upgrades appear once per player. Repeatable wishes stack across rounds. The [playtest report](../docs/omega-wish-playtest.md) covers tuning, combinations and a runner demo.
+
+The [Genie arsenal](../docs/omega-arsenal.md) adds 46 unique wishes. Choose one learned variant per weapon, or switch back to Original. Specials share the Cast button. Resurrection is passive. The fight shows incoming forced movement on the stage and warns affected runners on their phones. Mirror World pairs two runners. Either can break the swap by jumping or leaving their mark during the warning.
 
 - Only primary shots build hit counters or earn additional shots. A copied IQ gain cannot be copied again. A copied jump cannot grant more copied jumps.
 - My Nakama opens a private teammate picker as soon as you confirm your wishes. It uses the original deadline. If time runs out, the game keeps a drafted teammate or picks one at random. A link works both ways and can finish another linked reload once per runner.
@@ -175,7 +183,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds. Th
 | Efficient Laser | Halve laser cost and base damage. IQ loss stays the same. | No |
 | Heated Shots | Firing the laser heats the machine gun for 4 seconds. A hot bullet burns its target for 1 damage per copy every half second for 2 seconds. Further hits refresh the burn. | Yes |
 | Armor Piercing Rounds | Machine gun bullets bypass 80% of the runner’s combined resistance. Burn damage still faces full resistance. | No |
-| Slam Rhythm | Chain slams less than 3 seconds apart on either side. The second costs half and subsequent slams cost a quarter until the chain breaks. | No |
+| Slam Rhythm | Chain slams less than 3 seconds apart on either side. The second costs half (10 energy) and subsequent slams cost a quarter (5 energy) until the chain breaks. | No |
 | Increased Reserves | Raise the energy cap from 100 to 150. | No |
 
 | Runner wish | Effect | Repeatable |
@@ -267,7 +275,7 @@ Your wishes follow the horse you back each round. The Genie’s wishes stay on E
 
 ## Becoming the Genie
 
-The shared screen labels both games **Genie showdown**. After the countdown, the TV loops the Las Vegas track during play. It pauses with the game and stops when the winner appears.
+The shared screen labels both games **Genie showdown**. Bumper Balls plays Las Vegas with a digitized sound at Ready and during the countdown. Temple Run plays Running Music with a soft, reverberant mix at Ready. As the clouds leave and the countdown begins, the music gets louder and clearer. Both games play the unfiltered track during gameplay. The track pauses with the game and fades out when the winner appears.
 
 On the last heart loss there are no wishes. The game draws one of two showdowns at random. Humans compete individually. The outgoing Genie can interfere after eight seconds of play and again eight seconds after each use. Pauses stop this clock.
 

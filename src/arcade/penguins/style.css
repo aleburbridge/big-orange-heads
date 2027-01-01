@@ -34,6 +34,7 @@
   box-shadow: 0 2px 4px #05204088;
 }
 .penguin-field {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;

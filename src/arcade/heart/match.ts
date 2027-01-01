@@ -3,14 +3,58 @@ import type { Round, Side } from '../../types'
 import { record } from '../shared'
 import { clamp, eyes, floor, hz, mouthY, runnerRadius, targetY, ticks, width } from './rules'
 
+import { modesFor, gunCost } from './arsenal'
+import {
+  rays,
+  inBeam,
+  elbowTarget,
+  shootGun,
+  slamTicks,
+  windTicks,
+  sweepTicks,
+  travelTicks,
+  swipeX,
+  fly,
+  type Volley,
+  type Swipe,
+} from './weapons'
+import {
+  active,
+  blocked,
+  cast,
+  falseEyes,
+  fence,
+  history,
+  hostageX,
+  remember,
+  spellHint,
+  spellStep,
+  steer,
+  stillTime,
+  turrets,
+  type Spell,
+} from './special'
 import { tuning } from './wishOptions'
 
 import { combatants, has, count, type Seat, type Runner, type Shot } from './runners'
 export type { Runner } from './runners'
-type Wave = { x: number; direction: number; hit: Set<string> }
-type Action = {
+type Wave = {
+  speed?: number
+  bounce?: boolean
+  delay?: number
+  x: number
+  direction: number
+  hit: Set<string>
+}
+export type Action = {
+  mode?: string
+  hold?: boolean
+  charge?: number
+  edge?: number
+  steer?: number
+  hit?: Set<Runner>
   threatened?: Set<string>
-  kind: 'blast' | 'goo' | 'gun' | 'locked' | 'slam'
+  kind: 'special' | 'sweeping' | 'blast' | 'goo' | 'gun' | 'locked' | 'slam'
   x: number
   start: number
 }
@@ -35,6 +79,7 @@ export function battle(
   const maxHp = c.genieHealth + c.healthPerExtraHuman * (round.players.length - 4)
   const { runners, boss, capacity, resetBelt, donate } = combatants(round, c, maxHp)
   const wishes = round.players[boss.index].wishIds
+  const modes = modesFor(wishes)
   const goo = wishes.includes('goo')
   const rhythm = wishes.includes('rhythm')
   const bulletPierce = wishes.includes('pierce') ? 0.8 : 0
@@ -53,6 +98,18 @@ export function battle(
     energy: c.initialEnergy,
     maxEnergy: wishes.includes('reserves') ? 150 : 100,
     heatedUntil: 0,
+    puppets: wishes.includes('puppets'),
+    rewind: wishes.includes('rewind'),
+    history: history(),
+    spell: null as Spell | null,
+    metronome: 0,
+    thaw: 0,
+    beams: [] as Volley[],
+    planted: [] as { x: number; until: number; edge: number }[],
+    swipe: null as Swipe | null,
+    follow: null as Action | null,
+    slamCenter: 0,
+    repeat: [] as Action[],
     drops: [] as { x: number; until: number }[],
     copies: [] as {
       r: Runner
@@ -99,14 +156,12 @@ export function battle(
   const guns = (r: Runner) => r.emplacements + Math.floor(r.iq / 50) * count(r, 'galaxy')
   const overdraw = (r: Runner) => has(r, 'coward') && r.iq > 0 && r.fire
   function threatened(r: Runner, a: Action) {
-    const dx = a.x - width / 2,
-      dy = floor - mouthY
-    if (a.kind === 'slam') return Math.abs(r.x - a.x) <= c.slamWidth
-    return (
-      a.kind === 'locked' &&
-      Math.abs((r.x - width / 2) * dy - (r.y - 49 - mouthY) * dx) / Math.hypot(dx, dy) <=
-        c.blastWidth / 2 + runnerRadius
-    )
+    if (a.kind === 'slam') {
+      if (a.mode === 'clap' || a.mode === 'backhand')
+        return (a.mode === 'clap' || (r.x - width / 2) * (a.x - width / 2) >= 0) && floor - r.y < 100
+      return Math.abs(r.x - a.x) <= c.slamWidth / (a.mode === 'elbow' ? 2 : 1)
+    }
+    return a.kind === 'locked' && inBeam(r, rays(s, a))
   }
   function watch(a: Action) {
     for (const r of runners) r.brave = 0
@@ -129,6 +184,7 @@ export function battle(
   const covering = (r: Runner) => has(r, 'cover') && runners.some((p) => touching(r, p) && p.reload > s.tick)
   let firstDeaths: Runner[] | undefined = []
   function die(r: Runner) {
+    r.hit = s.tick
     firstDeaths?.push(r)
     donate(r)
     if (has(r, 'witness')) {
@@ -157,11 +213,19 @@ export function battle(
         p.copied %= 20
       }
   }
+  function releaseGun() {
+    for (const b of s.shots) if (b.held) b.held = false
+    if (s.action?.kind === 'gun') s.action = null
+  }
   function clear(p: Seat) {
     p.epoch++
     p.seq = -1
     if (p === boss) {
-      if (s.action?.kind === 'goo' || s.action?.kind === 'blast' || s.action?.kind === 'gun') s.action = null
+      releaseGun()
+      if (s.action?.kind === 'special' || s.action?.kind === 'goo' || s.action?.kind === 'blast')
+        s.action = null
+      if (s.action?.hold) command('cancel', s.action.x)
+      if (s.spell) s.spell.held = false
       errorUntil = 0
     } else {
       const r = runners.find((r) => r.id === p.id)!
@@ -181,10 +245,25 @@ export function battle(
     error = text
     errorUntil = s.tick + hz
   }
-  function command(type: string, x: number) {
+  function command(type: string, x: number, mode?: string) {
     const a = s.action
     if (type === 'cancel' || type === 'release') {
-      if (a?.kind === 'gun') s.action = null
+      if (a?.kind === 'gun') releaseGun()
+      if (a?.kind === 'slam' && a.hold) {
+        a.hold = false
+        a.start = Math.max(a.start, s.tick - Math.floor(slamTicks(s, a) * 0.64))
+        return
+      }
+      if (a?.kind === 'special') {
+        s.action = null
+        if (type === 'release') {
+          const issue = cast(s, a.mode!, x, modes.find((m) => m.id === a.mode)!.cost)
+          if (issue) warn(issue)
+        }
+        return
+      }
+      if (!a && s.spell?.held) steer(s, x, true)
+      if (a?.kind === 'sweeping') return
       if (a?.kind === 'blast' || a?.kind === 'goo') {
         s.action = null
         if (type === 'cancel') return
@@ -196,18 +275,41 @@ export function battle(
           return
         }
         s.energy -= c.blastCost
-        s.action = watch({ kind: 'locked', x, start: s.tick })
+        s.action = watch({ kind: 'locked', mode: a.mode, charge: a.charge, x, start: s.tick })
         s.sounds.add('warn')
       }
       return
     }
     if (a) {
-      if (type === 'aim' && (a.kind === 'gun' || a.kind === 'blast' || a.kind === 'goo')) a.x = x
+      if (type === 'aim') {
+        if (a.kind === 'sweeping' || (a.kind === 'locked' && a.mode === 'sweep')) a.steer = x
+        if (['gun', 'blast', 'goo', 'special'].includes(a.kind)) a.x = x
+      }
       return
     }
-    if (type === 'aim' || (type === 'goo' && !goo)) return
+    if (type === 'aim') {
+      if (s.spell?.held) steer(s, x)
+      return
+    }
+    if (s.spell?.id === 'red') return warn('Red light')
+    if (type === 'special' && steer(s, x)) return
+    if (type === 'goo' && !goo) return
+    const slam = type === 'left' || type === 'right'
+    const slot = slam ? 'slam' : type
+    const card = modes.find((m) => m.slot === slot && m.id === mode)
+    if ((mode && !card) || (type === 'special' && !card)) return
+    if (type === 'special' && s.spell) return warn('Special active')
+    if (slam && (s.follow || s.swipe || s.planted.length)) return warn('Hands busy')
     const cost =
-      type === 'gun' ? c.gunCost : type === 'blast' ? c.blastCost : type === 'goo' ? c.gooCost : slamCost()
+      type === 'special'
+        ? card!.cost
+        : type === 'gun'
+          ? gunCost(c.gunCost, mode)
+          : type === 'blast'
+            ? c.blastCost
+            : type === 'goo'
+              ? c.gooCost
+              : slamCost()
     if (s.energy < cost) return warn('Need ' + cost + ' energy')
     errorUntil = 0
     if (type === 'left' || type === 'right') {
@@ -216,10 +318,18 @@ export function battle(
         discounts = s.tick < rhythmUntil ? Math.min(2, discounts + 1) : 1
         rhythmUntil = s.tick + 3 * hz
       }
-      s.action = watch({ kind: 'slam', x: type === 'left' ? 0 : width, start: s.tick })
+      const edge = type === 'left' ? 0 : width
+      s.action = watch({
+        kind: 'slam',
+        mode,
+        edge,
+        x: mode === 'elbow' ? elbowTarget(s) : edge,
+        start: s.tick,
+        hold: mode === 'feint',
+      })
       s.sounds.add('warn')
-    } else if (type === 'blast' || type === 'goo' || type === 'gun')
-      s.action = { kind: type, x, start: s.tick }
+    } else if (type === 'special' || type === 'blast' || type === 'goo' || type === 'gun')
+      s.action = { kind: type, x, mode, start: s.tick }
   }
   function input(id: string, m: unknown) {
     const p = actors.find((p) => p.id === id)
@@ -238,15 +348,16 @@ export function battle(
       const { type, aim } = m
       if (
         typeof type !== 'string' ||
-        !['gun', 'blast', 'goo', 'aim', 'release', 'cancel', 'left', 'right'].includes(type) ||
+        !['special', 'gun', 'blast', 'goo', 'aim', 'release', 'cancel', 'left', 'right'].includes(type) ||
         typeof aim !== 'number' ||
         !Number.isFinite(aim) ||
         aim < 0 ||
         aim > 1
       )
         return
-      if (type === 'aim' && !s.action) return
-      command(type, aim * width)
+      if (type === 'aim' && !s.action && !s.spell?.held) return
+      if (m.mode !== undefined && typeof m.mode !== 'string') return
+      command(type, aim * width, m.mode)
     } else {
       const r = runners.find((r) => r.id === id)!
       if (
@@ -299,13 +410,14 @@ export function battle(
       r.jumpTap = s.tick
     }
 
-    if (inGoo(r) && !has(r, 'ignorance')) return
+    if (inGoo(r) && !has(r, 'ignorance') && !active(s, 'gravity')) return
     const copiedJump = r.jumping >= 0 && r.mimic
     if (r.jumping >= 0) {
       if (r.mimic) r.mimic = false
       else if (has(r, 'ignorance') && r.iq < 50 && !r.doubleUsed) r.doubleUsed = true
       else return
     }
+    if (active(s, 'hostage') && s.spell?.target === r && ++s.spell.spent >= 2) s.spell = null
     r.takeoff = r.y
     r.jumping = s.tick
     if (has(r, 'chamber') && r.ammo > 0 && r.ammo < 10) r.chamber = true
@@ -388,13 +500,18 @@ export function battle(
       }
       r.echoDir = r.move
     }
-    const dx = r.dive
-      ? (r.dive * c.runSpeed * 1.4) / hz
-      : s.tick <= r.dashUntil
-        ? (r.dashDir * c.dashDistance) / ticks(c.dashSeconds)
-        : (r.move * c.runSpeed) / hz
-    r.x = clamp(r.x + dx, runnerRadius, width - runnerRadius)
-    r.still = dx || r.jumping >= 0 ? 0 : r.still + 1
+    const controlled = s.spell?.target === r && s.spell.held && active(s, 'possess')
+    const dx = controlled
+      ? 0
+      : r.dive
+        ? (r.dive * c.runSpeed * 1.4) / hz
+        : s.tick <= r.dashUntil
+          ? (r.dashDir * c.dashDistance) / ticks(c.dashSeconds)
+          : (r.move * c.runSpeed) / hz
+    r.x = clamp(r.x + dx + r.shove, runnerRadius, width - runnerRadius)
+    r.shove = Math.abs(r.shove) < 0.25 ? 0 : r.shove * 0.91
+    if (r.jumping < 0) r.y = floor
+    r.still = dx || r.shove || r.jumping >= 0 ? 0 : r.still + 1
     if (!r.still) r.emplacements = 0
     else if (has(r, 'room') && r.still % hz === 0 && r.iq >= 5 && r.emplacements < 6) {
       changeIq(r, -5, 'Room Temperature IQ')
@@ -584,6 +701,7 @@ export function battle(
     if (p.hp < 1e-8) p.hp = 0
   }
   function hurt(r: Runner, damage: number, pierce = 0, attack?: 'laser' | 'fist') {
+    if (!r.hp) return false
     if (r.shield) {
       r.shield.a.shield = r.shield.b.shield = undefined
       return false
@@ -626,55 +744,124 @@ export function battle(
     s.sounds.add(r.hp ? 'hit' : 'out')
     return true
   }
-  function attack() {
-    const a = s.action
-    if (!a) return
-    const dx = a.x - width / 2,
-      dy = floor - mouthY,
-      len = Math.hypot(dx, dy)
-    if (a.kind === 'gun' && s.tick >= shotAt) {
-      s.energy -= c.gunCost
-      s.shots.push({
-        x: width / 2,
-        y: mouthY,
-        vx: (dx / len) * c.gunSpeed,
-        vy: (dy / len) * c.gunSpeed,
-        damage: c.gunDamage,
-        hot: s.tick < s.heatedUntil,
-        human: false,
-      })
-      s.gun = s.tick
-      shotAt = nextFire(shotAt, c.gunShotsPerSecond)
-      s.sounds.add('gun')
-      if (s.energy < c.gunCost) {
-        s.action = null
-        warn('Press again')
-      }
+  function strike(a: Action) {
+    const edge = a.edge ?? a.x
+    if (a.mode === 'clap' || a.mode === 'backhand') {
+      s.swipe = { start: s.tick, edge, both: a.mode === 'clap', hit: new Set() }
+      return
     }
-    if (a.kind === 'locked' && s.tick - a.start >= ticks(c.blastWarningSeconds)) {
-      for (const r of runners) {
-        if (!r.hp) continue
-        if (threatened(r, a)) hurt(r, c.blastDamage, 0, 'laser')
-        else if (a.threatened?.has(r.id) || r.brave) evade(r, 'locked', !!a.threatened?.has(r.id))
-      }
+    const wave: Wave = { x: a.x, direction: edge === 0 ? 1 : -1, hit: new Set(), bounce: a.mode === 'newton' }
+    for (const r of runners) {
+      if (!r.hp) continue
+      if (threatened(r, a)) {
+        hurt(r, c.slamDamage, 0, 'fist')
+        wave.hit.add(r.id)
+      } else if (a.threatened?.has(r.id) || r.brave) evade(r, 'slam')
+    }
+    if (a.mode === 'sticky')
+      s.planted.push({ edge, x: edge ? width - c.slamWidth / 2 : c.slamWidth / 2, until: s.tick + 3 * hz })
+    if (a.mode === 'double')
+      s.follow = watch({ kind: 'slam', x: width - edge, start: s.tick + hz - ticks(c.slamWarningSeconds) })
+    if (a.mode === 'elbow') s.waves.push({ ...wave, hit: new Set(wave.hit), direction: -wave.direction })
+    if (a.mode === 'quakeSlam')
+      for (let i = 1; i <= 2; i++)
+        s.waves.push({ ...wave, hit: new Set(), delay: i * hz, speed: 1 + i * 0.15 })
+    s.waves.push(wave)
+    s.slam = s.tick
+    s.slamX = edge
+    s.slamCenter = a.mode === 'elbow' ? a.x : edge ? width - c.slamWidth / 2 : c.slamWidth / 2
+    s.sounds.add('slam')
+  }
+  function fireBeam(a: Action) {
+    const lines = rays(s, a)
+    const sweeping = a.kind === 'sweeping'
+    for (const r of runners) {
+      if (!r.hp || a.hit?.has(r)) continue
+      if (inBeam(r, lines)) {
+        const power = sweeping ? 0.65 : a.mode === 'negative' ? 0.5 : 1 + (a.charge ?? 0) * 0.35
+        hurt(r, c.blastDamage * power, 0, 'laser')
+        a.hit?.add(r)
+      } else if (!sweeping && (a.threatened?.has(r.id) || r.brave))
+        evade(r, 'locked', !!a.threatened?.has(r.id))
+    }
+    if (!sweeping) s.beams.push({ at: s.tick, rays: lines })
+    if (!sweeping || s.tick === a.start) {
       if (heat) s.heatedUntil = s.tick + ticks(c.heatedSeconds)
       s.beam = s.tick
       s.beamX = a.x
-      s.action = null
       s.sounds.add('beam')
     }
-    if (a.kind === 'slam' && s.tick - a.start >= ticks(c.slamWarningSeconds)) {
-      const wave: Wave = { x: a.x, direction: a.x === 0 ? 1 : -1, hit: new Set() }
+  }
+  function attack() {
+    s.planted = s.planted.filter((h) => h.until > s.tick)
+    s.beams = s.beams.filter((b) => s.tick - b.at < 18)
+    if (s.follow && s.tick - s.follow.start >= slamTicks(s, s.follow)) {
+      const next = s.follow
+      s.follow = null
+      strike(next)
+    }
+    if (s.swipe) {
+      const swipe = s.swipe
+      const hands = swipe.both ? [0, width] : [swipe.edge]
       for (const r of runners)
-        if (r.hp && threatened(r, a)) {
-          hurt(r, c.slamDamage, 0, 'fist')
-          wave.hit.add(r.id)
-        } else if (r.hp && (a.threatened?.has(r.id) || r.brave)) evade(r, 'slam')
-      s.waves.push(wave)
-      s.slam = s.tick
-      s.slamX = a.x
-      s.action = null
-      s.sounds.add('slam')
+        if (r.hp && !swipe.hit.has(r)) {
+          const hand = hands.find((edge) => Math.abs(r.x - swipeX(s, swipe, edge)) < 95)
+          if (hand === undefined) continue
+          swipe.hit.add(r)
+          if (floor - r.y >= 100) evade(r, 'slam')
+          else if (hurt(r, swipe.both ? c.slamDamage / 2 : c.slamDamage, 0, 'fist') && !swipe.both)
+            r.shove = hand === 0 ? 30 : -30
+        }
+      if (s.tick - swipe.start >= travelTicks) {
+        s.swipe = null
+        s.sounds.add('slam')
+      }
+    }
+    for (const beam of s.repeat) if (s.tick - beam.start >= windTicks(s, beam)) fireBeam(beam)
+    s.repeat = s.repeat.filter((b) => s.tick - b.start < windTicks(s, b))
+    const a = s.action
+    if (!a) return
+    if (a.kind === 'gun' && s.tick >= shotAt) {
+      const price = gunCost(c.gunCost, a.mode)
+      s.energy -= price
+      shootGun(s, a)
+      shotAt = nextFire(shotAt, a.mode === 'shotgun' ? 2 : c.gunShotsPerSecond)
+      if (s.energy < price) {
+        releaseGun()
+        warn('Press again')
+      }
+    }
+    if (a.kind === 'blast' && s.tick - a.start >= ticks(c.blastHoldSeconds)) {
+      if (a.mode === 'sweep') {
+        command('release', a.x)
+        return
+      }
+    }
+    if (a.kind === 'locked' && s.tick - a.start >= windTicks(s, a)) {
+      if (a.mode === 'sweep') {
+        a.kind = 'sweeping'
+        a.start = s.tick
+        a.hit = new Set()
+        fireBeam(a)
+      } else {
+        if (a.mode === 'repeatBeam')
+          s.repeat.push({ kind: 'locked', x: a.x, start: s.tick + 2 * hz - ticks(c.blastWarningSeconds) })
+        fireBeam(a)
+        s.action = null
+      }
+    } else if (a.kind === 'sweeping') {
+      if (s.tick - a.start >= sweepTicks) s.action = null
+      else {
+        a.x += clamp((a.steer ?? a.x) - a.x, -9, 9)
+        fireBeam(a)
+      }
+    }
+    if (a.kind === 'slam') {
+      if (a.hold && s.tick - a.start >= 2 * hz) command('release', a.x)
+      if (!a.hold && s.tick - a.start >= slamTicks(s, a)) {
+        strike(a)
+        s.action = null
+      }
     }
   }
   const weakSpots = () => (s.opened < 0 ? eyes : [width / 2])
@@ -699,6 +886,10 @@ export function battle(
       }
       return g.left > 0
     })
+    if (stillTime(s)) {
+      for (const b of s.blobs) if (b.lands >= s.tick) b.lands++
+      return
+    }
     s.quakes = s.quakes.filter((q) => {
       q.x += (q.dx * c.waveSpeed) / hz
       if (q.x > 0 && q.x < width) return true
@@ -716,7 +907,17 @@ export function battle(
       return s.tick < b.lands + ticks(c.gooSeconds)
     })
     s.waves = s.waves.filter((w) => {
-      w.x += (w.direction * c.waveSpeed) / hz
+      if (w.delay) {
+        w.delay--
+        return true
+      }
+      w.x += (w.direction * c.waveSpeed * (w.speed ?? 1)) / hz
+      if (w.bounce && (w.x < 0 || w.x > width)) {
+        w.bounce = false
+        w.direction *= -1
+        w.x = clamp(w.x, 0, width)
+        w.hit.clear()
+      }
       for (const r of runners)
         if (r.hp && !w.hit.has(r.id) && Math.abs(r.x - w.x) <= runnerRadius) {
           if (
@@ -750,6 +951,10 @@ export function battle(
     const flying = s.shots
     s.shots = []
     for (const b of flying) {
+      if (b.held) {
+        s.shots.push(b)
+        continue
+      }
       if (b.seek !== undefined)
         b.vx = ((b.seek - b.x) * c.bulletSpeed) / Math.max(c.bulletSpeed / hz, b.y - targetY)
       if (
@@ -762,10 +967,17 @@ export function battle(
         s.sounds.add('tear')
       }
 
-      b.x += b.vx / hz
-      b.y += b.vy / hz
+      if (!fly(s, b) || blocked(s, b.x, b.y)) continue
       if (b.human && b.y <= targetY) {
+        if (active(s, 'decoy') && falseEyes(s).some((x) => Math.abs(x - b.x) < 68)) {
+          if (boss.hp) s.boss.hp = Math.min(s.maxHp, boss.hp + b.damage)
+          continue
+        }
         const spot = targets.find((x) => Math.abs(x - b.x) <= c.weakSpotWidth / 2)
+        if (active(s, 'hostage') && spot === hostageX(s) && s.spell?.target?.hp) {
+          hurt(s.spell.target, Math.min(5, b.damage))
+          continue
+        }
         const weak = spot !== undefined
         if (b.owner && !b.extra) onHit(b.owner, b, spot)
 
@@ -780,7 +992,10 @@ export function battle(
         // Check the full standing silhouette, including low shots at the edges.
         const r = runners.find(
           (r) =>
-            r.hp && Math.hypot(r.x - b.x, clamp(b.y, r.y - 75, r.y - runnerRadius) - b.y) <= runnerRadius + 8,
+            r !== b.source &&
+            r.hp &&
+            Math.hypot(r.x - b.x, clamp(b.y, r.y - 75, r.y - runnerRadius) - b.y) <=
+              runnerRadius + (b.giant ? 42 : 8),
         )
         if (r) {
           if (r.reload && has(r, 'reverse')) {
@@ -792,6 +1007,11 @@ export function battle(
             continue
           }
           if (!hurt(r, b.damage, bulletPierce)) continue
+          if (b.mode === 'suppress') r.shove = Math.sign(b.vx || 1) * 12
+          if (b.mode === 'turret' && r.hp) {
+            if (r.turretUntil <= s.tick) r.turretAt = s.tick + 24
+            r.turretUntil = s.tick + 2 * hz
+          }
           if (b.hot && r.hp) {
             if (r.burnUntil <= s.tick) r.nextBurn = s.tick + hz / 2
             r.burnUntil = s.tick + ticks(c.burnSeconds)
@@ -863,10 +1083,20 @@ export function battle(
     if (s.winner) return
     s.tick++
     const rate = (c.energyPerSecond * boss.haste) / hz,
+      charging =
+        s.action?.kind === 'blast' &&
+        s.action.mode === 'patience' &&
+        s.tick - s.action.start >= ticks(c.blastHoldSeconds),
       threshold = (s.maxEnergy * c.boostBelowPercent) / 100
     // Split a tick at the recharge boundary so a fractional step cannot overcharge.
     const boost = Math.min(rate, Math.max(0, threshold - s.energy) / c.boostMultiplier)
-    s.energy = Math.min(s.maxEnergy, s.energy + rate + boost * (c.boostMultiplier - 1))
+    const recharge = rate + boost * (c.boostMultiplier - 1)
+    if (charging && s.action) {
+      // Reserve the shot price. Spend regeneration first, then any energy above it.
+      const drain = Math.min(s.energy - c.blastCost + recharge, 12 / hz)
+      s.energy = Math.min(s.maxEnergy, Math.max(c.blastCost, s.energy + recharge - drain))
+      s.action.charge = (s.action.charge ?? 0) + drain / 12
+    } else s.energy = Math.min(s.maxEnergy, s.energy + recharge)
     if (Math.abs(s.energy - threshold) < 1e-8) s.energy = threshold
     if (s.energy > s.maxEnergy - 1e-8) s.energy = s.maxEnergy
     // All shots use the same tick’s positions, regardless of seat order.
@@ -876,8 +1106,13 @@ export function battle(
         die(r)
         s.sounds.add('out')
       }
+    remember(s)
+    const before = runners.map((r) => r.x)
     for (const r of runners) if (r.hp) move(r)
+    spellStep(s, hurt)
+    for (const [i, r] of runners.entries()) if (r.hp) fence(s, r, before[i])
     updateTeams()
+    turrets(s)
     for (const r of runners) if (r.hp) shoot(r)
     for (const r of runners) {
       const a = s.action
@@ -920,6 +1155,13 @@ export function battle(
       slamCost: slamCost(),
       blastCost: c.blastCost,
       goo: !r && goo,
+      modes: r ? undefined : modes.map((m) => m.id),
+      spell: s.spell?.id,
+      cue:
+        spellHint(s, r) ??
+        (r && s.action?.kind === 'slam' && ['clap', 'backhand'].includes(s.action.mode ?? '')
+          ? 'Jump the sweep!'
+          : undefined),
       heated: s.tick < s.heatedUntil,
       stuck: r && inGoo(r) && !has(r, 'ignorance'),
       burning: r && r.burnUntil > s.tick,
@@ -947,7 +1189,7 @@ export function battle(
       x: r?.x,
       targets: r ? undefined : runners.filter((r) => r.hp).map((r) => r.x),
       weakSpots: r ? weakSpots() : undefined,
-      waves: r ? s.waves.map((w) => w.x) : undefined,
+      waves: r ? s.waves.filter((w) => !w.delay).map((w) => w.x) : undefined,
     }
   }
   return { state: s, actors, step, frame, clear, input }

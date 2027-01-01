@@ -1,4 +1,5 @@
 import { once, penaltyWish, wish } from '../../wishes'
+import { arsenal } from './arsenal'
 import type { Game } from '../../types'
 
 export const wishes: Game['wishes'] = (side) => [
@@ -35,6 +36,7 @@ export const wishes: Game['wishes'] = (side) => [
           'Machine gun bullets ignore 80% of each runner’s damage resistance.',
         ),
         once('rare', 'reserves', 'Increased Reserves', 'Raise maximum energy to 150.'),
+        ...arsenal,
       ]
     : [
         once('rare', 'dash', 'Shield of Cthulhu', 'Double-tap left or right to dash.'),

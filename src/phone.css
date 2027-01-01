@@ -149,6 +149,11 @@
   border-color: #872314;
   background: #fff6de5e;
 }
+.seat-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .phone-join .eyebrow,
 .admission {
   color: var(--ivory);
@@ -594,7 +599,7 @@
   .phone-join:has(.buzz) h1 {
     align-self: end;
   }
-  .phone-join .admission {
+  .phone-join .seat-tools {
     align-self: start;
   }
   .phone-join .buzz .wave-label {
@@ -695,6 +700,7 @@
   font: 400 clamp(20px, 4dvh, 32px)/1 var(--display);
 }
 .showdown-field {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
@@ -703,7 +709,8 @@
   aspect-ratio: 1;
   filter: drop-shadow(0 5px 5px #10122282);
 }
-.showdown-field canvas {
+.showdown-field canvas:not(.game-world) {
+  position: relative;
   display: block;
   width: 100%;
   touch-action: none;

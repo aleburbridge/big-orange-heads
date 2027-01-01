@@ -46,7 +46,28 @@ function load(mask?: Mask) {
   ])
 }
 
-type Art = Awaited<ReturnType<typeof load>>
+function prepare(assets: Awaited<ReturnType<typeof load>>) {
+  const [tiles, sheet, runners, horse, discs, results, wood, fire, trail, peel, wave, rider] = assets
+  return {
+    map: scenery(tiles, sheet),
+    cutouts: transparentRunners(runners),
+    runners,
+    horse,
+    discs,
+    results,
+    wood,
+    fire,
+    trail,
+    peel,
+    wave,
+    rider,
+  }
+}
+type Art = ReturnType<typeof prepare>
+// Reuse the prepared track for the three examples on one playbill. Race
+// positions, sounds and camera state still belong to each individual round.
+const playbills = new WeakMap<HTMLElement, Art>()
+
 // The human sheet bakes turf underneath every horse. Keep it on the
 // ground when a rider leaves the track.
 function transparentRunners(runners: HTMLCanvasElement) {
@@ -114,7 +135,7 @@ export function showBets(screen: HTMLElement, field: Runner[], prediction: numbe
 export function broadcast(screen: HTMLElement, total: number, round: Round) {
   applySilks(screen)
   const tv = element(screen, 'canvas', 'ar-broadcast')
-  const scale = 4
+  const scale = round.silent ? 2 : 4
   tv.width = 256 * scale
   tv.height = 224 * scale
   tv.role = 'img'
@@ -129,9 +150,7 @@ export function broadcast(screen: HTMLElement, total: number, round: Round) {
     panStart = 0,
     panOffset = 0
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let map: ReturnType<typeof scenery>
-  let art: Art | undefined
-  let cutouts: HTMLCanvasElement
+  let art = round.silent ? playbills.get(round.screen) : undefined
   let stopped = false
   let lastTick = -1
   let lastSummary = ''
@@ -139,11 +158,16 @@ export function broadcast(screen: HTMLElement, total: number, round: Round) {
   const fallback = element(screen, 'div', 'ar-results')
   fallback.hidden = true
 
-  function paint(c: CanvasRenderingContext2D, assets: Art, field: Runner[], elapsed: number) {
-    const [, , runners, horse, discs, , wood, fire, trail, peel, wave, rider] = assets
+  function paint(
+    c: CanvasRenderingContext2D,
+    assets: Art,
+    field: Runner[],
+    elapsed: number,
+    positions: number[],
+    front: number,
+  ) {
+    const { map, cutouts, runners, horse, discs, wood, fire, trail, peel, wave, rider } = assets
     const still = reduced.matches
-    const positions = field.map((h) => progressAt(h, elapsed, total))
-    const front = leader(positions)
     // An unpicked finisher can leave the leader far behind. Ease back to
     // the next running horse along the oval without zooming or cutting.
     if (front < lastFront) {
@@ -336,12 +360,13 @@ export function broadcast(screen: HTMLElement, total: number, round: Round) {
     if (stopped || (tick === lastTick && !winner)) return
     lastTick = tick
     const order = finish?.order ?? field.slice().sort(standings)
-    const front = leader(field.map((h) => progressAt(h, elapsed, total)))
+    const positions = field.map((h) => progressAt(h, elapsed, total))
+    const front = leader(positions)
     const summary = order
       .map((h) => {
         const picked = h.backers.length ? '' : ' (unpicked)'
         const slowed = !winner && slowdownAt(h, elapsed) ? ' (slowed)' : ''
-        const gap = winner ? '' : ' · ' + gapLabel(front, progressAt(h, elapsed, total), total)
+        const gap = winner ? '' : ' · ' + gapLabel(front, positions[h.number - 1], total)
         return `#${h.number} ${h.name} ${h.distance}/${total}${picked}${slowed}${gap}`
       })
       .join(', ')
@@ -356,9 +381,9 @@ export function broadcast(screen: HTMLElement, total: number, round: Round) {
     latest = () => {
       if (!art || !ctx || stopped) return
       if (finish) {
-        drawResults(ctx, art[5], art[4], round.roundNumber, times, finish)
+        drawResults(ctx, art.results, art.discs, round.roundNumber, times, finish)
         tv.classList.add('ar-result-board')
-      } else paint(ctx, art, field, elapsed)
+      } else paint(ctx, art, field, elapsed, positions, front)
     }
     latest()
   }
@@ -366,19 +391,20 @@ export function broadcast(screen: HTMLElement, total: number, round: Round) {
     .load('16px "Race Gothic"')
     .then(() => latest?.())
     .catch(() => {})
-  load(round.players.find((p) => p.id === round.genieId)?.mask)
-    .then((assets) => {
-      if (stopped) return
-      map = scenery(assets[0], assets[1])
-      cutouts = transparentRunners(assets[2])
-      art = assets
-      latest?.()
-    })
-    .catch(() => {
-      if (stopped) return
-      tv.hidden = true
-      fallback.hidden = false
-    })
+  if (!art) {
+    void load(round.players.find((p) => p.id === round.genieId)?.mask)
+      .then((assets) => {
+        if (stopped) return
+        art = prepare(assets)
+        if (round.silent) playbills.set(round.screen, art)
+        latest?.()
+      })
+      .catch(() => {
+        if (stopped) return
+        tv.hidden = true
+        fallback.hidden = false
+      })
+  }
   return {
     update,
     pause: sound?.pause,

@@ -33,6 +33,7 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 | `/?demo=chess` | Defend the white king or switch to a human and attack with Black’s pawns and rooks. |
 | `/?demo=omega` | Aim an Omega Genie attack or dodge waves as a runner. |
 | `/?demo=omega-wishes` | Try Omega Genie boss wishes with 100 starting energy. Aim with a drag or hold G and use the arrow keys for Goo Blob. |
+| `/?demo=omega-arsenal` | Play as the Genie with [all 46 new wishes](docs/omega-arsenal.md). Choose a Special and drag Cast to aim. |
 | `/?demo=omega-runners` | Choose Peaches to try movement, low-ammo and linked reload wishes. |
 | `/?demo=penguins` | Move and aim with separate thumbs. Pick up a weapon and use it. |
 | `/?demo=geen` | Play [Killer Geen Black](spec/big-orange-heads-game.md#killer-geen-black). Aim the Queen with the stick and dash through Workers. Switch seats to collect berries, jump and throw. On a keyboard, use WASD or arrows to move, Space to dash or jump, and F to throw. |

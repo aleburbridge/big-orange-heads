@@ -37,7 +37,7 @@ it.each([...Object.keys(games), 'bumperBalls', 'templeRun'])(
 )
 
 // Run the actual sessions, game clocks and bot packets. Only omit drawing.
-vi.mock('../src/arcade/heart/draw', () => ({ renderer: () => () => {} }))
+vi.mock('../src/arcade/heart/draw', () => ({ renderer: () => ({ draw() {}, stop() {} }) }))
 vi.mock('../src/arcade/penguins/view', () => ({ display: () => ({ draw() {}, stop() {} }) }))
 vi.mock('../src/arcade/geen/render', () => ({ display: () => ({ draw() {}, stop() {} }) }))
 vi.mock('../src/showdown/view', () => ({ arenaDisplay: () => ({ draw() {}, stop() {} }) }))

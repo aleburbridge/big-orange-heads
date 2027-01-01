@@ -7,6 +7,7 @@ import { savedName } from './net'
 import { games } from './catalog'
 import { maxPlayers } from './gameState'
 import { usePhone, type ControllerProps } from './usePhone'
+import { useFullscreen } from './useFullscreen'
 import { MaskPicker } from './MaskPicker'
 import { GenieName } from './GenieName'
 import { DepthScene, useDepthTilt } from './DepthScene'
@@ -23,6 +24,13 @@ export function Controller(props: ControllerProps) {
   const { room } = props
   const { root, lobby, match, name, setName, join, status, error, send } = usePhone(props)
   const view = match?.view
+  const fullscreen = useFullscreen(!!room && !!(lobby || view))
+  function joinRoom(player: string, resume = false) {
+    if (!player.trim()) return
+    join(player, resume)
+    // Keep the request in the same gesture as Join, after optional motion permission.
+    void fullscreen.enterOnMobile()
+  }
   const setup = match?.setup
   const prompt = view?.prompt
   const resumeName = room && !lobby && !view && !status ? savedName(room, true) : undefined
@@ -46,6 +54,7 @@ export function Controller(props: ControllerProps) {
       data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}
     >
       {(!view || !isReady(view.phase)) && <Orrery />}
+      {fullscreen.prompt}
       {room && !view && !lobby && (
         <div className="phone-join">
           <div className="cover">
@@ -63,17 +72,11 @@ export function Controller(props: ControllerProps) {
               className="paper stamp"
               onSubmit={(e) => {
                 e.preventDefault()
-                join(name)
+                joinRoom(name)
               }}
             >
               {resumeName && (
-                <button
-                  type="button"
-                  className="action secondary"
-                  onClick={() => {
-                    join(resumeName, true)
-                  }}
-                >
+                <button type="button" className="action secondary" onClick={() => joinRoom(resumeName, true)}>
                   <span>Rejoin as {resumeName}</span>
                 </button>
               )}
@@ -129,9 +132,12 @@ export function Controller(props: ControllerProps) {
               <CutType>Start game</CutType>
             </button>
           )}
-          <span className="admission">
-            Seat {lobby.index + 1} · {lobby.count}/{maxPlayers}
-          </span>
+          <div className="seat-tools">
+            <span className="admission">
+              Seat {lobby.index + 1} · {lobby.count}/{maxPlayers}
+            </span>
+            {room && fullscreen.button}
+          </div>
         </div>
       )}
       {view && (

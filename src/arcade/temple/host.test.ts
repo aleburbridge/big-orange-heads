@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../../../spec/big-orange-heads-options.json'
 import type { Showdown } from '../../showdown/types'
 import { startTemple } from './index'
+import { draw, drawXp } from './draw'
 import { endTicks, hz, introTicks, type Frame } from './match'
 
 vi.mock('./draw', () => ({
@@ -65,7 +66,12 @@ function host(stride: number) {
       frame()
     }
   }
-  advance(introTicks + 4)
+  vi.clearAllMocks()
+  advance(introTicks)
+  // The three runners animate through the intro with the same XP.
+  expect(vi.mocked(draw).mock.calls.length).toBeGreaterThan(3)
+  expect(drawXp).toHaveBeenCalledTimes(3)
+  advance(4)
   handle.paused!(true)
   const paused = last()
   handle.input!('H1', { epoch: paused.epoch, seq: 1, swipe: 'right' })

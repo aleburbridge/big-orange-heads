@@ -157,13 +157,16 @@ export function Modal({ title, close, children }: { title: string; close: () => 
   )
 }
 
-export function Countdown({ now, until }: { now: () => number; until: number }) {
+export function Countdown({ now, until, paused }: { now: () => number; until: number; paused: boolean }) {
   const [, tick] = useState(0)
-  useEffect(() => {
-    const timer = setInterval(() => tick((n) => n + 1), 100)
-    return () => clearInterval(timer)
-  }, [])
   const secs = Math.max(0, Math.ceil((until - now()) / 1000))
+  useEffect(() => {
+    if (!secs || paused) return
+    // Recheck the match clock after each tick or snapshot, including a late wakeup.
+    const next = until - (secs - 1) * 1000
+    const timer = setTimeout(() => tick((n) => n + 1), Math.ceil(next - now()))
+    return () => clearTimeout(timer)
+  })
   return <span className={'time' + (secs <= 5 ? ' urgent' : '')}>{secs}s</span>
 }
 

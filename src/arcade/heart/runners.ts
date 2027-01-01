@@ -16,6 +16,9 @@ export type Seat = {
   index: number
 }
 export type Runner = Seat & {
+  turretAt: number
+  turretUntil: number
+  shove: number
   x: number
   y: number
   move: number
@@ -92,6 +95,11 @@ export type Shot = {
   vy: number
   damage: number
   human: boolean
+  mode?: string
+  bounces?: number
+  ttl?: number
+  held?: boolean
+  source?: Runner
   hot?: boolean
   owner?: Runner
   extra?: boolean
@@ -131,6 +139,9 @@ export function combatants(round: Pick<Round, 'players' | 'genieId'>, c: Rules, 
       const { iq, wishIds } = round.players[p.index]
       return {
         ...p,
+        turretAt: 0,
+        turretUntil: 0,
+        shove: 0,
         iq,
         cards: [...wishIds],
         capacity: capacity(wishIds),

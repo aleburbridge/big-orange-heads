@@ -43,6 +43,8 @@ Run `blender -b assets/chess/chess-models.blend --python-exit-code 1 -P scripts/
 
 The [earlier board photograph](../assets/chess/white-pieces.png) and [cutout printer](../scripts/print-chess.mjs) are archived with the previous set. Distribution rights for the photograph are unverified.
 
+The [chess sound effects](../public/chess/) use eleven MP3s from the supplied Chess.com puzzle page export. The saved online board theme references its sound set by remote URL. Only the puzzle effects were present locally. The [host sound bank](../src/arcade/chessAudio.ts) plays the landing portions of the two hop clips for moves, the impact from the explosion for captures, and puzzle feedback for checks, promotions, invalid moves and results. The ten-second warning uses the supplied clock effect. The [clipping register](clippings.json) records the original filenames. Playback uses local files only.
+
 The phone’s move timer adapts the `cc-progress-bar` markup, dark theme colors and numeric label styles from the supplied Chess Puzzles HTML and CSS export.
 
 ## Countdown sounds
@@ -140,6 +142,8 @@ The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 
 - Format references include PartyPlanner64’s [compression notes](https://github.com/PartyPlanner64/PartyPlanner64/wiki/Compression) and [model and motion formats](https://github.com/PartyPlanner64/PartyPlanner64/tree/master/packages/lib/models).
 
 ## Temple Run
+
+The [running music](../assets/sound/temple-run/running.webm) comes from the supplied `atmaweaponFF6 - Temple Run (iOS) Music- Running Music.webm`. The host loops the audio from 0.1 to 61.1 seconds, encoded as stereo Opus at 48 kHz.
 
 The cat, movement sounds and two cutaways come from the supplied vertical cat video. The live race uses the supplied Minecraft 26.2 anvil and oak fence models, block and item textures, projectiles, XP orbs and HUD. The supplied Minecraft assets folder provides the bow, impact, anvil, lava and XP effects. See the [source notes](../assets/temple/README.md), [cat frame list](../assets/temple/cat.md) and [scenery notes](../assets/temple/world.md). Check rights to the supplied material before redistributing it.
 

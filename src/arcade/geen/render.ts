@@ -1,3 +1,4 @@
+import { watchField } from '../fieldCanvas'
 import { portrait } from '../../genie/selection'
 import { hiveSlots } from './hive'
 import { blastRadius, blastTicks, bombFuse, hz, queenHeight } from './physics'
@@ -7,8 +8,8 @@ import { respawnTicks, twistRules } from './wishes'
 type Sprite = Frame['players'][number] & Pick<Character, 'mask'> & { name?: string }
 export type Scene = Omit<Field, 'players'> & { players: Sprite[] }
 
-const width = 1920,
-  height = 1080
+export const width = 1920
+const height = 1080
 const blue = '#9beaff',
   gold = '#ffdb66',
   white = '#fff'
@@ -26,8 +27,6 @@ const ledges = [
 ]
 
 export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: number) {
-  canvas.width = width
-  canvas.height = height
   const context = canvas.getContext?.('2d')
   if (!context) return { draw(_field: Scene) {}, stop() {} }
   const ctx = context
@@ -35,10 +34,17 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
   const throwCooldown = hz * rules.cooldown
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const images = new Map<string, HTMLImageElement>()
+  let latest: Scene | undefined
+  let pending = 0
+  function loaded() {
+    if (--pending === 0 && latest) draw(latest)
+  }
   function image(name: string, url = import.meta.env.BASE_URL + 'geen/' + name + '.png') {
     let img = images.get(url)
     if (!img) {
       img = new Image()
+      pending++
+      img.onload = img.onerror = loaded
       img.src = url
       images.set(url, img)
     }
@@ -201,6 +207,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
   }
 
   function draw(field: Scene) {
+    latest = field
     const { arena, tick, players } = field
     const u = width / arena.width
     ctx.imageSmoothingEnabled = false
@@ -323,9 +330,13 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
       text(label, x, y, 28, p.genie ? gold : p.out ? blue : white, 160)
     }
   }
+  // The phone already observes the field to position controls over the players.
+  const unwatch = self === undefined ? watchField([canvas], width, () => latest && draw(latest)) : undefined
   return {
     draw,
     stop() {
+      unwatch?.()
+      latest = undefined
       images.clear()
     },
   }

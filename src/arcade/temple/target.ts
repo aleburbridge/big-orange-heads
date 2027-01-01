@@ -1,5 +1,5 @@
 import type { Phone } from '../../types'
-import { element } from '../shared'
+import { element, setText } from '../shared'
 import { finish } from './course'
 import type { createRace } from './match'
 export type TargetFrame = ReturnType<ReturnType<typeof createRace>['genieFrame']>
@@ -16,11 +16,15 @@ export function targetController(phone: Phone) {
   function paint() {
     if (!last) return
     root.hidden = false
-    status.textContent = last.finished
-      ? 'Race over'
-      : last.cooldown
-        ? 'Anvil in ' + Math.ceil(last.cooldown) + 's'
-        : 'Drop an anvil!'
+    setText(
+      status,
+      last.finished
+        ? 'Race over'
+        : last.cooldown
+          ? 'Anvil in ' + Math.ceil(last.cooldown) + 's'
+          : 'Drop an anvil!',
+    )
+    const disabled = paused || !!last.cooldown || last.finished
     for (const runner of last.runners) {
       let target = targets.get(runner.id)
       if (!target) {
@@ -28,6 +32,7 @@ export function targetController(phone: Phone) {
         element(button, 'span', '', runner.name)
         const progress = element(button, 'progress', '')
         progress.max = finish
+        progress.value = runner.distance
         button.onclick = () => {
           if (last && !paused && !last.cooldown && !last.finished)
             phone.send({ epoch: last.epoch, seq: ++seq, target: runner.id })
@@ -35,8 +40,8 @@ export function targetController(phone: Phone) {
         target = { button, progress }
         targets.set(runner.id, target)
       }
-      target.progress.value = runner.distance
-      target.button.disabled = paused || !!last.cooldown || last.finished
+      if (target.progress.value !== runner.distance) target.progress.value = runner.distance
+      if (target.button.disabled !== disabled) target.button.disabled = disabled
     }
   }
   return {

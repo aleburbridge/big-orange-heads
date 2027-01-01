@@ -1,6 +1,9 @@
-import { portraits } from '../../human'
+import { element } from '../shared'
+import { watchField } from '../fieldCanvas'
 import { portrait, type Mask } from '../../genie/selection'
 import { colors } from '../../colors'
+import { slamProgress, swipeX, rays, type Ray } from './weapons'
+import { active, falseEyes, hostageX, puppet, toothX, orb } from './special'
 import type { Battle, Runner } from './match'
 import { clamp, eyes, floor, hz, mouthY, targetY, ticks, width } from './rules'
 
@@ -15,31 +18,45 @@ const height = 900
 export function fistPose(s: State, edge: number, bob: number, reduced: boolean) {
   const elapsed = s.tick - s.slam
   const recoil = s.slamX === edge ? clamp((23 - elapsed) / 19, 0, 1) ** 2 : 0
-  const wind =
-    s.action?.kind === 'slam' && s.action.x === edge
-      ? (s.tick - s.action.start) / ticks(s.c.slamWarningSeconds)
-      : 0
+  const a = s.follow?.x === edge ? s.follow : s.action
+  const plant = s.planted.find((h) => h.edge === edge)
+  if (plant) return { x: plant.x, y: floor - 158, raised: 0, impact: 1 }
+  if (s.swipe && (s.swipe.both || s.swipe.edge === edge))
+    return { x: swipeX(s, s.swipe, edge), y: floor - 105, raised: 0, impact: 1 }
+  const wind = a?.kind === 'slam' && (a.mode === 'clap' || (a.edge ?? a.x) === edge) ? slamProgress(s, a) : 0
   const lift = 1 - (1 - Math.min(1, wind / 0.46)) ** 2
   const fall = Math.max(0, (wind - 0.68) / 0.32) ** 2
   const raised = lift - fall
   const impact = recoil * (1 - lift) + fall
   const idle = 1 - raised - impact
+  const sideways = a?.mode === 'clap' || a?.mode === 'backhand'
   const inset = s.c.slamWidth / 2
+  const center = edge ? width - inset : inset
+  const from = (edge ? width - 92 : 92) * (1 - recoil) + s.slamCenter * recoil
+  const to = a?.mode === 'elbow' ? a.x : center
   return {
-    x: edge + (edge ? -1 : 1) * (inset + idle * (92 - inset)),
-    y: idle * (440 - bob * 1.55) + raised * (reduced ? 320 : 232) + impact * (floor - 158),
+    x: from + (to - from) * lift,
+    y:
+      idle * (440 - bob * 1.55) +
+      raised * (sideways ? 510 : reduced ? 320 : 232) +
+      impact * (floor - (sideways ? 105 : 158)),
     raised,
     impact,
   }
 }
 
-export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
+export function renderer(screen: HTMLElement, state: State, mask?: Mask) {
   const heartCut = new Path2D(
     'M102 46 Q110 36 119 38 L128 55 140 47 128 32 140 25 151 38 157 32 170 44 163 57 174 95 180 95 Q175 54 187 18 L197 21 Q188 66 195 89 Q214 61 241 71 L238 85 Q205 79 211 98 Q232 120 233 139 Q264 152 280 147 L284 158 Q279 166 254 165 L269 202 Q320 240 298 332 Q290 387 219 357 L219 367 191 369 191 347 174 339 174 364 Q154 369 140 365 L137 314 Q117 297 117 282 Q70 248 106 170 L113 158 Q113 63 102 46 Z M146 135 L160 107 152 78 Q145 83 146 135 M181 148 Q181 119 205 138 Q189 140 181 148',
   )
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')!
+  const stage = element(screen, 'div', 'heart-stage')
+  const pose = element(stage, 'canvas', 'heart-puppet')
+  pose.setAttribute('aria-hidden', 'true')
+  const canvas = element(stage, 'canvas', 'heart-field')
+  canvas.setAttribute('aria-label', 'Omega Genie · Shoot the eyes, then the heart')
+  const backdrop = pose.getContext('2d')!
+  const front = canvas.getContext('2d')!
+  let ctx = front
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const images = new Map<string, HTMLImageElement>()
   const prints = [
@@ -62,12 +79,17 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     'black',
     'gold',
     'eye',
+    'point',
+    'egg',
+    'teal',
+    'moon',
     'grin',
     'genie',
-    ...portraits,
+    ...new Set(state.runners.map((r) => r.face ?? 'human')),
     'humanGlove',
     'orange',
     'slam',
+    'hand',
     'binding',
     'cream',
     'ruby',
@@ -83,8 +105,8 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     img.src =
       k === 'genie'
         ? portrait(mask)
-        : k === 'slam'
-          ? portrait(mask, 'slam')
+        : k === 'slam' || k === 'hand'
+          ? portrait(mask, k)
           : import.meta.env.BASE_URL +
             'art/' +
             (prints.includes(k) ? 'omega/' : '') +
@@ -105,10 +127,12 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       let shadow = shadows.get(name)
       if (!shadow) {
         shadow = document.createElement('canvas')
-        shadow.width = img.naturalWidth
-        shadow.height = img.naturalHeight
+        // A silhouette only needs the resolution of this field.
+        const scale = canvas.width / width
+        shadow.width = Math.ceil(img.naturalWidth * scale)
+        shadow.height = Math.ceil(img.naturalHeight * scale)
         const shade = shadow.getContext('2d')!
-        shade.drawImage(img, 0, 0)
+        shade.drawImage(img, 0, 0, shadow.width, shadow.height)
         shade.globalCompositeOperation = 'source-in'
         shade.fillStyle = '#0c051cce'
         shade.fillRect(0, 0, shadow.width, shadow.height)
@@ -237,6 +261,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       const side = i ? 1 : -1,
         edge = i ? width : 0
       const { x: fistX, y: fistY, raised, impact } = fistPose(s, edge, bob, reduced)
+      const sideways = (s.action?.mode === 'backhand' || s.action?.mode === 'clap') && raised > 0
       const curl = Math.sin(beat + 0.6) * 13
       tendon(788 + 200 * side, 279, x, 310, -137 + curl, 63)
       tendon(800 + 123 * side, 344, x, 299, 134 - curl, 58)
@@ -246,7 +271,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       cut('eclipse', x, 310, 266, 194 * (1 - split), side * 0.08, side, 10)
       if (split) cut('coil', x, 310, 258, 188 * split, side * 0.08, side, 7)
       const blink = reduced ? 1 : 1 - 0.87 * Math.max(0, Math.cos(beat / 3 + i * 0.51 + 1)) ** 70
-      const lid = s.opened < 0 ? blink : Math.max(0.085, blink * (1 - split))
+      const lid = active(s, 'red') ? 0.08 : s.opened < 0 ? blink : Math.max(0.085, blink * (1 - split))
       const gaze = reduced ? 0 : Math.round(2 * Math.sin(beat * 0.5)) * 6
       cut('eye', x + gaze, targetY, Math.min(294, s.c.weakSpotWidth * 1.48), 146 * lid, side * 0.066, side, 6)
       // Fold the wrist back, then spread the claws over the full striking width.
@@ -263,10 +288,11 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
         fistY - 12,
         79 + 2 * spread,
         221,
-        Math.PI - side * (0.16 + raised * 0.72),
+        Math.PI - side * (0.16 + raised * (sideways ? 1.6 : 0.72)),
         side,
         12,
       )
+      if (sideways) cut('point', fistX - side * 92, fistY + 60, 134, 55, 0, side)
       if (edge === s.slamX && s.tick - s.slam < 12) sparks(fistX, floor, s.tick, 26, 153)
     }
     cut('eclipse', 800, 283, 437, 421, -t * 0.12, 1, 14)
@@ -331,6 +357,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     const stride = reduced || r.jumping >= 0 ? 0 : r.move * Math.sin(s.tick * 0.38)
     ctx.save()
     ctx.translate(x, y)
+    if (r.shove) cut('smoke', -Math.sign(r.shove) * 58, -44, 128, 66, 0, Math.sign(r.shove))
     if (r.safe > s.tick) cut('eclipse', 0, -55, 116, 134)
     for (const side of [-1, 1]) {
       const leg = side * stride * 13
@@ -374,15 +401,22 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       meter(tag - 49, y - 198, 98, 4, 1 - (r.reload - s.tick) / ticks(s.c.reloadSeconds), 'ruby')
     }
   }
-  function laser(s: State, x: number, firing: boolean, armed: boolean, locked: boolean) {
-    const dx = x - 800,
-      dy = floor - mouthY,
-      length = Math.hypot(dx, dy),
-      w = s.c.blastWidth
-    const age = firing ? (s.tick - s.beam) / 18 : 0
+  function laser(s: State, ray: Ray, firing: boolean, armed: boolean, locked: boolean, age = 0) {
+    const { x, y, endX, endY, size: w } = ray
+    const dx = endX - x,
+      dy = endY - y,
+      length = Math.hypot(dx, dy)
+    if (ray.field) {
+      ctx.save()
+      ctx.globalAlpha = firing ? 0.9 * (1 - age) : locked ? 0.5 : 0.27
+      cut('plasma', x, floor / 2, w, floor)
+      cut('helix', x, floor / 2, w, floor)
+      ctx.restore()
+      return
+    }
     const clock = reduced ? 0 : s.tick
     ctx.save()
-    ctx.translate(800, mouthY)
+    ctx.translate(x, y)
     ctx.rotate(Math.atan2(dy, dx))
     // Aim, lock and impact all share the actual shot axis and hit width.
     const fade = 1 - age
@@ -419,16 +453,165 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     const size = firing ? 143 * fade : locked ? 94 : armed ? 75 : 48
     ctx.save()
     ctx.globalAlpha = fade
-    cut('sun', 800, mouthY, size, size, clock * 0.04)
-    cut('burst', 800, mouthY, size * 1.4, size * 1.4, -clock * 0.06)
+    cut('sun', x, y, size, size, clock * 0.04)
+    cut('burst', x, y, size * 1.4, size * 1.4, -clock * 0.06)
     if (locked || firing) {
-      cut('burst', x, floor, size * 2.4, size * 2.4, clock * 0.055)
+      cut('burst', endX, endY, size * 2.4, size * 2.4, clock * 0.055)
       if (firing) {
-        cut('sun', x, floor - 15, w * 1.4, w * 1.15)
-        sparks(x, floor, s.tick, 48, w * 1.2)
+        cut('sun', endX, endY - 15, w * 1.4, w * 1.15)
+        sparks(endX, endY, s.tick, 48, w * 1.2)
       }
     }
     ctx.restore()
+  }
+  function spells(s: State) {
+    for (const r of s.runners) {
+      const revived = puppet(s, r)
+      if (revived) {
+        strip('cream', r.x, 0, r.x, floor - 125, 3)
+        cut('eclipse', r.x, floor - 90, 96, 119)
+        cut(r.face ?? 'human', r.x, floor - 95, 66, 69, Math.PI)
+      }
+      if (revived || (r.hp && r.turretUntil > s.tick))
+        cut('rifle', r.x, r.y - 49, 112, 39, 0, r.x < 800 ? -1 : 1)
+    }
+    const a = s.action
+    if (a?.kind === 'special') cut('point', a.x, floor - 242, 181, 72, -Math.PI / 2)
+    const p = s.spell
+    if (!p) return
+    const { id, x, target: r } = p,
+      age = s.tick - p.at,
+      wind = age < 0
+    const t = reduced ? 0 : s.tick
+    const k = clamp((s.tick - p.start) / Math.max(1, p.at - p.start), 0, 1)
+    const side = x < 800 ? -1 : 1
+    const locked = wind ? x : (r?.x ?? x)
+    const body = wind ? floor : (r?.y ?? floor)
+    const ghost = (fn: () => void, opacity = 0.52) => {
+      ctx.save()
+      ctx.globalAlpha = opacity
+      fn()
+      ctx.restore()
+    }
+    const gust = (ax: number, ay: number, bx: number, by: number) => {
+      for (let i = 0; i < 6; i++) {
+        const f = (i + (t % 24) / 24) / 6
+        cut('smoke', ax + (bx - ax) * f, ay + (by - ay) * f, 113, 37, Math.atan2(by - ay, bx - ax))
+      }
+      cut('point', bx, by, 103, 46, Math.atan2(ay - by, ax - bx))
+    }
+    const cable = (ax: number, ay: number, bx: number, by: number) => {
+      strip('teal', ax, ay, bx, by, 10)
+      strip('cream', ax, ay, bx, by, 3)
+    }
+    if (id === 'mirror' || id === 'rewind') {
+      for (const m of p.marks) {
+        const startX = wind ? m.x : m.r.x
+        const y = wind ? floor : m.r.y
+        cable(startX, y - 60, m.to.x, m.to.y - 60)
+        ghost(() => {
+          cut('coil', m.to.x, m.to.y - 64, 136, 157, -t * 0.03)
+          cut(m.r.face ?? 'human', m.to.x, m.to.y - 64, 90, 96, 0, -1)
+        }, 0.7)
+        if (wind) {
+          cut('hand', m.x - 75, floor - 48, 83, 90, 0.18)
+          cut('hand', m.x + 75, floor - 48, 83, 90, -0.18, -1)
+          cut('point', m.x + (m.to.x - m.x) * k, floor - 125, 95, 39, 0, m.to.x > m.x ? -1 : 1)
+        }
+      }
+    }
+    if (id === 'sneeze' || id === 'inhale' || id === 'gravity') {
+      const inhale = id === 'inhale' && age < 54
+      cut('grin', 800, mouthY, 210 + k * 140, 116 + k * 50)
+      for (let i = 0; i < 7; i++) {
+        const at = 100 + i * 230
+        if (id === 'gravity') gust(at, floor - 30, at, floor - 316)
+        else if (id === 'sneeze') gust(at - 100 * side, floor - 100, at + 100 * side, floor - 100)
+        else if (inhale) gust(at, floor - 30, 800, mouthY)
+        else gust(800, mouthY, at, floor - 30)
+      }
+    }
+    if (id === 'claw' || id === 'possess' || id === 'cannonball') {
+      const y = body - 100 - (wind ? 215 * (1 - k) : 0)
+      if (id === 'cannonball') {
+        cut('grin', 800, mouthY, 294, 159)
+        gust(locked, body - 50, 800, mouthY)
+        if (!wind) gust(800, mouthY, p.aim, floor - 50)
+      } else {
+        cable(800, mouthY, locked, y)
+        if (id === 'possess') cut('eye', locked, y - 30, 134, 75)
+        else cut('coil', locked, y - 35, 115, 95)
+        if (!wind && p.held) gust(locked, y, p.aim, y)
+      }
+      for (const d of [-1, 1])
+        cut('hand', locked + d * (wind ? 116 - 55 * k : 46), y + 33, 92, 126, -d * 0.6, -d)
+    }
+    if (id === 'wall' || id === 'finger') {
+      const wall = id === 'wall'
+      cut(
+        'point',
+        x,
+        wind ? 305 + k * 100 : floor - (wall ? 180 : 128),
+        wall ? 390 : 300,
+        wall ? 120 : 185,
+        -Math.PI / 2,
+      )
+      if (wind) ghost(() => cut('smoke', x, floor - 18, wall ? 120 : 200, 42))
+    }
+    if (id === 'teeth') {
+      for (let i = 0; i < 16; i++) {
+        const tx = 50 + i * 100
+        const d = Math.abs(tx - toothX(p, age))
+        cut('dart', tx, floor + 15 - (wind ? 15 : Math.max(0, 1 - d / 140) * 55), 60, 112, Math.PI)
+      }
+      if (wind) cut('jaw', side < 0 ? 60 : 1540, floor - 82, 95, 143)
+    }
+    if (id === 'lightning') {
+      const b = orb(p, Math.max(0, age))
+      cut('burst', b.x, b.y, 115 * k, 111 * k, t * 0.05)
+      cut('moon', b.x, b.y, 71 * k, 71 * k)
+      sparks(b.x, b.y, s.tick, 14, 67)
+    }
+    if (id === 'mines')
+      for (const ex of p.eggs) cut('egg', ex, floor - 34 - (wind ? (1 - k) * 286 : 0), 52, 68, t * 0.02)
+    if (id === 'decoy')
+      for (const ex of falseEyes(s)) {
+        cut('coil', ex, targetY, 187 * k, 131 * k)
+        cut('eye', ex, targetY, 155 * k, 102 * k, 0, -1)
+      }
+    if (id === 'lens') {
+      cut('sun', x, 234, 166, 166)
+      cut('coil', x, 360, 210, 130)
+      cut('eye', x, 360, 165, 91)
+      ghost(() => cut('plasma', x, 579, 230, 441), wind ? 0.22 : 0.72)
+      if (!wind) sparks(x, floor - 36, s.tick, 18, 114)
+    }
+    if (id === 'red' || id === 'photo') {
+      cut('black', 800, mouthY, 252, 158)
+      cut('coil', 800, mouthY, 173, 153)
+      cut('eye', 800, mouthY, 123, 79)
+      if (id === 'photo') cut('star', 881, mouthY - 62, wind ? 64 * k : 151, wind ? 64 * k : 151)
+      if (!wind && id === 'photo' && !reduced)
+        ghost(() => cut('cream', 800, 450, 1600, 900), 0.4 * (1 - age / 15))
+      if (id === 'red') ghost(() => cut('ruby', 800, 445, 1600, 720), wind ? 0.08 : 0.27)
+    }
+    if (id === 'debt' || id === 'parasite' || id === 'hostage') {
+      const ex = id === 'hostage' ? hostageX(s) : 800
+      cable(ex, targetY, locked, body - 76)
+      cut(
+        id === 'hostage' ? 'hand' : id === 'debt' ? 'gold' : 'jelly',
+        locked + 40,
+        body - 81,
+        76 + p.spent * (id === 'debt' ? 2 : 0),
+        84,
+      )
+      if (id === 'debt') cut('sun', locked + 40, body - 81, 33 + p.spent * 2, 33 + p.spent * 2)
+    }
+    if (id === 'stop') {
+      ghost(() => cut('teal', 800, 450, width, 710), 0.16)
+      cut('coil', 800, mouthY, 145, 146)
+      cut('point', 800, mouthY, 98, 39, ((s.tick - p.at) * Math.PI * 2) / (3 * hz))
+    }
   }
   function shots(s: State) {
     const a = s.action,
@@ -453,16 +636,26 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       }
     }
     for (const w of s.waves) {
+      if (w.delay) continue
       const h = s.c.waveHeight
       for (let i = 3; i >= 0; i--)
         cut('sun', w.x - i * 23 * w.direction, floor - h / 2 + 4 * i, 58 - i * 6, h - i * 7, i)
       cut('spark', w.x, floor - h / 2, 43, h * 1.4)
     }
-    if (a?.kind === 'blast' || a?.kind === 'locked') {
-      const locked = a.kind === 'locked'
-      laser(s, a.x, false, locked || s.tick - a.start >= ticks(s.c.blastHoldSeconds), locked)
+    if (a?.kind === 'blast' || a?.kind === 'locked' || a?.kind === 'sweeping') {
+      for (const ray of rays(s, a))
+        laser(
+          s,
+          ray,
+          a.kind === 'sweeping',
+          s.tick - a.start >= ticks(s.c.blastHoldSeconds),
+          a.kind !== 'blast',
+        )
     }
-    if (s.tick - s.beam < 18) laser(s, s.beamX, true, true, true)
+    for (const echo of s.repeat)
+      if (s.tick >= echo.start) for (const ray of rays(s, echo)) laser(s, ray, false, true, true)
+    for (const beam of s.beams)
+      for (const ray of beam.rays) laser(s, ray, true, true, true, (s.tick - beam.at) / 18)
     if (s.tick < s.heatedUntil) {
       cut('sun', 800, mouthY, 67, 68)
       sparks(800, mouthY, s.tick, 20, 95)
@@ -494,6 +687,11 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
         sparks(800, targetY, s.tick, 25, 102)
       }
     for (const b of s.shots) {
+      if (!b.human && b.giant) {
+        cut('sun', b.x, b.y, 101, 101)
+        cut('burst', b.x, b.y, 111, 111)
+        continue
+      }
       if (b.giant) {
         cut('dart', b.x, b.y, 43, 119)
         continue
@@ -511,7 +709,11 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
 
       if (b.human) cut('dart', b.x, b.y, 12, 43)
       else {
+        if (b.mode === 'suppress')
+          cut('smoke', b.x - b.vx * 0.08, b.y - b.vy * 0.08, 106, 46, Math.atan2(b.vy, b.vx))
         cut('sun', b.x, b.y, 36, 36)
+        if (b.mode === 'seeking') cut('eye', b.x, b.y, 30, 22)
+        if (b.held || active(s, 'stop')) cut('coil', b.x, b.y, 48, 45)
         cut('spark', b.x, b.y, 19, 37, Math.atan2(-b.vx, b.vy))
         if (b.hot) cut('star', b.x, b.y, 38, 38)
       }
@@ -534,27 +736,33 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       meter(x - w * 0.4, 877, w * 0.8, 10, r.hp / s.c.runnerHealth, 'ruby')
     }
   }
-  // Reuse the assembled puppet between stop-motion poses. Keep slams and the reveal live.
-  const pose = document.createElement('canvas')
-  pose.width = width
-  pose.height = height
+  // Let the browser composite the two layers. Copying the finished screen back
+  // into a pose cache forced a readback on every stop-motion beat.
   let previous = ''
-  return (s: State) => {
+  const assets = [...images.values()]
+  function draw() {
+    const s = state
     const t = reduced ? 0 : Math.floor(s.tick / hz / 0.07) * 0.07
     const moving =
-      s.action?.kind === 'slam' || s.tick - s.slam < 24 || (s.opened >= 0 && s.tick - s.opened < 25)
-    const key = [t, s.opened, s.action?.kind].join('/')
-    if (!moving && previous === key) ctx.drawImage(pose, 0, 0)
-    else {
+      s.action?.kind === 'slam' ||
+      !!s.swipe ||
+      !!s.follow ||
+      s.tick - s.slam < 24 ||
+      (s.opened >= 0 && s.tick - s.opened < 25)
+    const key = [t, s.opened, s.action?.kind, active(s, 'red'), s.planted.length].join('/')
+    // The round clock stays at zero during the entrance and countdown.
+    if (!s.tick && previous === key) return
+    if (moving || previous !== key) {
+      ctx = backdrop
+      ctx.clearRect(0, 0, width, height)
       terrain(t)
       monster(s, t)
-      previous = ''
-      if (!moving && [...images.values()].every((img) => img.complete)) {
-        pose.getContext('2d')!.drawImage(canvas, 0, 0)
-        previous = key
-      }
+      ctx = front
+      previous = !moving && assets.every((img) => img.complete) ? key : ''
     }
+    front.clearRect(0, 0, width, height)
     if (s.tick - s.hit < 6) sparks(s.impactX, targetY, s.tick, 16, 82)
+    spells(s)
     bars(s)
     shots(s)
     // Keep name tags in the same left-to-right order when players share an eye.
@@ -566,5 +774,17 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       next = tag + 138
     })
     runnerHealth(s)
+  }
+  const unwatch = watchField([pose, canvas], width, () => {
+    previous = ''
+    shadows.clear()
+    draw()
+  })
+  return {
+    draw,
+    stop() {
+      unwatch()
+      stage.remove()
+    },
   }
 }

@@ -27,7 +27,7 @@ try {
       rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0
       return rng / 4294967296
     }
-    const holder = wish === 'guard' ? 0 : 1 + (seed % (seats - 1))
+    const holder = wish === 'guard' || wish === 'army' ? 0 : 1 + (seed % (seats - 1))
     const players = Array.from({ length: seats }, (_, i) => ({
       id: String(i),
       name: 'Player ' + i,
@@ -66,6 +66,8 @@ try {
       },
     })
 
+    if (wish === 'army') used = states[0].board.filter((s) => s?.piece === 'P').length === 16
+
     // Observe actual effects rather than counting possessions or ordinary last-rank promotions.
     function move(i, data) {
       const { from, to } = data
@@ -83,6 +85,10 @@ try {
       // Count a later ordinary move by anyone with the new piece or the one brought forward.
       if (!data.trade && created.has(unit)) followUp = true
       if (i !== holder) return
+      if (wish === 'orders' && states[i].last.length === 4) {
+        used = true
+        created.add(after[states[i].last[3]])
+      }
       if (data.trade) created.add(after[to])
       if (['flat', 'reckless', 'trade'].includes(wish) && !ordinary) used = true
       if (!pawn || winner) return
@@ -123,7 +129,7 @@ try {
         loadouts.push([w.id])
         if (canTake(trade, [w.id], seats - 1)) loadouts.push([w.id, trade.id])
       }
-      loadouts.push(['guard'])
+      loadouts.push(['guard'], ['army'])
     }
     const results = []
     for (const picks of loadouts) {

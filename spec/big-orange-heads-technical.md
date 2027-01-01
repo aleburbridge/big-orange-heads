@@ -6,6 +6,12 @@
 
 The host browser runs a single in-memory match. The TV and phone apps use TypeScript, React and Vite. Games mount their own DOM, canvas or Three.js views. Rust serves the local build and brokers connections. [Network setup](../docs/network.md) covers LAN pairing and recovery. The Pages build supports online rooms and a standalone demo.
 
+## Fullscreen
+
+On touch-first devices, request fullscreen once when the player joins or rejoins. Use the Join gesture when available. A restored seat, the host and the solo demo can launch without a tap. If the browser requires another gesture, offer **Go fullscreen** and **Not now**. Respect dismissal and manual exits for the rest of the page visit. Keep play available when fullscreen is unsupported or denied.
+
+Provide a fullscreen toggle in the host lobby, match toolbar, solo demo and phone lobby. The demo controls the entire page, including its embedded phone. On desktop, enter fullscreen only on request. During live play, move the pointer to the top edge to reveal the host toolbar.
+
 ## Implementation interfaces
 
 Use the definitions in [types.ts](../src/types.ts) and [showdown/types.ts](../src/showdown/types.ts) as the source of truth. The five regular games are in the [catalog](../src/catalog.ts). Bumper Balls and Temple Run use the separate showdown contract.
@@ -40,13 +46,27 @@ Play [button sounds](../docs/art.md#button-sounds) on the device that received t
 6. At zero hearts, skip the deal. Draw the showdown once and store its ID at showdown Ready. Release the former game’s wishes. The outgoing Genie gets one attack every eight seconds of active simulation, starting eight seconds in. The [arena](../src/showdown/index.ts) owns metal balls. The [race](../src/arcade/temple/match.ts) owns a single targeted anvil, 90 ticks of warning at 60 Hz, lane and roll checks, finish fractions and an equal draw among exact first-place ties.
 7. Accept only a human winner. Rebuild players from seat identity and masks, clear the selected game and twist, reset IQ and heads, and start the next reign at two hearts and round one. Show the new Genie before asking for a game.
 
+### Game music
+
+The [host player](../src/gameMusic.ts) starts the selected game's loop at Ready. Keep the same playback position across the entrance, countdown and gameplay. Resume from the paused position after a disconnect. Fade out when the result banner appears and wait for the next Ready screen to start a new loop.
+
+Bumper Balls plays `lasvegas.mp3` at 22% volume through a five-bit quantizer and 1,400 Hz low-pass filter until gameplay. Temple Run plays [Running Music](../assets/sound/temple-run/running.webm) with a two-second stereo reverb and an equal-power mix.
+
+| Temple Run state | Volume | Low-pass cutoff | Reverb |
+| --- | --- | --- | --- |
+| Ready | 22% | 1,400 Hz | 50% |
+| Cloud departure and countdown | 38% | 3,200 Hz | 20% |
+| Gameplay | 55% | Off | Off |
+
+Both games use the unfiltered track at 55% volume during gameplay.
+
 ### Ready previews
 
 The Playing the Ponies preview shows three stretches of a flat race without hurdles, item wishes, a corner sticker or a Demo tab. The playable race defaults to hurdles when the setting is omitted.
 
 The [preview player](../src/demo/preview.ts) cycles through three seven-second [examples](../src/demo/examples.ts) of the selected game and twist on the shared screen. Each example runs in its own silent session with standard settings, a synthetic roster, the active Genie mask and a separate random source. The bots exchange ordinary packets locally. No preview messages go to the room. The example clock can skip ahead to an action without advancing the match clock.
 
-Pause playback when the match pauses or the tab is hidden. Freeze the picture as the palace leaves. Dispose of each example before the next one starts and release the last one when the playbill unmounts. When `round.silent` is set, skip host sound setup.
+With reduced motion, show the game sticker and skip running examples. Pause playback when the match pauses or the tab is hidden. Freeze the picture as the palace leaves. Dispose of each example before the next one starts and release the last one when the playbill unmounts. When `round.silent` is set, skip host sound setup.
 
 ## Ownership and recovery
 

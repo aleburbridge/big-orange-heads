@@ -1,7 +1,7 @@
 import { paintProp } from '../../genie/render'
 import { defaultMask, genieFinish } from '../../genie/selection'
 import type { Phone } from '../../types'
-import { element } from '../shared'
+import { element, setText } from '../shared'
 import { hz, type Frame } from './match'
 import { weaponNames } from './ice'
 import { display } from './view'
@@ -146,7 +146,6 @@ export function controller(phone: Phone) {
     if (frame.winner) frame.ending = Math.max(frame.ending, (phone.now() * hz) / 1000 - frame.tick)
     view.draw(frame, yaw)
   }
-  raf = win.requestAnimationFrame(loop)
   return {
     receive(data: unknown) {
       const f = data as Frame
@@ -156,14 +155,17 @@ export function controller(phone: Phone) {
         clear()
         yaw = self.yaw
       }
+      if (!frame) {
+        panel.hidden = false
+        raf = win.requestAnimationFrame(loop)
+      }
+      if (frame?.weapon !== f.weapon) power.hidden = !f.weapon
       frame = f
-      panel.hidden = false
       controls.hidden = !!(self.out || f.winner)
-      power.hidden = !f.weapon
       power.disabled = !!f.powerQueued
       if (f.weapon) {
         const label = (f.powerQueued ? 'Queued · ' : 'Use ') + weaponNames[f.weapon]
-        if (power.textContent !== label) power.textContent = label
+        setText(power, label)
       }
       hand.hidden = !self.genie || controls.hidden
       if (!hand.hidden) {
@@ -186,7 +188,7 @@ export function controller(phone: Phone) {
             : f.tick - self.shot < f.reload
               ? 'Reloading…'
               : 'Snowball ready'
-      if (status.textContent !== message) status.textContent = message
+      setText(status, message)
     },
     paused(value: boolean) {
       paused = value

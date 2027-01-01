@@ -2,10 +2,10 @@ import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
 import { scenario } from '../src/demo/scenario'
-import { hostAudioContext } from '../src/hostAudio'
+import { hostAudioContext, roundAudioContext } from '../src/hostAudio'
 import { Session } from '../src/session'
 
-vi.mock('../src/hostAudio', () => ({ hostAudioContext: vi.fn() }))
+vi.mock('../src/hostAudio', () => ({ hostAudioContext: vi.fn(), roundAudioContext: vi.fn() }))
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.clearAllMocks()
@@ -27,12 +27,21 @@ it.each([...Object.keys(games), 'templeRun', 'bumperBalls'])(
     vi.stubGlobal(
       'Image',
       class {
+        complete = true
         removeAttribute() {}
       },
     )
     vi.stubGlobal('Path2D', class {})
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
     vi.stubGlobal('fetch', async () => ({ ok: false }))
     const videoSource = vi.fn()
+    const fillText = vi.fn()
     const createElement = (tag?: string) => ({
       set src(value: string) {
         if (tag === 'video') videoSource(value)
@@ -48,6 +57,7 @@ it.each([...Object.keys(games), 'templeRun', 'bumperBalls'])(
         return new Proxy(
           {
             canvas: this,
+            fillText,
             measureText: () => ({ width: 1 }),
             createLinearGradient: () => ({ addColorStop() {} }),
           },
@@ -70,16 +80,27 @@ it.each([...Object.keys(games), 'templeRun', 'bumperBalls'])(
       for (const p of saved.players) session.input(p.id, { type: 'ready', roundId })
       if (id === 'horseRace')
         for (const p of saved.players) session.input(p.id, { type: 'control', roundId, data: { horse: 1 } })
-      now = 7000
-      for (const [index, paint] of [...frames]) {
-        frames.delete(index)
-        paint()
+      function nextFrame() {
+        for (const [index, paint] of [...frames]) {
+          frames.delete(index)
+          paint()
+        }
       }
+      if (id === 'heartAttack' || id === 'geen') {
+        nextFrame()
+        fillText.mockClear()
+        nextFrame()
+        expect(fillText).not.toHaveBeenCalled()
+      }
+      now = 7000
+      nextFrame()
+      if (id === 'heartAttack' || id === 'geen') expect(fillText).toHaveBeenCalled()
       expect(frames.size).toBe(1)
       session.dispose()
       expect(frames.size).toBe(0)
       const audible = ['heartAttack', 'geen', 'penguins', 'horseRace'].includes(id)
       expect(hostAudioContext).toHaveBeenCalledTimes(!silent && audible ? 1 : 0)
+      expect(roundAudioContext).toHaveBeenCalledTimes(!silent && id === 'asyncChess' ? 1 : 0)
       expect(videoSource).toHaveBeenCalledTimes(!silent && id === 'templeRun' ? 1 : 0)
     }
   },

@@ -29,6 +29,28 @@ function game(count = 4, roll = 0.5) {
 }
 const shot = { seq: 1, epoch: 1, fire: true, strafe: 0, forward: 0, yaw: 0 }
 
+it('shares one detached view while keeping pickups, masks and input epochs private', () => {
+  const { frame, snapshot, seats, input, reset } = game(8)
+  const [genie, player] = seats
+  genie.mask = 'oni'
+  input(genie.id, shot)
+  player.weapon = 'burst'
+  reset(player)
+  const arena = snapshot()
+  const a = frame(genie, arena)
+  const b = frame(player, arena)
+  expect(a.players).toBe(b.players)
+  expect(a.balls).toBe(b.balls)
+  expect(a).toMatchObject({ mask: 'oni', self: 0, weapon: undefined, epoch: 1 })
+  expect(b).toMatchObject({ mask: undefined, self: 1, weapon: 'burst', epoch: 2 })
+  expect(a.balls[0].tail).toBeUndefined()
+  expect(frame().balls[0].tail).toBeDefined()
+  const x = a.players[0].x
+  genie.x += 1
+  expect(a.players[0].x).toBe(x)
+  expect(frame(player).players[0].x).toBe(genie.x)
+})
+
 it('rejects invalid samples, releases held input and invalidates stale reconnect packets', () => {
   const {
     input,

@@ -172,7 +172,9 @@ try {
       }),
     )
   const before = await centers()
-  assert.equal(before.length, 4)
+  // Ready keeps the sky and both cloud banks, without the lobby's moon.
+  assert.equal(before.length, 3)
+  assert.equal(await palace.locator('.copper-moon').count(), 0)
   const scene = await page.locator('.match .depth-scene').boundingBox()
   await page.mouse.move(scene.x + 1, scene.y + scene.height / 2)
   await page.locator('.match .layers').evaluateAll(async (layers) => {

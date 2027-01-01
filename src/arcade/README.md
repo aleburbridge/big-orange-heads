@@ -10,7 +10,9 @@ The TV shows Black at the bottom and logs each accepted move in order. A White m
 
 Identity Theft marks the copied piece with `stolen` so it uses the rotating black model on every board, including after a trade, handoff or reconnect.
 
-Black pieces carry a shared `readyAt` time. The TV and phones draw a ring from the remaining time divided by half the round’s base move delay. Check both pieces for trades. A promotion keeps the wait, a new Mitosis copy starts ready and White can capture a cooling piece. Ignore temporary waits when checking for a blocked board.
+The [chess sounds](chessAudio.ts) play once on the host. The round clock stays at zero during the countdown. The first live frame cues the start. A new attack on the king sounds a warning even while a piece cools, using the humans’ current wish rules. Play continues through check. The king capture plays the checkmate cue. The result banner pauses play while its sound finishes.
+
+Black pieces carry a shared `readyAt` time. The TV and phones draw a ring from the remaining time divided by half the adjusted human base wait before wishes. Check both pieces for trades. A promotion keeps the wait, a new Mitosis copy starts ready and White can capture a cooling piece. Ignore temporary waits when checking for a blocked board.
 
 ## Playing the Ponies
 

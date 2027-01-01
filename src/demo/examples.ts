@@ -14,7 +14,8 @@ const examples: Record<string, [Example, Example, Example]> = {
   asyncChess: [
     { seats: 3 },
     { seats: 4, wishes: [['guard'], ['rook'], ['mitosis']] },
-    { seats: 5, wishes: [['guard'], ['opening', 'queen'], ['mitosis']] },
+    // With two humans, Opening Book lets Black capture before the Genie moves again.
+    { seats: 3, wishes: [['guard'], ['opening', 'queen'], ['mitosis']] },
   ],
   heartAttack: [
     { seats: 4 },
@@ -39,11 +40,7 @@ const examples: Record<string, [Example, Example, Example]> = {
     { seats: 7, wishes: [['mines'], ['flight'], ['sprint']] },
     { seats: 8, wishes: [['reach', 'mines'], ['flight'], ['sprint']] },
   ],
-  horseRace: [
-    { seats: 4 },
-    { seats: 4, offset: 5000 },
-    { seats: 4, offset: 11000 },
-  ],
+  horseRace: [{ seats: 4 }, { seats: 4, offset: 5000 }, { seats: 4, offset: 11000 }],
   bumperBalls: [{ seats: 4 }, { seats: 5, offset: 6500 }, { seats: 7, offset: 17000 }],
   templeRun: [
     { seats: 4, offset: 2400 },

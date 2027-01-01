@@ -3,13 +3,8 @@ import { IqMeters } from './IqMeters'
 import { hoverMs, slamMs } from './iqRecap'
 import { HeartLoss, prepareHeartLoss } from './HeartLoss'
 import { HeadReveal } from './HeadReveal'
-import {
-  playPauseSound,
-  playShowdownMusic,
-  playVictory,
-  prepareShowdownMusic,
-  prepareVictory,
-} from './hostAudio'
+import { playPauseSound, playVictory, prepareVictory } from './hostAudio'
+import { useGameMusic } from './gameMusic'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
 import { prepareShowdown, showdownTitle } from './showdown'
@@ -39,6 +34,7 @@ import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
 import './arena.css'
 import './flight.css'
+import './host.css'
 
 // The entry point can supply a moving playbill without coupling the stage to the demo table.
 export const ReadyIllustration = createContext<ComponentType<{ game: MatchView }> | null>(null)
@@ -130,7 +126,7 @@ function Stage({ game: g }: { game: MatchView }) {
                   </>
                 )}
               </span>
-              <Countdown now={g.now} until={g.until} />
+              <Countdown now={g.now} until={g.until} paused={g.paused || !!g.cue} />
             </div>
             <h1>
               <CutType stock="sky">
@@ -223,18 +219,7 @@ export function Arena({
   lobby: () => void
 }) {
   const paused = game?.paused
-  const showdown = isShowdown(game?.phase) ? game?.roundId : undefined
-  const playing = game?.phase === 'showdown' && !game.cue && !paused
-  const musicElapsed = useRef(0)
-  useEffect(() => {
-    if (showdown) prepareShowdownMusic()
-  }, [showdown])
-  useLayoutEffect(() => {
-    musicElapsed.current = 0
-  }, [showdown])
-  useLayoutEffect(() => {
-    if (playing) return playShowdownMusic(musicElapsed)
-  }, [showdown, playing])
+  useGameMusic(game)
 
   useEffect(() => {
     if (paused) return playPauseSound()

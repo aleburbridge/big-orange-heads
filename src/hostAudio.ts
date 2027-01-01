@@ -98,42 +98,9 @@ export function unlockRoundAudio() {
   const ctx = roundAudioContext()
   if (ctx?.state === 'suspended') void ctx.resume().catch(() => {})
 }
-async function loadMusic(ctx: AudioContext, name: string) {
-  const response = await fetch(import.meta.env.BASE_URL + 'music/' + name + '.mp3')
+export async function loadMusic(ctx: AudioContext, url: string) {
+  const response = await fetch(url)
   return ctx.decodeAudioData(await response.arrayBuffer())
-}
-
-let showdownMusic: Promise<AudioBuffer | undefined> | undefined
-export function prepareShowdownMusic() {
-  const ctx = roundAudioContext()
-  if (!ctx) return
-  return (showdownMusic ??= loadMusic(ctx, 'lasvegas').catch(() => {
-    showdownMusic = undefined
-    return undefined
-  }))
-}
-
-export function playShowdownMusic(elapsed: { current: number }) {
-  const ctx = roundAudioContext()
-  if (!ctx) return
-  let disposed = false
-  let source: AudioBufferSourceNode | undefined
-  let start = 0
-  void prepareShowdownMusic()?.then((clip) => {
-    if (disposed || !clip) return
-    source = ctx.createBufferSource()
-    source.buffer = clip
-    source.loop = true
-    source.connect(ctx.destination)
-    start = ctx.currentTime
-    source.start(start, elapsed.current % clip.duration)
-  })
-  return () => {
-    disposed = true
-    if (!source) return
-    elapsed.current += ctx.currentTime - start
-    source.stop()
-  }
 }
 
 let victoryClips: Promise<AudioBuffer[]> | undefined
@@ -142,7 +109,9 @@ export function prepareVictory() {
   if (!ctx) return
   // Decode during the match so the first cue can start as the winner appears.
   return (victoryClips ??= Promise.all(
-    ['success', 'invincibility'].map((name) => loadMusic(ctx, name)),
+    ['success', 'invincibility'].map((name) =>
+      loadMusic(ctx, import.meta.env.BASE_URL + 'music/' + name + '.mp3'),
+    ),
   ).catch(() => {
     victoryClips = undefined
     return []

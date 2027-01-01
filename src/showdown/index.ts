@@ -29,8 +29,8 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
     epoch = 0
   // Sequence numbers order fast steering against reliable releases. A pause invalidates old packets.
   const received = new Map<string, number>()
-  function send(id: string, reliable = false) {
-    const data: Frame = { arena: arenaFrame(arena.view), time: tick / hz, epoch, genieSeat }
+  function send(id: string, reliable = false, snapshot = arenaFrame(arena.view)) {
+    const data: Frame = { arena: snapshot, time: tick / hz, epoch, genieSeat }
     if (id === s.genieId) data.cooldown = Math.max(0, (next - tick) / hz)
     s.send(id, data, reliable ? 'reliable' : 'fast')
   }
@@ -47,7 +47,8 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
     }
     display.draw(arena.view, tick / hz, genieSeat)
     if (tick - lastSent >= hz / 24) {
-      for (const p of s.players) send(p.id, lastSent === -Infinity)
+      const snapshot = arenaFrame(arena.view)
+      for (const p of s.players) send(p.id, lastSent === -Infinity, snapshot)
       lastSent = tick
     }
     frame = requestAnimationFrame(update)
