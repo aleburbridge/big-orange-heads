@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert'
 
 // Exercise touch movement and pointer capture in Chromium, including a long drag
 // that crosses the gesture threshold several times but must only move one lane.
-async function swipe(phone, dx, dy) {
+async function swipe(phone, direction) {
   const pad = phone.locator('.temple-pad')
   const box = await pad.boundingBox()
   const x = box.x + box.width / 2
@@ -10,11 +10,25 @@ async function swipe(phone, dx, dy) {
   const session = await phone.context().newCDPSession(phone)
   try {
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
-    for (let n = 1; n <= 4; n++) {
-      const point = { x: x + (n * dx) / 4, y: y + (n * dy) / 4 }
+    // Hold a thumb down while waiting for the opening hit or the next landing.
+    // The first move crosses the gesture threshold as soon as play resumes.
+    const opening = direction === 'left' || direction === 'right'
+    const label = await waitForRecovery(phone, '.temple-pad', !opening)
+    const lane = label.split(' · ')[0]
+    const [dx, dy] = {
+      left: [-90, 0],
+      right: [90, 0],
+      inward: [lane === 'Right' ? -90 : 90, 0],
+      up: [0, -90],
+      down: [0, 90],
+    }[direction]
+    const steps = dx ? 3 : 1
+    for (let n = 1; n <= steps; n++) {
+      const point = { x: x + (n * dx) / steps, y: y + (n * dy) / steps }
       await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] })
     }
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    return lane
   } finally {
     await session.detach()
   }
@@ -22,9 +36,19 @@ async function swipe(phone, dx, dy) {
 
 // The opening hit lasts less than a second. Check each frame so a busy browser
 // cannot skip that recovery and wait until the runner is on a later bridge.
-export async function waitForRecovery(page, selector = '.temple-pad') {
-  await page.waitForFunction((s) => / · (Hit by|Fell)/.test(document.querySelector(s)?.ariaLabel), selector)
-  await page.waitForFunction((s) => document.querySelector(s)?.ariaLabel?.endsWith(' · Running'), selector)
+export async function waitForRecovery(page, selector = '.temple-pad', landing = false) {
+  await page.waitForFunction(
+    ([s, landing]) => {
+      const label = document.querySelector(s)?.ariaLabel
+      return landing ? / · (Respawning|Landing soon)$/.test(label) : / · (Hit by|Fell)/.test(label)
+    },
+    [selector, landing],
+  )
+  const running = await page.waitForFunction((s) => {
+    const label = document.querySelector(s)?.ariaLabel
+    return label?.endsWith(' · Running') && label
+  }, selector)
+  return running.jsonValue()
 }
 
 export async function checkTemple(host, phones, shot) {
@@ -43,16 +67,16 @@ export async function checkTemple(host, phones, shot) {
     assert.ok(field.y + field.height <= host.viewportSize().height + 1)
     assert.ok(field.x + field.width <= host.viewportSize().width + 1)
   }
-  // Miss the opening volley deliberately. Swipe after both runners regain control
-  // so the slower of the eight browsers cannot send a move during recovery.
-  await Promise.all([waitForRecovery(human), waitForRecovery(genie)])
-  await Promise.all([swipe(human, -90, 0), swipe(genie, 90, 0)])
-  await host.locator('.temple-seat[aria-label*="Peaches"][aria-label*="Left"]').waitFor()
-  await host
-    .locator('.temple-seat[aria-label*="Player 8"][aria-label*="Genie"][aria-label*="Right"]')
-    .waitFor()
-  await human.locator('.temple-pad[aria-label*="Left"]').waitFor()
-  await genie.locator('.temple-pad[aria-label*="Right"]').waitFor()
+  // A fall can move a runner to a bank automatically. Verify both swipes
+  // while the players are running, before the first gap.
+  await Promise.all([
+    swipe(human, 'left'),
+    swipe(genie, 'right'),
+    host.getByLabel(/Peaches · Left · .*Level 0 · Running/).waitFor(),
+    host.getByLabel(/Player 8 · Genie · Right · .*Level 0 · Running/).waitFor(),
+    human.getByLabel(/^Left · .*Level 0 · Running/).waitFor(),
+    genie.getByLabel(/^Right · .*Level 0 · Running/).waitFor(),
+  ])
   await Promise.all([shot(host, 'temple-eight'), shot(human, 'temple-small'), shot(genie, 'temple-genie')])
   const url = human.url()
   await human.goto('about:blank')
@@ -62,23 +86,18 @@ export async function checkTemple(host, phones, shot) {
   await host.locator('.paused').waitFor({ state: 'hidden' })
   await human.locator('.paused').waitFor({ state: 'hidden' })
   await human.locator('.temple-pad[aria-label*="Left"]').waitFor()
-  // Reconnection can finish just before impact. Wait for the runner to
-  // recover from a missed obstacle before making the next swipe.
-  await waitForRecovery(human)
-  // A narrow bridge can put the runner on either bank during recovery.
-  // Choose an inward swipe from the actual landing lane.
-  const lane = (await human.locator('.temple-pad').getAttribute('aria-label')).split(' · ')[0]
+  // A narrow bridge can put the runner on either bank. Start from the
+  // lane the phone reported on landing and move exactly one lane.
+  const lane = await swipe(human, 'inward')
   const target = lane === 'Center' ? 'Right' : 'Center'
-  await swipe(human, lane === 'Right' ? -100 : 100, 0)
   await host.locator(`.temple-seat[aria-label*="Peaches"][aria-label*="${target}"]`).waitFor()
   await human.locator(`.temple-pad[aria-label*="${target}"]`).waitFor()
-  await swipe(human, 0, -90)
-  await host.locator('.temple-seat[aria-label*="Peaches"][aria-label*="Jumping"]').waitFor()
-  await swipe(human, 0, 90)
-  await human.locator('.temple-pad[aria-label*="Rolling"]').waitFor()
+  // Jump and roll each last less than a second. Observe them during the swipe.
+  await Promise.all([host.getByLabel(/Peaches · .*Jumping/).waitFor(), swipe(human, 'up')])
+  await Promise.all([human.locator('.temple-pad[aria-label*="Rolling"]').waitFor(), swipe(human, 'down')])
   await human.setViewportSize({ width: 568, height: 320 })
   await shot(human, 'temple-landscape')
-  await host.locator('.temple-seat[aria-label*="Peaches"][aria-label*="Level 1 ·"]').waitFor()
+  await host.getByLabel(/Peaches · .*Level [1-9]\d* ·/).waitFor()
   const meters = host.locator('.temple-xp')
   assert.equal(await meters.count(), phones.length)
   assert.ok(
