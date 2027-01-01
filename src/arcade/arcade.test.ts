@@ -8,12 +8,21 @@ import { eligibleWishes } from '../wishes'
 
 // Drive the actual host instances without a browser, using a manually stepped clock.
 function fixture(count = 3) {
-  const node = () => ({
-    style: { setProperty() {} },
-    classList: { toggle() {} },
-    append() {},
-    remove() {},
-  })
+  const nodes: HTMLElement[] = []
+  const node = () => {
+    const classes = new Map<string, boolean>()
+    const el = {
+      style: { setProperty() {} },
+      classList: {
+        toggle: (key: string, on: boolean) => classes.set(key, on),
+        contains: (key: string) => classes.get(key),
+      },
+      append() {},
+      remove() {},
+    } as unknown as HTMLElement
+    nodes.push(el)
+    return el
+  }
   vi.stubGlobal('document', { createElement: node })
   let frame: () => void = () => {}
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => {
@@ -36,7 +45,7 @@ function fixture(count = 3) {
   const r: Round = {
     options: structuredClone(defaults),
     now: () => now,
-    screen: node() as unknown as HTMLElement,
+    screen: node(),
     players,
     genieId: '0',
     roundNumber: 11,
@@ -55,6 +64,7 @@ function fixture(count = 3) {
     players,
     states,
     winners,
+    nodes,
     advance(ms: number) {
       now += ms
       frame()
@@ -64,6 +74,49 @@ function fixture(count = 3) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Async Chess', () => {
+  it('uses the host clock for highlights, sends through lag and keeps early retries selected', () => {
+    const { r, nodes, advance } = fixture()
+    const send = vi.fn()
+    const phone = asyncChess.controller({
+      root: r.screen,
+      options: r.options,
+      playerId: '1',
+      now: r.now,
+      send,
+    })
+    const cells = () => nodes.filter((n) => n.className === 'ar-square')
+    const tap = (i: number) => cells()[i].onclick!(null as unknown as PointerEvent)
+    const board = setup(2)
+    board[24] = { piece: 'p' }
+    board[8] = null
+    const frame: ChessState = { board, side: 'humans', now: 850, until: 3850, deadline: 60000, last: [8, 24] }
+    phone.receive!(frame)
+    tap(24)
+    advance(2960)
+    expect(nodes.find((n) => n.className === 'ar-tag')?.textContent).toBe('Wait 0.1 s')
+    expect(cells()[32].classList.contains('ar-legal')).toBe(false)
+    tap(32)
+    expect(send).toHaveBeenCalledWith({ from: 24, to: 32 })
+    phone.receive!({ ...frame, now: 3810, rejected: 'wait' })
+    advance(40)
+    expect(cells()[32].classList.contains('ar-legal')).toBe(true)
+    expect(nodes.find((n) => n.className === 'ar-note')?.textContent).toMatch(/highlighted/)
+    tap(32)
+    expect(send).toHaveBeenCalledTimes(2)
+    phone.stop!()
+  })
+  it('reports an early tap separately and accepts the retry at the exact deadline', () => {
+    const { r, states, advance } = fixture()
+    const game = asyncChess.start(r)
+    game.input!('1', { from: 8, to: 24 })
+    advance(2999)
+    game.input!('1', { from: 24, to: 32 })
+    expect(states[1]).toMatchObject({ now: 2999, until: 3000, rejected: 'wait', last: [8, 24] })
+    advance(1)
+    game.input!('1', { from: 24, to: 32 })
+    expect(states[1].last).toEqual([24, 32])
+    game.stop!()
+  })
   it('keeps bishops on opposite colors and the king between rooks in Chess960', () => {
     for (const roll of [0, 0.16, 0.25, 0.52, 0.74, 0.99]) {
       const rank = setup(4, '960', () => roll)

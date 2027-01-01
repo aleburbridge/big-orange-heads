@@ -4,7 +4,7 @@ See the [minigame guide](../../docs/minigames.md), [rules](../../spec/big-orange
 
 ## Async Chess
 
-[Chess](chess.ts) gives each player a separate clock. Humans share every black piece, including the two starting rooks and [promoted pieces](../../spec/big-orange-heads-game.md#async-chess-promotions). Lowercase pieces belong to Black. Validate moves on arrival before using the mover’s wishes. Only capturing the white king wins for humans. The Genie wins on timeout or when Black has no legal move. Chess960 and Shogi change White’s back rank. Phones and demo bots use the same move rules as the host.
+[Chess](chess.ts) gives each player a separate clock. Humans share every black piece, including the two starting rooks and [promoted pieces](../../spec/big-orange-heads-game.md#async-chess-promotions). Lowercase pieces belong to Black. On each board update, synchronize the phone timer against the host sample. Hide destination hints until ready, but forward attempted moves for the host to time. Keep the piece selected after an early tap. Validate moves on arrival before using the mover’s wishes. Only capturing the white king wins for humans. The Genie wins on timeout or when Black has no legal move. Chess960 and Shogi change White’s back rank. Phones and demo bots use the same move rules as the host.
 
 ## Horse Race
 

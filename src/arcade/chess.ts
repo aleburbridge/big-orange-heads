@@ -10,7 +10,8 @@ export type ChessState = {
   until: number
   deadline: number
   last: number[]
-  notice?: string
+  now: number
+  rejected?: 'wait' | 'changed'
 }
 const artwork: Record<string, string> = {
   p: 'black-pawn',
@@ -127,7 +128,7 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
     if (tap) cell.onclick = () => tap(i)
     cells.push(cell)
   }
-  return (state: Pick<ChessState, 'board' | 'last'>, selected = -1) => {
+  return (state: Pick<ChessState, 'board' | 'last'>, selected = -1, ready = true) => {
     if (!cells.length) {
       board.style.setProperty('--ranks', String(state.board.length / 8))
       while (cells.length < state.board.length) add(cells.length)
@@ -146,7 +147,7 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       }
       cell.classList.toggle('ar-last', state.last.includes(i))
       cell.classList.toggle('ar-source', i === selected)
-      cell.classList.toggle('ar-legal', selected >= 0 && legal(state.board, selected, i))
+      cell.classList.toggle('ar-legal', ready && selected >= 0 && legal(state.board, selected, i))
     }
   }
 }
@@ -191,7 +192,7 @@ function start(r: Round) {
     draw({ board, last })
     remaining.textContent = board.filter((s) => s && owner(s) === 'humans').length + ' black pieces left'
   }
-  function sync(id: string, notice?: string) {
+  function sync(id: string, rejected?: ChessState['rejected']) {
     const player = r.players.find((p) => p.id === id)
     if (player)
       r.send(id, {
@@ -200,7 +201,8 @@ function start(r: Round) {
         until: waits.get(id) ?? 0,
         deadline,
         last,
-        notice,
+        now: r.now(),
+        rejected,
       } satisfies ChessState)
   }
   function finish(winner: Side, summary: string) {
@@ -250,8 +252,8 @@ function start(r: Round) {
       const { from, to } = msg
       if (typeof from !== 'number' || typeof to !== 'number') return
       const unit = board[from]
-      if (!unit || owner(unit) !== side(r, player) || !legal(board, from, to) || (waits.get(id) ?? 0) > now)
-        return sync(id, 'Board changed. Try again.')
+      if (!unit || owner(unit) !== side(r, player) || !legal(board, from, to)) return sync(id, 'changed')
+      if ((waits.get(id) ?? 0) > now) return sync(id, 'wait')
 
       const captured = board[to]
       const count = (key: string) => copies(player.wishIds, key)
@@ -305,46 +307,45 @@ function controller(phone: Phone) {
     stopped = false,
     paused = false,
     pending = false
-  let shown = ''
+  let offset = 0
   function tap(i: number) {
     if (paused || stopped || pending || !state) return
-    const now = phone.now(),
-      square = state.board[i]
-    if (now >= state.deadline) return
+    const square = state.board[i]
     if (selected !== -1 && legal(state.board, selected, i)) {
-      if (now < state.until) {
-        note.textContent = 'Wait for your clock.'
-        return
-      }
-      const from = selected
-      selected = -1
+      // Only the host knows when this tap will arrive. Keep the selection on an early reply.
       pending = true
-      draw(state, selected)
-      phone.send({ from, to: i })
+      render()
+      phone.send({ from: selected, to: i })
       return
     }
-    const mine = square && owner(square) === state.side
-    selected = mine && i !== selected ? i : -1
-    note.textContent = selected >= 0 ? 'Tap a highlighted square.' : 'Select one of your pieces.'
-    draw(state, selected)
+    selected = square && owner(square) === state.side && i !== selected ? i : -1
+    render()
   }
-  function updateClock() {
-    if (state && !paused) {
-      const now = phone.now()
-      const text =
-        now < state.until
-          ? 'Wait ' + ((state.until - now) / 1000).toFixed(1) + ' s'
-          : Math.max(0, Math.ceil((state.deadline - now) / 1000)) + ' s left'
-      if (shown !== text) {
-        shown = text
-        status.textContent = text
-        draw(state, selected)
-      }
-    }
+  function render(force = true) {
+    if (!state) return
+    const now = phone.now() + offset
+    const waiting = state.until > now
+    const text = waiting
+      ? 'Wait ' + (Math.ceil((state.until - now) / 100) / 10).toFixed(1) + ' s'
+      : Math.max(0, Math.ceil((state.deadline - now) / 1000)) + ' s left'
+    if (!force && status.textContent === text) return
+    status.textContent = text
+    note.textContent = pending
+      ? 'Checking move…'
+      : waiting
+        ? 'Wait for your clock.'
+        : selected >= 0
+          ? 'Tap a highlighted square.'
+          : state.rejected === 'changed'
+            ? 'Board changed. Try again.'
+            : state.side === 'genie'
+              ? 'Keep your king safe until time runs out.'
+              : 'Capture the king. Pawns become queens at the bottom.'
+    draw(state, selected, !waiting && !pending)
   }
   function tick() {
     if (stopped) return
-    updateClock()
+    if (!paused) render(false)
     frame = requestAnimationFrame(tick)
   }
   tick()
@@ -352,21 +353,18 @@ function controller(phone: Phone) {
     paused(value: boolean) {
       paused = value
       pending = false
+      offset = 0
+      render()
     },
     receive(message: unknown) {
       if (stopped || !record(message) || !Array.isArray(message.board)) return
       panel.hidden = false
       state = message as ChessState
-      updateClock()
+      offset = Math.max(0, state.now - phone.now())
       pending = false
-      if (state.last.includes(selected)) selected = -1
+      if (state.rejected === 'changed' || (!state.rejected && state.last.includes(selected))) selected = -1
       role.textContent = state.side === 'genie' ? 'White · Defend' : 'Black · Attack'
-      note.textContent =
-        state.notice ??
-        (state.side === 'genie'
-          ? 'Keep your king safe until time runs out.'
-          : 'Capture the king. Pawns become queens at the bottom.')
-      draw(state, selected)
+      render()
     },
     stop() {
       stopped = true
