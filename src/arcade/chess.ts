@@ -503,10 +503,11 @@ function start(r: Round) {
     Math.max(c.durationSeconds / 2, c.durationSeconds - c.genieSecondsPerExtraHuman * (humans.length - 1))
   const turns = new Map<string, number>()
   const waits = new Map<string, { until: number; duration: number }>()
-  const delay = c.moveCooldownSeconds * msPerSecond
-  // Scale the 2.4–3 second human schedule with the configured round speed.
-  const humanDelay = (delay * Math.min(3000, 2000 + 200 * humans.length)) / 3000
-  const pieceCooldown = delay / 2
+  // Keep two human moves per Genie move, even when the Genie hits the one-second floor.
+  const minGenieDelay = 1000
+  const humanDelay = Math.max(c.moveCooldownSeconds * msPerSecond, (humans.length * minGenieDelay) / 2)
+  const genieDelay = (2 * humanDelay) / humans.length
+  const pieceCooldown = humanDelay / 2
   let last: number[] = [],
     paused = false,
     ended = false,
@@ -616,7 +617,7 @@ function start(r: Round) {
         (turn <= 2 ? 0.6 ** count('opening') : 1) *
         (captured ? 0.7 ** count('capture') : 1) *
         (!trading && unit.piece.toLowerCase() === 'p' ? 0.85 ** count('march') : 1)
-      const duration = (id === r.genieId ? delay : humanDelay) * speed
+      const duration = (id === r.genieId ? genieDelay : humanDelay) * speed
       waits.set(id, { until: now + duration, duration })
       if (trading) {
         board[from] = board[to]
@@ -781,7 +782,11 @@ export const asyncChess: Game = {
   title: 'Async Chess',
   twists: [
     pick('classic', 'Classic', 'Defend the king against two knights and an army of pawns.'),
-    pick('bullet', 'Bullet Time', 'Half the time to defend. Half the wait between moves.'),
+    pick(
+      'bullet',
+      'Bullet Time',
+      'Half the round time. Faster moves up to the Genie’s one-second base limit.',
+    ),
     pick('960', 'Chess960', 'Shuffle the white back rank each round.'),
     pick('shogi', 'Shogi', 'Gold 金 and Silver 銀 generals replace bishops and knights.'),
   ],
