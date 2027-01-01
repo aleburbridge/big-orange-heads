@@ -1,1 +1,1 @@
-export const tuning = { reloadWindowSeconds: 0.42, missileDamage: 5 }
+export const tuning = { reloadWindowSeconds: 0.42, missileDamage: 5, satelliteRate: 3 }

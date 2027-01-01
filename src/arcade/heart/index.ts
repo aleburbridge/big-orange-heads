@@ -169,6 +169,7 @@ export const heartAttack: Game = {
             'Intellectual Property',
             'Each completed reload fires one extra bullet per 5 IQ per copy.',
           ),
+          pick('galaxy', 'Galaxy Brain', 'For every 50 IQ, gain a gun that fires on its own.'),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

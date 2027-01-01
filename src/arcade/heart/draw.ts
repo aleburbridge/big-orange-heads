@@ -338,6 +338,9 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     }
     cut('orange', 0, -38, 52, 51)
     cut('human', -10, -74, 66, 69, stride * 0.12, 1, 5)
+    const guns = Math.floor(r.iq / 50) * r.cards.filter((id) => id === 'galaxy').length
+    for (let i = 0; i < Math.min(6, guns); i++)
+      cut('rifle', (i % 2 ? -1 : 1) * (44 + Math.floor(i / 2) * 16), -90, 68, 22, Math.PI / 2)
     rifle(r, s)
     if (r.dash) {
       const side = r.dashDir || -1

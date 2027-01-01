@@ -195,6 +195,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     r.capacity = capacity(r.cards)
     r.ammo = Math.min(r.ammo, r.capacity)
   }
+  const guns = (r: Runner) => Math.floor(r.iq / 50) * count(r, 'galaxy')
 
   function changeIq(r: Runner, delta: number) {
     if (round.players[r.index].hasOrangeHead) return
@@ -414,6 +415,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
 
   function shoot(r: Runner) {
     if (r.reload && s.tick >= r.reload) finishReload(r)
+    if (guns(r) && s.tick % Math.max(1, Math.round(hz / tuning.satelliteRate)) === 0) {
+      for (const side of [-1, 1])
+        volley(r, Math.floor((guns(r) + (side === 1 ? 1 : 0)) / 2), undefined, 1, r.x + side * 44)
+    }
 
     if (!r.fire || s.tick < r.nextShot) return
 

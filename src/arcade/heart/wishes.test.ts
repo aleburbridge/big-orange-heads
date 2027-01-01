@@ -178,3 +178,12 @@ it('Intellectual Property', () => {
   expect(s.shots.reduce((sum, b) => sum + b.damage, 0)).toBe(20)
   expect(s.shots.every((b) => b.extra)).toBe(true)
 })
+
+it('Galaxy Brain', () => {
+  const { r, s, step } = fight(['galaxy'])
+  step(20)
+  expect(s.shots.length).toBe(2)
+  r.iq = 49
+  step(20)
+  expect(s.shots).toHaveLength(0)
+})
