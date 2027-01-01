@@ -2,7 +2,7 @@ import type { Phone } from '../../types'
 import { element } from '../shared'
 import { createCourse, type Course } from './course'
 import { advanceStride, hz, introTicks, move, type Frame, type Swipe } from './match'
-import { describe, draw, preload } from './draw'
+import { artReady, describe, draw, preload } from './draw'
 import { cutaways, sound } from './media'
 
 export function controller(phone: Phone) {
@@ -85,7 +85,14 @@ export function controller(phone: Phone) {
   win.addEventListener('blur', clear)
 
   function paint() {
-    if (!last || stopped || paused) return
+    if (!last || stopped) return
+    if (paused) {
+      if (!last.tick) {
+        if (artReady()) draw(ctx, course, last, reduced.matches, false)
+        else raf = requestAnimationFrame(paint)
+      }
+      return
+    }
     const f = { ...last, trail: last.trail && { ...last.trail }, humans: last.humans?.map((h) => ({ ...h })) }
     const elapsed = Math.max(0, Math.floor(((phone.now() - receivedAt) * hz) / 1000))
     if (f.winner) f.ending += elapsed
@@ -137,7 +144,7 @@ export function controller(phone: Phone) {
       cancelAnimationFrame(raf)
       audio?.pause(paused)
       if (paused) film.pause()
-      else paint()
+      paint()
     },
     stop() {
       stopped = true

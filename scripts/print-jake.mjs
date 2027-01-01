@@ -1,5 +1,5 @@
-// Render the supplied, unmodified Jake model and skeleton offline. Only this
-// sheet ships to phones. See assets/temple/README.md for the source and cues.
+// Render the supplied, unmodified Jake model and skeleton offline. Only the
+// rendered poses ship to phones. See assets/temple/README.md for the source and cues.
 import { readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
@@ -12,7 +12,7 @@ try {
   const page = await browser.newPage()
   await page.route('**/jake.glb', (route) => route.fulfill({ body: bytes, contentType: 'model/gltf-binary' }))
   await page.goto(server.resolvedUrls.local[0] + 'temple/cat.webp')
-  const webp = await page.evaluate(async () => {
+  const { full, compact } = await page.evaluate(async () => {
     const T = await import('/node_modules/three/build/three.module.js')
     const { GLTFLoader } = await import('/node_modules/three/examples/jsm/loaders/GLTFLoader.js')
     const { scene: model, animations } = await new GLTFLoader().loadAsync('/jake.glb')
@@ -128,9 +128,19 @@ try {
       (t) => 0.435 + 0.285 * t,
     )
     if (frame !== 144) throw Error('Jake sheet does not match the expected 12 × 12 layout')
-    return sheet.toDataURL('image/webp', 0.95).split(',')[1]
+    // Inline a small copy so all poses work during a slow or failed download.
+    const small = document.createElement('canvas')
+    small.width = small.height = 12 * 72
+    const ctx = small.getContext('2d')
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(sheet, 0, 0, small.width, small.height)
+    return {
+      full: sheet.toDataURL('image/webp', 0.95).split(',')[1],
+      compact: small.toDataURL('image/webp', 0.8).split(',')[1],
+    }
   })
-  await writeFile('public/temple/jake.webp', Buffer.from(webp, 'base64'))
+  await writeFile('public/temple/jake.webp', Buffer.from(full, 'base64'))
+  await writeFile('assets/temple/jake-small.webp', Buffer.from(compact, 'base64'))
 } finally {
   await browser.close()
   await server.close()

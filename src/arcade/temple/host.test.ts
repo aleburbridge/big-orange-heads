@@ -4,7 +4,13 @@ import type { Round, RoundEffect, Side } from '../../types'
 import { templeRun } from './index'
 import { endTicks, hz, introTicks, type Frame } from './match'
 
-vi.mock('./draw', () => ({ draw: vi.fn(), drawXp: vi.fn(), preload: vi.fn(), describe: () => '' }))
+vi.mock('./draw', () => ({
+  artReady: () => true,
+  draw: vi.fn(),
+  drawXp: vi.fn(),
+  preload: vi.fn(),
+  describe: () => '',
+}))
 vi.mock('./media', () => ({ cutaways: () => ({ image: vi.fn(), pause: vi.fn(), stop: vi.fn() }) }))
 afterEach(() => vi.unstubAllGlobals())
 
