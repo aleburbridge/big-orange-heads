@@ -362,10 +362,10 @@ it('only a dash kills, releases carried berries, charges death IQ once and clear
   expect([w.out, w.carrying]).toEqual([0, true])
   send(q, { x: 1, action: 'dash' })
   step()
-  expect([w.epoch, w.out, w.carrying]).toEqual([2, 7 * hz, false])
+  expect([w.epoch, w.out, w.carrying]).toEqual([2, 5 * hz, false])
   expect(state.berries[0].carrier).toBeUndefined()
   send(w, { x: 1 })
-  advance(7 * hz)
+  advance(5 * hz)
   expect([w.epoch, w.out, w.protection, w.vx]).toEqual([3, 0, 132, 0])
   send(w, { x: 1, epoch: 2 })
   Object.assign(q, { x: w.x, y: w.y })
@@ -551,7 +551,7 @@ it('keeps gameplay identical if audio is disabled, active or fails', () => {
     Object.assign(q, { x: w.x, y: w.y, vx: 0, vy: 0 })
     send(q, { action: 'dash', x: 1 })
     step()
-    advance(7 * hz)
+    advance(5 * hz)
     return state
   }
   const heard: Cue[] = []
@@ -659,5 +659,5 @@ it('rejects wrong roles, malformed and stale packets, and allows only dash kills
   expect([q.vy, q.dash, w.out]).toEqual([0, 0, 0])
   send(q, { action: 'dash', y: 1 })
   step()
-  expect([q.vx, q.vy, w.out]).toEqual([16, 0, 7 * hz])
+  expect([q.vx, q.vy, w.out]).toEqual([16, 0, 5 * hz])
 })

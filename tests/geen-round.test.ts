@@ -39,7 +39,7 @@ it('validates a growing berry goal within the supply on each map', () => {
     expect(() => validateOptions(bad)).toThrow('geen.berryGoals')
   }
   const { geen } = games
-  for (const [i, n] of [7, 9.6, 12.2, 14.8, 17.4, 20].entries()) {
+  for (const [i, n] of [5, 8, 11, 14, 17, 20].entries()) {
     expect(respawnSeconds(i + 3)).toBe(n)
     expect(geen.readyCue!(defaults, i + 3)).toBe(
       defaults.minigames.geen.berryGoals[i] + ' berries · Workers respawn in ' + n + 's',
@@ -211,7 +211,7 @@ it('charges Sugar Rush on death and Honey Tax on the wipe, each once', () => {
   tick(100)
   expect(session.view()).toMatchObject({ winner: 'genie', cue: { kind: 'result' } })
   expect(frames[runner].winner).toBe('genie')
-  expect(workers.map((p) => p.out)).toEqual([420, 420])
+  expect(workers.map((p) => p.out)).toEqual([300, 300])
   tick(5100)
   expect(session.view().iqRecap?.humans).toMatchObject([
     { id: runner, before: 100, after: 70 },

@@ -26,7 +26,7 @@ export function twistRules(id: string) {
 }
 
 export function respawnSeconds(totalSeats: number) {
-  return 7 + (13 * (totalSeats - 3)) / 5
+  return 5 + 3 * (totalSeats - 3)
 }
 
 export function respawnTicks(totalSeats: number, hz: number) {

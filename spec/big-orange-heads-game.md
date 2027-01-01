@@ -56,15 +56,15 @@ Your phone shows the full arena in both orientations. A small triangle points to
 - **Queen.** In every twist except Grounded, steer in any direction. You have three seconds of flight between landings. Aim and tap anywhere on the right half to dash, or centre the stick to dash in the direction you face. A dash lasts 0.3 seconds and takes 0.3 seconds to recharge. A solid wall stops it. Only dashes can kill. Ordinary contact bumps players apart.
 - **Workers.** Drag left or right to run. Tap the right half for a short hop or hold it to reach higher ledges. Touch a loose berry to pick it up. Carry it into the hive or press Throw in the bottom right to launch it in the direction you face. Run or jump first to add momentum. An empty-handed teammate can catch a pass.
 - **Loose berries.** The Queen and Workers already holding a berry kick other berries. A berry kicked or thrown by a Worker can knock the Queen back and interrupt a dash. Only throws earn Bullseye IQ. Berries bounce off the scenery, each other and bombs. A knockout drops the carried berry. Every berry that touches the hive scores once, even after a ricochet or while carried. A deposited berry stays put.
-- **Respawns.** A Worker returns to their own ledge with 2.2 seconds of protection. Each additional Worker adds 2.6 seconds to the respawn delay. No wish or twist changes it.
+- **Respawns.** A Worker returns to their own ledge with 2.2 seconds of protection. Two Workers wait five seconds. Each additional Worker adds three seconds to the respawn delay. No wish or twist changes it.
 
 | Players | Workers | Map | Berries needed | Respawn |
 | --- | --- | --- | --- | --- |
-| 3 | 2 | Canopy | 5 | 7 s |
-| 4 | 3 | Glacial Keep | 8 | 9.6 s |
-| 5 | 4 | The Ruins | 12 | 12.2 s |
-| 6 | 5 | Amber Arches | 15 | 14.8 s |
-| 7 | 6 | The Reef | 18 | 17.4 s |
+| 3 | 2 | Canopy | 5 | 5 s |
+| 4 | 3 | Glacial Keep | 8 | 8 s |
+| 5 | 4 | The Ruins | 12 | 11 s |
+| 6 | 5 | Amber Arches | 15 | 14 s |
+| 7 | 6 | The Reef | 18 | 17 s |
 | 8 | 7 | Orbit | 20 | 20 s |
 
 **Twists.** Classic uses the regular rules. Pinball doubles the rebound speed of loose berries off scenery. Heavy Air increases gravity by 12%. Bombs Away drops an extra bomb on every dash. Overdrive shortens throw and dash cooldowns by one third. Bombs bounce and explode after one second, scattering nearby loose berries. Players and carried berries are safe.

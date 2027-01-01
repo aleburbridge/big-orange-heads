@@ -20,7 +20,9 @@ node scripts/geen-balance.mjs 40 all --wishes
 - The [test harness](../tests/geen-play.ts) runs the live 60 Hz simulation. Each [bot](../src/demo/geen.ts) sees its phone snapshot at 20 Hz and on input resets. Each seat starts after 12–35 ticks and acts every 6–10 ticks with independent timing. The flying Queen leads moving targets and dashes through exposed Workers. In Grounded, the Queen runs and jumps between ledges and looks for horizontal dashes on the ground or in midair. Long Wings is absent from this twist’s wish pool. Workers prefer nearby berries and leave more distant ones to teammates who are closer. They jump past incoming dashes and throw at the hive or the Queen.
 - By default seeds start at 2027 and increase by 9973 each game, rotating the Queen through all seats. The same seeds recur across twists and builds so the runs can be compared. The harness reports unfinished games at 120 seconds. Live rounds have no such time limit.
 
-## Results
+## Historical results
+
+These trials predate the kick and flight wishes and used the previous respawn times shown below. The current delay starts at 5 seconds for two Workers and adds 3 seconds per extra Worker, up to 20 seconds for seven. See the [current rules](../spec/big-orange-heads-game.md#killer-geen-black).
 
 The Queen won 1,673 of 1,800 Classic rounds (92.9%) without wishes. All rounds finished. Each arena had 300 trials. Durations measure active play and exclude the countdown and victory screen.
 

@@ -133,11 +133,11 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
     if (!flies) assert.equal(data().at(-1).jumpHeld, false)
     if (!genie) {
       assert.ok(commands[0].jumpHeld && !commands[1].jumpHeld)
-      update(10, 6, { out: 420, carrying: false })
-      await pad.getByText('Back in 7s').waitFor()
+      update(10, 6, { out: 300, carrying: false })
+      await pad.getByText('Back in 5s').waitFor()
       assert.ok(await act.isDisabled())
       update(11, 7, { carrying: false })
-      update(12, 6, { out: 420 })
+      update(12, 6, { out: 300 })
       await pad.getByText('Find a berry').waitFor()
       assert.ok(await act.isEnabled())
     }
