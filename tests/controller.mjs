@@ -99,6 +99,11 @@ async function connect(page, origin) {
   await join.tap()
   assert.deepEqual(await page.evaluate(() => window.buttonSounds), ['hover', 'click'])
   await page.locator('.buzz').waitFor()
+  const exit = page.getByRole('button', { name: 'Exit fullscreen' })
+  await exit.waitFor()
+  assert.ok(await page.evaluate(() => document.fullscreenElement === document.documentElement))
+  await exit.tap()
+  await page.getByRole('button', { name: 'Fullscreen', exact: true }).waitFor()
   // Orientation still tilts the lobby independently of the game inputs.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   // Media query listeners can run a frame after the preference changes.
@@ -802,6 +807,39 @@ async function checkHandoff(page, { send }) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 }
 
+async function checkMobileFullscreen(browser, origin) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 568 }, hasTouch: true })
+  page.setDefaultTimeout(6000)
+  await page.routeWebSocket('**/ws', () => {})
+  await page.addInitScript(() => {
+    const request = Element.prototype.requestFullscreen
+    window.attempts = 0
+    Element.prototype.requestFullscreen = function () {
+      if (++window.attempts === 1) return Promise.reject(new TypeError('Gesture required'))
+      return request.call(this)
+    }
+  })
+  await page.goto(origin)
+  const prompt = page.getByRole('dialog', { name: 'Display' })
+  await prompt.getByRole('button', { name: 'Go fullscreen' }).tap()
+  await page.getByRole('button', { name: 'Exit fullscreen' }).waitFor()
+  await page.evaluate(() => document.exitFullscreen())
+  const button = page.getByRole('button', { name: 'Fullscreen', exact: true })
+  await button.waitFor()
+  assert.equal(await page.evaluate(() => window.attempts), 2)
+  await page.reload()
+  await prompt.getByRole('button', { name: 'Not now' }).tap()
+  await button.tap()
+  await page.getByRole('button', { name: 'Exit fullscreen' }).waitFor()
+  await page.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }))
+  await page.reload()
+  await page.locator('.topline').waitFor()
+  assert.equal(await page.evaluate(() => window.attempts), 0)
+  assert.equal(await prompt.count(), 0)
+  assert.equal(await button.count(), 0)
+  await page.close()
+}
+
 async function checkController(browser, origin) {
   const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true })
   page.setDefaultTimeout(6000)
@@ -828,6 +866,17 @@ async function checkController(browser, origin) {
   await checkChoiceChanges(page, phone)
   await checkChess(page, phone)
   await checkHandoff(page, phone)
+  // A saved seat skips the Join gesture. Even a denied retry must leave the lobby usable.
+  await page.addInitScript(() => {
+    Element.prototype.requestFullscreen = async () => {
+      throw new TypeError('Fullscreen denied')
+    }
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'Go fullscreen' }).tap()
+  await page.getByRole('button', { name: 'Continue' }).tap()
+  await page.getByRole('button', { name: 'Tap to wave' }).tap()
+  await page.close()
   const host = await browser.newPage({ reducedMotion: 'reduce' })
   await checkHostToss(host, origin)
   assert.deepEqual(errors, [])
@@ -840,6 +889,7 @@ try {
   browser = await chromium.launch()
   const origin = server.resolvedUrls.local[0]
   await Promise.all([checkController(browser, origin), checkDemo(browser, origin, options)])
+  await checkMobileFullscreen(browser, origin)
   console.log('Passed · demo, phone rotation, controller input, personal wish selection and Genie handoff')
 } finally {
   await browser?.close()

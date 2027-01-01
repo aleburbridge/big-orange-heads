@@ -119,6 +119,10 @@ try {
   await host.getByRole('button', { name: 'Unmute lobby music' }).click()
   await playing()
   await shot(host, 'lobby')
+  const fullscreen = host.getByRole('button', { name: 'Fullscreen', exact: true })
+  await fullscreen.click()
+  await host.getByRole('button', { name: 'Exit fullscreen' }).click()
+  await fullscreen.waitFor()
   await host.getByRole('button', { name: 'Play demo' }).waitFor()
   // Readers should announce each cutout headline once as complete words.
   await host.getByRole('heading', { name: 'Big Orange Heads', exact: true }).waitFor()

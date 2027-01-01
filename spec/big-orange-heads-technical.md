@@ -6,6 +6,12 @@
 
 The host browser runs a single in-memory match. The TV and phone apps use TypeScript, React and Vite. Games mount their own DOM, canvas or Three.js views. Rust serves the local build and brokers connections. [Network setup](../docs/network.md) covers LAN pairing and recovery. The Pages build supports online rooms and a standalone demo.
 
+## Fullscreen
+
+On touch-first devices, request fullscreen once when the player joins or rejoins. Use the Join gesture when available. A restored seat, the host and the solo demo can launch without a tap. If the browser requires another gesture, offer **Go fullscreen** and **Not now**. Respect dismissal and manual exits for the rest of the page visit. Keep play available when fullscreen is unsupported or denied.
+
+Provide a fullscreen toggle in the host lobby, match toolbar, solo demo and phone lobby. The demo controls the entire page, including its embedded phone. On desktop, enter fullscreen only on request. During live play, move the pointer to the top edge to reveal the host toolbar.
+
 ## Implementation interfaces
 
 Use the definitions in [types.ts](../src/types.ts) and [showdown/types.ts](../src/showdown/types.ts) as the source of truth. The five regular games are in the [catalog](../src/catalog.ts). Bumper Balls and Temple Run use the separate showdown contract.

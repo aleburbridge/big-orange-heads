@@ -4,7 +4,8 @@ import { GenieArt } from './GenieArt'
 import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
 import { useEffect, useEffectEvent, useReducer, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Maximize, Minimize, RotateCcw, House, Wifi, X } from 'lucide-react'
+import { ArrowRight, RotateCcw, House, Wifi, X } from 'lucide-react'
+import { useFullscreen } from './useFullscreen'
 import { Connections, Invitation } from './RoomInfo'
 import { createHost, type Seat, type HostLink } from './net'
 import { games, readOptions } from './catalog'
@@ -31,7 +32,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const [panel, setPanel] = useState<Panel>()
   const generation = useRef(0)
   const [starting, setStarting] = useState(false)
-  const [full, setFull] = useState(false)
+  const fullscreen = useFullscreen()
   const peers = useRef<LobbySeat[]>([])
   const pendingStart = useRef(false)
   const net = useRef<HostLink | undefined>(undefined)
@@ -114,8 +115,6 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     })
     net.current = host
     const timer = setInterval(() => session.current?.tick(), 50)
-    const resized = () => setFull(!!document.fullscreenElement)
-    document.addEventListener('fullscreenchange', resized)
     const close = () => host.close()
     window.addEventListener('pagehide', close)
     return () => {
@@ -125,7 +124,6 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
       close()
       session.current?.dispose()
       clearInterval(timer)
-      document.removeEventListener('fullscreenchange', resized)
       window.removeEventListener('pagehide', close)
     }
   }, [])
@@ -239,22 +237,10 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               <Wifi />
             </button>
           )}
-          {active && document.fullscreenEnabled && (
-            <button
-              title="Fullscreen"
-              aria-label={full ? 'Exit fullscreen' : 'Fullscreen'}
-              className="icon"
-              onClick={() =>
-                void (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(
-                  () => setError('Fullscreen is unavailable in this browser.'),
-                )
-              }
-            >
-              {full ? <Minimize /> : <Maximize />}
-            </button>
-          )}
+          {fullscreen.button}
         </nav>
       </header>
+      {fullscreen.prompt}
       {error && (
         <div role="alert" className="error">
           {error}
