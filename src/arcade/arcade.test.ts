@@ -275,9 +275,9 @@ describe('Playing the Ponies', () => {
       ]),
     )
     expect(race.field[0].jumps).toEqual([true, true, true, false])
-    expect(race.field[0].strideMs).toBeCloseTo(60 / 1.3)
-    expect(race.field[1].strideMs).toBeCloseTo(60 / 1.15)
-    expect(race.field[2].strideMs).toBeCloseTo(60)
+    expect(race.field[0].strideMs).toBeCloseTo(40 / 1.3)
+    expect(race.field[1].strideMs).toBeCloseTo(40 / 1.15)
+    expect(race.field[2].strideMs).toBeCloseTo(40)
     expect(race.field[2].jumps).toEqual([false, false, false, false])
   })
   it('keeps nitro charges and peel throws private across pauses, retries and reconnects', () => {
@@ -334,13 +334,13 @@ describe('Playing the Ponies', () => {
       const h = race.field[0]
       expect(race.use('1', { peel: 1, peels: 1 }, 0)).toBe(true)
       expect(race.use('1', { peel: 3, peels: 1 }, 0)).toBe(false)
-      race.advance(599)
+      race.advance(299)
       expect(h.rate).toBe(1)
-      race.advance(600)
+      race.advance(300)
       expect(h.rate).toBe(wishes.length ? 1.5 : 0.5)
       race.advance(2600)
       expect(h.rate).toBe(1)
-      expect(h.distance).toBe(wishes.length ? 26 + 5 * wishes.length : 21)
+      expect(h.distance).toBe(wishes.length ? 52 + 10 * wishes.length : 42)
     }
   })
   it('applies nitro mid-stride without changing the clock or rerolling jumps', () => {
@@ -355,10 +355,10 @@ describe('Playing the Ponies', () => {
         ['2', 1],
       ]),
     )
-    expect(race.use('0', { nitro: 1 }, 50)).toBe(true)
-    race.advance(2050)
-    expect(race.field[1]).toMatchObject({ distance: 43, rate: 1, steps: 30 })
-    expect(race.use('0', { nitro: 1 }, 2060)).toBe(false)
+    expect(race.use('0', { nitro: 1 }, 25)).toBe(true)
+    race.advance(2025)
+    expect(race.field[1]).toMatchObject({ distance: 73, rate: 1, steps: 60 })
+    expect(race.use('0', { nitro: 1 }, 2030)).toBe(false)
   })
   it('sends one shock per rail, only within the current range, including between strides', () => {
     function simulate(count: number, frames: boolean) {
@@ -409,7 +409,7 @@ describe('Playing the Ponies', () => {
     for (let i = 1; i < 7; i++) game.input!(String(i), { horse: 4 })
     game.input!('7', { horse: 3 })
     game.input!('0', { horse: 1 })
-    advance(500)
+    advance(250)
     game.reconnect!('3')
     expect(states[3]).toEqual(states[0])
     expect(states[0]).toMatchObject({ horse: 4, distance: 5 })
@@ -435,20 +435,20 @@ describe('Playing the Ponies', () => {
     game.input!('0', { horse })
     game.input!('1', { horse: 3 })
     game.input!('2', { horse: 3 })
-    advance(245)
+    advance(170)
     expect(winners).toEqual([])
     expect(states[1]).toMatchObject({ distance: 3, place: 2 })
     game.paused!(true)
     game.input!('2', { horse: 1 })
     game.paused!(false)
-    advance(75)
+    advance(15)
     game.reconnect!('0')
     advance(20000)
     expect(r.random).toHaveBeenCalledTimes(16)
     expect(states[1]).toEqual(states[2])
     expect(winners).toEqual(['humans'])
     expect(r.result).toHaveBeenCalledWith(
-      'Symboli Runner won in 0.3s' + (horse === 4 ? ' · Last place predicted! Humans lose 5 IQ.' : ''),
+      'Symboli Runner won in 0.2s' + (horse === 4 ? ' · Last place predicted! Humans lose 5 IQ.' : ''),
     )
     expect(vi.mocked(r.adjustIq).mock.calls).toEqual(
       horse === 4
@@ -476,13 +476,13 @@ describe('Playing the Ponies', () => {
     expect(states[1].horse).toBeUndefined()
     game.input!('1', { horse: 3 })
     expect([states[0].horse, states[1].horse, states[2].horse]).toEqual([2, 3, 4])
-    advance(32000)
-    expect(states[1].distance).toBe(310) // Two misses cost five strides each.
+    advance(16000)
+    expect(states[1].distance).toBe(300) // Two misses cost ten strides each.
     expect(winners).toEqual([])
-    advance(30700)
+    advance(15350)
     expect(states[0].distance).toBe(640)
     expect(winners).toEqual(['genie'])
-    expect(r.result).toHaveBeenCalledWith(expect.stringContaining('Epona won in 62.7s'))
+    expect(r.result).toHaveBeenCalledWith(expect.stringContaining('Epona won in 31.4s'))
     expect(r.adjustIq).toHaveBeenCalledTimes(2)
   })
   it.each([1, 3, 4])(
@@ -490,7 +490,7 @@ describe('Playing the Ponies', () => {
     (horse) => {
       const { r, advance, winners } = fixture()
       r.options.minigames.horseRace.trackUnits = 4
-      // #1 and #4 have both completed two strides at 240 ms. #4 is further behind.
+      // #1 and #4 have both completed three strides at 160 ms. #4 is further behind.
       const draws = [0.5, 0, 0.25, 0.6, ...Array(12).fill(0.25)]
       r.random = vi.fn(() => draws.shift()!)
       const game = horseRace.start(r)
@@ -525,6 +525,10 @@ describe('Playing the Ponies', () => {
         ]),
       )
       const initial = race.field.map((h) => h.strideMs)
+      for (const ms of initial) {
+        expect(ms).toBeGreaterThanOrEqual(40)
+        expect(ms).toBeLessThanOrEqual(60)
+      }
       for (const t of frames) race.advance(t)
       const winner = race.advance(100000)
       expect(race.field.map((h) => h.strideMs)).not.toEqual(initial)
@@ -551,9 +555,9 @@ describe('Playing the Ponies', () => {
       ]),
     )
     expect(race.field.map((h) => h.lead)).toEqual([0, 13, 0, 0])
-    race.advance(600)
+    race.advance(300)
     expect(race.field.map((h) => h.distance)).toEqual([12, 25, 12, 12])
-    expect(progressAt(race.field[0], 650, 640)).toBeCloseTo(13 / 640)
+    expect(progressAt(race.field[0], 325, 640)).toBeCloseTo(13 / 640)
   })
   it('rolls independently per regular horse and rail, even for shared and unpicked horses', () => {
     const { r } = fixture()
@@ -589,26 +593,26 @@ describe('Playing the Ponies', () => {
     )
     const h = race.field[0]
     const total = r.options.minigames.horseRace.trackUnits
-    const start = contacts[0] * total * 100
+    const start = contacts[0] * total * 50
     const position = (t: number) => {
       race.advance(t)
       return progressAt(h, t, total) * total
     }
-    const before = position(start - 100)
+    const before = position(start - 50)
     expect(slowdownAt(h, start - 1)).toBeUndefined()
     const hit = position(start)
     expect(hit - before).toBeCloseTo(1)
-    expect(position(start + 500) - hit).toBeCloseTo(2.5)
+    expect(position(start + 500) - hit).toBeCloseTo(5)
     expect(slowdownAt(h, start + 999)).toBeDefined()
-    expect(position(start + 1000) - hit).toBeCloseTo(5)
+    expect(position(start + 1000) - hit).toBeCloseTo(10)
     expect(slowdownAt(h, start + 1001)).toBeUndefined()
-    expect(position(start + 1100) - hit).toBeCloseTo(6)
+    expect(position(start + 1100) - hit).toBeCloseTo(12)
     expect(h.slowdowns).toHaveLength(1)
   })
   it('lets a missed hurdle change the winner and the official splits', () => {
     const { r } = fixture()
     r.options.minigames.horseRace.genieLeadPercentPerHuman = 0
-    // #1 starts 320 ms faster over eight strides. One miss costs 500 ms.
+    // #1 starts 80 ms faster over eight strides. One miss costs 500 ms.
     const run = (jump: number) => {
       const draws = [0, 0.5, 0.5, 0.5, jump, ...Array(11).fill(0.25)]
       r.random = () => draws.shift() ?? 0.5
@@ -621,8 +625,8 @@ describe('Playing the Ponies', () => {
       )
       return { horse: race.advance(70000)?.number, times: race.times }
     }
-    expect(run(0.49)).toEqual({ horse: 1, times: [63680, 47680, 31680] })
-    expect(run(0.5)).toEqual({ horse: 2, times: [64000, 48000, 32000] })
+    expect(run(0.49)).toEqual({ horse: 1, times: [31920, 23920, 15920] })
+    expect(run(0.5)).toEqual({ horse: 2, times: [32000, 24000, 16000] })
   })
   it('sends a shared slowdown to both backers and clears it after a pause and reconnect', () => {
     const { r, states, advance } = fixture()
@@ -631,7 +635,7 @@ describe('Playing the Ponies', () => {
     game.input!('0', { horse: 4 })
     game.input!('1', { horse: 1 })
     game.input!('2', { horse: 1 })
-    advance(10000)
+    advance(5000)
     expect(states[0].slowed).toBe(false)
     expect(states[1]).toMatchObject({ slowed: true, distance: 98 })
     game.paused!(true)
@@ -639,7 +643,7 @@ describe('Playing the Ponies', () => {
     expect(states[2]).toEqual(states[1])
     game.paused!(false)
     advance(1000)
-    expect(states[1]).toMatchObject({ slowed: false, distance: 105 })
+    expect(states[1]).toMatchObject({ slowed: false, distance: 110 })
     expect(states[2]).toEqual(states[1])
     game.stop!()
   })

@@ -64,7 +64,7 @@
     },
     "horseRace": {
       "trackUnits": 640,
-      "strideMs": 100,
+      "strideMs": 50,
       "genieLeadPercentPerHuman": 1
     }
   },

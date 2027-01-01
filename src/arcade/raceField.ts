@@ -112,8 +112,8 @@ export function heat(r: Round, picks: Map<string, number>) {
   const total = c.trackUnits
   // Raise only the fastest end of the uniform stride-duration range.
   function pace(speed: number) {
-    const fast = 0.6 / (1 + 0.15 * speed)
-    return c.strideMs * (fast + (1.4 - fast) * r.random())
+    const fast = 0.8 / (1 + 0.15 * speed)
+    return c.strideMs * (fast + (1.2 - fast) * r.random())
   }
   const powers = new Map(
     r.players.map((p) => [
