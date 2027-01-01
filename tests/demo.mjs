@@ -123,6 +123,14 @@ export async function checkDemo(browser, origin, options) {
     )
     await checkOmegaHud(demo, origin, pad, ready)
     await checkGains(demo, origin, ready)
+    await demo.addInitScript(() => {
+      const random = Math.random
+      Math.random = () => window.paces?.shift() ?? random()
+    })
+    const race = settings.minigames.horseRace
+    settings.minigames.horseRace = { ...race, trackUnits: 1, hurdles: false, genieLeadPercentPerHuman: 0 }
+    await checkShowdown(demo, origin, pad, ready)
+    settings.minigames.horseRace = race
     settings.iq.start = 105
     await checkDeductions(demo, origin, pad, ready)
     assert.deepEqual(errors, [])
@@ -255,11 +263,44 @@ async function checkGains(demo, origin, ready) {
   await demo.clock.resume()
 }
 
-async function checkDeductions(demo, origin, pad, ready) {
-  await demo.addInitScript(() => {
-    const random = Math.random
-    Math.random = () => window.paces?.shift() ?? random()
+async function checkShowdown(demo, origin, pad, ready) {
+  // With one heart left, equally paced horses let the humans' speed wishes win.
+  await demo.goto(new URL('?demo=midgame', origin).href)
+  await ready.click()
+  await demo.locator('[data-flight="enter"]').waitFor()
+  await demo.clock.fastForward(1900)
+  await demo.locator('.ar-paddock').filter({ hasText: '3 / 4 picked' }).waitFor()
+  await demo.evaluate(() => {
+    window.paces = Array(32).fill(0.25)
   })
+  await pad.locator('.ar-pick').first().click()
+  await pad.locator('.ar-book').waitFor()
+  await demo.clock.fastForward(1100)
+  await demo.locator('.cue-result').filter({ hasText: 'Humans win' }).waitFor()
+  await demo.evaluate(() => {
+    delete window.paces
+  })
+  await demo.clock.fastForward(5200)
+  await demo.clock.fastForward(4200)
+  await demo.locator('.iq-recap footer').filter({ hasText: 'Genie showdown' }).waitFor()
+  await demo.clock.fastForward(25000)
+  for (const screen of [demo, pad]) {
+    await screen.locator('.showdown-splash h1').filter({ hasText: 'Genie showdown' }).waitFor()
+  }
+  assert.equal(await pad.locator('.choices, .ready-cta, [aria-label="My wishes"]').count(), 0)
+  await demo.screenshot({ path: 'test-results/showdown-splash.png', animations: 'disabled' })
+  await demo.clock.fastForward(3100)
+  await demo.locator('[data-flight="return"]').waitFor()
+  await demo.clock.fastForward(1900)
+  await ready.waitFor()
+  assert.equal(await pad.locator('.choices, [aria-label="My wishes"]').count(), 0)
+  const stage = demo.locator('.stage-showdownReady')
+  await stage.locator('.preview-screen :is(.game-world, .temple-seat[aria-label])').first().waitFor()
+  await demo.clock.fastForward(7100)
+  await stage.locator('.preview-label i:nth-child(2)[data-active]').waitFor()
+}
+
+async function checkDeductions(demo, origin, pad, ready) {
   await demo.goto(new URL('?demo', origin).href)
   const overflow = demo.locator('.score-side .iq-overflow')
   assert.equal(await overflow.evaluate((path) => path.getAttribute('d').split('M').length - 1), 5)
