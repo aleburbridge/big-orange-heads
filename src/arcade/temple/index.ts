@@ -29,7 +29,7 @@ function start(round: Round) {
     const status = element(panel, 'footer', '')
     const meter = element(status, 'canvas', 'temple-xp')
     meter.width = 324
-    meter.height = 38
+    meter.height = 10
     meter.setAttribute('aria-hidden', 'true')
     const xp = meter.getContext('2d')!
     const distance = element(status, 'span', '')

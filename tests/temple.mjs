@@ -74,7 +74,11 @@ export async function checkTemple(host, phones, shot) {
   await host.locator('.temple-seat[aria-label*="Peaches"][aria-label*="Level 1 ·"]').waitFor()
   const meters = host.locator('.temple-xp')
   assert.equal(await meters.count(), phones.length)
-  assert.ok(await meters.evaluateAll((nodes) => nodes.every((c) => c.clientWidth && c.clientHeight)))
+  assert.ok(
+    await meters.evaluateAll((nodes) =>
+      nodes.every((c) => c.clientWidth && c.clientHeight && c.height === 10),
+    ),
+  )
   await shot(host, 'temple-levels')
   // Idle runners miss every jump, including the two-second recovery each time.
   await host.locator('.temple-seat[aria-label*="reached the fish"]').first().waitFor({ timeout: 130000 })

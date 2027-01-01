@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { drawCat } from './cat'
+import { drawXp } from './draw'
 
+vi.mock('./art', () => ({ ready: () => true, texture: (name: string) => name }))
 afterEach(() => vi.unstubAllGlobals())
 
 it('uses different cat cells through the tumble and resumes the same tint and pose at a given phase', () => {
@@ -31,4 +33,13 @@ it('uses different cat cells through the tumble and resumes the same tint and po
   expect(start.tint).toBeGreaterThan(0)
   expect(end.tint).toBe(0)
   expect(sample(0.5)).toEqual(middle)
+})
+
+it.each([true, false])('draws only bar textures above level zero (host %s)', (host) => {
+  const c = { clearRect() {}, drawImage: vi.fn() }
+  drawXp(c as unknown as CanvasRenderingContext2D, 10, host)
+  expect(c.drawImage.mock.calls.map(([name]) => name)).toEqual([
+    'experience_bar_background',
+    'experience_bar_progress',
+  ])
 })

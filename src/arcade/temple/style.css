@@ -110,7 +110,7 @@
   top: auto;
   bottom: 0;
   background: linear-gradient(transparent, #160b0780 50%, #160b07bf);
-  padding: 1em 5cqw 0.6em;
+  padding: 2.4em 5cqw 0.6em;
   font-size: clamp(11px, min(5.8cqw, 5cqh), 26px);
 }
 .temple-xp {
