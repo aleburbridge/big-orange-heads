@@ -285,3 +285,15 @@ it('The Floor Is Lava', () => {
   step(108)
   expect(r.jumps).toBe(0)
 })
+
+it('Diving Board', () => {
+  const { r, s, run, step } = fight(['diving'])
+  const x = r.x
+  run(false, true, 1)
+  run()
+  step(10)
+  expect(r.x - x).toBeGreaterThan(90)
+  expect(s.shots).toHaveLength(2)
+  step(50)
+  expect(r.dive).toBe(0)
+})

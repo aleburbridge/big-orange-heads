@@ -59,6 +59,7 @@ export type Runner = Seat & {
   hover: number
   landed: number
   jumps: number
+  dive: number
 }
 type Shot = {
   x: number
@@ -140,6 +141,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         hover: 0,
         landed: -1,
         jumps: 0,
+        dive: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -376,6 +378,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         if (r.iq > p.iq) p.primed = true
       }
     if (has(r, 'lava')) r.jumps++
+    if (has(r, 'diving')) r.dive = r.move
 
     s.sounds.add('jump')
   }
@@ -402,8 +405,12 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   }
   function move(r: Runner) {
     if (r.jumping < 0 && s.tick - r.landed >= hz) r.jumps = 0
-    const dx =
-      s.tick <= r.dashUntil ? (r.dashDir * c.dashDistance) / ticks(c.dashSeconds) : (r.move * c.runSpeed) / hz
+    if (r.dive && (s.tick - r.jumping) % 5 === 0) volley(r, 1)
+    const dx = r.dive
+      ? (r.dive * c.runSpeed * 1.4) / hz
+      : s.tick <= r.dashUntil
+        ? (r.dashDir * c.dashDistance) / ticks(c.dashSeconds)
+        : (r.move * c.runSpeed) / hz
     r.x = clamp(r.x + dx, runnerRadius, width - runnerRadius)
     r.still = dx || r.jumping >= 0 ? 0 : r.still + 1
     if (r.jumping >= 0) {
@@ -418,6 +425,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         r.doubleUsed = false
         if (has(r, 'pogo')) spread(r, count(r, 'pogo'))
         r.landed = s.tick
+        r.dive = 0
       }
     }
   }

@@ -202,6 +202,7 @@ export const heartAttack: Game = {
             'The Floor Is Lava',
             'Each consecutive jump adds a bullet per shot. Stay grounded for one second to reset.',
           ),
+          once('diving', 'Diving Board', 'Jump while moving to leap forward and leave a trail of shots.'),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
