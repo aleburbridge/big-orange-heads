@@ -14,16 +14,17 @@ import { StatIcon } from './StatIcon'
 import { RoundPanel } from './RoundPanel'
 import { showdownTitle, showdownReady } from './showdown'
 import { isLive, isReady, isShowdown, type Snapshot } from './messages'
-import { Sticker, Mascot, Countdown, Modal, sideName, Scrap } from './common'
+import { Sticker, Mascot, sideName, Scrap } from './common'
 import { Masthead, CutType } from './Lettering'
 import './phone.css'
-import './choices.css'
+import { Choices, WishBook } from './Choices'
 
 export function Controller(props: ControllerProps) {
   const { room } = props
   const { root, lobby, match, name, setName, join, status, error, send } = usePhone(props)
   const view = match?.view
   const setup = match?.setup
+  const prompt = view?.prompt
   const resumeName = room && !lobby && !view && !status ? savedName(room, true) : undefined
   const [bag, setBag] = useState(false)
   const [waves, setWaves] = useState(0)
@@ -170,7 +171,7 @@ export function Controller(props: ControllerProps) {
           {controlled && <RoundTitle view={view} />}
         </>
       )}
-      <div className="phone-root" hidden={!controlled} inert={!!view?.cue} ref={root} />
+      <div className="phone-root" hidden={!controlled} inert={!!view?.cue || view?.paused} ref={root} />
       {view && (
         <>
           {isReady(view.phase) && (
@@ -194,55 +195,18 @@ export function Controller(props: ControllerProps) {
           )}
           {view.cue ? (
             <RoundPanel cue={view.cue} phone />
-          ) : view.prompt ? (
-            <Choose
-              key={view.prompt.id + (view.paused ? '/paused' : '/live')}
+          ) : prompt ? (
+            <Choices
+              key={prompt.id + (view.paused ? '/paused' : '/live')}
               view={view}
+              prompt={prompt}
               now={match.now}
-              send={(slots, confirm) => send({ type: 'choice', id: view.prompt?.id, slots, confirm })}
+              send={(slots, confirm) => send({ type: 'choice', id: prompt.id, slots, confirm })}
             />
           ) : (
             !controlled && <Idle view={view} />
           )}
-          {bag && (
-            <Modal title="Your wishes" close={() => setBag(false)}>
-              <dl className="balances">
-                <div>
-                  <dt>
-                    <StatIcon stat="gold" />
-                  </dt>
-                  <dd>{view.player.stats.gold}</dd>
-                </div>
-                <div>
-                  <dt>
-                    <StatIcon stat="strength" />
-                  </dt>
-                  <dd>{view.player.stats.strength}</dd>
-                </div>
-                <div>
-                  <dt>Humanity</dt>
-                  <dd>{view.humanity}</dd>
-                </div>
-                <div>
-                  <dt>Genieousness</dt>
-                  <dd>{view.genieousness}/100</dd>
-                </div>
-              </dl>
-              {!view.wishes.length && <p>Win a round to pick a wish.</p>}
-              <div className="wish-list">
-                {view.wishes.map((w) => (
-                  <div className={view.player.hasOrangeHead ? 'entry cipher' : 'entry'} key={w.id}>
-                    <b>
-                      {view.player.wishIds.filter((id) => id === w.id).length}× {w.name}
-                    </b>
-                    <br />
-                    {w.text}
-                    {w.rarity === 'legendary' && <small> · Legendary · One per match</small>}
-                  </div>
-                ))}
-              </div>
-            </Modal>
-          )}
+          {bag && <WishBook view={view} close={() => setBag(false)} />}
           {view.paused && (
             <div className="paused">
               <div className="paper stamp" role="status">
@@ -337,138 +301,5 @@ function Idle({ view: v }: { view: Snapshot }) {
         )}
       </h2>
     </div>
-  )
-}
-
-function SlipMark({ index, rarity, phase }: { index: number; rarity?: string; phase: Snapshot['phase'] }) {
-  if (phase === 'partner') return <Scrap kind="hand" />
-  if (rarity === 'head') return <Scrap kind="orange" />
-  const stamps =
-    phase === 'wish'
-      ? (['genie', 'hand', 'eye', 'coin', 'dragon'] as const)
-      : (['human', 'planet', 'eye', 'coin', 'saturn'] as const)
-  return <Scrap kind={rarity === 'legendary' ? 'lamp' : stamps[index % stamps.length]} />
-}
-
-// Rotation and popup notices resize the list without firing another focus event.
-function keepFocusedPickVisible(cards: HTMLDivElement | null) {
-  if (!cards) return
-  const observer = new ResizeObserver(() => {
-    cards.querySelector(':focus-visible')?.scrollIntoView({ block: 'nearest' })
-  })
-  observer.observe(cards)
-  return () => observer.disconnect()
-}
-
-function Choose({
-  view: v,
-  now,
-  send,
-}: {
-  view: Snapshot
-  now: () => number
-  send: (slots: number[], confirm: boolean) => void
-}) {
-  const p = v.prompt!
-  const [local, setLocal] = useState<{ id: string; slots: number[] }>()
-  const slots = local?.id === p.id ? local.slots : p.draft
-  function select(i: number) {
-    const next = slots.includes(i) ? slots.filter((n) => n !== i) : [...slots, i].slice(-p.picks)
-    setLocal({ id: p.id, slots: next })
-    send(next, false)
-  }
-  const wish = v.phase === 'wish'
-  const partner = v.phase === 'partner'
-  const humanVote = v.phase === 'vote' && v.genie !== v.player.id
-  const head = p.items[0]?.rarity === 'head'
-  // Position-dependent wishes need the original slot even when both picks are marked.
-  const numbered = wish && !head
-  if (p.locked) {
-    const showGenie = v.genie === v.player.id || v.genieMask === 'drama'
-    return (
-      <div className="idle locked">
-        <Check aria-hidden />
-        <Mascot
-          mask={v.genieMask}
-          mood={moodOf(v)}
-          kind={wish ? 'wish' : humanVote ? 'human' : showGenie ? 'palace' : 'tiger'}
-        />
-        <h2>
-          <CutType stock="sky">Locked in!</CutType>
-        </h2>
-        <Countdown now={now} until={v.until} />
-      </div>
-    )
-  }
-  const title = wish
-    ? p.picks === 2
-      ? 'Pick two wishes'
-      : 'Make a wish'
-    : partner
-      ? 'Choose a partner'
-      : humanVote
-        ? 'Vote for a perk'
-        : 'Pick a perk'
-  return (
-    <section className="choices" aria-labelledby="choice-title">
-      <header>
-        {wish || partner ? (
-          <Mascot
-            mask={v.genieMask}
-            mood={moodOf(v)}
-            kind={wish ? 'wish' : v.genie === v.player.id ? 'palace' : 'tiger'}
-          />
-        ) : (
-          <Sticker game={v.game} />
-        )}
-        <div>
-          {p.title && <span>{p.title}</span>}
-          <h2 id="choice-title">
-            <CutType stock="sky">{title}</CutType>
-          </h2>
-        </div>
-        <Countdown now={now} until={v.until} />
-      </header>
-      {partner && <p>Partners stay together all game.</p>}
-      {head && <p>An orange head holds your IQ at zero until you become Genie. Pick two wishes next time.</p>}
-      <div className="cards" ref={keepFocusedPickVisible}>
-        {p.items.map((item, i) => (
-          <button
-            key={i}
-            className={'pick ' + (item.wingdings ? 'symbols ' : '') + (item.rarity ?? '')}
-            aria-pressed={slots.includes(i)}
-            onClick={() => select(i)}
-          >
-            <span className="ticket">
-              <span className="slot" aria-hidden="true">
-                {slots.includes(i) ? <Check /> : <SlipMark phase={v.phase} rarity={item.rarity} index={i} />}
-                {numbered && <i>{i + 1}</i>}
-              </span>
-              <span className="description">
-                {numbered && <span className="read-title">Wish {i + 1}. </span>}
-                {item.rarity && item.rarity !== 'head' && item.rarity !== 'common' && (
-                  <small>{item.rarity}</small>
-                )}
-                <b>{item.name}</b>
-                {item.text && !head && <span>{item.text}</span>}
-              </span>
-            </span>
-          </button>
-        ))}
-      </div>
-      <button className="action" disabled={slots.length !== p.picks} onClick={() => send(slots, true)}>
-        <CutType>
-          {wish
-            ? p.picks === 2
-              ? 'Take both wishes'
-              : 'Take this wish'
-            : partner
-              ? 'Confirm partner'
-              : humanVote
-                ? 'Cast vote'
-                : 'Take this perk'}
-        </CutType>
-      </button>
-    </section>
   )
 }

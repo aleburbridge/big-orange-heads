@@ -788,6 +788,35 @@ async function checkWishSlips(page, { send, inputs }) {
   )
 }
 
+async function checkChoiceChanges(page, { send }) {
+  const selected = () => page.locator('.pick[aria-pressed=true] b').allTextContents()
+  const paused = { ...wish, paused: true, prompt: { ...wish.prompt, draft: [2] } }
+  send(paused)
+  await page.locator('.choices[inert]').waitFor()
+  assert.deepEqual(await selected(), [items[2].name])
+  send({ ...paused, paused: false })
+  await page.locator('.choices:not([inert])').waitFor()
+  await page.locator('.pick').first().tap()
+  assert.deepEqual(await selected(), [items[0].name, items[2].name])
+  // A new prompt starts from its own draft even if the previous offer still had local taps.
+  const prompt = { ...wish.prompt, id: 'single', picks: 1, draft: [1] }
+  send({ ...wish, prompt, player })
+  await page.getByRole('button', { name: 'Take this wish' }).waitFor()
+  assert.deepEqual(await selected(), [items[1].name])
+  send({ ...wish, prompt: { ...prompt, locked: true }, player })
+  await page.locator('.idle.locked').waitFor()
+  for (const [phase, genie, title, action] of [
+    ['partner', 'pip', 'Choose a partner', 'Confirm partner'],
+    ['vote', 'grant', 'Vote for a perk', 'Cast vote'],
+    ['vote', 'pip', 'Pick a perk', 'Take this perk'],
+  ]) {
+    const offer = { ...prompt, id: phase + genie, items: [{ name: 'First' }, { name: 'Second' }] }
+    send({ ...state, phase, genie, prompt: offer })
+    await page.getByRole('region', { name: title }).getByRole('button', { name: action }).waitFor()
+    assert.deepEqual(await selected(), ['Second'])
+  }
+}
+
 async function checkChoiceLayout(page, send, take) {
   const busy = { ...bonus, offer: { id: 5, kind: 'dragon', until: 11000 } }
   const cards = page.locator('.cards')
@@ -975,6 +1004,7 @@ try {
   await checkPachinko(page, phone)
   await checkCollection(page, phone)
   await checkWishSlips(page, phone)
+  await checkChoiceChanges(page, phone)
   await checkHandoff(page, phone)
   await checkTimedBonuses(page, phone)
   assert.deepEqual(errors, [])
