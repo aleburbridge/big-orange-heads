@@ -105,6 +105,12 @@ export async function checkMaskMotion(page) {
     await plume.evaluate((canvas) => {
       const { width, height } = canvas
       const ctx = canvas.getContext('2d')
+      // The center of the opening in the rotated lamp’s bounding box.
+      const lamp = canvas.parentElement.querySelector('.genie-lamp').getBoundingClientRect()
+      const plume = canvas.getBoundingClientRect()
+      const x = ((lamp.left + lamp.width * 0.073 - plume.left) * width) / plume.width
+      const y = ((lamp.top + lamp.height * 0.32 - plume.top) * height) / plume.height
+      if (ctx.getImageData(x, y, 1, 1).data[3] < 128) return false
       // Follow the smoke from the lamp opening up behind the mask.
       for (let row = 0.92; row > 0.5; row -= 0.04) {
         const strip = ctx.getImageData(0, row * height, width, 1)

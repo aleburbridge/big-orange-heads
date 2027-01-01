@@ -133,10 +133,11 @@
 }
 .genie-scene .genie-smoke {
   position: absolute;
-  left: 32%;
-  top: 79.5%;
+  /* Center the plume on the opening after the lamp’s -4deg rotation. */
+  left: 32.36%;
+  top: 78.31%;
   width: 60%;
-  translate: -50% -93.333%;
+  transform: translate(-50%, -93.333%);
 }
 .cut-star {
   aspect-ratio: 1;

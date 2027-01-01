@@ -75,11 +75,10 @@
 .stage .genie-orbit {
   translate: 0 0 6cqw;
 }
-.stage .genie-smoke {
-  translate: -50% -93.333% 2cqw;
+.stage :is(.genie-smoke, .genie-lamp) {
+  translate: 0 0 2cqw;
 }
 .stage .genie-lamp {
-  translate: 0 0 4cqw;
   filter: drop-shadow(0.3cqw 0.8cqw 0.72cqw #100a2261);
 }
 .stage,

@@ -55,6 +55,7 @@ export function Mascot({
       aria-hidden="true"
     >
       <div className="genie-scene">
+        <GenieArt part="lamp" />
         <GenieArt part="smoke" mask={mask} />
         {kind === 'wish' && <GenieTrails mask={mask} />}
         <div className="genie-portrait">
@@ -72,7 +73,6 @@ export function Mascot({
               ))}
           </div>
         )}
-        <GenieArt part="lamp" />
       </div>
     </div>
   )
