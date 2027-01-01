@@ -51,6 +51,8 @@ export type Runner = Seat & {
   repeats: number
   guided: number
   shootTap: number
+  doubleUsed: boolean
+  takeoff: number
 }
 type Shot = {
   x: number
@@ -124,6 +126,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         repeats: 0,
         guided: 0,
         shootTap: -100,
+        doubleUsed: false,
+        takeoff: 803,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -329,7 +333,12 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   }
 
   function jump(r: Runner) {
-    if (r.jumping >= 0 || inGoo(r)) return
+    if (inGoo(r) && !has(r, 'ignorance')) return
+    if (r.jumping >= 0) {
+      if (has(r, 'ignorance') && r.iq < 50 && !r.doubleUsed) r.doubleUsed = true
+      else return
+    }
+    r.takeoff = r.y
     r.jumping = s.tick
     if (has(r, 'chamber') && r.ammo > 0 && r.ammo < 10) r.chamber = true
 
@@ -363,9 +372,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     r.still = dx || r.jumping >= 0 ? 0 : r.still + 1
     if (r.jumping >= 0) {
       const t = Math.min(1, (s.tick - r.jumping) / ticks(c.jumpSeconds))
-      r.y = floor - 4 * t * (1 - t) * r.jumpHeight
+      r.y = Math.max(targetY + 125, floor - (floor - r.takeoff) * (1 - t) - 4 * t * (1 - t) * r.jumpHeight)
       if (t === 1) {
         r.jumping = -1
+        r.doubleUsed = false
       }
     }
   }
@@ -645,7 +655,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       blastCost: c.blastCost,
       goo: !r && goo,
       heated: s.tick < s.heatedUntil,
-      stuck: r && inGoo(r),
+      stuck: r && inGoo(r) && !has(r, 'ignorance'),
       burning: r && r.burnUntil > s.tick,
       dash: r?.dash,
       bonus: r && shotBonus(r),

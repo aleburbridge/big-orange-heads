@@ -222,3 +222,17 @@ it('Lobotomy', () => {
     expect(r.reload).toBe(120)
   }
 })
+
+it('Ignorance Is Bliss', () => {
+  for (const iq of [49, 50]) {
+    const { s, r, step, run } = fight(['ignorance'], [], iq)
+    s.blobs.push({ x: r.x, lands: 0 })
+    run(false, true)
+    step(15)
+    run(false, true)
+    expect(r.jumping).toBe(iq < 50 ? 15 : 0)
+    step()
+    run(false, true)
+    expect(r.jumping).toBe(iq < 50 ? 15 : 0)
+  }
+})

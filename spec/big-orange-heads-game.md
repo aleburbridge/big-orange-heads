@@ -77,6 +77,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Student Loans | Double-tap Shoot during a reload to spend 20 IQ and finish it. | No |
 | Reloading Is for Cowards | Hold Shoot past empty to spend 1 IQ per shot. Release or run out of IQ to reload. | No |
 | Lobotomy | Fire automatically through reloads at half speed. At zero IQ, fire at full speed. | No |
+| Ignorance Is Bliss | Jump out of goo at any IQ. Below 50 IQ, jump again in midair. | No |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

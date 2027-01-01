@@ -181,6 +181,11 @@ export const heartAttack: Game = {
             'Lobotomy',
             'Fire automatically through reloads at half speed. At zero IQ, fire at full speed.',
           ),
+          once(
+            'ignorance',
+            'Ignorance Is Bliss',
+            'Jump out of goo at any IQ. Below 50 IQ, jump again in midair.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
