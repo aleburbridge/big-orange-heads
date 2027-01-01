@@ -1,8 +1,20 @@
+import { copies } from '../../wishes'
 import type { Round, Side } from '../../types'
 import { record } from '../shared'
 import { clamp, eyes, floor, hz, mouthY, runnerRadius, targetY, ticks, width } from './rules'
 
-type Seat = { id: string; epoch: number; seq: number; power: number; hp: number; name: string; index: number }
+type Seat = {
+  id: string
+  epoch: number
+  seq: number
+  power: number
+  guard: number
+  haste: number
+  bonus: number
+  hp: number
+  name: string
+  index: number
+}
 export type Runner = Seat & {
   x: number
   y: number
@@ -22,15 +34,29 @@ type Sound = 'shot' | 'gun' | 'jump' | 'tear' | 'slam' | 'beam' | 'warn' | 'hit'
 export type Battle = ReturnType<typeof battle>
 export type Frame = ReturnType<Battle['frame']>
 
-export function battle(round: Pick<Round, 'players' | 'genieId' | 'options'>) {
-  const c = round.options.minigames.heartAttack
+export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 'twist' | 'adjustIq'>) {
+  const c = { ...round.options.minigames.heartAttack }
+  if (round.twist === 'storm') {
+    c.weakSpotWidth *= 1.35
+    c.waveSpeed *= 1.25
+    c.slamWidth *= 1.3
+  }
+  if (round.twist === 'laser') {
+    c.heartPercent = 50
+    c.blastWidth *= 1.5
+  }
+
   const maxHp = c.genieHealth + c.healthPerExtraHuman * (round.players.length - 4)
-  const seats = round.players.map(({ id, name, stats }, index) => ({
+  const seats = round.players.map(({ id, name, wishIds }, index) => ({
     id,
     index,
     name,
     hp: id === round.genieId ? maxHp : c.runnerHealth,
-    power: 1 + (stats.strength * c.damagePercentPerStrength) / 100,
+    power: 1 + 0.2 * copies(wishIds, 'power') + 0.07 * (copies(wishIds, 'hybrid') + copies(wishIds, 'burn')),
+    guard: 0.85 ** copies(wishIds, 'shield') * 0.93 ** copies(wishIds, 'hybrid'),
+    haste: 1 + 0.15 * copies(wishIds, 'haste'),
+    bonus: 5 * copies(wishIds, id === round.genieId ? 'beam' : 'jump'),
+
     epoch: 0,
     seq: -1,
   }))
@@ -191,12 +217,12 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options'>) {
     })
     r.muzzle = s.tick
     s.sounds.add('shot')
-    r.nextShot = nextFire(r.nextShot, c.shotsPerSecond)
+    r.nextShot = nextFire(r.nextShot, c.shotsPerSecond * r.haste)
     if (--r.ammo === 0) r.reload = s.tick + ticks(c.reloadSeconds)
   }
-  // Preserve fractional Strength bonuses without leaving a rounding residue at zero.
+  // Preserve fractional damage bonuses without leaving a rounding residue at zero.
   function damageSeat(p: Seat, amount: number) {
-    p.hp -= amount
+    p.hp -= amount * p.guard
     if (p.hp < 1e-8) p.hp = 0
   }
   function hurt(r: Runner, damage: number) {
@@ -231,7 +257,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options'>) {
     if (a.kind === 'locked' && s.tick - a.start >= ticks(c.blastWarningSeconds)) {
       for (const r of runners) {
         const distance = Math.abs((r.x - width / 2) * dy - (r.y - 49 - mouthY) * dx) / len
-        if (r.hp && distance <= c.blastWidth / 2 + runnerRadius) hurt(r, c.blastDamage)
+        if (r.hp && distance <= c.blastWidth / 2 + runnerRadius) {
+          hurt(r, c.blastDamage)
+          if (boss.bonus) round.adjustIq(r.id, -boss.bonus)
+        }
       }
       s.beam = s.tick
       s.beamX = a.x
@@ -256,8 +285,12 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options'>) {
     s.waves = s.waves.filter((w) => {
       w.x += (w.direction * c.waveSpeed) / hz
       for (const r of runners)
-        if (r.hp && !w.hit.has(r.id) && Math.abs(r.x - w.x) <= runnerRadius && floor - r.y < c.waveHeight) {
-          hurt(r, c.waveDamage)
+        if (r.hp && !w.hit.has(r.id) && Math.abs(r.x - w.x) <= runnerRadius) {
+          if (floor - r.y < c.waveHeight) hurt(r, c.waveDamage)
+          else if (r.bonus) {
+            round.adjustIq(r.id, r.bonus)
+            r.bonus = 0
+          }
           w.hit.add(r.id)
         }
       return w.x >= 0 && w.x <= width
@@ -295,7 +328,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options'>) {
   function step() {
     if (s.winner) return
     s.tick++
-    const rate = c.energyPerSecond / hz,
+    const rate = (c.energyPerSecond * boss.haste) / hz,
       threshold = c.boostBelowPercent
     // Split a tick at the recharge boundary so a fractional step cannot overcharge.
     const boost = Math.min(rate, Math.max(0, threshold - s.energy) / c.boostMultiplier)

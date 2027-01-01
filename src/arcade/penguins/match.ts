@@ -1,3 +1,4 @@
+import { copies } from '../../wishes'
 import type { Round, Side } from '../../types'
 import { genieScale, moveOnIce, reach, projectileRadius, spawn, pickups, type Weapon } from './ice'
 import { record } from '../shared'
@@ -28,16 +29,17 @@ export type Penguin = Frame['players'][number]
 const axis = (n: unknown): n is number => typeof n === 'number' && Math.abs(n) <= 1
 const neutral = () => ({ strafe: 0, forward: 0, fire: false })
 
-export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players' | 'random'>) {
+export function createMatch(
+  round: Pick<Round, 'options' | 'genieId' | 'players' | 'random' | 'twist' | 'adjustIq'>,
+) {
   const config = round.options.minigames.penguins
   const limit = Math.round(config.durationSeconds * hz)
   // Round the half interval once so the ratio stays exact on the simulation clock.
   const quick = Math.round((config.reloadSeconds * hz) / 2)
-  // Freeze the team bonus at the start, just like Strength.
   const humanCount = round.players.length - 1
   const humanPower = (90 - 10 * humanCount) / 100
   let human = 0
-  const seats = round.players.map(({ id, name, stats }, index) => {
+  const seats = round.players.map(({ id, name, wishIds }, index) => {
     const genie = id === round.genieId
     return {
       id,
@@ -47,8 +49,22 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       genie,
       skin: genie ? 0 : 1 + ((human - 1) % 3),
       index,
-      power: (genie ? 1 : humanPower) * (1 + (stats.strength * config.knockbackPercentPerStrength) / 100),
-      reload: quick * (genie ? 1 : 2),
+      power:
+        (genie ? 1 : humanPower) *
+        (1 + 0.2 * copies(wishIds, 'push') + 0.1 * copies(wishIds, 'chips')) *
+        (round.twist === 'launch' ? 2 : 1),
+      reload: Math.max(
+        1,
+        Math.round(
+          quick *
+            (genie ? 1 : 2) *
+            0.85 ** copies(wishIds, 'reload') *
+            (round.twist === 'blizzard' ? 0.5 : 1),
+        ),
+      ),
+      range: 0.3 * copies(wishIds, 'reach'),
+      pace: 1 + 0.1 * copies(wishIds, 'skate'),
+      reward: 5 * copies(wishIds, 'loot'),
       weapon: undefined as Weapon | undefined,
       pickup: 0,
       powerQueued: false,
@@ -84,13 +100,14 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       for (const p of seats) {
         if (p.out || p.weapon || p.fishLeft) continue
         const distance = Math.hypot(spot.x - p.x, spot.y - p.y)
-        if (distance > 0.7 + 0.6 * (p.genie ? genieScale : 1) || distance > closest) continue
+        if (distance > p.range + 0.7 + 0.6 * (p.genie ? genieScale : 1) || distance > closest) continue
         if (distance < closest) ties = 0
         closest = distance
         if (++ties === 1 || round.random() < 1 / ties) taker = p
       }
       if (taker) {
         taker.weapon = spot.weapon
+        if (taker.reward) round.adjustIq(taker.id, taker.reward)
         taker.pickup = state.tick
         spot.ready = state.tick + 10 * hz
         cues.add('bonus')
@@ -212,7 +229,7 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
     for (const p of seats) {
       if (p.out) continue
       const { strafe, forward } = p.control
-      const speed = 4.6 / Math.max(1, Math.hypot(strafe, forward))
+      const speed = (4.6 * p.pace) / Math.max(1, Math.hypot(strafe, forward))
       const c = Math.cos(p.yaw),
         s = Math.sin(p.yaw)
       const stayed = moveOnIce(

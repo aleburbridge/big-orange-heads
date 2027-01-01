@@ -1,10 +1,9 @@
 import type { Random } from './types'
-import type { WishView } from './wishes'
 
 export type Choice = {
   name: string
   text?: string
-  rarity?: WishView['rarity']
+  rarity?: 'head'
   wingdings?: boolean
 }
 export type Prompt = {
@@ -35,9 +34,4 @@ export function fill(prompt: Prompt, random: Random) {
   while (slots.length < prompt.picks)
     slots.push(available.splice(Math.floor(random() * available.length), 1)[0])
   updateDraft(prompt, slots, true)
-}
-// One uniform draw from the ballots preserves each option's exact share.
-export function drawVote(votes: Record<string, string>, random: Random) {
-  const ballots = Object.values(votes)
-  return ballots[Math.floor(random() * ballots.length)]
 }

@@ -132,14 +132,9 @@
   }
 }
 @media (orientation: landscape) and (max-height: 450px) {
-  /* At Ready the left column carries the name and any popup offers. */
-  .phone:has(.ready-cta):has(.phone-bonus:empty) .planets::after {
-    display: none;
-  }
+  /* At Ready the left column carries the name and game illustration. */
   .phone:has(.ready-cta) .planets::after {
-    top: 51%;
-    left: 25%;
-    width: 21vw;
+    display: none;
   }
   .phone:has(.ready-cta) .orbits {
     mask-image: linear-gradient(to right, black 30%, transparent 65%);

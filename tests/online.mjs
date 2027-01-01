@@ -89,6 +89,11 @@ try {
     Math.random = () => 0.67
   })
   await host.locator('.start').click()
+  const genie = phones[Math.floor(phones.length * 0.67)]
+  for (const name of ['Playing the Ponies', 'Classic']) {
+    await genie.locator('.pick').filter({ hasText: name }).click()
+    await genie.locator('.choices .action').click()
+  }
   for (const p of phones) await p.locator('.ready-cta:enabled').click()
   await host.locator('.ar-broadcast').waitFor()
   await host.locator('.match:not(:has([data-flight], .round-panel)) > .game-screen:visible').waitFor()

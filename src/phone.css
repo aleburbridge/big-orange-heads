@@ -32,10 +32,10 @@
 .phone .perk {
   color: var(--ink);
 }
-.phone :is(.icon, .action, .extra-action, .extra-x, .extra-skip, .mo-mode):enabled {
+.phone :is(.icon, .action):enabled {
   filter: var(--lift);
 }
-.phone :is(.action, .extra-action):enabled::after {
+.phone .action:enabled::after {
   content: '';
   position: absolute;
   inset: 5px 1px -2px 2px;
@@ -256,28 +256,6 @@
 .iq-shift {
   color: #8d2721;
 }
-.phone-bonus {
-  flex: none;
-}
-.phone-bonus:empty {
-  display: none;
-}
-/* Show a lingering receipt on the player stub so controls never shift mid-gesture. */
-.phone[data-phase='playing'] .phone-bonus:not(:empty) {
-  position: absolute;
-  grid-area: auto;
-  top: max(10px, env(safe-area-inset-top));
-  inset-inline: 0;
-  margin-inline: auto;
-  width: min(100% - 28px, 560px);
-  padding-right: 54px;
-  z-index: 1;
-  pointer-events: none;
-}
-.phone[data-phase='playing'] .phone-bar:has(+ .phone-bonus:not(:empty)) > :not(.icon) {
-  visibility: hidden;
-}
-/* Bound ledger with a close tab that stays within reach. */
 .phone > dialog {
   width: min(94%, 490px);
   margin: auto;
@@ -309,25 +287,6 @@
   pointer-events: none;
   background: var(--plum) center/cover;
   clip-path: var(--rag);
-}
-.balances {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 16px;
-  margin: 0;
-}
-.balances div {
-  display: flex;
-  align-items: center;
-  padding-block: 4px;
-  justify-content: space-between;
-  gap: 6px;
-  border-bottom: 1px dotted #37121c65;
-  flex-wrap: wrap;
-}
-.balances dd {
-  margin: 0;
-  font: 700 1.12em var(--typewriter);
 }
 .wish-list {
   display: grid;
@@ -364,12 +323,6 @@
     padding: 0;
   }
 }
-@media (max-width: 430px) {
-  .balances div:nth-child(n + 3) {
-    grid-column: 1 / -1;
-  }
-}
-/* At Ready, only the playbill moves. The action and sensor switch stay on the glass. */
 .phone .depth-scene {
   width: 100%;
   container-type: inline-size;
@@ -551,15 +504,6 @@
 .phone .ready-cta:disabled {
   opacity: 1;
 }
-.phone:has(.ready-cta) .mo-controls :is(.mo-header, .mo-pad, .mo-help) {
-  display: none;
-}
-.phone:has(.extra-feed) .phone-title .sticker {
-  width: min(37vw, 17dvh);
-}
-.phone:has(.extra-feed) .phone-title .stage-camera .layers {
-  padding-block: 1dvh;
-}
 .phone-root {
   margin-inline: auto;
 }
@@ -593,9 +537,6 @@
   }
   .phone-title .sticker {
     width: 22dvh;
-  }
-  .phone:has(.extra-feed) .phone-title .depth-scene {
-    display: none;
   }
 }
 @media (max-width: 355px) {
@@ -696,8 +637,6 @@
     grid-area: 3/2;
   }
 }
-/* Keep the primary action on the right. Only the bonus column and long
-   instructions scroll, even with a pending offer. */
 @media (orientation: landscape) and (max-height: 450px) {
   .phone:has(.choices, .ready-cta) {
     height: 100dvh;
@@ -729,22 +668,6 @@
     grid-area: 1 / 2 / 3 / 3;
     margin: 0;
   }
-  .phone:has(.choices, .ready-cta) .phone-bonus {
-    grid-area: 2 / 1 / -1 / 2;
-    overflow: auto;
-  }
-  .phone:has(.choices, .ready-cta) .extra-feed {
-    margin: 0 auto;
-  }
-  .phone:has(.choices, .ready-cta) .extra-invite {
-    padding: 2px;
-  }
-  .phone:has(.choices, .ready-cta) .extra-invite b {
-    font-size: 16px;
-  }
-  .phone:has(.choices, .ready-cta) .extra-invite small {
-    font-size: 12px;
-  }
   .phone:has(.ready-cta) {
     grid-template-rows: auto minmax(0, 1fr) auto auto;
   }
@@ -752,7 +675,7 @@
     grid-area: 1 / 2 / 3 / 3;
     overflow: auto;
   }
-  .phone-bonus:empty ~ .phone-title .depth-scene {
+  .phone-title .depth-scene {
     display: block;
     position: absolute;
     left: 22%;
@@ -761,7 +684,7 @@
     translate: -50% -50%;
     pointer-events: none;
   }
-  .phone-bonus:empty ~ .phone-title .depth-scene :is(.sticker, .mascot) {
+  .phone-title .depth-scene :is(.sticker, .mascot) {
     width: 90%;
   }
   .phone:has(.ready-cta) .phone-root {
@@ -803,49 +726,6 @@
   user-select: none;
   cursor: crosshair;
 }
-.showdown-pad:has(.action:not([hidden])) .showdown-field {
-  background: var(--trim) center/30px;
-  box-shadow:
-    0 0 0 3px var(--sun),
-    2px 6px 8px #130918ad;
-}
-.showdown-drop {
-  position: relative;
-  isolation: isolate;
-  cursor: crosshair;
-  min-height: 44px;
-  padding-bottom: 8px;
-  color: var(--ink);
-  font: 400 18px/1 var(--display);
-  text-transform: uppercase;
-}
-.showdown-drop::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--sun) var(--gilt) center/cover;
-  clip-path: var(--rag);
-}
-.showdown-drop:enabled::after {
-  content: '';
-  position: absolute;
-  bottom: 1px;
-  left: clamp(0%, var(--aim) - 7px, 100% - 14px);
-  border: solid transparent;
-  border-width: 9px 7px 0;
-  border-top-color: currentColor;
-}
-.showdown-drop:disabled {
-  color: var(--ivory);
-  cursor: default;
-}
-.showdown-drop:disabled::before {
-  background-image: var(--dark);
-}
-.showdown-drop:not([hidden]) + canvas {
-  cursor: default;
-}
 .showdown-pad p {
   background: var(--grain) center/cover;
   color: var(--ink);
@@ -853,10 +733,6 @@
   clip-path: var(--rag);
   font-weight: 700;
   font-size: 15px;
-}
-.showdown-pad .action {
-  width: 100%;
-  font-size: 18px;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -868,9 +744,6 @@
   .showdown-field {
     grid-area: 1/1/4/2;
     width: min(100%, 100dvh - 85px);
-  }
-  .showdown-pad .action {
-    font-size: 16px;
   }
 }
 
@@ -901,7 +774,7 @@
   user-select: none;
   overscroll-behavior: none;
 }
-.phone-root :is(.penguin-stick, .tt-base, .ar-pick, .heart-pad button) > * {
+.phone-root :is(.penguin-stick, .ar-pick, .heart-pad button) > * {
   pointer-events: none;
 }
 @media (orientation: landscape) {
@@ -909,12 +782,12 @@
     width: 100%;
     max-width: none;
   }
-  .phone[data-phase='playing']:has(.tt-pad, .heart-pad) {
+  .phone[data-phase='playing']:has(.heart-pad) {
     height: 100dvh;
     gap: 4px;
     padding-block: max(5px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-bottom));
   }
-  .phone[data-phase='playing'] .phone-root:has(.tt-pad, .heart-pad) {
+  .phone[data-phase='playing'] .phone-root:has(.heart-pad) {
     flex: 1;
     min-height: 0;
     width: 100%;
@@ -922,14 +795,6 @@
   .phone[data-phase='playing'] .heart-pad:not([hidden]) {
     height: 100%;
   }
-}
-.phone .motion-access {
-  min-height: 44px;
-  padding: 0.4em 1em;
-  background: var(--grain);
-  color: var(--ink);
-  font: bold 16px var(--hand);
-  clip-path: var(--rag);
 }
 .phone[data-phase='lobby'] .phone-join {
   gap: 8px;

@@ -19,7 +19,6 @@ export type ArenaView = ReturnType<typeof arenaFrame>
 export const shrinkSeconds = 42
 export const flightSeconds = 0.68
 const distance = ({ x, y }: Point) => Math.hypot(x, y)
-export const massFor = (strength: number) => 1 + (0.9 * Math.max(0, strength)) / (10 + Math.max(0, strength))
 
 // Separate overlaps in inverse proportion to mass, then exchange normal momentum.
 function collide(a: Body, b: Body) {
@@ -61,7 +60,7 @@ export function createArena(roster: readonly RoundPlayer[], genie: string, rando
     ;[seats[i], seats[j]] = [seats[j], seats[i]]
   }
   const rotation = random() * 2 * Math.PI
-  const players = seats.map(({ id, name, seat, stats }, i) => {
+  const players = seats.map(({ id, name, seat }, i) => {
     const angle = rotation + (2 * Math.PI * i) / seats.length
     return {
       id,
@@ -73,7 +72,7 @@ export function createArena(roster: readonly RoundPlayer[], genie: string, rando
       vy: 0,
       steer: { x: 0, y: 0 },
       r: 0.091,
-      mass: massFor(stats.strength),
+      mass: 1,
     }
   })
   const view: Simulation = { radius: 1, players, metal: [], winner: undefined }

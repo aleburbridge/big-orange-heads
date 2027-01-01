@@ -3,16 +3,31 @@ import defaults from '../../../spec/big-orange-heads-options.json'
 import { battle } from './match'
 import { floor, hz, targetY, width } from './rules'
 
-function setup(count = 3, strength = 0, overrides: Partial<typeof defaults.minigames.heartAttack> = {}) {
+function setup(
+  count = 3,
+  power = 0,
+  overrides: Partial<typeof defaults.minigames.heartAttack> = {},
+  cards: string[][] = [],
+) {
   const options = structuredClone(defaults)
   Object.assign(options.minigames.heartAttack, overrides)
   const players = Array.from({ length: count + 1 }, (_, i) => ({
     id: String(i),
     name: 'Player ' + i,
     hasOrangeHead: false,
-    stats: { ...options.startingStats, strength },
+    iq: 100,
+    wishIds: cards[i] ?? (power ? ['power'] : []),
   }))
-  const game = battle({ players, genieId: '0', options })
+  const changes: [string, number][] = []
+  const game = battle({
+    players,
+    genieId: '0',
+    twist: 'classic',
+    adjustIq: (id, d) => {
+      changes.push([id, d])
+    },
+    options,
+  })
   let seq = 0
   const s = game.state
   function press(type: string, aim = 0.5) {
@@ -24,7 +39,7 @@ function setup(count = 3, strength = 0, overrides: Partial<typeof defaults.minig
   function step(n: number) {
     for (let i = 0; i < n; i++) game.step()
   }
-  return { s, game, press, run, step, r: s.runners[0] }
+  return { changes, s, game, press, run, step, r: s.runners[0] }
 }
 it('starts empty, reaches the spark threshold in two seconds and fills in eight', () => {
   const { step, s } = setup()
@@ -120,7 +135,7 @@ it('charges exactly one magazine and reloads only on empty, including while jump
   step(1)
   expect(r.ammo).toBe(30)
 })
-it('scales with the roster and applies starting Strength to all three weak spots', () => {
+it('scales with the roster and applies Heartbreaker to all three weak spots', () => {
   expect(setup(2).s.maxHp).toBe(1200)
   const { s, step } = setup(7, 20)
   expect(s.maxHp).toBe(4200)
@@ -239,4 +254,25 @@ it('keeps a configured rate that does not divide the simulation frequency', () =
   run(true)
   step(60)
   expect(r.ammo).toBe(13)
+})
+
+it('charges Stupid Beam only to runners hit and stacks the IQ loss', () => {
+  const { step, press, changes } = setup(3, 0, { initialEnergy: 100 }, [['beam', 'beam']])
+  press('blast')
+  step(18)
+  press('release', 0.5)
+  step(25)
+  expect(changes).toEqual([['2', -10]])
+})
+it('pays the first clean shockwave jump once per copy', () => {
+  const { step, press, changes, run, r, s } = setup(3, 0, { initialEnergy: 100 }, [[], ['jump', 'jump']])
+  r.x = 330
+  for (let i = 0; i < 2; i++) {
+    s.energy = 100
+    press('left')
+    step(36)
+    run(false, true)
+    step(90)
+  }
+  expect(changes).toEqual([['1', 10]])
 })

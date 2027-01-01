@@ -16,6 +16,7 @@ export function templeMove(f: Frame, seat: number, seq: number) {
   // Each bot misses one jump and three rolls.
   const miss = (n: number, period: number) => (n + seat + f.seed) % period === 0
   if (!f.jump && !f.roll) {
+    if (f.anvil && f.anvil.impact > f.tick && f.anvil.impact - f.tick < 16) return move('down')
     const gap = gaps.findIndex((z) => z >= f.distance && z <= at(0.26))
     if (gap >= 0 && !miss(gap, gaps.length)) return move('up')
     const volley = volleys.findIndex((z) => z >= f.distance && z <= at(0.34))

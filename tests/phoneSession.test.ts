@@ -12,15 +12,14 @@ const view: Snapshot = {
   type: 'state',
   session: init.session,
   phase: 'ready',
-  game: 'phoneThrow',
+  game: 'horseRace',
   roundId: 'round',
   number: 1,
   genie: 'a',
   genieName: 'Ana',
-  humanity: 0,
-  genieousness: 0,
+  hearts: 3,
   wishes: [],
-  player: { id: 'a', name: 'Ana', stats: options.startingStats, hasOrangeHead: false, wishIds: [] },
+  player: { id: 'a', name: 'Ana', iq: 100, hasOrangeHead: false, wishIds: [] },
   now: 100,
   roundStart: 100,
   until: 0,
@@ -35,7 +34,7 @@ function setup() {
   const show = vi.fn<(screen: PhoneScreen) => void>()
   const root = { replaceChildren: clear } as unknown as HTMLElement
   const session = phoneSession(root, send, show)
-  const mount = vi.spyOn(games.phoneThrow, 'controller').mockImplementation((phone: Phone) => ({
+  const mount = vi.spyOn(games.horseRace, 'controller').mockImplementation((phone: Phone) => ({
     receive: vi.fn(),
     paused: vi.fn(),
     stop: vi.fn(() => phone.send('late')),

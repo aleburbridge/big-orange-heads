@@ -1,111 +1,104 @@
 import type { Game, Options, PlayerState, Random, Side } from './types'
-import type { Prompt } from './prompts'
-import { createPlayer, validatePlayer } from './players'
-import { initialWishes, validateWishState, type WishState } from './wishes'
-import { initialBonuses, type BonusState } from './extras/host'
-
+import { menu, type Offer } from './wishes'
+import { validateSettings } from './options'
 import { validateProgression } from './progressionRules'
-import { checkIds } from './checkpoint'
-import { validateSettings, wheelIds } from './options'
-import { validateBonusState } from './extras/validate'
+import { isMask } from './genie/selection'
+import { check, checkIds, count } from './checkpoint'
 
-type Drafts = [string, Pick<Prompt, 'draft' | 'locked'>][]
-type Ballot = { id: string; label: string }
-export type Reveal = { name: string; cards: string[] }[]
+export type Decision = {
+  phase: 'game' | 'twist' | 'wish'
+  offers: Offer[]
+  summary?: string
+  iqChanges?: [string, number][]
+}
 export type Intermission =
-  | { phase: 'spin' | 'ready' | 'showdownReady' | 'victory' }
-  | { phase: 'handoff'; previousGenie: string }
-  | { phase: 'wish'; choices: Drafts; iqChanges: [string, number][]; summary: string }
-  | { phase: 'partner'; choices: Drafts; reveal: Reveal }
-  | { phase: 'reveal'; reveal: Reveal }
-  | { phase: 'vote'; choices: Drafts; ballots: Ballot[] }
-
-// Host-only data. Runtime identities, listeners and a running minigame never cross this boundary.
-export type GameState = Intermission & {
+  | Decision
+  | { phase: 'ready' | 'showdownReady' | 'victory' | 'handoff' }
+  | { phase: 'reveal'; reveal: { name: string; cards: string[] }[] }
+export type Position = {
   options: Options
   players: PlayerState[]
-  wishes: WishState
-  bonuses: BonusState
-  elapsed: number
   until: number
-  disconnected: string[]
-  ready: string[]
   game: string
+  twist: string
   number: number
-  set: number
+  reign: number
   genie: string
-  genieousness: number
-  humanity: number
-  genieWins: number
-  humanWins: number
+  hearts: number
   winner?: Side
-  modifier?: { id: string; side: Side }
 }
-
-type Seat = Pick<PlayerState, 'id' | 'name' | 'mask'>
-
-export const minPlayers = 3
-export const maxPlayers = 8
-export const playerRange = `${minPlayers}–${maxPlayers}`
+export type GameState = Position & Intermission & { elapsed: number; disconnected: string[]; ready: string[] }
+export type Seat = Pick<PlayerState, 'id' | 'name' | 'mask'>
+export const minPlayers = 3,
+  maxPlayers = 8
+export const playerRange = minPlayers + '–' + maxPlayers
 export const validSize = (n: number) => n >= minPlayers && n <= maxPlayers
-
 export function checkRoster(roster: readonly Seat[]) {
   if (!validSize(roster.length) || new Set(roster.map((p) => p.id)).size !== roster.length)
-    throw Error(`Need ${playerRange} different players`)
+    throw Error('Need ' + playerRange + ' different players')
 }
 
+export function newReign(roster: readonly Seat[], genie: string, options: Options) {
+  const players: PlayerState[] = roster.map(({ id, name, mask }) => ({
+    id,
+    name,
+    mask,
+    iq: options.iq.start,
+    wishIds: [],
+    hasOrangeHead: false,
+  }))
+  return { players, genie, game: '', twist: '', hearts: 3, number: 1, winner: undefined }
+}
+export function gameChoice(genie: string, games: Record<string, Game>): Decision {
+  const list = Object.entries(games).map(([id, g]) => ({ id, name: g.title, text: g.instructions }))
+  return { phase: 'game', offers: [menu(genie, list)] }
+}
 export function createGame(
   roster: readonly Seat[],
   options: Options,
   { games, random = Math.random }: { games: Record<string, Game>; random?: Random },
 ): GameState {
   checkRoster(roster)
-  const wheel = wheelIds(games, options.wheel)
-  const players = roster.map((p) => createPlayer(p.id, p.name, options.startingStats, p.mask).checkpoint())
-  const genie = players[Math.floor(random() * players.length)].id
-  const wishes = initialWishes(options, players.length, random)
+  if (!Object.keys(games).length) throw Error('No minigames available')
+  const fresh = newReign(roster, roster[Math.floor(random() * roster.length)].id, options)
   return structuredClone({
+    ...fresh,
+    ...gameChoice(fresh.genie, games),
     options,
-    players,
-    wishes,
-    bonuses: initialBonuses(options),
-    phase: 'spin',
-    game: wheel[Math.floor(random() * wheel.length)],
+    reign: 1,
     elapsed: 0,
-    until: options.wheel.spinSeconds * 1000,
-    disconnected: [],
+    until: options.choices.timeoutSeconds * 1000,
     ready: [],
-    number: 1,
-    set: 1,
-    genie,
-    genieousness: 0,
-    humanity: 0,
-    genieWins: 0,
-    humanWins: 0,
-  } satisfies GameState)
+    disconnected: [],
+  })
 }
 
-export function validateGameState(state: GameState, games: Record<string, Game>) {
-  const { players, genie, options, phase, ready, disconnected } = state
+export function validateGameState(s: GameState, games: Record<string, Game>) {
+  const { players, ready, disconnected, options } = s
   checkRoster(players)
   validateSettings(options, games)
-  for (const p of players) validatePlayer(p)
   const ids = players.map((p) => p.id)
+  check(ids.includes(s.genie), 'Genie')
+  for (const p of players) {
+    check(
+      typeof p.id === 'string' &&
+        p.id.length &&
+        typeof p.name === 'string' &&
+        (p.mask === undefined || isMask(p.mask)),
+      'player identity',
+    )
+    check(
+      count(p.iq) &&
+        typeof p.hasOrangeHead === 'boolean' &&
+        (!p.hasOrangeHead || (!p.iq && p.id !== s.genie)),
+      'IQ or head',
+    )
+  }
   checkIds('disconnected seats', disconnected, ids)
   checkIds(
     'ready seats',
     ready,
     ids.filter((id) => !disconnected.includes(id)),
   )
-  const recipients = validateProgression(state, games)
-  validateWishState(
-    state.wishes,
-    options,
-    players,
-    recipients,
-    genie,
-    state.phase === 'partner' ? state.choices.map(([id]) => id) : [],
-    phase === 'victory',
-  )
-  validateBonusState(state.bonuses, players, options, phase, genie)
+  validateProgression(s, games)
 }

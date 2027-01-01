@@ -17,7 +17,7 @@ async function prepareIsland() {
   }
 }
 
-// Keep the same canvas for the joystick and Pachinko. The overhead field stays
+// Keep the same canvas for steering and aiming. The overhead field stays
 // playable while textures load, and on browsers without a WebGL 2 context.
 export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
   let island: ReturnType<typeof createIsland> | undefined

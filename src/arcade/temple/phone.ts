@@ -1,7 +1,7 @@
 import type { Phone } from '../../types'
 import { element } from '../shared'
 import { createCourse, type Course } from './course'
-import { advanceStride, hz, introTicks, move, type Frame, type Swipe } from './match'
+import { hz, introTicks, move, type Frame, type Swipe } from './match'
 import { artReady, describe, draw, preload } from './draw'
 import { cutaways, sound } from './media'
 
@@ -93,20 +93,15 @@ export function controller(phone: Phone) {
       }
       return
     }
-    const f = { ...last, trail: last.trail && { ...last.trail }, humans: last.humans?.map((h) => ({ ...h })) }
+    const f = { ...last }
     const elapsed = Math.max(0, Math.floor(((phone.now() - receivedAt) * hz) / 1000))
     if (f.winner) f.ending += elapsed
     else
       for (let i = 0; i < Math.min(6, elapsed); i++) {
         if (++f.tick <= introTicks) continue
         move(f)
-        if (f.trail) advanceStride(f.trail)
-        for (const h of f.humans ?? []) {
-          if (h.recovering) h.recovering--
-          else advanceStride(h)
-        }
       }
-    draw(ctx, course, f, reduced.matches, false, f.genie ? undefined : film.image(f))
+    draw(ctx, course, f, reduced.matches, false, film.image(f))
     raf = requestAnimationFrame(paint)
   }
   return {
@@ -130,10 +125,7 @@ export function controller(phone: Phone) {
       pad.setAttribute('aria-label', describe(f))
       if (f.winner) {
         result.hidden = false
-        result.textContent =
-          (f.won ? 'You' : f.first) +
-          ' reached the fish · ' +
-          (f.winner === 'genie' ? 'Genie wins' : 'Humans win')
+        result.textContent = f.first + ' becomes Genie!'
       }
       if (first) paint()
     },

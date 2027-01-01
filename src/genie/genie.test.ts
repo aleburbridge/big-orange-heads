@@ -25,7 +25,6 @@ test('other Genie models stay within five percent of Polygon Captain Falcon', as
     palm: props.palm.mesh,
     grip: props.grip.mesh,
     count: props.count.mesh,
-    glove: props.glove.mesh,
     drama: drama(0),
     tragedy: drama(1),
   }
@@ -48,7 +47,7 @@ test('the brass lamp keeps a spout opening and a plain bowl', () => {
   expect(opening?.points.every(([x, y]) => x < 80 && y < 100)).toBe(true)
 })
 
-test.each(['lamp', 'point', 'pinch', 'palm', 'grip', 'count', 'glove'] as const)(
+test.each(['lamp', 'point', 'pinch', 'palm', 'grip', 'count'] as const)(
   '%s keeps broad front-facing panels',
   (part) => {
     const { mesh } = props[part]
@@ -83,11 +82,11 @@ test('every mask keeps broad four-sided panels and a fitted forehead jewel', asy
   }
 })
 
-test('each mask colors both hands and the glove without recoloring the trim or other players', () => {
+test('each mask colors both hands without recoloring the trim or other players', () => {
   const colors = new Set()
   for (const id of Object.keys(masks) as Mask[]) {
     const shades = new Set()
-    for (const part of ['point', 'pinch', 'palm', 'grip', 'count', 'glove'] as const) {
+    for (const part of ['point', 'pinch', 'palm', 'grip', 'count'] as const) {
       const mesh = handMesh(part, id)
       const shell = props[part].mesh.findIndex((f) => f.surface === 'shell')
       const color = mesh[shell].surface

@@ -38,8 +38,6 @@ export function moodOf(game?: Pick<Snapshot, 'phase' | 'winner'>): Mood {
     case 'showdown':
       return 'tragedy'
     case 'wish':
-    case 'partner':
-    case 'vote':
     case 'reveal':
       return game.winner === 'humans' ? 'tragedy' : 'comedy'
     default:
@@ -55,13 +53,8 @@ export function maskStyle(mask: Mask = defaultMask, mood: Mood = 'preview') {
     '--genie-icon': 'url("' + portrait(mask, pose) + '")',
     '--genie-hat': 'url("' + portrait(mask, 'hat') + '")',
     '--genie-rider': 'url("' + portrait(mask, 'genieHorse') + '")',
-    '--genie-throw': 'url("' + portrait(mask, 'throw') + '")',
     '--genie-hand': 'url("' + portrait(mask, 'hand') + '")',
     '--genie-point': 'url("' + portrait(mask, 'point') + '")',
-    '--genie-keycard': 'url("' + portrait(mask, 'keycard') + '")',
-    '--genie-glove': 'url("' + portrait(mask, 'glove') + '")',
     '--genie-chess': 'url("' + portrait(mask, 'chess') + '")',
-    '--genie-glass': 'url("' + portrait(mask, 'glass') + '")',
-    '--genie-boxer': 'url("' + portrait(mask, 'boxer') + '")',
   } as CSSProperties
 }

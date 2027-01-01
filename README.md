@@ -1,8 +1,8 @@
 # Big Orange Heads
 
-A party game for one shared screen and **3–8 phones on the same Wi-Fi**. One player is the Genie. Everyone else works together until it’s time to decide who gets the Genie’s jewel.
+A party game for one shared screen and **3–8 phones on the same Wi-Fi**. One player is the Genie. Everyone else works together until it’s time to decide who becomes the next Genie.
 
-**Only the current Genie can win.** When every human has an orange head, the Genie wins immediately. Humans at zero IQ get a head the next time they make a wish. Sometimes the Genie’s best move is to lose on purpose.
+**Only the current Genie can win.** When every human has an orange head, the Genie wins immediately. Humans at zero IQ get a head the next time they make a wish.
 
 ## Play online
 
@@ -16,28 +16,24 @@ Use the same Wi-Fi for the fastest controls. The website uses Firebase for pairi
 
 ## Solo demo
 
-You can ask a coding agent working in this checkout to “Launch the solo demo and leave it ready for me” or “Start Bumper Balls 64 as the Genie so I can play Pachinko.”
+You can ask a coding agent working in this checkout to “Launch the solo demo and leave it ready for me” or “Start Bumper Balls 64 as the Genie so I can aim a metal ball.”
 
 With the server running, click **Play demo** in the lobby or open `/?demo` on the host. The demo opens separately and leaves the original room running. It uses four temporary players and never stores credentials or joins a multiplayer room.
 
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
 2. At Ready, open **Genie mask** and pick one of eight portraits for the current Genie. Hover over a portrait or focus it with the keyboard to preview the mask. You can try several masks without changing seats or resetting the round.
-3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Playing the Ponies, pick a horse and watch the race. The first picked horse across the line wins for its side.
-4. Use **New demo** to reset the players and choose any of the five games on the wheel or Bumper Balls 64. The default is Playing the Ponies. Open `/?demo=heart` for Heart Attack. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins and some timed games.
+3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Playing the Ponies, pick a horse and watch the race.
+4. Open **New demo** to switch games. Choose **Full reign** or open `/?demo=reign` to start with Grant choosing a game and twist.
 
-For a midgame start, open `/?demo=midgame`. Grant has six wishes in the backpack. Pip is the Genie for Playing the Ponies.
-
-Try **Temple Run** at `/?demo=temple`. Grant starts as the Genie and races as Jake. Humans race as cats and see a translucent Jake following the Genie’s path. The Genie sees translucent cats marking the humans. Follow the glowing XP trail. Nearby orbs speed toward you as you approach. Swipe sideways onto narrow bridges and away from growing anvil shadows, up over gaps and lava streams, and down under arrows. Each time the green bar fills, a chime plays and you run 5% faster. A mouse drag works too. For keyboard play, click inside the controller and use the arrow keys. The first runner to reach the fish wins for its side.
-
-Play **Penguin’s Arena** on a smaller Flow of Ice at `/?demo=penguins`. Grant is the giant kororā with a forehead jewel. The fewer humans start the round, the harder their snowballs hit. Choose another seat to team up against him. Turn your phone sideways and tap **I’m ready**. The game fills the available space in your browser. If your browser stays in portrait, hold the top of your phone to the left. Move with the left stick. Hold the right stick to throw snowballs and slide it left or right to turn. On desktop, focus the controller and use WASD to move, the left and right arrows to turn and Space to throw. The crosshair dims while you reload. The Genie throws snowballs four times as wide. Walk under an arrow to collect Big Bomb, Dynamite Fish or Gust of Clownfishes. Hold it through regular throws and tap **Use** to fire it as soon as your reload finishes. Each weapon returns after 10 seconds. Stay on the ice!
-
-To test **Thing-Thing Arena Classic** locally, remove `thingThing` from `wheel.disabled` in the [playtest settings](spec/big-orange-heads-options.json) and open `/?demo=thing`. Grant starts as the Genie. Drag the left stick sideways to run and tap **Jump** separately. Hold the right stick in the direction you want to fire. On desktop, click inside the controller, then use A/D to run and W to jump while aiming with the mouse on the right stick. Choose another seat to play a zombie and deal damage by touching the Genie.
-
-Find the yellow keycard and head for the green exit in the lower left. The Genie has 90 seconds. The small map marks your objective with a ring and the Genie with a green square.
-
-Try **Bumper Balls 64** at `/?demo=showdown` or select it under **New demo**. Grant starts as the outgoing Genie with 46 Pachinko balls. Tap the gold strip to drop one ball. A ✦ pocket earns a token. Switch to **Terrorize the Game** and tap the platform to spend one. To play as a human, choose Peaches, Olive or Pip before pressing Ready. Find your ball number during the countdown, then drag anywhere on the controller to steer.
-
-Try **My Nakama** at `/?demo=nakama`. As Grant, choose a partner. Open the backpack after the reveal to check who you picked. Each time that player gains strength, Grant gains one permanent strength. Every second gain costs Grant one IQ.
+| Start here | What to try |
+| --- | --- |
+| `/?demo` | Pick a horse in Playing the Ponies. |
+| `/?demo=midgame` | Start round four as Grant with a head. Check the Wish Book and two copies of Gallop. Pip is Genie. |
+| `/?demo=chess` | Move white pieces or switch to a human and advance black pawns. |
+| `/?demo=heart` | Aim a boss attack or dodge waves as a runner. |
+| `/?demo=penguins` | Move and aim with separate thumbs. Pick up a weapon and use it. |
+| `/?demo=temple` | Drop an anvil as the outgoing Genie or switch to a human and roll to dodge. |
+| `/?demo=showdown` | Aim a metal ball at the island or steer a human in Bumper Balls 64. |
 
 Close the demo tab to return to your original room. **Lobby** opens a fresh multiplayer room in this tab.
 
@@ -46,21 +42,19 @@ Close the demo tab to return to your original room. **Lobby** opens a fresh mult
 1. Download your platform’s ZIP from a successful [Publish Big Orange Heads run](https://github.com/aleburbridge/big-orange-heads/actions/workflows/publish.yml). Extract the full game folder. The packaged Rust server and all assets run locally.
 2. Open **Play Big Orange Heads.command** on macOS, **Play Big Orange Heads.cmd** on Windows or **./play.sh** on Linux. Keep the launcher and shared browser tab open.
 3. Have each player scan the QR code, enter a name, pick a mask and tap **Tap to wave**. Check that the right seat responds. Once everyone is connected, start from the host or the first phone to join.
-4. Read the objective, choose controls and tap **I’m ready** on each phone.
+4. Let the Genie choose a game and twist, read the objective and tap **I’m ready** on each phone.
 
-The default launcher uses unencrypted HTTP on a trusted private network. For motion input use [trusted HTTPS](docs/network.md). Avoid guest networks that isolate devices.
+The default launcher uses unencrypted HTTP on a trusted private network. For encrypted connections use [trusted HTTPS](docs/network.md). Avoid guest networks that isolate devices.
 
 If a phone drops, play pauses. Reopen its tab or rescan in the same browser to reclaim the seat. Refreshing the shared screen ends the room. A rematch keeps the players and resets all progress.
 
-## How a set works
+## How a reign works
 
-- **Play.** The wheel gives equal odds to Async Chess, Heart Attack, Penguin’s Arena, Playing the Ponies and Temple Run. The Genie gets different advantages as the team grows.
-- **Wish.** Winners choose in private. Humans pick from three cards each. The Genie picks from five and adds a copy of any repeatable pick to the deck. IQ gives the chance that each character stays readable. At 20 IQ about one in five characters stays visible. A head locks IQ at zero and grants two picks on future offers.
-- **Rematch.** Each Genie spins once and keeps that game across sets until the jewel changes hands. Chess and Playing the Ponies are best of three. If another round remains, the losing side chooses a perk while the winners choose wishes. The Genie picks directly or the humans vote and one ballot is drawn at random. The perk lasts one round.
-- **Set rewards.** Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.
-- **Genie Showdown.** At 100 shared Genieousness, finish the set and its rewards. All humans steer balls on a shrinking platform. Last one standing takes the jewel, loses any orange head and unlocks IQ. The outgoing Genie plays Pachinko with 10 balls plus 3 per Humanity. Keep stat prizes and spend tokens to throw metal balls onto the island. Both meters reset after the showdown.
+The Genie chooses one game and twist. Each human win costs the Genie one of three hearts. Each Genie win costs every human 20 IQ plus any penalties from the Genie’s wishes.
 
-Use the backpack to inspect your stats and stacked wishes. Pick the same Common, Uncommon or Rare wish again to stack its effect. Each Legendary wish can be claimed once across the entire match. Bets, challenges and a dragon offer can appear between games. Keep an eye on the timer. Required choices fill missing picks at expiry. Bets and dragon purchases need confirmation.
+After each continuing round, pick a personal wish from three options if you won or five if you lost. Copies stack until the reign ends. At zero IQ a human’s next offer forces a head. A head locks IQ at zero and grants two picks on future offers.
+
+The last heart loss skips wishes and draws Temple Run or Bumper Balls 64. The outgoing Genie can interfere every eight seconds. The winning human starts a fresh reign as Genie. See the [game rules](spec/big-orange-heads-game.md).
 
 ## Build a native server package
 

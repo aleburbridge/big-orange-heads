@@ -12,7 +12,18 @@ export function Scrap({
   label,
 }: {
   kind:
-    'genie' | 'orange' | 'hand' | 'human' | 'horse' | 'eye' | 'lamp' | 'coin' | 'planet' | 'saturn' | 'dragon'
+    | 'genie'
+    | 'orange'
+    | 'hand'
+    | 'human'
+    | 'horse'
+    | 'chess'
+    | 'eye'
+    | 'lamp'
+    | 'coin'
+    | 'planet'
+    | 'saturn'
+    | 'dragon'
   label?: string
 }) {
   return (
@@ -115,15 +126,9 @@ export function Sticker({ game, mask }: { game: string; mask?: Mask }) {
   return (
     <div aria-hidden="true" className={'sticker sticker-' + game} onAnimationStart={stepGenieMotion}>
       <span className="prop">{game === 'horseRace' && <span className="hat" />}</span>
-      {game === 'punching' ? (
-        <>
-          <span className="guard" />
-          <span className="jab" />
-        </>
-      ) : game !== 'asyncChess' && game !== 'dontSpill' && game !== 'horseRace' ? (
+      {game !== 'asyncChess' && game !== 'templeRun' && game !== 'horseRace' ? (
         <span className="gesture">{game === 'penguins' && <GenieArt part="grip" mask={mask} />}</span>
       ) : null}
-      {game === 'phoneThrow' && <span className="gesture thumb" />}
       {(game === 'penguins' || game === 'showdown') && <span className="ball" />}
     </div>
   )

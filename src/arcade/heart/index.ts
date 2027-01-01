@@ -1,5 +1,5 @@
+import { penaltyWish, pick } from '../../wishes'
 import type { Game, Round } from '../../types'
-import { penalty } from '../../roundEffects'
 import { element } from '../shared'
 import { battle } from './match'
 import { hz, validate } from './rules'
@@ -38,7 +38,7 @@ function start(round: Round) {
       done = true
       send()
       round.result?.(s.winner === 'humans' ? 'The heart gave out' : 'No survivors')
-      round.finish(s.winner, penalty(round, s.c))
+      round.finish(s.winner)
       return
     }
     if (s.tick - last >= 4) send(Math.floor(last / hz) === Math.floor(s.tick / hz))
@@ -78,7 +78,24 @@ function start(round: Round) {
 }
 export const heartAttack: Game = {
   title: 'Heart Attack',
-  bestOf: 1,
+  twists: [
+    pick('classic', 'Watchful', 'Shoot the eyes until the heart opens.'),
+    pick('storm', 'Storm Giant', 'Larger weak spots, faster waves and a wider slam.'),
+    pick('laser', 'Glass Cannon', 'Heart opens at half health. Blasts hit a wider area.'),
+  ],
+  wishes: (side) => [
+    pick('power', 'Heartbreaker', 'Deal 20% more damage.'),
+    pick('shield', 'Iron Skin', 'Take 15% less damage.'),
+    pick('haste', 'Overdrive', side === 'genie' ? 'Recharge energy 15% faster.' : 'Fire 15% faster.'),
+    pick('hybrid', 'Double Beat', 'Deal 7% more damage and take 7% less.'),
+    ...(side === 'genie'
+      ? [
+          penaltyWish('burn', 'Heartburn', 'Deal 7% more damage.'),
+          pick('beam', 'Stupid Beam', 'Every runner hit by Mega Blast loses 5 IQ.'),
+        ]
+      : [pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.')]),
+  ],
+
   instructions: 'Shoot up at the eyes and heart. Jump the waves. Genie, take out every runner.',
   phoneReady: {
     landscape: true,

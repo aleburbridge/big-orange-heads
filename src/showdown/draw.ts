@@ -1,8 +1,5 @@
-import { GOAL, WIDTH, HEIGHT } from './pinball'
-import { field, pockets, type BoardView } from './board'
 import { flightSeconds, type ArenaView } from './arena'
 import { colors } from '../colors'
-import { statIconUrl } from '../StatIcon'
 
 type Pen = CanvasRenderingContext2D
 const gold = '#f1b93d',
@@ -103,37 +100,4 @@ export function drawArena(c: Pen, a: ArenaView, time: number, self?: string) {
     c.restore()
   }
   c.restore()
-}
-const short = {
-  gold: 'G',
-  love: 'LUV',
-  respect: 'RES',
-  iq: 'IQ',
-  luck: 'LCK',
-  strength: 'STR',
-  piousness: 'PIO',
-}
-export function drawBoard(c: Pen, b: BoardView) {
-  c.setTransform(c.canvas.width / WIDTH, 0, 0, c.canvas.height / HEIGHT, 0, 0)
-  c.fillStyle = '#132737'
-  c.fillRect(0, 0, WIDTH, HEIGHT)
-  cut(c, 'meteor', 0, 0, WIDTH, HEIGHT)
-  for (const { x, y } of field.pins) {
-    circle(c, x, y + 3, field.pegRadius, '#0009')
-    circle(c, x, y, field.pegRadius, '#efbd75', '#fff0c6', 1)
-  }
-  pockets.forEach((p, i) => {
-    const x = field.pitch * i,
-      mid = x + field.pitch / 2
-    c.fillStyle = p === 'token' ? '#e65e42' : i % 2 ? '#eac88d' : '#f8e5bd'
-    c.fillRect(x + 1, GOAL, field.pitch - 2, HEIGHT - GOAL)
-    cut(c, p === 'token' ? 'ruby' : 'cream', x + 1, GOAL, field.pitch - 2, HEIGHT - GOAL)
-    if (p === 'token') label(c, '✦', mid, GOAL + 28, 36)
-    else {
-      label(c, '+' + p.amount, mid, GOAL + 14, 19, ink)
-      if (!drawImage(c, statIconUrl(p.stat), mid - 13, GOAL + 22, 26))
-        label(c, short[p.stat], mid, GOAL + 36, 19, ink)
-    }
-  })
-  for (const ball of b.balls) marble(c, ball.x, ball.y, field.radius, 'coin')
 }

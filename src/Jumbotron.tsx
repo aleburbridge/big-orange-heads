@@ -1,5 +1,4 @@
 import { useId } from 'react'
-import { showdownThreshold } from './progressionRules'
 import { DotType } from './DotType'
 import './jumbotron.css'
 
@@ -7,50 +6,33 @@ type Display = {
   format: string
   status: string
   round?: number
-  genieWins: number
-  humanWins: number
-  humanity: number
-  genieousness: number
+  hearts: number
+  heads: number
+  humans: number
 }
 
 // These paths are drawn for the left panel. Only the metalwork flips on the return.
 const outline = 'M6 44 H17 C89 5 357 -10 475 35 V305 H64 L6 44Z'
 
-function Team({
-  x,
-  team,
-  wins,
-  meter,
-  value,
-}: {
-  x: number
-  team: string
-  wins?: number
-  meter: string
-  value: string | number
-}) {
+function Team({ x, team, meter, value }: { x: number; team: string; meter: string; value: string | number }) {
   return (
     <g className="score-side" transform={'translate(' + x + ' 0)'}>
       <g className="team-panel">
         <rect x="-57" y="124" width="114" height="33" fill="#f7f4ea" />
         <text y="153">{team}</text>
-        {wins !== undefined && (
-          <DotType y={165} height={52} width={100}>
-            {wins}
-          </DotType>
-        )}
-      </g>
-      <g className="meter-panel">
-        <text y="248">{meter}</text>
-        <DotType y={259} height={28} width={140}>
+
+        <DotType y={165} height={52} width={124}>
           {value}
         </DotType>
+      </g>
+      <g className="meter-panel">
+        <text y="267">{meter}</text>
       </g>
     </g>
   )
 }
 
-function Readout({ format, status, round, genieWins, humanWins, humanity, genieousness }: Display) {
+function Readout({ format, status, round, hearts, heads, humans }: Display) {
   return (
     <>
       <g className="score-message" transform="translate(240 0)">
@@ -61,20 +43,8 @@ function Readout({ format, status, round, genieWins, humanWins, humanity, genieo
           {status}
         </DotType>
       </g>
-      <Team
-        x={106}
-        team="Genie"
-        wins={round === undefined ? undefined : genieWins}
-        meter="Humanity"
-        value={humanity}
-      />
-      <Team
-        x={386}
-        team="Humans"
-        wins={round === undefined ? undefined : humanWins}
-        meter="Genieousness"
-        value={genieousness + '/' + showdownThreshold}
-      />
+      <Team x={106} team="Genie" meter="Hearts" value={hearts + '/3'} />
+      <Team x={386} team="Humans" meter="Heads" value={heads + '/' + humans} />
       {round !== undefined && (
         <g className="round-panel" transform="translate(246 0)">
           <DotType y={151} height={78} width={115}>

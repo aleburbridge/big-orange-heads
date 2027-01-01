@@ -4,30 +4,29 @@ import { Scrap } from './common'
 import { isReady, isShowdown } from './messages'
 import type { MatchView } from './views'
 import { Jumbotron } from './Jumbotron'
-import { StatIcon, statOrder } from './StatIcon'
+import { StatIcon } from './StatIcon'
 import './scoreboard.css'
 
 export function Scoreboard({ game: g }: { game: MatchView }) {
   // The pendulum keeps settling after the return flight ends.
   const [hoisted] = useState(g.cue?.kind === 'return')
-  const format = isShowdown(g.phase)
-    ? 'Genie showdown'
-    : g.target === 1
-      ? 'Single round'
-      : 'Best of ' + (2 * g.target - 1)
+  const format = isShowdown(g.phase) ? 'Genie showdown' : 'Reign ' + g.reign
   const status = isReady(g.phase)
     ? g.ready.size + '/' + g.players.length + ' players ready'
-    : Array.from(g.locks.values()).filter(Boolean).length + '/' + g.locks.size + ' locked in'
+    : g.phase === 'reveal'
+      ? 'Wishes granted'
+      : g.phase === 'handoff'
+        ? 'New Genie'
+        : Array.from(g.locks.values()).filter(Boolean).length + '/' + g.locks.size + ' locked in'
   return (
     <aside className="scores" data-hoisted={hoisted || undefined}>
       <Jumbotron
         format={format}
         status={status}
         round={isShowdown(g.phase) ? undefined : g.number}
-        genieWins={g.genieWins}
-        humanWins={g.humanWins}
-        humanity={g.humanity}
-        genieousness={g.genieousness}
+        hearts={g.hearts}
+        heads={g.players.filter((p) => p.hasOrangeHead).length}
+        humans={g.players.length - 1}
       />
       <div className="roster">
         {g.players.map((p, i) => {
@@ -37,11 +36,6 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
               <div className="who">
                 <span className="player-num">{i + 1}</span>
                 <b>{p.name}</b>
-                {p.id === g.popupOwner && (
-                  <span className="popup-flag" role="img" aria-label={p.name + ', check your phone'}>
-                    !
-                  </span>
-                )}
                 {p.id === g.genie ? (
                   <span className="royal">
                     <Scrap kind="genie" /> Genie
@@ -55,11 +49,9 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
                 {ready ? <Check className="check" /> : ready === false && <Clock3 />}
               </div>
               <div className="stats">
-                {statOrder.map((stat) => (
-                  <span key={stat} title={stat}>
-                    <StatIcon stat={stat} /> <b>{p.stats[stat]}</b>
-                  </span>
-                ))}
+                <span>
+                  <StatIcon stat="iq" /> <b>{p.iq} IQ</b>
+                </span>
               </div>
             </div>
           )

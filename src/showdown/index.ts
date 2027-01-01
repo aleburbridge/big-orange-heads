@@ -1,20 +1,19 @@
-import { STEP } from './pinball'
 import { record } from '../messages'
 import type { Game } from '../types'
 import { arenaFrame, createArena, type ArenaView } from './arena'
-import { boardFrame, createBoard, type BoardView } from './board'
 import { arenaDisplay } from './view'
 import { showdownTitle } from './phone'
-import type { Showdown } from './types'
+import { attackSeconds, type Showdown } from './types'
+const hz = 240
 
 export { showdownTitle, showdownController, showdownReady } from './phone'
 export { prepareShowdown } from './view'
-export type Frame = { arena: ArenaView; board?: BoardView; time: number; epoch: number; genieSeat: number }
+export type Frame = { arena: ArenaView; cooldown?: number; time: number; epoch: number; genieSeat: number }
 const coordinate = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1
 export function startShowdown(s: Showdown): ReturnType<Game['start']> {
   const arena = createArena(s.players, s.genieId, s.random)
-  const board = createBoard(s.humanity, s.random)
+  let next = attackSeconds * hz
   const canvas = s.screen.ownerDocument.createElement('canvas')
   canvas.className = 'showdown-arena'
   canvas.width = canvas.height = 1100
@@ -24,34 +23,32 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
   const genieSeat = 1 + s.players.findIndex((p) => p.id === s.genieId)
   let paused = false,
     stopped = false,
-    elapsed = 0,
+    tick = 0,
     frame = 0,
     lastSent = -Infinity,
     epoch = 0
   // Sequence numbers order fast steering against reliable releases. A pause invalidates old packets.
   const received = new Map<string, number>()
   function send(id: string, reliable = false) {
-    const data: Frame = { arena: arenaFrame(arena.view), time: elapsed, epoch, genieSeat }
-    if (id === s.genieId) data.board = boardFrame(board.state)
+    const data: Frame = { arena: arenaFrame(arena.view), time: tick / hz, epoch, genieSeat }
+    if (id === s.genieId) data.cooldown = Math.max(0, (next - tick) / hz)
     s.send(id, data, reliable ? 'reliable' : 'fast')
   }
   function update() {
     if (stopped || paused) return
-    const time = s.now() / 1000
-    while (elapsed + STEP <= time) {
-      elapsed += STEP
-      arena.step(STEP)
-      if (arena.view.winner && !board.state.closed) board.close()
-      board.advance()
-      if (arena.view.winner && !board.state.balls.length) {
-        s.finish({ winner: arena.view.winner, prizes: board.prizes })
+    const until = Math.floor((s.now() * hz) / 1000)
+    while (tick < until) {
+      tick++
+      arena.step(1 / hz)
+      if (arena.view.winner) {
+        s.finish({ winner: arena.view.winner })
         return
       }
     }
-    display.draw(arena.view, elapsed, genieSeat)
-    if (elapsed - lastSent >= 1 / 24) {
+    display.draw(arena.view, tick / hz, genieSeat)
+    if (tick - lastSent >= hz / 24) {
       for (const p of s.players) send(p.id, lastSent === -Infinity)
-      lastSent = elapsed
+      lastSent = tick
     }
     frame = requestAnimationFrame(update)
   }
@@ -69,8 +66,8 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
         return
       received.set(id, seq)
       if (id === s.genieId) {
-        if (kind === 'drop') board.drop(x)
-        if (kind === 'target' && coordinate(y)) board.spend(() => arena.target({ x, y }))
+        if (kind === 'target' && tick >= next && coordinate(y) && arena.target({ x, y }))
+          next = tick + attackSeconds * hz
       } else if (kind === 'steer' && coordinate(y)) arena.steer(id, { x, y })
     },
     paused(value) {

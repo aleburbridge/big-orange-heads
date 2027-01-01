@@ -3,7 +3,8 @@ import { validateGameState, type GameState } from './gameState'
 import { MatchClock } from './matchClock'
 import { controllerView, matchView } from './views'
 import { Progression } from './progression'
-import { applyResult, roundRoster } from './roundEffects'
+import { roundRoster } from './views'
+import { startTemple } from './arcade/temple'
 import { startShowdown } from './showdown'
 import { flightMs, isLive, isReady, record, type HostPacket, type RoundCue } from './messages'
 
@@ -136,43 +137,35 @@ export class Session {
       return true
     }
     if (phase === 'showdown') {
-      this.current = startShowdown({
+      const play = m.state.game === 'templeRun' ? startTemple : startShowdown
+      this.current = play({
         ...round,
-        humanity: m.humanity,
+        options: structuredClone(m.options),
         finish: (result) => {
           const winner = m.players.find((p) => p.id === result.winner && p.id !== m.genie)
           if (!winner || !acceptResult(winner.name + ' wins!')) return
-          if (this.settle(() => m.finishShowdown(result))) this.publish()
+          if (this.settle(() => m.finishShowdown(result.winner))) this.publish()
         },
       })
       return
     }
-    let accepting = false
     let summary = ''
     const running = m.currentGame.start({
       ...round,
       options: structuredClone(m.options),
-      roundNumber: m.number,
-      modifier: m.modifier && { ...m.modifier },
-      emit: (name, data) => {
-        if ((open() || accepting) && !this.paused) m.bus.emit('minigame.' + name, data)
+      roundNumber: m.state.number,
+      twist: m.state.twist,
+      adjustIq: (id, delta) => {
+        if (open() && !this.paused && !this.cue) m.adjustIq(id, delta)
       },
       result: (text) => {
         if (open() && !this.paused) summary = text
       },
-      finish: (winner, accepted) => {
+      finish: (winner) => {
         if (winner !== 'genie' && winner !== 'humans') return
         const label = winner === 'genie' ? m.leader.name + ' wins!' : 'Humans win!'
         if (!acceptResult(label, winner)) return
-        const apply = () => {
-          accepting = true
-          try {
-            applyResult(m.players, m.bus.emit, accepted)
-          } finally {
-            accepting = false
-          }
-        }
-        this.settle(() => m.finish(winner, apply, summary))
+        this.settle(() => m.finish(winner, summary))
         this.publish()
       },
     })
@@ -271,8 +264,6 @@ export class Session {
       this.current?.input?.(id, msg.data)
     } else if (msg.type === 'choice') {
       if (this.settle(() => m.choose(id, msg.id, msg.slots, msg.confirm))) this.publish()
-    } else if (msg.type === 'bonus' && msg.session === this.id) {
-      if (this.settle(() => m.bonus.input(p, msg.data))) this.publish()
     }
   }
   dispose() {
@@ -281,6 +272,5 @@ export class Session {
     this.lifecycle = 'disposed'
     this.clock.setPaused(true)
     if (started) this.stopGame()
-    this.match.dispose()
   }
 }

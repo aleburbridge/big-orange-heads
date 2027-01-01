@@ -7,11 +7,19 @@ function game(count = 4, roll = 0.5) {
   const players = Array.from({ length: count }, (_, i) => ({
     id: '' + i,
     name: 'Seat ' + i,
-    stats: { ...defaults.startingStats, strength: i * 10 },
+    iq: 100,
+    wishIds: Array(i).fill('push'),
     hasOrangeHead: false,
   }))
   const random = vi.fn(() => roll)
-  const match = createMatch({ players, genieId: '0', options: defaults, random })
+  const match = createMatch({
+    players,
+    genieId: '0',
+    twist: 'classic',
+    adjustIq: () => {},
+    options: defaults,
+    random,
+  })
   const { seats } = match.state
   const advance = (ticks: number) => {
     for (let i = 0; i < ticks; i++) match.step()
@@ -57,8 +65,8 @@ it.each([
   input(seats[1].id, shot)
   const [genie, human] = state.balls
   expect(genie.power).toBe(1)
-  // Seat 1 starts with 10 Strength.
-  expect(human.power).toBeCloseTo(ratio * 1.1)
+  // Seat 1 starts with one Packed Snow wish.
+  expect(human.power).toBeCloseTo(ratio * 1.2)
 })
 it('keeps starting team power after a fall and reconnect', () => {
   const { seats, step, input, reset, state } = game()
@@ -68,9 +76,9 @@ it('keeps starting team power after a fall and reconnect', () => {
   const shooter = seats[1]
   reset(shooter)
   input(shooter.id, { ...shot, epoch: shooter.epoch })
-  expect(state.balls[0].power).toBeCloseTo(0.6 * 1.1)
+  expect(state.balls[0].power).toBeCloseTo(0.6 * 1.2)
 })
-it('scales each impact by starting Strength and time of impact, including the 11× cap', () => {
+it('scales each impact by Packed Snow stacks and time of impact, including the 11× cap', () => {
   expect([0, 7.5, 15, 30, 45, 60, 90].map(knockback)).toEqual([1, 1.5, 2, 3, 7, 11, 11])
   for (const second of [15, 30, 60, 75]) {
     const {
@@ -88,7 +96,7 @@ it('scales each impact by starting Strength and time of impact, including the 11
     advance(4)
     expect(ally.hit).toBeLessThan(0)
     expect(target.hit).toBe(second * hz)
-    expect(target.vy).toBeCloseTo(-10.8 * 1.2 * knockback(second) * 0.92)
+    expect(target.vy).toBeCloseTo(-10.8 * 1.4 * knockback(second) * 0.92)
     expect(state.balls).toHaveLength(0)
   }
 })
@@ -105,7 +113,7 @@ it('keeps full Genie power and accounts for body and snowball radii separately',
       advance(7)
       expect(target.hit > 0).toBe(offset < 0)
       if (offset < 0) {
-        const power = genieShooting ? 18 : 10.8 * 1.1
+        const power = genieShooting ? 18 : 10.8 * 1.2
         expect(target.vy).toBeCloseTo(-power * knockback(target.hit / hz) * 0.92 ** (8 - target.hit))
       }
     }
@@ -258,7 +266,7 @@ it('awards one weapon to the closest player, keeps it through reconnect and resp
   expect(frame().pickups).toEqual(['burst', 'dynamite'])
   input(human.id, { type: 'power', epoch: human.epoch, pickup: human.pickup })
   input(human.id, { ...shot, epoch: human.epoch, seq: 2, fire: false })
-  expect(state.balls[0].power).toBeCloseTo(3 * 0.6 * 1.1)
+  expect(state.balls[0].power).toBeCloseTo(3 * 0.6 * 1.2)
   expect(frame(human).weapon).toBeUndefined()
   advance(598)
   expect(frame().pickups).not.toContain('bomb')
@@ -328,7 +336,7 @@ it('auto-fires ten quarter-strength fish, tracks steering and resumes normal rel
   expect(state.balls[0].dx).toBe(0)
   for (const b of state.balls) {
     expect(b.weapon).toBe('burst')
-    expect(b.power).toBeCloseTo((0.6 * 1.1) / 4)
+    expect(b.power).toBeCloseTo((0.6 * 1.2) / 4)
   }
   expect(state.balls[9].dx).toBeCloseTo(Math.sin(0.4))
   const last = human.shot
@@ -375,7 +383,7 @@ it('keeps Dynamite Fish splash off nearby teammates and the shooter', () => {
   input(human.id, { type: 'power', epoch: human.epoch, pickup: human.pickup })
   step()
   expect(frame().blasts).toHaveLength(1)
-  expect(genie.vy).toBeCloseTo(-2 * 18 * 0.7 * 1.1 * knockback(2 / hz) * 0.92)
+  expect(genie.vy).toBeCloseTo(-2 * 18 * 0.7 * 1.2 * knockback(2 / hz) * 0.92)
   expect(ally.hit).toBeLessThan(0)
   expect(human.hit).toBeLessThan(0)
 })
@@ -400,4 +408,31 @@ it('holds a pickup through regular fire and ignores stale power presses', () => 
   advance(genie.reload)
   expect(genie.weapon).toBeUndefined()
   expect(state.balls.at(-1)?.weapon).toBe(spot.weapon)
+})
+
+it('combines Blizzard with the owner’s shorter reload and rewards a pickup once', () => {
+  const adjustIq = vi.fn()
+  const players = ['0', '1', '2'].map((id) => ({
+    id,
+    name: id,
+    iq: 100,
+    hasOrangeHead: false,
+    wishIds: id === '1' ? ['loot', 'loot', 'reload'] : [],
+  }))
+  const match = createMatch({
+    players,
+    genieId: '0',
+    twist: 'blizzard',
+    options: defaults,
+    random: () => 0.5,
+    adjustIq,
+  })
+  const [genie, human, other] = match.state.seats
+  expect(other.reload).toBe(Math.round((defaults.minigames.penguins.reloadSeconds * hz) / 2))
+  expect(genie.reload).toBe(other.reload / 2)
+  expect(human.reload).toBe(Math.round(other.reload * 0.85))
+  Object.assign(human, { x: pickups[0].x, y: pickups[0].y })
+  match.step()
+  match.step()
+  expect(adjustIq).toHaveBeenCalledExactlyOnceWith('1', 10)
 })

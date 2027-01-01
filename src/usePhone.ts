@@ -22,6 +22,12 @@ export function usePhone({ room, connect }: ControllerProps) {
 
   function join(name: string, resume = false) {
     if (!name.trim()) return
+    // Request only the optional lobby tilt on browsers that require a join gesture.
+    const orientation = window.DeviceOrientationEvent as
+      { requestPermission?: () => Promise<string> } | undefined
+    if (window.isSecureContext && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      void orientation?.requestPermission?.().catch(() => {})
+    }
     setError('')
     setRequest({ name: name.trim(), resume })
   }

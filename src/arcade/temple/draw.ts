@@ -1,15 +1,11 @@
-import { genieFrame } from '../../genie/timing'
 import { loadArt, orbSheet, ready, texture } from './art'
 import { drawAnvils } from './anvil'
 import { drawCat, loadCat, type CatPose } from './cat'
 import { finish, type Course } from './course'
-import { drawJake, loadJake } from './jake'
 import { drawMarker } from './marker'
 import { respawn } from './respawn'
 import { drawWorld } from './world'
-import { surface } from './worldTextures'
 import {
-  actionRate,
   experience,
   hz,
   introTicks,
@@ -17,16 +13,11 @@ import {
   recoveryTicks,
   rollTicks,
   trailBehind,
-  trailTicks,
   type Frame,
   type Stride,
 } from './match'
 
 const runnerHeight = 298
-// Camera-space sizing only. Keep the same world position and jump arc.
-const jakeScale = 0.5
-const opponentOpacity = 0.6
-const genieTick = (tick: number) => (genieFrame((tick * 1000) / hz) * hz) / 1000
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
 type Project = ReturnType<typeof drawWorld>
 type Context = CanvasRenderingContext2D
@@ -35,7 +26,6 @@ type Context = CanvasRenderingContext2D
 export { ready as artReady }
 export function preload() {
   loadCat()
-  loadJake()
   loadArt()
 }
 
@@ -116,14 +106,7 @@ function hud(c: Context, f: Frame, ending: number) {
   c.restore()
 }
 
-function treasure(
-  c: Context,
-  project: Project,
-  distance: number,
-  time: number,
-  ending: number,
-  held: boolean,
-) {
+function treasure(c: Context, project: Project, distance: number, time: number, ending: number) {
   if (finish - distance > 46 || ending > 3.2) return
   const p = project(0, finish - distance)
   const w = p.scale * 1.44
@@ -136,7 +119,6 @@ function treasure(
   beam.addColorStop(1, '#ffd56700')
   c.fillStyle = beam
   c.fillRect(p.x - w * 0.6, 0, 1.2 * w, p.y)
-  if (held) return
   const bite = clamp((ending - 1.1) * 1.8)
   const size = w * 1.2 * (1 - bite)
   if (size > 0) {
@@ -182,9 +164,9 @@ function orbs(
       const pull = t * (0.45 + 0.55 * t * t)
       const start = project(lane, pullRange, height)
       const target = project(f.x, 0)
-      const jump = f.jump ? stride(f, f.tick, false, f.genie).lift : 0
+      const jump = f.jump ? stride(f, f.tick, false).lift : 0
       p.x = start.x + (target.x - start.x) * pull
-      const waist = (f.roll ? 42 : 74) * (f.genie ? jakeScale : 1)
+      const waist = f.roll ? 42 : 74
       p.y = start.y + (target.y - jump - waist - start.y) * pull
       size *= 1 - t ** 3
     }
@@ -219,73 +201,22 @@ function arrows(c: Context, project: Project, course: Course, f: Frame, time: nu
   }
 }
 
-// Use the same gait and jump curve for a runner and its afterimage.
-function stride(p: Stride, tick: number, reduced: boolean, genie: boolean) {
-  const sample = genie ? genieTick(tick) : tick
-  const since = (tick - sample) * actionRate(p.speed)
+function stride(p: Stride, tick: number, reduced: boolean) {
   let pose: CatPose = 'run',
-    phase = ((sample / hz) * (genie ? 2.5 : 2.6)) % 1,
+    phase = ((tick / hz) * 2.6) % 1,
     lift = 0
   if (p.jump) {
     pose = 'jump'
-    phase = clamp(1 - (p.jump + since) / jumpTicks)
+    phase = clamp(1 - p.jump / jumpTicks)
     lift = 4 * phase * (1 - phase) * (reduced ? 65 : 186)
   } else if (p.roll) {
     pose = 'roll'
-    phase = clamp(1 - (p.roll + since) / rollTicks)
+    phase = clamp(1 - p.roll / rollTicks)
   } else if (Math.abs(p.lane - p.x) > 0.02) {
     pose = p.lane < p.x ? 'left' : 'right'
     phase = 1 - Math.min(1, Math.abs(p.lane - p.x))
   }
   return { pose, phase: reduced ? 0.4 : phase, lift }
-}
-
-// Keep distant opponents visible. Runners behind the camera slide into
-// their lane below the hotbar at the same miniature size for both roles.
-function opponent(project: Project, distance: number, p: Stride, size: number, offset = 0) {
-  const ahead = p.distance - distance
-  const behind = clamp((-ahead - 0.4) / 1.6)
-  const point = project(p.x, Math.max(-1.4, Math.min(31, ahead)))
-  const scale = (point.scale / project(0, 0).scale) * (1 - behind)
-  return {
-    x: point.x + (240 + p.x * 108 + offset - point.x) * behind,
-    y: point.y + (827 - point.y) * behind,
-    height: runnerHeight * (scale * size + 0.15 * behind),
-    liftScale: scale + 0.15 * behind,
-  }
-}
-
-// Composite the pack once so overlapping runners stay translucent.
-let pack: Context | undefined
-function otherRunners(c: Context, project: Project, f: Frame, reduced: boolean) {
-  if (!f.humans?.length) return
-  const layer = (pack ??= surface(480, 854))
-  layer.clearRect(0, 0, 480, 854)
-  f.humans.forEach((human, i, humans) => {
-    const offset = (i - (humans.length - 1) / 2) * 14
-    const { x, y, height, liftScale } = opponent(project, f.distance, human, 1, offset)
-    if (human.recovering) {
-      drawCat(layer, x, y, height, 'hurt', reduced ? 0 : clamp(1 - human.recovering / recoveryTicks))
-    } else {
-      const { pose, phase, lift } = stride(human, f.tick, reduced, false)
-      drawCat(layer, x, y - lift * liftScale, height, pose, phase)
-    }
-  })
-  c.save()
-  c.globalAlpha = opponentOpacity
-  c.drawImage(layer.canvas, 0, 0)
-  c.restore()
-}
-
-function afterimage(c: Context, project: Project, f: Frame, reduced: boolean) {
-  if (!f.trail) return
-  const { x, y, height, liftScale } = opponent(project, f.distance, f.trail, jakeScale)
-  const { pose, phase, lift } = stride(f.trail, f.tick - trailTicks, reduced, true)
-  c.save()
-  c.imageSmoothingEnabled = true
-  c.globalAlpha = opponentOpacity
-  drawJake(c, x, y - lift * liftScale, height, pose, phase)
-  c.restore()
 }
 
 function runner(
@@ -297,7 +228,7 @@ function runner(
   reduced: boolean,
   drop: ReturnType<typeof respawn>,
 ) {
-  const tick = f.genie ? genieTick(f.tick) : f.tick
+  const tick = f.tick
   const entry = clamp(tick / introTicks)
   const lane = (drop?.x ?? f.x) * (1 - clamp(ending * 2))
   const ahead = drop ? drop.distance - drop.camera.distance : 0
@@ -306,16 +237,11 @@ function runner(
     phase = (time * 2.6) % 1
   const x = p.x
   let y = p.y,
-    size = runnerHeight * (f.genie ? jakeScale : 1)
+    size = runnerHeight
   if (entry < 1) {
-    if (f.genie) {
-      // Jake beckons to the player and turns up the course.
-      phase = entry
-    } else {
-      pose = entry < 0.75 ? 'fish' : 'roll'
-      phase = clamp((entry - 0.75) * 4)
-      if (!reduced) y += 360 * (1 - clamp((entry - 0.06) * 3))
-    }
+    pose = entry < 0.75 ? 'fish' : 'roll'
+    phase = clamp((entry - 0.75) * 4)
+    if (!reduced) y += 360 * (1 - clamp((entry - 0.06) * 3))
   } else if (f.won) {
     pose = ending < 3.25 ? 'fish' : 'fall'
     phase = pose === 'fish' ? ending / 2.4 : clamp((ending - 3.25) * 0.85)
@@ -330,34 +256,28 @@ function runner(
     y = project(lane, ahead, drop.height).y
     size *= p.scale / project(0, 0).scale
     if (drop.hurt) pose = 'hurt'
-    else if (f.genie) {
-      if (drop.height > 0) {
-        pose = 'fall'
-        phase = (tick % 30) / 30
-      } else phase = 1 - f.recovering / 9
-    } else if (drop.height > 0) phase = 0.6 - drop.height * 0.06
+    else if (drop.height > 0) phase = 0.6 - drop.height * 0.06
   } else if (f.recovering) {
     pose = 'hurt'
   } else {
-    const step = stride(f, f.tick, reduced, f.genie)
+    const step = stride(f, f.tick, reduced)
     pose = step.pose
     phase = step.phase
     y -= step.lift
   }
   if (pose === 'hurt') {
-    const elapsed = (f.fall ? f.tick - f.fall.tick : recoveryTicks - f.recovering) - (f.tick - tick)
+    const elapsed = f.fall ? f.tick - f.fall.tick : recoveryTicks - f.recovering
     phase = reduced ? 0 : elapsed / recoveryTicks
     // A brief kick off the deck leads into the tumble. The pit supplies
     // its own downward motion when the runner misses a jump.
     if (!drop) y -= 34 * Math.sin(Math.PI * clamp(phase / 0.45))
-  } else if (reduced) phase = f.genie && entry < 1 ? 0 : f.genie && f.won ? 1 : 0.4
+  } else if (reduced) phase = 0.4
   const shadow = drop?.shadow ?? (Math.abs(y - p.y) < 50 ? 1 : 0)
   if (ending < 3.25 && shadow > 0) {
     c.save()
     c.globalAlpha = shadow
-    c.translate(x, p.y - (f.genie ? 12 * jakeScale : 72))
-    if (f.genie) c.scale(0.78 * jakeScale, 0.29 * jakeScale)
-    else c.scale(0.84, 1.14)
+    c.translate(x, p.y - 72)
+    c.scale(0.84, 1.14)
     const shade = c.createRadialGradient(0, 0, 18, 0, 0, 108)
     shade.addColorStop(0, '#180f19aa')
     shade.addColorStop(0.6, '#20152166')
@@ -373,9 +293,7 @@ function runner(
     c.scale(1 + drop.compression * 0.5, 1 - drop.compression)
     c.translate(-x, -y)
   }
-  const geniePose = entry < 1 ? 'enter' : drop && !drop.hurt && !drop.height ? 'land' : pose
-  const drawn =
-    size <= 0 || (f.genie ? drawJake(c, x, y, size, geniePose, phase) : drawCat(c, x, y, size, pose, phase))
+  const drawn = size <= 0 || drawCat(c, x, y, size, pose, phase)
   if (!drawn) {
     c.fillStyle = '#fff5cf'
     c.strokeStyle = '#6b301c'
@@ -410,6 +328,7 @@ export function describe(f: Frame) {
     experience(f.xp).level +
     ' · ' +
     state +
+    (f.anvil && f.anvil.impact > f.tick ? ' · Roll to dodge!' : '') +
     (f.fall && !f.winner ? (f.recovering <= 18 ? ' · Landing soon' : ' · Respawning') : '')
   )
 }
@@ -425,11 +344,9 @@ export function draw(
   if (!ready()) return
   c.imageSmoothingEnabled = true
   c.setTransform(c.canvas.width / 480, 0, 0, c.canvas.height / 854, 0, 0)
-  const ending = f.won ? (f.genie ? genieTick(f.ending) : f.ending) / hz : 0
+  const ending = f.won ? f.ending / hz : 0
   const time = reduced ? 0 : f.tick / hz + ending
-  // The filmed cutaways contain a ginger cat. Use the animated poses for
-  // the Genie through the entrance and fish sequence as well.
-  if (clip && !f.genie) {
+  if (clip) {
     if (small) {
       // The host has its own meter. Frame the shot above the filmed phone HUD.
       c.drawImage(clip, 48, 0, 384, 682, 0, 0, 480, 854)
@@ -455,20 +372,17 @@ export function draw(
       collapse: clamp((ending - 3.25) / 1.4),
     })
     c.imageSmoothingEnabled = false
-    treasure(c, project, view.distance, time, ending, f.genie && f.won && !reduced && ending >= 0.2)
-    if (!small && view.genie) otherRunners(c, project, view, reduced)
+    treasure(c, project, view.distance, time, ending)
     orbs(c, project, course, view, time, reduced, false)
     arrows(c, project, course, view, time, false)
-    drawAnvils(c, project, course, view, reduced, false)
+    drawAnvils(c, project, view, reduced, false)
     c.imageSmoothingEnabled = true
     runner(c, project, f, time, ending, reduced, drop)
-    // The half-size trail would disappear completely behind a same-lane cat.
-    if (!small && !view.genie) afterimage(c, project, view, reduced)
     c.imageSmoothingEnabled = false
     if (!reduced) orbs(c, project, course, view, time, reduced, true)
-    drawAnvils(c, project, course, view, reduced, true)
+    drawAnvils(c, project, view, reduced, true)
     arrows(c, project, course, view, time, true)
-    if (drop && !f.winner) drawMarker(c, drop, project(f.x, f.distance - view.distance), small, f.genie)
+    if (drop && !f.winner) drawMarker(c, drop, project(f.x, f.distance - view.distance), small)
     if (!small) hud(c, f, ending)
   }
 }

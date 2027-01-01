@@ -21,21 +21,8 @@ export function side(r: Round, p: RoundPlayer): Side {
   return p.id === r.genieId ? 'genie' : 'humans'
 }
 
-export function bonus(r: Round, p: RoundPlayer) {
-  return r.modifier?.side === side(r, p) ? r.modifier.id : undefined
-}
-
 export function requireValue(key: string, valid: boolean) {
   if (!valid) throw new Error('Invalid option minigames.' + key)
-}
-
-export function validateLoss(
-  id: string,
-  config: { baseIqLoss: number; iqLossGrowthPercentPerRound: number },
-) {
-  requireValue(id + '.baseIqLoss', Number.isSafeInteger(config?.baseIqLoss) && config.baseIqLoss >= 0)
-  const growth = config.iqLossGrowthPercentPerRound
-  requireValue(id + '.iqLossGrowthPercentPerRound', Number.isFinite(growth) && growth >= 0)
 }
 
 export { record } from '../messages'

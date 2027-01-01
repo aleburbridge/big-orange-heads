@@ -67,14 +67,14 @@
   background-image: var(--red);
 }
 /* On a short deal, use the space above the slips for the Genie. Reserve
-   the compact head for longer hands and for popup offers. */
+   the compact head for longer hands. */
 @media (orientation: portrait) and (min-height: 700px) {
-  .phone-bonus:empty ~ .choices:not(:has(.pick:nth-child(4))) header {
+  .choices:not(:has(.pick:nth-child(4))) header {
     grid-template-columns: 1fr auto;
     gap: 3px 9px;
     padding-inline: 5%;
   }
-  .phone-bonus:empty ~ .choices:not(:has(.pick:nth-child(4))) header > :first-child {
+  .choices:not(:has(.pick:nth-child(4))) header > :first-child {
     grid-column: 1 / -1;
     width: min(51%, 19dvh);
     justify-self: center;
@@ -82,7 +82,7 @@
       rotate: -2deg;
     }
   }
-  .phone-bonus:empty ~ .choices:not(:has(.pick:nth-child(4))) h2 {
+  .choices:not(:has(.pick:nth-child(4))) h2 {
     font-size: clamp(21px, 6.5vw, 31px);
   }
 }
@@ -220,17 +220,6 @@
 .pick[aria-pressed='true'] .ticket::before {
   background-image: var(--gilt);
 }
-.pick.legendary .ticket::before {
-  background-image: var(--trim), var(--grain);
-  background-repeat: repeat-x, no-repeat;
-  background-size:
-    auto 6px,
-    cover;
-  background-position: top, center;
-}
-.pick.legendary[aria-pressed='true'] .ticket::before {
-  background-image: var(--trim), var(--gilt);
-}
 .pick[aria-pressed='true'] .slot svg {
   width: 100%;
   height: 100%;
@@ -329,7 +318,7 @@
   .choices {
     grid-area: 1 / 2 / -1 / 3;
   }
-  .phone-bonus:empty ~ .choices header > :first-child {
+  .choices header > :first-child {
     display: block;
     position: absolute;
     left: 22%;

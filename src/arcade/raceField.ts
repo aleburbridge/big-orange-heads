@@ -1,6 +1,6 @@
 import type { Round } from '../types'
 import { contacts } from './raceHurdles'
-import { strideProgress } from './raceTrack'
+import { stepDistance, strideProgress } from './raceTrack'
 
 // Original silk rows 1, 3 and 4. Ganondorf’s Horse wears the black number disc.
 export const horses = ['Sakura Dash', 'Ganondorf’s Horse', 'Symboli Runner', 'Gold Star']
@@ -15,7 +15,7 @@ export type Runner = {
   lead: number
   distance: number
   steps: number
-  gallop: boolean
+  sprint: boolean
   strideMs: number
   strideEnd: number // Horse clock at the end of this stride
   next: number // Corresponding time on the shared race clock
@@ -49,7 +49,7 @@ function scheduleStride(h: Runner, total: number) {
     const after = strideProgress(h, h.strideEnd, total)
     for (const [i, contact] of contacts.entries()) {
       if (h.jumps[i] || contact <= before || contact > after) continue
-      // A rail can fall between strides, including a double Gallop step.
+      // A rail can fall between strides, including a double Sprint step.
       const start = raceTime(h, from + ((contact - before) / (after - before)) * h.strideMs)
       const end = start + 1000
       const previous = h.slowdowns.at(-1)
@@ -68,10 +68,7 @@ export function heat(r: Round, picks: Map<string, number>) {
     const number = i + 1
     const genie = number === genieHorse
     const backers = r.players.filter((p) => picks.get(p.id) === number).length
-    const side = genie ? 'genie' : 'humans'
-    const perk = backers && r.modifier?.side === side ? r.modifier.id : undefined
-    const percent =
-      (genie ? c.genieLeadPercentPerHuman * (r.players.length - 1) : 0) + (perk === 'flying-start' ? 12.5 : 0)
+    const percent = genie ? c.genieLeadPercentPerHuman * (r.players.length - 1) : 0
     const lead = Math.round(total * Math.min(0.4, percent / 100))
     const strideMs = pace()
     return {
@@ -82,7 +79,7 @@ export function heat(r: Round, picks: Map<string, number>) {
       lead,
       distance: lead,
       steps: 0,
-      gallop: perk === 'gallop',
+      sprint: r.twist === 'sprint',
       strideMs,
       strideEnd: 0,
       next: 0,
@@ -106,8 +103,8 @@ export function heat(r: Round, picks: Map<string, number>) {
       const finishers: Runner[] = []
       for (const h of field) {
         if (h.next !== at) continue
+        h.distance += stepDistance(h, total)
         h.steps++
-        h.distance = Math.min(total, h.distance + (h.gallop && h.steps % 6 === 0 ? 2 : 1))
         if (h.backers) {
           if (h.distance >= total / 2) times[2] ??= at
           if (h.distance >= total * 0.75) times[1] ??= at

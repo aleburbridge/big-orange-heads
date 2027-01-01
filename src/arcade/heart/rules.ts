@@ -1,5 +1,5 @@
 import type { Options } from '../../types'
-import { requireValue, validateLoss } from '../shared'
+import { requireValue } from '../shared'
 
 export type Rules = Options['minigames']['heartAttack']
 export const hz = 60,
@@ -14,12 +14,11 @@ export const clamp = (n: number, low: number, high: number) => Math.max(low, Mat
 
 export function validate(options: Options) {
   const c = options.minigames.heartAttack
-  validateLoss('heartAttack', c)
   function range(min: number, max: number, ...keys: (keyof Rules)[]) {
     for (const key of keys)
       requireValue('heartAttack.' + key, Number.isFinite(c[key]) && c[key] >= min && c[key] <= max)
   }
-  range(0, 100, 'damagePercentPerStrength', 'initialEnergy')
+  range(0, 100, 'initialEnergy')
   range(1, 1e7, 'runnerHealth', 'genieHealth')
   range(0, 1e7, 'healthPerExtraHuman')
   range(1, 1200, 'runSpeed', 'waveSpeed')

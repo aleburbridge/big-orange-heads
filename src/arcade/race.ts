@@ -1,14 +1,13 @@
 import './race.css'
 import type { Game, Round, Options } from '../types'
-import { element, requireValue, validateLoss, record } from './shared'
+import { element, requireValue, record } from './shared'
 import { broadcast } from './raceBroadcast'
 import { heat, humanHorses, genieHorse, slowdownAt, standings } from './raceField'
 import { controller, paddock, type Ticket } from './racePhone'
-import { penalty } from '../roundEffects'
+import { penaltyWish, pick } from '../wishes'
 
 function validate(o: Options) {
   const c = o.minigames.horseRace
-  validateLoss('horseRace', c)
   for (const key of ['trackUnits', 'strideMs'] as const) {
     requireValue('horseRace.' + key, Number.isSafeInteger(c[key]) && c[key] > 0)
   }
@@ -85,7 +84,7 @@ function start(r: Round) {
       if (winner) {
         closed = true
         r.result?.(winner.name + ' won in ' + (race.times[0] / 1000).toFixed(1) + 's')
-        r.finish(winner.genie ? 'genie' : 'humans', penalty(r, c))
+        r.finish(winner.genie ? 'genie' : 'humans')
         return
       }
     } else {
@@ -136,12 +135,21 @@ function start(r: Round) {
 
 export const horseRace: Game = {
   title: 'Playing the Ponies',
-  wheelLabel: 'Ponies',
-  instructions: '',
-  modifierOptions: () => [
-    { id: 'flying-start', label: 'Start ⅛ of a track ahead' },
-    { id: 'gallop', label: 'Double every sixth step' },
+  instructions: 'Pick a horse and watch it run. The first picked horse across the line wins.',
+  twists: [
+    pick('classic', 'Classic', 'Race the full distance.'),
+    pick('sprint', 'Sprint', 'Every stride covers double distance.'),
   ],
+  wishes: (side) => [
+    pick('flying-start', 'Flying Start', 'Start ⅛ of the track ahead, up to 40% total.'),
+    pick('gallop', 'Gallop', 'Gain a stride every six taps.'),
+    pick('gate', 'Gate Crasher', 'Gain a stride on each of your first six taps.'),
+    pick('finish', 'Photo Finish', 'Gain a stride every other tap in the last quarter.'),
+    side === 'genie'
+      ? penaltyWish('dark', 'Dark Horse', 'Gain a stride every twelve taps.')
+      : pick('pace', 'Pace Notes', 'Earn 5 IQ on your twentieth tap.'),
+  ],
+
   validate,
   start,
   controller,

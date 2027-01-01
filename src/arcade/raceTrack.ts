@@ -57,13 +57,16 @@ export function progressAt(h: Runner, elapsed: number, total: number) {
   return strideProgress(h, runningTime(h, elapsed), total)
 }
 
+export function stepDistance(h: Runner, total: number) {
+  return Math.min(total - h.distance, h.sprint ? 2 : 1)
+}
+
 export function strideProgress(h: Runner, time: number, total: number) {
   const fraction = clamp(1 - (h.strideEnd - time) / h.strideMs)
-  const step = h.gallop && h.steps % 6 === 5 ? 2 : 1
   // Open up the existing handicap as the field clears the stalls. Use the
-  // actual stride clocks even between updates and on the final Gallop step.
+  // actual stride clocks even between updates and on the final step.
   const release = clamp(time / 2400)
-  const distance = h.distance + fraction * Math.min(step, total - h.distance)
+  const distance = h.distance + fraction * stepDistance(h, total)
   return (distance - h.lead * (1 - release) ** 2) / total
 }
 

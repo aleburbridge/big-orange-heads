@@ -3,7 +3,10 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { mkdir, writeFile } from 'node:fs/promises'
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 0, open: false, hmr: false } })
+const server = await createServer({
+  optimizeDeps: { noDiscovery: true },
+  server: { watch: null, host: '127.0.0.1', port: 0, open: false, hmr: false },
+})
 await server.listen()
 const browser = await chromium.launch()
 try {
@@ -30,31 +33,6 @@ try {
       ctx.setTransform(-1, 0, 0, 1, hand.width, 0)
       ctx.drawImage(id === defaultMask ? palm : render('palm', id), 0, 0)
       return hand
-    }
-
-    function toss(id, hand) {
-      // Columns are open and closed. The second row sits above the flying Nokia.
-      const frames = canvas(hand.width * 2, hand.height * 4)
-      const ctx = frames.getContext('2d')
-      ctx.drawImage(hand, 0, hand.height)
-      // Panels 72–80 of the open palm form the thumb. The closed pose needs no overlay.
-      const thumb = handMesh('palm', id).slice(72, 81)
-      ctx.setTransform(-1, 0, 0, 1, hand.width, 3 * hand.height)
-      ctx.drawImage(render('palm', id, thumb), 0, 0)
-      ctx.setTransform(-1, 0, 0, 1, frames.width, hand.height)
-      ctx.drawImage(render('grip', id), 0, 0)
-      ctx.save()
-      ctx.scale(-1, 1)
-      ctx.translate(-245, 137)
-      ctx.rotate(0.22)
-      ctx.drawImage(art.phone, -67, -300, 134, 300)
-      ctx.restore()
-      // The curled knuckles and thumb lie above the phone, the palm behind it.
-      const digits = handMesh('grip', id).filter(({ points }) =>
-        points.every(([x, , z]) => x > 130 && z >= 38),
-      )
-      ctx.drawImage(render('grip', id, digits), 0, 0)
-      return frames
     }
 
     const { paintPlume } = await import('/src/genie/smoke.ts')
@@ -120,35 +98,6 @@ try {
 
     // The original fingers cover the stem. Seat the bowl on the exposed
     // half of the foot, reflected across its center, and balance it on the palm.
-    const scan = await clipping('/assets/spill/glass.png')
-    function serve(hand) {
-      const piece = canvas(460, 510)
-      const ctx = piece.getContext('2d')
-      ctx.save()
-      ctx.translate(4, 339)
-      ctx.rotate(-0.4)
-      ctx.drawImage(hand, 0, 0, 418, 233)
-      ctx.restore()
-      ctx.globalCompositeOperation = 'destination-over'
-      ctx.translate(187, 30)
-      ctx.scale(3, 3)
-      function cut(path, dy) {
-        ctx.save()
-        ctx.translate(-36, dy)
-        ctx.clip(new Path2D(path))
-        ctx.drawImage(scan, 0, 0)
-        ctx.restore()
-      }
-      cut('M13 21 Q15 14 36 15 Q55 15 57 21 L44 93 Q42 98 37 98 Q31 98 29 93Z', -15)
-      for (const side of [1, -1]) {
-        ctx.save()
-        ctx.scale(side, 1)
-        cut('M35.9 141 L42 141 Q46 148 59 152 L59 155 H35.9Z', -60)
-        ctx.restore()
-      }
-      return piece
-    }
-
     const knight = await clipping('/assets/chess/knight.png')
     // Keep the white piece legible on the light squares of both boards.
     art.knight = canvas(320, 320)
@@ -157,11 +106,6 @@ try {
     board.shadowBlur = 10
     board.shadowOffsetY = 4
     board.drawImage(knight, 10, 8, 300, 300)
-
-    const objects = await clipping('/thing/objects.webp')
-    // Object 21 is the yellow keycard in the arena's pickup sheet.
-    const card = canvas(37, 48)
-    card.getContext('2d').drawImage(objects, -249, -696)
 
     const photo = await clipping('/assets/portraits/stetson.jpg')
     const stetson = canvas(526, 296)
@@ -230,19 +174,6 @@ try {
     )
     ink.drawImage(drawing, 0, 0)
 
-    function boxer(face, width, glove) {
-      const piece = canvas(420, 435)
-      const guard = piece.getContext('2d')
-      guard.drawImage(face, (420 - width) / 2, 2, width, 335)
-      for (const side of [-1, 1]) {
-        guard.setTransform(-side, 0, 0, 1, 210 + side * 114, 310)
-        guard.rotate(-0.21)
-        guard.drawImage(glove, -87, -106, 174, 212)
-      }
-      return piece
-    }
-    art.humanBoxer = boxer(human, 335, art.humanGlove)
-
     for (const id of Object.keys(masks)) {
       const model = await loadMask(id)
       paint(face.getContext('2d'), 'opal', 0, false, model, id)
@@ -264,18 +195,12 @@ try {
 
       const path = id === defaultMask ? '' : 'masks/' + id + '/'
       const hand = offer(id)
-      const glove = render('glove', id)
       for (const [pose, c] of Object.entries({
         genie,
         genieHorse,
-        boxer: boxer(genie, w * 0.372, glove),
         hand,
-        throw: toss(id, hand),
-        glass: serve(hand),
         chess: pinch(id, knight, [-108, -108, 216, 216]),
         hat: wave(id),
-        keycard: pinch(id, card, [-76, -88, 128, 166]),
-        glove,
         point: render('point', id),
       }))
         art[path + pose] = c
