@@ -7,7 +7,7 @@ it('plays Success only on the final win and starts confetti with the music', asy
   const starts: [unknown, number][] = []
   const ctx = {
     currentTime: 10,
-    decodeAudioData: async (url: string) => (url.endsWith('success.mp3') ? success : music),
+    decodeAudioData: async (url: string) => (url.endsWith('success.webm') ? success : music),
     createBufferSource() {
       return {
         buffer: undefined,

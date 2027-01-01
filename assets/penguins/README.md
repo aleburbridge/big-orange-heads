@@ -32,4 +32,4 @@ The [power-up collection](powerups/) comes from the supplied installation. [bonu
 | Bear’s Claws (`claws`) | `griffes/griffesbonus.dts` | `griffes.png` | `bonusdemo4.png` |
 | Sedna’s Egg (`egg`) | `invincible/invincibleBonus.dts` | `Bonus_invinciblee.png` | `bonusdemo5.png` |
 
-The shared marker is `BdNgeante/fleche.png`. The WAV files come directly from `data/sound`. The two burst particles are `data/shapes/particles/poisson1.png` and `poisson2.png`. The active icons, marker, particles and audio are in [public/penguins](../../public/penguins). The two defensive items are unused on Flow of Ice.
+The shared marker is `BdNgeante/fleche.png`. The effects from `data/sound` use Opus in WebM. The two burst particles are `data/shapes/particles/poisson1.png` and `poisson2.png`. The active icons, marker, particles and audio are in [public/penguins](../../public/penguins). The two defensive items are unused on Flow of Ice.

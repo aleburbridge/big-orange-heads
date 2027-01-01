@@ -9,14 +9,14 @@ function sounds(...deltas: number[]) {
 
 it('plays one strike per point through five and one burst above five, sharing coincident sounds', () => {
   expect(sounds(0)).toEqual({})
-  expect(sounds(1)).toEqual({ 'multihit-high-1.wav': [0] })
+  expect(sounds(1)).toEqual({ 'multihit-high-1.webm': [0] })
   expect(sounds(0, 2, 5, 6, 30)).toEqual({
-    'multihit-high-1.wav': [0, 150, 300, 450, 600],
-    'multihit-high-2.wav': [0],
+    'multihit-high-1.webm': [0, 150, 300, 450, 600],
+    'multihit-high-2.webm': [0],
   })
   expect(sounds(-5, -5, -1, -6, -30)).toEqual({
-    'multihit-low-1.wav': [0, 150, 300, 450, 600],
-    'multihit-low-2.wav': [0],
+    'multihit-low-1.webm': [0, 150, 300, 450, 600],
+    'multihit-low-2.webm': [0],
   })
 })
 

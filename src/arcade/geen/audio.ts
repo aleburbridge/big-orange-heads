@@ -10,7 +10,7 @@ export function soundBank() {
   const clips = new Map<string, AudioBuffer>()
   const files = new Set(Object.values(effects).flatMap((e) => e.clips))
   for (const file of files) {
-    void fetch(import.meta.env.BASE_URL + 'geen/' + file + '.wav', { signal })
+    void fetch(import.meta.env.BASE_URL + 'geen/' + file + '.webm', { signal })
       .then((r) => r.arrayBuffer())
       .then((data) => ctx.decodeAudioData(data))
       .then((buffer) => {

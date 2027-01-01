@@ -42,5 +42,5 @@ it('plays the level chime once instead of the orb sound, including skipped frame
   mixer.update(course, frame(17), frame(15))
   mixer.update(course, frame(27, 1), frame(26))
   mixer.stop()
-  expect(played).toEqual(['effects.mp3', 'levelup.mp3', 'levelup.mp3'])
+  expect(played).toEqual(['effects.webm', 'levelup.webm', 'levelup.webm'])
 })

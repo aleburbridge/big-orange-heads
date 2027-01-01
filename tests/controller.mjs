@@ -53,7 +53,7 @@ async function connect(page, origin) {
     window.buttonSounds = []
     HTMLMediaElement.prototype.play = function () {
       const sound = this.src.match(
-        /\/(tarot-\d|hover-\d|wish-click|(?:mask|ready|wish)-select-\w+?)-[^/]+\.wav$/,
+        /\/(tarot-\d|hover-\d|wish-click|(?:mask|ready|wish)-select-\w+?)-[^/]+\.webm$/,
       )
       if (sound) window.buttonSounds.push(sound[1])
       return play.call(this)

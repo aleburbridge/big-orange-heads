@@ -64,13 +64,13 @@ export function sound(win: Window) {
     const response = await fetch(base + file, { signal })
     return ctx.decodeAudioData(await response.arrayBuffer())
   }
-  void load('cues.mp3')
+  void load('cues.webm')
     .then((b) => (clip = b))
     .catch(() => {})
-  void load('levelup.mp3')
+  void load('levelup.webm')
     .then((b) => (levelUp = b))
     .catch(() => {})
-  void load('effects.mp3')
+  void load('effects.webm')
     .then((b) => (effects = b))
     .catch(() => {})
 

@@ -10,7 +10,7 @@ export function hurdleSound() {
   const { signal } = abort
   const clips = new Map<Cue, AudioBuffer>()
   for (const cue of Object.keys(levels) as Cue[]) {
-    void fetch(import.meta.env.BASE_URL + 'race/' + cue + '.wav', { signal })
+    void fetch(import.meta.env.BASE_URL + 'race/' + cue + '.webm', { signal })
       .then((response) => response.arrayBuffer())
       .then((bytes) => ctx.decodeAudioData(bytes))
       .then((buffer) => {

@@ -22,7 +22,7 @@ export function soundBank() {
     explosion: 0,
   } satisfies Record<Cue, number>
   for (const key of Object.keys(offsets) as Cue[]) {
-    void fetch(asset(key + '.wav'), { signal: abort.signal })
+    void fetch(asset(key + '.webm'), { signal: abort.signal })
       .then((r) => r.arrayBuffer())
       .then((b) => ctx.decodeAudioData(b))
       .then((clip) => clips.set(key, clip))

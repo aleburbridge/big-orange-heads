@@ -39,7 +39,7 @@ it('plays the event clips once, varies pitch within the source range and respect
   bank.cue('throw')
   bank.cue('score')
   bank.cue('death')
-  expect(voices.map((v) => v.buffer.split('/').pop())).toEqual(['throw.wav', 'score.wav', 'ko.wav'])
+  expect(voices.map((v) => v.buffer.split('/').pop())).toEqual(['throw.webm', 'score.webm', 'ko.webm'])
   expect(voices[0].playbackRate.value).toBeCloseTo(1.2919)
   expect(voices[1].playbackRate.value).toBeGreaterThanOrEqual(1.202558)
   expect(voices[1].playbackRate.value).toBeLessThanOrEqual(1.358301)

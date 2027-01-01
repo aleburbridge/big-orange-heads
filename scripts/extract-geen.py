@@ -191,7 +191,15 @@ def effects():
                 file = name if not files else f"{name}-{len(files) + 1}"
                 clip = clips[key].read()
                 sample = clip.samples[clip.m_Name + ".wav"]
-                (output / f"{file}.wav").write_bytes(sample)
+                subprocess.run(
+                    [
+                        "ffmpeg", "-loglevel", "error", "-y", "-i", "pipe:0",
+                        "-map_metadata", "-1", "-c:a", "libopus", "-b:a", "80k",
+                        output / f"{file}.webm",
+                    ],
+                    input=sample,
+                    check=True,
+                )
                 files[key] = file
                 print(file, event, clip.m_Name)
             choices.append(files[key])

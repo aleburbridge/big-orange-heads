@@ -2,7 +2,7 @@
 
 The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players until they receive a Big Orange Head. At Ready, each phone shows the game’s animated cutout against the starry sky. The Bumper Balls cutout shows two Steeplechase marbles on the Genie’s hand. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
-The shared screen uses the supplied [highlight-1.wav](../assets/sound/highlight-1.wav) for the pause sound.
+The shared screen uses the supplied [highlight-1](../assets/sound/highlight-1.webm) for the pause sound.
 
 ## Handwritten icons
 
@@ -10,23 +10,23 @@ The six icons in the supplied `IMG_5840.jpg` were isolated with ImageGen and tra
 
 ## Button sounds
 
-Ordinary button presses cycle through the supplied `new-audio-2` recordings [tarot-1](../assets/sound/tarot-1.wav), [tarot-2](../assets/sound/tarot-2.wav) and [tarot-3](../assets/sound/tarot-3.wav) in order.
+Ordinary button presses cycle through the supplied `new-audio-2` recordings [tarot-1](../assets/sound/tarot-1.webm), [tarot-2](../assets/sound/tarot-2.webm) and [tarot-3](../assets/sound/tarot-3.webm) in order.
 
-The supplied `new-audio` recordings provide the [selection sounds](../src/selectionSounds.ts). The mask recordings follow picker order from 1 through 8 (Tiki, Drama, Japanese Oni, Stephane, Plague Doctor, Cat, Majora’s Mask and Batman). The selection files are stereo 48 kHz PCM WAVs with quiet tails trimmed for phone downloads.
+The supplied `new-audio` recordings provide the [selection sounds](../src/selectionSounds.ts). The mask recordings follow picker order from 1 through 8 (Tiki, Drama, Japanese Oni, Stephane, Plague Doctor, Cat, Majora’s Mask and Batman). The selection files are stereo 48 kHz Opus in WebM with quiet tails trimmed for phone downloads.
 
-- Ready uses the supplied `ready-select-1.wav` at −5, −2.5, 0, +2.5 and +5 semitones. The [middle variant](../assets/sound/ready-select-3.wav) keeps the original pitch.
-- Selecting or deselecting a wish uses the [original button click](../assets/sound/wish-click.wav) lowered one octave at 55% amplitude. Lock-in plays one chime for the highest rarity selected.
-- Common and forced orange head wishes use five renders of the supplied `wish-select-1.wav`, from [warm](../assets/sound/wish-select-1.wav) to [bright](../assets/sound/wish-select-5.wav). The [rare chime](../assets/sound/wish-select-rare.wav) adds a lower octave, a high echo and short reverb. The [legendary chime](../assets/sound/wish-select-legendary.wav) layers two lower octaves, twinkles cut from the first bell and a wide reverb tail. All effects are baked into the files.
+- Ready uses the supplied `ready-select-1.wav` at −5, −2.5, 0, +2.5 and +5 semitones. The [middle variant](../assets/sound/ready-select-3.webm) keeps the original pitch.
+- Selecting or deselecting a wish uses the [original button click](../assets/sound/wish-click.webm) lowered one octave at 55% amplitude. Lock-in plays one chime for the highest rarity selected.
+- Common and forced orange head wishes use five renders of the supplied `wish-select-1.wav`, from [warm](../assets/sound/wish-select-1.webm) to [bright](../assets/sound/wish-select-5.webm). The [rare chime](../assets/sound/wish-select-rare.webm) adds a lower octave, a high echo and short reverb. The [legendary chime](../assets/sound/wish-select-legendary.webm) layers two lower octaves, twinkles cut from the first bell and a wide reverb tail. All effects are baked into the files.
 
 ## Results sounds
 
-The TV uses the supplied BOH_Audio recordings [high 1](../assets/sounds/multihit-high-1.wav) and [high 2](../assets/sounds/multihit-high-2.wav) for IQ gains, and [low 1](../assets/sounds/multihit-low-1.wav) and [low 2](../assets/sounds/multihit-low-2.wav) for IQ losses. The original files use the spelling `multhit`. The WAV data is unchanged.
+The TV uses the supplied BOH_Audio recordings [high 1](../assets/sounds/multihit-high-1.webm) and [high 2](../assets/sounds/multihit-high-2.webm) for IQ gains, and [low 1](../assets/sounds/multihit-low-1.webm) and [low 2](../assets/sounds/multihit-low-2.webm) for IQ losses. The original files use the spelling `multhit`. The game uses Opus in WebM for all recorded sound effects.
 
 ## Genie heart loss
 
 The [editable heart](../assets/heart.blend) keeps both textured meshes from `source/HeartExportFriendly.blend` in the supplied `lowpoly-human-heart.zip`. Reference planes and the original lighting rig were removed. No license information accompanied the archive. Check distribution rights before publishing.
 
-The [heart-loss sound](../public/art/heart-loss.mp3) combines two effects generated with OpenAI Sound. The heartbeat is trimmed, pitched up and repeated with a stronger second pulse. The burst layers a wet pop over a quieter, lower-pitched copy of the [race explosion](../public/race/explosion.wav). The supplied recording’s distribution rights also apply to this mix.
+The [heart-loss sound](../public/art/heart-loss.webm) combines two effects generated with OpenAI Sound. The heartbeat is trimmed, pitched up and repeated with a stronger second pulse. The burst layers a wet pop over a quieter, lower-pitched copy of the [race explosion](../public/race/explosion.webm). The supplied recording’s distribution rights also apply to this mix.
 
 Run `blender -b assets/heart.blend -P scripts/print-heart.py` with Blender 4.5 and FFmpeg to render the [heart](../public/art/genie-heart.webp) and [burst](../public/art/heart-burst.webp). The [printer](../scripts/print-heart.py) groups adjacent faces into spinning fragments and packs 16 frames at 20 fps into a four-by-four sheet.
 
@@ -52,11 +52,11 @@ The phone’s move timer adapts the `cc-progress-bar` markup, dark theme colors 
 
 ## Countdown sounds
 
-The host countdown plays the supplied BOH_Audio recordings [foil-5](../assets/sound/instruments/foil-5.wav) through [foil-1](../assets/sound/instruments/foil-1.wav) as the Genie shows each finger count.
+The host countdown plays the supplied BOH_Audio recordings [foil-5](../assets/sound/instruments/foil-5.webm) through [foil-1](../assets/sound/instruments/foil-1.webm) as the Genie shows each finger count.
 
 ## Music and victory cues
 
-The [success effect](../public/music/success.mp3) and [invincibility music](../public/music/invincibility.mp3) come from the supplied `success.m4a` and `invicbility.m4a`, converted to stereo MP3 for browser playback.
+The [success effect](../public/music/success.webm) and [invincibility music](../public/music/invincibility.mp3) come from the supplied `success.m4a` and `invicbility.m4a`, encoded as stereo Opus in WebM and stereo MP3 respectively.
 
 The TV plays [Sacred Springs](../public/music/sacred-springs.mp3) by Akira Ifukube during wish selection and [Metallic Madness (Bad Future, JP, Look-A-Like Mix)](../public/music/metallic-madness.mp3) during Penguin’s Arena. Both tracks come from the supplied M4A files, converted to stereo MP3.
 
@@ -70,7 +70,7 @@ The TV plays [Sacred Springs](../public/music/sacred-springs.mp3) by Akira Ifuku
 
 The [game assets](../public/geen/) come from the supplied Mac copy of _Killer Queen Black_ 1.70.10 (Liquid Bit, LLC). They are for this local adaptation. Check distribution rights before publishing them. The active Genie’s selected mask sits on the Queen’s face on the title card and throughout play on the TV and phones. The Workers keep their original sprites.
 
-The [extractor](../scripts/extract-geen.py) reads three bundles in `Contents/Resources/Data/StreamingAssets`. The [clipping register](clippings.json) identifies named sprites, animation ranges and texture crops before transparent padding is removed.
+The [extractor](../scripts/extract-geen.py) uses FFmpeg with libopus for the effects and reads three bundles in `Contents/Resources/Data/StreamingAssets`. The [clipping register](clippings.json) identifies named sprites, animation ranges and texture crops before transparent padding is removed.
 
 - **Players.** `assets_playersprites` supplies five blue Worker outfits with idle, running and jumping poses, each with and without a berry. The [five blue Warrior wing frames](../public/geen/wings.png) sit behind winged Workers, including berry carriers. The extractor keeps the original sprite pivots at (26, 22) in 48 × 24 cells. The gold Queen uses standing, running, flying, wing and dash poses. The [renderer](../src/arcade/geen/render.ts) mirrors the original frames, turns the Queen along the dash direction and positions the existing Genie mask over her head. The Ready panel uses a running carrier and a flying Queen. The TV and phone share the same animation frames.
 - **Stage.** `assets_gameplay` supplies six backgrounds and three platform cuts per tileset. [The maps](../src/arcade/geen/maps.ts) use Snail Temple, Fortress, City, Tally Field, Beetle and Throne Room in ascending seat order. A blue nest cut holds one socket per required berry. The morning star selection frames mark bombs and a mirrored gold laser flash marks their blast. The blue shield breaks on a knockout and brackets a protected Worker. A deposit immediately replaces the empty hole with a centred berry on both screens. Reduced motion holds poses still and skips the shatter.
@@ -120,9 +120,9 @@ The [track and phone artwork](../public/race/) comes from the horse racing proto
 
 The game wraps the hedge, rail and turf tiles from frame 1025 around a single oval. The home straight has one gate from frame 640. Its two contrasting tiles mark the finish below the post from frame 6940. The distance strip from frame 1500 stays at the top throughout the lap. The [lane geometry](../src/arcade/raceTrack.ts) places the horses and one hurdle on each of the four bends.
 
-The [silk palette](../src/arcade/raceSilks.ts) uses row 5 for yellow #1, row 3 for red #3 and row 4 for blue #4. It tints the light and dark clothing on each jockey to match the number disc across the five views in `field.png`, their reflections and the phone strip. The Ready icon on human phones plays the red-silk jockey’s four side-on poses from row three of [the runner sheet](../public/race/runners.png). [DotGothic16](../public/race/OFL.txt) supplies the lettering. The posts and rails use the top 11 pixels of the [wood frame](../public/race/wood.png). Each jumping horse leaves its turf shadow on the ground. After a missed jump the horse and rider blink three times in one second over a steady shadow. Reduced motion dims the sprite throughout the slowdown. Epona and horses using Nitro break apart their own sections of the rails. The [wooden snap](../public/race/hurdle-break.wav) was generated with OpenAI Sound, trimmed to the impact and mixed down to mono at 32 kHz.
+The [silk palette](../src/arcade/raceSilks.ts) uses row 5 for yellow #1, row 3 for red #3 and row 4 for blue #4. It tints the light and dark clothing on each jockey to match the number disc across the five views in `field.png`, their reflections and the phone strip. The Ready icon on human phones plays the red-silk jockey’s four side-on poses from row three of [the runner sheet](../public/race/runners.png). [DotGothic16](../public/race/OFL.txt) supplies the lettering. The posts and rails use the top 11 pixels of the [wood frame](../public/race/wood.png). Each jumping horse leaves its turf shadow on the ground. After a missed jump the horse and rider blink three times in one second over a steady shadow. Reduced motion dims the sprite throughout the slowdown. Epona and horses using Nitro break apart their own sections of the rails. The [wooden snap](../public/race/hurdle-break.webm) was generated with OpenAI Sound, trimmed to the impact and mixed down to mono at 32 kHz.
 
-The [bonk](../public/race/bonk.wav) on a missed jump comes from OpenAI Sound, trimmed and pitched down. The [explosion](../public/race/explosion.wav) comes from the supplied Roblox Explosion Sound Effect MP4 (Y2A43FW0fb4), trimmed to 0.430–1.546 seconds and mixed to mono at 32 kHz. It plays with the wood snap. Check distribution rights before publishing the supplied recording.
+The [bonk](../public/race/bonk.webm) on a missed jump comes from OpenAI Sound, trimmed and pitched down. The [explosion](../public/race/explosion.webm) comes from the supplied Roblox Explosion Sound Effect MP4 (Y2A43FW0fb4), trimmed to 0.430–1.546 seconds and mixed to mono. It plays with the wood snap. Check distribution rights before publishing the supplied recording.
 
 The race’s [blue nitro trail](../public/race/nitro.webp), [curled peel](../public/race/banana.webp) and [shockwave](../public/race/shock.webp) come from the [editable Blender scene](../assets/race/pony-wishes.blend). Print all three with `blender -b assets/race/pony-wishes.blend --python-exit-code 1 -P scripts/print-pony-wishes.py`. The trail’s eight frames run at 16 fps. Use the first pose and a stationary shock ring with reduced motion.
 

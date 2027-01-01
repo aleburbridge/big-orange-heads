@@ -1,17 +1,17 @@
 import { selectionSound } from './selectionSounds'
-import highlight from '../assets/sound/highlight-1.wav'
-import tarot1 from '../assets/sound/tarot-1.wav'
-import tarot2 from '../assets/sound/tarot-2.wav'
-import tarot3 from '../assets/sound/tarot-3.wav'
-import foil1 from '../assets/sound/instruments/foil-1.wav'
-import foil2 from '../assets/sound/instruments/foil-2.wav'
-import foil3 from '../assets/sound/instruments/foil-3.wav'
-import foil4 from '../assets/sound/instruments/foil-4.wav'
-import foil5 from '../assets/sound/instruments/foil-5.wav'
-import trumpet1 from '../assets/sound/instruments/trumpet-1.wav'
-import trumpet2 from '../assets/sound/instruments/trumpet-2.wav'
-import trumpet3 from '../assets/sound/instruments/trumpet-3.wav'
-import trumpet4 from '../assets/sound/instruments/trumpet-4.wav'
+import highlight from '../assets/sound/highlight-1.webm'
+import tarot1 from '../assets/sound/tarot-1.webm'
+import tarot2 from '../assets/sound/tarot-2.webm'
+import tarot3 from '../assets/sound/tarot-3.webm'
+import foil1 from '../assets/sound/instruments/foil-1.webm'
+import foil2 from '../assets/sound/instruments/foil-2.webm'
+import foil3 from '../assets/sound/instruments/foil-3.webm'
+import foil4 from '../assets/sound/instruments/foil-4.webm'
+import foil5 from '../assets/sound/instruments/foil-5.webm'
+import trumpet1 from '../assets/sound/instruments/trumpet-1.webm'
+import trumpet2 from '../assets/sound/instruments/trumpet-2.webm'
+import trumpet3 from '../assets/sound/instruments/trumpet-3.webm'
+import trumpet4 from '../assets/sound/instruments/trumpet-4.webm'
 
 const key = 'big-orange-heads:lobby-muted'
 export const muteOnLaunch =
@@ -119,8 +119,8 @@ export function prepareVictory() {
   if (!ctx) return
   // Decode during the match so the first cue can start as the winner appears.
   return (victoryClips ??= Promise.all(
-    ['success', 'invincibility'].map((name) =>
-      loadMusic(ctx, import.meta.env.BASE_URL + 'music/' + name + '.mp3'),
+    ['success.webm', 'invincibility.mp3'].map((file) =>
+      loadMusic(ctx, import.meta.env.BASE_URL + 'music/' + file),
     ),
   ).catch(() => {
     victoryClips = undefined

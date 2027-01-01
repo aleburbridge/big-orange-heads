@@ -26,7 +26,7 @@ export function chessAudio() {
   const playing = new Set<AudioBufferSourceNode>()
   const next = new Map<Cue, number>()
   for (const cue of Object.keys(clips) as Cue[]) {
-    void fetch(import.meta.env.BASE_URL + 'chess/' + cue + '.mp3', { signal })
+    void fetch(import.meta.env.BASE_URL + 'chess/' + cue + '.webm', { signal })
       .then((response) => response.arrayBuffer())
       .then((data) => ctx.decodeAudioData(data))
       .then((buffer) => {

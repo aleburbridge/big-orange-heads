@@ -44,7 +44,7 @@ export async function checkDemo(browser, origin, options) {
     assert.match(face, /genie\.webp/)
     // The short entrance can finish before the sound request completes.
     const [readySound] = await Promise.all([
-      demo.waitForResponse(/\/ready-select-[1-5]-[^/]+\.wav$/),
+      demo.waitForResponse(/\/ready-select-[1-5]-[^/]+\.webm$/),
       demo.locator('[data-flight="enter"]').waitFor(),
       ready.click(),
     ])

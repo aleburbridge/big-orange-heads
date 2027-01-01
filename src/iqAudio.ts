@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
-import high1 from '../assets/sounds/multihit-high-1.wav'
-import high2 from '../assets/sounds/multihit-high-2.wav'
-import low1 from '../assets/sounds/multihit-low-1.wav'
-import low2 from '../assets/sounds/multihit-low-2.wav'
+import high1 from '../assets/sounds/multihit-high-1.webm'
+import high2 from '../assets/sounds/multihit-high-2.webm'
+import low1 from '../assets/sounds/multihit-low-1.webm'
+import low2 from '../assets/sounds/multihit-low-2.webm'
 import { roundAudioContext } from './hostAudio'
 import { iqHits, rollMs, type IqRecap } from './iqRecap'
 

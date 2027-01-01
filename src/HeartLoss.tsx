@@ -13,7 +13,7 @@ let sound: Promise<AudioBuffer | undefined> | undefined
 export function prepareHeartLoss() {
   const ctx = roundAudioContext()
   if (!ctx) return
-  return (sound ??= fetch(import.meta.env.BASE_URL + 'art/heart-loss.mp3')
+  return (sound ??= fetch(import.meta.env.BASE_URL + 'art/heart-loss.webm')
     .then((response) => response.arrayBuffer())
     .then((bytes) => ctx.decodeAudioData(bytes))
     .catch(() => {
