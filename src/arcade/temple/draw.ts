@@ -9,6 +9,7 @@ import { respawn } from './respawn'
 import { drawWorld } from './world'
 import { surface } from './worldTextures'
 import {
+  actionRate,
   experience,
   hz,
   introTicks,
@@ -221,7 +222,7 @@ function arrows(c: Context, project: Project, course: Course, f: Frame, time: nu
 // Use the same gait and jump curve for a runner and its afterimage.
 function stride(p: Stride, tick: number, reduced: boolean, genie: boolean) {
   const sample = genie ? genieTick(tick) : tick
-  const since = tick - sample
+  const since = (tick - sample) * actionRate(p.speed)
   let pose: CatPose = 'run',
     phase = ((sample / hz) * (genie ? 2.5 : 2.6)) % 1,
     lift = 0

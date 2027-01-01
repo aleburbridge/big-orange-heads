@@ -23,6 +23,7 @@ it('accepts all nine wheel game defaults and reports active feature keys', () =>
   rejects('templeRun.extraSpeedPerHuman', (o) => (o.minigames.templeRun.extraSpeedPerHuman = 1))
   rejects('templeRun.pickupRangePerStrength', (o) => (o.minigames.templeRun.pickupRangePerStrength = -1))
   rejects('templeRun.speedPerLevel', (o) => (o.minigames.templeRun.speedPerLevel = NaN))
+  rejects('templeRun.speedPerLevel', (o) => (o.minigames.templeRun.speedPerLevel = 0.24))
   rejects('penguins.reloadSeconds', (o) => (o.minigames.penguins.reloadSeconds = 0))
   rejects('penguins.durationSeconds', (o) => (o.minigames.penguins.durationSeconds = Infinity))
   rejects(

@@ -1,5 +1,5 @@
 import { createCourse, type Course } from '../arcade/temple/course'
-import type { Frame, Swipe } from '../arcade/temple/match'
+import { actionRate, type Frame, type Swipe } from '../arcade/temple/match'
 
 // The seed identifies the same read-only terrain for every rival.
 let cached: { seed: number; course: Course } | undefined
@@ -9,11 +9,11 @@ export function templeMove(f: Frame, seat: number, seq: number) {
   if (f.winner || !f.distance || f.recovering) return
   if (cached?.seed !== f.seed) cached = { seed: f.seed, course: createCourse(f.seed) }
   const { gaps, orbs, volleys } = cached.course
-  const at = (seconds: number) => f.distance + f.speed * seconds
+  const at = (seconds: number) => f.distance + (f.speed * seconds) / actionRate(f.speed)
   const move = (swipe: Swipe) => ({ epoch: f.epoch, seq, swipe })
   // Stagger a few misses per rival and course. A missed obstacle stays missed
   // even when several bot decisions happen within its reaction window.
-  // Keep the demo close to 45 seconds with one fall and three missed rolls.
+  // Each bot misses one jump and three rolls.
   const miss = (n: number, period: number) => (n + seat + f.seed) % period === 0
   if (!f.jump && !f.roll) {
     const gap = gaps.findIndex((z) => z >= f.distance && z <= at(0.26))

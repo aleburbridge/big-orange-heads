@@ -97,7 +97,10 @@ it.each([
   expect(falls).toBe(1)
   expect(swipes).toEqual(new Set(['left', 'right', 'up', 'down']))
   expect(race.first).toBe(runner)
-  expect((race.tick - introTicks) / hz).toBeCloseTo(45, -1)
+  // With 5% boosts the bots run for about 40–41 seconds after the entrance.
+  const seconds = (race.tick - introTicks) / hz
+  expect(seconds).toBeGreaterThan(39)
+  expect(seconds).toBeLessThan(43)
   expect(race.frame(runner).xp).toBeGreaterThan(race.course.orbs.length / 2)
   expect(templeMove(race.frame(runner), index, race.tick + 1)).toBeUndefined()
 })

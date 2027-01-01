@@ -150,8 +150,17 @@ export const templeRun: Game = {
         c.extraSpeedPerHuman >= 0 &&
         c.blocksPerSecond + 7 * c.extraSpeedPerHuman <= 10,
     )
-    for (const key of ['speedPerLevel', 'pickupRangePerStrength'] as const)
-      requireValue('templeRun.' + key, Number.isFinite(c[key]) && c[key] >= 0 && c[key] <= 1)
+    // Up to 15 boosts at the fastest supported start (10 blocks/s).
+    requireValue(
+      'templeRun.speedPerLevel',
+      Number.isFinite(c.speedPerLevel) && c.speedPerLevel >= 0 && c.speedPerLevel <= 0.05,
+    )
+    requireValue(
+      'templeRun.pickupRangePerStrength',
+      Number.isFinite(c.pickupRangePerStrength) &&
+        c.pickupRangePerStrength >= 0 &&
+        c.pickupRangePerStrength <= 1,
+    )
   },
   start,
   controller,
