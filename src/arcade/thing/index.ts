@@ -101,7 +101,7 @@ export const thingThing: Game = {
     humans: 'Touch the Genie to attack.',
   },
   readyCue: ({ minigames: { thingThing: c } }) =>
-    c.durationSeconds + 's · Genie gets +' + c.healthPerExtraHuman + ' HP per zombie above three',
+    c.durationSeconds + 's · Genie gets +' + c.healthPerExtraHuman + ' HP per extra zombie',
   validate(options) {
     const c = options.minigames.thingThing
     validateLoss('thingThing', c)

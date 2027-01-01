@@ -5,7 +5,7 @@ import { Modal } from './common'
 import { CutType } from './Lettering'
 import { GenieArt } from './GenieArt'
 import type { Mask } from './genie/selection'
-import { minPlayers, maxPlayers } from './gameState'
+import { playerRange } from './gameState'
 import { hosted, type LobbySeat } from './lobby'
 import { setReward, showdownThreshold } from './progressionRules'
 
@@ -75,9 +75,7 @@ export function HowToPlay({ close }: { close: () => void }) {
     <Modal title="How to play" close={close}>
       <div className="rules">
         <h3>One Genie against the humans</h3>
-        <p>
-          {minPlayers}–{maxPlayers} players. Watch the big screen and play on your phone.
-        </p>
+        <p>{playerRange} players. Watch the big screen and play on your phone.</p>
         <p>
           <b>Win a round</b> to choose a wish. The losing side picks a perk if the set continues.
         </p>

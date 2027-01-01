@@ -1,12 +1,12 @@
 # Big Orange Heads
 
-A party game for one shared screen and **4–8 phones on the same Wi-Fi**. One player is the Genie. Everyone else works together until it’s time to decide who gets the Genie’s jewel.
+A party game for one shared screen and **3–8 phones on the same Wi-Fi**. One player is the Genie. Everyone else works together until it’s time to decide who gets the Genie’s jewel.
 
 **Only the current Genie can win.** When every human has an orange head, the Genie wins immediately. Humans at zero IQ get a head the next time they make a wish. Sometimes the Genie’s best move is to lose on purpose.
 
 ## Play online
 
-Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 4–8 players scan the QR code or open the copied join link on their phones. Enter a name, join the lobby and choose a Genie mask. Tap **Tap to wave** to preview it on the shared screen. Players can share a design and change it until the host presses **Start game**. Only the current Genie wears a mask during play. When the role changes hands, the new Genie wears their own choice. In Punching, human boxers wear the Steeplechase Face on the shared screen and their phones. Drama previews both expressions in the lobby and reacts to round results during play. Keep that tab open. Refreshing it ends the room.
+Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 3–8 players scan the QR code or open the copied join link on their phones. Enter a name, join the lobby and choose a Genie mask. Tap **Tap to wave** to preview it on the shared screen. Players can share a design and change it until the host presses **Start game**. Only the current Genie wears a mask during play. When the role changes hands, the new Genie wears their own choice. In Punching, human boxers wear the Steeplechase Face on the shared screen and their phones. Drama previews both expressions in the lobby and reacts to round results during play. Keep that tab open. Refreshing it ends the room.
 
 The shared screen plays music in the lobby. If your browser blocks autoplay, click anywhere in the lobby to start it. Use the speaker button beside **Connections** to mute or unmute the music. The browser remembers your choice. Music pauses when you switch tabs and stops when the game starts.
 
@@ -96,4 +96,4 @@ The Rust process uses Axum and Tokio to serve static files, isolate rooms and ne
 - [Paper skies](docs/backgrounds.html) compares three procedural 3D backdrops with the original blue print. Use the arrows to change the cut, hide the foreground with **Title**, or drag **Side view** to inspect the layers. Bookmark the address to return to a cut.
 - [Collage and animation principles](docs/art.md#collage-and-animation-principles) cover hand-cut edges, print textures and stop-motion expressions. The [source credits](docs/art.md#how-to-trace-a-cut) and [clipping register](docs/clippings.json) trace each piece.
 
-Browser tests use simulated players. Start real-device testing with four people. Record the first laugh, the first deliberate loss and the first lull. Test permission denial, room noise and a mid-game disconnect. Measure touch-to-screen delay separately from network round trips.
+Browser tests use simulated players. Start real-device testing with three people. Record the first laugh, the first deliberate loss and the first lull. Test permission denial, room noise and a mid-game disconnect. Measure touch-to-screen delay separately from network round trips.

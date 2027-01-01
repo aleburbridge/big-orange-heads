@@ -81,7 +81,7 @@
     }
   },
   "wheel": {
-    "spinSeconds": 3
+    "spinSeconds": 12
   },
   "minigames": {
     "heartAttack": {

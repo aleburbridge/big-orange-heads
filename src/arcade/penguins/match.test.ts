@@ -19,7 +19,7 @@ function game(count = 4, roll = 0.5) {
   return { ...match, seats, random, advance }
 }
 const shot = { seq: 1, epoch: 1, fire: true, strafe: 0, forward: 0, yaw: 0 }
-it.each([4, 5, 6, 7, 8])('spawns %i distinct penguins, with a private reload clock per player', (count) => {
+it.each([3, 4, 5, 6, 7, 8])('spawns %i distinct penguins with separate reload clocks', (count) => {
   const { seats, input, frame, advance } = game(count)
   expect(new Set(seats.map((p) => p.x + ',' + p.y)).size).toBe(count)
   for (const p of seats) {

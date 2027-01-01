@@ -1,6 +1,6 @@
 # Big Orange Heads
 
-Big Orange Heads is a party game for 4–8 people. The first Genie is chosen at random. The other 3–7 players are humans who play as a team. Everyone watches the same screen and uses a phone as a controller. The Genie stays in the role for as many sets as it takes to trigger a showdown.
+Big Orange Heads is a party game for 3–8 people. The first Genie is chosen at random. The other 2–7 players are humans who play as a team. Everyone watches the same screen and uses a phone as a controller. The Genie stays in the role for as many sets as it takes to trigger a showdown.
 
 **Only the current Genie can win the game.** The Genie wins immediately when every human currently has a big orange head. A head that came off no longer counts. Humans can win minigames and sets, but to win the whole game, a human must first become the Genie.
 
@@ -20,7 +20,7 @@ Mix letters from different printed alphabets across the app, including within a 
 
 ## Joining and playing
 
-Connect the shared screen and phones to the same Wi-Fi. Open the game on the host, scan the room QR code, enter a name and tap to test the connection. Each tap should identify the right seat on the shared screen. Start with 4–8 players. Only returning players can join after that.
+Connect the shared screen and phones to the same Wi-Fi. Open the game on the host, scan the room QR code, enter a name and tap to test the connection. Each tap should identify the right seat on the shared screen. Start with 3–8 players. Only returning players can join after that.
 
 Choose a mask in the lobby and wave to preview it. During play, only the current Genie’s character wears a mask. At handoff the previous Genie returns to human artwork and the new Genie wears their chosen mask. Keep everyone’s selection for future turns.
 
@@ -73,7 +73,7 @@ Strength and the Genie’s advantage take effect at the start of each minigame. 
 
 ### Heart Attack
 
-**One-off.** The humans win together when the Genie reaches zero health, including a simultaneous knockout. The Genie wins by eliminating every runner. No respawns or time limit. Runners start with 100 HP. The Genie starts with 1,800 HP against three runners and gains 600 for each additional runner. Each point of starting Strength adds 1% to that player's damage.
+**One-off.** The humans win together when the Genie reaches zero health, including a simultaneous knockout. The Genie wins by eliminating every runner. No respawns or time limit. Runners start with 100 HP. The Genie starts with 1,200 HP against two runners and gains 600 for each additional runner. Each point of starting Strength adds 1% to that player's damage.
 
 Move left or right and tap Jump to dodge. Land before jumping again. Hold Shoot to fire straight up at 10 rounds per second. Releasing saves ammunition. Emptying the 30-round magazine starts a three-second reload. A bullet deals 1 base damage. Each eye takes 4× damage. At 25% health the Genie's head splits open, revealing a heart that also takes 4× damage. Both eyes stay vulnerable.
 
@@ -111,7 +111,7 @@ Walk over a weapon under an arrow to equip it. Either side can carry one weapon 
 
 The Genie steers and jumps with the left thumb and aims and fires with the right. The pistol has unlimited ammunition. Walking over a shotgun, submachine gun, assault rifle, sniper rifle or grenade launcher replaces the current gun. Emptying it restores the pistol. Each of five single-use packs restores up to 15 missing HP.
 
-Each human moves and jumps as a zombie. Contact deals 10 base damage once a second per zombie, so several zombies can hit together. Zombies have 45 HP. The Genie has 100 HP against three humans and 20 more per extra human. Each point of starting Strength adds 1% to that player’s damage.
+Each human moves and jumps as a zombie. Contact deals 10 base damage once a second per zombie, so several zombies can hit together. Zombies have 45 HP. The Genie has 80 HP against two humans and 20 more per extra human. Each point of starting Strength adds 1% to that player’s damage.
 
 Zombies enter near either screen edge outside immediate striking distance. Each player respawns independently after three seconds. A killed zombie returns near either edge. One left behind by the camera returns ahead of the Genie when space permits.
 
@@ -157,7 +157,7 @@ The humans share one Genieousness meter. The current Genie builds Humanity. Both
 
 ### Bumper Balls 64
 
-All 3–7 humans, including those with heads, compete for the Genie’s jewel. Touch anywhere on the phone arena and drag to steer. Lift to coast and touch again to recenter. Knock other players off the platform as it shrinks. Strength adds mass and helps resist knockback with diminishing returns. The last player on the platform becomes Genie. If all finalists fall together, pick uniformly among just those finalists.
+All 2–7 humans, including those with heads, compete for the Genie’s jewel. Touch anywhere on the phone arena and drag to steer. Lift to coast and touch again to recenter. Knock other players off the platform as it shrinks. Strength adds mass and helps resist knockback with diminishing returns. The last player on the platform becomes Genie. If all finalists fall together, pick uniformly among just those finalists.
 
 Only the outgoing Genie plays Pachinko with **10 free balls plus 3 per Humanity**. Four Genie set wins earn 12 Humanity for 46 balls. Tap the gold strip to drop one ball at that position. With a keyboard, focus the strip, aim with the left and right arrows or Home and End, then press Enter or Space to drop. Holding and dragging never release extra balls. The eleven pockets from left to right are +25 gold, +1 strength, ✦, +10 love, +1 IQ, ✦, +1 luck, +10 respect, ✦, +100 piousness and +25 gold.
 
@@ -185,7 +185,7 @@ Start each game with **12 common cards and four random cards from the larger wis
 
 | Total players | Human players | Common copies | Random additions | Starting deck |
 | --- | --- | --- | --- | --- |
-| 4–6 | 3–5 | 12 | 4 | 16 |
+| 3–6 | 2–5 | 12 | 4 | 16 |
 | 7 | 6 | 14 | 4 | 18 |
 | 8 | 7 | 17 | 4 | 21 |
 
@@ -281,7 +281,7 @@ A bet costs its stake immediately. A win pays the displayed total including the 
 
 ## What to learn at the table
 
-Play a four-person game before adding more minigames. Record the first laugh, the first deliberate loss and the first lull. Ask each player what they were trying to achieve at those moments.
+Play a three-person game before adding more minigames. Record the first laugh, the first deliberate loss and the first lull. Ask each player what they were trying to achieve at those moments.
 
 * **Pacing.** Track minutes, rounds, sets, IQ by player, first and last heads, and how often heads arrive together. If everyone hits zero together, test ways for individual choices to change IQ. If nobody builds a combination, slow the penalties. If the ending drags, check how often Chess and wishes restore IQ.
 * **Rivalry.** Note how the team earned its showdown, when the jewel changed hands and whether the new Genie understood why. Compare Genie win rates by game and team size before changing individual advantages.
@@ -291,4 +291,4 @@ Play a four-person game before adding more minigames. Record the first laugh, th
 
 * How can wishes change the wheel?
 * Should love and respect change play beyond tracking their totals?
-* Which Genie advantages feel powerful and fair at four, six and eight players?
+* Which Genie advantages feel powerful and fair at three, four, six and eight players?

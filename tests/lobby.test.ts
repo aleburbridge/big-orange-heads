@@ -26,10 +26,10 @@ it('retains a mask across reconnection and forgets it on removal, even for the s
 })
 
 it('shows only the action still needed to start the game', () => {
-  const seats = [pip, grant, { ...pip, id: 'c' }, { ...pip, id: 'd' }]
-  expect(lobbyStatus([])).toBe('4–8 players · One phone each')
-  expect(lobbyStatus(seats.slice(0, 2))).toBe('2 more players needed')
-  expect(lobbyStatus(seats.slice(0, 3))).toBe('1 more player needed')
+  const seats = [pip, grant, { ...pip, id: 'c' }]
+  expect(lobbyStatus([])).toBe('3–8 players · One phone each')
+  expect(lobbyStatus([pip])).toBe('2 more players needed')
+  expect(lobbyStatus([pip, grant])).toBe('1 more player needed')
   expect(lobbyStatus(seats)).toBeUndefined()
   expect(lobbyStatus([...seats, { ...pip, id: 'e', connected: false }])).toBe(
     'Waiting for disconnected phones',

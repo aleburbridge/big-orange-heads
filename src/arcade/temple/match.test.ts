@@ -123,7 +123,7 @@ it.each(['minimum', 'default', 'maximum'])('can clear every obstacle at %s speed
   }
 })
 
-it.each([4, 8])('sends the delayed Genie pose only to humans at %i seats', (count) => {
+it.each([3, 4, 8])('sends the delayed Genie pose only to humans at %i seats', (count) => {
   const round = setup(count)
   round.genieId = String(count - 1)
   const race = createRace(round)
@@ -190,7 +190,7 @@ it('sends all current human positions only to the Genie and keeps input and scor
 })
 
 it('applies the Genie speed bonus and Strength pickup range independently', () => {
-  for (const count of [4, 8]) {
+  for (const count of [3, 4, 8]) {
     const round = setup(count)
     round.players[2].stats.strength += 3
     const race = createRace(round)

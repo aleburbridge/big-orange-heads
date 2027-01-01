@@ -88,7 +88,7 @@ export const heartAttack: Game = {
   readyCue: ({ minigames: { heartAttack: c } }) =>
     'Genie gets +' +
     c.healthPerExtraHuman +
-    ' HP per runner above three · ' +
+    ' HP per extra runner · ' +
     c.weakSpotMultiplier +
     '× weak spots',
   validate,

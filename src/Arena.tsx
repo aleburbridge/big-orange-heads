@@ -13,41 +13,58 @@ import { Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
 import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
+import { wheelClicks, wheelSpin } from './wheel'
 import './arena.css'
 import './flight.css'
 
 function Wheel({ game: g }: { game: MatchView }) {
   const ref = useRef<HTMLDivElement>(null)
+  const pointer = useRef<HTMLDivElement>(null)
   const ids = Object.keys(games)
   const step = 360 / ids.length
   const halfAngle = (step * Math.PI) / 360
   const offset = 50 * Math.tan(halfAngle)
-  // At 70% of the radius, leave clearance for the label corners as the wheel turns.
-  const labelWidth = 62 * Math.sin(halfAngle) + '%'
+  // Fit two-line names at the narrow, inner edge of the label.
+  const labelWidth = 55 * Math.tan(halfAngle) + '%'
+  const { spinSeconds, now, until, paused } = g
+  const winner = ids.indexOf(g.game)
   useEffect(() => {
     let frame: number
-    const ms = g.spinSeconds * 1000
-    const end = 360 * 5 - step * (ids.indexOf(g.game) + 0.5)
+    let stopClicks: (() => void) | undefined
+    const ms = spinSeconds * 1000
+    const { pose, contacts } = wheelSpin(step, winner, ms)
+    const elapsed = () => Math.max(0, ms - (until - now()))
     const still = window.matchMedia('(prefers-reduced-motion: reduce)')
     function draw() {
-      const t = still.matches ? 1 : Math.max(0, Math.min(1, 1 - (g.until - g.now()) / ms))
-      ref.current?.style.setProperty('--spin', end * (1 - (1 - t) ** 3.5) + 'deg')
-      if (t < 1) frame = requestAnimationFrame(draw)
+      const time = still.matches ? ms : elapsed()
+      const { angle, kick } = pose(time)
+      ref.current?.style.setProperty('--spin', angle + 'deg')
+      pointer.current?.style.setProperty('--kick', kick + 'deg')
+      if (!paused && time < ms) frame = requestAnimationFrame(draw)
+    }
+    function stop() {
+      cancelAnimationFrame(frame)
+      stopClicks?.()
+      stopClicks = undefined
     }
     function turn() {
-      cancelAnimationFrame(frame)
+      stop()
+      if (document.hidden) return
       draw()
+      if (!paused && !still.matches) stopClicks = wheelClicks(contacts, elapsed)
     }
     still.addEventListener('change', turn)
-    draw()
+    document.addEventListener('visibilitychange', turn)
+    turn()
     return () => {
       still.removeEventListener('change', turn)
-      cancelAnimationFrame(frame)
+      document.removeEventListener('visibilitychange', turn)
+      stop()
     }
-  }, [g])
+  }, [step, winner, spinSeconds, now, until, paused])
   return (
     <div className="wheel-rig">
-      <div className="pointer" />
+      <div ref={pointer} className="pointer" />
       <div ref={ref} className="wheel">
         {ids.map((key, i) => (
           <div
@@ -64,6 +81,9 @@ function Wheel({ game: g }: { game: MatchView }) {
               <CutType>{games[key].wheelLabel ?? games[key].title}</CutType>
             </b>
           </div>
+        ))}
+        {ids.map((key, i) => (
+          <i key={key} className="wheel-peg" style={{ rotate: step * i + 'deg' }} />
         ))}
       </div>
     </div>

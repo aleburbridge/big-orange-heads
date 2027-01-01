@@ -25,7 +25,7 @@ const roster = Array.from({ length: 8 }, (_, i) => ({
   stats: defaults.startingStats,
   hasOrangeHead: false,
 }))
-it.each([4, 8])('shrinks to a winner with %i seats even with no input', (count) => {
+it.each([3, 4, 8])('shrinks to a winner with %i seats even with no input', (count) => {
   for (const players of [roster.slice(0, count), roster.slice(0, count).reverse()]) {
     const arena = createArena(players, '0', () => 0.35)
     expect(arena.view.players).toHaveLength(count - 1)

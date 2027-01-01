@@ -20,6 +20,10 @@ function game(humans = 3) {
 }
 const right = { seq: 1, epoch: 0, move: 1, ax: 0, ay: 0, jump: false }
 
+it('scales Genie health for two zombies in a three-player room', () => {
+  expect(game(2).hero.hp).toBe(80)
+})
+
 it('uses clear spawns and reachable pickup surfaces on The Boiler', () => {
   const { hero, zombies, health, pickups } = game(7)
   expect(health).toBe(180)
