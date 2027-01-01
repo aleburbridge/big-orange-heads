@@ -32,9 +32,8 @@ function start(round: Round) {
     meter.height = 38
     meter.setAttribute('aria-hidden', 'true')
     const xp = meter.getContext('2d')!
-    const distance = element(status, 'span', '')
     const bar = element(header, 'i', '')
-    return { panel, seat, ctx, xp, distance, bar }
+    return { panel, seat, ctx, xp, bar }
   })
   const result = element(board, 'strong', 'temple-result')
   result.hidden = true
@@ -83,14 +82,13 @@ function start(round: Round) {
       const alreadyFinished = race.winner && lastDraw >= race.tick
       lastDraw = race.tick + race.ending
       const clip = film.image(race.frame(race.first ?? race.seats[0]))
-      for (const { panel, seat, ctx, xp, distance, bar } of panels) {
+      for (const { panel, seat, ctx, xp, bar } of panels) {
         const f = race.frame(seat)
         if (alreadyFinished && !f.won) continue
         draw(ctx, race.course, f, reduced.matches, true, f.winner && !f.won ? undefined : clip)
         panel.classList.toggle('temple-first', f.won)
         panel.setAttribute('aria-label', seat.name + (seat.genie ? ' · Genie' : '') + ' · ' + describe(f))
         drawXp(xp, f.xp, true)
-        distance.textContent = Math.floor(f.distance) + '/' + finish
         bar.style.transform = 'scaleX(' + f.distance / finish + ')'
       }
     }

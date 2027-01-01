@@ -72,17 +72,17 @@ Strength and the Genie’s advantage take effect at the start of each minigame. 
 
 ### Temple Run
 
-**One-off.** The first cat to reach the fish wins for its side. Everyone races the same three-lane course, with slightly different bends, gaps and arrow positions each round. A typical race takes about 45 seconds. The host shows each runner’s level, XP bar and distance.
+**One-off.** The first cat to reach the fish wins for its side. Everyone races the same three-lane course, with slightly different bends, gaps and arrow positions each round. A typical race takes about 45 seconds. The host shows each runner’s level, XP bar and progress toward the fish.
 
 Follow the XP trail when the center of the bridge drops away. Swipe sideways onto the surviving blocks and out of growing shadows. Falling anvils shatter on impact and hit anyone in their lane, even mid-jump or mid-roll. Swipe up over gaps and lava streams. Swipe down under arrows. Only a roll clears the volley. Each glowing orb gives one XP. Fill the green bar to gain a level and run faster for the rest of the race. The first level takes seven orbs. Each new level takes two more orbs than the last. The Genie starts faster. Strength gives you more room to collect XP during a lane change. You still need to move into the orb’s lane.
 
-A fall, burn, arrow or anvil hit turns the cat red and costs 0.7 seconds. After a fall you restart on solid ground. You keep your XP and miss any orbs you skipped. The first finish locks the result before the cat eats the fish and the floor collapses. If both sides arrive at exactly the same time, each side has an equal chance to win.
+The cat turns red and tumbles when hit. Arrows and anvils cost 0.7 seconds. After a fall or a missed lava jump, you regain control in two seconds. A small cat portrait above your landing lane grows as you return to view. You keep your XP and miss any orbs you skipped. The first finish locks the result before the cat eats the fish and the floor collapses. If both sides arrive at exactly the same time, each side has an equal chance to win.
 
 ### Penguin’s Arena
 
 **One-off.** Play on a smaller version of Flow of Ice. The Genie wins by knocking every human off the ice. Humans win when the Genie falls. Falling ends your turn and switches your phone to the overhead view. Snowballs pass through teammates. If both sides fall together or both survive 90 seconds, a coin toss decides the round. Falls on the last tick count before the coin toss.
 
-Watch the ice from above on the host. Hold your phone sideways for a fullscreen first-person view. Move with the left thumb. Hold the right stick to throw repeatedly and drag it sideways to turn. The Genie’s hit radius is four times a human’s. Human snowballs have half the base knockback of the Genie’s. Each point of starting Strength adds 1% to your snowballs’ knockback. The Genie reloads in 0.6 seconds, twice as fast as a human, at every team size. Knockback rises continuously to 2× at 15 seconds, 3× at 30 seconds and 11× at 60 seconds. It stays at 11× for the rest of the round.
+Watch the ice from above on the host. Hold your phone sideways for a fullscreen first-person view. Move with the left thumb. Hold the right stick to throw repeatedly and drag it sideways to turn. The Genie’s hit radius is four times a human’s. With two humans, each human snowball has 70% of the Genie’s base knockback. Subtract 10 percentage points for each additional human, down to 20% with seven. Falls do not change this percentage. Each point of starting Strength adds 1% to your snowballs’ knockback. The Genie reloads in 0.6 seconds, twice as fast as a human, at every team size. Knockback rises continuously to 2× at 15 seconds, 3× at 30 seconds and 11× at 60 seconds. It stays at 11× for the rest of the round.
 
 ### Thing-Thing Arena Classic
 

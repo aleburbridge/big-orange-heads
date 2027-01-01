@@ -2,9 +2,19 @@ import { loadArt, orbSheet, ready, texture } from './art'
 import { drawAnvils } from './anvil'
 import { drawCat, loadCat, type CatPose } from './cat'
 import { finish, type Course } from './course'
+import { drawMarker } from './marker'
 import { respawn } from './respawn'
 import { drawWorld } from './world'
-import { experience, hz, introTicks, jumpTicks, rollTicks, trailBehind, type Frame } from './match'
+import {
+  experience,
+  hz,
+  introTicks,
+  jumpTicks,
+  recoveryTicks,
+  rollTicks,
+  trailBehind,
+  type Frame,
+} from './match'
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
 type Project = ReturnType<typeof drawWorld>
@@ -208,6 +218,13 @@ function cat(
     pose = f.lane < f.x ? 'left' : 'right'
     phase = 1 - Math.min(1, Math.abs(f.lane - f.x))
   }
+  if (pose === 'hurt') {
+    const elapsed = f.fall ? f.tick - f.fall.tick : recoveryTicks - f.recovering
+    phase = reduced ? 0 : elapsed / recoveryTicks
+    // A brief kick off the deck leads into the tumble. The pit supplies
+    // its own downward motion when the runner misses a jump.
+    if (!drop) y -= 34 * Math.sin(Math.PI * clamp(phase / 0.45))
+  } else if (reduced) phase = 0.4
   const shadow = drop?.shadow ?? (Math.abs(y - p.y) < 50 ? 1 : 0)
   if (ending < 3.25 && shadow > 0) {
     c.save()
@@ -229,7 +246,7 @@ function cat(
     c.scale(1 + drop.compression * 0.5, 1 - drop.compression)
     c.translate(-x, -y)
   }
-  if (size > 0 && !drawCat(c, x, y, size, pose, reduced ? 0.4 : phase)) {
+  if (size > 0 && !drawCat(c, x, y, size, pose, phase)) {
     c.fillStyle = '#fff5cf'
     c.strokeStyle = '#6b301c'
     c.lineWidth = 8
@@ -262,7 +279,8 @@ export function describe(f: Frame) {
     ' XP · Level ' +
     experience(f.xp).level +
     ' · ' +
-    state
+    state +
+    (f.fall && !f.winner ? (f.recovering <= 18 ? ' · Landing soon' : ' · Respawning') : '')
   )
 }
 
@@ -293,11 +311,11 @@ export function draw(
     }
   } else {
     const drop = respawn(f, reduced)
-    if (drop) f = { ...f, ...drop.camera }
+    const view = drop ? { ...f, ...drop.camera } : f
     const project = drawWorld(c, {
       course,
-      distance: f.distance,
-      lane: f.x,
+      distance: view.distance,
+      lane: view.x,
       time: f.tick / hz + ending,
       small,
       reduced,
@@ -305,15 +323,16 @@ export function draw(
       collapse: clamp((ending - 3.25) / 1.4),
     })
     c.imageSmoothingEnabled = false
-    treasure(c, project, f.distance, time, ending)
-    trail(c, project, course, f, time)
-    arrows(c, project, course, f, time, false)
-    drawAnvils(c, project, course, f, reduced, false)
+    treasure(c, project, view.distance, time, ending)
+    trail(c, project, course, view, time)
+    arrows(c, project, course, view, time, false)
+    drawAnvils(c, project, course, view, reduced, false)
     c.imageSmoothingEnabled = true
     cat(c, project, f, time, ending, reduced, drop)
     c.imageSmoothingEnabled = false
-    drawAnvils(c, project, course, f, reduced, true)
-    arrows(c, project, course, f, time, true)
+    drawAnvils(c, project, course, view, reduced, true)
+    arrows(c, project, course, view, time, true)
+    if (drop && !f.winner) drawMarker(c, drop, project(f.x, f.distance - view.distance), small)
     if (!small) hud(c, f, ending)
   }
 }

@@ -32,7 +32,7 @@ The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 
 
 ## Temple Run
 
-The cat, movement sounds and two cutaways come from the supplied vertical cat video. The live race uses the supplied Minecraft 26.2 anvil model, block and item textures, projectiles, XP orbs and HUD. The supplied Minecraft assets folder provides the bow, impact, anvil, lava and XP effects. See the [source notes](../assets/temple/README.md), [cat frame list](../assets/temple/cat.md) and [scenery notes](../assets/temple/world.md). Check rights to the supplied material before redistributing it.
+The cat, movement sounds and two cutaways come from the supplied vertical cat video. The live race uses the supplied Minecraft 26.2 anvil and oak fence models, block and item textures, projectiles, XP orbs and HUD. The supplied Minecraft assets folder provides the bow, impact, anvil, lava and XP effects. See the [source notes](../assets/temple/README.md), [cat frame list](../assets/temple/cat.md) and [scenery notes](../assets/temple/world.md). Check rights to the supplied material before redistributing it.
 
 ## Penguin’s Arena
 

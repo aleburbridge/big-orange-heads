@@ -21,17 +21,20 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
   const limit = Math.round(config.durationSeconds * hz)
   // Round the half interval once so the ratio stays exact on the simulation clock.
   const quick = Math.round((config.reloadSeconds * hz) / 2)
+  // Freeze the team bonus at the start, just like Strength.
+  const humanCount = round.players.length - 1
+  const humanPower = (90 - 10 * humanCount) / 100
   let human = 0
   const seats = round.players.map(({ id, name, stats }, index) => {
     const genie = id === round.genieId
     return {
       id,
       name,
-      ...spawn(genie ? undefined : human++, round.players.length - 1),
+      ...spawn(genie ? undefined : human++, humanCount),
       genie,
       skin: genie ? 0 : 1 + ((human - 1) % 3),
       index,
-      power: (genie ? 1 : 0.5) * (1 + (stats.strength * config.knockbackPercentPerStrength) / 100),
+      power: (genie ? 1 : humanPower) * (1 + (stats.strength * config.knockbackPercentPerStrength) / 100),
       reload: quick * (genie ? 1 : 2),
       shot: -10000,
       hit: -10000,

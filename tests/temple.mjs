@@ -74,12 +74,19 @@ export async function checkTemple(host, phones, shot) {
   await host.locator('.temple-seat[aria-label*="Peaches"][aria-label*="Level 1 ·"]').waitFor()
   const meters = host.locator('.temple-xp')
   assert.equal(await meters.count(), phones.length)
-  assert.ok(await meters.evaluateAll((nodes) => nodes.every((c) => c.clientWidth && c.clientHeight)))
+  assert.ok(
+    await meters.evaluateAll((nodes) =>
+      nodes.every((c) => c.clientWidth && c.clientHeight && c.height === 38),
+    ),
+  )
+  assert.ok(await seats.locator('footer').evaluateAll((nodes) => nodes.every((el) => !el.textContent.trim())))
   await shot(host, 'temple-levels')
-  await host.locator('.temple-seat[aria-label*="reached the fish"]').first().waitFor({ timeout: 85000 })
+  // Idle runners miss every jump, including the two-second recovery each time.
+  await host.locator('.temple-seat[aria-label*="reached the fish"]').first().waitFor({ timeout: 130000 })
   await human.locator('.temple-pad[aria-label*="reached the fish"]').waitFor()
   await shot(host, 'temple-finish')
-  await host.locator('.stage-wish').waitFor()
+  // The host keeps the runners on screen during the flight back to the palace.
+  await host.locator('.round-palace:not([data-flight]) .stage-wish').waitFor()
   await human.locator('.temple-pad').waitFor({ state: 'detached' })
   assert.equal(await seats.count(), 0)
   await human.emulateMedia({ reducedMotion: 'no-preference' })

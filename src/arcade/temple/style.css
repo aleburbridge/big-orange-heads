@@ -119,14 +119,6 @@
   image-rendering: pixelated;
   filter: brightness(1.28) saturate(1.6);
 }
-.temple-seat footer span {
-  position: absolute;
-  right: 5cqw;
-  bottom: calc(0.6em + 3.3cqw);
-  text-shadow:
-    0 1px 3px #0e0805,
-    0 2px 5px #0e0805;
-}
 .temple-seat i {
   position: absolute;
   inset: auto 0 0;

@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import defaults from '../../../spec/big-orange-heads-options.json'
 import { createCourse, finish } from './course'
-import { respawn } from './respawn'
+import { markerPose, respawn } from './respawn'
 import {
   createRace,
   endTicks,
@@ -12,6 +12,7 @@ import {
   maxSpeed,
   move,
   recoveryTicks,
+  respawnTicks,
   rollTicks,
 } from './match'
 
@@ -227,7 +228,7 @@ it('blocks only the struck runner and resumes after either hazard without losing
   expect(q.distance).toBeGreaterThan(p.distance)
   for (let i = 0; i < 60 && !q.recovering; i++) race.step()
   expect(q.hit).toBe('lava')
-  advance(race, recoveryTicks + 30)
+  advance(race, respawnTicks + 30)
   expect(q.recovering).toBe(0)
   expect(q.distance).toBeGreaterThan(14.5)
 })
@@ -236,7 +237,7 @@ it.each([0.49, 0.51])('breaks exact ties between sides once with roll %f and fre
   const round = setup(8, roll)
   round.options.minigames.templeRun.extraSpeedPerHuman = 0
   const race = createRace(round)
-  advance(race, hz * 90)
+  advance(race, hz * 180)
   expect(race.winner).toBe(roll < 0.5 ? 'genie' : 'humans')
   expect(round.random).toHaveBeenCalledTimes(2)
   expect(race.ending).toBe(endTicks)
@@ -306,34 +307,37 @@ it('returns a fallen cat to the surviving bridge instead of running above missin
   seat.nextOrb = bridge.z - 1
   p.distance = bridge.z - 0.55
   race.step()
-  expect(p).toMatchObject({ recovering: recoveryTicks, lane: bridge.lane, x: bridge.lane, hit: 'lava' })
-  advance(race, recoveryTicks + 10)
+  expect(p).toMatchObject({ recovering: respawnTicks, lane: bridge.lane, x: bridge.lane, hit: 'lava' })
+  advance(race, respawnTicks + 10)
   expect(p.recovering).toBe(0)
   expect(race.course.floorAt(Math.round(p.distance), p.x)).toBe(true)
 })
 
-it.each([true, false])(
-  'lands on stone without free distance or XP after a missed jump (stream %s)',
-  (stream) => {
+it.each([5, 6, maxSpeed])('includes the crossing in the two-second respawn at %i blocks/s', (speed) => {
+  for (const stream of [false, true]) {
     const race = createRace(setup())
     advance(race, introTicks)
     const seat = race.seats[1]
     const p = seat.runner
+    p.speed = speed
     const z = race.course.gaps.find((row) => race.course.streamAt(row) === stream)!
     seat.nextVolley = race.course.volleys.filter((v) => v < z).length
     seat.nextOrb = z - 1
-    const start = z - 0.55
-    p.distance = start
+    p.distance = z - 0.55
     race.step()
     expect(p.hit).toBe(stream ? 'stream' : 'lava')
     expect(race.course.floorAt(Math.round(p.distance), p.x)).toBe(true)
     expect(seat.nextOrb).toBe(z + 1)
-    const wait = p.recovering
-    advance(race, wait)
-    expect(p.distance).toBeCloseTo(start + ((1 + wait - recoveryTicks) * p.speed) / hz)
-    expect(p).toMatchObject({ xp: 0, recovering: 0 })
-  },
-)
+    expect(p.recovering).toBe(2 * hz)
+    advance(race, 2 * hz - 1)
+    race.input(seat.id, { epoch: p.epoch, seq: 1, swipe: 'up' })
+    expect(p).toMatchObject({ jump: 0, recovering: 1 })
+    race.step()
+    expect(p).toMatchObject({ xp: 0, recovering: 0, distance: z + 1.75 })
+    race.input(seat.id, { epoch: p.epoch, seq: 2, swipe: 'up' })
+    expect(p.jump).toBe(jumpTicks)
+  }
+})
 
 it.each(['bridge', 'gap', 'stream'])(
   'animates a missed %s from its exact impact through a grounded landing',
@@ -354,6 +358,7 @@ it.each(['bridge', 'gap', 'stream'])(
     seat.nextOrb = z - 1
     race.step()
     const impact = race.frame(seat)
+    expect(impact.recovering).toBe(2 * hz)
     expect(respawn(impact, false)).toMatchObject({ camera: origin, hurt: true, alpha: 1 })
     expect(respawn(impact, true)).toBeUndefined()
     const target = { x: p.x, distance: p.distance }
@@ -403,6 +408,47 @@ it.each(['bridge', 'gap', 'stream'])(
   },
 )
 
+it('keeps a small marker over the landing lane until the cat enters each screen', () => {
+  const race = createRace(setup())
+  const seat = race.seats[1]
+  advance(race, introTicks)
+  // The cat falls from the center into a gap and returns above the far bank.
+  seat.nextVolley = 1
+  seat.nextOrb = 12
+  seat.runner.distance = 12.45
+  race.step()
+  const ground = { x: 240, y: 635, scale: 96 }
+  let marked = 0
+  let size = 0
+  let hostOnly = false
+  while (seat.runner.recovering) {
+    const pose = respawn(race.frame(seat), false)!
+    const phone = markerPose(pose, ground, 72, 0)
+    const host = markerPose(pose, ground, 260, 0)
+    if (phone) {
+      expect(phone.x).toBe(ground.x)
+      marked++
+      expect(phone.radius).toBeGreaterThanOrEqual(size)
+      expect(host!.radius).toBeLessThanOrEqual(phone.radius)
+      expect(host!.y - host!.radius).toBeGreaterThan(260)
+      size = phone.radius
+      expect(size).toBeLessThanOrEqual(31)
+      for (const x of [65, 415]) {
+        const side = markerPose(pose, { ...ground, x }, 72, 100)!
+        expect(side.x - side.radius).toBeGreaterThan(100)
+        expect(side.x + side.radius).toBeLessThan(380)
+        expect(Math.sign(side.x - 240)).toBe(Math.sign(x - 240))
+      }
+    } else if (host) hostOnly = true
+    if (pose.shadow === 1) expect(host).toBeUndefined()
+    race.step()
+  }
+  expect(marked).toBeGreaterThan(hz)
+  expect(marked).toBeLessThan(respawnTicks - hz / 4)
+  expect(size).toBeGreaterThan(28)
+  expect(hostOnly).toBe(true)
+})
+
 it('requires a jump across a lava stream and charges only once for the crossing', () => {
   const race = createRace(setup())
   advance(race, introTicks)
@@ -417,7 +463,7 @@ it('requires a jump across a lava stream and charges only once for the crossing'
   advance(race, 23)
   expect(jump.runner.hit).toBeNull()
   expect(roll.runner.hit).toBe('stream')
-  advance(race, recoveryTicks)
+  advance(race, respawnTicks)
   expect(roll.runner.distance).toBeGreaterThan(z + 1.5)
   expect(roll.runner.recovering).toBe(0)
 })

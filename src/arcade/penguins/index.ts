@@ -86,7 +86,7 @@ export const penguins: Game = {
   instructions: 'Move with your left thumb. Aim and throw with your right to knock opponents off the ice.',
   readyCue: ({ minigames: { penguins: c } }) =>
     c.durationSeconds +
-    's · Genie has 2× push and reload speed · +' +
+    's · Genie reloads 2× faster · +' +
     c.knockbackPercentPerStrength +
     '% push per Strength',
   validate(options) {
