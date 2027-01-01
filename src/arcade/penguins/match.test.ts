@@ -44,6 +44,32 @@ it.each([4, 5, 6, 7, 8])('spawns %i distinct penguins, with a private reload clo
   expect(seats.every((p) => p.shot === 72)).toBe(true)
   expect(seats.every((p) => p.hit < 0)).toBe(true)
 })
+it.each([
+  [2, 0.7],
+  [3, 0.6],
+  [4, 0.5],
+  [5, 0.4],
+  [6, 0.3],
+  [7, 0.2],
+])('scales human throws against full Genie power with %i humans', (humans, ratio) => {
+  const { input, state, seats } = game(humans + 1)
+  input(seats[0].id, shot)
+  input(seats[1].id, shot)
+  const [genie, human] = state.balls
+  expect(genie.power).toBe(1)
+  // Seat 1 starts with 10 Strength.
+  expect(human.power).toBeCloseTo(ratio * 1.1)
+})
+it('keeps starting team power after a fall and reconnect', () => {
+  const { seats, step, input, reset, state } = game()
+  seats[3].x = halfWidth + 1
+  step()
+  expect(seats[3].out).toBe(1)
+  const shooter = seats[1]
+  reset(shooter)
+  input(shooter.id, { ...shot, epoch: shooter.epoch })
+  expect(state.balls[0].power).toBeCloseTo(0.6 * 1.1)
+})
 it('scales each impact by starting Strength and time of impact, including the 11× cap', () => {
   expect([0, 7.5, 15, 30, 45, 60, 90].map(knockback)).toEqual([1, 1.5, 2, 3, 7, 11, 11])
   for (const second of [15, 30, 60, 75]) {
@@ -62,7 +88,7 @@ it('scales each impact by starting Strength and time of impact, including the 11
     advance(4)
     expect(ally.hit).toBeLessThan(0)
     expect(target.hit).toBe(second * hz)
-    expect(target.vy).toBeCloseTo(-4.5 * 1.2 * knockback(second) * 0.92)
+    expect(target.vy).toBeCloseTo(-5.4 * 1.2 * knockback(second) * 0.92)
     expect(state.balls).toHaveLength(0)
   }
 })
@@ -79,7 +105,7 @@ it('keeps full Genie power and accounts for body and snowball radii separately',
       advance(7)
       expect(target.hit > 0).toBe(offset < 0)
       if (offset < 0) {
-        const power = genieShooting ? 9 : 4.5 * 1.1
+        const power = genieShooting ? 9 : 5.4 * 1.1
         expect(target.vy).toBeCloseTo(-power * knockback(target.hit / hz) * 0.92 ** (8 - target.hit))
       }
     }
