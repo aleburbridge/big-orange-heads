@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { worldRenderer } from '../worldRenderer'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { ocean, oceanBackground } from './water'
 import { nameLabelSeconds } from './draw'
@@ -58,8 +59,7 @@ export function arenaCamera() {
   return { camera, frame, target, placeMetal }
 }
 
-export function createIsland(gltf: GLTF, self?: string) {
-  const renderer = new T.WebGLRenderer({ antialias: false, alpha: false })
+export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) {
   const scene = new T.Scene()
   scene.background = new T.Color(oceanBackground)
   const { camera, frame, target, placeMetal } = arenaCamera()
@@ -74,8 +74,21 @@ export function createIsland(gltf: GLTF, self?: string) {
   const sea = ocean(gltf.scene)
   scene.add(sea.group)
   const riders = new Map<number, ReturnType<typeof makeRider>>()
-  const effects = new T.Group()
-  scene.add(effects)
+  const effects: T.Mesh[] = []
+  let used = 0
+  function effect(template: T.Mesh) {
+    let mesh = effects[used]
+    if (!mesh) {
+      mesh = template.clone()
+      effects.push(mesh)
+      scene.add(mesh)
+    }
+    used++
+    mesh.geometry = template.geometry
+    mesh.material = template.material
+    mesh.visible = true
+    return mesh
+  }
   const shadow = new T.Mesh(
     new T.CircleGeometry(1, 24),
     new T.MeshBasicMaterial({ color: 0x220f0c, transparent: true, opacity: 0.42, depthWrite: false }),
@@ -87,25 +100,30 @@ export function createIsland(gltf: GLTF, self?: string) {
     new T.MeshPhongMaterial({ color: 0x57617c, specular: 0x999aaa, shininess: 33 }),
   )
   function disc(template: T.Mesh, x: number, y: number, r: number) {
-    const m = template.clone()
+    const m = effect(template)
     m.rotation.x = -Math.PI / 2
     m.position.set(x, 0.004, y)
     m.scale.setScalar(r)
-    effects.add(m)
   }
+  const { renderer, dispose: releaseWorld } = worldRenderer(hud)
   function draw(c: CanvasRenderingContext2D, a: ArenaView, time: number, genieSeat: number) {
-    if (renderer.getContext().isContextLost()) return false
+    if (renderer.getContext().isContextLost()) throw Error('Lost WebGL')
     const canvas = c.canvas
     const aspect = self ? 1 : T.MathUtils.clamp(canvas.clientWidth / (canvas.clientHeight || 1), 0.65, 2.4)
-    const width = Math.round(canvas.height * aspect)
+    const height = Math.min(
+      self ? 900 : 1100,
+      Math.max(384, Math.ceil(canvas.clientHeight * devicePixelRatio)),
+    )
+    const width = Math.round(height * aspect)
+    if (canvas.height !== height) canvas.height = height
     if (canvas.width !== width) canvas.width = width
-    const h = self ? 384 : 480
+    const h = Math.min(self ? 384 : 480, height)
     const w = Math.round(h * aspect)
     if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
     frame(aspect, a.radius)
     island.scale.set(a.radius / 500, 1 / 500, a.radius / 500)
     sea.update(reduced.matches ? 0 : time)
-    effects.clear()
+    used = 0
     disc(ripple, 0, 0, a.radius)
     for (const [seat, rider] of riders) {
       if (!a.players.some((p) => p.seat === seat)) {
@@ -130,14 +148,16 @@ export function createIsland(gltf: GLTF, self?: string) {
       if (flying && reduced.matches) continue
       const wave = (b.age - flightSeconds) / 0.36
       if (wave > 0 && wave < 1) disc(ripple, b.x, b.y, wave * 0.68)
-      const ball = iron.clone()
+      const ball = effect(iron)
+      ball.rotation.x = 0
       placeMetal(ball.position, b)
       ball.scale.setScalar(b.r)
-      effects.add(ball)
     }
+    for (let i = used; i < effects.length; i++) effects[i].visible = false
     renderer.render(scene, camera)
-    c.setTransform(canvas.height / 1000, 0, 0, canvas.height / 1000, 0, 0)
-    c.drawImage(renderer.domElement, 0, 0, aspect * 1000, 1000)
+    c.resetTransform()
+    c.clearRect(0, 0, width, height)
+    c.scale(height / 1000, height / 1000)
     labels(c, camera, a, time, self)
     return true
   }
@@ -147,8 +167,7 @@ export function createIsland(gltf: GLTF, self?: string) {
     dispose() {
       // Drop the cached geometry and its WebGL listeners between matches.
       models = undefined
-      renderer.dispose()
-      renderer.forceContextLoss()
+      releaseWorld()
     },
   }
 }

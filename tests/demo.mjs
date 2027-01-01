@@ -114,9 +114,12 @@ export async function checkDemo(browser, origin, options) {
 }
 export function waitForIsland(page) {
   return page.waitForFunction(() => {
-    const canvas = document.querySelector('.showdown-arena')
-    if (!canvas) return false
-    const [r, g, b, a] = canvas.getContext('2d').getImageData(10, 10, 1, 1).data
+    const world = document.querySelector('.game-screen .game-world:has(+ .showdown-arena)')
+    const gl = world?.getContext('webgl2')
+    if (!gl || gl.isContextLost()) return false
+    const pixel = new Uint8Array(4)
+    gl.readPixels(10, gl.drawingBufferHeight - 10, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+    const [r, g, b, a] = pixel
     return a === 255 && b > g && b > r
   })
 }

@@ -11,7 +11,7 @@ async function prepareIsland() {
   try {
     const { loadModels, createIsland } = await import('./island')
     const models = await loadModels()
-    return (self?: string) => createIsland(models, self)
+    return (canvas: HTMLCanvasElement, self?: string) => createIsland(models, canvas, self)
   } catch (error) {
     console.warn('Could not load island', error)
   }
@@ -25,7 +25,7 @@ export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
   let projected = false
   void prepareIsland()
     .then((create) => {
-      if (!stopped) island = create?.(self)
+      if (!stopped) island = create?.(pen.canvas, self)
     })
     .catch((error) => console.warn('Using overhead arena', error))
   function release() {

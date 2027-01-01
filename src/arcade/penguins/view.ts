@@ -51,7 +51,7 @@ function label(c: Pen, text: string, x: number, y: number, size: number, color =
 }
 
 export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
-  const c = canvas.getContext('2d', { alpha: false })!
+  const c = canvas.getContext('2d')!
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const icons = [
     'pingouinMort.png',
@@ -89,7 +89,7 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
     try {
       const m = await import('./scene')
       if (abort.signal.aborted) return
-      const draw = await m.scene(abort.signal, reuseFor)
+      const draw = await m.scene(abort.signal, canvas, reuseFor)
       if (!abort.signal.aborted) render = draw
     } catch (error) {
       recover(error)
@@ -97,16 +97,16 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
   }
   void load()
   function draw(f: Frame, yaw = 0) {
-    if (!canvas.clientWidth || !canvas.clientHeight) return
+    const { clientWidth, clientHeight } = canvas
+    if (!clientWidth || !clientHeight) return
     const ratio = Math.min(
       devicePixelRatio,
-      f.self === undefined
-        ? 1440 / canvas.clientWidth
-        : 800 / Math.max(canvas.clientWidth, canvas.clientHeight),
+      f.self === undefined ? 1440 / clientWidth : 800 / Math.max(clientWidth, clientHeight),
     )
-    const w = Math.round(canvas.clientWidth * ratio),
-      h = Math.round(canvas.clientHeight * ratio)
-    if (canvas.width !== w || canvas.height !== h) {
+    const w = Math.round(clientWidth * ratio),
+      h = Math.round(clientHeight * ratio)
+    const resized = canvas.width !== w || canvas.height !== h
+    if (resized) {
       canvas.width = w
       canvas.height = h
     } else if (
@@ -118,6 +118,7 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
       return
     const size = Math.min(w / 21, h / 13, 22 * ratio)
     if (!render) {
+      if (!resized && canvas.dataset.view === 'loading') return
       canvas.dataset.view = 'loading'
       c.fillStyle = '#20639b'
       c.fillRect(0, 0, w, h)
@@ -127,7 +128,8 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
     const cam = camera(w, h, f, yaw)
     const { me, project } = cam
     try {
-      render(c, f, cam, reduced.matches)
+      render(f, cam, reduced.matches)
+      c.clearRect(0, 0, w, h)
     } catch (error) {
       recover(error)
       return
@@ -135,9 +137,9 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
     // Phones can repaint several times between packets. Only redraw a held
     // snapshot when local steering, the victory animation or the viewport changes.
     lastDraw = { frame: f, ending: f.ending, yaw, reduced: reduced.matches }
-    canvas.dataset.view = me ? 'first-person-3d' : 'overhead-3d'
+    const mode = cam.champion ? 'victory-3d' : me ? 'first-person-3d' : 'overhead-3d'
+    if (canvas.dataset.view !== mode) canvas.dataset.view = mode
     if (cam.champion) {
-      canvas.dataset.view = 'victory-3d'
       if (canvas.getAttribute('aria-label') !== 'Genie wins') canvas.setAttribute('aria-label', 'Genie wins')
       label(c, 'Genie wins', w / 2, size * 1.5, size * 1.7, '#ffe467')
       label(c, f.summary, w / 2, size * 3.1, size * 0.86)

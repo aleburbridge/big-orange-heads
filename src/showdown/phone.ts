@@ -37,10 +37,14 @@ export const showdownController: Game['controller'] = (phone) => {
     seq = 0,
     paused = false
   let stick: { id: number; x: number; y: number; dx: number; dy: number } | undefined
-  function paint() {
-    if (!last) return
-    const { arena, cooldown } = last
-    display.draw(arena, last.time, last.genieSeat)
+  function positionStick() {
+    joystick.style.left = stick ? stick.x + 'px' : ''
+    joystick.style.top = stick ? stick.y + 'px' : ''
+    knob.style.transform = stick ? 'translate(' + stick.dx * 35 + 'px,' + stick.dy * 35 + 'px)' : ''
+  }
+  function paint(frame: Frame) {
+    const { arena, cooldown } = frame
+    display.draw(arena, frame.time, frame.genieSeat)
     panel.classList.toggle('steering', cooldown === undefined)
     if (cooldown !== undefined) {
       joystick.hidden = true
@@ -53,9 +57,6 @@ export const showdownController: Game['controller'] = (phone) => {
       hint.textContent = me ? 'Drag to steer.' : 'Watch the arena.'
       canvas.setAttribute('aria-label', 'Drag to steer')
       joystick.hidden = !me || !!arena.winner
-      joystick.style.left = stick ? stick.x + 'px' : ''
-      joystick.style.top = stick ? stick.y + 'px' : ''
-      knob.style.transform = stick ? 'translate(' + stick.dx * 35 + 'px,' + stick.dy * 35 + 'px)' : ''
     }
   }
   function send(kind: string, x: number, y = 0) {
@@ -81,7 +82,7 @@ export const showdownController: Game['controller'] = (phone) => {
       panel.setPointerCapture(e.pointerId)
       const area = panel.getBoundingClientRect()
       stick = { id: e.pointerId, x: e.clientX - area.left, y: e.clientY - area.top, dx: 0, dy: 0 }
-      paint()
+      positionStick()
     }
   }
   panel.onpointermove = (e) => {
@@ -93,13 +94,13 @@ export const showdownController: Game['controller'] = (phone) => {
     stick.dx = x / length
     stick.dy = y / length
     send('steer', stick.dx, stick.dy)
-    paint()
+    positionStick()
   }
   function release() {
     if (!stick) return
     stick = undefined
     send('steer', 0)
-    paint()
+    positionStick()
   }
   panel.onlostpointercapture =
     panel.onpointercancel =
@@ -112,15 +113,18 @@ export const showdownController: Game['controller'] = (phone) => {
     receive(data) {
       const f = data as Frame
       if (last && (last.epoch > f.epoch || (last.epoch === f.epoch && last.time > f.time))) return
-      if (last?.epoch !== f.epoch || f.arena.winner) stick = undefined
+      if (last?.epoch !== f.epoch || f.arena.winner) {
+        stick = undefined
+        positionStick()
+      }
       last = f
       panel.hidden = false
-      paint()
+      paint(f)
     },
     paused(value) {
       paused = value
       if (value) stick = undefined
-      paint()
+      positionStick()
     },
     stop() {
       doc.defaultView?.removeEventListener('blur', release)

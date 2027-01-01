@@ -381,6 +381,10 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   assert(failed)
   assert(inputs.some((m) => m.type === 'ready' && m.roundId === roundId))
   assert.deepEqual(await eyes.boundingBox(), { x: 0, y: 0, width: 320, height: 568 })
+  const world = page.locator('.penguin-pad .game-world')
+  assert.deepEqual(await world.boundingBox(), await eyes.boundingBox())
+  assert.equal(await world.evaluate((c) => getComputedStyle(c).pointerEvents), 'none')
+  assert.equal(await eyes.evaluate((c) => c.getContext('2d').getImageData(0, 0, 1, 1).data[3]), 0)
   const aim = page.getByLabel('Aim & throw')
   await aim.click({ button: 'right' })
   assert.ok(!inputs.some((m) => m.roundId === roundId && m.data?.fire))
@@ -665,6 +669,45 @@ async function checkChoiceLayout(page, send, take) {
   }
 }
 
+async function checkShowdown(page, { send, inputs }) {
+  const roundId = 'steer'
+  send({ ...state, game: 'bumperBalls', phase: 'showdown', roundId, genie: 'grant' })
+  const arena = { radius: 1, metal: [], players: [{ id: 'pip', name: 'Pip', seat: 2, x: 0, y: 0, r: 0.1 }] }
+  const update = (time) => send({ type: 'control', roundId, data: { arena, time, epoch: 1, genieSeat: 1 } })
+  update(0)
+  const world = page.locator('.showdown-field .game-world')
+  await world.waitFor()
+  update(1)
+  await page.waitForFunction(() => document.querySelector('.showdown-field .game-world')?.height === 384)
+  const screen = page.getByLabel('Drag to steer', { exact: true })
+  const box = await screen.boundingBox()
+  assert.deepEqual(await world.boundingBox(), box)
+  await screen.evaluate((canvas) => {
+    const ctx = canvas.getContext('2d')
+    const clear = ctx.clearRect.bind(ctx)
+    canvas.draws = 0
+    ctx.clearRect = (...args) => {
+      canvas.draws++
+      clear(...args)
+    }
+  })
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 45, y, { steps: 4 })
+  await page.mouse.up()
+  assert.equal(await screen.evaluate((c) => c.draws), 0)
+  // A lost WebGL scene must leave the same playable canvas and release the old layer.
+  await world.evaluate((c) => c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+  update(2)
+  await world.waitFor({ state: 'detached' })
+  assert.ok(await screen.evaluate((c) => c.draws > 0))
+  const steer = inputs.filter((i) => i.roundId === roundId && i.data?.kind === 'steer')
+  assert.ok(steer.some((i) => i.data.x > 0))
+  assert.equal(steer.at(-1).data.x, 0)
+}
+
 async function checkChess(page, { send, inputs }) {
   const roundId = 'chess'
   send({ ...state, game: 'asyncChess', roundId, genie: 'grant' })
@@ -911,6 +954,7 @@ async function checkController(browser, origin) {
   await checkCollection(page, phone)
   await checkWishSlips(page, phone)
   await checkChoiceChanges(page, phone)
+  await checkShowdown(page, phone)
   await checkChess(page, phone)
   await checkHandoff(page, phone)
   await checkVictoryTilt(page, phone)

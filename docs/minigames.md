@@ -36,6 +36,8 @@ Use `round.now()` for game time. For continuous physics, advance in fixed steps 
 
 Size canvas buffers to the visible field and device density. [Killer Geen and Omega Genie](../src/arcade/fieldCanvas.ts) keep 16:9 world coordinates at every size. Omega Genie draws its stop-motion puppet on a separate layer so the browser can reuse it while the action continues. A paused field must survive a resize. A phone that finishes interpolating can wait for its next packet, image load or resize.
 
+For a 3D field, [mount WebGL behind the 2D labels](../src/worldRenderer.ts). Keep the input surface stable through loading and context loss. Copying an entire WebGL frame into a 2D canvas can block the main thread until rendering finishes.
+
 ## End the round once
 
 Finish once after the deciding play and any in-game ending animation. Reject repeated or late input. Cancel animation frames, listeners and timers on stop. Dispose of GPU resources. Continue simulating if optional artwork or 3D rendering fails. Keep reduced motion readable.

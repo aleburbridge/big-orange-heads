@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { worldRenderer } from '../../worldRenderer'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { animateKorora } from './korora'
@@ -13,7 +14,7 @@ import type { Camera } from './view'
 // scene still owns its decoded bitmaps, actors and WebGL context.
 const sources = new WeakMap<HTMLElement, Map<string, Blob>>()
 
-export async function scene(signal: AbortSignal, reuseFor?: HTMLElement) {
+export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
   const files = reuseFor && (sources.get(reuseFor) ?? new Map<string, Blob>())
   async function fetchAsset(name: string) {
     const cached = files?.get(name)
@@ -173,7 +174,7 @@ export async function scene(signal: AbortSignal, reuseFor?: HTMLElement) {
     return { group, shade, animate }
   }
   const actors: ReturnType<typeof actor>[] = []
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: false })
+  const { renderer, dispose } = worldRenderer(canvas)
   if (reuseFor && files) sources.set(reuseFor, files)
   signal.addEventListener('abort', () => {
     world.traverse((o) => {
@@ -185,12 +186,11 @@ export async function scene(signal: AbortSignal, reuseFor?: HTMLElement) {
         }
       }
     })
-    renderer.dispose()
-    renderer.forceContextLoss()
+    dispose()
   })
-  return (c: CanvasRenderingContext2D, f: Frame, cam: Camera, reduced: boolean) => {
+  return (f: Frame, cam: Camera, reduced: boolean) => {
     if (renderer.getContext().isContextLost()) throw Error('Lost WebGL')
-    const { width: w, height: h } = c.canvas
+    const { width: w, height: h } = canvas
     if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
     const { me, yaw, scale, tilt, champion } = cam
     world.fog = me || champion ? haze : null
@@ -273,6 +273,5 @@ export async function scene(signal: AbortSignal, reuseFor?: HTMLElement) {
         shot.position.set(b.x, 1.1, b.y)
       }
     renderer.render(world, me || champion ? eyes : overhead)
-    c.drawImage(renderer.domElement, 0, 0)
   }
 }
