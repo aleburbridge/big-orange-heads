@@ -13,8 +13,7 @@ export function templeMove(f: Frame, seat: number, seq: number) {
   const move = (swipe: Swipe) => ({ epoch: f.epoch, seq, swipe })
   // Stagger a few misses per rival and course. A missed obstacle stays missed
   // even when several bot decisions happen within its reaction window.
-  // One missed jump now costs nearly four seconds. Keep the demo close
-  // to 45 seconds with one fall and the usual three missed rolls.
+  // Keep the demo close to 45 seconds with one fall and three missed rolls.
   const miss = (n: number, period: number) => (n + seat + f.seed) % period === 0
   if (!f.jump && !f.roll) {
     const gap = gaps.findIndex((z) => z >= f.distance && z <= at(0.26))

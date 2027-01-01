@@ -5,7 +5,16 @@ import { finish, type Course } from './course'
 import { drawMarker } from './marker'
 import { respawn } from './respawn'
 import { drawWorld } from './world'
-import { experience, hz, introTicks, jumpTicks, rollTicks, trailBehind, type Frame } from './match'
+import {
+  experience,
+  hz,
+  introTicks,
+  jumpTicks,
+  recoveryTicks,
+  rollTicks,
+  trailBehind,
+  type Frame,
+} from './match'
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
 type Project = ReturnType<typeof drawWorld>
@@ -209,6 +218,13 @@ function cat(
     pose = f.lane < f.x ? 'left' : 'right'
     phase = 1 - Math.min(1, Math.abs(f.lane - f.x))
   }
+  if (pose === 'hurt') {
+    const elapsed = f.fall ? f.tick - f.fall.tick : recoveryTicks - f.recovering
+    phase = reduced ? 0 : elapsed / recoveryTicks
+    // A brief kick off the deck leads into the tumble. The pit supplies
+    // its own downward motion when the runner misses a jump.
+    if (!drop) y -= 34 * Math.sin(Math.PI * clamp(phase / 0.45))
+  } else if (reduced) phase = 0.4
   const shadow = drop?.shadow ?? (Math.abs(y - p.y) < 50 ? 1 : 0)
   if (ending < 3.25 && shadow > 0) {
     c.save()
@@ -230,7 +246,7 @@ function cat(
     c.scale(1 + drop.compression * 0.5, 1 - drop.compression)
     c.translate(-x, -y)
   }
-  if (size > 0 && !drawCat(c, x, y, size, pose, reduced ? 0.4 : phase)) {
+  if (size > 0 && !drawCat(c, x, y, size, pose, phase)) {
     c.fillStyle = '#fff5cf'
     c.strokeStyle = '#6b301c'
     c.lineWidth = 8

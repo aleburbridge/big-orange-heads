@@ -8,7 +8,7 @@ export const endTicks = 288
 export const jumpTicks = 48
 export const rollTicks = 39
 export const recoveryTicks = 42
-export const respawnTicks = 234
+export const respawnTicks = 2 * hz
 export const shatterTicks = 28
 export const maxSpeed = 10.5
 const laneTicks = 9
@@ -137,16 +137,11 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     }
     if (!course.floorAt(row, lane) && !p.jump) {
       hit(seat, course.streamAt(row) ? 'stream' : 'lava')
-      // Place the paws on the first solid row. Charge the skipped travel
-      // at the runner's own pace so falling never shortens the race.
-      // A late snapshot must be able to draw the journey as well as its end.
+      // The two seconds include the glide to the first solid row. Keep the
+      // impact position so a late snapshot can still draw the whole journey.
       p.fall = { tick, x: p.x, distance: p.distance }
       const landing = course.respawn(row, lane)
-      if (landing.row > row) {
-        const ticks = Math.ceil(((landing.row - 0.25 - p.distance) * hz) / p.speed)
-        p.distance += (ticks * p.speed) / hz
-        p.recovering += ticks
-      }
+      if (landing.row > row) p.distance = landing.row - 0.25
       p.lane = p.x = landing.lane
       while (course.orbs[seat.nextOrb]?.z <= p.distance) seat.nextOrb++
       return

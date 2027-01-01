@@ -307,35 +307,37 @@ it('returns a fallen cat to the surviving bridge instead of running above missin
   seat.nextOrb = bridge.z - 1
   p.distance = bridge.z - 0.55
   race.step()
-  expect(respawnTicks / hz).toBe(3.9)
   expect(p).toMatchObject({ recovering: respawnTicks, lane: bridge.lane, x: bridge.lane, hit: 'lava' })
   advance(race, respawnTicks + 10)
   expect(p.recovering).toBe(0)
   expect(race.course.floorAt(Math.round(p.distance), p.x)).toBe(true)
 })
 
-it.each([true, false])(
-  'lands on stone without free distance or XP after a missed jump (stream %s)',
-  (stream) => {
+it.each([5, 6, maxSpeed])('includes the crossing in the two-second respawn at %i blocks/s', (speed) => {
+  for (const stream of [false, true]) {
     const race = createRace(setup())
     advance(race, introTicks)
     const seat = race.seats[1]
     const p = seat.runner
+    p.speed = speed
     const z = race.course.gaps.find((row) => race.course.streamAt(row) === stream)!
     seat.nextVolley = race.course.volleys.filter((v) => v < z).length
     seat.nextOrb = z - 1
-    const start = z - 0.55
-    p.distance = start
+    p.distance = z - 0.55
     race.step()
     expect(p.hit).toBe(stream ? 'stream' : 'lava')
     expect(race.course.floorAt(Math.round(p.distance), p.x)).toBe(true)
     expect(seat.nextOrb).toBe(z + 1)
-    const wait = p.recovering
-    advance(race, wait)
-    expect(p.distance).toBeCloseTo(start + ((1 + wait - respawnTicks) * p.speed) / hz)
-    expect(p).toMatchObject({ xp: 0, recovering: 0 })
-  },
-)
+    expect(p.recovering).toBe(2 * hz)
+    advance(race, 2 * hz - 1)
+    race.input(seat.id, { epoch: p.epoch, seq: 1, swipe: 'up' })
+    expect(p).toMatchObject({ jump: 0, recovering: 1 })
+    race.step()
+    expect(p).toMatchObject({ xp: 0, recovering: 0, distance: z + 1.75 })
+    race.input(seat.id, { epoch: p.epoch, seq: 2, swipe: 'up' })
+    expect(p.jump).toBe(jumpTicks)
+  }
+})
 
 it.each(['bridge', 'gap', 'stream'])(
   'animates a missed %s from its exact impact through a grounded landing',
@@ -356,6 +358,7 @@ it.each(['bridge', 'gap', 'stream'])(
     seat.nextOrb = z - 1
     race.step()
     const impact = race.frame(seat)
+    expect(impact.recovering).toBe(2 * hz)
     expect(respawn(impact, false)).toMatchObject({ camera: origin, hurt: true, alpha: 1 })
     expect(respawn(impact, true)).toBeUndefined()
     const target = { x: p.x, distance: p.distance }
@@ -440,7 +443,8 @@ it('keeps a small marker over the landing lane until the cat enters each screen'
     if (pose.shadow === 1) expect(host).toBeUndefined()
     race.step()
   }
-  expect(marked).toBeGreaterThan(3 * hz)
+  expect(marked).toBeGreaterThan(hz)
+  expect(marked).toBeLessThan(respawnTicks - hz / 4)
   expect(size).toBeGreaterThan(28)
   expect(hostOnly).toBe(true)
 })

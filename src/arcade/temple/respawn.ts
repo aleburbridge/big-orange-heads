@@ -1,7 +1,7 @@
-import { respawnTicks, type Frame } from './match'
+import { hz, respawnTicks, type Frame } from './match'
 
 // Start high enough for a long approach and a short, accelerating drop into view.
-const ceiling = 26
+const ceiling = 13.5
 const clamp = (t: number) => Math.min(1, Math.max(0, t))
 function smooth(t: number) {
   const u = clamp(t)
@@ -15,12 +15,11 @@ export function respawn(f: Frame, reduced: boolean) {
   const from = f.fall
   if (!from || !f.recovering || reduced) return
   const elapsed = f.tick - from.tick
-  const duration = elapsed + f.recovering
-  const fadeTicks = 11
+  const fadeTicks = 20
   const settleTicks = 8
   // Start at running speed and coast to rest over the skipped distance.
   // A sideways rescue stays on the same row and needs only the pan.
-  const travel = duration - respawnTicks
+  const travel = ((f.distance - from.distance) * hz) / f.speed
   const glide = travel ? 1 - (1 - clamp(elapsed / (travel * 2))) ** 2 : 0
   // Establish the new lane early, before the return becomes visible.
   const pan = smooth(elapsed / 40)
@@ -29,7 +28,7 @@ export function respawn(f: Frame, reduced: boolean) {
     x: from.x + (f.x - from.x) * pan,
   }
   if (elapsed < fadeTicks) {
-    const sink = clamp((elapsed - 3) / (fadeTicks - 3))
+    const sink = clamp((elapsed - 6) / (fadeTicks - 6))
     return {
       camera,
       x: from.x,
@@ -46,7 +45,7 @@ export function respawn(f: Frame, reduced: boolean) {
 
   // Accelerate from the vault. The contact shadow sharpens at the paws,
   // then the cat absorbs the impact without moving off the landing block.
-  const drop = clamp((elapsed - fadeTicks) / (duration - fadeTicks - settleTicks))
+  const drop = clamp((elapsed - fadeTicks) / (respawnTicks - fadeTicks - settleTicks))
   const contact = clamp(1 - f.recovering / settleTicks)
   const height = ceiling * (1 - drop * (0.26 + 0.74 * drop))
   return {
