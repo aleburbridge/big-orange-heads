@@ -106,6 +106,7 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
     m.scale.setScalar(r)
   }
   const { renderer, dispose: releaseWorld } = worldRenderer(hud)
+  let lastTime = -1
   function draw(c: CanvasRenderingContext2D, a: ArenaView, time: number, genieSeat: number) {
     if (renderer.getContext().isContextLost()) throw Error('Lost WebGL')
     const canvas = c.canvas
@@ -115,6 +116,7 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
       Math.max(384, Math.ceil(canvas.clientHeight * devicePixelRatio)),
     )
     const width = Math.round(height * aspect)
+    if (time === lastTime && canvas.height === height && canvas.width === width) return
     if (canvas.height !== height) canvas.height = height
     if (canvas.width !== width) canvas.width = width
     const h = Math.min(self ? 384 : 480, height)
@@ -159,6 +161,7 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
     c.clearRect(0, 0, width, height)
     c.scale(height / 1000, height / 1000)
     labels(c, camera, a, time, self)
+    if (clockImage.complete) lastTime = time
   }
   return {
     draw,

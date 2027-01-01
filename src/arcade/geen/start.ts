@@ -14,6 +14,7 @@ export const start: Game['start'] = (round: Round) => {
   const view = display(canvas, round.twist)
   let raf = 0,
     lastFrame = 0,
+    lastDraw = state.tick,
     paused = false,
     done = false
   const epochs = new Map<string, number>()
@@ -37,7 +38,10 @@ export const start: Game['start'] = (round: Round) => {
   function loop() {
     if (paused || done) return
     advance()
-    view.draw(state)
+    if (state.tick !== lastDraw) {
+      view.draw(state)
+      lastDraw = state.tick
+    }
     const periodic = state.tick - lastFrame >= hz / 20
     const reliable = Math.floor(state.tick / hz) !== Math.floor(lastFrame / hz)
     broadcast(periodic, reliable)

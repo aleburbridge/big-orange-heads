@@ -552,6 +552,8 @@ export function renderer(screen: HTMLElement, state: State, mask?: Mask) {
     const moving =
       s.action?.kind === 'slam' || s.tick - s.slam < 24 || (s.opened >= 0 && s.tick - s.opened < 25)
     const key = [t, s.opened, s.action?.kind].join('/')
+    // The round clock stays at zero during the entrance and countdown.
+    if (!s.tick && previous === key) return
     if (moving || previous !== key) {
       ctx = puppet
       ctx.clearRect(0, 0, width, height)

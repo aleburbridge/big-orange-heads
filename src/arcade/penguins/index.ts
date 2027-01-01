@@ -1,7 +1,7 @@
 import { penaltyWish, pick, wish } from '../../wishes'
 import type { Game, Round } from '../../types'
 import { element, requireValue } from '../shared'
-import { createMatch, endingTicks, hz } from './match'
+import { createMatch, endingTicks, hz, type Frame } from './match'
 import { controller } from './phone'
 import { display } from './view'
 import { soundBank } from './audio'
@@ -13,6 +13,7 @@ function start(round: Round) {
   const canvas = element(round.screen, 'canvas', 'penguin-field')
   const view = display(canvas, round.silent ? round.screen : undefined)
   const audio = round.silent ? undefined : soundBank()
+  let scene: Frame | undefined
   let raf = 0,
     paused = false,
     stopped = false,
@@ -44,7 +45,10 @@ function start(round: Round) {
       broadcast(true)
       lastSent = s.tick
     }
-    view.draw(game.frame())
+    // Keep the same snapshot while the countdown holds. The view still checks
+    // for a resize or a newly loaded 3D scene.
+    if (scene?.tick !== s.tick || scene.ending !== s.ending) scene = game.frame()
+    view.draw(scene)
     raf = requestAnimationFrame(loop)
   }
   broadcast()
@@ -54,11 +58,13 @@ function start(round: Round) {
       if (paused || stopped) return
       advance()
       game.input(id, data)
+      scene = undefined
     },
     reconnect(id: string) {
       const p = s.seats.find((p) => p.id === id)
       if (p && !stopped) {
         game.reset(p)
+        scene = undefined
         round.send(p.id, game.frame(p), 'reliable')
       }
     },
@@ -67,6 +73,7 @@ function start(round: Round) {
       paused = value
       cancelAnimationFrame(raf)
       for (const p of s.seats) game.reset(p)
+      scene = undefined
       broadcast()
       audio?.pause(value)
       if (!paused) raf = requestAnimationFrame(loop)
