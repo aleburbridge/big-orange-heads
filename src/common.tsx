@@ -2,6 +2,7 @@ import { faceStyle, type Face } from './human'
 import type { Mask, Mood } from './genie/selection'
 import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
+import { SnowToss } from './arcade/penguins/SnowToss'
 import { GenieArt } from './GenieArt'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
@@ -132,10 +133,12 @@ export function Sticker({ game, mask }: { game: string; mask?: Mask }) {
   return (
     <div aria-hidden="true" className={'sticker sticker-' + game} onAnimationStart={stepGenieMotion}>
       <span className="prop">{game === 'horseRace' && <span className="hat" />}</span>
-      {game !== 'asyncChess' && game !== 'templeRun' && game !== 'horseRace' ? (
-        <span className="gesture">{game === 'penguins' && <GenieArt part="grip" mask={mask} />}</span>
+      {game === 'penguins' ? (
+        <SnowToss mask={mask} />
+      ) : game !== 'asyncChess' && game !== 'templeRun' && game !== 'horseRace' ? (
+        <span className="gesture" />
       ) : null}
-      {(game === 'penguins' || game === 'showdown') && <span className="ball" />}
+      {game === 'showdown' && <span className="ball" />}
     </div>
   )
 }

@@ -197,6 +197,42 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   const roundId = 'penguins'
   const match = { ...state, game: 'penguins', roundId }
   send({ ...match, phase: 'ready', ready: false })
+  const toss = page.locator('.snow-toss')
+  // Reduced motion starts with a solid grip on either side of the ball.
+  const grip = await toss.evaluate((el) =>
+    [...el.children].filter((part) => getComputedStyle(part).opacity === '1').map((part) => part.className),
+  )
+  assert.deepEqual(grip, ['grip', 'ball', 'grip'])
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForFunction(() =>
+    document
+      .querySelector('.snow-toss .ball')
+      .getAnimations()[0]
+      ?.effect.getTiming()
+      .easing.startsWith('steps('),
+  )
+  const flight = await toss.evaluate((el) => {
+    const ball = el.querySelector('.ball')
+    const animations = el.getAnimations({ subtree: true })
+    for (const animation of animations) animation.pause()
+    return [400, 650, 900, 1150, 1400, 1500].map((ms) => {
+      for (const animation of animations) animation.currentTime = ms + 1
+      const y = new DOMMatrix(getComputedStyle(ball).transform).m42
+      return {
+        y,
+        pose: [...el.querySelectorAll('canvas')].find((c) => getComputedStyle(c).opacity === '1')?.className,
+      }
+    })
+  })
+  assert.deepEqual(
+    flight.map((f) => f.pose),
+    ['palm', 'palm', 'palm', 'palm', 'curl', 'grip'],
+  )
+  const [release, rise, apex, fall, contact, recoil] = flight.map((f) => f.y)
+  assert.ok(release === 0 && contact === 0 && recoil === 0 && apex < 0)
+  // A ballistic throw covers three quarters of the rise in half the time.
+  for (const y of [rise, fall]) assert.ok(Math.abs(y / apex - 0.75) < 0.01)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.locator('.ready-cta:enabled').tap()
   const data = {
     tick: 60,
