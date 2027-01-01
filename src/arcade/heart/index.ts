@@ -78,9 +78,13 @@ function start(round: Round) {
 }
 export const heartAttack: Game = {
   title: 'Heart Attack',
-  wheelLabel: 'Heart Attack',
   bestOf: 1,
   instructions: 'Shoot up at the eyes and heart. Jump the waves. Genie, take out every runner.',
+  phoneReady: {
+    landscape: true,
+    genie: 'Hold and drag to aim. Release Mega Blast to fire. Slam either side.',
+    humans: 'Hold Shoot under the eyes and heart. Jump the shockwaves.',
+  },
   readyCue: ({ minigames: { heartAttack: c } }) =>
     'Genie gets +' +
     c.healthPerExtraHuman +

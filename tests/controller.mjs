@@ -182,11 +182,11 @@ async function checkStickerMotion(icon, game) {
 async function checkOrientation(page, { send }) {
   const turn = page.getByText('Hold your phone sideways')
   const ready = page.locator('.ready-cta:enabled')
-  for (const [game, phase, genie, controller] of [
-    ['heartAttack', 'ready', 'pip', true],
-    ['heartAttack', 'ready', 'grant', true],
-    ['thingThing', 'ready', 'pip', true],
-    ['thingThing', 'ready', 'grant', true],
+  for (const [game, phase, genie, sideways, hint] of [
+    ['heartAttack', 'ready', 'pip', true, 'Release Mega Blast'],
+    ['heartAttack', 'ready', 'grant', true, 'Hold Shoot'],
+    ['thingThing', 'ready', 'pip', true, 'Find the keycard'],
+    ['thingThing', 'ready', 'grant', true, 'Touch the Genie'],
     ['horseRace', 'ready', 'pip', true],
     ['horseRace', 'ready', 'grant', true],
     ['punching', 'ready', 'pip', false],
@@ -195,10 +195,10 @@ async function checkOrientation(page, { send }) {
     ['templeRun', 'ready', 'pip', false],
     ['penguins', 'ready', 'pip', true],
     ['penguins', 'ready', 'grant', true],
-    ['horseRace', 'showdownReady', 'grant', true],
-    ['horseRace', 'showdownReady', 'pip', false],
-    ['asyncChess', 'ready', 'pip', false],
-    ['phoneThrow', 'ready', 'pip', false],
+    ['horseRace', 'showdownReady', 'grant', true, 'Drag to steer'],
+    ['horseRace', 'showdownReady', 'pip', false, 'Tap the gold strip'],
+    ['asyncChess', 'ready', 'pip', false, 'Tap a piece'],
+    ['phoneThrow', 'ready', 'pip', false, 'Hold on to your phone'],
   ]) {
     const roundId = phase + game + genie
     send({ ...state, phase, genie, genieMask: 'oni', game, roundId, ready: false })
@@ -208,6 +208,7 @@ async function checkOrientation(page, { send }) {
       .locator('.phone[data-phase="' + phase + '"]' + role + ' .phone-title ' + art)
       .waitFor({ state: 'attached' })
     await ready.waitFor()
+    if (hint) assert.ok((await page.locator('.phone-title p').textContent()).includes(hint), roundId)
     if (phase === 'ready') {
       const icon = page.locator('.phone-title ' + art)
       const layers = await icon
@@ -265,7 +266,7 @@ async function checkOrientation(page, { send }) {
       await page.setViewportSize({ width, height })
       const box = await ready.boundingBox()
       assert.ok(box.y + box.height <= height && box.height >= 44, roundId)
-      assert.equal(await turn.isVisible(), controller && height > width, roundId)
+      assert.equal(await turn.isVisible(), sideways && height > width, roundId)
       if (await turn.isVisible()) {
         const cue = await turn.boundingBox()
         assert.ok(cue.y > 0 && cue.y + cue.height <= box.y)

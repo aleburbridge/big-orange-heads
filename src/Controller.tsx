@@ -12,7 +12,7 @@ import { DepthScene, useDepthTilt } from './DepthScene'
 import { Orrery } from './sky/Orrery'
 import { StatIcon } from './StatIcon'
 import { RoundPanel } from './RoundPanel'
-import { showdownController, showdownTitle, instructions } from './showdown'
+import { showdownController, showdownTitle, showdownReady } from './showdown'
 import { isLive, isReady, isShowdown, type HostPacket, type Snapshot } from './messages'
 import { Sticker, Mascot, Countdown, Modal, sideName, Scrap } from './common'
 import { Masthead, CutType } from './Lettering'
@@ -190,14 +190,6 @@ export function Controller({ room, connect }: ControllerProps) {
     }
   }, [view?.session, view?.phase === 'victory'])
   const isGenie = view && view.genie === view.player.id
-  const landscape =
-    view &&
-    (isShowdown(view.phase)
-      ? !isGenie
-      : view.game === 'thingThing' ||
-        view.game === 'horseRace' ||
-        view.game === 'penguins' ||
-        view.game === 'heartAttack')
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
   const phone = useDepthTilt<HTMLElement>(
     !bag && !view?.paused && (!view || isReady(view.phase) || view.phase === 'spin'),
@@ -337,54 +329,7 @@ export function Controller({ room, connect }: ControllerProps) {
               send={sendBonus}
             />
           </div>
-          {isLive(view.phase) && (
-            <h2 className="read-title">{isShowdown(view.phase) ? showdownTitle : games[view.game].title}</h2>
-          )}
-          {isReady(view.phase) && (
-            <div className="phone-title">
-              <DepthScene>
-                {isShowdown(view.phase) ? (
-                  <Mascot mask={view.genieMask} mood={moodOf(view)} kind={isGenie ? 'palace' : 'tiger'} />
-                ) : (
-                  <Sticker game={view.game} />
-                )}
-              </DepthScene>
-              <h2>
-                <CutType stock="sky">
-                  {isShowdown(view.phase) ? showdownTitle : games[view.game].title}
-                </CutType>
-              </h2>
-              {isShowdown(view.phase) ? (
-                <p>{instructions(!!isGenie, view.humanity)}</p>
-              ) : view.game === 'heartAttack' ? (
-                <p>
-                  {isGenie
-                    ? 'Hold and drag to aim. Release Mega Blast to fire. Slam either side.'
-                    : 'Hold Shoot under the eyes and heart. Jump the shockwaves.'}
-                </p>
-              ) : view.game === 'thingThing' ? (
-                <p>{isGenie ? 'Find the keycard and escape.' : 'Touch the Genie to attack.'}</p>
-              ) : view.game === 'phoneThrow' ? (
-                <p>Hold on to your phone. Tap Start, then swipe up or lift gently.</p>
-              ) : (
-                games[view.game].instructions && <p>{games[view.game].instructions}</p>
-              )}
-              {landscape && !view.ready && (
-                <div className="rotate-phone">
-                  <span aria-hidden>
-                    <RotateCcw />
-                    <Smartphone />
-                  </span>
-                  Hold your phone sideways
-                </div>
-              )}
-              {view.modifier && (
-                <div className="perk">
-                  {sideName(view.modifier.side)} · {view.modifier.label}
-                </div>
-              )}
-            </div>
-          )}
+          {controlled && <RoundTitle view={view} />}
         </>
       )}
       <div className="phone-root" hidden={!controlled} inert={!!view?.cue} ref={root} />
@@ -474,6 +419,49 @@ export function Controller({ room, connect }: ControllerProps) {
         </>
       )}
     </main>
+  )
+}
+
+function RoundTitle({ view }: { view: Snapshot }) {
+  const showdown = isShowdown(view.phase)
+  const game = games[view.game]
+  const title = showdown ? showdownTitle : game.title
+  if (isLive(view.phase)) return <h2 className="read-title">{title}</h2>
+  const isGenie = view.genie === view.player.id
+  const { landscape, instructions } = showdown
+    ? showdownReady(isGenie, view.humanity)
+    : {
+        landscape: game.phoneReady?.landscape,
+        instructions: game.phoneReady?.[isGenie ? 'genie' : 'humans'] ?? game.instructions,
+      }
+  return (
+    <div className="phone-title">
+      <DepthScene>
+        {showdown ? (
+          <Mascot mask={view.genieMask} mood={moodOf(view)} kind={isGenie ? 'palace' : 'tiger'} />
+        ) : (
+          <Sticker game={view.game} />
+        )}
+      </DepthScene>
+      <h2>
+        <CutType stock="sky">{title}</CutType>
+      </h2>
+      {instructions && <p>{instructions}</p>}
+      {landscape && !view.ready && (
+        <div className="rotate-phone">
+          <span aria-hidden>
+            <RotateCcw />
+            <Smartphone />
+          </span>
+          Hold your phone sideways
+        </div>
+      )}
+      {view.modifier && (
+        <div className="perk">
+          {sideName(view.modifier.side)} · {view.modifier.label}
+        </div>
+      )}
+    </div>
   )
 }
 

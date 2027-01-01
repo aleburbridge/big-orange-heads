@@ -160,8 +160,8 @@ A minigame needs only **two functions**, `start` on the host and `controller` on
 
 ```ts
 type Delivery = "reliable" | "fast"
-type RoundPlayer = Readonly<Pick<Player, "id" | "name" | "hasOrangeHead">> & {
-  readonly stats: Readonly<Player["stats"]>
+type RoundPlayer = Readonly<Pick<PlayerState, "id" | "name" | "mask" | "hasOrangeHead">> & {
+  readonly stats: Readonly<PlayerState["stats"]>
 }
 type RoundEffect = (adjust: (id: PlayerId, stat: Stat, delta: number) => void) => void
 
@@ -192,6 +192,9 @@ type Game = {
   bestOf?: 1 | 3 | 5
   title: string
   instructions: string
+  phoneReady?: { landscape?: boolean, genie?: string, humans?: string }
+  wheelLabel?: string
+  readyCue?: (options: Options) => string | undefined
   validate: (options: Options) => void
   modifierOptions?: (side: Side) => readonly { id: string, label: string }[]
   start(round: Round): {
@@ -208,6 +211,8 @@ type Game = {
   }
 }
 ```
+
+**Ready screens.** Use `instructions` on both displays by default. A game can set `phoneReady.genie` or `phoneReady.humans` for different controls and `phoneReady.landscape` for a rotation hint in portrait. The TV uses `readyCue(options)` for a short settings-dependent hint. The wheel uses the title unless the game supplies a shorter `wheelLabel`.
 
 **Ready and start.** Mount `game.controller(phone)` once on each phone. A controller is ready when it returns, or when its optional `ready` promise resolves after setup such as a permission prompt. The phone application reports readiness for that round. The host waits for every player, then calls `game.start(round)` once and enables play. Never wait for a message from `start` to resolve `ready`. Each controller handles its own setup failures. The host can restart or return to the lobby.
 

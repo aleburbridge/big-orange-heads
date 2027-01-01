@@ -179,6 +179,7 @@ function controller(phone: Phone) {
 export const horseRace: Game = {
   title: 'Horse Race',
   instructions: '',
+  phoneReady: { landscape: true },
   modifierOptions: () => [
     { id: 'flying-start', label: 'Start ⅛ of a track ahead' },
     { id: 'gallop', label: 'Double every sixth step' },

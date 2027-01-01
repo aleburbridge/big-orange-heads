@@ -48,7 +48,7 @@ export const phoneThrow: Game = {
   wheelLabel: 'Throw',
   readyCue: ({ minigames }) =>
     minigames.phoneThrow.genieBoostPercentPerHuman > 0 ? 'The Genie gets extra height.' : undefined,
-  instructions: 'Never release your phone. Tap Start, then swipe up or lift gently.',
+  instructions: 'Hold on to your phone. Tap Start, then swipe up or lift gently.',
   modifierOptions: () => [
     { id: 'wind', label: 'Tailwind · extra height' },
     { id: 'retry', label: 'Do-over · one extra attempt' },

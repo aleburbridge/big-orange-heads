@@ -49,6 +49,7 @@ export type Game = {
   bestOf?: 1 | 3 | 5
   title: string
   instructions: string
+  phoneReady?: { landscape?: boolean; genie?: string; humans?: string }
   wheelLabel?: string
   readyCue?: (options: Options) => string | undefined
   validate: (o: Options) => void
