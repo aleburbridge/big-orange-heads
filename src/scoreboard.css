@@ -152,7 +152,8 @@
   align-items: center;
   gap: 0.28em;
 }
-.stats .stat-icon {
+.stats .stat-icon,
+.stats .lucide-heart {
   width: 1.42em;
   height: 1.42em;
 }

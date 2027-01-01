@@ -1,4 +1,4 @@
-import { Check, Clock3 } from 'lucide-react'
+import { Check, Clock3, Heart } from 'lucide-react'
 import { useState } from 'react'
 import { Scrap } from './common'
 import { isReady, isShowdown } from './messages'
@@ -8,23 +8,24 @@ import { StatIcon } from './StatIcon'
 import './scoreboard.css'
 
 export function Scoreboard({ game: g }: { game: MatchView }) {
-  // The pendulum keeps settling after the return flight ends.
-  const [hoisted] = useState(g.cue?.kind === 'return')
+  // Keep the outcome through the swing. Restored scores have no return cue.
+  const [hoist] = useState(g.cue?.kind === 'return' ? g.cue : undefined)
   const format = isShowdown(g.phase) ? 'Genie showdown' : 'Reign ' + g.reign
   const status = isReady(g.phase)
-    ? g.ready.size + '/' + g.players.length + ' players ready'
+    ? g.ready.size + '/' + g.players.length + ' ready'
     : g.phase === 'reveal'
       ? 'Wishes granted'
       : g.phase === 'handoff'
         ? 'New Genie'
         : Array.from(g.locks.values()).filter(Boolean).length + '/' + g.locks.size + ' locked in'
   return (
-    <aside className="scores" data-hoisted={hoisted || undefined}>
+    <aside className="scores" data-hoisted={hoist && true}>
       <Jumbotron
         format={format}
         status={status}
         round={isShowdown(g.phase) ? undefined : g.number}
         hearts={g.hearts}
+        lostHeart={hoist?.side === 'humans'}
         heads={g.players.filter((p) => p.hasOrangeHead).length}
         humans={g.players.length - 1}
       />
@@ -49,9 +50,17 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
                 {ready ? <Check className="check" /> : ready === false && <Clock3 />}
               </div>
               <div className="stats">
-                <span>
-                  <StatIcon stat="iq" /> <b>{p.iq} IQ</b>
-                </span>
+                {p.id === g.genie ? (
+                  <span role="img" aria-label={g.hearts + ' of 3 hearts'}>
+                    {[0, 1, 2].map((i) => (
+                      <Heart key={i} aria-hidden="true" fill={i < g.hearts ? 'currentColor' : 'none'} />
+                    ))}
+                  </span>
+                ) : (
+                  <span>
+                    <StatIcon stat="iq" /> <b>{p.iq} IQ</b>
+                  </span>
+                )}
               </div>
             </div>
           )

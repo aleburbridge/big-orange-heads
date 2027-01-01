@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, type ReactNode } from 'react'
 
 // Five lamps per row, high bit at the left. The display never rasterizes a system font.
 const rows: Record<string, number[]> = {
@@ -13,68 +13,122 @@ const rows: Record<string, number[]> = {
   '8': [14, 17, 17, 14, 17, 17, 14],
   '9': [14, 17, 17, 15, 1, 2, 12],
   '/': [1, 1, 2, 4, 8, 16, 16],
-  '-': [0, 0, 0, 31, 0, 0, 0],
-  ' ': [],
-  A: [14, 17, 17, 31, 17, 17, 17],
-  B: [30, 17, 17, 30, 17, 17, 30],
-  C: [14, 17, 16, 16, 16, 17, 14],
-  D: [30, 17, 17, 17, 17, 17, 30],
-  E: [31, 16, 16, 30, 16, 16, 31],
-  F: [31, 16, 16, 30, 16, 16, 16],
-  G: [14, 17, 16, 23, 17, 17, 15],
-  H: [17, 17, 17, 31, 17, 17, 17],
-  I: [14, 4, 4, 4, 4, 4, 14],
-  J: [7, 2, 2, 2, 2, 18, 12],
-  K: [17, 18, 20, 24, 20, 18, 17],
-  L: [16, 16, 16, 16, 16, 16, 31],
-  M: [17, 27, 21, 21, 17, 17, 17],
-  N: [17, 25, 25, 21, 19, 19, 17],
-  O: [14, 17, 17, 17, 17, 17, 14],
-  P: [30, 17, 17, 30, 16, 16, 16],
-  Q: [14, 17, 17, 17, 21, 18, 13],
-  R: [30, 17, 17, 30, 20, 18, 17],
   S: [15, 16, 16, 14, 1, 1, 30],
-  T: [31, 4, 4, 4, 4, 4, 4],
-  U: [17, 17, 17, 17, 17, 17, 14],
   V: [17, 17, 17, 17, 17, 10, 4],
-  W: [17, 17, 17, 21, 21, 21, 10],
-  X: [17, 17, 10, 4, 10, 17, 17],
-  Y: [17, 17, 10, 4, 4, 4, 4],
-  Z: [31, 1, 2, 4, 8, 16, 31],
 }
 
-// One path per word keeps updates cheap. Round zero-length strokes are the lit bulbs.
+// The two message rows use shorter glyphs on the same physical grid.
+const compact: Record<string, number[]> = {
+  '0': [7, 5, 5, 5, 7],
+  '1': [2, 6, 2, 2, 7],
+  '2': [7, 1, 7, 4, 7],
+  '3': [7, 1, 7, 1, 7],
+  '4': [5, 5, 7, 1, 1],
+  '5': [7, 4, 7, 1, 7],
+  '6': [7, 4, 7, 5, 7],
+  '7': [7, 1, 2, 2, 2],
+  '8': [7, 5, 7, 5, 7],
+  '9': [7, 5, 7, 1, 7],
+  '/': [1, 1, 2, 4, 4],
+  ' ': [],
+  A: [2, 5, 7, 5, 5],
+  B: [6, 5, 6, 5, 6],
+  C: [3, 4, 4, 4, 3],
+  D: [6, 5, 5, 5, 6],
+  E: [7, 4, 6, 4, 7],
+  F: [7, 4, 6, 4, 4],
+  G: [3, 4, 5, 5, 3],
+  H: [5, 5, 7, 5, 5],
+  I: [1, 1, 1, 1, 1],
+  J: [1, 1, 1, 5, 2],
+  K: [5, 5, 6, 5, 5],
+  L: [4, 4, 4, 4, 7],
+  M: [17, 27, 21, 17, 17],
+  N: [17, 25, 21, 19, 17],
+  O: [2, 5, 5, 5, 2],
+  P: [6, 5, 6, 4, 4],
+  Q: [2, 5, 5, 7, 3],
+  R: [6, 5, 6, 5, 5],
+  S: [3, 4, 2, 1, 6],
+  T: [7, 2, 2, 2, 2],
+  U: [5, 5, 5, 5, 7],
+  V: [5, 5, 5, 5, 2],
+  W: [17, 17, 21, 21, 10],
+  X: [5, 5, 2, 5, 5],
+  Y: [5, 5, 2, 2, 2],
+  Z: [7, 1, 2, 4, 7],
+}
+
+// The Humans counter originally filled 118 cabinet units with 17 lamps.
+export const pitch = 118 / 17
+export const lampWidth = 0.81
+
+function Matrix({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <g
+      className="dot-type"
+      transform={'scale(' + pitch + ')'}
+      strokeWidth={lampWidth}
+      fill="none"
+      strokeLinecap="round"
+    >
+      <title>{label}</title>
+      {children}
+    </g>
+  )
+}
+
+// Round zero-length strokes are the lit bulbs. Use the same lamps for icons and text.
+function lamps(rows: number[], width: number, offset = 0) {
+  let path = ''
+  rows.forEach((row, y) => {
+    for (let x = 0; x < width; x++)
+      if (row & (1 << (width - x - 1))) path += 'M' + (offset + x) + ' ' + y + 'h0'
+  })
+  return path
+}
+
+const heart = lamps([10, 31, 31, 14, 4], 5)
+const empty = lamps([10, 21, 17, 10, 4], 5)
+
+export function DotHearts({ hearts, lostHeart }: { hearts: number; lostHeart: boolean }) {
+  return (
+    <Matrix label={hearts + ' of 3 hearts'}>
+      {[0, 1, 2].map((i) => (
+        <g key={i} transform={'translate(' + (i * 6 - 8) + ' -2)'}>
+          <path d={i < hearts ? heart : empty} className={i < hearts ? 'heart-on' : 'heart-off'} />
+          {lostHeart && i === hearts && <path d={heart} className="heart-lost" />}
+        </g>
+      ))}
+    </Matrix>
+  )
+}
+
+// Position glyphs in whole lamp steps. Never stretch a readout to fill its box.
 export const DotType = memo(function DotType({
   children,
-  y,
-  height,
-  width: box,
+  message = false,
 }: {
   children: string | number
-  y: number
-  height: number
-  width: number
+  message?: boolean
 }) {
   const text = String(children)
-  const width = text.length * 6 - 1
-  let lamps = ''
-  for (const [i, letter] of Array.from(text.toUpperCase()).entries()) {
-    if (!rows[letter]) return <text y={y + height}>{text}</text>
-    rows[letter].forEach((row, y) => {
-      for (let x = 0; x < 5; x++) if (row & (16 >> x)) lamps += 'M' + (6 * i + x) + ' ' + y + 'h0'
-    })
+  let path = ''
+  let cursor = 0
+  for (const letter of text.toUpperCase()) {
+    const glyph = (message ? compact : rows)[letter]
+    if (!glyph) return <text>{text}</text>
+    const width = !message || 'MNW'.includes(letter) ? 5 : ' I'.includes(letter) ? 1 : 3
+    path += lamps(glyph, width, cursor)
+    cursor += width + 1
   }
   return (
-    <svg
-      className="dot-type"
-      x={-box / 2}
-      y={y}
-      width={box}
-      height={height}
-      viewBox={[-0.5, -0.5, width, 7].join(' ')}
-    >
-      <title>{text}</title>
-      <path d={lamps} fill="none" stroke="currentColor" strokeWidth=".81" strokeLinecap="round" />
-    </svg>
+    <Matrix label={text}>
+      <path
+        d={path}
+        transform={'translate(' + (1 - cursor / 2) + ' ' + (message ? -2 : -3) + ')'}
+        stroke="currentColor"
+      />
+    </Matrix>
   )
 })
