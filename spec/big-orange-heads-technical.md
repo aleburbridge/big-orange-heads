@@ -42,7 +42,17 @@ Play [button sounds](../docs/art.md#button-sounds) on the device that received t
 
 ### Game music
 
-The [host player](../src/gameMusic.ts) starts the selected game's loop at Ready. Play it quietly through a five-bit quantizer and low-pass filter during Ready, the entrance and countdown. Crossfade to the full track when play begins, keeping the same position. Resume from the paused position after a disconnect. Fade out when the result banner appears and wait for the next Ready screen to start a new loop. Bumper Balls uses `lasvegas.mp3` and Temple Run uses [Running Music](../assets/sound/temple-run/running.webm).
+The [host player](../src/gameMusic.ts) starts the selected game's loop at Ready. Keep the same playback position across the entrance, countdown and gameplay. Resume from the paused position after a disconnect. Fade out when the result banner appears and wait for the next Ready screen to start a new loop.
+
+Bumper Balls plays `lasvegas.mp3` at 22% volume through a five-bit quantizer and 1,400 Hz low-pass filter until gameplay. Temple Run plays [Running Music](../assets/sound/temple-run/running.webm) with a two-second stereo reverb and an equal-power mix.
+
+| Temple Run state | Volume | Low-pass cutoff | Reverb |
+| --- | --- | --- | --- |
+| Ready | 22% | 1,400 Hz | 50% |
+| Cloud departure and countdown | 38% | 3,200 Hz | 20% |
+| Gameplay | 55% | Off | Off |
+
+Both games use the unfiltered track at 55% volume during gameplay.
 
 ### Ready previews
 
