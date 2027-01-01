@@ -342,3 +342,14 @@ it('Brain Damage', () => {
   expect(r.iq).toBe(95)
   expect(s.shots.reduce((n, b) => n + b.damage, 0)).toBe(30)
 })
+
+it('Room Temperature IQ', () => {
+  const { r, run, step, s } = fight(['room'], [], 10)
+  step(hz * 3)
+  expect(r.iq).toBe(0)
+  expect(r.emplacements).toBe(2)
+  expect(s.shots).toHaveLength(2)
+  run(false, false, 1)
+  step()
+  expect(r.emplacements).toBe(0)
+})

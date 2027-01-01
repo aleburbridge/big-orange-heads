@@ -219,6 +219,11 @@ export const heartAttack: Game = {
             'Brain Damage',
             'When hurt, fire 10 bullets. Fire 30 instead if the hit also costs IQ.',
           ),
+          once(
+            'room',
+            'Room Temperature IQ',
+            'Stand still to spend 5 IQ per second on a side gun, up to six. Moving drops them.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

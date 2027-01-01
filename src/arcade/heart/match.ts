@@ -63,6 +63,7 @@ export type Runner = Seat & {
   sprint: number
   direction: number
   charge: number
+  emplacements: number
 }
 type Shot = {
   x: number
@@ -148,6 +149,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         sprint: 0,
         direction: 0,
         charge: 0,
+        emplacements: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -221,7 +223,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     r.capacity = capacity(r.cards)
     r.ammo = Math.min(r.ammo, r.capacity)
   }
-  const guns = (r: Runner) => Math.floor(r.iq / 50) * count(r, 'galaxy')
+  const guns = (r: Runner) => r.emplacements + Math.floor(r.iq / 50) * count(r, 'galaxy')
   const overdraw = (r: Runner) => has(r, 'coward') && r.iq > 0 && r.fire
 
   function changeIq(r: Runner, delta: number) {
@@ -433,6 +435,11 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         : (r.move * c.runSpeed) / hz
     r.x = clamp(r.x + dx, runnerRadius, width - runnerRadius)
     r.still = dx || r.jumping >= 0 ? 0 : r.still + 1
+    if (!r.still) r.emplacements = 0
+    else if (has(r, 'room') && r.still % hz === 0 && r.iq >= 5 && r.emplacements < 6) {
+      changeIq(r, -5)
+      r.emplacements++
+    }
     if (r.jumping >= 0) {
       if (r.hover > 0 && s.tick - r.jumping >= ticks(c.jumpSeconds) / 2) {
         r.jumping++
