@@ -522,6 +522,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     const shot = bullet(r, damage)
     if (last) shot.giant = true
     if (s.tick < r.guided && weakSpots().includes(r.remember)) shot.seek = r.remember
+    if (has(r, 'wall') && (r.x === runnerRadius || r.x === width - runnerRadius)) shot.seek = nearest(r.x)
 
     s.shots.push(shot)
     if (has(r, 'saw'))

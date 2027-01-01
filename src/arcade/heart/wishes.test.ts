@@ -297,3 +297,14 @@ it('Diving Board', () => {
   step(50)
   expect(r.dive).toBe(0)
 })
+
+it('Ricochet', () => {
+  const { s, r, run, step } = fight(['wall'])
+  r.x = 30
+  run(true)
+  step()
+  expect(s.shots[0].vx).toBeGreaterThan(0)
+  run()
+  step(14)
+  expect(s.boss.hp).toBe(s.maxHp - 4)
+})
