@@ -237,6 +237,11 @@ try {
     await leader.locator('.choices .action').click()
   }
   await chooseRace(genie)
+  const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
+  const peaches = await background(
+    host.locator('.statblock').filter({ hasText: 'Peaches' }).locator('.scrap-human'),
+  )
+  assert.match(peaches, /human-coaster\.webp/)
   await play()
   await human.getByRole('heading', { name: 'Playing the Ponies', exact: true }).waitFor()
   assert.ok(await host.getByRole('region', { name: 'Playing the Ponies', exact: true }).isVisible())
@@ -255,9 +260,8 @@ try {
   assert.equal(await human.getByRole('button', { name: /Ganonhorse/ }).count(), 0)
   await shot(host, 'horse-paddock')
   await shot(genie, 'genie-horse')
-  const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
   assert.match(await background(genie.locator('.phone-bar .scrap-genie')), /masks\/drama\/genie\.webp/)
-  assert.match(await background(human.locator('.phone-bar .scrap-human')), /human-coaster\.webp/)
+  assert.equal(await background(human.locator('.phone-bar .scrap-human')), peaches)
   assert.match(await background(genie.locator('.ar-steed').first()), /race\/runners\.png/)
   assert.match(await background(human.locator('.ar-steed').first()), /race\/runners\.png/)
   await shot(human, 'mobile-horse')

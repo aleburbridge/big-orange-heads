@@ -136,7 +136,7 @@ export function Controller(props: ControllerProps) {
       )}
       {view && (
         <>
-          <header className="phone-bar">
+          <header className="phone-bar" data-head={view.player.hasOrangeHead || undefined}>
             <Scrap face={view.player.face} kind={isGenie ? 'genie' : 'human'} />
             <strong>{view.player.name}</strong>
             <span className="role">

@@ -1,4 +1,4 @@
-import { assignFaces } from './human'
+import { assignFaces, visibleFace } from './human'
 import { isReady, isShowdown } from './messages'
 import type { Decision, GameState, Intermission, Position } from './gameState'
 import { newReign, gameChoice } from './gameState'
@@ -190,9 +190,10 @@ export class Progression {
     this.deps.stopRound()
     const fresh = newReign(this.players, winner, this.options)
     // The outgoing Genie takes the vacated portrait. Retain the winner's for the flip.
-    const face = this.players.find((p) => p.id === winner)!.face
+    const incoming = this.players.find((p) => p.id === winner)!
     fresh.players.forEach((p, i) => {
-      p.face = p.id === this.genie ? face : this.players[i].face
+      p.face =
+        p.id === this.genie ? incoming.face : p.id === winner ? visibleFace(incoming) : this.players[i].face
     })
     Object.assign(this.state, fresh)
     this.state.reign++

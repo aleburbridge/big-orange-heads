@@ -1,12 +1,14 @@
 import type { Delivery, Game, Random, Side } from './types'
 import { validateGameState, type GameState } from './gameState'
 import { MatchClock } from './matchClock'
-import { controllerView, matchView } from './views'
+import { controllerView, matchView, roundRoster, type MatchView, type IqRecap } from './views'
 import { Progression } from './progression'
-import { roundRoster } from './views'
 import { startTemple } from './arcade/temple'
 import { startShowdown } from './showdown'
 import { flightMs, isLive, isReady, record, type HostPacket, type RoundCue } from './messages'
+
+export const headRevealMs = 5000
+export const iqRecapMs = 4500
 
 export type Runtime = {
   screen: HTMLElement
@@ -27,6 +29,8 @@ export class Session {
   private readonly random: Random
   private readonly disconnected: Set<string>
   private current?: ReturnType<Game['start']>
+  private newHeads?: MatchView['newHeads']
+  private resultIq?: { recap: IqRecap; started?: number }
   private cue?: RoundCue
   private cueStart = 0
   private settling = false
@@ -60,7 +64,8 @@ export class Session {
   }
 
   view() {
-    return matchView(this.match, this.id, this.clock, this.waiting, this.cue)
+    const recap = this.resultIq?.started === undefined ? undefined : this.resultIq.recap
+    return matchView(this.match, this.id, this.clock, this.waiting, this.cue, this.newHeads, recap)
   }
   private now = () => this.clock.now()
   private get paused() {
@@ -95,7 +100,20 @@ export class Session {
     const outer = this.settling
     this.settling = true
     try {
-      return action()
+      // Both manual locks and the timer can settle a wish, including an immediate win.
+      const candidates =
+        this.io.roundScreens && this.match.phase === 'wish'
+          ? this.match.players.filter((p) => !p.hasOrangeHead)
+          : undefined
+      const result = action()
+      if (candidates && this.match.phase !== 'wish') {
+        const awarded = candidates.filter((p) => p.hasOrangeHead)
+        if (awarded.length) {
+          this.newHeads = awarded.map(({ id, name, face }) => ({ id, name, face }))
+          this.clock.hold()
+        }
+      }
+      return result
     } finally {
       this.settling = outer
     }
@@ -166,6 +184,14 @@ export class Session {
         const label = winner === 'genie' ? m.leader.name + ' wins!' : 'Humans win!'
         if (!acceptResult(label, winner)) return
         this.settle(() => m.finish(winner, summary))
+        if (this.io.roundScreens) {
+          // The opening roster also survives the last heart, when no wish offers are dealt.
+          const humans = round.players.flatMap(({ id, name, face, iq }, i) =>
+            id === round.genieId ? [] : [{ id, name, face, before: iq, after: m.players[i].iq }],
+          )
+          const maximum = Math.max(m.options.iq.start, ...humans.flatMap((p) => [p.before, p.after]))
+          this.resultIq = { recap: { humans, maximum } }
+        }
         this.publish()
       },
     })
@@ -200,12 +226,22 @@ export class Session {
       }
       case 'result':
         if (elapsed < 5100) return
+        // Keep phones on the winner and the choice deadline frozen while the TV shows IQ.
+        if (this.resultIq) {
+          if (this.resultIq.started === undefined) {
+            this.resultIq.started = elapsed
+            this.io.changed()
+            return
+          }
+          if (elapsed - this.resultIq.started < iqRecapMs) return
+        }
         this.cueStart = elapsed
         this.cue = { ...cue, kind: 'return' }
         break
       case 'return':
         if (elapsed - this.cueStart < flightMs) return
         this.stopGame()
+        this.resultIq = undefined
         this.cue = undefined
         break
     }
@@ -219,6 +255,13 @@ export class Session {
   }
   tick() {
     if (!this.running || this.paused || this.settling) return
+    if (this.newHeads) {
+      if (this.clock.heldFor < headRevealMs) return
+      this.newHeads = undefined
+      this.clock.release()
+      this.publish()
+      return
+    }
     if (this.cue) return this.advanceCue(this.cue)
     if (this.settle(() => this.match.tick())) this.publish()
   }

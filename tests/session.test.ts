@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { games } from '../src/catalog'
 import defaults from '../spec/big-orange-heads-options.json'
 import { createGame, type GameState } from '../src/gameState'
-import { Session } from '../src/session'
+import { headRevealMs, iqRecapMs, Session } from '../src/session'
 import type { Round } from '../src/types'
 import { flightMs, type Snapshot } from '../src/messages'
 
@@ -249,6 +249,7 @@ it('holds the countdown and result, routes live inputs once, and ignores stale c
   expect(p.view().cue?.kind).toBe('result')
   p.advance(1)
   expect(p.stop).not.toHaveBeenCalled()
+  p.advance(iqRecapMs)
   p.advance(flightMs)
   expect(p.stop).toHaveBeenCalledOnce()
   p.advance(60000)
@@ -364,4 +365,125 @@ it('reaches the same showdown with or without JSON restores at each intermission
     return history
   }
   expect(run(true)).toEqual(run(false))
+})
+
+function headDeal(both = false) {
+  const p = play()
+  p.begin()
+  p.round.adjustIq('a', -100)
+  if (both) p.round.adjustIq('b', -100)
+  p.round.finish('genie')
+  return play(p.save(), () => 0, true)
+}
+
+it('shows newly awarded heads only on the host and preserves the entire wish reveal across a pause', () => {
+  const p = headDeal()
+  const original = p.phones.a.player.face
+  p.pick('a')
+  expect(p.view().newHeads).toBeUndefined()
+  p.pick('b')
+  p.pick('g')
+  expect(p.view().newHeads).toEqual([{ id: 'a', name: 'a', face: original }])
+  expect(p.phones.b).not.toHaveProperty('newHeads')
+  expect(p.phones.a.player.face).toBe('human-orange')
+  expect(p.view().players[1].face).toBe('human-orange')
+  expect(p.save().players[1].face).toBe(original)
+  const restored = play(p.save(), () => 0, true)
+  expect(restored.view().newHeads).toBeUndefined()
+  expect(restored.phones.a.player.face).toBe('human-orange')
+  p.advance(1100)
+  p.session.connections(new Set(['g', 'b']))
+  p.advance(30000)
+  p.session.connections(new Set(all))
+  p.advance(headRevealMs - 1101)
+  expect(p.view().newHeads).toHaveLength(1)
+  p.advance(1)
+  expect(p.view().newHeads).toBeUndefined()
+  p.advance(3499)
+  expect(p.view().phase).toBe('reveal')
+  p.advance(1)
+  expect(p.view().phase).toBe('ready')
+  p.begin()
+  expect(p.round.players[1].face).toBe('human-orange')
+  expect(p.round.players[2].face).toBe('human-sign')
+  p.advance(flightMs)
+  p.round.adjustIq('b', -100)
+  p.round.finish('genie')
+  p.advance(5100)
+  p.advance(iqRecapMs)
+  p.advance(flightMs)
+  p.pick('b')
+  expect(p.view().phase).toBe('victory')
+  expect(p.view().newHeads?.map((p) => p.id)).toEqual(['b'])
+})
+
+it('celebrates simultaneous timeout awards together once before displaying the win', () => {
+  const p = headDeal(true)
+  p.advance(30000)
+  expect(p.view().phase).toBe('victory')
+  expect(p.view().newHeads?.map((p) => p.id)).toEqual(['a', 'b'])
+  p.session.connections(new Set(['g']))
+  p.advance(headRevealMs)
+  expect(p.view().newHeads).toBeUndefined()
+  expect(play(p.save(), () => 0, true).view().newHeads).toBeUndefined()
+})
+
+it('shows actual human IQ changes without using the wish timer or showing private choices', () => {
+  const state = ready()
+  state.players[1].iq = 12
+  const p = play(state, () => 0, true)
+  p.begin()
+  p.advance(flightMs)
+  p.round.adjustIq('b', -5)
+  p.round.finish('genie')
+  const remaining = p.view().until - p.view().now()
+  p.advance(5099)
+  expect(p.view().iqRecap).toBeUndefined()
+  p.advance(1)
+  expect(p.view().iqRecap).toMatchObject({
+    maximum: 100,
+    humans: [
+      { id: 'a', before: 12, after: 0 },
+      { id: 'b', before: 100, after: 75 },
+    ],
+  })
+  expect(p.phones.a).not.toHaveProperty('iqRecap')
+  expect(p.phones.b.cue?.kind).toBe('result')
+  p.pick('a')
+  expect(p.phones.a.prompt?.locked).toBe(false)
+  p.advance(500)
+  p.session.connections(new Set(['g', 'a']))
+  p.advance(20000)
+  p.session.connections(new Set(all))
+  p.advance(iqRecapMs - 501)
+  expect(p.view().cue?.kind).toBe('result')
+  p.advance(1)
+  expect(p.view().cue?.kind).toBe('return')
+  p.advance(flightMs)
+  expect(p.view().iqRecap).toBeUndefined()
+  expect(p.view().until - p.view().now()).toBe(remaining)
+  expect(play(p.save(), () => 0, true).view().iqRecap).toBeUndefined()
+})
+
+it('shows gains above the starting IQ and locked heads even when the final heart skips wishes', () => {
+  const state = ready()
+  state.hearts = 1
+  Object.assign(state.players[1], { iq: 0, hasOrangeHead: true })
+  const p = play(state, () => 0, true)
+  p.begin()
+  p.advance(flightMs)
+  p.round.adjustIq('b', 5)
+  p.round.finish('humans')
+  p.advance(5100)
+  expect(p.view().iqRecap).toMatchObject({
+    maximum: 105,
+    humans: [
+      { id: 'a', face: 'human-orange', before: 0, after: 0 },
+      { id: 'b', before: 100, after: 105 },
+    ],
+  })
+  p.advance(iqRecapMs)
+  p.advance(flightMs)
+  expect(p.view().phase).toBe('showdownReady')
+  expect(p.view().iqRecap).toBeUndefined()
 })

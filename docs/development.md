@@ -63,6 +63,8 @@ Open the requested [solo preset](../README.md#solo-demo) in a separate tab on th
 
 Open `/?demo`. Check that the Genie rides Ganonhorse on the TV and Genie phone. Go straight from the entrance to untimed picks on both screens. As a human, back a regular horse. As the Genie, predict which regular horse will be last. When everyone has picked, the field should run automatically. A correct prediction on a Genie win should cost each human 25 IQ with default settings. Listen for a bonk on each miss and look for a one-second slowdown with a flashing sprite. Each Genie impact should throw wood and a fireball with a crack and explosion. Check the stationary blast and steady dimming with reduced motion.
 
+Open `/?demo=head` to start at Grant’s forced wish. Choose any card and tap **Take this wish** to watch the transformation. Check the new portrait on Grant’s phone and Ready ticket.
+
 Open `/?demo=midgame` to test the personal buttons. As Grant, spend two nitro charges and aim both peels at unfinished horses. Check that each button counts down separately. Olive can throw a peel at her own horse to trigger Banana Boost. As Pip, watch for a shockwave at each rail. Compare the direction arrows and distances as horses fall out of view. The zoom should stay fixed.
 
 ### Playtest a reign

@@ -1,3 +1,4 @@
+import { visibleFace } from './human'
 import type { Progression } from './progression'
 import type { MatchClock } from './matchClock'
 import type { PlayerState, RoundPlayer } from './types'
@@ -5,7 +6,12 @@ import { isShowdown, type Snapshot } from './messages'
 import { catalogFor, displayWish } from './wishes'
 
 export function roundRoster(players: readonly PlayerState[], genie: string): RoundPlayer[] {
-  return players.map((p) => ({ ...p, mask: p.id === genie ? p.mask : undefined, wishIds: [...p.wishIds] }))
+  return players.map((p) => ({
+    ...p,
+    face: visibleFace(p),
+    mask: p.id === genie ? p.mask : undefined,
+    wishIds: [...p.wishIds],
+  }))
 }
 function shared(m: Progression, cue?: Snapshot['cue']) {
   const { game, genie, hearts, winner, number, twist } = m.state
@@ -42,7 +48,7 @@ export function controllerView(
         ? m.players.indexOf(player) + 1
         : undefined,
     iqChange: m.iqChange(player.id),
-    player,
+    player: { ...player, face: visibleFace(player) },
     wishes: wishes
       .filter((w) => player.wishIds.includes(w.id))
       .map((w) => ({ id: w.id, ...(player.hasOrangeHead ? displayWish(w, 1, Math.random) : w) })),
@@ -54,6 +60,11 @@ export function controllerView(
   })
 }
 
+export type IqRecap = {
+  maximum: number
+  humans: (Pick<PlayerState, 'id' | 'name' | 'face'> & { before: number; after: number })[]
+}
+
 export type MatchView = ReturnType<typeof matchView>
 export function matchView(
   m: Progression,
@@ -61,11 +72,15 @@ export function matchView(
   clock: MatchClock,
   waiting: readonly PlayerState[],
   cue?: Snapshot['cue'],
+  newHeads?: readonly Pick<PlayerState, 'id' | 'name' | 'face'>[],
+  iqRecap?: IqRecap,
 ) {
   return {
     ...shared(m, cue),
     id,
     reign: m.state.reign,
+    newHeads,
+    iqRecap,
     readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options, m.players.length) : undefined,
     summary: m.summary,
     reveal: structuredClone(m.reveal),

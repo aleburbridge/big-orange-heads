@@ -11,7 +11,7 @@ import { Modal, playSurface } from '../common'
 import { DemoTable } from './table'
 import { isReady, isShowdown } from '../messages'
 import { geenScenario, showdownScenario, players, scenario, omegaWishes, omegaRunners } from './scenario'
-import { midgame } from './midgame'
+import { headWish, midgame } from './midgame'
 import type { GameState } from '../gameState'
 import type { Options } from '../types'
 import './demo.css'
@@ -22,6 +22,7 @@ function initialDemo(settings: Options) {
   const params = new URLSearchParams(location.search)
   const preset = params.get('demo')
   if (preset === 'showdown') return showdownScenario(settings)
+  if (preset === 'head') return headWish(settings)
   if (preset === 'midgame') return midgame(settings)
   if (preset === 'penguins') return scenario(settings, 'penguins')
   if (preset === 'geen') return geenScenario(settings, params)

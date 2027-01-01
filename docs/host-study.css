@@ -33,10 +33,7 @@
   background-image: url(../public/art/chart.webp);
 }
 .scrap-human {
-  background-image: url(../public/art/human.webp);
-}
-.scrap-orange {
-  background-image: url(../public/art/orange.webp);
+  background-image: var(--human-icon, url(../public/art/human.webp));
 }
 .scrap-genie {
   background-image: url(../public/art/genie.webp);

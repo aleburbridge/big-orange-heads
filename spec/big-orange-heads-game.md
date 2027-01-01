@@ -25,11 +25,15 @@ Wish choices time out after 30 seconds. The game keeps any selected slots and fi
 
 ## IQ and orange heads
 
+After every regular round, the shared screen shows each human’s starting IQ, final IQ and net change. A vertical gold meter drains from the top, leaving red stripes over the points lost. Gains fill upward. Unchanged scores stay still. This recap also plays before the showdown when the Genie loses the last heart.
+
 IQ has no upper limit. A task can take you from 100 to 105 IQ. A standard loss then leaves you with 85. There is no passive protection against that loss.
 
 Wish text scrambles one character at a time. Above 70 IQ everything is readable. The chance of Wingdings is 5% at 70, 20% at 40, about 36% at 20 and 100% at zero.
 
 A human can recover from zero during play. The game checks IQ when dealing wishes, after the result. At zero, every slot for a human without a head becomes **BIG ORANGE HEAD!!!** Choosing it gives you the head instead of a wish. If this is the last missing head, the Genie wins immediately. The Genie never gets a forced head.
+
+When wishes resolve, the TV gives every newly transformed human a five-second full-screen reveal before the wish summary or victory screen. Show their names as each Steeplechase face flips in place, revealing a growing orange head on the reverse. Show simultaneous awards together. Reduced motion shows the final portraits immediately. Keep the orange face on their roster tickets, phones and game pieces for the rest of the reign.
 
 A head locks your IQ at zero for the rest of the reign. Future offers contain ordinary wishes entirely in Wingdings. You get two picks and can still win the next showdown.
 
@@ -227,9 +231,9 @@ On the last heart loss there are no wishes. The game draws one of two showdowns 
 - **Bumper Balls 64.** Drag to steer. The last human on the island wins. The outgoing Genie taps the arena to aim a metal ball.
 - **Temple Run.** Swipe to change lanes, jump or roll. The first human to reach the fish wins. A close finish uses the crossing time within the simulation step. Only an exact tie for first goes to a random tied runner, with equal chances. The outgoing Genie picks a human to target with an anvil. Watch the shadow and roll at impact, even on a one-lane bridge. Only the Genie drops anvils.
 
-Across all games, roster tickets show large full-color portraits beside names without seat numbers. Humans get distinct Steeplechase faces until all four are used. Larger groups cycle through the four faces. At handoff the outgoing Genie takes the winner’s old portrait, so other humans keep theirs.
+Across all games, roster tickets show large full-color portraits beside names without seat numbers. Humans get distinct Steeplechase faces until all four are used. Larger groups cycle through the four faces. At handoff the outgoing Genie takes the winner’s original Steeplechase portrait, so other humans keep theirs.
 
-The winner becomes Genie. On the TV and phones, their Steeplechase portrait moves into place and flips to reveal their chosen mask. With reduced motion, the mask appears immediately. Keep names, seats and mask choices. Clear every wish and head, reset IQ to 100, restore three hearts, and let the new Genie pick a game and twist.
+The winner becomes Genie. On the TV and phones, their current portrait moves into place and flips to reveal their chosen mask. With reduced motion, the mask appears immediately. Keep names, seats and mask choices. Clear every wish and head, reset IQ to 100, restore three hearts, and let the new Genie pick a game and twist.
 
 ## Art direction
 

@@ -23,6 +23,8 @@
     "egg.webp": [30],
     "orange.webp": [1],
     "human.webp": [2],
+    "human-orange.webp": [303],
+    "human-suit.webp": [304],
     "human-poster.webp": [247],
     "human-coaster.webp": [246],
     "human-sign.webp": [245],
@@ -429,6 +431,8 @@
     ["Killer Queen Black/StreamingAssets/assets_sharedui#sfx_bounce_a",[0,0,100,100],null],
     ["Killer Queen Black/StreamingAssets/assets_sharedui#sfx_digital_fuzz",[0,0,100,100],null],
     ["Killer Queen Black/StreamingAssets/assets_gameplay#Arrow_Gold",[0,0,100,100],null],
-    ["Killer Queen Black/StreamingAssets/assets_gameplay#Arrow_Blue",[0,0,100,100],null]
+    ["Killer Queen Black/StreamingAssets/assets_gameplay#Arrow_Blue",[0,0,100,100],null],
+    ["big-orange-head.png",[0,0,100,100],"path('M122 262 C122 146 218 51 334 51 C451 51 545 147 545 262 C545 378 450 473 334 473 C218 473 122 379 122 262Z')"],
+    ["big-orange-head.png",[0,0,100,100],"path('M185 800 Q185 673 200 583 Q201 568 228 561 L292 534 304 524 Q325 515 365 523 L379 534 453 565 Q471 571 473 592 Q488 676 487 800Z')"]
   ]
 }
