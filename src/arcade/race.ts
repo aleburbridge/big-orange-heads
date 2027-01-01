@@ -2,7 +2,7 @@ import './race.css'
 import type { Game, Round, Options } from '../types'
 import { element, requireValue, validateLoss, record } from './shared'
 import { broadcast } from './raceBroadcast'
-import { heat, humanHorses, genieHorse, standings } from './raceField'
+import { heat, humanHorses, genieHorse, slowdownAt, standings } from './raceField'
 import { controller, paddock, type Ticket } from './racePhone'
 import { penalty } from '../roundEffects'
 
@@ -28,6 +28,7 @@ function start(r: Round) {
   const choices = (id: string) => (id === r.genieId ? [genieHorse] : humanHorses)
   let race: ReturnType<typeof heat> | undefined
   let startTime = 0,
+    elapsed = 0,
     seconds = Math.ceil(deadline / 1000),
     lastSent = -Infinity,
     frame = 0
@@ -42,6 +43,7 @@ function start(r: Round) {
       ticket = {
         horse,
         distance: runner.distance,
+        slowed: !!slowdownAt(runner, elapsed),
         place: 1 + race.field.filter((other) => standings(other, runner) < 0).length,
       }
     } else {
@@ -73,7 +75,7 @@ function start(r: Round) {
       run(deadline)
     }
     if (race) {
-      const elapsed = now - startTime
+      elapsed = now - startTime
       const winner = race.advance(elapsed)
       tv?.update(race.field, elapsed, race.times, winner)
       if (winner || elapsed - lastSent >= 125) {

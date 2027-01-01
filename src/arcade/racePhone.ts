@@ -9,7 +9,7 @@ type Picks = {
   seconds: number
   horse?: number
 }
-export type Ticket = Picks | { horse: number; distance: number; place: number }
+export type Ticket = Picks | { horse: number; distance: number; place: number; slowed: boolean }
 
 // The field, racing silks and number discs use matching one-based bibs.
 function row(number: number) {
@@ -101,7 +101,8 @@ export function controller(phone: Phone) {
       if (waiting) {
         hint.textContent = 'Waiting · ' + ticket.picked + '/' + ticket.seats + ' picked'
       } else {
-        hint.textContent = 'Watch the race!'
+        book.classList.toggle('ar-slowed', ticket.slowed)
+        hint.textContent = ticket.slowed ? 'Missed hurdle!' : 'Watch the race!'
         place.textContent = ['1st', '2nd', '3rd', '4th'][ticket.place - 1]
         count.textContent = ticket.distance + ' / ' + total
         progress.value = ticket.distance

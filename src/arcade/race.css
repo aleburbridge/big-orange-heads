@@ -425,6 +425,9 @@
     width: min(100%, 70.5cqh);
   }
 }
+.ar-book.ar-slowed .ar-steed {
+  opacity: 0.55;
+}
 @media (prefers-reduced-motion: no-preference) {
   .ar-steed {
     animation: race-run 0.48s steps(4) infinite;
@@ -433,7 +436,12 @@
   .ar-steed.ar-genie-horse {
     animation: race-poly 1.44s steps(24) infinite;
   }
-  .ar-frozen .ar-steed,
+  .ar-book.ar-slowed .ar-steed {
+    animation:
+      race-run 0.96s steps(4) infinite,
+      race-blink 1s steps(1) forwards;
+  }
+  .ar-race-pad.ar-frozen .ar-steed,
   .ar-race.ar-frozen .ar-steed,
   .phone-root[inert] .ar-steed {
     animation-play-state: paused;
@@ -443,5 +451,18 @@
 @keyframes race-poly {
   to {
     background-position-x: calc(2400% / 23);
+  }
+}
+@keyframes race-blink {
+  0%,
+  33.33%,
+  66.67% {
+    opacity: 0.28;
+  }
+  16.67%,
+  50%,
+  83.33%,
+  100% {
+    opacity: 1;
   }
 }

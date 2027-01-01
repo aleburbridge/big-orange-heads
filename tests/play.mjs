@@ -260,7 +260,7 @@ try {
   const race = host.locator('.ar-broadcast')
   const pickHorses = async () => {
     await host.evaluate(() => {
-      window.paces = [0, 0.98, 0.8, 0.9]
+      window.paces = [0, 0.98, 0.8, 0.9, ...Array(12).fill(0.25)]
     })
     await Promise.all(phones.map((p) => p.locator('.ar-pick').first().click()))
   }

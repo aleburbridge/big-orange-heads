@@ -3,13 +3,15 @@ import { lap, radius, straightX } from './raceTrack'
 // One on each diagonal, with the face of each hurdle visible from above.
 const first = (straightX + (radius * Math.PI) / 4) / lap
 export const fences = [first, 0.5 - first, 0.5 + first, 1 - first]
+const nose = 18
+export const contacts = fences.map((fence) => fence - nose / lap)
 
 // Offset in centerline pixels. The same distance always gives the same pose,
 // even when a frame is missed or a player reconnects.
-export function hurdle(offset: number, genie: boolean) {
-  const jump = genie ? 0 : 25 * Math.max(0, 1 - (offset / 42) ** 2)
+export function hurdle(offset: number, action: 'jump' | 'miss' | 'smash') {
+  const jump = action === 'jump' ? 25 * Math.max(0, 1 - (offset / 42) ** 2) : 0
   // The nose reaches the rail before the center of the sprite.
-  const impact = genie ? Math.max(0, Math.min(1, (offset + 18) / 44)) : 0
+  const impact = action === 'smash' ? Math.max(0, Math.min(1, (offset + nose) / 44)) : 0
   return { jump, impact }
 }
 

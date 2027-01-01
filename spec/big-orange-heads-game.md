@@ -153,7 +153,7 @@ Start in a comfortable position. Tilt from that angle to follow the moving ring 
 
 Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie has one exclusive pick, Ganondorf’s Horse. When the timer runs out, the host randomly fills any missing picks from that player’s choices.
 
-All four horses run automatically and change pace randomly. Ganondorf’s Horse is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. The other horses jump them. Strength has no effect.
+All four horses run automatically and change pace randomly. Ganondorf’s Horse is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
 
 The first picked horse to cross the 320-unit finish wins for its side. Keep racing if an unpicked horse finishes first. If picked horses cross at exactly the same time, choose one of those horses at random.
 

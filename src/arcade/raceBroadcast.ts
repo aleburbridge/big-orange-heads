@@ -1,10 +1,10 @@
 import { hurdleSound } from './raceAudio'
 import { drawResults } from './raceResults'
 import { element } from './shared'
-import { standings, type Runner } from './raceField'
+import { slowdownAt, standings, type Runner } from './raceField'
 import { fences, hurdle, rail } from './raceHurdles'
 import { scenery } from './raceScenery'
-import { lanes, lap, progressAt, raceCamera, raceView, trackPoint } from './raceTrack'
+import { lanes, lap, progressAt, raceCamera, raceView, runningTime, trackPoint } from './raceTrack'
 
 // The prototype recorded a 32 × 28 tile map every five video frames.
 // Only scenery comes from the recording. Positions always come from this race.
@@ -38,7 +38,7 @@ function load() {
 type Art = Awaited<ReturnType<typeof load>>
 // The human sheet bakes turf underneath every horse. Keep it on the
 // ground when a rider leaves the track.
-function jumpSheet(runners: HTMLImageElement) {
+function transparentRunners(runners: HTMLImageElement) {
   const sheet = document.createElement('canvas')
   sheet.width = runners.width
   sheet.height = runners.height
@@ -84,7 +84,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let map: ReturnType<typeof scenery>
   let art: Art | undefined
-  let jumping: HTMLCanvasElement
+  let cutouts: HTMLCanvasElement
   let stopped = false
   let lastTick = -1
   let lastSummary = ''
@@ -121,21 +121,24 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
     const sprites: { depth: number; draw: () => void }[] = []
     for (const { h, x, y, progress, side, angle } of pack) {
       const { row, mirror } = raceView(angle, h.genie ? (horse.height / 144 - 1) / 2 : 2)
-      const nearest = fences.reduce((a, b) => (Math.abs(progress - a) < Math.abs(progress - b) ? a : b))
-      const offset = (progress - nearest) * lap
-      const { jump } = hurdle(offset, h.genie)
-      const lift = still && jump ? 24 : jump
-      for (const fence of fences) {
+      const slow = slowdownAt(h, elapsed)
+      let lift = 0
+      let offset = 0
+      for (const [i, fence] of fences.entries()) {
         const post = project(fence, side)
         const screenX = camera.x + post.x * camera.scale
         const screenY = camera.y + post.y * camera.scale
         if (screenX < -64 || screenX > 320 || screenY < -64 || screenY > 288) continue
         const gap = (progress - fence) * lap
-        const impact = hurdle(gap, h.genie).impact
+        const { jump, impact } = hurdle(gap, h.genie ? 'smash' : h.jumps[i] ? 'jump' : 'miss')
+        if (jump) {
+          lift = still ? 24 : jump
+          offset = gap
+        }
         if (impact) sound?.hit(fence)
         const dx = still ? -0.45 : -Math.sin(post.angle)
         sprites.push({
-          depth: lift && fence === nearest ? y - 1 : post.y,
+          depth: jump ? y - 1 : post.y,
           draw: () => rail(c, wood, post.x, post.y, post.angle, dx, impact, still),
         })
       }
@@ -162,17 +165,24 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
             c.drawImage(horse, pose * 192, row * 144, 192, 144, -width / 2, -height / 2 - 3, width, height)
           } else {
             const i = h.number - 1
-            const pose = still ? 0 : (Math.floor(elapsed / 120) + i) % 4
-            if (lift) {
+            const pose = still ? 0 : (Math.floor(runningTime(h, elapsed) / 120) + i) % 4
+            if (lift || slow) {
               c.save()
               c.scale(0.78, 0.72)
               drawShadow(c, angle)
               c.restore()
-              c.translate(0, -lift)
-              if (!still) c.rotate((-0.23 * Math.abs(Math.cos(angle)) * offset) / 42)
+              if (slow) {
+                // Keep the ground shadow steady while the rider and horse blink.
+                const dim = Math.floor(((elapsed - slow.start) * 6) / 1000) % 2 === 0
+                c.globalAlpha = still ? 0.55 : dim ? 0.28 : 1
+              } else {
+                c.translate(0, -lift)
+                if (!still) c.rotate((-0.23 * Math.abs(Math.cos(angle)) * offset) / 42)
+              }
             }
             if (mirror) c.scale(-1, 1)
-            c.drawImage(lift ? jumping : runners, pose * 48, (row * 8 + i) * 48, 48, 48, -24, -24, 48, 48)
+            const sheet = lift || slow ? cutouts : runners
+            c.drawImage(sheet, pose * 48, (row * 8 + i) * 48, 48, 48, -24, -24, 48, 48)
           }
           c.restore()
         },
@@ -197,10 +207,11 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
     lastTick = tick
     const order = field.slice().sort(standings)
     const summary = order
-      .map(
-        (h) =>
-          '#' + h.number + ' ' + h.name + ' ' + h.distance + '/' + total + (h.backers ? '' : ' (unpicked)'),
-      )
+      .map((h) => {
+        const picked = h.backers ? '' : ' (unpicked)'
+        const slowed = !winner && slowdownAt(h, elapsed) ? ' (slowed)' : ''
+        return `#${h.number} ${h.name} ${h.distance}/${total}${picked}${slowed}`
+      })
       .join(', ')
     if (summary !== lastSummary || winner) {
       lastSummary = summary
@@ -224,7 +235,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
     .then((assets) => {
       if (stopped) return
       map = scenery(assets[0], assets[1])
-      jumping = jumpSheet(assets[2])
+      cutouts = transparentRunners(assets[2])
       art = assets
       latest?.()
     })

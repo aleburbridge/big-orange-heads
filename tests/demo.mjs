@@ -197,10 +197,14 @@ export async function checkDemo(host, shot) {
         AudioBufferSourceNode.prototype.start = start
         return breaks
       }
-      window.paces = [0, 0.97, 0.8, 0.9]
+      // #1 misses the first rail, then clears the other three.
+      window.paces = [0, 0.97, 0.8, 0.9, 0.75, ...Array(11).fill(0.25)]
     })
     await picks.first().click()
+    await pad.locator('.ar-book.ar-slowed').waitFor()
+    await pad.getByText('Missed hurdle!', { exact: true }).waitFor()
     await pad.locator('.ar-tag').filter({ hasText: '2 / 8' }).waitFor()
+    await pad.locator('.ar-book.ar-slowed').waitFor({ state: 'detached' })
     assert.equal(await picks.count(), 0)
     await demo.locator('.ar-broadcast[aria-label]').waitFor()
     await shot(demo, 'demo-race')

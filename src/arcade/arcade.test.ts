@@ -14,8 +14,8 @@ import {
   straightY,
   trackPoint,
 } from './raceTrack'
-import { heat, standings } from './raceField'
-import { fences, hurdle } from './raceHurdles'
+import { heat, slowdownAt, standings } from './raceField'
+import { contacts, fences, hurdle } from './raceHurdles'
 import { legal, setup } from './chess'
 import { applyResult } from '../roundEffects'
 
@@ -292,7 +292,7 @@ describe('Playing the Ponies', () => {
   it('keeps racing after an unpicked horse crosses and charges IQ exactly once', () => {
     const { r, states, players, winners, advance } = fixture()
     r.options.minigames.horseRace.trackUnits = 4
-    const draws = [0, 0.9, 0.25, 0.8]
+    const draws = [0, 0.9, 0.25, 0.8, ...Array(12).fill(0.25)]
     r.random = vi.fn(() => draws.shift()!)
     r.result = vi.fn()
     const game = horseRace.start(r)
@@ -308,7 +308,7 @@ describe('Playing the Ponies', () => {
     advance(75)
     game.reconnect!('0')
     advance(20000)
-    expect(r.random).toHaveBeenCalledTimes(4)
+    expect(r.random).toHaveBeenCalledTimes(16)
     expect(states[1]).toEqual(states[2])
     expect(r.result).toHaveBeenCalledWith('Symboli Runner won in 0.3s')
     expect(winners).toEqual(['humans'])
@@ -327,7 +327,7 @@ describe('Playing the Ponies', () => {
     game.input!('1', { horse: 1 })
     expect([states[0].horse, states[1].horse, states[2].horse]).toEqual([2, 3, 4])
     advance(16000)
-    expect(states[1].distance).toBe(160)
+    expect(states[1].distance).toBe(150) // Two misses cost five strides each.
     expect(winners).toEqual([])
     advance(15400)
     expect(states[0].distance).toBe(320)
@@ -378,6 +378,94 @@ describe('Playing the Ponies', () => {
     r.modifier = { side: 'humans', id: 'flying-start' }
     expect(heat(r, picks).field.map((h) => h.lead)).toEqual([40, 6, 0, 0])
   })
+  it('rolls independently per regular horse and rail, even for shared and unpicked horses', () => {
+    const { r } = fixture()
+    const draws = [0.5, 0.5, 0.5, 0.5, 0, 0.49, 0.5, 0.99, 0.99, 0.5, 0.49, 0, 0.4, 0.6, 0.4, 0.6]
+    r.random = vi.fn(() => draws.shift() ?? 0.5)
+    const race = heat(
+      r,
+      new Map([
+        ['0', 2],
+        ['1', 1],
+        ['2', 1],
+      ]),
+    )
+    expect(race.field.map((h) => h.jumps)).toEqual([
+      [true, true, false, false],
+      [],
+      [false, false, true, true],
+      [true, false, true, false],
+    ])
+    expect(r.random).toHaveBeenCalledTimes(16)
+    expect(race.advance(35000)?.number).toBe(2)
+    expect(race.field.map((h) => h.slowdowns.length)).toEqual([2, 0, 2, 2])
+  })
+  it('halves the actual pace for one second from contact, even between strides', () => {
+    const { r } = fixture()
+    r.random = () => 0.5
+    const race = heat(
+      r,
+      new Map([
+        ['0', 2],
+        ['1', 1],
+      ]),
+    )
+    const h = race.field[0]
+    const total = r.options.minigames.horseRace.trackUnits
+    const start = contacts[0] * total * 100
+    const position = (t: number) => {
+      race.advance(t)
+      return progressAt(h, t, total) * total
+    }
+    const before = position(start - 100)
+    expect(slowdownAt(h, start - 1)).toBeUndefined()
+    const hit = position(start)
+    expect(hit - before).toBeCloseTo(1)
+    expect(position(start + 500) - hit).toBeCloseTo(2.5)
+    expect(slowdownAt(h, start + 999)).toBeDefined()
+    expect(position(start + 1000) - hit).toBeCloseTo(5)
+    expect(slowdownAt(h, start + 1001)).toBeUndefined()
+    expect(position(start + 1100) - hit).toBeCloseTo(6)
+    expect(h.slowdowns).toHaveLength(1)
+  })
+  it('lets a missed hurdle change the winner and the official splits', () => {
+    const { r } = fixture()
+    r.options.minigames.horseRace.genieLeadPercentPerHuman = 0
+    // #1 starts 320 ms faster over eight strides. One miss costs 500 ms.
+    const run = (jump: number) => {
+      const draws = [0, 0.5, 0.5, 0.5, jump, ...Array(11).fill(0.25)]
+      r.random = () => draws.shift() ?? 0.5
+      const race = heat(
+        r,
+        new Map([
+          ['0', 2],
+          ['1', 1],
+        ]),
+      )
+      return { horse: race.advance(35000)?.number, times: race.times }
+    }
+    expect(run(0.49)).toEqual({ horse: 1, times: [31680, 23680, 15680] })
+    expect(run(0.5)).toEqual({ horse: 2, times: [32000, 24000, 16000] })
+  })
+  it('sends a shared slowdown to both backers and clears it after a pause and reconnect', () => {
+    const { r, states, advance } = fixture()
+    r.random = () => 0.5
+    const game = horseRace.start(r)
+    game.input!('0', { horse: 2 })
+    game.input!('1', { horse: 1 })
+    game.input!('2', { horse: 1 })
+    advance(5000)
+    expect(states[0].slowed).toBe(false)
+    expect(states[1]).toMatchObject({ slowed: true, distance: 49 })
+    game.paused!(true)
+    game.reconnect!('2')
+    expect(states[2]).toEqual(states[1])
+    game.paused!(false)
+    advance(1000)
+    expect(states[1]).toMatchObject({ slowed: false, distance: 55 })
+    expect(states[2]).toEqual(states[1])
+    game.stop!()
+  })
   it('breaks an exact tie between picked horses without favoring the first lane', () => {
     const { r } = fixture()
     r.options.minigames.horseRace.trackUnits = 1
@@ -387,7 +475,8 @@ describe('Playing the Ponies', () => {
       ['2', 1],
     ])
     for (const draw of [0, 0.99]) {
-      r.random = () => draw
+      let n = 0
+      r.random = () => (n++ < 16 ? 0.25 : draw)
       expect(heat(r, picks).advance(200)?.number).toBe(draw ? 2 : 1)
     }
   })
@@ -397,12 +486,13 @@ describe('Playing the Ponies', () => {
       expect(fence).toBeGreaterThan((fences[i - 1] ?? 0) + 84 / lap)
       expect(fence).toBeLessThan(1 - 42 / lap)
     }
-    expect(hurdle(0, false)).toMatchObject({ jump: 25, impact: 0 })
-    expect(hurdle(0, true).jump).toBe(0)
-    expect(hurdle(0, true).impact).toBeGreaterThan(0)
-    expect(hurdle(-50, true).impact).toBe(0)
-    expect(hurdle(50, true).impact).toBe(1)
-    expect(hurdle(50, false).jump).toBe(0)
+    expect(hurdle(0, 'miss')).toEqual({ jump: 0, impact: 0 })
+    expect(hurdle(0, 'jump')).toMatchObject({ jump: 25, impact: 0 })
+    expect(hurdle(0, 'smash').jump).toBe(0)
+    expect(hurdle(0, 'smash').impact).toBeGreaterThan(0)
+    expect(hurdle(-50, 'smash').impact).toBe(0)
+    expect(hurdle(50, 'smash').impact).toBe(1)
+    expect(hurdle(50, 'jump').jump).toBe(0)
   })
 })
 
