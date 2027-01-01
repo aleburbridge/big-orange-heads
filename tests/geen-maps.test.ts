@@ -89,31 +89,29 @@ it('settles a round using only phone frames and input packets', () => {
   }
 })
 
-it('lets Workers finish against an idle Queen even between frame updates', () => {
-  for (const seats of sizes) {
-    // Rotate the input delay across maps instead of replaying each game three times.
-    const phase = [0, 2, 5][seats % 3]
-    for (const dash of [false, true]) {
-      const twist = dash ? 'bombs' : 'classic'
-      const game = match(seats, 0, twist)
-      const { state } = game
-      const [queen, ...workers] = state.players
-      const bots = workers.map((p) => ({ p, view: frame(state, p, twist), turn: geenBot(), step: 0 }))
-      if (dash) game.input(queen.id, { epoch: queen.epoch, seq: 1, x: 1, y: 0, action: 'dash' })
-      for (let tick = 0; tick < 30 * hz && !state.winner; tick++) {
-        if (dash && tick === 8) game.input(queen.id, { epoch: queen.epoch, seq: 2, x: 0, y: 0 })
-        for (const b of bots) {
-          if (tick % (hz / 20) === 0 || b.view.epoch !== b.p.epoch) b.view = frame(state, b.p, twist)
-          const start = 12 + phase + 3 * b.p.index
-          if (tick < start || (tick - start) % 6 !== 0) continue
-          const input = b.turn(b.view, b.step++)
-          if (input) game.input(b.p.id, input)
-        }
-        game.step()
+it.each(sizes)('lets Workers finish against an idle Queen between frame updates with %i seats', (seats) => {
+  // Rotate the input delay across maps instead of replaying each game three times.
+  const phase = [0, 2, 5][seats % 3]
+  for (const dash of [false, true]) {
+    const twist = dash ? 'bombs' : 'classic'
+    const game = match(seats, 0, twist)
+    const { state } = game
+    const [queen, ...workers] = state.players
+    const bots = workers.map((p) => ({ p, view: frame(state, p, twist), turn: geenBot(), step: 0 }))
+    if (dash) game.input(queen.id, { epoch: queen.epoch, seq: 1, x: 1, y: 0, action: 'dash' })
+    for (let tick = 0; tick < 30 * hz && !state.winner; tick++) {
+      if (dash && tick === 8) game.input(queen.id, { epoch: queen.epoch, seq: 2, x: 0, y: 0 })
+      for (const b of bots) {
+        if (tick % (hz / 20) === 0 || b.view.epoch !== b.p.epoch) b.view = frame(state, b.p, twist)
+        const start = 12 + phase + 3 * b.p.index
+        if (tick < start || (tick - start) % 6 !== 0) continue
+        const input = b.turn(b.view, b.step++)
+        if (input) game.input(b.p.id, input)
       }
-      expect(state.winner, seats + ' seats, ' + twist).toBe('humans')
-      expect(state.score).toBeGreaterThanOrEqual(state.goal)
+      game.step()
     }
+    expect(state.winner, seats + ' seats, ' + twist).toBe('humans')
+    expect(state.score).toBeGreaterThanOrEqual(state.goal)
   }
 })
 
