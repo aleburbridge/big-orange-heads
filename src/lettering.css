@@ -210,7 +210,7 @@
   background-image: var(--genie-chess, url('/art/chess.webp'));
 }
 .sticker-phoneThrow .prop {
-  /* The closed hand includes its phone. The flying one clears the fingers. */
+  /* The flying Nokia passes between the open palm and the thumb. */
   z-index: 1;
   inset: 1% 39% 46% 31%;
   transform: rotate(-24deg);
@@ -220,8 +220,13 @@
   background-image: var(--genie-throw, url('/art/throw.webp'));
   inset: 12% 6% -2% 13%;
   transform-origin: 50% 75%;
-  background-size: 200% 100%;
-  background-position: left center;
+  background-size: 200% 200%;
+  background-position: left top;
+}
+.sticker-phoneThrow .gesture.thumb {
+  z-index: 2;
+  background-position-y: bottom;
+  filter: none;
 }
 .sticker-dontSpill .prop {
   background-image: var(--genie-glass, url('/art/glass.webp'));
