@@ -5,6 +5,7 @@ export type Random = () => number
 export type PlayerId = string
 export type Side = 'genie' | 'humans'
 export type PlayerState = {
+  face?: import('./human').Face
   readonly id: PlayerId
   name: string
   readonly mask?: Mask

@@ -239,9 +239,9 @@ Public domain, U.S. government photograph and worldwide public domain release by
 
 ## Steeplechase Face
 
-The [supplied Coney Island print](../assets/portraits/steeplechase.png) provides the human portrait. The printer clips the face at the hairline, ears and chin, retaining the original color and halftone. The scan came without licensing information. Check its rights before redistributing the artwork.
+The four user-supplied Steeplechase portraits come from the [original print](../assets/portraits/steeplechase.png), [round sign](../assets/portraits/steeplechase-sign.png), [Scream Zone photograph](../assets/portraits/steeplechase-coaster.png) and [Coney Island History Project poster](../assets/portraits/steeplechase-poster.png). Each crop follows the hair, ears and chin. Rebuild the three additional portraits with `node scripts/print-humans.mjs` using the paths in [the clipping register](clippings.json). The photograph includes a stock watermark. No licensing information accompanied these files. Confirm redistribution rights before publishing the game.
 
-The human portrait appears on the phone and roster and fallback showdown balls. A whole orange remains a separate status marker. The [riderless horse](../assets/portraits/horse.png) and [Oracle hands and stars](../assets/portraits/surround.webp) preserve the original collage layers. The Oracle’s blinking eye rides on Saturn.
+Each human keeps the same face on their phone, roster ticket, heart runner and fallback showdown ball. A whole orange remains a separate status marker. The [riderless horse](../assets/portraits/horse.png) and [Oracle hands and stars](../assets/portraits/surround.webp) preserve the original collage layers. The Oracle’s blinking eye rides on Saturn.
 
 ## [Stars and Constellations, chart of the North and South Poles, 19th century](https://commons.wikimedia.org/wiki/File:STARS_and_CONSTELLATIONS_Chart_North_and_South_Pole_Star_Map.jpg)
 

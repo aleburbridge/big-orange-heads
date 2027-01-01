@@ -136,7 +136,7 @@ export function Controller(props: ControllerProps) {
       {view && (
         <>
           <header className="phone-bar">
-            <Scrap kind={isGenie ? 'genie' : 'human'} />
+            <Scrap face={view.player.face} kind={isGenie ? 'genie' : 'human'} />
             <strong>{view.player.name}</strong>
             <span className="role">
               {isGenie ? (
@@ -297,7 +297,7 @@ function Idle({ view: v }: { view: Snapshot }) {
   return (
     <div className="idle" role="status">
       <DepthScene>
-        <Mascot mask={v.genieMask} mood={moodOf(v)} kind={kind} />
+        <Mascot mask={v.genieMask} mood={moodOf(v)} kind={kind} face={v.incomingFace} />
       </DepthScene>
       <h2>
         {v.phase === 'handoff' ? (

@@ -18,7 +18,7 @@
   --player-icon: var(--genie-icon);
 }
 .scrap-human {
-  background-image: var(--player-icon, url('/art/human.webp'));
+  background-image: var(--player-icon, var(--human-icon, url('/art/human.webp')));
 }
 .scrap-horse {
   background-image: url('/art/horse.webp');

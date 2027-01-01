@@ -21,7 +21,7 @@
     position: absolute;
     inset: -7% 20% auto;
     aspect-ratio: 900 / 1060;
-    background: url('/art/human.webp') center / 94% auto no-repeat;
+    background: var(--human-icon, url('/art/human.webp')) center / 94% auto no-repeat;
     filter: drop-shadow(2px 6px 5px #100a2261);
     animation:
       take-the-stage var(--arrival) cubic-bezier(0.2, 0.8, 0.3, 1.18) backwards,

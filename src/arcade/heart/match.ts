@@ -4,6 +4,7 @@ import { record } from '../shared'
 import { clamp, eyes, floor, hz, mouthY, runnerRadius, targetY, ticks, width } from './rules'
 
 type Seat = {
+  face?: import('../../human').Face
   id: string
   epoch: number
   seq: number
@@ -47,7 +48,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   }
 
   const maxHp = c.genieHealth + c.healthPerExtraHuman * (round.players.length - 4)
-  const seats = round.players.map(({ id, name, wishIds }, index) => ({
+  const seats = round.players.map(({ id, name, wishIds, face }, index) => ({
+    face,
     id,
     index,
     name,

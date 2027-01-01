@@ -1,3 +1,4 @@
+import { faces } from '../../human'
 import { portrait, type Mask } from '../../genie/selection'
 import { colors } from '../../colors'
 import type { Battle, Runner } from './match'
@@ -29,7 +30,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     'grin',
     'genie',
     'butterfly',
-    'human',
+    ...faces,
     'humanGlove',
     'orange',
     'saturn',
@@ -250,7 +251,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       cut('humanGlove', side * 12 + leg, -13 - Math.max(0, leg), 22, 35, Math.PI + leg / 24, side)
     }
     cut('orange', 0, -38, 52, 51)
-    cut('human', -10, -74, 66, 69, stride * 0.12)
+    cut(r.face ?? 'human', -10, -74, 66, 69, stride * 0.12)
     cut('ak47', 25, -78 + (s.tick - r.muzzle < 3 ? 5 : 0), 124, 43, Math.PI / 2 - 0.14)
     if (s.tick - r.muzzle < 3) cut('star', 18, -138, 31, 32)
     if (s.tick - r.hit < 10) {

@@ -131,7 +131,7 @@ function Stage({ game: g }: { game: MatchView }) {
       )}
       {g.phase === 'handoff' && (
         <>
-          <Mascot mask={g.genieMask} mood={moodOf(g)} kind="handoff" />
+          <Mascot mask={g.genieMask} mood={moodOf(g)} kind="handoff" face={g.incomingFace} />
           <div className="announcement">
             <span className="tag">
               <Gem /> New Genie

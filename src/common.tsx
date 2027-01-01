@@ -1,3 +1,4 @@
+import { faceStyle, type Face } from './human'
 import type { Mask, Mood } from './genie/selection'
 import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
@@ -10,7 +11,9 @@ import { CutType } from './Lettering'
 export function Scrap({
   kind,
   label,
+  face,
 }: {
+  face?: Face
   kind:
     | 'genie'
     | 'orange'
@@ -29,6 +32,7 @@ export function Scrap({
   return (
     <span
       className={'scrap scrap-' + kind}
+      style={faceStyle(face)}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={!label}
@@ -40,11 +44,13 @@ export function Mascot({
   kind,
   mask,
   mood,
+  face,
   followMouse,
 }: {
   kind: 'tiger' | 'palace' | 'wish' | 'handoff'
   mask?: Mask
   mood?: Mood
+  face?: Face
   followMouse?: boolean
 }) {
   const genie = kind !== 'tiger'
@@ -60,7 +66,7 @@ export function Mascot({
         {kind === 'wish' && <GenieTrails mask={mask} />}
         <div className="genie-portrait">
           {genie && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
-          {kind === 'handoff' && <span className="incoming-player" />}
+          {kind === 'handoff' && <span className="incoming-player" style={faceStyle(face)} />}
         </div>
         {genie && (
           <div className="genie-orbit">
