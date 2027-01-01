@@ -37,12 +37,14 @@ export async function checkDemo(browser, origin, options) {
     assert.equal(await demo.locator('.demo-phone select option').count(), 3)
     await demo.locator('.stage-ready .perk').filter({ hasText: 'Every dash drops an extra bomb' }).waitFor()
     assert.equal(await demo.locator('.advantage').count(), 0)
-    assert.equal(await pad.locator('.sticker-geen').count(), 0)
+    await pad.locator('.ready-moon .sticker-geen').waitFor()
     const face = await demo
       .locator('.sticker-geen .prop')
       .evaluate((prop) => getComputedStyle(prop, '::after').backgroundImage)
     assert.match(face, /genie\.webp/)
+    const readySound = demo.waitForResponse(/\/ready-select-[1-5]-[^/]+\.wav$/)
     await ready.click()
+    assert.ok((await readySound).ok())
     await demo.locator('[data-flight="enter"]').waitFor()
     await demo.clock.fastForward(1900)
     const hands = [demo, pad].map((screen) => screen.locator('.cue-countdown canvas.round-count'))
@@ -228,6 +230,10 @@ async function checkDeductions(demo, origin, pad, ready) {
   })
   await demo.goto(new URL('?demo', origin).href)
   await ready.click()
+  await demo.waitForFunction(() => {
+    const track = document.querySelector('audio[loop]')
+    return track && !track.paused && track.currentTime > 0
+  })
   await demo.locator('[data-flight="enter"]').waitFor()
   await demo.clock.fastForward(1900)
   const genie = pad.locator('.ar-pick')
@@ -238,12 +244,27 @@ async function checkDeductions(demo, origin, pad, ready) {
   await demo.evaluate(() => {
     window.paces = [0.95, 0.1, 0.4, 0.6, ...Array(12).fill(0.25)]
   })
+  await demo.evaluate(() => {
+    const start = AudioBufferSourceNode.prototype.start
+    window.winCues = []
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args)
+      if (document.querySelector('.cue-result')) {
+        window.winCues.push({ at: args[0], duration: this.buffer.duration })
+      }
+    }
+  })
   await genie.first().click()
   await pad.locator('.ar-book').getByText('Epona').waitFor()
   await demo.clock.fastForward(7000)
   await demo.locator('.ar-result-board[aria-label*="Correct last-place pick"]').waitFor()
+  await demo.waitForFunction(() => window.winCues.length > 0)
+  const cues = await demo.evaluate(() => window.winCues)
+  assert.equal(cues.length, 1)
+  assert.ok(cues[0].duration > 41)
+  assert.ok(await demo.locator('audio[loop]').evaluate((track) => track.paused))
   // Freeze during the winner banner so rendering delays cannot skip a signed readout.
-  await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 300)))
+  await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 1000)))
   await demo.clock.fastForward(5200)
   await demo.clock.runFor(100)
   const recap = demo.locator('.iq-recap')

@@ -25,15 +25,16 @@
 .butterfly::after {
   background-image: url(../public/art/butterfly.webp);
 }
-.match .sticker-horseRace {
-  --genie-rider: url(../public/art/genieHorse.webp);
-  --genie-hat: url(../public/art/hat.webp);
+.preview::before {
+  background-image: var(--parchment);
 }
-.match .playbill .sticker-horseRace .prop::before {
-  background-image: url(../public/race/genie.webp);
+.preview-screen {
+  background-image: var(--dark);
 }
-.playbill::before {
-  background-image: url(../public/art/chart.webp);
+.preview-screen img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
 }
 .scrap-human {
   background-image: var(--human-icon, url(../public/art/human.webp));

@@ -91,11 +91,21 @@
   paint-order: stroke fill;
 }
 .ar-white .ar-piece {
-  background-size: 90% 90%;
   color: white;
   -webkit-text-stroke: 0.5cqw var(--ink);
 }
-.ar-cooling .ar-piece {
+.ar-model {
+  isolation: isolate;
+}
+.ar-model::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--model) left center / 4800% 100% no-repeat;
+  filter: drop-shadow(0 0.18cqw 0.2cqw #21160880);
+}
+.ar-cooling .ar-piece:not(.ar-model) {
   background-size: 76% 76%;
   font-size: 7cqw;
 }
@@ -107,9 +117,21 @@
   background: conic-gradient(var(--cooldown-fill) var(--cooldown-left), var(--cooldown-track) 0);
   mask: radial-gradient(closest-side, transparent 84%, #000 86%);
 }
+.ar-cooling .ar-model::after {
+  inset: 2%;
+  z-index: -2;
+}
 @media (prefers-reduced-motion: no-preference) {
+  .ar-model::before {
+    animation: ar-turn 4.8s steps(48, jump-none) var(--phase) infinite;
+  }
   .ar-arrived {
     animation: ar-slide 180ms ease-out;
+  }
+}
+@keyframes ar-turn {
+  to {
+    background-position: right center;
   }
 }
 @keyframes ar-slide {

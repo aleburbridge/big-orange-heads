@@ -50,7 +50,7 @@ function label(c: Pen, text: string, x: number, y: number, size: number, color =
   c.fillText(text, x, y)
 }
 
-export function display(canvas: HTMLCanvasElement) {
+export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
   const c = canvas.getContext('2d', { alpha: false })!
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const icons = [
@@ -70,7 +70,7 @@ export function display(canvas: HTMLCanvasElement) {
   const [fallen, sight, arrow, dynamite, bomb, burst, fishA, fishB] = icons
   const badges = { dynamite, bomb, burst }
   let render: Awaited<ReturnType<typeof scene>> | undefined
-  let firstFrame: Frame | undefined
+  let lastDraw: { frame: Frame; ending: number; yaw: number; reduced: boolean } | undefined
   let abort = new AbortController()
   let retry: number | undefined
 
@@ -79,7 +79,7 @@ export function display(canvas: HTMLCanvasElement) {
     console.warn('Retrying Penguin’s Arena 3D scene', error)
     abort.abort()
     render = undefined
-    firstFrame = undefined
+    lastDraw = undefined
     retry = window.setTimeout(() => {
       abort = new AbortController()
       load()
@@ -89,7 +89,7 @@ export function display(canvas: HTMLCanvasElement) {
     try {
       const m = await import('./scene')
       if (abort.signal.aborted) return
-      const draw = await m.scene(abort.signal)
+      const draw = await m.scene(abort.signal, reuseFor)
       if (!abort.signal.aborted) render = draw
     } catch (error) {
       recover(error)
@@ -109,7 +109,13 @@ export function display(canvas: HTMLCanvasElement) {
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w
       canvas.height = h
-    } else if (f === firstFrame) return
+    } else if (
+      lastDraw?.frame === f &&
+      lastDraw.ending === f.ending &&
+      lastDraw.yaw === yaw &&
+      lastDraw.reduced === reduced.matches
+    )
+      return
     const size = Math.min(w / 21, h / 13, 22 * ratio)
     if (!render) {
       canvas.dataset.view = 'loading'
@@ -126,8 +132,9 @@ export function display(canvas: HTMLCanvasElement) {
       recover(error)
       return
     }
-    // The countdown holds a single snapshot. Cache only a successful 3D frame.
-    firstFrame = f.tick === 0 ? f : undefined
+    // Phones can repaint several times between packets. Only redraw a held
+    // snapshot when local steering, the victory animation or the viewport changes.
+    lastDraw = { frame: f, ending: f.ending, yaw, reduced: reduced.matches }
     canvas.dataset.view = me ? 'first-person-3d' : 'overhead-3d'
     if (cam.champion) {
       canvas.dataset.view = 'victory-3d'

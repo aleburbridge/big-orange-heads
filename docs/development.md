@@ -55,7 +55,7 @@ After installing Playwright Chromium, run `node tests/pages.mjs` for the solo ga
 
 Open the requested [solo preset](../README.md#solo-demo) in a separate tab on the [local server](#local-startup). Leave the original host tab and room untouched. Demo seats are temporary and need no accounts.
 
-- At Ready, check the four seats, three ready bots and the enabled **I’m ready** button. Use **Play as** to select the requested role. For a full reign, leave Grant choosing the game on the phone.
+- At Ready, check the four seats, three ready bots and the enabled **I’m ready** button. Watch the TV demo change examples after seven seconds. Check that the phone centers the animated game icon and button together in both orientations. Use **Play as** to select the requested role. For a full reign, leave Grant choosing the game on the phone.
 - At `/?demo=showdown` or `/?demo=temple`, Grant controls outgoing Genie attacks. Choose any other player to compete.
 - Leave the game waiting for the player. Report the direct link, seat and next action. If browser access is unavailable, check the host page, its JavaScript and `/big-orange-heads-options.json` over HTTP and report only that the assets are served.
 
@@ -109,7 +109,7 @@ node scripts/print-host-study.mjs
 node tests/design-guides.mjs
 ```
 
-The [printer](../scripts/print-host-study.mjs) starts a temporary local preview and replaces only the marked scene in [host.html](host.html). Review the diff. Keep the study controls in the docs and the original styles in the game. For changes to the source sky cuts, [reprint the sky](art.md#cloud-palace) first.
+The [printer](../scripts/print-host-study.mjs) starts a temporary local preview, updates the marked scene in [host.html](host.html) and captures the race canvas as an [offline still](host-preview.webp). Review the diff. Keep the study controls in the docs and the original styles in the game. For changes to the source sky cuts, [reprint the sky](art.md#cloud-palace) first.
 
 For edits to the UI studies alone, run `node tests/design-guides.mjs`. Compare the assembled and separated views. Check that the rope stays attached, the sign sits behind the cabinet, the clouds cover the frame at full tilt and a wish can still be selected with motion off. Follow the [table checks](ui-design.html#test) for readability at a distance and real phone input.
 

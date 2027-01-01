@@ -1,8 +1,15 @@
 # Big Orange Heads · Collage style and sources
 
-The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players until they receive a Big Orange Head. The winged tiger appears on human phones before Bumper Balls. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
+The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players until they receive a Big Orange Head. At Ready, each phone shows the game’s animated cutout against the starry sky. The Bumper Balls cutout shows two Steeplechase marbles on the Genie’s hand. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
 The shared screen uses the supplied [highlight-1.wav](../assets/sound/highlight-1.wav) for the pause sound.
+
+## Button sounds
+
+The supplied `new-audio` recordings provide the [hover](../assets/sound/hover-2.wav) and all [selection sounds](../src/selectionSounds.ts). The mask recordings follow picker order from 1 through 8 (Tiki, Drama, Japanese Oni, Stephane, Plague Doctor, Cat, Majora’s Mask and Batman). The selection files are stereo 48 kHz PCM WAVs with quiet tails trimmed for phone downloads.
+
+- Ready uses the supplied `ready-select-1.wav` at −5, −2.5, 0, +2.5 and +5 semitones. The [middle variant](../assets/sound/ready-select-3.wav) keeps the original pitch.
+- Common and forced orange head wishes use five renders of the supplied `wish-select-1.wav`, from [warm](../assets/sound/wish-select-1.wav) to [bright](../assets/sound/wish-select-5.wav). The [rare chime](../assets/sound/wish-select-rare.wav) adds a lower octave, a high echo and short reverb. The [legendary chime](../assets/sound/wish-select-legendary.wav) layers two lower octaves, twinkles cut from the first bell and a wide reverb tail. All effects are baked into the files.
 
 ## Results sounds
 
@@ -26,7 +33,11 @@ The [board, Black pieces, and fonts](../public/art/chess/) come from the supplie
 
 The [clock face](../src/arcade/chessClock.svg) uses the saved HTML’s inline SVG. The [styles](../src/arcade/chess.css) adapt the supplied board layout, player, clock and vertical move list styles. The Chess V3 font supplies the clock digits, piece symbols, crown and flag. The [clipping register](clippings.json) lists the supplied files. These assets are for the local adaptation. Confirm redistribution rights before publishing.
 
-The TV and phone boards use the [supplied photograph of six white pieces](../assets/chess/white-pieces.png). Run `node scripts/print-chess.mjs` to rebuild the Genie’s pawn, rook, king, queen, bishop and knight. The [clipping register](clippings.json) records the six crops. The printer removes the black background, aligns the bases and adds a shadow for the light squares. The Shogi twist places 金 over the bishop and 銀 over the knight. Distribution rights for the photograph are unverified.
+The [editable set](../assets/chess/chess-models.blend) comes from `source/chess set.glb` in the supplied `chess-set.zip`. The archive included no creator or license information. The scene isolates one of each piece per side, joins the black king, repairs overlapping geometry, normalizes the heights and adds polished ivory and dark finishes.
+
+Run `blender -b assets/chess/chess-models.blend --python-exit-code 1 -P scripts/print-chess.py` with Blender 4.5. The [printer](../scripts/print-chess.py) renders 48 angles per piece into transparent WebP strips. White and Identity Theft copies turn once every 4.8 seconds on both boards. Reduced motion shows the first angle. Shogi uses the bishop for 金 and the knight for 銀. Capturing the king ends the round, so the game needs no black king strip.
+
+The [earlier board photograph](../assets/chess/white-pieces.png) and [cutout printer](../scripts/print-chess.mjs) are archived with the previous set. Distribution rights for the photograph are unverified.
 
 The [chess sound effects](../public/chess/) use eleven MP3s from the supplied Chess.com puzzle page export. The saved online board theme references its sound set by remote URL. Only the puzzle effects were present locally. The [host sound bank](../src/arcade/chessAudio.ts) plays the landing portions of the two hop clips for moves, the impact from the explosion for captures, and puzzle feedback for checks, promotions, invalid moves and results. The ten-second warning uses the supplied clock effect. The [clipping register](clippings.json) records the original filenames. Playback uses local files only.
 
@@ -36,7 +47,13 @@ The phone’s move timer adapts the `cc-progress-bar` markup, dark theme colors 
 
 The host countdown plays the supplied BOH_Audio recordings [foil-5](../assets/sound/instruments/foil-5.wav) through [foil-1](../assets/sound/instruments/foil-1.wav) as the Genie shows each finger count.
 
-## Lobby music
+## Music and victory cues
+
+The [success effect](../public/music/success.mp3) and [invincibility music](../public/music/invincibility.mp3) come from the supplied `success.m4a` and `invicbility.m4a`, converted to stereo MP3 for browser playback.
+
+## Lobby and Playing the Ponies music
+
+[Baiana](../public/music/baiana.mp3) by Barbatuques comes from the supplied M4A, converted to stereo MP3. The TV lowers the volume and filters out high frequencies in the lobby, then brings the same recording up to full volume for horse selection.
 
 [The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
 
@@ -120,6 +137,8 @@ The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 
 
 ## Temple Run
 
+The [running music](../assets/sound/temple-run/running.webm) comes from the supplied `atmaweaponFF6 - Temple Run (iOS) Music- Running Music.webm`. The host loops the audio from 0.1 to 61.1 seconds, encoded as stereo Opus at 48 kHz.
+
 The cat, movement sounds and two cutaways come from the supplied vertical cat video. The live race uses the supplied Minecraft 26.2 anvil and oak fence models, block and item textures, projectiles, XP orbs and HUD. The supplied Minecraft assets folder provides the bow, impact, anvil, lava and XP effects. See the [source notes](../assets/temple/README.md), [cat frame list](../assets/temple/cat.md) and [scenery notes](../assets/temple/world.md). Check rights to the supplied material before redistributing it.
 
 ## Penguin’s Arena
@@ -164,7 +183,7 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG. The [rope](.
 
 ### The Cloud Palace Genie
 
-Each phone previews the mask reserved for its seat. The shared lobby Genie always wears Stephane, even when players wave. During play, show the [current Genie’s mask](../src/genie/selection.ts) on the shared screen and every phone, including while players wait and when wishes are granted.
+Each phone previews Stephane until the player chooses a mask, then previews that choice. The shared lobby Genie always wears Stephane, even when players wave. During play, show the [current Genie’s mask](../src/genie/selection.ts) on the shared screen and every phone, including while players wait and when wishes are granted.
 
 At handoff, restore the outgoing player’s human art. The winner’s current portrait moves into position, holds still for one second and turns edge-on. The chosen mask turns into view as the lamp and smoke appear. With reduced motion, show the mask immediately.
 
@@ -249,7 +268,7 @@ The lamp follows the left-facing silhouette of the Mint model. Its open-backed s
 
 ## Cloud Palace
 
-The host uses [Cloud Palace, cut 1](backgrounds.html#clouds-1) in the lobby, between minigames and on the victory screen. The [shared scene](../src/sky/CloudPalace.tsx) leaves the entire display to the minigame during play. The star field, moon and two banks of clouds each have their own depth. The film grain stays fixed to the screen. In the lobby, the sky moves behind a stationary QR code. At Ready, the foreground and sky follow the same tilt, with separate projections to keep the scenery behind the game. Choices and victory keep the camera still.
+The host uses [Cloud Palace, cut 1](backgrounds.html#clouds-1) in the lobby, between minigames and on the victory screen. The [shared scene](../src/sky/CloudPalace.tsx) leaves the entire display to the minigame during play. The star field, moon and two banks of clouds each have their own depth. The film grain stays fixed to the screen. In the lobby, the sky moves behind a stationary QR code. At Ready, the moon disappears and the foreground and sky follow the same tilt, with separate projections to keep the scenery behind the game. Choices and victory keep the camera still.
 
 The [Forum scoreboard](../src/Jumbotron.tsx) uses flat SVG layers on two angled faces. Both use the same live score. The narrower nameplate sits behind the cabinet. The board hangs from a [single rope](../src/forum-rope.svg) and sways gently unless reduced motion is enabled.
 
@@ -259,7 +278,7 @@ Inspect the [Forum layers](host.html#forum) and [Cloud Palace planes](host.html#
 
 ## Orrery
 
-The phone uses [Orrery, cut 4](backgrounds.html#orrery-4). Run `node scripts/print-cloud-palace.mjs --orrery` to print the meteor field, atlas and orbit rings at 1080 × 1920 with the same bleed. The [phone layout](../src/sky/orrery.css) places the original Jupiter and Saturn clippings separately so the rings stay circular when the phone turns. At Ready on a short landscape screen, Saturn moves to the left of the instructions.
+The phone uses [Orrery, cut 4](backgrounds.html#orrery-4). Run `node scripts/print-cloud-palace.mjs --orrery` to print the meteor field, atlas and orbit rings at 1080 × 1920 with the same bleed. The [phone layout](../src/sky/orrery.css) places the original Jupiter and Saturn clippings separately so the rings stay circular when the phone turns. At Ready, a still star field and clouds frame the game cutout and ready button.
 
 The sky and foreground share the phone’s tilt. Grain stays on the glass behind the artwork and controls. During play and private choices, the camera holds still and only the meteor field and faint orbits remain.
 

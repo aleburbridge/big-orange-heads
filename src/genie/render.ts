@@ -24,7 +24,13 @@ const jewels = new Map(
 )
 
 // Flat shading with a moving reflection band, like a small environment map.
-function lacquer({ points, surface, shade = 0 }: Facet, amber: boolean, phase: number, bejeweled: boolean) {
+function lacquer(
+  { points, surface, shade = 0 }: Facet,
+  amber: boolean,
+  phase: number,
+  bejeweled: boolean,
+  inside = false,
+) {
   let x = 0,
     y = 0,
     z = 0
@@ -34,11 +40,13 @@ function lacquer({ points, surface, shade = 0 }: Facet, amber: boolean, phase: n
     y += (a[2] - b[2]) * (a[0] + b[0])
     z += (a[0] - b[0]) * (a[1] + b[1])
   }
-  if (z <= 0) return
+  if (z <= 0 && !inside) return
   const k = 1 / (Math.hypot(x, y, z) || 1)
   x *= k
   y *= k
   z *= k
+  // The mask meshes are open shells. Shade their inner facets as the face turns away.
+  if (z <= 0) return `hsl(${amber ? 22 : 255} 35% ${22 + 12 * (x + y - z)}%)`
   // A small, stepped environment reflection like the one on Polygon Falcon.
   // The upper hemisphere picks up a pale pink sky, the underside deep plum.
   const sky = Math.round(16 * (-y - 0.22 * x + 0.08 * Math.sin(phase))) / 16
@@ -107,6 +115,7 @@ export function paint(
   id: Mask = defaultMask,
   mood: Mood = 'preview',
   motion: 'auto' | 'still' | Look = 'auto',
+  spin = 0,
 ) {
   const amber = finish === 'amber'
   const still = motion === 'still'
@@ -114,7 +123,8 @@ export function paint(
   const turn = look?.x ?? sway(seconds, 8)
   const phase = Math.PI * turn
   // Without a mouse target, show the beak in three-quarter view.
-  const yaw = look ? 0.55 * turn : id === 'plague' ? 0.52 + 0.34 * turn : (amber ? -0.51 : 0.44) * turn
+  const yaw =
+    spin + (look ? 0.55 * turn : id === 'plague' ? 0.52 + 0.34 * turn : (amber ? -0.51 : 0.44) * turn)
   const pitch = look ? 0.32 * look.y : (amber ? 0.15 : 0.085) * sway(seconds, 4)
   const sin = Math.sin(yaw),
     cos = Math.cos(yaw),
@@ -143,6 +153,8 @@ export function paint(
     glow(0, 0, 440, amber ? '#ff9b3199' : '#bf94ffbb')
   }
   const edges = { width: 3, color: amber ? '#ffd98370' : '#fff3ff70' }
+  const inside = spin !== 0
+  const facing = cos > 0
   if (id === 'drama' && !model) {
     const t = seconds % 8
     const target = mood === 'tragedy' ? 1 : 0
@@ -151,11 +163,12 @@ export function paint(
       : mood === 'preview'
         ? spring((t - 2) / settle) - spring((t - 6) / settle)
         : 0.5 + (target - 0.5) * spring(seconds / settle)
-    drawMesh(ctx, drama(sorrow), project, amber, phase, edges)
+    drawMesh(ctx, drama(sorrow), project, amber, phase, edges, false, inside)
   } else if (model && id !== defaultMask) {
-    drawMesh(ctx, model, project, amber, phase, edges)
+    drawMesh(ctx, model, project, amber, phase, edges, false, inside)
   } else {
-    drawMesh(ctx, model ?? mask(blink, smile), project, amber, phase, edges, true)
+    drawMesh(ctx, model ?? mask(blink, smile), project, amber, phase, edges, true, inside)
+    if (!facing) return
     ctx.globalCompositeOperation = 'lighter'
     const [noseX, noseY] = project([0, 537, 302])
     glow(noseX, noseY, amber ? 150 : 300, amber ? '#ffd47744' : '#ffdbb760')
@@ -165,6 +178,7 @@ export function paint(
       glow(x, y, 105 * (1 - blink), amber ? '#41fff6a0' : '#ffdadbc9')
     }
   }
+  if (!facing) return
   const mount = model || id === 'drama' ? jewels.get(id) : undefined
   if (mount) drawMesh(ctx, mount.mesh, project, amber, phase, edges)
   ctx.globalCompositeOperation = 'lighter'
@@ -196,6 +210,7 @@ function drawMesh(
   phase: number,
   edges: { width: number; color?: string },
   bejeweled = false,
+  inside = false,
 ) {
   const facets = model.map(({ points, surface, trim, shade }) => {
     const vertices = points.map(project)
@@ -209,7 +224,7 @@ function drawMesh(
 
   ctx.lineJoin = 'round'
   for (const facet of facets) {
-    const color = lacquer(facet, amber, phase, bejeweled)
+    const color = lacquer(facet, amber, phase, bejeweled, inside)
     if (!color) continue
     ctx.beginPath()
     for (const [x, y] of facet.points) ctx.lineTo(x, y)

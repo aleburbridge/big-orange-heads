@@ -15,7 +15,7 @@ function start(round: Round) {
   const canvas = element(round.screen, 'canvas', 'heart-field')
   canvas.setAttribute('aria-label', 'Omega Genie · Shoot the eyes, then the heart')
   const draw = renderer(canvas, round.players.find((p) => p.id === round.genieId)?.mask)
-  const audio = effects()
+  const audio = round.silent ? undefined : effects()
   let stopped = false,
     paused = false,
     raf = 0,

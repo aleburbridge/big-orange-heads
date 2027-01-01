@@ -31,7 +31,7 @@ try {
     }),
   ])
   await mkdir('test-results', { recursive: true })
-  browser = await chromium.launch()
+  browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] })
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true })
   if (localOnly)
     await ctx.addInitScript(() => {
@@ -62,7 +62,7 @@ try {
   const host = await tab(1280, 720)
   await ctx.clock.install()
   await host.addInitScript(() => {
-    Math.random = () => window.paces?.shift() ?? 0.67
+    Math.random = () => window.paces?.shift() ?? window.roll ?? 0.67
   })
   await host.route('**/big-orange-heads-options.json', async (route) => {
     const config = structuredClone(defaults)
@@ -192,14 +192,24 @@ try {
   assert((await startLabelOpacity()) < 1, 'Mute the cutout letters while the lobby waits for players')
   assert.equal(await status.innerText(), '1 more player needed')
   await join(genie)
+  await status.filter({ hasText: 'Waiting for 3 players to choose a Genie mask' }).waitFor()
+  assert.equal(await host.locator('.start').isDisabled(), true)
+  assert.equal(await human.getByRole('button', { name: 'Start game' }).isDisabled(), true)
+  assert.equal(await human.locator('.mask-picker [aria-pressed="true"]').count(), 0)
+  await human.getByRole('button', { name: 'Stephane', exact: true }).click()
+  await olive.getByRole('button', { name: 'Tiki', exact: true }).click()
+  await status.filter({ hasText: 'Waiting for 1 player to choose a Genie mask' }).waitFor()
+  assert(await host.locator('.start').isDisabled())
+  const phoneStart = human.getByRole('button', { name: 'Start game' })
+  assert(await phoneStart.isDisabled())
+  await genie.getByRole('button', { name: 'Drama', exact: true }).click()
   await host.waitForSelector('.start:enabled')
+  await phoneStart.and(human.locator(':enabled')).waitFor()
   assert.equal(await status.innerText(), '')
   assert.equal(await startLabelOpacity(), 1)
   assert.equal(await genie.getByRole('button', { name: 'Start game' }).count(), 0)
-  await human.getByRole('button', { name: 'Start game' }).waitFor()
   await genie.locator('.mask-picker').waitFor()
   assert.equal(await genie.locator('.mask-picker button').count(), 8)
-  await genie.getByRole('button', { name: 'Drama', exact: true }).click()
   await genie.getByRole('button', { name: 'Drama', pressed: true }).waitFor()
   await human.locator('.mask-picker button[aria-label="Drama"]:disabled').waitFor()
   await host.locator('.hero .genie-face[data-mask="bejeweled"]').waitFor()
@@ -208,10 +218,15 @@ try {
     checkMask(human.locator('.buzz .genie-face[data-mask="bejeweled"]')),
   ])
   const lobbyTrack = await music.elementHandle()
+  const lobbyTime = await lobbyTrack.evaluate((track) => {
+    window.musicEvents = []
+    for (const event of ['pause', 'seeking'])
+      track.addEventListener(event, () => window.musicEvents.push(event))
+    return track.currentTime
+  })
+  assert.ok(lobbyTime > 0)
+  assert.match(await lobbyTrack.getAttribute('src'), /music\/baiana\.mp3$/)
   await host.locator('.start').click()
-  await music.waitFor({ state: 'detached' })
-  assert.ok(await lobbyTrack.evaluate((track) => track.paused))
-  await lobbyTrack.dispose()
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
   async function checkField() {
     assert.equal(await host.locator('.scores, .statblock, .cloud-palace').count(), 0)
@@ -222,10 +237,40 @@ try {
   const play = async () => {
     await waitReady()
     await checkScoreboard()
+    assert.equal(await host.locator('.copper-moon').count(), 0)
+    const example = host.locator('.stage-ready .preview-screen .ar-broadcast')
+    await example.waitFor()
+    assert.equal(await host.locator('.preview :is(.preview-label, .sticker)').count(), 0)
+    const opening = await example.elementHandle()
+    await ctx.clock.fastForward(7000)
+    await example.waitFor()
+    assert.equal(await opening.evaluate((node) => node.isConnected), false)
+    assert.equal(await example.count(), 1)
+    assert.equal(await host.locator('.game-screen > *').count(), 0)
+    for (const phone of phones) {
+      assert.equal(await phone.locator('.preview-screen').count(), 0)
+      assert.ok(await phone.locator('.ready-cta').isEnabled())
+      const art = phone.locator('.ready-moon')
+      assert.equal(await art.evaluate((el) => getComputedStyle(el).backgroundImage), 'none')
+      const prop = art.locator('.sticker-horseRace .prop')
+      const { horse, rider } = await prop.evaluate((el) => ({
+        horse: getComputedStyle(el, '::before').backgroundImage,
+        rider: getComputedStyle(el, '::after').backgroundImage,
+      }))
+      assert.match(horse, /race\/genie\.webp/)
+      assert.match(rider, /masks\/drama\/genieHorse\.webp/)
+      assert.ok(await prop.locator('.hat').isVisible())
+    }
+    await shot(host, 'ready-demo')
     await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))
     await host.locator('[data-flight="enter"]').waitFor()
     await ctx.clock.fastForward(1900)
     await host.waitForSelector('.match:not(:has([data-flight], .round-panel)) > .game-screen:not([hidden])')
+    assert.equal(await host.locator('.preview-screen').count(), 0)
+    for (const phone of phones) {
+      await phone.locator('.phone[data-phase="playing"]').waitFor()
+      assert.equal(await phone.locator('.ready-moon').count(), 0)
+    }
     await checkField()
   }
   const choose = async (p) => {
@@ -246,6 +291,14 @@ try {
   )
   assert.match(peaches, /human-coaster\.webp/)
   await play()
+  assert.ok(
+    await lobbyTrack.evaluate(
+      (track, time) => track.isConnected && !track.paused && track.currentTime > time,
+      lobbyTime,
+    ),
+  )
+  assert.deepEqual(await host.evaluate(() => window.musicEvents), [])
+  await lobbyTrack.dispose()
   await human.getByRole('heading', { name: 'Playing the Ponies', exact: true }).waitFor()
   assert.ok(await host.getByRole('region', { name: 'Playing the Ponies', exact: true }).isVisible())
   const race = host.locator('.ar-broadcast')
@@ -283,6 +336,8 @@ try {
   assert.equal(await human.locator('.ar-pick').count(), 0)
   assert.ok((await human.locator('.ar-meter').evaluate((el) => el.value)) >= 1)
   const resultBoard = host.locator('.ar-result-board')
+  // Give the Genie a legendary wish even when the pool has more than five cards.
+  await host.evaluate(() => (window.roll = 0.99))
   await ctx.clock.fastForward(14000)
   await resultBoard.waitFor()
   assert.match(await resultBoard.getAttribute('aria-label'), /^Sakura Dash won in .*s\. #1 Sakura Dash 6\/6/)

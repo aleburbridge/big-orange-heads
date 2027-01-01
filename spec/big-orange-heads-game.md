@@ -4,7 +4,9 @@ One shared screen, 3–8 players and a phone per person. One player is the Genie
 
 ## Joining and playing
 
-Open the game on the shared screen. Each player scans the code, picks a name and a Genie mask, and waves to check their seat. Each phone previews its own selection. The shared lobby Genie keeps Stephane. During play, the Genie always wears their chosen mask, including on Wishes Granted. The host or the first player can start.
+Open the game on the shared screen. Each player scans the code, picks a name and a Genie mask, and waves to check their seat. Each phone previews its own selection. The shared lobby Genie keeps Stephane. During play, the Genie always wears their chosen mask, including on Wishes Granted. Once everyone has picked a unique mask, the host or the first player can start.
+
+At Ready, watch the **Demo** beside the game title on the shared screen. Computer players show three examples of the upcoming game, switching every seven seconds. This includes both showdowns. The examples are silent and have no effect on the match. On your phone, the game icon moves against the moon. Tap **I’m ready** below it whenever you’re ready. The round starts as soon as everyone is ready.
 
 ## A reign
 
@@ -31,7 +33,7 @@ Wish choices time out after 30 seconds. The game keeps any selected slots and fi
 
 When the humans win a regular round, the TV cuts from the winner banner to the smiling Genie above the hearts they had at the start of the round. Two heartbeats sound on the TV in time with the pulses. The last heart in the row bursts with an explosion sound 1.55 seconds into the scene. At impact the sky turns red for the rest of the scene and the TV view jolts sharply, then shakes with decreasing intensity for 1.05 seconds as the Genie’s hands flinch. The Genie scowls, recoils and flashes twice as the remaining hearts move to the center. Show the new count even when it reaches zero. Reduced motion shows the red sky, final expression and count immediately without shaking or flashing.
 
-The winner banner shows the selected mask for a Genie win or an individual showdown win. A human team win keeps the smiling hash brown. After the banner and any heart loss, **Results** slams down with each human’s starting IQ. The whole TV picture shakes slightly on impact. The board bounces back up and hovers for 1.5 seconds before the tally begins. The TV uses the game’s cut-paper lettering throughout the winner banner and results, except inside the retro digital IQ meters. The TV announces each cause once, with gains first and the team loss last. In Killer Geen Black, “Berries Deposited” comes before “Bullseye” whenever a Worker earns IQ from a deposit. After a short pause, the screen flashes and shakes. Each affected display shows the signed change while the lights fill or drain, then switches to the updated IQ. Above 100 IQ, the lights wrap around, turning green from the left. Repeated gains and losses add up on the same ticket, with a multiplier beside the meter. Skip any cause that changed nobody’s IQ.
+One second after a round or showdown winner appears, the TV starts the invincibility music and confetti. The winner banner shows the selected mask for a Genie win or an individual showdown win. A human team win keeps the smiling hash brown. After the banner and any heart loss, **Results** slams down with each human’s starting IQ. The whole TV picture shakes slightly on impact. The board bounces back up and hovers for 1.5 seconds before the tally begins. The TV uses the game’s cut-paper lettering throughout the winner banner and results, except inside the retro digital IQ meters. The TV announces each cause once, with gains first and the team loss last. In Killer Geen Black, “Berries Deposited” comes before “Bullseye” whenever a Worker earns IQ from a deposit. After a short pause, the screen flashes and shakes. Each affected display shows the signed change while the lights fill or drain, then switches to the updated IQ. Above 100 IQ, the lights wrap around, turning green from the left. Repeated gains and losses add up on the same ticket, with a multiplier beside the meter. Skip any cause that changed nobody’s IQ.
 
 The TV plays high hits for gains and low hits for losses. Each human’s meter moves in time with the sound for their signed change. Changes of 1–5 IQ get one hit per point. Larger changes fill or drain the meter in five bursts. Simultaneous identical hits sound once across the group.
 
@@ -54,6 +56,8 @@ A human can recover from zero during play. The game checks IQ when dealing wishe
 When wishes resolve, the TV gives every newly transformed human a five-second full-screen reveal before the wish summary or victory screen. Show their names as the Genie’s hand sweeps in from the left in profile over each Steeplechase face. Use two poses. The open hand snaps into a curl as all five fingertips fire the lamp trails down at the face for 1.3 seconds. A dense white plume expands and rises with linear timing between keyframes, opening from the center. Hold the hand in place until the smoke covers it, then fade it away behind the plume. Reveal the orange head at full size and lower the title into the frame from above. Stars and butterflies fly out from each orange head as it appears. The butterflies keep flapping until the reveal ends. Show simultaneous awards together, starting each transformation 200 milliseconds after the previous one. Reduced motion shows the final portraits immediately. Keep the orange face on their roster tickets, phones and game pieces for the rest of the reign.
 
 A head locks your IQ at zero for the rest of the reign. In new offers and your Wish Book, every fifth non-space character becomes a Wingding, starting with the third character of each wish. The count continues from the name into the description. You get two picks and can still win the next showdown.
+
+The TV plays the success effect only on the final Genie win screen, when the Genie appears after the last head reveal. One second after the effect ends, the invincibility music and confetti start. The winning Genie can tilt their phone to rotate the mask on the TV. Tap **Spin** to turn the mask around once in 0.6 seconds and return to the current tilt. Keep the mask upright with reduced motion.
 
 ## Minigames
 
@@ -241,9 +245,11 @@ Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn 
 
 ### Playing the Ponies
 
+The TV plays Baiana softly in the lobby and on Ready. When horse selection opens, the song comes through clearly from its current position. It pauses with the game and stops for the winner banner.
+
 Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie rides #2 Epona and privately predicts which of the other three will be last. There’s no countdown or time limit. The race starts as soon as everyone has picked.
 
-All four horses run automatically and change pace randomly. Epona is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
+All four horses run automatically. In Classic, each horse starts at a base speed of 20 meters per second and draws a random pace every eight strides. Epona is 50% bigger, gets a 1% head start per human and breaks through every hurdle. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
 
 The first backed horse to cross the 640-unit finish wins for its side. An unbacked horse can finish first without ending the race. Break exact ties between backed winners at random.
 
@@ -251,18 +257,21 @@ If the Genie correctly predicts which regular horse is last when the race ends, 
 
 The camera follows the leading horse at fixed zoom. The top strip points toward each trailing horse and shows its gap in meters. After an unpicked horse finishes, follow the next running leader.
 
-Your wishes follow the horse you back each round. The Genie’s wishes stay on Epona. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Clear the Rail, Top Speed and Banana Boost are common. Shockwave and Nitro Boost are rare. Banana Peel is legendary.
+Your wishes follow the horse you back each round. The Genie’s wishes stay on Epona. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Clear the Rail, Top Speed, Banana Boost and More Hurdles are common. Shockwave and Nitro Boost are rare. Banana Peel is legendary.
 
 | Wish | Effect |
 | --- | --- |
 | Clear the Rail · humans | Add 15 percentage points per copy to the chance of clearing a hurdle, up to 100%. |
-| Shockwave · Genie | Each broken hurdle halves the speed of other horses within 10 m for one second. Each extra copy extends the range by 5 m. |
+| Shockwave · Genie | Each broken hurdle halves the speed of other horses within 5 m for one second. Each extra copy extends the range by 5 m. |
+| More Hurdles · Genie | Each copy has an independent 80% chance to add one hurdle for everyone. That averages 20% more than the four starting hurdles per copy. |
 | Top Speed | Raise maximum speed by 15% per copy. |
 | Nitro Boost | Press Nitro to go 50% faster for two seconds and leave a blue trail. Each copy gives one charge per race. |
 | Banana Peel | Each copy lets you throw one peel per race in front of any unfinished horse, including your own. It runs at half speed for one second. |
 | Banana Boost | Instead of slowing your horse, a peel increases its speed by 50% for one second per copy. |
 
 ## Becoming the Genie
+
+The shared screen labels both games **Genie showdown**. Bumper Balls plays Las Vegas and Temple Run plays Running Music. The TV starts the loop quietly with a digitized sound at Ready, then brings it up to full volume after the countdown. The track pauses with the game and fades out when the winner appears.
 
 On the last heart loss there are no wishes. The game draws one of two showdowns at random. Humans compete individually. The outgoing Genie can interfere after eight seconds of play and again eight seconds after each use. Pauses stop this clock.
 

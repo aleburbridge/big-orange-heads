@@ -16,6 +16,8 @@ function preventBrowserAction(event: SyntheticEvent) {
   if (!target.closest('input, textarea, select, [contenteditable]')) event.preventDefault()
 }
 
+export const showdownLabel = 'Genie showdown'
+
 export const playSurface = {
   'data-play-surface': true,
   onContextMenuCapture: preventBrowserAction,
@@ -44,6 +46,8 @@ export function Scrap({
     | 'genie'
     | 'orange'
     | 'hand'
+    | 'point'
+    | 'peel'
     | 'human'
     | 'horse'
     | 'chess'
@@ -72,12 +76,14 @@ export function Mascot({
   mood,
   face,
   followMouse,
+  spin,
 }: {
   kind: 'tiger' | 'palace' | 'wish' | 'handoff'
   mask?: Mask
   mood?: Mood
   face?: Face
   followMouse?: boolean
+  spin?: number
 }) {
   const genie = kind !== 'tiger'
   return (
@@ -91,7 +97,7 @@ export function Mascot({
         <GenieArt part="smoke" mask={mask} />
         {kind === 'wish' && <GenieTrails mask={mask} />}
         <div className="genie-portrait">
-          {genie && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
+          {genie && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} spin={spin} />}
           {kind === 'handoff' && <span className="incoming-player" style={faceStyle(face)} />}
         </div>
         {genie && (
@@ -162,7 +168,8 @@ export function Countdown({ now, until }: { now: () => number; until: number }) 
 
 export const sideName = (winner?: string) => (winner === 'genie' ? 'Genie' : 'Humans')
 
-export function Sticker({ game, mask }: { game: string; mask?: Mask }) {
+export function Sticker({ game: id, mask }: { game: string; mask?: Mask }) {
+  const game = id === 'bumperBalls' ? 'showdown' : id
   return (
     <div aria-hidden="true" className={'sticker sticker-' + game} onAnimationStart={stepGenieMotion}>
       <span className="prop">{game === 'horseRace' && <span className="hat" />}</span>

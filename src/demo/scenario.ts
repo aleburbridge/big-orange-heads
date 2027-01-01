@@ -2,7 +2,11 @@ import { arsenal } from '../arcade/heart/arsenal'
 import { games } from '../catalog'
 import { createGame, validSize, type GameState } from '../gameState'
 import type { Options } from '../types'
-export const players = ['Grant', 'Peaches', 'Olive', 'Pip'].map((name, i) => ({ name, id: 'demo-' + i }))
+export const roster = ['Grant', 'Peaches', 'Olive', 'Pip', 'Lemon', 'Kit', 'Scout', 'Fig'].map((name, i) => ({
+  name,
+  id: 'demo-' + i,
+}))
+export const players = roster.slice(0, 4)
 export function scenario(options: Options, game: string, roster = players): GameState {
   const state = createGame(roster, options, { games, random: () => 0 })
   state.options.minigames.asyncChess.durationSeconds = Math.min(
@@ -53,17 +57,8 @@ export function omegaRunners(settings: Options) {
 // Exercise each hive layout with ordinary seats and the production twist list.
 export function geenScenario(options: Options, params: URLSearchParams) {
   const count = Number(params.get('seats'))
-  const roster =
-    Number.isInteger(count) && validSize(count)
-      ? [
-          ...players,
-          ...['Lemon', 'Kit', 'Scout', 'Fig'].map((name, i) => ({
-            name,
-            id: 'demo-' + (players.length + i),
-          })),
-        ].slice(0, count)
-      : players
-  const state = scenario(options, 'geen', roster)
+  const seats = Number.isInteger(count) && validSize(count) ? roster.slice(0, count) : players
+  const state = scenario(options, 'geen', seats)
   const twist = games.geen.twists.find((t) => t.id === params.get('twist'))
   if (twist) state.twist = twist.id
   if (params.has('builds')) {

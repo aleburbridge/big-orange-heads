@@ -23,7 +23,7 @@ const server = full ? cargo('build') : Promise.resolve()
 const results = await Promise.allSettled([
   full && npm('test', '--maxWorkers=4'),
   full && server.then(() => cargo('test')),
-  full && server.then(() => node('server/test-network.mjs')),
+  full && Promise.all([web, server]).then(() => node('server/test-network.mjs')),
   web.then(() => node('tests/controller.mjs')),
   Promise.all([web, server]).then(() => node('tests/play.mjs')),
 ])

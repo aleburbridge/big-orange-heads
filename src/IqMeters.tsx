@@ -1,7 +1,7 @@
 import { genieHearts } from './messages'
 import { useId, type CSSProperties } from 'react'
 import { ArrowRight, Heart } from 'lucide-react'
-import { Scrap, Star } from './common'
+import { Scrap, Star, showdownLabel } from './common'
 import { CutType } from './Lettering'
 import { DotType, lampWidth, pitch } from './DotType'
 import { useIqSounds } from './iqAudio'
@@ -181,7 +181,7 @@ export function IqMeters({ recap, game }: Props) {
           </span>
           <span>
             <CutType>Next</CutType> <ArrowRight aria-hidden="true" />{' '}
-            <CutType>{hearts ? 'Wishes' : 'Showdown'}</CutType>
+            <CutType>{hearts ? 'Wishes' : showdownLabel}</CutType>
           </span>
         </footer>
       </div>

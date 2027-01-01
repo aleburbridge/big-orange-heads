@@ -7,6 +7,12 @@ export function genieFrame(now: number) {
   return Math.floor(now / frameMs) * frameMs
 }
 
+// One complete turn in twelve animation frames, easing into and out of the spin.
+export function spinAngle(elapsed: number) {
+  const progress = elapsed / 600
+  return progress > 0 && progress < 1 ? Math.PI * (1 - Math.cos(Math.PI * progress)) : 0
+}
+
 // Step the whole animation so the spring easing between keyframes stays intact.
 export function stepGenieMotion({ target, currentTarget }: SyntheticEvent) {
   // A controller rendered in an iframe has its own DOM constructors.

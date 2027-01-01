@@ -9,6 +9,8 @@ import { Host } from './Host'
 import { Controller } from './Controller'
 import { lazy, Suspense } from 'react'
 import { DemoLink } from './demo/Link'
+import { ReadyIllustration } from './Arena'
+import './demo/preview.css'
 import { installButtonSounds } from './hostAudio'
 
 installButtonSounds()
@@ -18,14 +20,19 @@ const room =
     : location.pathname.match(/^\/join\/([a-zA-Z0-9]+)\/?$/)?.[1]
 const demo = new URLSearchParams(location.search).has('demo')
 const Demo = lazy(() => import('./demo/Demo'))
+const ReadyPreview = lazy(() => import('./demo/ReadyPreview'))
 createRoot(document.getElementById('root')!).render(
   room ? (
     <Controller room={room} />
-  ) : demo ? (
-    <Suspense fallback={null}>
-      <Demo />
-    </Suspense>
   ) : (
-    <Host lobbyActions={<DemoLink />} />
+    <ReadyIllustration value={ReadyPreview}>
+      {demo ? (
+        <Suspense fallback={null}>
+          <Demo />
+        </Suspense>
+      ) : (
+        <Host lobbyActions={<DemoLink />} />
+      )}
+    </ReadyIllustration>
   ),
 )

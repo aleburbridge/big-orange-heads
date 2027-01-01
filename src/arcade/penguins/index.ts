@@ -11,8 +11,8 @@ function start(round: Round) {
   const game = createMatch(round)
   const { state: s } = game
   const canvas = element(round.screen, 'canvas', 'penguin-field')
-  const view = display(canvas)
-  const audio = soundBank()
+  const view = display(canvas, round.silent ? round.screen : undefined)
+  const audio = round.silent ? undefined : soundBank()
   let raf = 0,
     paused = false,
     stopped = false,

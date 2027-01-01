@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Gamepad2, House, RotateCcw } from 'lucide-react'
 import { Arena } from '../Arena'
-import { prepareCountdown } from '../hostAudio'
+import { LobbyMusic } from '../LobbyMusic'
+import { installButtonSounds, prepareCountdown, unlockRoundAudio } from '../hostAudio'
 import { Controller } from '../Controller'
 import { useFullscreen } from '../useFullscreen'
 import { games, readOptions } from '../catalog'
 import { MaskPicker } from '../MaskPicker'
-import { Modal, playSurface } from '../common'
+import { Modal, playSurface, showdownLabel } from '../common'
 import { DemoTable } from './table'
 import { isReady, isShowdown } from '../messages'
 import {
@@ -75,13 +76,19 @@ export default function Demo() {
   }, [])
 
   return (
-    <main {...playSurface} className="host live demo" style={maskStyle(game?.genieMask, moodOf(game))}>
+    <main
+      {...playSurface}
+      onClickCapture={unlockRoundAudio}
+      className="host live demo"
+      style={maskStyle(game?.genieMask, moodOf(game))}
+    >
+      {body && <LobbyMusic game={game} demoPhone={body.ownerDocument} />}
       <header className="topline">
         <div className="room-mark">
           <Gamepad2 /> Demo
           {game && (
             <small>
-              Reign {game.reign} · {isShowdown(game.phase) ? 'Showdown' : 'Round ' + game.number}
+              Reign {game.reign} · {isShowdown(game.phase) ? showdownLabel : 'Round ' + game.number}
             </small>
           )}
         </div>
@@ -146,6 +153,7 @@ export default function Demo() {
               doc.body.className = 'demo-controller'
               for (const style of document.querySelectorAll('style, link[rel="stylesheet"]'))
                 doc.head.append(style.cloneNode(true))
+              installButtonSounds(doc)
               setBody(doc.body)
             }}
           />

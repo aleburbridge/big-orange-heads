@@ -424,6 +424,17 @@
 .phone[data-phase='victory'] .idle h2::before {
   background-image: var(--plum);
 }
+.idle .spin {
+  width: min(100%, 220px);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .idle:has(.spin) .depth-scene {
+    grid-row: 1 / 3;
+  }
+  .idle .spin {
+    grid-column: 2;
+  }
+}
 .idle.locked > svg {
   background: var(--gilt) center/cover;
   clip-path: var(--rag);
@@ -445,7 +456,7 @@
     max-width: 29ch;
     padding: 9px 18px;
     position: absolute;
-    top: calc(50% + 58px);
+    top: calc(100% + clamp(12px, 2.5dvh, 24px));
     background: var(--gilt) center/cover;
     clip-path: var(--rag);
     color: var(--ink);
@@ -481,12 +492,41 @@
     url('./sky/far.webp') center bottom -6dvh / 140% 55% no-repeat,
     #173a45 url('./sky/stars.webp') center/cover;
 }
-.phone .ready-cta {
+.ready-prompt {
+  /* Center the pair as one unit. Reserve space for the seat above and rotation hint below. */
+  --edge-space: max(68px + env(safe-area-inset-top), 88px + env(safe-area-inset-bottom));
+  --gap: clamp(14px, 3.8dvh, 36px);
+  --button-height: clamp(54px, 10dvh, 88px);
   position: absolute;
   top: 50%;
-  transform: translateY(-50%);
+  translate: 0 -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap);
+}
+@media (orientation: landscape) {
+  .ready-prompt {
+    --edge-space: calc(68px + env(safe-area-inset-top));
+  }
+}
+.ready-moon {
+  width: min(82vw, 430px, 100dvh - 2 * var(--edge-space) - var(--gap) - var(--button-height));
+  filter: var(--lift);
+  pointer-events: none;
+}
+.ready-moon .sticker {
+  rotate: -6deg;
+  filter: drop-shadow(1px 4px 3px #110e1b6b);
+}
+/* Leave room for the Genie's hat at the left end of its sweep. */
+.ready-moon .sticker-horseRace {
+  translate: 6% 0;
+  scale: 0.94;
+}
+.phone .ready-prompt .ready-cta {
   width: min(84%, 360px);
-  min-height: clamp(60px, 10dvh, 88px);
+  min-height: var(--button-height);
   font-size: 1.32rem;
 }
 .phone .ready-cta:disabled {

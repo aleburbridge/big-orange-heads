@@ -2,11 +2,11 @@ const frame = document.querySelector('.frame')
 const caption = document.querySelector('main > p')
 const subjects = {
   scene:
-    'Read the title first. The hanging board and loose tickets share the lower edge, leaving the horse clear.',
+    'The game changes the example every seven seconds. This study holds the opening race so you can check the title and tickets at a tilt.',
   forum:
     'Follow the rope down to the crown. The rim sits above the lamps and the smaller sign slips behind the cabinet.',
   palace:
-    'Look past the butterflies. The nearer cloud bank crosses the distant clouds, moon and star print as the camera turns.',
+    'Look past the butterflies. The nearer cloud bank crosses the distant clouds and star print as the camera turns.',
 }
 let animation, still
 function tilt(x = 0, y = 0) {
@@ -49,9 +49,9 @@ function show() {
   frame.setAttribute(
     'aria-label',
     {
-      scene: 'A racehorse above a hanging scoreboard and paper tickets against a moonlit sky',
+      scene: 'A race preview above a hanging scoreboard and paper tickets against a starry sky',
       forum: 'Two angled faces of a suspended, tapered scoreboard with a recessed nameplate',
-      palace: 'Flat layers of printed clouds and a copper moon in a starry sky',
+      palace: 'Flat layers of printed clouds in a starry sky',
     }[frame.dataset.view],
   )
   caption.textContent = subjects[frame.dataset.view]

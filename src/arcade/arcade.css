@@ -49,5 +49,70 @@
   container: arcade / size;
   gap: 2%;
   overflow: hidden;
-  color: var(--ivory, var(--paper));
+}
+.ar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ar-heading > b {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ar-heading > b,
+.ar-tag,
+.ar-countdown {
+  font-family: var(--display);
+  text-transform: uppercase;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+.ar-heading > b {
+  font-size: clamp(17px, 2.85cqw, 33px);
+  letter-spacing: 0;
+  line-height: 1.22;
+}
+.ar-tag {
+  display: inline-flex;
+  font-size: clamp(16px, 2.6cqw, 26px);
+  flex-shrink: 0;
+  color: var(--paper);
+  background: var(--dark) center/cover;
+  clip-path: var(--rag);
+  rotate: -1.6deg;
+  padding: 0.35em 0.55em;
+  white-space: nowrap;
+}
+.ar-note {
+  margin: 0;
+  font-weight: 650;
+  font-size: 15px;
+  text-wrap: pretty;
+  line-height: 1.35;
+}
+.ar-pad[hidden] {
+  display: none;
+}
+.ar-pad {
+  display: grid;
+  gap: 14px;
+  container-type: inline-size;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.ar-pad .ar-tag {
+  font-size: clamp(16px, 5.5cqw, 24px);
+}
+
+.ar-pad .ar-note {
+  text-align: center;
+}
+@media (max-height: 410px) {
+  .ar-pad {
+    gap: 6px;
+  }
 }

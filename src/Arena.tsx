@@ -3,14 +3,27 @@ import { IqMeters } from './IqMeters'
 import { hoverMs, slamMs } from './iqRecap'
 import { HeartLoss, prepareHeartLoss } from './HeartLoss'
 import { HeadReveal } from './HeadReveal'
-import { playPauseSound } from './hostAudio'
+import { playPauseSound, playVictory, prepareVictory } from './hostAudio'
+import { useGameMusic } from './gameMusic'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
 import { prepareShowdown, showdownTitle } from './showdown'
-import { useEffect, type CSSProperties, type Ref } from 'react'
+import {
+  Component,
+  createContext,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ContextType,
+  type CSSProperties,
+  type Ref,
+} from 'react'
 import { RoundPanel } from './RoundPanel'
 import { CloudPalace } from './sky/CloudPalace'
-import { GenieName } from './GenieName'
+import { Confetti, GenieName } from './GenieName'
 import { Scoreboard } from './Scoreboard'
 import { Gem, Flame, RotateCcw, House } from 'lucide-react'
 import { CutType } from './Lettering'
@@ -20,6 +33,39 @@ import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
 import './arena.css'
 import './flight.css'
+
+// The entry point can supply a moving playbill without coupling the stage to the demo table.
+export const ReadyIllustration = createContext<ComponentType<{ game: MatchView }> | null>(null)
+
+// A missing preview chunk or failed renderer must leave the room and Ready controls intact.
+class Playbill extends Component<{ game: MatchView }> {
+  static contextType = ReadyIllustration
+  declare context: ContextType<typeof ReadyIllustration>
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    const { game: g } = this.props
+    const Illustration = !this.state.failed && this.context
+    return (
+      <div
+        className={Illustration ? 'playbill preview' : 'playbill still'}
+        data-game={g.game}
+        aria-hidden="true"
+      >
+        {Illustration && (
+          <Suspense fallback={null}>
+            <Illustration game={g} />
+          </Suspense>
+        )}
+        {(!Illustration || g.game !== 'horseRace') && <Sticker mask={g.genieMask} game={g.game} />}
+      </div>
+    )
+  }
+}
 
 function titleOf(g: MatchView) {
   return g.game === 'templeRun'
@@ -35,16 +81,13 @@ function Stage({ game: g }: { game: MatchView }) {
   }, [g.phase])
   const title = titleOf(g)
   const result = sideName(g.winner) + ' won the round'
-  const temple = g.game === 'templeRun'
   const person = g.genieName
   const choice = g.locks.size > 0
   return (
     <div className={'stage stage-' + g.phase}>
       {isReady(g.phase) && (
-        <>
-          <div className="playbill" aria-hidden="true">
-            <Sticker mask={g.genieMask} game={isShowdown(g.phase) && !temple ? 'showdown' : g.game} />
-          </div>
+        <div className="playbill-layout">
+          <Playbill key={g.roundId} game={g} />
           <div className="announcement">
             <h1>
               <CutType stock="sky">{title}</CutType>
@@ -55,7 +98,7 @@ function Stage({ game: g }: { game: MatchView }) {
               </b>
             )}
           </div>
-        </>
+        </div>
       )}
       {choice && (
         <>
@@ -137,6 +180,24 @@ function Stage({ game: g }: { game: MatchView }) {
   )
 }
 
+function VictoryCelebration({ game }: { game?: MatchView }) {
+  const elapsed = useRef(0)
+  const [burst, setBurst] = useState<string>()
+  const banner = game?.cue?.kind === 'result' && !game.heartLoss && !game.iqRecap
+  const finalWin = game?.phase === 'victory' && !game.newHeads
+  const screen = finalWin ? game.id : banner ? game.roundId : undefined
+  useEffect(() => {
+    if (game?.id) prepareVictory()
+  }, [game?.id])
+  useLayoutEffect(() => {
+    elapsed.current = 0
+  }, [screen])
+  useLayoutEffect(() => {
+    if (screen && !game?.paused) return playVictory(elapsed, finalWin, () => setBurst(screen))
+  }, [screen, finalWin, game?.paused])
+  return screen && burst === screen ? <Confetti /> : null
+}
+
 // Keep the mount point stable while a game draws behind the entrance and result screens.
 export function Arena({
   game,
@@ -150,6 +211,8 @@ export function Arena({
   lobby: () => void
 }) {
   const paused = game?.paused
+  useGameMusic(game)
+
   useEffect(() => {
     if (paused) return playPauseSound()
   }, [paused])
@@ -161,12 +224,13 @@ export function Arena({
       data-iq-entrance={game?.iqRecap?.at === 0 || undefined}
       style={{ '--iq-slam': slamMs + 'ms', '--iq-hover': hoverMs + 'ms' } as CSSProperties}
     >
+      <VictoryCelebration game={game} />
       {game?.newHeads ? (
         <HeadReveal key={game.id} players={game.newHeads} mask={game.genieMask} paused={game.paused} />
       ) : game?.phase === 'victory' ? (
         <CloudPalace movable={false}>
-          <div className="victory">
-            <Mascot mask={game.genieMask} mood={moodOf(game)} kind="palace" />
+          <div className="victory" style={{ '--mask-tilt': game.victoryPose.tilt + 'deg' } as CSSProperties}>
+            <Mascot mask={game.genieMask} mood={moodOf(game)} kind="palace" spin={game.victoryPose.spin} />
             <div>
               <h1>
                 {game.genieName} <CutType stock="sky">wins!</CutType>
@@ -228,7 +292,7 @@ function Scene({ game: g }: { game: MatchView }) {
           inert={!!flight}
           style={{ '--flight': flightMs + 'ms' } as CSSProperties}
         >
-          <CloudPalace movable={!flight && isReady(g.phase) && !g.paused}>
+          <CloudPalace showMoon={!isReady(scene.phase)} movable={!flight && isReady(g.phase) && !g.paused}>
             <Stage key={scene.phase} game={scene} />
             {(isReady(scene.phase) || scene.locks.size > 0) && <Scoreboard game={scene} />}
           </CloudPalace>

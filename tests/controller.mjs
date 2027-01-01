@@ -41,6 +41,16 @@ const state = {
   player,
   wishes: [],
 }
+// Layout changes can move a new button under the mouse between taps.
+function takeClicks(page) {
+  return page.evaluate(() =>
+    window.buttonSounds
+      .splice(0)
+      .filter((name) => !name.startsWith('hover-'))
+      .join(),
+  )
+}
+
 async function connect(page, origin) {
   let socket
   const inputs = []
@@ -48,7 +58,7 @@ async function connect(page, origin) {
     const play = HTMLMediaElement.prototype.play
     window.buttonSounds = []
     HTMLMediaElement.prototype.play = function () {
-      const sound = this.src.match(/\/(hover|click)-1-[^/]+\.wav$/)
+      const sound = this.src.match(/\/(hover-\d|click-1|(?:mask|ready|wish)-select-\w+?)-[^/]+\.wav$/)
       if (sound) window.buttonSounds.push(sound[1])
       return play.call(this)
     }
@@ -97,7 +107,11 @@ async function connect(page, origin) {
   await join.hover()
   await join.locator('svg').hover()
   await join.tap()
-  assert.deepEqual(await page.evaluate(() => window.buttonSounds), ['hover', 'click'])
+  assert.deepEqual(await page.evaluate(() => window.buttonSounds.splice(0)), ['hover-2', 'click-1'])
+  const masks = page.locator('.mask-picker button')
+  await masks.first().waitFor()
+  for (const button of await masks.all()) await button.tap()
+  assert.equal(await takeClicks(page), Array.from({ length: 8 }, (_, i) => 'mask-select-' + (i + 1)).join())
   await page.locator('.buzz').waitFor()
   const exit = page.getByRole('button', { name: 'Exit fullscreen' })
   await exit.waitFor()
@@ -312,17 +326,27 @@ async function checkReady(page) {
   const button = page.locator('.ready-cta:enabled')
   await button.waitFor()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  assert.equal(await page.locator('.orrery, .phone-title, .sticker, .perk').count(), 0)
+  assert.equal(await page.locator('.orrery, .phone-title, .perk').count(), 0)
+  const moon = page.locator('.ready-moon')
+  const hat = moon.locator('.sticker-horseRace .hat')
+  await hat.waitFor()
+  assert.match(await hat.evaluate((el) => getComputedStyle(el).animationName), /wave-up/)
   const sky = await page.locator('.phone').evaluate((el) => getComputedStyle(el).backgroundImage)
   assert.match(sky, /near.*far.*stars/)
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     const rect = await button.boundingBox()
     assert.ok(Math.abs(rect.x + rect.width / 2 - width / 2) < 1)
-    assert.ok(Math.abs(rect.y + rect.height / 2 - height / 2) < 1)
+    const art = await moon.boundingBox()
+    const bar = await page.locator('.phone-bar').boundingBox()
+    assert.ok(Math.abs(art.x + art.width / 2 - width / 2) < 1)
+    assert.ok(Math.abs((art.y + rect.y + rect.height) / 2 - height / 2) < 1)
+    assert.ok(art.width >= (width < height ? 0.78 * width : 0.35 * height))
+    assert.ok(art.y > bar.y + bar.height && art.y + art.height < rect.y)
     await page.screenshot({ path: 'test-results/phone-ready-' + width + '.png' })
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await hat.evaluate((el) => getComputedStyle(el).animationName), 'none')
 }
 
 async function checkPenguinRecovery(page, { send, inputs }) {
@@ -333,20 +357,24 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   })
   // A failed terrain fetch should recover without rejoining the round.
   let failed = false
-  await page.route(
-    '**/penguins/snow1.jpg',
-    (route) => {
-      failed = true
-      return route.fulfill({ status: 503 })
-    },
-    { times: 1 },
-  )
+  await page.route('**/penguins/snow1.jpg', (route) => {
+    if (failed || route.request().resourceType() !== 'fetch') return route.continue()
+    failed = true
+    return route.fulfill({ status: 503 })
+  })
   const roundId = 'penguins'
   const match = { ...state, game: 'penguins', roundId }
   send({ ...match, phase: 'ready', ready: false })
   await page.locator('.rotate-phone').waitFor()
-  assert.equal(await page.locator('.snow-toss').count(), 0)
-  await page.locator('.ready-cta:enabled').tap()
+  await page.locator('.ready-moon .snow-toss').waitFor()
+  const button = page.locator('.ready-cta:enabled')
+  await button.waitFor()
+  const hint = await page.locator('.rotate-phone').boundingBox()
+  const rect = await button.boundingBox()
+  assert.ok(hint.y > rect.y + rect.height && hint.y + hint.height < 568)
+  await takeClicks(page)
+  await button.tap()
+  assert.match(await takeClicks(page), /^ready-select-[1-5]$/)
   const data = {
     tick: 60,
     limit: 5400,
@@ -363,6 +391,7 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   send({ type: 'control', roundId, data })
   const eyes = page.locator('.penguin-eyes')
   await page.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
+  assert.equal(await page.locator('.ready-moon').count(), 0)
   assert(failed)
   assert(inputs.some((m) => m.type === 'ready' && m.roundId === roundId))
   assert.deepEqual(await eyes.boundingBox(), { x: 0, y: 0, width: 320, height: 568 })
@@ -430,7 +459,9 @@ async function checkPenguinRecovery(page, { send, inputs }) {
     roundId,
     data: { ...data, tick: data.limit, pickups: [], winner: 'genie', summary: 'All humans fell', ending: 38 },
   })
-  await page.locator('.penguin-eyes[data-view="victory-3d"][aria-label="Genie wins"]').waitFor()
+  await page
+    .locator('.penguin-eyes[data-view="victory-3d"][aria-label="Genie wins"]')
+    .waitFor({ timeout: 20000 })
 }
 
 const items = [
@@ -522,6 +553,7 @@ async function checkWishSlips(page, { send, inputs }) {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   assert.equal(await animation(), 'wish-rays')
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await takeClicks(page)
   const slots = [0, 4]
   for (const index of slots) {
     const pick = choices.getByRole('button', { name: new RegExp('Wish ' + (index + 1) + '\\.') })
@@ -541,6 +573,7 @@ async function checkWishSlips(page, { send, inputs }) {
     assert.equal(await pick.locator('.slot i').innerText(), String(index + 1))
     assert.ok(await pick.locator('.slot svg').isVisible())
   }
+  assert.match(await takeClicks(page), /^wish-select-[1-5],wish-select-legendary$/)
   assert.equal(await choices.locator('[aria-pressed=true]').count(), 2)
   assert.equal(await choices.locator('.selection-note').count(), 0)
   assert.match(await choices.locator('.time').innerText(), /^\d+s$/)
@@ -558,6 +591,7 @@ async function checkWishSlips(page, { send, inputs }) {
 async function checkChoiceChanges(page, { send, inputs }) {
   const selected = () => page.locator('.pick[aria-pressed=true] b').allTextContents()
   const paused = { ...wish, paused: true, prompt: { ...wish.prompt, draft: [2] } }
+  await takeClicks(page)
   send(paused)
   await page.locator('.choices[inert]').waitFor()
   assert.deepEqual(await selected(), [items[2].name])
@@ -565,6 +599,10 @@ async function checkChoiceChanges(page, { send, inputs }) {
   await page.locator('.choices:not([inert])').waitFor()
   await page.locator('.pick').first().tap()
   assert.deepEqual(await selected(), [items[0].name, items[2].name])
+  // Restoring the rare draft is silent. Only picking it again plays its chime.
+  await page.locator('.pick.rare').tap()
+  await page.locator('.pick.rare').tap()
+  assert.match(await takeClicks(page), /^wish-select-[1-5],click-1,wish-select-rare$/)
   // A new prompt starts from its own draft even if the previous offer still had local taps.
   const prompt = { ...wish.prompt, id: 'single', picks: 1, draft: [1] }
   send({ ...wish, prompt, player })
@@ -585,8 +623,10 @@ async function checkChoiceChanges(page, { send, inputs }) {
   await link.waitFor()
   assert.deepEqual(await selected(), [])
   assert.ok(await link.isDisabled())
+  await takeClicks(page)
   await page.locator('.pick').last().tap()
   await link.tap()
+  assert.equal(await takeClicks(page), 'click-1,click-1')
   await page.evaluate(() => new Promise(requestAnimationFrame))
   assert.deepEqual(inputs.filter((m) => m.type === 'choice').at(-1), {
     type: 'choice',
@@ -664,7 +704,9 @@ async function checkChess(page, { send, inputs }) {
   const pieceArt = (i) =>
     square(i)
       .locator('.ar-piece')
-      .evaluate((el) => getComputedStyle(el).backgroundImage)
+      .evaluate(
+        (el) => getComputedStyle(el, el.classList.contains('ar-model') ? '::before' : null).backgroundImage,
+      )
   assert.match(await pieceArt(3), /art\/chess\/br\.png/)
   assert.match(await pieceArt(4), /art\/chess\/bn\.png/)
   assert.match(await pieceArt(11), /art\/chess\/bp\.png/)
@@ -738,7 +780,7 @@ async function checkChess(page, { send, inputs }) {
   tall[108] = { piece: 'K' }
   send({ type: 'control', roundId: genieRound, data: { ...data, side: 'genie', board: tall, moves: {} } })
   await square(111).waitFor()
-  assert.match(await pieceArt(108), /art\/king\.webp/)
+  assert.match(await pieceArt(108), /art\/chess\/white-k\.webp/)
   assert.equal(await square(0).locator('.ar-rank').textContent(), '14')
   const avatar = (side) =>
     page.locator('.ar-team .scrap-' + side).evaluate((el) => getComputedStyle(el).backgroundImage)
@@ -864,6 +906,49 @@ async function checkMobileFullscreen(browser, origin) {
   await page.close()
 }
 
+async function checkVictoryTilt(page, { send, inputs }) {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const victory = { ...state, phase: 'victory' }
+  const tilt = (beta, gamma) =>
+    page.evaluate(
+      ([beta, gamma]) => {
+        window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta, gamma }))
+      },
+      [beta, gamma],
+    )
+  send({ ...victory, genie: 'other' })
+  await page.locator('.phone[data-phase="victory"]:not([data-genie])').waitFor()
+  const spin = page.getByRole('button', { name: 'Spin', exact: true })
+  assert.equal(await spin.count(), 0)
+  await tilt(60, 90)
+  send(victory)
+  await page.locator('.phone[data-phase="victory"][data-genie]').waitFor()
+  await tilt(60, 90)
+  await tilt(60, -90)
+  await expectTilt(-30)
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const box = await spin.boundingBox()
+    assert.ok(box.height >= 44 && box.y + box.height <= height)
+  }
+  await spin.click()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expectTilt(0)
+  assert.deepEqual(
+    inputs.filter((m) => m.type === 'spin'),
+    [{ type: 'spin', session: state.session }],
+  )
+  async function expectTilt(angle) {
+    for (let i = 0; i < 50 && inputs.at(-1)?.tilt !== angle; i++) await page.waitForTimeout(20)
+    assert.equal(inputs.at(-1)?.tilt, angle)
+  }
+  assert.deepEqual(
+    inputs.filter((m) => m.type === 'victoryTilt').map((m) => m.tilt),
+    [-30, 0],
+  )
+}
+
 async function checkController(browser, origin) {
   const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true })
   page.setDefaultTimeout(6000)
@@ -890,6 +975,7 @@ async function checkController(browser, origin) {
   await checkChoiceChanges(page, phone)
   await checkChess(page, phone)
   await checkHandoff(page, phone)
+  await checkVictoryTilt(page, phone)
   // A saved seat skips the Join gesture. Even a denied retry must leave the lobby usable.
   await page.addInitScript(() => {
     Element.prototype.requestFullscreen = async () => {
@@ -910,7 +996,7 @@ const server = await preview({ configFile: false, preview: { host: '127.0.0.1', 
 let browser
 try {
   await mkdir('test-results', { recursive: true })
-  browser = await chromium.launch()
+  browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] })
   const origin = server.resolvedUrls.local[0]
   await Promise.all([checkController(browser, origin), checkDemo(browser, origin, options)])
   await checkMobileFullscreen(browser, origin)

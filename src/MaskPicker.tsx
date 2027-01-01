@@ -5,7 +5,7 @@ import './mask-picker.css'
 
 export function MaskPicker({
   label,
-  selected = defaultMask,
+  selected,
   choose,
   taken = [],
   preview = false,
@@ -17,7 +17,7 @@ export function MaskPicker({
   preview?: boolean
 }) {
   const [candidate, setCandidate] = useState<Mask>()
-  const shown = candidate ?? selected
+  const shown = candidate ?? selected ?? defaultMask
   return (
     <fieldset className="mask-picker">
       <legend>{label}</legend>
@@ -33,6 +33,7 @@ export function MaskPicker({
           disabled={taken.includes(id)}
           title={taken.includes(id) ? 'Already chosen' : undefined}
           aria-label={masks[id]}
+          data-selection-sound={id}
           aria-pressed={selected === id}
           onPointerEnter={() => preview && setCandidate(id)}
           onPointerLeave={() => setCandidate(undefined)}

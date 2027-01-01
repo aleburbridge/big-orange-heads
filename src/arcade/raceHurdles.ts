@@ -1,3 +1,4 @@
+import type { Random } from '../types'
 import { lap, radius, straightX } from './raceTrack'
 
 // One on each diagonal, with the face of each hurdle visible from above.
@@ -5,6 +6,21 @@ const first = (straightX + (radius * Math.PI) / 4) / lap
 export const fences = [first, 0.5 - first, 0.5 + first, 1 - first]
 const nose = 18
 export const contacts = fences.map((fence) => fence - nose / lap)
+
+export function courseFor(copies: number, random: Random) {
+  if (!copies) return { fences, contacts }
+  const layout = fences.slice()
+  for (let i = 0; i < copies; i++) {
+    if (random() >= 0.8) continue
+    // Split the longest stretch between rails, keeping the four original bends.
+    let widest = 1
+    for (let j = 2; j < layout.length; j++) {
+      if (layout[j] - layout[j - 1] > layout[widest] - layout[widest - 1]) widest = j
+    }
+    layout.splice(widest, 0, (layout[widest] + layout[widest - 1]) / 2)
+  }
+  return { fences: layout, contacts: layout.map((fence) => fence - nose / lap) }
+}
 
 // Offset in centerline pixels. The same distance always gives the same pose,
 // even when a frame is missed or a player reconnects.

@@ -1,8 +1,9 @@
+import type { Round } from '../types'
 import { hurdleSound } from './raceAudio'
 import { drawResults } from './raceResults'
 import { element } from './shared'
 import { slowdownAt, standings, type Runner, type finishOrder } from './raceField'
-import { blast, fences, hurdle, rail } from './raceHurdles'
+import { blast, hurdle, rail } from './raceHurdles'
 import { scenery } from './raceScenery'
 import {
   gapLabel,
@@ -84,7 +85,7 @@ function drawShadow(c: CanvasRenderingContext2D, angle: number) {
   c.restore()
 }
 
-export function broadcast(screen: HTMLElement, total: number, round: number) {
+export function broadcast(screen: HTMLElement, total: number, round: Pick<Round, 'roundNumber' | 'silent'>) {
   const tv = element(screen, 'canvas', 'ar-broadcast')
   const scale = 4
   tv.width = 256 * scale
@@ -94,7 +95,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
   if (!ctx) return
   ctx.scale(scale, scale)
   ctx.imageSmoothingEnabled = false
-  const sound = hurdleSound()
+  const sound = round.silent ? undefined : hurdleSound()
   // Remember first contact per lane and fence across repaints and reconnects.
   const hits = lanes.map(() => 0)
   let lastFront = 0,
@@ -168,7 +169,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
         }
       let lift = 0
       let offset = 0
-      for (const [i, fence] of fences.entries()) {
+      for (const [i, fence] of h.course.fences.entries()) {
         const post = project(fence, side)
         const screenX = camera.x + post.x * camera.zoom
         const screenY = camera.y + post.y * camera.zoom
@@ -318,7 +319,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
     latest = () => {
       if (!art || !ctx || stopped) return
       if (finish) {
-        drawResults(ctx, art[5], art[4], round, times, finish)
+        drawResults(ctx, art[5], art[4], round.roundNumber, times, finish)
         tv.classList.add('ar-result-board')
       } else paint(ctx, art, field, elapsed)
     }

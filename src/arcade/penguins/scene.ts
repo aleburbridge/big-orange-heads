@@ -9,11 +9,21 @@ import { pickups, fromMission, genieScale, playerScale, mapScale, reach, project
 import { terrain } from './terrain'
 import type { Camera } from './view'
 
-export async function scene(signal: AbortSignal) {
+// A rotating display can keep the downloaded files until it unmounts. Each
+// scene still owns its decoded bitmaps, actors and WebGL context.
+const sources = new WeakMap<HTMLElement, Map<string, Blob>>()
+
+export async function scene(signal: AbortSignal, reuseFor?: HTMLElement) {
+  const files = reuseFor && (sources.get(reuseFor) ?? new Map<string, Blob>())
   async function fetchAsset(name: string) {
+    const cached = files?.get(name)
+    if (cached) return new Response(cached)
     const response = await fetch(name, { signal, cache: 'no-cache' })
     if (!response.ok) throw Error(name + ' HTTP ' + response.status)
-    return response
+    if (!files) return response
+    const file = await response.blob()
+    files.set(name, file)
+    return new Response(file)
   }
   const texture = async (name: string) => {
     const response = await fetchAsset(asset(name))
@@ -66,7 +76,6 @@ export async function scene(signal: AbortSignal) {
     ),
   ])
   signal.throwIfAborted()
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: false })
   const world = new T.Scene()
   const overhead = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 210)
   const eyes = new T.PerspectiveCamera(65, 1, 0.06, 210)
@@ -164,6 +173,8 @@ export async function scene(signal: AbortSignal) {
     return { group, shade, animate }
   }
   const actors: ReturnType<typeof actor>[] = []
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: false })
+  if (reuseFor && files) sources.set(reuseFor, files)
   signal.addEventListener('abort', () => {
     world.traverse((o) => {
       if (o instanceof T.Mesh) {

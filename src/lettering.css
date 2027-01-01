@@ -168,18 +168,18 @@
 .sticker-horseRace .hat {
   display: none;
 }
-:is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop {
+:is(.host, .match, .phone[data-genie], .ready-moon) .sticker-horseRace .prop {
   background: none;
   image-rendering: auto;
   inset: 21% -1% 1% 1%;
 }
-:is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop::before,
-:is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop::after {
+:is(.host, .match, .phone[data-genie], .ready-moon) .sticker-horseRace .prop::before,
+:is(.host, .match, .phone[data-genie], .ready-moon) .sticker-horseRace .prop::after {
   content: '';
   position: absolute;
   inset: 0;
 }
-:is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop::before {
+:is(.host, .match, .phone[data-genie], .ready-moon) .sticker-horseRace .prop::before {
   /* Mirror the 24 side views. The still frame is the tenth cell. */
   top: 12%;
   height: auto;
@@ -188,10 +188,10 @@
   scale: -1 1;
   background: url('/race/genie.webp') calc(900% / 23) 0 / 2400% 100% no-repeat;
 }
-:is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop::after {
+:is(.host, .match, .phone[data-genie], .ready-moon) .sticker-horseRace .prop::after {
   background: var(--genie-rider, url('/art/genieHorse.webp')) center / contain no-repeat;
 }
-:is(.host, .match, .phone[data-genie]) .sticker-horseRace .hat {
+:is(.host, .match, .phone[data-genie], .ready-moon) .sticker-horseRace .hat {
   display: block;
   position: absolute;
   width: 57%;
@@ -234,16 +234,16 @@
   .sticker-horseRace .prop {
     animation: race-run 0.48s steps(4) infinite;
   }
-  :is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop {
+  :is(.host, .match, .phone[data-genie], .ready-moon) .sticker-horseRace .prop {
     animation: none;
   }
-  :is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop::before {
+  :is(.host, .match, .phone[data-genie], .ready-moon) .sticker-horseRace .prop::before {
     animation: gallop 1.2s steps(24) infinite;
   }
-  :is(.host, .match, .phone[data-genie]) .sticker-horseRace .prop::after {
+  :is(.host, .match, .phone[data-genie], .ready-moon) .sticker-horseRace .prop::after {
     animation: ride 1.2s steps(1) infinite;
   }
-  :is(.host, .match, .phone[data-genie]) .sticker-horseRace .hat {
+  :is(.host, .match, .phone[data-genie], .ready-moon) .sticker-horseRace .hat {
     /* Pivot at the jeweled cuff as the hand lifts into the sweep. */
     transform-origin: 54% 88%;
     animation:

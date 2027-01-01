@@ -8,6 +8,8 @@ See the [minigame guide](../../docs/minigames.md), [rules](../../spec/big-orange
 
 The TV shows Black at the bottom and logs each accepted move in order. A White move and the next Black move share a row. Consecutive moves by the same side start new rows. Timing bars show seconds since that side's previous move or the start of play. Each phone puts its own side at the bottom. Both team clocks count down the same round deadline. The phone shows the player’s remaining wait in tenths of a second below a shrinking bar, including wish adjustments. The result marks the teams and surviving pieces with a crown and flag. See the [asset credits](../../docs/art.md#async-chess).
 
+Identity Theft marks the copied piece with `stolen` so it uses the rotating black model on every board, including after a trade, handoff or reconnect.
+
 The [chess sounds](chessAudio.ts) play once on the host. The round clock stays at zero during the countdown. The first live frame cues the start. A new attack on the king sounds a warning even while a piece cools, using the humans’ current wish rules. Play continues through check. The king capture plays the checkmate cue. The result banner pauses play while its sound finishes.
 
 Black pieces carry a shared `readyAt` time. The TV and phones draw a ring from the remaining time divided by half the adjusted human base wait before wishes. Check both pieces for trades. A promotion keeps the wait, a new Mitosis copy starts ready and White can capture a cooling piece. Ignore temporary waits when checking for a blocked board.
@@ -16,9 +18,11 @@ Black pieces carry a shared `readyAt` time. The TV and phones draw a ring from t
 
 Humans pick #1 Sakura Dash, #3 Symboli Runner or #4 Gold Star. Multiple humans can pick the same horse. The Genie rides #2 Epona and predicts which regular horse will be last. Skip the opening countdown. Lock the first legal pick per player and wait for everyone without a timer. A correct prediction costs each human 5 IQ regardless of who wins. Count ties for last at the winning instant.
 
-All four run automatically for one 640-unit lap. At the default pace, a clean lap in Classic without bonuses takes about 64 seconds. Each of the three regular horses has a 50% chance to jump each of the four hurdles. On a miss, the rail stays up and the horse flashes while it runs at half speed for one second, costing half a second on the clock. Its backers see “Missed hurdle!” on their phones. Epona is 50% bigger and smashes through its section of each hurdle. Keep racing past unpicked finishers. The first backed horse across wins for its side. Draw uniformly among backed horses that finish at exactly the same time.
+All four run automatically for one 640-unit lap. At the default pace, a clean lap in Classic without bonuses takes about 32 seconds. Each of the three regular horses has a 50% chance to jump each hurdle. On a miss, the rail stays up and the horse flashes while it runs at half speed for one second, costing half a second on the clock. Its backers see “Missed hurdle!” on their phones. Epona is 50% bigger and smashes through its section of each hurdle. Keep racing past unpicked finishers. The first backed horse across wins for its side. Draw uniformly among backed horses that finish at exactly the same time.
 
-Each horse gets a fresh random pace every eight strides. The Genie gets a 1% head start per human. Strength has no effect. Sprint doubles the distance covered per stride.
+The course starts with four hurdles. Each copy of More Hurdles gives the Genie an independent 80% chance to add one for all horses. Shockwave slows other horses within 5 m per copy for one second when Epona breaks a hurdle.
+
+Each horse draws a stride time between 40 and 60 ms at the start and every eight strides, before bonuses. The Genie gets a 1% head start per human. Strength has no effect. Sprint doubles the distance covered per stride.
 
 The [field](raceField.ts) handles automatic strides, rail and peel contacts, shockwaves and boost deadlines on a shared race clock. Use the highest copy count per passive [wish](race.ts) on a shared horse. Give each player one private charge per copy of Nitro Boost or Banana Peel. The [broadcast](raceBroadcast.ts) follows the current leader at fixed zoom and shows directions and meter gaps at the top.
 

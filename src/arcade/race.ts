@@ -8,6 +8,7 @@ import { pick, wish } from '../wishes'
 
 function validate(o: Options) {
   const c = o.minigames.horseRace
+  requireValue('horseRace.hurdles', c.hurdles === undefined || typeof c.hurdles === 'boolean')
   for (const key of ['trackUnits', 'strideMs'] as const) {
     requireValue('horseRace.' + key, Number.isSafeInteger(c[key]) && c[key] > 0)
   }
@@ -20,7 +21,7 @@ function validate(o: Options) {
 function start(r: Round) {
   const c = r.options.minigames.horseRace
   const screen = element(r.screen, 'div', 'ar ar-host ar-race')
-  const tv = broadcast(screen, c.trackUnits, r.roundNumber)
+  const tv = broadcast(screen, c.trackUnits, r)
   const card = paddock(screen)
   const picks = new Map<string, number>()
   let prediction: number | undefined
@@ -170,7 +171,7 @@ export const horseRace: Game = {
           'rare',
           'shock',
           'Shockwave',
-          'Smash a hurdle to halve speed within 10 m for 1s. Extra copies add 5 m.',
+          'Smash a hurdle to halve speed within 5 m for 1s. Extra copies add 5 m.',
         )
       : wish('common', 'jump', 'Clear the Rail', 'Add 15 percentage points to your horse’s jump chance.'),
     wish('common', 'speed', 'Top Speed', 'Raise your horse’s top speed by 15%.'),
@@ -182,6 +183,16 @@ export const horseRace: Game = {
       'Banana Peel',
       'Slow any horse to half speed for 1s. One throw per copy each race.',
     ),
+    ...(side === 'genie'
+      ? [
+          wish(
+            'common',
+            'hurdles',
+            'More Hurdles',
+            'Each copy has an 80% chance to add a hurdle for all horses.',
+          ),
+        ]
+      : []),
   ],
   validate,
   start,

@@ -1,5 +1,6 @@
+import { selectionSound } from './selectionSounds'
 import highlight from '../assets/sound/highlight-1.wav'
-import hover from '../assets/sound/hover-1.wav'
+import hover from '../assets/sound/hover-2.wav'
 import click from '../assets/sound/click-1.wav'
 import foil1 from '../assets/sound/instruments/foil-1.wav'
 import foil2 from '../assets/sound/instruments/foil-2.wav'
@@ -49,25 +50,48 @@ export function playPauseSound() {
   return () => clip.pause()
 }
 
-export function installButtonSounds() {
+export function installButtonSounds(doc = document) {
+  const win = doc.defaultView!
   const hoverSound = new Audio(hover)
   const clickSound = new Audio(click)
+  const selection = new Audio()
 
-  function play(event: Event, sound: HTMLAudioElement) {
-    if (sessionMuted || !(event.target instanceof Element)) return
-    const button = event.target.closest('button:enabled')
-    if (!button) return
-    if (event.type === 'pointerover' && event instanceof PointerEvent) {
-      if (event.pointerType === 'touch') return
-      if (event.relatedTarget instanceof Node && button.contains(event.relatedTarget)) return
-    }
+  function buttonFor(target: EventTarget | null) {
+    // WebKit can keep the parent window's prototypes on nodes portaled into the demo phone.
+    if (sessionMuted || !(target instanceof Element || target instanceof win.Element)) return
+    return target.closest<HTMLButtonElement>('button:enabled')
+  }
+
+  function play(sound: HTMLAudioElement) {
     sound.currentTime = 0
     // Browsers may block hover audio until the first user gesture.
     void sound.play().catch(() => {})
   }
 
-  document.addEventListener('pointerover', (event) => play(event, hoverSound), true)
-  document.addEventListener('click', (event) => play(event, clickSound), true)
+  doc.addEventListener(
+    'pointerover',
+    (event) => {
+      if (event.pointerType === 'touch') return
+      const button = buttonFor(event.target)
+      if (!button || button === buttonFor(event.relatedTarget)) return
+      play(hoverSound)
+    },
+    true,
+  )
+
+  doc.addEventListener(
+    'click',
+    (event) => {
+      const button = buttonFor(event.target)
+      if (!button) return
+      const url = selectionSound(button.dataset.selectionSound)
+      if (!url) return play(clickSound)
+      // Reuse one player so rapidly browsing masks or wishes doesn't stack their tails.
+      if (selection.getAttribute('src') !== url) selection.src = url
+      play(selection)
+    },
+    true,
+  )
 }
 
 export function lobbyJoinSound() {
@@ -94,10 +118,69 @@ export function roundAudioContext() {
   if (sessionMuted) return
   return (roundAudio ??= hostAudioContext())
 }
-export function unlockCountdown() {
+export function unlockRoundAudio() {
   const ctx = roundAudioContext()
   if (ctx?.state === 'suspended') void ctx.resume().catch(() => {})
 }
+export async function loadMusic(ctx: AudioContext, url: string) {
+  const response = await fetch(url)
+  return ctx.decodeAudioData(await response.arrayBuffer())
+}
+
+let victoryClips: Promise<AudioBuffer[]> | undefined
+export function prepareVictory() {
+  const ctx = roundAudioContext()
+  if (!ctx) return
+  // Decode during the match so the first cue can start as the winner appears.
+  return (victoryClips ??= Promise.all(
+    ['success', 'invincibility'].map((name) =>
+      loadMusic(ctx, import.meta.env.BASE_URL + 'music/' + name + '.mp3'),
+    ),
+  ).catch(() => {
+    victoryClips = undefined
+    return []
+  }))
+}
+
+export function playVictory(elapsed: { current: number }, finalWin: boolean, onMusic: () => void) {
+  const ctx = roundAudioContext()
+  if (!ctx) return
+  let disposed = false
+  let start: number | undefined
+  let frame = 0
+  const sources: AudioBufferSourceNode[] = []
+  void prepareVictory()?.then(([success, music]) => {
+    if (disposed || !success || !music) return
+    const now = ctx.currentTime
+    start = now
+    // Resume at the same point in the effect, silence or music after a pause.
+    const play = (clip: AudioBuffer, at: number) => {
+      const offset = elapsed.current - at
+      if (offset >= clip.duration) return
+      const source = ctx.createBufferSource()
+      source.buffer = clip
+      source.connect(ctx.destination)
+      source.start(now + Math.max(0, -offset), Math.max(0, offset))
+      sources.push(source)
+    }
+    if (finalWin) play(success, 0)
+    const musicAt = finalWin ? success.duration + 1 : 1
+    play(music, musicAt)
+    // Follow the audio clock so a suspended context cannot launch the burst early.
+    const launch = () => {
+      if (ctx.currentTime >= now + musicAt - elapsed.current) onMusic()
+      else frame = requestAnimationFrame(launch)
+    }
+    if (elapsed.current < musicAt) launch()
+  })
+  return () => {
+    disposed = true
+    cancelAnimationFrame(frame)
+    if (start !== undefined) elapsed.current += ctx.currentTime - start
+    for (const source of sources) source.stop()
+  }
+}
+
 const foils = [foil1, foil2, foil3, foil4, foil5]
 const countdownClips = new Map<number, AudioBuffer>()
 
