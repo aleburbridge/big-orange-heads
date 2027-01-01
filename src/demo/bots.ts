@@ -43,9 +43,19 @@ const chessBot: BotMove = ({ data, elapsed, send }) => {
   return choice ? 1250 : 350
 }
 
-const raceBot: BotMove = ({ data, index, send }) => {
+const raceBot: BotMove = ({ data, index, send, options }) => {
   const ticket = data as Ticket
-  if ('choices' in ticket && !ticket.horse) send({ horse: ticket.choices[index % ticket.choices.length] })
+  if ('choices' in ticket) {
+    if (!ticket.horse) send({ horse: ticket.choices[index % ticket.choices.length] })
+    return 400
+  }
+  const progress = ticket.distance / options.minigames.horseRace.trackUnits
+  if (ticket.targets.length && progress > 0.18 + 0.04 * index) {
+    const target = ticket.horse === 2 ? ticket.targets.find((n) => n !== 2) : 2
+    if (target && ticket.targets.includes(target)) send({ peel: target })
+  }
+  if (ticket.nitro && !ticket.rocket && progress > 0.35 + 0.04 * index) send({ nitro: ticket.nitro })
+  return 400
 }
 
 const moves: Record<GameId, BotMove> = {

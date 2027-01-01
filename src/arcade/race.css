@@ -466,3 +466,116 @@
     opacity: 1;
   }
 }
+
+.ar-race-pad {
+  position: relative;
+}
+.ar-actions:not([hidden]) {
+  display: flex;
+  gap: 2cqw;
+}
+.ar :is(.ar-actions, .ar-aim) button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22em;
+  min-height: 46px;
+  flex: 1;
+  color: #fff;
+  text-shadow: 1px 2px #241709;
+  font:
+    bold min(5.4cqw, 4.8cqh)/1.1 'Race Gothic',
+    monospace;
+  padding: 0.15em;
+  border: 4px outset #8ad9ff;
+  background: linear-gradient(#1568cd, #102875);
+  touch-action: manipulation;
+}
+.ar :is(.ar-actions, .ar-aim) button[hidden] {
+  display: none;
+}
+.ar .ar-actions .ar-peel,
+.ar .ar-aim .ar-target {
+  background: linear-gradient(#c17413, #763808);
+  border-color: #ffe15d;
+}
+.ar-actions button::before,
+.ar-aim strong::before {
+  content: '';
+  width: min(8cqw, 32px);
+  aspect-ratio: 1;
+  background: url('/race/banana.webp') center/contain no-repeat;
+}
+.ar-actions .ar-nitro::before,
+.ar-book.ar-boosted .ar-steed::after {
+  content: '';
+  display: block;
+  width: min(12cqw, 62px);
+  aspect-ratio: 2;
+  background: url('/race/nitro.webp') 0 0/800% 100% no-repeat;
+}
+.ar-book.ar-boosted .ar-steed {
+  position: relative;
+  translate: -10% 0;
+}
+.ar-book.ar-boosted .ar-steed::after {
+  position: absolute;
+  left: 73%;
+  top: 44%;
+  width: 48%;
+}
+.ar-aim:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  gap: min(1.5cqh, 10px);
+  padding-inline: 4%;
+  background: #130d09f7;
+  overflow: auto;
+}
+.ar-aim strong {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4em;
+  color: #fff49b;
+  font-size: min(7cqw, 6cqh);
+}
+.ar :is(.ar-actions, .ar-aim) button:active {
+  border-style: inset;
+}
+.ar .ar-aim button:disabled {
+  opacity: 0.45;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .ar-aim:not([hidden]) {
+    grid-template-columns: 1fr 1fr;
+    padding-inline: 0;
+  }
+  .ar-aim :is(strong, .ar-cancel) {
+    grid-column: 1 / -1;
+  }
+  .ar :is(.ar-actions, .ar-aim) button {
+    font-size: min(3.7cqw, 7.5cqh);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ar-book.ar-boosted .ar-steed::after {
+    animation: ar-rocket 0.5s steps(8) infinite;
+  }
+  .ar-book.ar-slowed .ar-genie-horse {
+    animation:
+      race-poly 2.88s steps(24) infinite,
+      race-blink 1s steps(1) forwards;
+  }
+  .ar-frozen .ar-book.ar-boosted .ar-steed::after {
+    animation-play-state: paused;
+  }
+}
+@keyframes ar-rocket {
+  to {
+    background-position-x: calc(800% / 7);
+  }
+}

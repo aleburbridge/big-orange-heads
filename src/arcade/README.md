@@ -14,6 +14,8 @@ All four run automatically for one 320-unit lap. At the default pace, a clean la
 
 Each horse gets a fresh random pace every eight strides. The Genie gets a 1% head start per human. Strength has no effect. Sprint doubles the distance covered per stride.
 
+The [field](raceField.ts) handles automatic strides, rail and peel contacts, shockwaves and boost deadlines on a shared race clock. Use the highest copy count per passive [wish](race.ts) on a shared horse. Keep nitro and peel uses private to the owner. The [broadcast](raceBroadcast.ts) follows the current leader at fixed zoom and shows directions and meter gaps at the top.
+
 ## Other games
 
 [Heart Attack](heart/match.ts) resolves shots, boss attacks and jumps. [Penguin’s Arena](penguins/match.ts) resolves throws, pickups and ring-outs. [Temple Run](temple/match.ts) is a succession showdown alongside [Bumper Balls](../showdown/index.ts). Test both roles from the [solo demo](../../README.md#solo-demo).

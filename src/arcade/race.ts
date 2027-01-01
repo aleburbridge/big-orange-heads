@@ -4,7 +4,7 @@ import { element, requireValue, record } from './shared'
 import { broadcast } from './raceBroadcast'
 import { heat, humanHorses, genieHorse, slowdownAt, standings } from './raceField'
 import { controller, paddock, type Ticket } from './racePhone'
-import { penaltyWish, pick } from '../wishes'
+import { pick } from '../wishes'
 
 function validate(o: Options) {
   const c = o.minigames.horseRace
@@ -39,8 +39,15 @@ function start(r: Round) {
     let ticket: Ticket
     if (horse && race) {
       const runner = race.field[horse - 1]
+      const power = race.powers.get(id)!
       ticket = {
         horse,
+        nitro: closed ? 0 : power.nitro,
+        targets:
+          !closed && power.peel ? race.field.filter((h) => h.crossed === undefined).map((h) => h.number) : [],
+        rocket: elapsed < runner.nitroUntil,
+        banana: elapsed < runner.bananaUntil,
+        cause: slowdownAt(runner, elapsed)?.cause,
         distance: runner.distance,
         slowed: !!slowdownAt(runner, elapsed),
         place: 1 + race.field.filter((other) => standings(other, runner) < 0).length,
@@ -77,12 +84,12 @@ function start(r: Round) {
       elapsed = now - startTime
       const winner = race.advance(elapsed)
       tv?.update(race.field, elapsed, race.times, winner)
+      if (winner) closed = true
       if (winner || elapsed - lastSent >= 125) {
         notify()
         lastSent = elapsed
       }
       if (winner) {
-        closed = true
         r.result?.(winner.name + ' won in ' + (race.times[0] / 1000).toFixed(1) + 's')
         r.finish(winner.genie ? 'genie' : 'humans')
         return
@@ -115,9 +122,16 @@ function start(r: Round) {
       }
     },
     input(id: string, message: unknown) {
-      if (paused || closed || race || picks.has(id) || !record(message)) return
+      if (paused || closed || !record(message)) return
       const now = r.now()
-      if (now >= deadline || !r.players.some((p) => p.id === id)) return
+      if (race) {
+        if (race.use(id, message, now - startTime)) {
+          elapsed = now - startTime
+          notify()
+        }
+        return
+      }
+      if (picks.has(id) || now >= deadline || !r.players.some((p) => p.id === id)) return
       const { horse } = message
       if (typeof horse !== 'number' || !choices(id).includes(horse)) return
       picks.set(id, horse)
@@ -141,15 +155,22 @@ export const horseRace: Game = {
     pick('sprint', 'Sprint', 'Every stride covers double distance.'),
   ],
   wishes: (side) => [
-    pick('flying-start', 'Flying Start', 'Start ⅛ of the track ahead, up to 40% total.'),
-    pick('gallop', 'Gallop', 'Gain a stride every six taps.'),
-    pick('gate', 'Gate Crasher', 'Gain a stride on each of your first six taps.'),
-    pick('finish', 'Photo Finish', 'Gain a stride every other tap in the last quarter.'),
     side === 'genie'
-      ? penaltyWish('dark', 'Dark Horse', 'Gain a stride every twelve taps.')
-      : pick('pace', 'Pace Notes', 'Earn 5 IQ on your twentieth tap.'),
+      ? pick('shock', 'Shockwave', 'Smash a hurdle to halve speed within 10 m for 1s. Extra copies add 5 m.')
+      : pick('jump', 'Clear the Rail', 'Add 15 percentage points to your horse’s jump chance.'),
+    pick('speed', 'Top Speed', 'Raise your horse’s top speed by 15%.'),
+    pick('resist', 'Peel Resistance', 'Ignore banana peel slowdowns.'),
+    pick('nitro', 'Nitro Boost', 'Fire a blue rocket for 50% more speed for 2s. One charge per copy.'),
+    pick('peel', 'Banana Peel', 'Throw one peel per race at any horse. It runs at half speed for 1s.'),
+    {
+      ...pick(
+        'banana',
+        'Banana Boost (Rare)',
+        'Peels give 50% more speed for 1s per copy, even with resistance.',
+      ),
+      rare: true,
+    },
   ],
-
   validate,
   start,
   controller,

@@ -112,7 +112,7 @@ it('changes only the current Genie’s mask while keeping the demo seat and roun
     })
     try {
       expect(views.at(-1)).toMatchObject({ genieMask: 'oni', player: { name: 'Peaches' } })
-      expect(views.at(-1)?.wishes).toHaveLength(2)
+      expect(views.at(-1)?.wishes).toHaveLength(3)
       updated.select(state.genie)
       expect(views.at(-1)?.player).toMatchObject({ name: 'Pip', mask: 'oni' })
     } finally {

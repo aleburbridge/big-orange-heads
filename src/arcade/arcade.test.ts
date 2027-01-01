@@ -3,6 +3,8 @@ import type { Game, Options, PlayerState, Round, Side } from '../types'
 import defaults from '../../spec/big-orange-heads-options.json'
 import { asyncChess, horseRace } from './index'
 import {
+  gapLabel,
+  leader,
   lanes,
   lap,
   progressAt,
@@ -242,57 +244,139 @@ describe('Playing the Ponies', () => {
     )
     expect(poses.size).toBe(32)
   })
-  it('holds the reduced-motion camera fixed for the entire lap', () => {
-    const camera = (progress: number) =>
-      raceCamera(
-        lanes.map((side) => trackPoint(progress, side)),
-        true,
-      )
-    for (const p of [...fences, 1]) expect(camera(p)).toEqual(camera(0))
+  it('follows the running leader at fixed zoom around the oval and marks gaps in meters', () => {
+    for (const front of [0.1, ...fences, 0.97]) {
+      const camera = raceCamera(front)
+      const point = trackPoint(front, 0)
+      expect(camera.x + point.x).toBeCloseTo(128)
+      expect(camera.y + point.y).toBeCloseTo(139)
+      expect(raceCamera(leader([front, 0.02, 0.04, 1]))).toEqual(camera)
+      expect(raceCamera(front, true)).toEqual(raceCamera(0, true))
+    }
+    expect(gapLabel(0.75, 0.5, 320)).toBe('80m')
+    expect(gapLabel(0.75, 0.7499, 320)).toBe('<1m')
+    expect(gapLabel(0.75, 0.75, 320)).toBe('LEAD')
+    expect(gapLabel(0.75, 1, 320)).toBe('FIN')
   })
-  it('keeps a spread-out field in view without cuts when the leader changes', () => {
-    const { r } = fixture()
-    let n = 0
-    r.random = () => ((n++ * 17) % 29) / 29
+  it('takes the best copy count per horse bonus and leaves unpicked horses unchanged', () => {
+    const { r, players } = fixture()
+    players[1].wishIds = ['jump', 'speed', 'speed']
+    players[2].wishIds = ['jump', 'jump', 'speed']
+    players[0].wishIds = ['speed']
+    const draws = [0, 0, 0, 0, 0.64, 0.65, 0.799, 0.8]
+    r.random = () => draws.shift() ?? 0.5
     const race = heat(
       r,
       new Map([
         ['0', 2],
         ['1', 1],
-        ['2', 3],
+        ['2', 1],
       ]),
     )
-    const total = r.options.minigames.horseRace.trackUnits
-    function screen(t: number) {
-      race.advance(t)
-      const pack = race.field.map((h, i) => trackPoint(progressAt(h, t, total), lanes[i]))
-      const camera = raceCamera(pack)
-      return pack.map((p) => ({
-        x: camera.x + p.x * camera.scale,
-        y: camera.y + p.y * camera.scale,
-        scale: camera.scale,
-      }))
+    expect(race.field[0].jumps).toEqual([true, true, true, false])
+    expect(race.field[0].strideMs).toBeCloseTo(60 / 1.3)
+    expect(race.field[1].strideMs).toBeCloseTo(60 / 1.15)
+    expect(race.field[2].strideMs).toBeCloseTo(60)
+    expect(race.field[2].jumps).toEqual([false, false, false, false])
+  })
+  it('keeps nitro charges and peel throws private across pauses, retries and reconnects', () => {
+    const { r, players, states, advance } = fixture()
+    players[1].wishIds = ['nitro', 'nitro', 'peel', 'peel']
+    players[2].wishIds = ['nitro']
+    const game = horseRace.start(r)
+    game.input!('0', { horse: 2 })
+    game.input!('1', { horse: 1 })
+    game.input!('2', { horse: 1 })
+    game.paused!(true)
+    game.input!('1', { nitro: 2 })
+    game.paused!(false)
+    expect(states[1].nitro).toBe(2)
+    game.input!('1', { peel: 5 })
+    expect(states[1].targets).toEqual([1, 2, 3, 4])
+    game.input!('1', { peel: 2 })
+    game.input!('1', { nitro: 2 })
+    game.input!('1', { nitro: 2 })
+    game.input!('1', { peel: 1 })
+    advance(800)
+    game.reconnect!('1')
+    expect(states[1]).toMatchObject({ nitro: 1, rocket: true, targets: [], slowed: false })
+    expect(states[2]).toMatchObject({ nitro: 1, rocket: true, targets: [] })
+    expect(states[0]).toMatchObject({ cause: 'banana', nitro: 0 })
+    game.input!('2', { nitro: 1 })
+    advance(1500)
+    expect(states[2]).toMatchObject({ nitro: 0, rocket: true })
+    advance(1800)
+    expect(states[1]).toMatchObject({ nitro: 1, rocket: false })
+    game.stop!()
+  })
+  it('puts a peel ahead of the target and resolves resistance or the rare self-boost at contact', () => {
+    for (const wishes of [[], ['resist'], ['resist', 'banana', 'banana']]) {
+      const { r, players } = fixture()
+      r.random = () => 0.5
+      players[1].wishIds = ['peel', ...wishes]
+      const race = heat(
+        r,
+        new Map([
+          ['0', 2],
+          ['1', 1],
+          ['2', 1],
+        ]),
+      )
+      const h = race.field[0]
+      expect(race.use('1', { peel: 1 }, 0)).toBe(true)
+      expect(race.use('1', { peel: 3 }, 0)).toBe(false)
+      race.advance(599)
+      expect(h.rate).toBe(1)
+      race.advance(600)
+      expect(h.rate).toBe(wishes.length === 0 ? 0.5 : wishes.includes('banana') ? 1.5 : 1)
+      race.advance(2600)
+      expect(h.rate).toBe(1)
+      expect(h.distance).toBe(wishes.length === 0 ? 21 : wishes.includes('banana') ? 36 : 26)
     }
-    let last = screen(0)
-    let largestStep = 0
-    let margin = Infinity
-    for (let t = 10; t <= 30000; t += 10) {
-      const current = screen(t)
-      for (const [i, { x, y, scale }] of current.entries()) {
-        largestStep = Math.max(largestStep, Math.hypot(x - last[i].x, y - last[i].y))
-        // Check the whole scaled sprite, including jump height and shadow.
-        margin = Math.min(
-          margin,
-          x - 36 * scale,
-          256 - x - 36 * scale,
-          y - 21 - 61 * scale,
-          224 - y - 20 * scale,
-        )
-      }
-      last = current
+  })
+  it('applies nitro mid-stride without changing the clock or rerolling jumps', () => {
+    const { r, players } = fixture()
+    r.random = () => 0.5
+    players[0].wishIds = ['nitro']
+    const race = heat(
+      r,
+      new Map([
+        ['0', 2],
+        ['1', 1],
+        ['2', 1],
+      ]),
+    )
+    expect(race.use('0', { nitro: 1 }, 50)).toBe(true)
+    race.advance(2050)
+    expect(race.field[1]).toMatchObject({ distance: 36, rate: 1, steps: 30 })
+    expect(race.use('0', { nitro: 1 }, 2060)).toBe(false)
+  })
+  it('sends one shock per rail, only within the current range, including between strides', () => {
+    function simulate(count: number, frames: boolean) {
+      const { r, players } = fixture()
+      players[0].wishIds = Array(count).fill('shock')
+      r.options.minigames.horseRace.genieLeadPercentPerHuman = 2
+      r.random = () => 0.25
+      const race = heat(
+        r,
+        new Map([
+          ['0', 2],
+          ['1', 1],
+          ['2', 1],
+        ]),
+      )
+      if (frames) for (let i = 0; i < 4500; i += 13) race.advance(i)
+      race.advance(4500)
+      return race.field
     }
-    expect(largestStep).toBeLessThan(6)
-    expect(margin).toBeGreaterThan(0)
+    expect(simulate(1, false)[0].slowdowns).toHaveLength(0)
+    const field = simulate(2, false)
+    expect(field).toEqual(simulate(2, true))
+    expect(field[0].slowdowns).toEqual([
+      { start: field[1].rails[0], end: field[1].rails[0] + 1000, cause: 'shock' },
+    ])
+    expect(field[1].slowdowns).toHaveLength(0)
+    expect(field[3].slowdowns).toEqual(field[0].slowdowns)
   })
   it('accepts one legal pick per phone and restores private picks after a handoff', () => {
     const { r, states, advance, winners } = fixture(8)

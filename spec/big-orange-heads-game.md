@@ -19,7 +19,7 @@ If a phone disconnects, the game pauses. Rejoin in the same browser and ready up
 
 **Winners get three choices. Losers get five.** Each player picks one wish on their own phone, including the Genie. A player who already has a head picks two different slots. A normal offer has distinct options. Another player can get the same wish. You can take another copy in a later round if the effect stacks. Open the Wish Book to check your copies.
 
-Each wish takes effect next round and lasts until the reign ends. A Genie penalty wish trades some immediate power for a bigger IQ loss on future wins. For example, Dark Horse gives one extra stride every twelve taps plus 5 extra IQ damage per win. Gallop gives a stride every six taps.
+Each wish takes effect next round and lasts until the reign ends. A Genie penalty wish trades some immediate power for a bigger IQ loss on future wins. Playing the Ponies uses the standard IQ loss without a penalty wish.
 
 Choices time out after 30 seconds. The game keeps any selected slots and fills missing picks at random from the remaining slots. This also applies when the Genie is choosing a game or twist.
 
@@ -49,6 +49,20 @@ Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold 
 All four horses run automatically and change pace randomly. Ganondorf’s Horse is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
 
 The first picked horse to cross the 320-unit finish wins for its side. Keep racing if an unpicked horse finishes first. If picked horses cross at exactly the same time, choose one of those horses at random.
+
+The camera follows the leading horse at fixed zoom. The top strip points toward each trailing horse and shows its gap in meters. After an unpicked horse finishes, follow the next running leader.
+
+Your wishes follow the horse you pick each round. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Each ordinary offer has a 10% chance to replace one slot with Banana Boost.
+
+| Wish | Effect |
+| --- | --- |
+| Clear the Rail · humans | Add 15 percentage points per copy to the chance of clearing a hurdle, up to 100%. |
+| Shockwave · Genie | Each broken hurdle halves the speed of other horses within 10 m for one second. Each extra copy extends the range by 5 m. |
+| Top Speed | Raise maximum speed by 15% per copy. |
+| Nitro Boost | Press Nitro to fire a blue rocket for 50% more speed for two seconds. Each copy gives one charge per race. |
+| Banana Peel | Once per race, throw a peel in front of any unfinished horse, including your own. It runs at half speed for one second. Extra copies give no extra throws. |
+| Peel Resistance | Cancel the slowdown from peels. |
+| Banana Boost · rare | A peel increases speed by 50% for one second per copy. This takes priority over resistance. |
 
 ## Becoming the Genie
 

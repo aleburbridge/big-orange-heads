@@ -27,6 +27,8 @@ Human picks use the original silk rows 1, 3 and 4, the matching discs and five v
 
 The [bonk](../public/race/bonk.wav) on a missed jump comes from OpenAI Sound, trimmed and pitched down. The Genie’s [explosion](../public/race/explosion.wav) comes from the supplied Roblox Explosion Sound Effect MP4 (Y2A43FW0fb4), trimmed to 0.430–1.546 seconds and mixed to mono at 32 kHz. It plays with the wood snap. Check distribution rights before publishing the supplied recording.
 
+The race’s [blue rocket](../public/race/nitro.webp), [curled peel](../public/race/banana.webp) and [shockwave](../public/race/shock.webp) come from the [editable Blender scene](../assets/race/pony-wishes.blend). Print all three with `blender -b assets/race/pony-wishes.blend --python-exit-code 1 -P scripts/print-pony-wishes.py`. The rocket’s eight poses run at 16 fps. Use the first pose and a stationary shock ring with reduced motion.
+
 The [blast strip](../public/race/hurdle-blast.webp) has 18 transparent 144 × 144 frames at 24 fps. To print the [editable fireball, smoke and embers](../assets/race/hurdle-blast.blend) in Blender 4.5, run `blender -b assets/race/hurdle-blast.blend --python-exit-code 1 -P scripts/print-hurdle-blast.py`. The [script](../scripts/print-hurdle-blast.py) can rebuild the scene from scratch using `--factory-startup` in place of the scene path.
 
 The [editable Blender scene](../assets/race/ganondorf-horse.blend) contains the rig, textures and animations imported from the supplied `ganondorf-horse.glb` at 30 fps. To render frames 0–23 of the `Gallop` action, run the [printer](../scripts/print-ganondorf-horse.py) from the project root with Blender 4.5.

@@ -28,7 +28,7 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 | Start here | What to try |
 | --- | --- |
 | `/?demo` | Pick a horse in Playing the Ponies. |
-| `/?demo=midgame` | Start round four as Grant with a head. Check the Wish Book and two copies of Gallop. Pip is Genie. |
+| `/?demo=midgame` | Start round four as Grant with a head. Pick a horse, fire two Nitro Boosts and throw one peel at any unfinished horse. Switch to Pip to try the Genie’s shockwave. |
 | `/?demo=chess` | Move white pieces or switch to a human and advance black pawns. |
 | `/?demo=heart` | Aim a boss attack or dodge waves as a runner. |
 | `/?demo=penguins` | Move and aim with separate thumbs. Pick up a weapon and use it. |

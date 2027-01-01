@@ -42,14 +42,9 @@ export function raceView(angle: number, quarterSteps: number) {
   return { row: view < 0 ? quarterSteps - view : view, mirror }
 }
 
-// The horse's clock advances at half speed during each missed hurdle.
-// Use it for both the distance along the track and the gallop animation.
+// Integrate the current rate since the last physical event.
 export function runningTime(h: Runner, elapsed: number) {
-  let time = elapsed
-  for (const { start, end } of h.slowdowns) {
-    time -= Math.max(0, Math.min(end, elapsed) - start) / 2
-  }
-  return time
+  return h.clock + (elapsed - h.at) * h.rate
 }
 
 export function progressAt(h: Runner, elapsed: number, total: number) {
@@ -70,24 +65,20 @@ export function strideProgress(h: Runner, time: number, total: number) {
   return (distance - h.lead * (1 - release) ** 2) / total
 }
 
-type Point = { x: number; y: number }
-export function raceCamera(pack: Point[], still = false) {
-  if (still) return { x: 128, y: 144 - trackPoint(0, 0).y, scale: 1 }
-  const xs = pack.map((p) => p.x)
-  const ys = pack.map((p) => p.y)
-  const left = Math.min(...xs),
-    right = Math.max(...xs)
-  const top = Math.min(...ys),
-    bottom = Math.max(...ys)
-  // Leave headroom for a jumping horse and the position strip. The view
-  // follows the ground so neither the jump nor a change of leader bumps it.
-  // A pack turning in formation keeps the same diameter and camera scale.
-  let diameter = 0
-  for (let i = 0; i < pack.length; i++) {
-    for (let j = 0; j < i; j++) {
-      diameter = Math.max(diameter, Math.hypot(pack[i].x - pack[j].x, pack[i].y - pack[j].y))
-    }
-  }
-  const scale = Math.min(1, 194 / (diameter + 86))
-  return { x: 128 - ((left + right) * scale) / 2, y: 124 + (20 - (top + bottom) / 2) * scale, scale }
+// Follow the leader's position along the centerline. Lane changes at the
+// front therefore never tug the camera sideways or change the zoom.
+export function raceCamera(front: number, still = false) {
+  const point = trackPoint(still ? 0 : front, 0)
+  return { x: 128 - point.x, y: 139 - point.y }
+}
+
+export function leader(positions: number[]) {
+  return Math.max(0, ...positions.filter((p) => p < 1))
+}
+
+export function gapLabel(front: number, progress: number, total: number) {
+  if (progress === 1) return 'FIN'
+  if (progress === front) return 'LEAD'
+  const gap = Math.round((front - progress) * total)
+  return gap ? gap + 'm' : '<1m'
 }

@@ -15,7 +15,7 @@ export type PlayerState = {
 export type Delivery = 'reliable' | 'fast'
 export type RoundPlayer = Readonly<Omit<PlayerState, 'wishIds'>> & { readonly wishIds: readonly string[] }
 export type PickOption = { id: string; name: string; text: string }
-export type Wish = PickOption & { extraIqLoss?: number; unique?: boolean }
+export type Wish = PickOption & { extraIqLoss?: number; unique?: boolean; rare?: boolean }
 export type Round = {
   screen: HTMLElement
   roundNumber: number

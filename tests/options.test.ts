@@ -2,14 +2,14 @@ import { expect, it } from 'vitest'
 import { games, validateOptions } from '../src/catalog'
 import defaults from '../spec/big-orange-heads-options.json'
 import { wingdingsChance } from '../src/wishes/options'
-import { displayWish, symbols, eligibleWishes } from '../src/wishes'
+import { displayWish, symbols, eligibleWishes, offer } from '../src/wishes'
 
-it('offers four regular games with five repeatable wishes and a penalty wish each', () => {
+it('offers four regular games with five repeatable wishes and only the applicable IQ penalties', () => {
   validateOptions(defaults)
   expect(Object.keys(games).sort()).toEqual(['asyncChess', 'heartAttack', 'horseRace', 'penguins'])
   for (const game of Object.values(games)) {
     expect(game.twists.length).toBeGreaterThan(1)
-    expect(game.wishes('genie').some((w) => w.extraIqLoss === 5)).toBe(true)
+    expect(game.wishes('genie').some((w) => w.extraIqLoss === 5)).toBe(game !== games.horseRace)
     expect(game.wishes('humans').every((w) => !w.extraIqLoss)).toBe(true)
   }
   expect(() => validateOptions(defaults, { broken: { ...games.horseRace, wishes: () => [] } })).toThrow(
@@ -51,9 +51,42 @@ it('skips owned one-offs and leaves other options available on every later deal'
     ],
   }
   validateOptions(defaults, { game })
-  const player = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: ['extra', 'gate'] }
+  const player = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: ['extra', 'speed'] }
   const eligible = eligibleWishes(game, player, 'g').map((w) => w.id)
-  expect(eligible).toHaveLength(5)
-  expect(eligible).toContain('gate')
+  expect(eligible).toHaveLength(6)
+  expect(eligible).toContain('speed')
   expect(eligible).not.toContain('extra')
+})
+
+it('rolls a rare peel bonus once for either offer size without changing head deals', () => {
+  const p = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: [] }
+  for (const side of ['genie', 'humans'] as const)
+    for (const size of [3, 5]) {
+      const choices = games.horseRace.wishes(side)
+      expect(choices.map((c) => c.id)).toEqual([
+        side === 'genie' ? 'shock' : 'jump',
+        'speed',
+        'resist',
+        'nitro',
+        'peel',
+        'banana',
+      ])
+      for (const roll of [0.099, 0.1]) {
+        const ids = offer(p, choices, size, () => roll, 0, false).ids
+        expect(new Set(ids).size).toBe(size)
+        expect(ids.includes('banana')).toBe(roll < 0.1)
+      }
+      expect(
+        offer(
+          p,
+          choices,
+          size,
+          () => {
+            throw Error('unexpected draw')
+          },
+          0,
+          true,
+        ).ids,
+      ).toEqual(Array(size).fill('head'))
+    }
 })

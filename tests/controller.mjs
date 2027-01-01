@@ -273,11 +273,11 @@ async function checkPenguinRecovery(page, { send, inputs }) {
 }
 
 const items = [
-  { name: 'Gallop', text: 'Gain a stride every six taps.' },
-  { name: 'Flying Start', text: 'Start ahead.' },
-  { name: 'Gate Crasher', text: 'Take an extra stride.' },
-  { name: 'Photo Finish', text: 'Accelerate near the finish.' },
-  { name: 'Pace Notes', text: 'Earn 5 IQ on your twentieth tap.' },
+  { name: 'Top Speed', text: 'Raise your horse’s top speed by 15%.' },
+  { name: 'Clear the Rail', text: 'Add 15 percentage points to your horse’s jump chance.' },
+  { name: 'Nitro Boost', text: 'Fire a blue rocket for 50% more speed for 2s. One charge per copy.' },
+  { name: 'Peel Resistance', text: 'Ignore banana peel slowdowns.' },
+  { name: 'Banana Peel', text: 'Throw one peel per race at any horse. It runs at half speed for 1s.' },
 ]
 const wish = {
   ...state,
@@ -300,7 +300,7 @@ async function checkCollection(page, { send }) {
   })
   await page.getByLabel('My wishes').click()
   const dialog = page.getByRole('dialog', { name: 'Your wishes' })
-  await dialog.getByText('2× Gallop').waitFor()
+  await dialog.getByText('2× Top Speed').waitFor()
   const entries = dialog.locator('.entry')
   assert.equal(await entries.count(), items.length)
   for (const [width, height] of sizes) {

@@ -2,9 +2,19 @@ import { hurdleSound } from './raceAudio'
 import { drawResults } from './raceResults'
 import { element } from './shared'
 import { slowdownAt, standings, type Runner } from './raceField'
-import { blast, contacts, fences, hurdle, rail } from './raceHurdles'
+import { blast, fences, hurdle, rail } from './raceHurdles'
 import { scenery } from './raceScenery'
-import { lanes, lap, progressAt, raceCamera, raceView, runningTime, trackPoint } from './raceTrack'
+import {
+  gapLabel,
+  leader,
+  lanes,
+  lap,
+  progressAt,
+  raceCamera,
+  raceView,
+  runningTime,
+  trackPoint,
+} from './raceTrack'
 
 // The prototype recorded a 32 × 28 tile map every five video frames.
 // Only scenery comes from the recording. Positions always come from this race.
@@ -33,6 +43,9 @@ function load() {
     image('results.png'),
     image('wood.png'),
     image('hurdle-blast.webp').catch(() => undefined),
+    image('nitro.webp').catch(() => undefined),
+    image('banana.webp').catch(() => undefined),
+    image('shock.webp').catch(() => undefined),
   ])
 }
 
@@ -83,7 +96,10 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
   ctx.imageSmoothingEnabled = false
   const sound = hurdleSound()
   // Remember first contact per lane and fence across repaints and reconnects.
-  const hits = lanes.map(() => new Map<number, number>())
+  const hits = lanes.map(() => 0)
+  let lastFront = 0,
+    panStart = 0,
+    panOffset = 0
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let map: ReturnType<typeof scenery>
   let art: Art | undefined
@@ -96,16 +112,22 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
   fallback.hidden = true
 
   function paint(c: CanvasRenderingContext2D, assets: Art, field: Runner[], elapsed: number) {
-    const [, , runners, horse, discs, , wood, fire] = assets
+    const [, , runners, horse, discs, , wood, fire, rocket, peel, wave] = assets
     const still = reduced.matches
     const positions = field.map((h) => progressAt(h, elapsed, total))
-    const front = Math.max(...positions)
-    const span = front - Math.min(...positions)
-    const px = Math.min(lap, 116 / Math.max(0.01, span))
+    const front = leader(positions)
+    // An unpicked finisher can leave the leader far behind. Ease back to
+    // the next running horse along the oval without zooming or cutting.
+    if (front < lastFront) {
+      panOffset = lastFront - front + panOffset * Math.max(0, 1 - (elapsed - panStart) / 450) ** 2
+      panStart = elapsed
+    }
+    lastFront = front
+    const follow = Math.min(1, front + panOffset * Math.max(0, 1 - (elapsed - panStart) / 450) ** 2)
     const home = trackPoint(0, 0)
     const project = (progress: number, side: number) =>
       still
-        ? { x: -56 + (front - progress) * px - 0.45 * side, y: home.y + side, angle: 0 }
+        ? { x: (front - progress) * lap - 0.45 * side, y: home.y + side, angle: 0 }
         : trackPoint(progress, side)
     const pack = field.map((h, i) => {
       const side = lanes[i]
@@ -113,10 +135,9 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
       return { h, side, progress, ...project(progress, side) }
     })
 
-    const camera = raceCamera(pack, still)
+    const camera = raceCamera(follow, still)
     c.save()
     c.translate(camera.x, camera.y)
-    c.scale(camera.scale, camera.scale)
     const start = front < 0.5
     map.draw(c, start, still)
     // Sort the fence sections and riders by their feet, not the height of
@@ -125,13 +146,31 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
     for (const { h, x, y, progress, side, angle } of pack) {
       const { row, mirror } = raceView(angle, h.genie ? (horse.height / 144 - 1) / 2 : 2)
       const slow = slowdownAt(h, elapsed)
-      const struck = hits[h.number - 1]
+      // Audio follows the race clock even when an impact is off camera.
+      while (hits[h.number - 1] < h.rails.length) {
+        const i = hits[h.number - 1]++
+        if (h.genie) sound?.smash()
+        else if (!h.jumps[i]) sound?.bonk(h.number)
+      }
+      if (peel)
+        for (const p of h.peels) {
+          const spot = project(p.progress, side)
+          const age = p.hit === undefined ? 0 : elapsed - p.hit
+          if (age >= 350) continue
+          c.save()
+          const t = still ? 1 : Math.min(1, (elapsed - p.thrown) / 280)
+          c.translate(spot.x, spot.y - 6 - 50 * (1 - t) - (still ? 0 : 17 * Math.sin((Math.PI * age) / 350)))
+          if (!still) c.rotate((1 - t) * 4 + age / 70)
+          c.globalAlpha = 1 - age / 350
+          c.drawImage(peel, -13, -13, 26, 26)
+          c.restore()
+        }
       let lift = 0
       let offset = 0
       for (const [i, fence] of fences.entries()) {
         const post = project(fence, side)
-        const screenX = camera.x + post.x * camera.scale
-        const screenY = camera.y + post.y * camera.scale
+        const screenX = camera.x + post.x
+        const screenY = camera.y + post.y
         if (screenX < -64 || screenX > 320 || screenY < -64 || screenY > 288) continue
         const gap = (progress - fence) * lap
         const action = h.genie ? 'smash' : h.jumps[i] ? 'jump' : 'miss'
@@ -140,12 +179,15 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
           lift = still ? 24 : jump
           offset = gap
         }
-        if (action !== 'jump' && progress >= contacts[i] && !struck.has(i)) {
-          struck.set(i, elapsed)
-          if (h.genie) sound?.smash()
-          else sound?.bonk(h.number)
+        const hitAt = h.rails[i]
+        if (h.shockRange && wave && hitAt !== undefined && elapsed - hitAt < 640) {
+          const t = (elapsed - hitAt) / 640
+          const radius = Math.min(190, (lap * h.shockRange) / total) * (still ? 1 : 1 - (1 - t) ** 2)
+          c.save()
+          c.globalAlpha = 1 - t
+          c.drawImage(wave, post.x - radius, post.y - radius, radius * 2, radius * 2)
+          c.restore()
         }
-        const hitAt = struck.get(i)
         if (h.genie && fire && hitAt !== undefined) {
           sprites.push({
             depth: Math.min(post.y, y) - 1,
@@ -170,8 +212,17 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
             c.clip()
           }
           c.translate(x, y - 12)
+          if (rocket && elapsed < h.nitroUntil) {
+            c.save()
+            c.rotate(angle)
+            const frame = still ? 0 : Math.floor(elapsed / 62.5) % 8
+            c.drawImage(rocket, frame * 128, 0, 128, 64, h.genie ? 12 : 6, -11, 48, 24)
+            c.restore()
+          }
+          if (h.bananaUntil > elapsed && peel) c.drawImage(peel, -10, -43, 20, 20)
           if (h.genie) {
-            const pose = still ? 0 : Math.floor(elapsed / 50) % 24
+            const pose = still ? 0 : Math.floor(runningTime(h, elapsed) / 50) % 24
+            if (slow) c.globalAlpha = still ? 0.55 : Math.floor((elapsed - slow.start) / 167) % 2 ? 1 : 0.28
             const width = 48 * 1.5
             const height = (width * 144) / 192
             drawShadow(c, angle)
@@ -206,15 +257,30 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
     }
     for (const sprite of sprites.sort((a, b) => a.depth - b.depth)) sprite.draw()
     c.restore()
-    // Keep the positions in one reading direction even when the pack turns.
-    c.drawImage(map.ribbon, 18, 8, 220, 16, 12, 5, 232, 16)
-    field
-      .slice()
-      .sort(standings)
-      .forEach(({ number, distance }, place) => {
-        const x = 72 - 16 * place + Math.round((152 * distance) / total)
-        c.drawImage(discs, 0, (number - 1) * 16, 16, 16, x, 5, 16, 16)
-      })
+    // Stable slots leave the differences readable as the field stretches.
+    c.drawImage(map.ribbon, 18, 8, 220, 16, 2, 3, 252, 21)
+    const lead = pack.find((p) => p.progress === front)!
+    c.save()
+    c.textBaseline = 'middle'
+    c.textAlign = 'center'
+    for (const p of pack) {
+      const x = 5 + (p.h.number - 1) * 62
+      c.drawImage(discs, 0, (p.h.number - 1) * 16, 16, 16, x, 5, 16, 16)
+      const gap = gapLabel(front, p.progress, total)
+      const behind = p.progress < front
+      c.fillStyle = behind ? '#fff5d6' : '#ffdf46'
+      if (behind) {
+        c.save()
+        c.translate(x + 23, 13)
+        c.rotate(Math.atan2(p.y - lead.y, p.x - lead.x))
+        c.font = 'bold 15px sans-serif'
+        c.fillText('➤', 0, 0)
+        c.restore()
+      }
+      c.font = 'bold 12px monospace'
+      c.fillText(gap, x + (behind ? 44 : 35), 14, behind ? 29 : 36)
+    }
+    c.restore()
   }
 
   function update(field: Runner[], elapsed: number, times: number[], winner?: Runner) {
@@ -222,11 +288,13 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
     if (stopped || (tick === lastTick && !winner)) return
     lastTick = tick
     const order = field.slice().sort(standings)
+    const front = leader(field.map((h) => progressAt(h, elapsed, total)))
     const summary = order
       .map((h) => {
         const picked = h.backers ? '' : ' (unpicked)'
         const slowed = !winner && slowdownAt(h, elapsed) ? ' (slowed)' : ''
-        return `#${h.number} ${h.name} ${h.distance}/${total}${picked}${slowed}`
+        const gap = winner ? '' : ' · ' + gapLabel(front, progressAt(h, elapsed, total), total)
+        return `#${h.number} ${h.name} ${h.distance}/${total}${picked}${slowed}${gap}`
       })
       .join(', ')
     if (summary !== lastSummary || winner) {

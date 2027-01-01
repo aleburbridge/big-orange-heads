@@ -64,7 +64,8 @@ try {
   await host.route('**/big-orange-heads-options.json', async (route) => {
     const config = structuredClone(defaults)
     config.minigames.horseRace.trackUnits = 6
-    config.minigames.horseRace.strideMs = 850
+    // Leave time for the phone to disconnect even on a slow shared renderer.
+    config.minigames.horseRace.strideMs = 2200
     await route.fulfill({ json: config })
   })
   await host.goto(url)
@@ -273,7 +274,11 @@ try {
     const screen = document.querySelector('.ar-broadcast')
     return screen?.getContext('2d').getImageData(480, 160, 1, 1).data[3] === 255
   })
-  await human.reload()
+  const racePhone = human.url()
+  await human.goto('about:blank')
+  await host.locator('.paused').waitFor()
+  await human.goto(racePhone)
+  await host.locator('.paused').waitFor({ state: 'hidden' })
   await human.locator('.ar-book').getByText('Sakura Dash').waitFor()
   assert.equal(await human.locator('.ar-pick').count(), 0)
   assert.ok((await human.locator('.ar-meter').evaluate((el) => el.value)) >= 1)

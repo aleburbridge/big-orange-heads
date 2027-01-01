@@ -93,14 +93,14 @@ it('lets only the selected Genie choose, keeping one game and twist across round
     p.advance(3500)
   }
   expect(p.save().hearts).toBe(1)
-  expect(p.phones.g.player.wishIds).toEqual(['dark', 'dark'])
-  expect(p.phones.a.player.wishIds).toEqual(['gallop', 'gallop'])
+  expect(p.phones.g.player.wishIds).toEqual(['nitro', 'nitro'])
+  expect(p.phones.a.player.wishIds).toEqual(['jump', 'jump'])
   expect(p.phones.a.wishes).toHaveLength(1)
   p.begin()
   p.round.adjustIq('a', 5)
   p.round.finish('genie')
-  expect(p.phones.a.player.iq).toBe(75)
-  expect(p.phones.b.player.iq).toBe(70)
+  expect(p.phones.a.player.iq).toBe(85)
+  expect(p.phones.b.player.iq).toBe(80)
   expect(p.phones.g.prompt!.items).toHaveLength(3)
   expect(p.phones.a.prompt!.items).toHaveLength(5)
   expect(p.save().hearts).toBe(1)
@@ -133,7 +133,7 @@ it('suspends disconnected matches, keeps the clock and private drafts and rekeys
   expect(random).not.toHaveBeenCalled()
   resumed.advance(state.until - state.elapsed)
   expect(resumed.save().phase).toBe('reveal')
-  expect(resumed.phones.a.player.wishIds).toEqual(['gallop'])
+  expect(resumed.phones.a.player.wishIds).toEqual(['jump'])
   const next = play(resumed.save())
   next.advance(3500)
   expect(next.save().players.map((p) => p.wishIds.length)).toEqual([1, 1, 1])
@@ -165,7 +165,7 @@ it('only forces heads at the deal, allows recovery, and fills missing picks from
   expect(p.phones.b.prompt!.locked).toBe(false)
   p.pick('b', [1], false)
   p.advance(60000)
-  expect(p.phones.b.player.wishIds).toEqual(['flying-start', 'gallop'])
+  expect(p.phones.b.player.wishIds).toEqual(['banana', 'jump'])
   p.advance(3500)
   p.begin()
   p.round.adjustIq('a', -85)
@@ -181,7 +181,7 @@ it.each([
 ] as const)('draws a showdown once at %f', (roll, game) => {
   const state = ready()
   state.hearts = 1
-  state.players[0].wishIds = ['dark']
+  state.players[0].wishIds = ['shock']
   const random = vi.fn(() => roll)
   const p = play(state, random)
   p.begin()
@@ -280,7 +280,7 @@ it('never replaces the Genie’s choices with a forced head', () => {
   p.round.finish('genie')
   expect(p.phones.g.prompt!.items.every((i) => i.wingdings && !i.rarity)).toBe(true)
   p.advance(30000)
-  expect(p.phones.g.player).toMatchObject({ iq: 0, hasOrangeHead: false, wishIds: ['flying-start'] })
+  expect(p.phones.g.player).toMatchObject({ iq: 0, hasOrangeHead: false, wishIds: ['banana'] })
 })
 it('ends on timeout if every remaining human gets a head', () => {
   const state = ready()
