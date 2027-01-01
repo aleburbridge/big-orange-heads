@@ -109,8 +109,8 @@ it('lets only the selected Genie choose, keeping one game and twist across round
   p.begin()
   p.round.adjustIq('a', 5)
   p.round.finish('genie')
-  expect(p.phones.a.player.iq).toBe(45)
-  expect(p.phones.b.player.iq).toBe(40)
+  expect(p.phones.a.player.iq).toBe(65)
+  expect(p.phones.b.player.iq).toBe(60)
   expect(p.phones.g.prompt!.items).toHaveLength(3)
   expect(p.phones.a.prompt!.items).toHaveLength(5)
   expect(p.save().hearts).toBe(1)
@@ -180,7 +180,7 @@ it('holds the countdown and result, routes live inputs once, and ignores stale c
   r.finish('genie')
   r.finish('genie')
   r.adjustIq('a', 50)
-  expect(p.phones.a.player.iq).toBe(70)
+  expect(p.phones.a.player.iq).toBe(80)
   p.advance(5099)
   expect(p.view().cue?.kind).toBe('result')
   p.advance(1)
@@ -265,10 +265,21 @@ it('reaches the same showdown with or without JSON restores at each intermission
   expect(run(true)).toEqual(run(false))
 })
 
-it('forces head offers on the fourth unmodified human loss', () => {
+it.each([
+  [1, 20],
+  [2, 22],
+  [6, 30],
+])('in reign %i, each human loses %i IQ on a Genie win', (reign, loss) => {
+  const p = play({ ...ready(), reign })
+  p.begin()
+  p.round.finish('genie')
+  expect(all.map((id) => p.phones[id].iqChange)).toEqual([0, -loss, -loss])
+})
+
+it('forces head offers on the fifth unmodified human loss in the first reign', () => {
   const p = play()
   expect(p.save().hearts).toBe(2)
-  for (const iq of [70, 40, 10, 0]) {
+  for (const iq of [80, 60, 40, 20, 0]) {
     p.begin()
     p.round.finish('genie')
     for (const id of ['a', 'b']) {
@@ -566,19 +577,19 @@ it('announces deposits before earlier Bullseyes and losses, with the same timing
   expect(results()).toMatchObject({ stage: 'hit', label: 'Humans lost' })
   expect(scores()).toEqual([
     [0, -4],
-    [60, -30],
+    [70, -20],
   ])
   p.advance(799)
   expect(results().progress).toBeLessThan(1)
   p.advance(1)
   const final = results()
   expect(final).toMatchObject({ stage: 'hit', label: 'Humans lost', progress: 1 })
-  expect(displayed()).toEqual([0, 60])
+  expect(displayed()).toEqual([0, 70])
   p.advance(4999)
   expect(results()).toBe(final)
   expect(p.view().cue?.kind).toBe('result')
   expect(p.phones.a.player.iq).toBe(0)
-  expect(p.phones.b.player.iq).toBe(60)
+  expect(p.phones.b.player.iq).toBe(70)
   expect(p.save()).not.toHaveProperty('changes')
   p.advance(1)
   expect(p.view().cue?.kind).toBe('return')

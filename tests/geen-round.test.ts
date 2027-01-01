@@ -153,13 +153,13 @@ it('charges Sugar Rush on death and Honey Tax on the wipe, each once', () => {
   expect(workers.map((p) => p.out)).toEqual([300, 300])
   tick(5100)
   expect(session.view().iqRecap?.humans).toMatchObject([
-    { id: runner, before: 100, after: 45 },
-    { id: worker, before: 100, after: 60 },
+    { id: runner, before: 100, after: 55 },
+    { id: worker, before: 100, after: 70 },
   ])
   tick(12200) // Death, first death, then the team deduction and hold.
   tick(flightMs)
-  expect(views[runner].player.iq).toBe(45)
-  expect(views[worker].player.iq).toBe(60)
+  expect(views[runner].player.iq).toBe(55)
+  expect(views[worker].player.iq).toBe(70)
   expect(views[genie].player.iq).toBe(100)
   session.dispose()
 })

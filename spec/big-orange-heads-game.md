@@ -12,7 +12,7 @@ At Ready, watch the **Demo** beside the game title on the shared screen. Compute
 
 1. The first Genie is random. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has two hearts.
 2. Read the game title and twist description on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
-3. If the humans win, the Genie loses one heart. The second loss sends the humans to a showdown after Results, skipping wishes. A Genie win costs every human 30 IQ plus 5 for each copy of a penalty wish the Genie owns.
+3. If the humans win, the Genie loses one heart. The second loss sends the humans to a showdown after Results, skipping wishes. Each Genie win costs every human 20 IQ in reign 1, 22 in reign 2 and 2 more per reign after that. In reign 6, each loss costs 30 IQ. Each copy of a penalty wish the Genie owns adds 5 IQ to the loss.
 4. After any other round, each player chooses personal wishes. The TV reveals the results. Play the same game again with those wishes active.
 
 If a phone disconnects, the game pauses. The shared screen plays `highlight-1` once at the start of each pause and stops it when play resumes. Rejoin in the same browser and ready up again during a live round. Refreshing the shared screen ends the room.
@@ -51,7 +51,7 @@ Only humans gain or lose IQ. The following changes apply during play, in additio
 | Killer Geen Black | Lose 5 per death and 10 more for dying first. Each hive deposit earns 2 for the last Worker to carry, throw or kick that berry. |
 | Penguin’s Arena | Lose 5 for falling off the ice. |
 
-With only the base penalty, four human losses take IQ from 100 to 70, 40, 10 and finally zero. Individual gains, losses and wishes can change when each human reaches zero. IQ has no upper limit. A task can take you from 100 to 105 IQ. A standard loss then leaves you with 75. There is no passive protection against that loss.
+In the first reign, five losses with only the base penalty take IQ from 100 to 80, 60, 40, 20 and finally zero. Individual gains, losses and wishes can change when each human reaches zero. IQ has no upper limit. A task can take you from 100 to 105 IQ. A first-reign loss with no extra penalties then leaves you with 85. There is no passive protection against that loss.
 
 A human can recover from zero during play. The game checks IQ when dealing wishes, after the result. At zero, every slot for a human without a head becomes **BIG ORANGE HEAD!!!** Choosing it gives you the head instead of a wish. If this is the last missing head, the Genie wins immediately. The Genie never gets a forced head.
 

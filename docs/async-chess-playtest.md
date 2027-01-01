@@ -53,7 +53,7 @@ These lines show possible decisions. They assume White makes only the moves list
 ### What to watch next
 
 - **Fortify** still threatens an unanswered king capture in 3 seconds. In an eight-seat replay White stopped it by taking the rook on e2 at 2.2 seconds. The ordinary pawn relay from e7 through e5, e4, e3 and d2 now takes 6 seconds. Check whether players notice the rook quickly enough.
-- **Royal Bodyguard** gives the Genie a visible sacrifice. **Too Dumb to Know Better** opens a straight capture route below 40 IQ. The base 30 IQ penalty alone takes three losses to cross that threshold. Both change how players defend, even when their win rates differ.
+- **Royal Bodyguard** gives the Genie a visible sacrifice. **Too Dumb to Know Better** opens a straight capture route below 40 IQ. Starting at 100 IQ, the base penalty alone takes four losses to cross that threshold in reign 1 and three in reign 6. Both change how players defend, even when their win rates differ.
 - **Blitz, March, Take Five and Gambit** are the least distinct choices by design. All shorten the same personal clock. Try asking players which move they made differently because of the wish. If they struggle to name one, revisit Blitz and Gambit first. Opening Book already has a tactical use. In a three-seat replay the opener could start a second file at 1.44 seconds while the rook was still cooling until 1.5.
 
 ## Method

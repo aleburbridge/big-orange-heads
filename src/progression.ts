@@ -181,7 +181,7 @@ export class Progression {
       const cards = game.wishes('genie', s.twist)
       const loss = this.leader.wishIds.reduce(
         (n, id) => n + (cards.find((c) => c.id === id)?.extraIqLoss ?? 0),
-        this.options.iq.loss,
+        this.options.iq.loss + 2 * (s.reign - 1),
       )
       for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss, teamLoss)
     } else if (--s.hearts === 0) {
