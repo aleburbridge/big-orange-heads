@@ -217,7 +217,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
           if (trail && elapsed < h.nitroUntil) {
             c.save()
             // Raise the origin in screen space so it stays on the back in both directions.
-            c.translate(0, -lift - (h.genie ? 7 : 5))
+            c.translate(0, -lift - (h.genie ? 6 : 4))
             c.rotate(angle + pitch)
             const frame = still ? 0 : Math.floor(elapsed / 62.5) % 8
             c.drawImage(trail, frame * 128, 0, 128, 64, h.genie ? 13 : 7, -9, 36, 18)
