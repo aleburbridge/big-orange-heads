@@ -32,19 +32,34 @@ export function soundBank() {
   limiter.threshold.value = -9
   limiter.knee.value = 6
   limiter.connect(ctx.destination)
+  function load(name: string, ready: (clip: AudioBuffer) => void) {
+    void fetch(asset(name), { signal })
+      .then((r) => r.arrayBuffer())
+      .then((bytes) => ctx.decodeAudioData(bytes))
+      .then((clip) => {
+        if (!signal.aborted) ready(clip)
+      })
+      .catch(() => {}) // A missing clip should never interrupt the round.
+  }
+
+  // Preload during the countdown. The same context pauses music and effects together.
+  const music = ctx.createBufferSource()
+  const volume = ctx.createGain()
+  volume.gain.value = 0.14
+  volume.connect(limiter)
+  music.connect(volume)
+  music.loop = true
+  let playing = false
+  load('lasvegas.mp3', (clip) => {
+    music.buffer = clip
+    if (playing) music.start()
+  })
+
   const channels = groups.map(({ ids, level, gap }) => {
     const gain = ctx.createGain()
     gain.gain.value = level
     gain.connect(limiter)
-    for (const id of new Set(ids)) {
-      void fetch(asset(id + '.mp3'), { signal })
-        .then((r) => r.arrayBuffer())
-        .then((bytes) => ctx.decodeAudioData(bytes))
-        .then((clip) => {
-          if (!signal.aborted) clips.set(id, clip)
-        })
-        .catch(() => {}) // A missing clip should never interrupt the round.
-    }
+    for (const id of new Set(ids)) load(id + '.mp3', (clip) => clips.set(id, clip))
     return { gain, ids, gap, next: 0 }
   })
   let paused = false
@@ -54,6 +69,18 @@ export function soundBank() {
   window.addEventListener('pointerdown', resume, { signal })
   window.addEventListener('keydown', resume, { signal })
   return {
+    startMusic() {
+      playing = true
+      if (music.buffer) music.start()
+    },
+    fadeMusic() {
+      playing = false
+      if (!music.buffer) return
+      const end = ctx.currentTime + 0.6
+      volume.gain.setValueAtTime(volume.gain.value, ctx.currentTime)
+      volume.gain.linearRampToValueAtTime(0, end)
+      music.stop(end)
+    },
     play(id: number) {
       const buffer = clips.get(id)
       if (!buffer || paused || ctx.state !== 'running') return

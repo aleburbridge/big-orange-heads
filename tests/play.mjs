@@ -328,6 +328,19 @@ try {
       await shot(human, 'small-ready')
       await human.setViewportSize({ width: 390, height: 844 })
     }
+    if (name === 'arena') {
+      // Observe the real Web Audio source through the countdown, reconnect and result.
+      await host.evaluate(() => {
+        const start = AudioBufferSourceNode.prototype.start
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          start.apply(this, args)
+          if (!this.loop) return
+          AudioBufferSourceNode.prototype.start = start
+          window.arenaMusic = { source: this, early: !!document.querySelector('.cue-countdown') }
+          this.addEventListener('ended', () => (window.arenaMusic.ended = true))
+        }
+      })
+    }
     await play()
     if (name === 'chess') {
       await human.locator('.ar-square').nth(8).click()
@@ -344,6 +357,8 @@ try {
       }
     } else if (name === 'arena') {
       await host.locator('.thing-canvas').waitFor()
+      await host.waitForFunction(() => window.arenaMusic?.source.context.state === 'running')
+      assert.equal(await host.evaluate(() => window.arenaMusic.early), false)
       const shooter = phones[1]
       await shooter.locator('.tt-base').nth(1).waitFor()
       await shooter.locator('.tt-health').filter({ hasText: 'Health: 100/100' }).waitFor()
@@ -353,6 +368,7 @@ try {
       await shot(shooter, 'mobile-arena-genie')
       await human.reload()
       await human.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()
+      assert.ok(await host.evaluate(() => !window.arenaMusic.ended))
       await shooter.keyboard.down('a')
       await shooter.locator('.tt-status').filter({ hasText: 'SMG' }).waitFor()
       await shooter.keyboard.up('a')
@@ -382,6 +398,7 @@ try {
         assert.equal(await phone.locator('.tt-sticks').isVisible(), false)
       }
       await host.locator('.thing-canvas').waitFor()
+      await host.waitForFunction(() => window.arenaMusic.ended)
     }
     await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish', { timeout: 23000 })
     if (name === 'chess') {
