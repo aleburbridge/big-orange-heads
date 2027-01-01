@@ -176,6 +176,26 @@ export async function checkDemo(host, shot) {
       await demo.locator('.head-zap').evaluate((el) => el.getAnimations()[0].effect.getTiming().duration),
       1300,
     )
+    const motion = await demo.locator('.head-reveal').evaluate((reveal) => {
+      const butterfly = reveal.querySelector('.head-butterfly')
+      const wings = butterfly.getAnimations({ subtree: true }).filter((a) => a.effect.pseudoElement)
+      return {
+        spring: ['.head-hand', '.scrap-orange', 'h1', '.head-star', '.head-butterfly'].every((part) =>
+          getComputedStyle(reveal.querySelector(part)).animationTimingFunction.startsWith('linear('),
+        ),
+        wings: wings.map(({ effect }) => {
+          const { direction, iterations } = effect.getTiming()
+          const frames = effect.getKeyframes()
+          return (
+            direction === 'alternate' &&
+            iterations === Infinity &&
+            frames.length === 2 &&
+            frames[0].transform !== frames[1].transform
+          )
+        }),
+      }
+    })
+    assert.deepEqual(motion, { spring: true, wings: [true, true] })
     const frames = await demo.locator('.head-portrait').evaluate((head) => {
       const hand = head.querySelector('.head-hand')
       const zap = head.querySelector('.head-zap')

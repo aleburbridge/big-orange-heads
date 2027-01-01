@@ -11,12 +11,12 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 
 scene = bpy.context.scene
 domain = scene.objects["Smoke volume"]
-size = 576
+size = 512
 
 
 def turbulence():
     """Small, repeating eddies for details finer than a gas cell."""
-    rng = np.random.default_rng(224)
+    rng = np.random.default_rng(400)
     for _ in range(3):
         noise = rng.standard_normal((64, 256, 256), dtype=np.float32)
         field = noise * 0.08
@@ -42,9 +42,9 @@ def render(frame, fields):
     uv = np.array([y * scale + 128 + frame * 1.2, x * scale + 128])
     # Light the cloud from within as the head breaks through. Clear the center
     # along the camera axis first, leaving rolling banks of smoke on both sides.
-    radius = np.hypot(x, y * 0.87)
-    opening = max(0, (frame - 16) / 24)
-    front = opening * 0.5
+    radius = np.hypot(x, y * 0.75)
+    opening = max(0, (frame - 17) / 24)
+    front = opening * 0.57
     flash = np.exp(-((frame - 4) / 3) ** 2)
     glow = np.exp(-((radius - front) / 0.115) ** 2) * (0.95 * flash + 0.85 * min(1, 4 * opening))
     feather = np.clip((0.49 - np.maximum(abs(x), abs(y))) * 20, 0, 1)
@@ -58,7 +58,7 @@ def render(frame, fields):
             for field in fields
         ]
         # Keep the edge of the expanding opening as turbulent as the outside.
-        distance = radius + (a + b) * 0.019 - front
+        distance = radius + (a + b) * 0.015 - front
         plume = np.clip(distance * 24 + 0.5, 0, 1) if opening else 1
         density = map_coordinates(grid, [y + a, depth + c * 0.6, x + b], order=1, mode="nearest")
         extinction = np.maximum(0, density - 0.012) * 1.65 * plume
@@ -66,9 +66,9 @@ def render(frame, fields):
         sun = np.exp(-1.25 * np.cumsum(extinction, axis=0) * cells / size)
         rim = np.exp(-1.5 * np.cumsum(extinction[:, ::-1], axis=1)[:, ::-1] * cells / size)
         scatter = (1 - np.exp(-extinction)) * transmittance
-        image[:, :, 0] += scatter * (0.22 + sun * 1.05 + rim * 0.57 + glow)
-        image[:, :, 1] += scatter * (0.21 + sun + rim * 0.7 + glow * 0.54)
-        image[:, :, 2] += scatter * (0.32 + sun * 0.9 + rim * 0.98 + glow * 0.14)
+        image[:, :, 0] += scatter * (0.33 + sun * 1.17 + rim * 0.65 + glow * 0.58)
+        image[:, :, 1] += scatter * (0.36 + sun * 1.12 + rim * 0.72 + glow * 0.48)
+        image[:, :, 2] += scatter * (0.42 + sun + rim * 0.86 + glow * 0.32)
         transmittance -= scatter
     return (np.clip(image * feather[:, :, None], 0, 1) ** 0.72 * 255).astype(np.uint8)
 
