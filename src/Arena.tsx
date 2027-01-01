@@ -1,3 +1,4 @@
+import { IqMeters } from './IqMeters'
 import { HeadReveal } from './HeadReveal'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
@@ -230,7 +231,11 @@ function Scene({ game: g }: { game: MatchView }) {
           </CloudPalace>
         </div>
       )}
-      {g.cue && <RoundPanel cue={g.cue} mask={g.genieMask} />}
+      {g.iqRecap ? (
+        <IqMeters recap={g.iqRecap} returning={flight === 'return'} />
+      ) : (
+        g.cue && <RoundPanel cue={g.cue} mask={g.genieMask} />
+      )}
     </>
   )
 }

@@ -60,6 +60,11 @@ export function controllerView(
   })
 }
 
+export type IqRecap = {
+  maximum: number
+  humans: (Pick<PlayerState, 'id' | 'name' | 'face'> & { before: number; after: number })[]
+}
+
 export type MatchView = ReturnType<typeof matchView>
 export function matchView(
   m: Progression,
@@ -68,12 +73,14 @@ export function matchView(
   waiting: readonly PlayerState[],
   cue?: Snapshot['cue'],
   newHeads?: readonly Pick<PlayerState, 'id' | 'name' | 'face'>[],
+  iqRecap?: IqRecap,
 ) {
   return {
     ...shared(m, cue),
     id,
     reign: m.state.reign,
     newHeads,
+    iqRecap,
     readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options) : undefined,
     summary: m.summary,
     reveal: structuredClone(m.reveal),

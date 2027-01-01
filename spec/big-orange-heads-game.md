@@ -25,6 +25,8 @@ Wish choices time out after 30 seconds. The game keeps any selected slots and fi
 
 ## IQ and orange heads
 
+After every regular round, the shared screen shows each human’s starting IQ, final IQ and net change. A vertical gold meter drains from the top, leaving red stripes over the points lost. Gains fill upward. Unchanged scores stay still. This recap also plays before the showdown when the Genie loses the last heart.
+
 IQ has no upper limit. A task can take you from 100 to 105 IQ. A standard loss then leaves you with 85. There is no passive protection against that loss.
 
 Wish text scrambles one character at a time. Above 70 IQ everything is readable. The chance of Wingdings is 5% at 70, 20% at 40, about 36% at 20 and 100% at zero.
