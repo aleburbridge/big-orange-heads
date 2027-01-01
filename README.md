@@ -18,9 +18,9 @@ Use the same Wi-Fi for the fastest controls. The website uses Firebase for pairi
 
 You can ask a coding agent working in this checkout to “Launch the solo demo and leave it ready for me” or “Start Bumper Balls 64 as the Genie so I can aim a metal ball.”
 
-With the server running, click **Play demo** in the lobby or open `/?demo` on the host. The demo opens separately and leaves the original room running. It uses four temporary players and never stores credentials or joins a multiplayer room.
+With the server running, click **Play demo** in the lobby or open `/?demo` on the host. The demo opens separately and leaves the original room running. It defaults to four temporary players and never stores credentials or joins a multiplayer room.
 
-1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
+1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Bots take the other seats, play the games and make their own selections.
 2. At Ready, open **Genie mask** and pick one of eight portraits for the current Genie. Hover over a portrait or focus it with the keyboard to preview the mask. You can try several masks without changing seats or resetting the round.
 3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Playing the Ponies, humans back a winner and the Genie predicts last place.
 4. Open **New demo** to switch games. Choose **Full reign** or open `/?demo=reign` to start with Grant choosing a game and twist.
@@ -34,6 +34,9 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 | `/?demo=omega-wishes` | Try Omega Genie boss wishes with 100 starting energy. Aim with a drag or hold G and use the arrow keys for Goo Blob. |
 | `/?demo=omega-runners` | Choose Peaches to try movement, low-ammo and linked reload wishes. |
 | `/?demo=penguins` | Move and aim with separate thumbs. Pick up a weapon and use it. |
+| `/?demo=geen` | Play [Killer Geen Black](spec/big-orange-heads-game.md#killer-geen-black). Aim the Queen with the stick and dash through Workers. Switch seats to collect berries, jump and throw. On a keyboard, use WASD or arrows to move, Space to dash or jump, and F to throw. |
+| `/?demo=geen&seats=8&twist=bombs` | Try the largest map with bombs. Choose 3–8 seats and a twist from `classic`, `pinball`, `heavy`, `bombs`, `overdrive` or `grounded`. |
+| `/?demo=geen&twist=grounded` | Run and jump at double speed as the flightless Queen. Press W or ↑ to jump and Space to dash horizontally. |
 | `/?demo=temple` | Drop an anvil as the outgoing Genie or switch to a human and roll to dodge. |
 | `/?demo=showdown` | Aim a metal ball at the island or steer a human in Bumper Balls 64. |
 

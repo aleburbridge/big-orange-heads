@@ -3,11 +3,13 @@ import { asyncChess, horseRace } from './arcade'
 import { validateSettings } from './options'
 import { heartAttack } from './arcade/heart'
 import { penguins } from './arcade/penguins'
+import { geen } from './arcade/geen'
 
 const catalog = {
   asyncChess,
   heartAttack,
   penguins,
+  geen,
   horseRace,
 }
 export type GameId = keyof typeof catalog

@@ -60,6 +60,9 @@
       "waveSpeed": 660,
       "waveHeight": 55
     },
+    "geen": {
+      "berryGoals": [5, 8, 12, 15, 18, 20]
+    },
     "penguins": {
       "durationSeconds": 90,
       "reloadSeconds": 1.2

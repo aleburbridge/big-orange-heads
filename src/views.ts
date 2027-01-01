@@ -32,7 +32,7 @@ export function controllerView(
   clock: MatchClock,
   cue?: Snapshot['cue'],
 ): Snapshot {
-  const wishes = player.wishIds.length ? catalogFor(m.currentGame, player, m.genie) : []
+  const wishes = player.wishIds.length ? catalogFor(m.currentGame, player, m.genie, m.state.twist) : []
   return structuredClone<Snapshot>({
     ...shared(m, cue),
     type: 'state',
@@ -66,7 +66,7 @@ export function matchView(
     ...shared(m, cue),
     id,
     reign: m.state.reign,
-    readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options) : undefined,
+    readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options, m.players.length) : undefined,
     summary: m.summary,
     reveal: structuredClone(m.reveal),
     players: roundRoster(m.players, m.genie).map(({ wishIds, nakama, ...p }) => p),

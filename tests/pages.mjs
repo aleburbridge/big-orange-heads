@@ -195,6 +195,7 @@ try {
       'Playing the Ponies',
       'Omega Genie',
       'Penguin’s Arena',
+      'Killer Geen Black',
       'Async Chess',
       'Temple Run',
       'Bumper Balls 64',

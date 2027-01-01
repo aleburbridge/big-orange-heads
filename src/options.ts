@@ -21,22 +21,23 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
     const distinct = (items: readonly { id: string }[]) =>
       new Set(items.map((i) => i.id)).size === items.length && items.every((i) => i.id)
     if (!game.twists.length || !distinct(game.twists)) throw Error('Invalid twists for ' + game.title)
-    for (const side of ['humans', 'genie'] as const) {
-      const wishes = game.wishes(side)
-      if (
-        wishes.some((w) => w.id === 'head') ||
-        !distinct(wishes) ||
-        wishes.filter((w) => w.rare).length > 1 ||
-        wishes.filter((w) => !w.unique && !w.requires && !w.rare).length < 5
-      )
-        throw Error('Need five repeatable wishes for ' + game.title)
-      for (const w of wishes) {
-        const { minHumans, wishes: required = [] } = w.requires ?? {}
-        if (minHumans !== undefined) positive(w.id + '.minHumans', minHumans, true)
-        if (required.some((id) => id === w.id || !wishes.some((other) => other.id === id)))
-          throw Error('Invalid prerequisite for ' + w.id)
+    for (const twist of game.twists)
+      for (const side of ['humans', 'genie'] as const) {
+        const wishes = game.wishes(side, twist.id)
+        if (
+          wishes.some((w) => w.id === 'head') ||
+          !distinct(wishes) ||
+          wishes.filter((w) => w.rare).length > 1 ||
+          wishes.filter((w) => !w.unique && !w.requires && !w.rare).length < 5
+        )
+          throw Error('Need five repeatable wishes for ' + game.title)
+        for (const w of wishes) {
+          const { minHumans, wishes: required = [] } = w.requires ?? {}
+          if (minHumans !== undefined) positive(w.id + '.minHumans', minHumans, true)
+          if (required.some((id) => id === w.id || !wishes.some((other) => other.id === id)))
+            throw Error('Invalid prerequisite for ' + w.id)
+        }
       }
-    }
     game.validate(options)
   }
 }

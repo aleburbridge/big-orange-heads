@@ -4,6 +4,7 @@ import { strict as assert } from 'node:assert'
 import { readFile, mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkGeen } from './geen-controller.mjs'
 import { checkMask, checkTrails } from './genie.mjs'
 
 const options = JSON.parse(await readFile('spec/big-orange-heads-options.json', 'utf8'))
@@ -633,6 +634,7 @@ try {
   )
   await checkOrrery(page)
   await checkHeart(page, phone)
+  await checkGeen(page, phone, state, sizes)
   await checkPenguinRecovery(page, phone)
   await checkCollection(page, phone)
   await checkWishSlips(page, phone)

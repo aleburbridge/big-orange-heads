@@ -39,7 +39,7 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
     'twist',
   )
   for (const p of players) {
-    const wishes = games[game] ? catalogFor(games[game], p, genie) : []
+    const wishes = games[game] ? catalogFor(games[game], p, genie, twist) : []
     check(
       p.wishIds.every((id, i) =>
         wishes.some((w) => w.id === id && canTake(w, p.wishIds.slice(0, i), players.length - 1)),
@@ -91,7 +91,7 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
         ? Object.keys(games)
         : phase === 'twist'
           ? games[game].twists.map((t) => t.id)
-          : eligibleWishes(games[game], player, genie, players.length - 1).map((w) => w.id)
+          : eligibleWishes(games[game], player, genie, players.length - 1, twist).map((w) => w.id)
     const size = phase === 'wish' ? (sideOf(playerId, genie) === winner ? 3 : 5) : pool.length
     const picks = player.hasOrangeHead ? 2 : 1
     check(ids.length === size, 'offer size')

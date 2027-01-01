@@ -46,12 +46,12 @@ export type Phone = {
 }
 export type Game = {
   twists: readonly PickOption[]
-  wishes: (side: Side) => readonly Wish[]
+  wishes: (side: Side, twist?: string) => readonly Wish[]
   title: string
   instructions: string
   skipCountdown?: boolean
   phoneReady?: { landscape?: boolean; genie?: string; humans?: string }
-  readyCue?: (options: Options) => string | undefined
+  readyCue?: (options: Options, seats: number) => string | undefined
   validate: (o: Options) => void
   start(round: Round): {
     input?: (from: PlayerId, message: unknown) => void

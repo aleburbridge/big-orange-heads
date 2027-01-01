@@ -65,10 +65,11 @@ export async function checkDemo(host, shot) {
     await demo.reload()
     await ready.waitFor()
     await demo.getByRole('button', { name: 'New demo' }).click()
-    assert.equal(await demo.locator('.demo-games button').count(), 7)
+    assert.equal(await demo.locator('.demo-games button').count(), 8)
     await demo.getByText('Full reign', { exact: true }).click()
     await pad.locator('.pick').first().waitFor()
-    assert.equal(await pad.locator('.pick').count(), 4)
+    assert.equal(await pad.locator('.pick').count(), 5)
+    await pad.locator('.pick').filter({ hasText: 'Killer Geen Black' }).waitFor()
     await shot(demo, 'game-choice')
     for (const name of ['Playing the Ponies', 'Sprint']) {
       await pad.locator('.pick').filter({ hasText: name }).click()
@@ -147,9 +148,33 @@ export async function checkDemo(host, shot) {
     await pad.locator('.ar-peel').waitFor({ state: 'hidden' })
     await demo.locator('.ar-broadcast[aria-label*="LEAD"][aria-label*="m,"]').waitFor()
     await shot(demo, 'pony-powers')
+    await demo.goto(new URL('?demo=geen&seats=3&twist=bombs', demo.url()).href)
+    await ready.waitFor()
+    assert.equal(await demo.locator('.demo-phone select option').count(), 3)
+    await demo.locator('.stage-ready .perk').filter({ hasText: 'Bombs Away' }).waitFor()
+    await demo.locator('.advantage').filter({ hasText: '5 berries · Workers respawn in 7s' }).waitFor()
+    for (const screen of [demo, pad]) {
+      const face = await screen
+        .locator('.sticker-geen .prop')
+        .evaluate((prop) => getComputedStyle(prop, '::after').backgroundImage)
+      assert.match(face, /genie\.webp/)
+    }
+    await ready.click()
+    await demo.locator('.match .cue-countdown').waitFor()
+    await demo.locator('.match .cue-countdown').waitFor({ state: 'detached' })
+    await pad.locator('.geen-dash').click()
+    await demo.locator('.geen-field').waitFor()
+    await pad.locator('.geen-monitor').waitFor()
+    await shot(demo, 'geen-dash')
+    // Without another attack both bots can finish stocking the hive.
+    await demo.locator('.match .cue-result').filter({ hasText: 'Humans win!' }).waitFor({ timeout: 35000 })
+    await pad.locator('.pick').first().waitFor()
+    assert.equal(await pad.locator('.pick').count(), 5)
     await demo.goto(new URL('?demo=penguins', demo.url()).href)
     await ready.click()
-    await Promise.all([demo, pad].map((screen) => screen.locator('.cue-countdown canvas.round-count').waitFor()))
+    await Promise.all(
+      [demo, pad].map((screen) => screen.locator('.cue-countdown canvas.round-count').waitFor()),
+    )
     assert.deepEqual(errors, [])
   } finally {
     await demo.close()
