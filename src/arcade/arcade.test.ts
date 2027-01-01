@@ -406,6 +406,24 @@ describe('Async Chess', () => {
     expect(JSON.stringify(states[0].board)).not.toContain('lastMover')
     game.stop!()
   })
+  it('keeps the stolen black model when a teammate moves the copied knight', () => {
+    const { r, players, states, advance } = fixture()
+    players[1].wishIds = ['theft']
+    const game = asyncChess.start(r)
+    game.input!('1', { from: 9, to: 25 })
+    game.input!('0', { from: 57, to: 42 })
+    advance(3000)
+    game.input!('1', { from: 25, to: 33 })
+    advance(3000)
+    game.input!('1', { from: 33, to: 42 })
+    expect(states[0].board).toMatchObject({ 42: { piece: 'n', stolen: true } })
+    advance(1500)
+    game.input!('2', { from: 42, to: 27 })
+    game.reconnect!('1')
+    expect(states[1].board).toMatchObject({ 27: { piece: 'n', stolen: true }, 42: null })
+    game.stop!()
+  })
+
   it('wraps only across files and checks blockers along both routes', () => {
     const board = setup(7).fill(null)
     const wrap = { wrap: true }

@@ -8,6 +8,8 @@ See the [minigame guide](../../docs/minigames.md), [rules](../../spec/big-orange
 
 The TV shows Black at the bottom and logs each accepted move in order. A White move and the next Black move share a row. Consecutive moves by the same side start new rows. Timing bars show seconds since that side's previous move or the start of play. Each phone puts its own side at the bottom. Both team clocks count down the same round deadline. The phone shows the player’s remaining wait in tenths of a second below a shrinking bar, including wish adjustments. The result marks the teams and surviving pieces with a crown and flag. See the [asset credits](../../docs/art.md#async-chess).
 
+Identity Theft marks the copied piece with `stolen` so it uses the rotating black model on every board, including after a trade, handoff or reconnect.
+
 Black pieces carry a shared `readyAt` time. The TV and phones draw a ring from the remaining time divided by half the round’s base move delay. Check both pieces for trades. A promotion keeps the wait, a new Mitosis copy starts ready and White can capture a cooling piece. Ignore temporary waits when checking for a blocked board.
 
 ## Playing the Ponies

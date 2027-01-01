@@ -26,7 +26,11 @@ The [board, Black pieces, and fonts](../public/art/chess/) come from the supplie
 
 The [clock face](../src/arcade/chessClock.svg) uses the saved HTML’s inline SVG. The [styles](../src/arcade/chess.css) adapt the supplied board layout, player, clock and vertical move list styles. The Chess V3 font supplies the clock digits, piece symbols, crown and flag. The [clipping register](clippings.json) lists the supplied files. These assets are for the local adaptation. Confirm redistribution rights before publishing.
 
-The TV and phone boards use the [supplied photograph of six white pieces](../assets/chess/white-pieces.png). Run `node scripts/print-chess.mjs` to rebuild the Genie’s pawn, rook, king, queen, bishop and knight. The [clipping register](clippings.json) records the six crops. The printer removes the black background, aligns the bases and adds a shadow for the light squares. The Shogi twist places 金 over the bishop and 銀 over the knight. Distribution rights for the photograph are unverified.
+The [editable set](../assets/chess/chess-models.blend) comes from `source/chess set.glb` in the supplied `chess-set.zip`. The archive included no creator or license information. The scene isolates one of each piece per side, joins the black king, repairs overlapping geometry, normalizes the heights and adds polished ivory and dark finishes.
+
+Run `blender -b assets/chess/chess-models.blend --python-exit-code 1 -P scripts/print-chess.py` with Blender 4.5. The [printer](../scripts/print-chess.py) renders 48 angles per piece into transparent WebP strips. White and Identity Theft copies turn once every 4.8 seconds on both boards. Reduced motion shows the first angle. Shogi uses the bishop for 金 and the knight for 銀. Capturing the king ends the round, so the game needs no black king strip.
+
+The [earlier board photograph](../assets/chess/white-pieces.png) and [cutout printer](../scripts/print-chess.mjs) are archived with the previous set. Distribution rights for the photograph are unverified.
 
 The phone’s move timer adapts the `cc-progress-bar` markup, dark theme colors and numeric label styles from the supplied Chess Puzzles HTML and CSS export.
 

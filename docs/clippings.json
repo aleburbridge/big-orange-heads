@@ -1,5 +1,16 @@
 {
   "assets": {
+    "chess/white-p.webp": [],
+    "chess/white-r.webp": [],
+    "chess/white-n.webp": [],
+    "chess/white-b.webp": [],
+    "chess/white-q.webp": [],
+    "chess/white-k.webp": [],
+    "chess/black-p.webp": [],
+    "chess/black-r.webp": [],
+    "chess/black-n.webp": [],
+    "chess/black-b.webp": [],
+    "chess/black-q.webp": [],
     "chess/200.png": [311],
     "chess/bb.png": [312],
     "chess/bn.png": [313],

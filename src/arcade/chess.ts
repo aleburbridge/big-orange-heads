@@ -3,7 +3,7 @@ import { copies, once, penaltyWish, pick, wish } from '../wishes'
 import type { Game, Round, RoundPlayer, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record } from './shared'
 
-type Square = { piece: string; opening?: boolean; readyAt?: number }
+type Square = { piece: string; opening?: boolean; readyAt?: number; stolen?: boolean }
 type MoveRules = { straight?: boolean; wrap?: boolean; trade?: boolean }
 type Board = (Square | null)[]
 export type ChessState = {
@@ -20,21 +20,13 @@ export type ChessState = {
   guard?: number
   rejected?: 'wait' | 'changed'
 }
-const artwork: Record<string, string> = {
-  p: 'chess/bp.png',
-  r: 'chess/br.png',
-  q: 'chess/bq.png',
-  n: 'chess/bn.png',
-  b: 'chess/bb.png',
-  P: 'pawn.webp',
-  N: 'knight.webp',
-  B: 'bishop.webp',
-  Q: 'queen.webp',
-  K: 'king.webp',
-  R: 'rook.webp',
-  G: 'bishop.webp',
-  S: 'knight.webp',
+function pieceImage(square: Square) {
+  const code = square.piece.toLowerCase()
+  if (owner(square) === 'humans' && !square.stolen) return 'b' + code + '.png'
+  const model = code === 'g' ? 'b' : code === 's' ? 'n' : code
+  return (square.stolen ? 'black-' : 'white-') + model + '.webp'
 }
+
 const pieces: Record<string, string> = {
   p: 'Black pawn',
   r: 'Black rook',
@@ -271,10 +263,15 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       cell.classList.toggle('ar-cooling', waiting)
       cell.ariaDescription = waiting ? 'Piece cooling down' : null
       const code = square?.piece ?? ''
-      const label = coord(i, state.board) + ' ' + (pieces[code] ?? 'empty')
+      const label =
+        coord(i, state.board) + ' ' + (pieces[code] ?? 'empty') + (square?.stolen ? ' · Identity Theft' : '')
       if (cell.ariaLabel !== label) {
-        const image = artwork[code]
-        piece.style.backgroundImage = image ? `url('${import.meta.env.BASE_URL}art/${image}')` : ''
+        const rotating = !!square && (owner(square) === 'genie' || !!square.stolen)
+        const image = square ? `url('${import.meta.env.BASE_URL}art/chess/${pieceImage(square)}')` : ''
+        if (rotating && !piece.classList.contains('ar-model')) piece.style.setProperty('--phase', -now + 'ms')
+        piece.classList.toggle('ar-model', rotating)
+        piece.style.backgroundImage = rotating ? '' : image
+        piece.style.setProperty('--model', rotating ? image : '')
         piece.textContent = generals[code.toUpperCase()] ?? ''
         cell.classList.toggle('ar-occupied', !!code)
         cell.classList.toggle('ar-white', !!square && owner(square) === 'genie')
@@ -560,16 +557,20 @@ function start(r: Round) {
         const assist = assists.get(unit)
         if (captured && assist && assist !== id) waits.delete(assist)
         let piece = unit.piece
+        let stolen = unit.stolen
         if (piece === 'P' && to < 8) piece = 'Q'
         if (piece === 'p') {
           // Only an accepted pawn move can spend the mover's wish. A queen takes priority.
           if (to >= board.length - 8 || (count('project') && projectCount(unit, id) >= 3)) piece = 'q'
           else if (captured && queenWishes.delete(id)) piece = 'q'
           else if (rookWishes.delete(id)) piece = 'r'
-          else if (captured && captured.piece !== 'K' && count('theft')) piece = captured.piece.toLowerCase()
+          else if (captured && captured.piece !== 'K' && count('theft')) {
+            piece = captured.piece.toLowerCase()
+            stolen = true
+          }
         }
         board[from] = captured && unit.piece === 'p' && mitosis.delete(id) ? { piece: 'p' } : null
-        board[to] = { piece }
+        board[to] = stolen ? { piece, stolen } : { piece }
         if (count('alley')) assists.set(board[to], id)
         if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
       }
