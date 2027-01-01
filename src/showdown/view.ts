@@ -15,6 +15,7 @@ export async function prepareShowdown() {
 export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
   let island: ReturnType<typeof createIsland> | undefined
   let stopped = false
+  let rescue = 0
   let pending: [ArenaView, number, number] | undefined
 
   function message(text: string) {
@@ -28,6 +29,7 @@ export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
   }
   function stop() {
     stopped = true
+    if (rescue) cancelAnimationFrame(rescue)
     pending = undefined
     const current = island
     island = undefined
@@ -52,7 +54,15 @@ export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
       return
     }
     try {
-      island.draw(pen, arena, time, genieSeat)
+      const start = arena.winner ? performance.now() : 0
+      const falling = island.draw(pen, arena, time, genieSeat)
+      // The match clock stops at the result. Keep only the rescue playing beneath the banner.
+      if (arena.winner && falling && !rescue) {
+        rescue = requestAnimationFrame(() => {
+          rescue = 0
+          draw(arena, time + (performance.now() - start) / 1000, genieSeat)
+        })
+      }
     } catch (error) {
       // A display failure must not interrupt simulation or the next handoff.
       failed(error)

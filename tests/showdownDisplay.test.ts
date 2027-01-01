@@ -54,6 +54,27 @@ it('draws the latest countdown frame on load and stops aiming after a failed fra
   expect(dispose).toHaveBeenCalledOnce()
 })
 
+it('plays out the last rescue on a frozen arena, then stops requesting frames', async () => {
+  const pen = context()
+  const display = arenaDisplay(pen)
+  await vi.dynamicImportSettled()
+  const arena = { players: [], metal: [], radius: 0.4, winner: 'pip' }
+  let now = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => now)
+  const request = vi.fn((_frame: () => void) => 1)
+  vi.stubGlobal('requestAnimationFrame', request)
+  draw.mockReturnValueOnce(true).mockReturnValueOnce(true).mockReturnValueOnce(false)
+  display.draw(arena, 10, 1)
+  now = 500
+  request.mock.calls[0][0]()
+  expect(draw).toHaveBeenLastCalledWith(pen, arena, 10.5, 1)
+  now = 4000
+  request.mock.calls[1][0]()
+  expect(draw).toHaveBeenLastCalledWith(pen, arena, 14, 1)
+  expect(request).toHaveBeenCalledTimes(2)
+  display.stop()
+})
+
 it('reports missing WebGL without loading an island or accepting blind throws', async () => {
   const pen = context()
   vi.stubGlobal('WebGL2RenderingContext', undefined)
