@@ -169,6 +169,7 @@
   translate: 0 0 1.6cqw;
 }
 .stage .perk {
+  font-size: clamp(16px, min(2.5cqw, 6cqh), 54px);
   background-image: var(--velvet);
   color: var(--ivory);
   border: 0;
@@ -375,7 +376,6 @@
     font-size: min(9cqw, 13cqh);
   }
   .stage p,
-  .stage .perk,
   .stage strong {
     font-size: 13px;
   }

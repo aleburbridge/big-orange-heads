@@ -79,6 +79,14 @@ try {
     assert.ok(handwriting, 'Expected regular and bold handwriting on both screens')
   }
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
+  assert.equal(await page.locator('.statblock[data-muted]').count(), 1)
+  assert.equal(await page.locator('.statblock svg').count(), 0)
+  assert.equal(await page.locator('.statblock img[src$="/stats/brain.png"]').count(), 4)
+  for (const card of await page.locator('.statblock').all()) {
+    const name = await card.locator('.who').boundingBox()
+    const score = await card.locator('.stats').boundingBox()
+    assert.ok(name.y < score.y + score.height && score.y < name.y + name.height)
+  }
   const stats = page.locator('.statblock').first().locator('.stats')
   const names = ['IQ']
   assert.deepEqual(await stats.getByRole('img').evaluateAll((icons) => icons.map((icon) => icon.alt)), names)
