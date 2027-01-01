@@ -214,6 +214,10 @@ Public domain, U.S. government photograph and worldwide public domain release by
 
 - `cut-orangeB.jpg`
 
+## Human team emblem
+
+[HashBrown](../src/HashBrown.tsx) clips the top smile from the [supplied 447 × 447 photograph](../assets/portraits/hash-browns.png) with an SVG path in the original pixel coordinates. The view box starts at (110, 12) and spans 186 × 186 pixels. The smile marks the human victory banner, the round or set result tag and the Human label on phones. Player portraits still use the Steeplechase Face.
+
 ## Steeplechase Face
 
 The [supplied Coney Island print](../assets/portraits/steeplechase.png) provides the human portrait. The printer clips the face at the hairline, ears and chin, retaining the original color and halftone. The scan came without licensing information. Check its rights before redistributing the artwork.

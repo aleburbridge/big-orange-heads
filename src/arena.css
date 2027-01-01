@@ -155,6 +155,11 @@
   color: var(--ink);
   background: var(--brass) center/cover;
 }
+.timed-head .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
 .stage .tag,
 .victory .tag {
   font-size: clamp(12px, min(1.45cqw, 3.6cqh), 34px);

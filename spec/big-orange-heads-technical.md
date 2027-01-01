@@ -222,6 +222,8 @@ type Game = {
 
 **Host layout.** The current minigame or Showdown fills the viewport. Keep player stats, set scores and progress meters off the field. Moving to the top edge, tabbing into a control or pausing reveals the host toolbar over the game without resizing it. At Ready and during wish, partner and perk selection, show player stats along the bottom of the shared screen. During wish and partner selection, include the just-won point on the board and announce a deciding set win in the result tag. Record the point after the reveal. Keep individual choices on phones until the reveal.
 
+**Team emblems.** The result and return cues carry the winning side for minigames. Both screens use a smiling hash brown for a human team win and a gem for the Genie. A Showdown names the individual winner and keeps the gem without a team side. Repeat the hash brown on the human round or set result tag and beside the Human role on phones.
+
 **Phone layout.** The phone application gives the minigame, popups and between-round choices separate containers. Only the minigame gets `phone.root`. Each feature draws its own controls and cleans up its own listeners. Ending a round clears its controller. Put any lingering popup receipt in the player bar so it cannot move the controls. The backpack shows the owner’s stats and wishes in a scrollable sheet. Use two columns for multiple wishes on wide screens. Show everyone’s stats on the shared screen.
 
 **Starting conditions.** Each game receives its own roster snapshot, settings and modifier. Bonuses can change a player’s live stats while play continues. The game chooses any rewards or penalties and passes them to `finish` as deltas so those live changes survive.

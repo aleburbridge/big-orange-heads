@@ -1,3 +1,4 @@
+import { HashBrown } from './HashBrown'
 import { maskStyle, moodOf } from './genie/selection'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Backpack, Check, Gem, RotateCcw, Smartphone } from 'lucide-react'
@@ -301,7 +302,9 @@ export function Controller({ room, connect }: ControllerProps) {
               ) : view.player.hasOrangeHead ? (
                 'Orange head'
               ) : (
-                'Human'
+                <>
+                  <HashBrown /> Human
+                </>
               )}
               {!isLive(view.phase) && (
                 <>

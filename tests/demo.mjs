@@ -112,6 +112,7 @@ export async function checkDemo(host, shot) {
     const rider = roles.findLastIndex((seat) => !seat.includes('Genie'))
     await select.selectOption({ index: rider })
     await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
+    await pad.locator('.phone-bar .role .hash-brown').waitFor()
     await demo.locator('.score-message').filter({ hasText: '3/4' }).waitFor()
     assert.equal(await demo.locator('.stage-ready p').count(), 0)
     assert.equal(await pad.locator('.phone-title p').count(), 0)
@@ -134,7 +135,10 @@ export async function checkDemo(host, shot) {
       await demo.mouse.click(x + width / 2, y + height / 2)
     }
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
-    await demo.locator('.cue-result .lucide-gem').waitFor({ state: 'attached' })
+    for (const screen of [demo, pad]) {
+      await screen.locator('.cue-result .hash-brown').waitFor({ state: 'attached' })
+      assert.equal(await screen.locator('.cue-result .lucide-gem').count(), 0)
+    }
     const hoist = await demo.locator('[data-flight="return"] .jumbotron').evaluate((board) => {
       const rope = board.querySelector('.forum-rope')
       const field = board.closest('.match').getBoundingClientRect()
@@ -177,6 +181,7 @@ export async function checkDemo(host, shot) {
     )
     await demo.getByText(names[rider] + ' crossed first').waitFor()
     const wish = demo.locator('.stage-wish')
+    await wish.locator('.tag .hash-brown').waitFor()
     await checkMask(wish.locator('.genie-face[data-mask="oni"]'))
     assert.equal(await wish.locator('.genie-palm:visible').count(), 2)
     assert.equal(await demo.locator('.copper-moon').isVisible(), false)

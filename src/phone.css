@@ -225,6 +225,9 @@
   padding-inline: 8px;
   border-inline-start: 1px dashed #6c352da3;
 }
+.phone-bar .hash-brown {
+  filter: drop-shadow(0 1px 1px #38140980);
+}
 .phone-bar strong {
   font-size: 17px;
   min-width: 0;

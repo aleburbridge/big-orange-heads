@@ -81,6 +81,11 @@
   fill: var(--sun);
   stroke-width: 1.6;
 }
+.round-banner .hash-brown {
+  width: 1.2em;
+  height: 1.2em;
+  filter: drop-shadow(0.015em 0.035em 0.025em #38140973);
+}
 .cue-result {
   background: radial-gradient(ellipse, #08112462, #05091cbd);
 }
