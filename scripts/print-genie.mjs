@@ -122,32 +122,31 @@ try {
     card.getContext('2d').drawImage(objects, -249, -696)
 
     const photo = await clipping('/assets/portraits/stetson.jpg')
-    const stetson = canvas(photo.width, photo.height)
+    const stetson = canvas(526, 296)
     const brim = stetson.getContext('2d')
+    brim.translate(-40, -11)
     brim.clip(
       new Path2D(
-        'M19 184 C19 98 89 39 173 18 C285 -11 397 35 435 122 C476 232 412 323 306 360 C200 394 88 359 47 285 Q18 234 19 184Z',
+        'M44 168 Q46 149 70 169 L140 225 163 226 167 215 174 211 177 188 Q193 100 215 56 Q244 1 272 17 L357 35 Q383 20 392 43 L408 80 Q426 149 426 224 L444 240 446 253 Q471 253 538 212 Q576 191 556 235 Q515 292 432 301 Q306 314 178 265 Q74 224 54 195 Q44 181 44 168Z',
       ),
     )
-    // Warm the felt and darken the satin lining against the pale chart.
-    brim.filter = 'grayscale(1) sepia(1) saturate(1.4) brightness(.8) contrast(1.27)'
     brim.drawImage(photo, 0, 0)
 
     function wave(id) {
       const grip = render('pinch', id)
       const piece = canvas(420, 420)
       const ctx = piece.getContext('2d')
-      // Hold the outside edge, showing the inside of the hat to the viewer.
-      ctx.translate(121, 188)
-      ctx.rotate(0.22)
-      ctx.scale(0.59, -0.59)
+      // Lift the left tip of the brim with the thumb in front of the felt.
+      ctx.translate(146, 249)
+      ctx.rotate(0.1)
+      ctx.scale(0.36, -0.36)
       ctx.translate(-150, -302)
       ctx.drawImage(grip, 0, 0)
       ctx.save()
       ctx.resetTransform()
-      ctx.translate(221, 155)
-      ctx.rotate(1.09)
-      ctx.drawImage(stetson, -159, -133, 318, 266)
+      ctx.translate(253, 179)
+      ctx.rotate(-0.4)
+      ctx.drawImage(stetson, -158, -89, 316, 178)
       ctx.restore()
       ctx.clip(new Path2D('M147 196 H241 V325 H150Z'))
       ctx.drawImage(grip, 0, 0)
