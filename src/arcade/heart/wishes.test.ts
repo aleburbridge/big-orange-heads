@@ -474,3 +474,19 @@ it('Firing Squad', () => {
   step()
   expect(r.linked).toBe(false)
 })
+
+it('Cover Me!', () => {
+  const { s, r, a, run, step, hit } = fight(['cover'])
+  r.x = a.x
+  a.ammo = 0
+  a.reload = 30
+  run(true)
+  step()
+  expect(s.shots).toHaveLength(2)
+  hit()
+  expect(r.hp).toBe(100)
+  expect(s.shots).toHaveLength(3)
+  step(30)
+  hit()
+  expect(r.hp).toBe(95)
+})

@@ -265,6 +265,11 @@ export const heartAttack: Game = {
             'Firing Squad',
             'Overlap another firing human to turn your gun into a continuous double-damage laser.',
           ),
+          pick(
+            'cover',
+            'Cover Me!',
+            'Beside a reloading teammate, fire a second stream and reflect machine gun fire.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

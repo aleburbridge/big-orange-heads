@@ -281,6 +281,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   function echo(r: Runner) {
     copyGun(r, Math.ceil(2 * c.shotsPerSecond * r.haste), count(r, 'afterimage'))
   }
+  const covering = (r: Runner) => has(r, 'cover') && runners.some((p) => touching(r, p) && p.reload > s.tick)
 
   function changeIq(r: Runner, delta: number) {
     if (round.players[r.index].hasOrangeHead) return
@@ -637,6 +638,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (has(r, 'saw'))
       for (const side of [-1, 1]) s.shots.push({ ...shot, vx: side * c.bulletSpeed * 0.18, extra: true })
     if (r.jumps) volley(r, r.jumps)
+    if (covering(r)) volley(r, count(r, 'cover'), undefined, 1, r.x + 24)
 
     r.muzzle = s.tick
     s.sounds.add('shot')
@@ -822,6 +824,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         if (r) {
           if (r.reload && has(r, 'reverse')) {
             volley(r, count(r, 'reverse'), nearest(r.x), b.damage)
+            continue
+          }
+          if (covering(r)) {
+            volley(r, count(r, 'cover'), undefined, b.damage)
             continue
           }
           hurt(r, b.damage, bulletPierce)
