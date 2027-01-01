@@ -40,7 +40,7 @@ export function createMatch(round: Setup, audio?: Emit) {
   const actors = round.players.map(({ id, name, wishIds, mask }, index) => {
     const genie = id === round.genieId
     const perks = build(genie, wishIds)
-    const winged = !genie && perks.flight > 0
+    const winged = perks.flight > 0
     const canFly = genie ? !rules.grounded : winged
     const spawn = { ...(genie ? arena.queen : arena.workers[worker++]) }
     if (!genie) {
@@ -68,7 +68,7 @@ export function createMatch(round: Setup, audio?: Emit) {
         dashY: 0,
         cooldown: 0,
         winged,
-        flight: canFly ? 1 : 0,
+        flight: winged ? 1 : 0,
         epoch: 1,
       },
       spawn,

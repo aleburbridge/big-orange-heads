@@ -138,10 +138,6 @@ arenas = [
 
 def scenery():
     textures = assets("gameplay", "Texture2D")
-    meter = Image.new("RGBA", (201, 154))
-    meter.alpha_composite(textures["Score_GoldBase_MatchScore"].read().image)
-    meter.alpha_composite(textures["Score_Gold_3_MatchScore"].read().image, (0, 77))
-    save("flight", meter)
     for color in ("Gold", "Blue"):
         arrow = textures[f"Arrow_{color}"].read().image
         save(f"arrow-{color.lower()}", arrow.transpose(Image.Transpose.ROTATE_270))

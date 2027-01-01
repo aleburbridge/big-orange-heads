@@ -15,7 +15,7 @@ function seeded(seed: number) {
 export function match(seats: number, seed: number, twist: string, withWishes = false) {
   const picks = seeded(seed + 2)
   function pair(queen: boolean) {
-    const pool = wishes(queen ? 'genie' : 'humans', twist)
+    const pool = wishes(queen ? 'genie' : 'humans')
     const ids: string[] = []
     while (ids.length < 2) {
       const choices = pool.filter((wish) => canTake(wish, ids, seats - 1))

@@ -19,7 +19,7 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
       genie,
       winged,
       carrying: !genie,
-      flight: 0.6,
+      flight: winged ? 0.6 : 0,
       dash: 0,
       cooldown: 0,
       out: 0,
@@ -54,7 +54,7 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
     const act = pad.getByRole('button', { name: primary })
     await act.waitFor()
     assert.equal(await pad.locator('button').count(), flies ? 2 : 3)
-    assert.equal(await pad.locator('progress').isVisible(), flies)
+    assert.equal(await pad.locator('progress').isVisible(), winged)
     assert.doesNotMatch(await pad.locator('.geen-hud').innerText(), /worker|queen/i)
     if (genie) assert.equal(await pad.locator('.geen-status').textContent(), '')
     for (const [width, height] of sizes) {
@@ -122,7 +122,16 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
     await touch('touchStart', { id: 1, x: 75, y: 220 })
     await touch('touchMove', steer)
     await touch('touchStart', steer, { id: 2, x: 360, y: 182 })
-    await pad.locator('.geen-zone.held').waitFor()
+    const held = pad.locator('.geen-zone.held')
+    await held.waitFor()
+    assert.deepEqual(
+      await held.evaluate((zone) => [
+        getComputedStyle(zone).backgroundColor,
+        getComputedStyle(zone, '::before').content,
+        getComputedStyle(zone).outlineStyle,
+      ]),
+      ['rgba(0, 0, 0, 0)', 'none', 'none'],
+    )
     if (mode === 'worker') await page.screenshot({ path: 'test-results/' + roundId + '-held.png' })
     await touch('touchCancel')
     await client.detach()

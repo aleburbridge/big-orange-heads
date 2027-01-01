@@ -60,7 +60,6 @@ const worker: Wish[] = [
 ]
 const queen: Wish[] = [
   wish('common', 'swift', 'Royal Express', 'Move 15% faster on foot and in the air.'),
-  wish('common', 'wings', 'Long Wings', 'Get 25% more flight time between landings.'),
   wish('common', 'quick', 'Quick Draw', 'Shorten your dash cooldown by 20%.'),
   wish(
     'rare',
@@ -73,9 +72,8 @@ const queen: Wish[] = [
   penaltyWish('rare', 'tax', 'Honey Tax', 'Move 5% faster.'),
 ]
 
-export function wishes(side: Side, twist?: string) {
-  if (side === 'humans') return worker
-  return twist === 'grounded' ? queen.filter((w) => w.id !== 'wings') : queen
+export function wishes(side: Side) {
+  return side === 'humans' ? worker : queen
 }
 
 export function build(genie: boolean, ids: readonly string[]): Build {
@@ -94,7 +92,7 @@ export function build(genie: boolean, ids: readonly string[]): Build {
     power: genie ? 1 : 1 + 0.4 * n('impact'),
     deathCost: genie ? 0 : 5 * n('rush'),
     hitIq: genie ? 0 : 5 * n('bullseye'),
-    flight: genie ? 1 + 0.25 * n('wings') : winged ? 1 + 0.25 * n('stamina') : 0,
+    flight: winged ? 1 + 0.25 * n('stamina') : 0,
     airspeed: winged ? 1 + 0.25 * n('tailwind') : 1,
     fall: winged ? 1 + 0.25 * n('plummet') : 1,
     cooldown: genie ? 0.8 ** n('quick') : 1,

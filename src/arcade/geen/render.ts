@@ -129,20 +129,6 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
     }
   }
 
-  function hud(queen: Sprite) {
-    ctx.textAlign = 'left'
-    if (rules.grounded) {
-      if (queen.dash || queen.cooldown) text(queen.dash ? 'DASHING' : 'RECOVERING', 24, 33, 23)
-    } else {
-      text('FLIGHT', 24, 33, 23)
-      cell('flight', 0, 0, 201, 77, 116, 12, 114, 44)
-      const meter = image('flight')
-      if (meter && queen.flight > 0)
-        ctx.drawImage(meter, 0, 77, 201 * queen.flight, 77, 116, 12, 114 * queen.flight, 44)
-    }
-    ctx.textAlign = 'center'
-  }
-
   function worker(p: Sprite, skin: number, tick: number) {
     ctx.scale(p.size * p.facing, p.size)
     if (p.winged && p.grounded) ctx.translate(0, 3)
@@ -193,8 +179,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
     const y = p.grounded ? Math.round(queenHeight * 11) - 52 : -31
     if (!p.grounded) {
       const flying = Math.abs(p.vx) > 0.25
-      if (!rules.grounded)
-        cell('queens', reduced || !p.flight ? 0 : Math.floor(tick / 3) % 3, 3, 96, 56, -52, y)
+      if (!rules.grounded) cell('queens', reduced ? 0 : Math.floor(tick / 3) % 3, 3, 96, 56, -52, y)
       const pose = !flying ? 0 : reduced ? 1 : 1 + (Math.floor(tick / 5) % 3)
       cell('queens', pose, 2, 96, 56, -52, y)
       face([1, 2, 5, 6][pose], y + (pose < 2 ? 13 : 14))
@@ -217,7 +202,11 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
     scenery(field, u)
     nest(field, u)
     const genie = players.find((p) => p.genie)!
-    if (self === undefined) hud(genie)
+    if (self === undefined && (genie.dash || genie.cooldown)) {
+      ctx.textAlign = 'left'
+      text(genie.dash ? 'DASHING' : 'RECOVERING', 24, 33, 23)
+      ctx.textAlign = 'center'
+    }
     // The side exits are connected. Draw a second copy while any part of
     // the sprite crosses the seam, but label the player only once.
     function at(p: Point, r: number, draw: () => void) {

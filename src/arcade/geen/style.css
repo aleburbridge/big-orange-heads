@@ -270,15 +270,14 @@ body:has(.geen-pad:not([hidden])) {
   border: 2px solid white;
   background: var(--accent);
 }
-.geen-zone.held {
-  background: color-mix(in srgb, var(--accent) 9%, transparent);
+.phone .geen-zone:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
-.geen-zone.held::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-left: 1px dashed #fffa;
-  pointer-events: none;
+.geen-zone:focus-visible > span {
+  outline: 3px solid var(--ivory);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 .geen-jump .geen-hint {
   left: calc((100% - var(--size) - var(--edge)) / 2);

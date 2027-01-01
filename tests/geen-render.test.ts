@@ -183,7 +183,12 @@ it('shows hive progress on TV and readable timers without sprites', () => {
   state.filled.push(4)
   state.berries.pop()
   tv.paint(state)
-  expect(tv.labels).toContain('FLIGHT')
+  expect(tv.labels).not.toContain('FLIGHT')
+  expect(tv.count('/flight.png')).toBe(0)
+  expect(tv.labels).not.toContain('DASHING')
+  state.players[0].dash = 1
+  tv.paint(state)
+  expect(tv.labels).toContain('DASHING')
   expect(tv.labels).toContain('HIVE')
   expect(tv.labels).not.toContain('1 / ' + state.goal)
   expect(tv.labels).not.toContain('2 / 2')

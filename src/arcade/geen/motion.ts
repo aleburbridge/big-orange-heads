@@ -78,7 +78,7 @@ export function accept({ p, stick, glance, canFly }: Actor, data: unknown) {
   if (action === 'dash' && !p.dash && !p.cooldown && !stick.dash) {
     const vertical = canFly ? y : 0
     const length = Math.hypot(x, vertical)
-    stick.dash = length > 0.1 ? { x: x / length, y: vertical / length } : { x: p.facing, y: 0 }
+    stick.dash = p.grounded || length <= 0.1 ? { x: p.facing, y: 0 } : { x: x / length, y: vertical / length }
   }
 }
 
@@ -178,7 +178,7 @@ export function moveQueen(a: Actor, scale: number, duration: number, emit?: Emit
     p.vx = 16 * p.dashX
     p.vy = 16 * p.dashY
   } else if (!a.canFly) run(a, scale, emit)
-  else if (p.flight > 0 && !a.glance) {
+  else if (!a.glance) {
     // Aim in two dimensions. Cap diagonal speed and brake when the stick centres.
     const speed = (6 * perks.speed) / Math.max(1, Math.hypot(stick.x, stick.y))
     const dx = stick.x * speed - p.vx,
@@ -213,7 +213,7 @@ export function land(a: Actor, arena: Arena, emit?: Emit) {
   const { p } = a
   const wasGrounded = p.grounded
   p.grounded = p.vy >= 0 && supported(arena, p, halfWidth(p), halfHeight(p))
-  if (a.canFly) {
+  if (p.winged) {
     const total = a.flightTicks
     p.flight = p.grounded ? 1 : Math.max(0, Math.round(p.flight * total) - 1) / total
   }

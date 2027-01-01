@@ -114,7 +114,8 @@ function hunt(a: Arena, f: Frame, queen: Player, random: () => number): Omit<Con
     const lead = Math.min(0.2, distance / 16) * (0.5 + random())
     x += target.vx * lead
     y += target.vy * lead * 0.6
-    if (!queen.cooldown && !queen.dash && distance < 4.6) action = 'dash'
+    const canAim = !queen.grounded || (x * queen.facing > 0 && Math.abs(y) < 1.15)
+    if (canAim && !queen.cooldown && !queen.dash && distance < 4.6) action = 'dash'
   } else {
     // Round the end of the nearest intervening shelf.
     const block = a.platforms
@@ -216,7 +217,10 @@ export function geenBot(random = Math.random) {
             visible(arena, me, p) &&
             visible(arena, { x: me.x, y }, { x: p.x, y }),
         )
-        if (strike) return walk(dx(strike) || me.facing, 'dash')
+        if (strike) {
+          const direction = Math.sign(dx(strike)) || me.facing
+          return walk(direction, me.grounded && direction !== me.facing ? undefined : 'dash')
+        }
       }
       return approach(live[0])
     }

@@ -55,7 +55,7 @@ export type Character = Body & {
   dash: number // remaining ticks
   cooldown: number // remaining ticks
   winged: boolean
-  flight: number // available fraction 0..1
+  flight: number // winged Worker's remaining flight fraction 0..1
   epoch: number
 }
 export type Field = {

@@ -247,6 +247,38 @@ it('keeps berries and players clear of solids and conserves fruit through stacke
   }
 })
 
+it('keeps the Queen airborne and responsive beyond the Worker flight limit', () => {
+  const { q, send, advance } = playground()
+  const height = q.y
+  advance(10 * hz)
+  expect(q.y).toBe(height)
+  expect(q.grounded).toBe(false)
+  send(q, { y: -1 })
+  advance(12)
+  expect(q.vy).toBeCloseTo(-6)
+  send(q, { y: -1, action: 'dash' })
+  advance(1)
+  expect([q.dashX, q.dashY]).toEqual([0, -1])
+})
+
+it.each(['classic', 'grounded'])('dashes along the ground in the facing direction in %s', (twist) => {
+  for (const facing of [-1, 1]) {
+    const { q, w, other, floor, send, step, advance } = playground([], [], twist)
+    Object.assign(q, { y: floor - halfHeight(q), facing, grounded: true })
+    w.x = q.x + facing * 3
+    other.x = 4
+    const start = q.x
+    send(q, { action: 'dash', y: 1 })
+    step()
+    expect([q.dashX, q.dashY]).toEqual([facing, 0])
+    advance(17)
+    expect(q.x).toBeCloseTo(start + facing * 4.8)
+    expect(q.grounded).toBe(true)
+    expect(q.cooldown).toBe(18)
+    expect(w.out).toBeGreaterThan(0)
+  }
+})
+
 it('uses Worker jump hold and gravity without flight, air jumps or vertical steering in Grounded', () => {
   const rise = (held: boolean) => {
     const heard: Cue[] = []

@@ -14,7 +14,7 @@ export const geen: Game = {
     'Workers fill the hive with berries. The Queen dashes through Workers to knock them all out at once.',
   phoneReady: {
     genie:
-      'Drag on the left to steer. Tap the right half to dash. In Grounded, tap to jump and use Dash in the corner.',
+      'Drag on the left to fly. Tap the right half to dash forward on the ground or aim in the air. In Grounded, tap to jump and use Dash in the corner.',
     humans:
       'Drag left or right to run. Hold the right half to jump higher. With wings, drag up to fly and tap right to throw.',
   },

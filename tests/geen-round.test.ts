@@ -130,7 +130,7 @@ it('keeps private controls, paused movement and once-only scoring across twists'
     const saved = session.checkpoint()
     expect(saved).toMatchObject({ phase: 'wish', hearts: 1, twist: id })
     expect(() => validateProgression(saved, games)).not.toThrow()
-    if (id === 'grounded' && saved.phase === 'wish') {
+    if (saved.phase === 'wish') {
       const offer = saved.offers.find((o) => o.playerId === genie)!
       expect(offer.ids).not.toContain('wings')
       offer.ids[0] = 'wings'

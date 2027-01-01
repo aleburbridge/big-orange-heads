@@ -200,7 +200,7 @@ export function controller(phone: Phone) {
           : genie
             ? 'A / D to run · W to jump · Space to dash'
             : 'A / D to run · Space to jump · F to throw'
-        flight.hidden = !canFly
+        flight.hidden = !me.winged
         stick.setAttribute('aria-label', canFly ? 'Fly' : 'Move left or right')
         hint.textContent = me.winged ? 'Drag up to fly' : canFly ? 'Drag to fly' : 'Drag to run'
         if (!canFly) button('jump', 'Jump', true)
@@ -213,7 +213,7 @@ export function controller(phone: Phone) {
       // A fast pointermove can get lost just as the thumb stops moving.
       if (pointer !== undefined && (axis.x || axis.y)) send(undefined, true)
       panel.hidden = false
-      if (canFly && flight.value !== me.flight) flight.value = me.flight
+      if (me.winged && flight.value !== me.flight) flight.value = me.flight
       panel.classList.toggle('out', !!me.out)
       stick.disabled = !!(me.out || f.winner)
       for (const [action, b] of actions) {
@@ -226,7 +226,10 @@ export function controller(phone: Phone) {
       const left = f.players.filter((p) => !p.genie && !p.out).length
       setText(alive, left + ' alive')
       // Keep routine feedback available to screen readers without covering the arena.
-      status.classList.toggle('quiet', !f.winner && !me.out && !me.protection && !(canFly && me.flight <= 0))
+      status.classList.toggle(
+        'quiet',
+        !f.winner && !me.out && !me.protection && !(me.winged && me.flight <= 0),
+      )
       setText(status, feedback(f, me))
     },
     paused(value: boolean) {
@@ -248,7 +251,7 @@ function feedback(f: Frame, me: Frame['players'][number]) {
   if (me.genie) {
     if (me.dash) return 'Dashing'
     if (me.cooldown) return 'Recovering'
-    return f.twist !== 'grounded' && me.flight <= 0 ? 'Land to recharge' : ''
+    return ''
   }
   if (me.winged && me.flight <= 0) return 'Land to recharge'
   if (me.carrying) return me.cooldown ? 'Throw in ' + (me.cooldown / hz).toFixed(1) + 's' : 'Berry in hand'
