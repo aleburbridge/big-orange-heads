@@ -344,7 +344,7 @@ try {
   assert.match(await human.locator('dialog').innerText(), /[1-3]× /)
   assert.equal(await human.getByRole('dialog').getByRole('button').count(), 1)
   await human.getByLabel('Close', { exact: true }).click()
-  console.log('Passed · rematch, 2–0 set, votes, next spin')
+  console.log('Passed · rematch, 2–0 set, votes, same game')
   async function toLobby() {
     await host.getByRole('button', { name: 'Lobby', exact: true }).click()
     await host.locator('dialog .action').click()

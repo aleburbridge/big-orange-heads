@@ -34,14 +34,14 @@ A disconnected phone pauses play for everyone. Reopen the room in the same brows
 
 ## How a set works
 
-Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill, Temple Run, Heart Attack, Penguin’s Arena and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
+Spin the wheel once for each new Genie. Keep playing that game across sets until the Genie changes. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill, Temple Run, Heart Attack, Penguin’s Arena and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
 
 1. **Play the selected minigame.** Each minigame gives the Genie cheats and adjusts them to the number of players. Apply the minigame’s IQ change before offering wishes.
 2. **The winners choose wishes.** Each winning human draws three cards from the deck. A winning Genie gets five eligible options from the catalog. Repeatable picks also enter the deck. Choose one card, or two different cards if you already had a big orange head when the offer appeared. There’s no need to rank your picks. Two separate copies of the same wish are valid picks. If another round is due, the losing side chooses its perk at the same time. Resolve both choices when everyone confirms or time runs out. If a wish needs a partner, its owner chooses privately before the shared reveal.
 3. **Score the round.** A one-off ends now. In a best of three or five, the first side to two or three wins respectively wins the set.
 4. **If there’s a rematch**, use the chosen perk for that round only. A losing Genie picks directly. Losing humans each vote and the host draws one ballot at random. Skip this if the game has no modifiers. Replay the selected game from step 1. Each new set starts without a perk.
 5. **Award the set.** A human win adds 25 shared Genieousness. A Genie win adds 3 Humanity. These amounts are the same for every set length.
-6. **Check for a showdown.** At 100 or more Genieousness, play a Genie Showdown. Otherwise keep the Genie. Spin for a new set at 0–0.
+6. **Check for a showdown.** At 100 or more Genieousness, play a Genie Showdown. Otherwise keep the Genie and start the same game again at 0–0.
 
 **Taking your time is allowed.** You can change your picks or vote until you confirm. Popups can still pay out while players deliberate. For the first playtest, you have 30 seconds per required choice, including wish offers, partner choices and modifier votes. When time runs out, keep valid drafts and fill the remaining slots at random from the legal choices. Dragon purchases and wagers always require confirmation.
 

@@ -2,7 +2,7 @@
 
 Big Orange Heads is a local party game for 3–8 players. One Genie faces a team of 2–7 humans. Everyone watches the same screen and plays from a phone.
 
-**Only the current Genie can win. Victory is immediate when every current human has a big orange head.** The wheel selects one game per set. Set wins advance the winning side’s meter once per set.
+**Only the current Genie can win. Victory is immediate when every current human has a big orange head.** The wheel selects one game per Genie tenure. Set wins advance the winning side’s meter once per set.
 
 **Devices.** The shared screen and 3–8 phones run websites. The host browser coordinates play and renders the shared screen. Each phone runs its own controller and can compute its player’s results locally. Bundle all assets for local play. Prefer a direct connection on the same Wi-Fi. The Rust server serves the game and pairs browsers. The host browser owns the match.
 
@@ -318,7 +318,7 @@ Unless immediate victory has ended play, use the accepted result’s player IDs 
 
 Initialize everyone from `startingStats`, then pick the first Genie at random. Everyone starts with 100 IQ, 100 gold, 1 strength and 1 luck. Piousness, love and respect start at 0. The match owns two meters, shared Genieousness and Humanity. Both start at 0.
 
-Spin once per set. Read the selected game’s `bestOf` (default 3). Use 1 for Phone Throw, Punching, Don’t Spill, Temple Run, Heart Attack, Penguin’s Arena and Thing-Thing Arena Classic. Support 5 for future games. Derive the target as half the length rounded up. Use one equal slice per available minigame ID. Choose uniformly and animate the result for `wheel.spinSeconds` (12 seconds by default). Turn the labels with the wheel and place one peg at each slice boundary. Each passing peg deflects the finger and makes one click on the host. Pause the clicks with the match and skip them when motion is reduced or game audio is muted. Slow to a stop with the winning label upright under the finger. With reduced motion, show the settled wheel immediately and keep the same deadline. All games remain eligible next time. Defer changes to the wheel from wishes.
+Spin at match start and after each Genie handoff. Reset scores between sets and go straight to Ready with the same game while the Genie stays. Read the selected game’s `bestOf` (default 3). Use 1 for Phone Throw, Punching, Don’t Spill, Temple Run, Heart Attack, Penguin’s Arena and Thing-Thing Arena Classic. Support 5 for future games. Derive the target as half the length rounded up. Use one equal slice per available minigame ID. Choose uniformly and animate the result for `wheel.spinSeconds` (12 seconds by default). Turn the labels with the wheel and place one peg at each slice boundary. Each passing peg deflects the finger and makes one click on the host. Pause the clicks with the match and skip them when motion is reduced or game audio is muted. Slow to a stop with the winning label upright under the finger. With reduced motion, show the settled wheel immediately and keep the same deadline. All games remain eligible next time. Defer changes to the wheel from wishes.
 
 ### IQ and round results
 
@@ -341,7 +341,7 @@ Set the number of picks once when creating the offer. A player who already has a
 
 When the result leaves a rematch, offer the losing side a ballot alongside the winning side’s wishes, sharing the same deadline. Ask the same game for `modifierOptions(losingSide)`. It supplies its own IDs and labels. The losing Genie picks one directly. For losing humans, draw one option with probability proportional to its votes. Three votes for one option and one for another give them a 75% and 25% chance. Skip the vote and omit the modifier if the game supplies no options. Pass the selected ID and side as `round.modifier` for that game alone. Only that game implements the effect.
 
-Clear the perk after that round. On a set win, award progress and check for a showdown before spinning again. Start play when all controllers are ready. Stop immediately at overall victory, even if a choice or spin is pending.
+Clear the perk after that round. On a set win, award progress and check for a showdown before starting another set. Start play when all controllers are ready. Stop immediately at overall victory, even if a choice or spin is pending.
 
 ### Required choices and timeouts
 

@@ -579,39 +579,21 @@ describe('Private choices, clocks and persistent effects', () => {
 })
 
 describe('Wheel and extensions', () => {
-  it('routes unrelated inputs across three games, skipping modifiers on one-offs', () => {
-    const first = vi.fn(() => perks)
-    const second = vi.fn(() => perks)
-    const third = vi.fn(() => [])
-    const games = {
+  it('keeps one-off inputs and comeback bonuses on the same game across sets', () => {
+    const modifiers = vi.fn(() => perks)
+    const { s, begin, random, lockAll, expire } = setup(4, {
       grid: game({
         bestOf: 1,
-        modifierOptions: first,
+        modifierOptions: modifiers,
         start: (r) => ({
           input(id, move) {
             if (id === r.genieId && move === 'a6') r.finish('genie')
+            if (id !== r.genieId && move === 'a5') r.finish('humans')
           },
         }),
       }),
-      taps: game({
-        bestOf: 1,
-        modifierOptions: second,
-        start: (r) => ({
-          input(id, score) {
-            if (id !== r.genieId && score === 17) r.finish('humans')
-          },
-        }),
-      }),
-      rhythm: game({
-        modifierOptions: third,
-        start: (r) => ({
-          input(id, beat) {
-            r.send(id, { echo: beat })
-          },
-        }),
-      }),
-    }
-    const { s, begin, random, lockAll, expire, pick, send } = setup(4, games)
+      other: game(),
+    })
     const a = s.players[1]
     s.wishes.grant(a, 'theComebackKid')
     s.wishes.grant(a, 'theComebackKid')
@@ -620,29 +602,33 @@ describe('Wheel and extensions', () => {
     begin()
     play(s.view().genie, 'a6')
     lockAll()
-    random.mockReturnValue(0.5)
+    random.mockReturnValue(0.75)
     expire()
-    expect(s.view().game).toBe('taps')
+    expect(s.view()).toMatchObject({ phase: 'ready', game: 'grid', set: 2 })
     expect(begin().modifier).toBeUndefined()
-    expect(second).not.toHaveBeenCalled()
-    play(a.id, 17)
+    play(a.id, 'a5')
     expect(a.stats.strength).toBe(5)
     lockAll()
-    random.mockReturnValue(0.99999)
     expire()
-    expire()
-    expect(s.view().game).toBe('rhythm')
-    expect(first).not.toHaveBeenCalled()
-    expect(third).not.toHaveBeenCalled()
-    expect(s.view().phase).toBe('ready')
-    expect(begin().modifier).toBeUndefined()
+    expect(s.view()).toMatchObject({ phase: 'ready', game: 'grid', set: 3 })
+    expect(modifiers).not.toHaveBeenCalled()
+  })
+
+  it('routes opaque game input back to the correct phone', () => {
+    const { s, begin, send } = setup(4, {
+      rhythm: game({
+        start: (r) => ({
+          input(id, beat) {
+            r.send(id, { echo: beat })
+          },
+        }),
+      }),
+    })
+    begin()
     const beat = [0, 90, { rest: true }]
-    play(a.id, beat)
-    expect(send).toHaveBeenCalledWith(
-      a.id,
-      { type: 'control', roundId: s.view().roundId, data: { echo: beat } },
-      undefined,
-    )
+    const roundId = s.view().roundId
+    s.input('p1', { type: 'control', roundId, data: beat })
+    expect(send).toHaveBeenCalledWith('p1', { type: 'control', roundId, data: { echo: beat } }, undefined)
   })
 
   it('samples ballots proportionally, including the exact 3:1 boundary', () => {
@@ -722,8 +708,8 @@ describe('Set formats and progression', () => {
       expect(modifiers).toHaveBeenCalledTimes(sequence.length - 1)
       expect(s.prompts.size).toBe(0)
       expect(s.view()).toMatchObject({
-        phase: 'spin',
-        game: 'following',
+        phase: 'ready',
+        game: 'opening',
         genie: 'p0',
         set: 2,
         genieWins: 0,
@@ -746,7 +732,7 @@ describe('Set formats and progression', () => {
     const original = s.leader
 
     for (let i = 0; i < 2; i++) finish('genie')
-    expect(s.view().phase).toBe('spin')
+    expect(s.view().phase).toBe('ready')
     expect(s.prompts.size).toBe(0)
     expect(s.view().genie).toBe(original.id)
     expect(changed).not.toHaveBeenCalled()

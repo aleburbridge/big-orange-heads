@@ -262,16 +262,17 @@ export class Progression {
   get target() {
     return winsRequired(this.currentGame)
   }
-  private spin() {
+  private nextSet(spin: boolean) {
     this.set++
     this.genieWins = this.humanWins = 0
     this.winner = undefined
+    if (!spin) return this.prepare()
     const wheel = Object.keys(this.deps.games)
     this.game = wheel[Math.floor(this.deps.random() * wheel.length)]
     this.enter({ phase: 'spin' }, this.options.wheel.spinSeconds * 1000)
   }
   private succession() {
-    if (this.genieousness < showdownThreshold) return this.spin()
+    if (this.genieousness < showdownThreshold) return this.nextSet(false)
     this.bonus.enterShowdown()
     this.enter({ phase: 'showdownReady' })
   }
@@ -318,7 +319,7 @@ export class Progression {
         this.score()
         break
       case 'handoff':
-        this.spin()
+        this.nextSet(true)
         break
       case 'wish':
       case 'partner':

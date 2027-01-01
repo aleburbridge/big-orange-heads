@@ -183,8 +183,7 @@ it('continues through every intermission, reclaiming the same hands and resolvin
     expect(m.s.view().modifier?.id).toBe('two')
   }
   expect(m.s.view().genieousness).toBe(25)
-  m.resume('spin')
-  m.expire()
+  m.resume('ready')
   expect(m.s.view()).toMatchObject({ set: 2, number: 3, humanWins: 0, genieWins: 0, phase: 'ready' })
   for (const p of m.s.players) if (p.id !== m.s.view().genie) p.hasOrangeHead = true
   m.s.tick()
