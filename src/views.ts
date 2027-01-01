@@ -1,8 +1,7 @@
 import type { Progression } from './progression'
 import type { MatchClock } from './matchClock'
 import { roundRoster } from './roundEffects'
-import type { RoundPlayer } from './types'
-import type { Player } from './types'
+import type { Player, RoundPlayer } from './types'
 import type { Snapshot } from './messages'
 import { displayWish } from './wishes'
 

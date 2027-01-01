@@ -115,41 +115,44 @@ export class Session {
     }
     if (this.io.roundScreens) this.cue = { kind: 'enter' }
     this.publish()
-    const { roundId, roundStart } = m
-    if (m.phase === 'showdown') {
-      const open = () => this.running && this.match.phase === 'showdown' && this.match.roundId === roundId
+    const { roundId, roundStart, phase } = m
+    let closed = false
+    const open = () => !closed && this.running && m.phase === phase && m.roundId === roundId
+    const round = {
+      screen: this.io.screen,
+      players: roundRoster(m.players, m.genie),
+      genieId: m.genie,
+      random: this.random,
+      now: () => Math.max(0, this.now() - roundStart),
+      send: (to: string, data: unknown, delivery?: Delivery) => {
+        if (open()) this.io.send(to, { type: 'control', roundId, data }, delivery)
+      },
+    }
+    const acceptResult = (label: string, side?: Side) => {
+      if (!open() || this.paused || this.cue) return false
+      // Close before pausing the renderer or applying rewards. Both can call back into the round.
+      closed = true
+      this.showResult(label, side)
+      return true
+    }
+    if (phase === 'showdown') {
       this.current = startShowdown({
-        screen: this.io.screen,
-        players: roundRoster(m.players, m.genie),
-        genieId: m.genie,
+        ...round,
         humanity: m.humanity,
-        random: this.random,
-        now: () => this.now() - roundStart,
-        send: (to, data, delivery) => {
-          if (open()) this.io.send(to, { type: 'control', roundId, data }, delivery)
-        },
         finish: (result) => {
-          if (!open() || this.paused || this.cue) return
           const winner = m.players.find((p) => p.id === result.winner && p.id !== m.genie)
-          if (!winner) return
-          this.showResult(winner.name + ' wins!')
+          if (!winner || !acceptResult(winner.name + ' wins!')) return
           if (this.settle(() => m.finishShowdown(result))) this.publish()
         },
       })
       return
     }
-    let closed = false
-    const open = () => !closed && this.running && m.phase === 'playing' && roundId === m.roundId
     let accepting = false
     let summary = ''
-    const running = this.io.games[m.game].start({
-      screen: this.io.screen,
+    const running = m.currentGame.start({
+      ...round,
       options: structuredClone(m.options),
       roundNumber: m.number,
-      now: () => Math.max(0, this.now() - roundStart),
-      random: this.random,
-      players: roundRoster(m.players, m.genie),
-      genieId: m.genie,
       modifier: m.modifier && { ...m.modifier },
       emit: (name, data) => {
         if ((open() || accepting) && !this.paused) m.bus.emit('minigame.' + name, data)
@@ -157,27 +160,19 @@ export class Session {
       result: (text) => {
         if (open() && !this.paused) summary = text
       },
-      send: (to, data, delivery) => {
-        if (open()) this.io.send(to, { type: 'control', roundId, data }, delivery)
-      },
       finish: (winner, accepted) => {
-        if (!open() || this.paused || this.cue || (winner !== 'genie' && winner !== 'humans')) return
-        closed = true
-        this.showResult(winner === 'genie' ? m.leader.name + ' wins!' : 'Humans win!', winner)
-        this.settle(() =>
-          m.finish(
-            winner,
-            () => {
-              accepting = true
-              try {
-                applyResult(m.players, m.bus.emit, accepted)
-              } finally {
-                accepting = false
-              }
-            },
-            summary,
-          ),
-        )
+        if (winner !== 'genie' && winner !== 'humans') return
+        const label = winner === 'genie' ? m.leader.name + ' wins!' : 'Humans win!'
+        if (!acceptResult(label, winner)) return
+        const apply = () => {
+          accepting = true
+          try {
+            applyResult(m.players, m.bus.emit, accepted)
+          } finally {
+            accepting = false
+          }
+        }
+        this.settle(() => m.finish(winner, apply, summary))
         this.publish()
       },
     })
