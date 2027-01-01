@@ -137,8 +137,8 @@ async function checkPenguinMusic(demo, origin, ready) {
       track.addEventListener(event, () => window.musicEvents.push(event))
     return track.currentTime
   })
+  await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 100)))
   await ready.click()
-  await demo.locator('[data-flight="enter"]').waitFor()
   await demo.clock.fastForward(1900)
   await demo.locator('.cue-countdown').waitFor()
   assert.equal(await music.evaluate((track) => track.paused), false)
@@ -146,6 +146,7 @@ async function checkPenguinMusic(demo, origin, ready) {
   await demo.locator('.cue-countdown').waitFor({ state: 'detached' })
   assert.ok(await music.evaluate((track, time) => !track.paused && track.currentTime > time, start))
   assert.deepEqual(await demo.evaluate(() => window.musicEvents), [])
+  await demo.clock.resume()
 }
 
 async function checkOmegaHud(demo, origin, pad, ready) {
