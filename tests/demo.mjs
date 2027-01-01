@@ -147,6 +147,9 @@ export async function checkDemo(host, shot) {
     await pad.locator('.ar-peel').waitFor({ state: 'hidden' })
     await demo.locator('.ar-broadcast[aria-label*="LEAD"][aria-label*="m,"]').waitFor()
     await shot(demo, 'pony-powers')
+    await demo.goto(new URL('?demo=omega-wishes', demo.url()).href)
+    await ready.click()
+    await Promise.all([demo, pad].map(checkCountingHand))
     assert.deepEqual(errors, [])
   } finally {
     await demo.close()
@@ -160,4 +163,18 @@ export function waitForIsland(page) {
     const [r, g, b, a] = canvas.getContext('2d').getImageData(10, 10, 1, 1).data
     return a === 255 && b > g && b > r
   })
+}
+
+export async function checkCountingHand(screen) {
+  const hand = screen.locator('.cue-countdown canvas.round-count')
+  await hand.waitFor()
+  const drawn = await hand.evaluate((canvas) => {
+    const { width, height } = canvas
+    return canvas
+      .getContext('2d')
+      .getImageData(0, 0, width, height)
+      .data.some((v, i) => i % 4 === 3 && v > 0)
+  })
+  assert.ok(drawn, 'the countdown hand must be painted')
+  await hand.waitFor({ state: 'detached' })
 }
