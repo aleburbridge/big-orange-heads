@@ -17,3 +17,18 @@ The user supplied a Penguins Arena installation. Paths below start at its `start
 `penguin.glb` packages the human penguin from `data/shapes/player/player.dts`, its skin weights and the idle, run, fire, hit, fall and dance sequences from the corresponding `sp_*.dsq` files. The conversion expands triangle strips, inverts Torque joint rotations and uses the original key times. The file also contains the crossbow projectile and four glacier meshes. The kororā wears the [Genie’s forehead jewel](korora/README.md). The three human skins and hit expressions come from the player2–4 directories.
 
 The phone uses the original portraits and crosshair from `client/ui`. The host plays `fire_bdn`, `impact_bdn` and `GuiPenguinDeath` for a throw, impact and elimination. The arena uses the supplied snow, rock, ice and blue water textures. The thumbsticks reuse `data/interiors/glace02.jpg` and `data/shapes/crossbow/neige.jpg`. The aim stick and sight both use `client/ui/crossHair.png`. The sight dims during reload by changing opacity. Build any additional textures from the supplied game assets and keep the source paths here.
+
+## Power-ups
+
+The [power-up collection](powerups/) comes from the supplied installation. [bonuses.glb](powerups/bonuses.glb) contains the visible Torque meshes in their rest poses. The conversion unpacks triangle strips, preserves normals and UVs, centers each mesh and normalizes its longest dimension to one unit. Each original texture is embedded unchanged. Ignore the texture alpha channel on the claws and egg. The game uses those channels for material effects.
+
+| Mesh | Shape under `data/shapes/bonus/` | Texture in the same folder | Icon under `client/ui/` |
+| --- | --- | --- | --- |
+| Dynamite Fish (`dynamite`) | `BdNexplosive/BdNexplosive.dts` | `grenade.jpg` | `bonusdemo1.png` |
+| Big Bomb (`bomb`) | `BdNgeante/BdNgeante.dts` | `mine.jpg` | `bonusdemo2.png` |
+| Gust of Clownfishes (`burst`) | `BdNrafale/BdNrafale.dts` | `filet.jpg` | `bonusdemo3.png` |
+| Clownfish projectile (`clownfish`) | `BdNrafale/poissonclown_p.dts` | `filet.jpg` | |
+| Bear’s Claws (`claws`) | `griffes/griffesbonus.dts` | `griffes.png` | `bonusdemo4.png` |
+| Sedna’s Egg (`egg`) | `invincible/invincibleBonus.dts` | `Bonus_invinciblee.png` | `bonusdemo5.png` |
+
+The shared marker is `BdNgeante/fleche.png`. The WAV files come directly from `data/sound`. The three original positions are in `SimGroup(Bonus)` in `data/missions/map03.mis`.
