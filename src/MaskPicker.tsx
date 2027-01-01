@@ -33,6 +33,7 @@ export function MaskPicker({
           disabled={taken.includes(id)}
           title={taken.includes(id) ? 'Already chosen' : undefined}
           aria-label={masks[id]}
+          data-selection-sound={id}
           aria-pressed={selected === id}
           onPointerEnter={() => preview && setCandidate(id)}
           onPointerLeave={() => setCandidate(undefined)}

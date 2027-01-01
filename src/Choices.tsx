@@ -102,6 +102,7 @@ export function Choices({
             key={i}
             className={'pick ' + (item.wingdings ? 'symbols ' : '') + (item.rarity ?? '')}
             aria-pressed={slots.includes(i)}
+            data-selection-sound={wish && !slots.includes(i) ? item.rarity : undefined}
             onClick={() => select(i)}
           >
             <WishPaper className="ticket" rarity={item.rarity}>

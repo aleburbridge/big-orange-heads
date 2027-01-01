@@ -177,6 +177,7 @@ export function Controller(props: ControllerProps) {
           {isReady(view.phase) && (
             <button
               className="action ready-cta"
+              data-selection-sound="ready"
               disabled={setup !== 'ready' || view.ready || view.paused}
               onClick={() => send({ type: 'ready', roundId: view.roundId })}
             >

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Gamepad2, House, RotateCcw } from 'lucide-react'
 import { Arena } from '../Arena'
-import { prepareCountdown } from '../hostAudio'
+import { installButtonSounds, prepareCountdown } from '../hostAudio'
 import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
 import { MaskPicker } from '../MaskPicker'
@@ -133,6 +133,7 @@ export default function Demo() {
               doc.body.className = 'demo-controller'
               for (const style of document.querySelectorAll('style, link[rel="stylesheet"]'))
                 doc.head.append(style.cloneNode(true))
+              installButtonSounds(doc)
               setBody(doc.body)
             }}
           />

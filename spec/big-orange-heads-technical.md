@@ -23,6 +23,10 @@ No shared combat, stat-effect or event system is needed. The host handles totals
 
 My Nakama needs a second private selection. Preserve the locked wish slots in `Offer.wishSlots` and replace the prompt with a new partner prompt ID while keeping its deadline. Persist the chosen seat in `PlayerState.nakama` until showdown. Validate both drafts and the eligible teammate list on restore. The combat simulation finishes linked reloads only after clearing the current reload timer.
 
+## Button audio
+
+Play [button sounds](../docs/art.md#button-sounds) on the device that received the input, including the embedded demo controller. Play the hover recording once on pointer entry to an enabled button. Ignore touch entry and movement between children of the same button. On activation, a mask plays its assigned recording and Ready plays one of five random pitches. Selecting a wish plays one of five random brightness variants for common or forced orange head cards, or the dedicated rare or legendary clip. These sounds replace the click. Deselecting, confirming and choosing a teammate keep the normal click. Restoring a draft or updating another seat never triggers a selection sound.
+
 ## Match flow
 
 1. [createGame](../src/gameState.ts) checks the 3–8 seat roster and draws the first Genie. [Session](../src/session.ts) validates and copies state, starts the pausable clock and publishes per-seat views. Fresh games, demo scenarios and restored checkpoints use this path.

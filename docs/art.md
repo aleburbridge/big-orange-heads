@@ -4,6 +4,13 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 The shared screen uses the supplied [highlight-1.wav](../assets/sound/highlight-1.wav) for the pause sound.
 
+## Button sounds
+
+The supplied `new-audio` recordings provide the [hover](../assets/sound/hover-2.wav) and all [selection sounds](../src/selectionSounds.ts). The mask recordings follow picker order from 1 through 8 (Tiki, Drama, Japanese Oni, Stephane, Plague Doctor, Cat, Majora’s Mask and Batman). The selection files are stereo 48 kHz PCM WAVs with quiet tails trimmed for phone downloads.
+
+- Ready uses the supplied `ready-select-1.wav` at −5, −2.5, 0, +2.5 and +5 semitones. The [middle variant](../assets/sound/ready-select-3.wav) keeps the original pitch.
+- Common and forced orange head wishes use five renders of the supplied `wish-select-1.wav`, from [warm](../assets/sound/wish-select-1.wav) to [bright](../assets/sound/wish-select-5.wav). The [rare chime](../assets/sound/wish-select-rare.wav) adds a lower octave, a high echo and short reverb. The [legendary chime](../assets/sound/wish-select-legendary.wav) layers two lower octaves, twinkles cut from the first bell and a wide reverb tail. All effects are baked into the files.
+
 ## Results sounds
 
 The TV uses the supplied BOH_Audio recordings [high 1](../assets/sounds/multihit-high-1.wav) and [high 2](../assets/sounds/multihit-high-2.wav) for IQ gains, and [low 1](../assets/sounds/multihit-low-1.wav) and [low 2](../assets/sounds/multihit-low-2.wav) for IQ losses. The original files use the spelling `multhit`. The WAV data is unchanged.

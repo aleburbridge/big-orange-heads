@@ -41,6 +41,16 @@ const state = {
   player,
   wishes: [],
 }
+// Layout changes can move a new button under the mouse between taps.
+function takeClicks(page) {
+  return page.evaluate(() =>
+    window.buttonSounds
+      .splice(0)
+      .filter((name) => !name.startsWith('hover-'))
+      .join(),
+  )
+}
+
 async function connect(page, origin) {
   let socket
   const inputs = []
@@ -48,7 +58,7 @@ async function connect(page, origin) {
     const play = HTMLMediaElement.prototype.play
     window.buttonSounds = []
     HTMLMediaElement.prototype.play = function () {
-      const sound = this.src.match(/\/(hover|click)-1-[^/]+\.wav$/)
+      const sound = this.src.match(/\/(hover-\d|click-1|(?:mask|ready|wish)-select-\w+?)-[^/]+\.wav$/)
       if (sound) window.buttonSounds.push(sound[1])
       return play.call(this)
     }
@@ -97,7 +107,11 @@ async function connect(page, origin) {
   await join.hover()
   await join.locator('svg').hover()
   await join.tap()
-  assert.deepEqual(await page.evaluate(() => window.buttonSounds), ['hover', 'click'])
+  assert.deepEqual(await page.evaluate(() => window.buttonSounds.splice(0)), ['hover-2', 'click-1'])
+  const masks = page.locator('.mask-picker button')
+  await masks.first().waitFor()
+  for (const button of await masks.all()) await button.tap()
+  assert.equal(await takeClicks(page), Array.from({ length: 8 }, (_, i) => 'mask-select-' + (i + 1)).join())
   await page.locator('.buzz').waitFor()
   // Orientation still tilts the lobby independently of the game inputs.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -332,7 +346,9 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   send({ ...match, phase: 'ready', ready: false })
   await page.locator('.rotate-phone').waitFor()
   assert.equal(await page.locator('.snow-toss').count(), 0)
+  await takeClicks(page)
   await page.locator('.ready-cta:enabled').tap()
+  assert.match(await takeClicks(page), /^ready-select-[1-5]$/)
   const data = {
     tick: 60,
     limit: 5400,
@@ -508,6 +524,7 @@ async function checkWishSlips(page, { send, inputs }) {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   assert.equal(await animation(), 'wish-rays')
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await takeClicks(page)
   const slots = [0, 4]
   for (const index of slots) {
     const pick = choices.getByRole('button', { name: new RegExp('Wish ' + (index + 1) + '\\.') })
@@ -527,6 +544,7 @@ async function checkWishSlips(page, { send, inputs }) {
     assert.equal(await pick.locator('.slot i').innerText(), String(index + 1))
     assert.ok(await pick.locator('.slot svg').isVisible())
   }
+  assert.match(await takeClicks(page), /^wish-select-[1-5],wish-select-legendary$/)
   assert.equal(await choices.locator('[aria-pressed=true]').count(), 2)
   assert.equal(await choices.locator('.selection-note').count(), 0)
   assert.match(await choices.locator('.time').innerText(), /^\d+s$/)
@@ -544,6 +562,7 @@ async function checkWishSlips(page, { send, inputs }) {
 async function checkChoiceChanges(page, { send, inputs }) {
   const selected = () => page.locator('.pick[aria-pressed=true] b').allTextContents()
   const paused = { ...wish, paused: true, prompt: { ...wish.prompt, draft: [2] } }
+  await takeClicks(page)
   send(paused)
   await page.locator('.choices[inert]').waitFor()
   assert.deepEqual(await selected(), [items[2].name])
@@ -551,6 +570,10 @@ async function checkChoiceChanges(page, { send, inputs }) {
   await page.locator('.choices:not([inert])').waitFor()
   await page.locator('.pick').first().tap()
   assert.deepEqual(await selected(), [items[0].name, items[2].name])
+  // Restoring the rare draft is silent. Only picking it again plays its chime.
+  await page.locator('.pick.rare').tap()
+  await page.locator('.pick.rare').tap()
+  assert.match(await takeClicks(page), /^wish-select-[1-5],click-1,wish-select-rare$/)
   // A new prompt starts from its own draft even if the previous offer still had local taps.
   const prompt = { ...wish.prompt, id: 'single', picks: 1, draft: [1] }
   send({ ...wish, prompt, player })
@@ -571,8 +594,10 @@ async function checkChoiceChanges(page, { send, inputs }) {
   await link.waitFor()
   assert.deepEqual(await selected(), [])
   assert.ok(await link.isDisabled())
+  await takeClicks(page)
   await page.locator('.pick').last().tap()
   await link.tap()
+  assert.equal(await takeClicks(page), 'click-1,click-1')
   await page.evaluate(() => new Promise(requestAnimationFrame))
   assert.deepEqual(inputs.filter((m) => m.type === 'choice').at(-1), {
     type: 'choice',
