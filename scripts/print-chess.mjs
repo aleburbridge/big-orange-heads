@@ -32,20 +32,25 @@ try {
         ctx.drawImage(source, x, y, width, height, 0, 0, width, height)
         const pixels = ctx.getImageData(0, 0, width, height)
         const { data } = pixels
+        let top = height
         let bottom = 0
         // Key out the black cloth and remove its contribution to the soft edges.
         for (let i = 0; i < data.length; i += 4) {
           const alpha = Math.min(1, Math.max(0, (data[i + 1] - 28) / 90))
           data[i + 3] = 255 * alpha
-          if (alpha >= 0.5) bottom = Math.floor(i / (width * 4)) + 1
+          if (alpha >= 0.5) {
+            const row = Math.floor(i / (width * 4))
+            top = Math.min(top, row)
+            bottom = row + 1
+          }
           if (alpha > 0 && alpha < 1) {
             for (let channel = 0; channel < 3; channel++) data[i + channel] /= alpha
           }
         }
         ctx.putImageData(pixels, 0, 0)
 
-        // Keep the photographed proportions and line up the bases on every square.
-        const scale = 0.405
+        // Fit each silhouette to the same height, leaving room for the shadow.
+        const scale = 296 / (bottom - top)
         board.clearRect(0, 0, 320, 320)
         board.drawImage(
           cutout,
