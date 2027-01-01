@@ -7,6 +7,7 @@ import { heat } from './raceField'
 import { fences } from './raceHurdles'
 import { legal, setup, type ChessState } from './chess'
 import { eligibleWishes } from '../wishes'
+import * as chessSounds from './chessAudio'
 
 // Drive the actual host instances without a browser, using a manually stepped clock.
 function fixture(count = 3) {
@@ -76,6 +77,70 @@ function fixture(count = 3) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Async Chess', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  function recordAudio() {
+    const audio = { play: vi.fn(), silence: vi.fn(), stop: vi.fn() }
+    vi.spyOn(chessSounds, 'chessAudio').mockReturnValue(audio)
+    return { ...audio, cues: () => audio.play.mock.calls.map(([cue]) => cue) }
+  }
+
+  it('sounds the start and time warning once and lets the result play through the banner', () => {
+    const audio = recordAudio()
+    const { r, advance, states } = fixture()
+    const game = asyncChess.start(r)
+    advance(0)
+    expect(audio.cues()).toEqual([])
+    advance(10)
+    game.paused!(true)
+    game.input!('1', { from: 8, to: 16 })
+    game.paused!(false)
+    game.reconnect!('1')
+    advance(Number(states[0].deadline) - 10010)
+    advance(1)
+    advance(9999)
+    game.paused!(true)
+    advance(100)
+    expect(audio.cues()).toEqual(['start', 'tenseconds', 'defend'])
+    expect(audio.silence).toHaveBeenCalledOnce()
+    game.stop!()
+    expect(audio.stop).toHaveBeenCalledOnce()
+  })
+
+  it('warns once when the king comes under attack and reserves checkmate for king capture', () => {
+    const audio = recordAudio()
+    const { r, players, advance, winners } = fixture()
+    players[1].wishIds = ['rook']
+    const game = asyncChess.start(r)
+    advance(1)
+    game.input!('1', { from: 12, to: 28 })
+    game.input!('2', { from: 28, to: 52 }) // Cooling rook
+    advance(1500)
+    game.input!('2', { from: 28, to: 52 })
+    game.reconnect!('2')
+    game.input!('0', { from: 48, to: 40 }) // White may ignore check.
+    expect(audio.cues()).toEqual(['start', 'human', 'promote', 'capture', 'check', 'genie'])
+    expect(winners).toEqual([])
+    advance(1500)
+    game.input!('1', { from: 52, to: 60 })
+    expect(audio.cues().slice(-2)).toEqual(['capture', 'checkmate'])
+    expect(winners).toEqual(['humans'])
+    game.stop!()
+  })
+
+  it('distinguishes a rejected move from a two-piece march and trade', () => {
+    const audio = recordAudio()
+    const { r, players } = fixture()
+    players[1].wishIds = ['orders']
+    players[2].wishIds = ['queen', 'trade']
+    const game = asyncChess.start(r)
+    game.input!('1', { from: 8, to: 16 })
+    game.input!('2', { from: 8, to: 16 })
+    game.input!('2', { from: 3, to: 11, trade: true })
+    expect(audio.cues()).toEqual(['human', 'human', 'illegal', 'human', 'human'])
+    game.stop!()
+  })
+
   it('runs both team clocks together and logs only accepted moves on the black-facing TV', () => {
     const { r, nodes, advance } = fixture(8)
     const byClass = (name: string) => nodes.filter((node) => node.className === name)
@@ -194,27 +259,55 @@ describe('Async Chess', () => {
   })
 
   it.each([
-    [3, 2400],
-    [4, 2600],
-    [5, 2800],
-    [6, 3000],
-    [7, 3000],
-    [8, 3000],
-  ])('scales only human personal waits at %i seats', (seats, wait) => {
-    const { r, states, advance } = fixture(seats)
+    ['classic', 3, 3000, 3000],
+    ['classic', 4, 3000, 2000],
+    ['classic', 5, 3000, 1500],
+    ['classic', 6, 3000, 1200],
+    ['classic', 7, 3000, 1000],
+    ['classic', 8, 3500, 1000],
+    ['bullet', 3, 1500, 1500],
+    ['bullet', 4, 1500, 1000],
+    ['bullet', 5, 2000, 1000],
+    ['bullet', 6, 2500, 1000],
+    ['bullet', 7, 3000, 1000],
+    ['bullet', 8, 3500, 1000],
+  ])(
+    'keeps the Genie at half the combined human move rate in %s at %i seats',
+    (twist, seats, human, genie) => {
+      const { r, states, advance } = fixture(seats)
+      const game = asyncChess.start({ ...r, twist })
+      const front = (seats - 2) * 8
+      const white = front + 40
+      game.input!('0', { from: white, to: white - 8 })
+      game.input!('1', { from: front, to: front + 8 })
+      expect(states[0]).toMatchObject({ until: genie, moveCooldown: genie })
+      expect(states[1]).toMatchObject({ until: human, moveCooldown: human, pieceCooldown: human / 2 })
+      expect(states[2].board).toMatchObject({ [front + 8]: { readyAt: human / 2 } })
+      advance(genie - 1)
+      game.input!('1', { from: front + 1, to: front + 9 })
+      expect(states[1].rejected).toBe('wait')
+      game.input!('0', { from: white - 8, to: white - 16 })
+      expect(states[0].rejected).toBe('wait')
+      advance(1)
+      game.input!('0', { from: white - 8, to: white - 16 })
+      expect(states[0].last).toEqual([white - 8, white - 16])
+      advance(human - genie)
+      game.input!('1', { from: front + 8, to: front + 16 })
+      expect(states[1].last).toEqual([front + 8, front + 16])
+      game.stop!()
+    },
+  )
+
+  it('applies personal wishes after the Genie minimum without shortening the shared wait', () => {
+    const { r, players, states } = fixture(8)
+    r.options.minigames.asyncChess.moveCooldownSeconds = 1
+    players[0].wishIds = ['quick']
+    players[1].wishIds = ['quick']
     const game = asyncChess.start(r)
-    const front = (seats - 2) * 8
-    const white = front + 40
-    game.input!('0', { from: white, to: white - 8 })
-    game.input!('1', { from: front, to: front + 8 })
-    expect(states[0].until).toBe(3000)
-    expect(states[1]).toMatchObject({ until: wait, moveCooldown: wait, pieceCooldown: 1500 })
-    advance(wait - 1)
-    game.input!('1', { from: front + 8, to: front + 16 })
-    expect(states[1].rejected).toBe('wait')
-    advance(1)
-    game.input!('1', { from: front + 8, to: front + 16 })
-    expect(states[1].last).toEqual([front + 8, front + 16])
+    game.input!('0', { from: 88, to: 80 })
+    game.input!('1', { from: 48, to: 56 })
+    expect(states[0].until).toBe(900)
+    expect(states[1]).toMatchObject({ until: 3150, pieceCooldown: 1750 })
     game.stop!()
   })
 
@@ -236,20 +329,31 @@ describe('Async Chess', () => {
   })
 
   it.each([
-    [3, 2, 29000],
-    [8, 2, 24000],
-    [8, 10, 15000],
-  ])('halves the adjusted Bullet Time deadline at %i seats with a %is deduction', (seats, deduction, end) => {
+    ['classic', 3, 116000],
+    ['classic', 4, 112000],
+    ['classic', 8, 96000],
+    ['960', 5, 108000],
+    ['shogi', 6, 104000],
+    ['bullet', 3, 58000],
+    ['bullet', 7, 50000],
+    ['bullet', 8, 48000],
+  ])('uses the adjusted %s round clock at %i seats', (twist, seats, end) => {
     const { r, states, advance, winners } = fixture(seats)
-    r.options.minigames.asyncChess.genieSecondsPerExtraHuman = deduction
-    const game = asyncChess.start({ ...r, twist: 'bullet' })
+    const game = asyncChess.start({ ...r, twist })
     expect(states[0].deadline).toBe(end)
     expect(states[1].deadline).toBe(end)
-    expect(states[1].pieceCooldown).toBe(750)
     advance(end - 1)
     expect(winners).toEqual([])
     advance(1)
     expect(winners).toEqual(['genie'])
+    game.stop!()
+  })
+
+  it('applies the minimum duration before halving the Bullet Time clock', () => {
+    const { r, states } = fixture(8)
+    r.options.minigames.asyncChess.genieSecondsPerExtraHuman = 20
+    const game = asyncChess.start({ ...r, twist: 'bullet' })
+    expect(states[0].deadline).toBe(30000)
     game.stop!()
   })
 
@@ -261,8 +365,8 @@ describe('Async Chess', () => {
     game.input!('2', { from: 3, to: 11, trade: true })
     expect(states[2].rejected).toBe('changed')
     game.input!('1', { from: 16, to: 24 })
-    expect(states[1].until).toBe(1560)
-    expect(states[1].moveCooldown).toBe(1560)
+    expect(states[1].until).toBe(1800)
+    expect(states[1].moveCooldown).toBe(1800)
     expect(states[2].board).toMatchObject({ 24: { piece: 'r', readyAt: 1000 } })
     game.input!('2', { from: 17, to: 25 })
     expect(states[2].last).toEqual([17, 25])
@@ -279,7 +383,7 @@ describe('Async Chess', () => {
     game.stop!()
   })
 
-  it('starts Black with one full rank of pawns per human in every twist', () => {
+  it('starts Black with two central back-rank knights and pawns everywhere else in every twist', () => {
     for (const { id } of asyncChess.twists) {
       for (const humans of [1, 2, 3, 4, 5, 6, 7]) {
         const board = setup(humans, id)
@@ -288,8 +392,57 @@ describe('Async Chess', () => {
           .slice(0, -48)
           .map((s) => s?.piece)
           .join('')
-        expect(black).toBe('p'.repeat(8 * humans))
+        expect(black.slice(0, 8)).toBe('pppnnppp')
+        expect(black.slice(8)).toBe('p'.repeat(8 * (humans - 1)))
         expect(board.filter((s) => s?.piece === 'R')).toHaveLength(2)
+      }
+    }
+  })
+
+  it('lets teammates jump the back-rank knights over pawns once their landing squares clear', () => {
+    const { r, states, advance } = fixture(4)
+    const game = asyncChess.start(r)
+    for (const [from, to] of [
+      [3, 18],
+      [4, 21],
+    ]) {
+      game.input!('1', { from, to })
+      expect(states[1].rejected).toBe('changed')
+      game.input!('2', { from: to, to: to + 8 })
+      game.input!('1', { from, to })
+      expect(states[0].board).toMatchObject({ [from]: null, [to]: { piece: 'n' } })
+      advance(3000)
+    }
+    game.stop!()
+  })
+
+  it('offers An Army of Pawns only to the Genie and only once', () => {
+    const { players } = fixture()
+    const army = (player: PlayerState) =>
+      eligibleWishes(asyncChess, player, '0', 2).find((w) => w.id === 'army')
+    expect(army(players[0])).toMatchObject({ name: 'An Army of Pawns', rarity: 'legendary' })
+    expect(army(players[1])).toBeUndefined()
+    players[0].wishIds = ['army']
+    expect(army(players[0])).toBeUndefined()
+  })
+
+  it('adds eight playable white pawns without changing the gap or either back rank', () => {
+    for (const { id } of asyncChess.twists) {
+      for (let seats = 3; seats <= 8; seats++) {
+        const { r, players, states } = fixture(seats)
+        players[0].wishIds = ['army']
+        const normal = setup(seats - 1, id, r.random)
+        const game = asyncChess.start({ ...r, twist: id })
+        const front = normal.length - 16
+        const pawns = Array(8).fill({ piece: 'P', opening: true })
+        const expected = [...normal.slice(0, front), ...pawns, ...normal.slice(front)]
+        expect(states[0].board).toEqual(expected)
+        expect(states[1].board).toEqual(expected)
+        game.input!('0', { from: front + 8, to: front - 8 })
+        expect(states[0].rejected).toBe('changed')
+        game.input!('0', { from: front, to: front - 16 })
+        expect(states[1].last).toEqual([front, front - 16])
+        game.stop!()
       }
     }
   })
@@ -334,7 +487,7 @@ describe('Async Chess', () => {
     expect(states[2].rejected).toBe('wait')
     advance(1500)
     move('2', 24, 32)
-    expect(states[2].until).toBe(3900)
+    expect(states[2].until).toBe(4500)
     advance(1499)
     move('1', 24, 32)
     game.reconnect!('1')
@@ -352,7 +505,7 @@ describe('Async Chess', () => {
       advance(3000)
       move('2', from, from + 1)
     }
-    advance(60000)
+    advance(120000)
     expect(winners).toEqual(['humans'])
     expect(nodes.filter((n) => n.className === 'ar-notation').at(-1)?.textContent).toBe('xe1')
     expect(players.map((p) => p.iq)).toEqual([100, 100, 0])
@@ -360,6 +513,115 @@ describe('Async Chess', () => {
       ['1', 1, 'Pieces Captured'],
       ['1', 1, 'Pieces Captured'],
     ])
+    game.stop!()
+  })
+
+  it('offers Marching Orders once to humans only, separately from March', () => {
+    const { players } = fixture()
+    const orders = (player: PlayerState) =>
+      eligibleWishes(asyncChess, player, '0', 2).find((w) => w.id === 'orders')
+    expect(orders(players[0])).toBeUndefined()
+    players[1].wishIds = ['march']
+    expect(orders(players[1])).toMatchObject({ name: 'Marching Orders', rarity: 'legendary' })
+    players[1].wishIds.push('orders')
+    expect(orders(players[1])).toBeUndefined()
+  })
+
+  it.each([
+    [0, 10, 12, 'c6'],
+    [0.99, 12, 10, 'e6'],
+  ] as const)(
+    'uses one host roll (%s) to march just one neighbor in the same turn',
+    (roll, neighbor, stationary, label) => {
+      const { r, players, states, advance, nodes } = fixture()
+      r.random = vi.fn(() => roll)
+      players[1].wishIds = ['orders', 'rook', 'march']
+      const game = asyncChess.start(r)
+      game.input!('1', { from: 11, to: 19 })
+      const last = [11, 19, neighbor, neighbor + 8]
+      expect(states[1].until).toBe(2550)
+      expect(states[2].last).toEqual(last)
+      expect(states[0].board).toMatchObject({
+        11: null,
+        19: { piece: 'r', readyAt: 1500 },
+        [neighbor]: null,
+        [neighbor + 8]: { piece: 'p', readyAt: 1500 },
+        [stationary]: { piece: 'p', opening: true },
+      })
+      expect(nodes.filter((n) => n.classList.contains('ar-arrived'))).toHaveLength(2)
+      expect(nodes.filter((n) => n.className === 'ar-notation').map((n) => n.textContent)).toEqual([
+        'd6=R + ' + label,
+      ])
+      game.input!('1', { from: 14, to: 22 })
+      expect(states[1].rejected).toBe('wait')
+      game.reconnect!('1')
+      expect(states[1].last).toEqual(last)
+      expect(r.random).toHaveBeenCalledTimes(1)
+      game.input!('2', { from: neighbor + 8, to: neighbor + 16 })
+      expect(states[2].rejected).toBe('wait')
+      advance(1500)
+      game.input!('2', { from: neighbor + 8, to: neighbor + 24 })
+      expect(states[2].rejected).toBe('changed')
+      game.stop!()
+    },
+  )
+
+  it('marches across the edge only with Flat Earth and rolls only for a tie', () => {
+    for (const wrap of [false, true]) {
+      const { r, players, states } = fixture()
+      r.random = vi.fn(() => 0)
+      players[1].wishIds = wrap ? ['orders', 'flat'] : ['orders']
+      const game = asyncChess.start(r)
+      game.input!('1', { from: 8, to: 16 })
+      expect(states[1].last).toEqual(wrap ? [8, 16, 15, 23] : [8, 16, 9, 17])
+      expect(r.random).toHaveBeenCalledTimes(wrap ? 1 : 0)
+      game.stop!()
+    }
+  })
+
+  it('keeps the main move when a neighbor is blocked or cooling', () => {
+    const { r, players, states, advance } = fixture(4)
+    players[1].wishIds = ['orders']
+    const game = asyncChess.start(r)
+    game.input!('2', { from: 16, to: 24 })
+    game.input!('1', { from: 8, to: 16 })
+    expect(states[1].last).toEqual([8, 16])
+    advance(3000)
+    game.input!('3', { from: 17, to: 25 })
+    game.input!('1', { from: 24, to: 32 })
+    expect(states[1].last).toEqual([24, 32])
+    expect(states[1].board).toMatchObject({ 25: { piece: 'p', readyAt: 4500 } })
+    game.stop!()
+  })
+
+  it('skips Marching Orders for double steps and straight captures', () => {
+    const { r, players, states, advance } = fixture()
+    players[1].wishIds = ['orders', 'reckless']
+    players[1].iq = 30
+    const game = asyncChess.start(r)
+    game.input!('1', { from: 8, to: 24 })
+    expect(states[1].last).toEqual([8, 24])
+    game.input!('2', { from: 9, to: 25 })
+    game.input!('0', { from: 48, to: 32 })
+    advance(3000)
+    game.input!('1', { from: 24, to: 32 })
+    expect(states[1].last).toEqual([24, 32])
+    expect(states[1].board).toMatchObject({ 25: { piece: 'p' }, 33: null })
+    game.stop!()
+  })
+
+  it('credits the marching player for a neighboring Group Project promotion', () => {
+    const { r, players, states, advance } = fixture(4)
+    players[1].wishIds = ['orders', 'project']
+    const game = asyncChess.start(r)
+    game.input!('1', { from: 16, to: 32 })
+    game.input!('2', { from: 17, to: 25 })
+    advance(1500)
+    game.input!('3', { from: 25, to: 33 })
+    advance(1500)
+    game.input!('1', { from: 32, to: 40 })
+    expect(states[1].last).toEqual([32, 40, 33, 41])
+    expect(states[2].board).toMatchObject({ 41: { piece: 'q', readyAt: 4500 } })
     game.stop!()
   })
 
@@ -432,6 +694,7 @@ describe('Async Chess', () => {
 
   it('sacrifices the highlighted guard once, redirects the attacker and leaves the king alive', () => {
     const { r, players, states, winners, advance } = fixture(4)
+    const audio = recordAudio()
     players[0].wishIds = ['guard']
     players[1].wishIds = ['rook']
     const game = asyncChess.start(r)
@@ -444,6 +707,8 @@ describe('Async Chess', () => {
     move('3', 60, 68)
     expect(states[3].board).toMatchObject({ 59: { piece: 'r' }, 60: null, 68: { piece: 'K' } })
     expect(states[0].guard).toBeUndefined()
+    expect(audio.cues().at(-1)).toBe('guard')
+    expect(audio.cues()).not.toContain('checkmate')
     expect(winners).toEqual([])
     advance(3000)
     move('1', 59, 60)
@@ -477,13 +742,13 @@ describe('Async Chess', () => {
     swap('1', 11, 3)
     expect(states[2].board).toMatchObject({
       3: { piece: 'p', readyAt: 1500 },
-      11: { piece: 'p', readyAt: 1500 },
+      11: { piece: 'n', readyAt: 1500 },
     })
     swap('2', 2, 3)
     expect(states[2].rejected).toBe('wait')
     swap('2', 11, 10)
     expect(states[2].rejected).toBe('wait')
-    expect(states[1].until).toBe(2400)
+    expect(states[1].until).toBe(3000)
     expect(r.adjustIq).not.toHaveBeenCalled()
     advance(3000)
     game.input!('1', { from: 8, to: 24 })
@@ -512,7 +777,7 @@ describe('Async Chess', () => {
     game.input!('1', { from: 8, to: 24 })
     expect(states[1].last).toEqual([])
     game.paused!(false)
-    advance(60000)
+    advance(120000)
     expect(winners).toEqual(['genie'])
     expect(nodes.filter((n) => n.className === 'ar-clock').map((n) => n.textContent)).toEqual([
       '0:00',

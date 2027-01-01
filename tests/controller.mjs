@@ -635,6 +635,7 @@ async function checkChess(page, { send, inputs }) {
   send({ ...state, game: 'asyncChess', roundId, genie: 'grant' })
   const board = Array(64).fill(null)
   board[3] = { piece: 'r' }
+  board[4] = { piece: 'n' }
   board[11] = { piece: 'p' }
   const data = {
     board,
@@ -656,6 +657,7 @@ async function checkChess(page, { send, inputs }) {
       .locator('.ar-piece')
       .evaluate((el) => getComputedStyle(el).backgroundImage)
   assert.match(await pieceArt(3), /art\/chess\/br\.png/)
+  assert.match(await pieceArt(4), /art\/chess\/bn\.png/)
   assert.match(await pieceArt(11), /art\/chess\/bp\.png/)
   assert.equal(await page.locator('.ar-clock').count(), 2)
   assert.equal(await square(7).locator('.ar-file').textContent(), 'h')
@@ -708,14 +710,27 @@ async function checkChess(page, { send, inputs }) {
     inputs.filter((i) => i.type === 'control' && i.roundId === roundId).map((i) => i.data),
     [{ from: 3, to: 11, trade: true }],
   )
+  // Both arrivals in a Marching Orders turn share one host update.
+  const marched = Array(64).fill(null)
+  marched[18] = { piece: 'p', readyAt: 16500 }
+  marched[19] = { piece: 'p', readyAt: 16500 }
+  send({
+    type: 'control',
+    roundId,
+    data: { ...data, now: 15000, board: marched, last: [11, 19, 10, 18] },
+  })
+  await square(18).locator('.ar-arrived').waitFor()
+  assert.equal(await square(19).locator('.ar-arrived').count(), 1)
+  assert.equal(await page.locator('.ar-square.ar-last').count(), 4)
   const genieRound = 'chess-genie'
   send({ ...state, game: 'asyncChess', roundId: genieRound })
-  const tall = Array(104).fill(null)
-  tall[100] = { piece: 'K' }
+  // Eight seats with An Army of Pawns.
+  const tall = Array(112).fill(null)
+  tall[108] = { piece: 'K' }
   send({ type: 'control', roundId: genieRound, data: { ...data, side: 'genie', board: tall, moves: {} } })
-  await square(103).waitFor()
-  assert.match(await pieceArt(100), /art\/king\.webp/)
-  assert.equal(await square(0).locator('.ar-rank').textContent(), '13')
+  await square(111).waitFor()
+  assert.match(await pieceArt(108), /art\/king\.webp/)
+  assert.equal(await square(0).locator('.ar-rank').textContent(), '14')
   const avatar = (side) =>
     page.locator('.ar-team .scrap-' + side).evaluate((el) => getComputedStyle(el).backgroundImage)
   assert.notEqual(await avatar('genie'), await avatar('human'))
@@ -724,9 +739,9 @@ async function checkChess(page, { send, inputs }) {
     const bar = await page.locator('.phone-bar').boundingBox()
     const grid = await page.locator('.ar-board').boundingBox()
     assert.ok(grid.y >= bar.y + bar.height && grid.y + grid.height <= height)
-    assert.ok((await square(100).boundingBox()).y > (await square(0).boundingBox()).y)
-    await square(100).tap()
-    await square(100).tap()
+    assert.ok((await square(108).boundingBox()).y > (await square(0).boundingBox()).y)
+    await square(108).tap()
+    await square(108).tap()
   }
 }
 

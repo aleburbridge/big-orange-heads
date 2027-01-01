@@ -28,6 +28,8 @@ The [clock face](../src/arcade/chessClock.svg) uses the saved HTML’s inline SV
 
 The TV and phone boards use the [supplied photograph of six white pieces](../assets/chess/white-pieces.png). Run `node scripts/print-chess.mjs` to rebuild the Genie’s pawn, rook, king, queen, bishop and knight. The [clipping register](clippings.json) records the six crops. The printer removes the black background, aligns the bases and adds a shadow for the light squares. The Shogi twist places 金 over the bishop and 銀 over the knight. Distribution rights for the photograph are unverified.
 
+The [chess sound effects](../public/chess/) use eleven MP3s from the supplied Chess.com puzzle page export. The saved online board theme references its sound set by remote URL. Only the puzzle effects were present locally. The [host sound bank](../src/arcade/chessAudio.ts) plays the landing portions of the two hop clips for moves, the impact from the explosion for captures, and puzzle feedback for checks, promotions, invalid moves and results. The ten-second warning uses the supplied clock effect. The [clipping register](clippings.json) records the original filenames. Playback uses local files only.
+
 The phone’s move timer adapts the `cc-progress-bar` markup, dark theme colors and numeric label styles from the supplied Chess Puzzles HTML and CSS export.
 
 ## Countdown sounds

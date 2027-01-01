@@ -5,7 +5,7 @@ export const players = ['Grant', 'Peaches', 'Olive', 'Pip'].map((name, i) => ({ 
 export function scenario(options: Options, game: string, roster = players): GameState {
   const state = createGame(roster, options, { games, random: () => 0 })
   state.options.minigames.asyncChess.durationSeconds = Math.min(
-    25,
+    50,
     state.options.minigames.asyncChess.durationSeconds,
   )
   if (game === 'reign') return state

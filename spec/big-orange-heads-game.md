@@ -59,7 +59,7 @@ A head locks your IQ at zero for the rest of the reign. In new offers and your W
 
 | Game | How to win | Twists and examples |
 | --- | --- | --- |
-| Async Chess | The Genie controls White. Humans share Black’s pieces and must capture the white king. The Genie wins when Black has no legal move or time runs out. Each player has a separate move cooldown. | Classic, Bullet Time for half the round duration and cooldowns, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 extra IQ per capture. |
+| Async Chess | The Genie controls White. Humans share Black’s pieces and must capture the white king. The Genie wins when Black has no legal move or time runs out. Each player has a separate move cooldown. | Classic, Bullet Time for half the round duration and shorter waits where the Genie minimum allows, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 extra IQ per capture. |
 | Omega Genie | The Genie controls the boss. Runners shoot the eyes and dodge attacks. Move out from under a raised fist before it lands, then jump the shockwave. When the heart opens, the eyes close and only the heart takes bonus damage. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupifying Laser drains 5 extra IQ from each runner hit by the laser. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
 | Playing the Ponies | The first horse backed by the Genie or a human wins for its side. | Classic or Sprint, which doubles stride distance. |
 | Killer Geen Black | Fill the hive with berries, or dash through every Worker before anyone respawns. | Classic, Pinball, Heavy Air, Bombs Away, Overdrive or Grounded. Bullseye rewards hitting the Queen with a berry. |
@@ -121,11 +121,13 @@ The hive fills as berries arrive. Only phones show the berry and surviving Worke
 
 ### Async Chess promotions
 
-At the default speed, the Genie waits 3 seconds after moving. Humans wait 2.4 seconds with three players, 2.6 with four, 2.8 with five and 3 with six or more, counting the Genie. These times scale with the configured move cooldown. Personal wishes apply after room scaling.
+The round clock starts at 120 seconds and loses 4 seconds for each human after the first, down to a minimum of 60 seconds. Bullet Time halves the resulting duration.
 
-Each black piece has a shared cooldown of half the round's base move cooldown after it moves. This is 1.5 seconds by default and 0.75 seconds in Bullet Time. Personal wishes only change the player's wait. Trading moves both pieces, so both must be ready and both start a cooldown. White can capture a cooling piece.
+The Genie can make one move for every two moves humans can make together. Start with the configured human cooldown (3 seconds by default, halved in Bullet Time). The Genie's base wait is twice the human wait divided by the number of humans. If that would be less than 1 second, set the Genie's wait to 1 second and each human's wait to half a second per human. With seven humans, for example, each waits 3.5 seconds. Apply personal wishes afterward, so they can reduce the Genie's wait below 1 second.
 
-In every twist, Black starts with one full rank of pawns per human. Four empty ranks separate the armies. On either side, a pawn reaching the far rank becomes a queen and play continues.
+Each black piece has a shared cooldown of half the adjusted human base wait after it moves. Personal wishes only change the player's wait. Trading moves both pieces, so both must be ready and both start a cooldown. White can capture a cooling piece.
+
+In every twist, Black starts with one rank per human. Knights occupy the queen and king squares (d and e) on Black’s back rank. All other black pieces start as pawns. Four empty ranks separate the armies. On either side, a pawn reaching the far rank becomes a queen and play continues.
 
 Humans can each take these wishes once per reign. Each triggers once per round on that player’s own moves. Any teammate can move the new piece.
 
@@ -135,6 +137,8 @@ Humans can each take these wishes once per reign. Each triggers once per round o
 If both wishes apply to the same move, you get a queen and keep Fortify for your next pawn move. A pawn reaching the far rank always becomes a queen.
 
 ### More Async Chess wishes
+
+- **Marching Orders** is a legendary human wish. When you advance a pawn one square into an empty square, a ready pawn immediately to its left or right on the starting rank also advances one square if its path is clear. If both qualify, the host chooses one at random. Flat Earth connects the edge files. Both pawns count as moved by you and start their shared cooldowns. The pair costs one turn and never starts another march. Captures, double steps and trades do not trigger it.
 
 - **Mitosis** leaves a pawn on the starting square of your first pawn capture each round. The copy moves one square at a time.
 
@@ -147,6 +151,8 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 - **Too Dumb to Know Better** allows a pawn to capture one square straight ahead while your IQ is below 40. Field Study can take you back over the threshold during play.
 
 - **Flat Earth** connects the left and right edges for the owner’s moves. Sliding pieces can take either clear route, including long diagonals on taller boards. The top and bottom never connect.
+
+- **An Army of Pawns** is a legendary Genie wish. Start each round with a second full rank of white pawns in front of the first. The board grows by one rank to keep four empty ranks between the armies.
 
 - **Royal Bodyguard** protects the Genie once each round. The outlined neighboring white piece is sacrificed and the attacker lands on its square. A pawn guards first, then the first other neighbor in board order. An isolated king is unprotected.
 

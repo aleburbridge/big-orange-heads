@@ -8,7 +8,9 @@ See the [minigame guide](../../docs/minigames.md), [rules](../../spec/big-orange
 
 The TV shows Black at the bottom and logs each accepted move in order. A White move and the next Black move share a row. Consecutive moves by the same side start new rows. Timing bars show seconds since that side's previous move or the start of play. Each phone puts its own side at the bottom. Both team clocks count down the same round deadline. The phone shows the player’s remaining wait in tenths of a second below a shrinking bar, including wish adjustments. The result marks the teams and surviving pieces with a crown and flag. See the [asset credits](../../docs/art.md#async-chess).
 
-Black pieces carry a shared `readyAt` time. The TV and phones draw a ring from the remaining time divided by half the round’s base move delay. Check both pieces for trades. A promotion keeps the wait, a new Mitosis copy starts ready and White can capture a cooling piece. Ignore temporary waits when checking for a blocked board.
+The [chess sounds](chessAudio.ts) play once on the host. The round clock stays at zero during the countdown. The first live frame cues the start. A new attack on the king sounds a warning even while a piece cools, using the humans’ current wish rules. Play continues through check. The king capture plays the checkmate cue. The result banner pauses play while its sound finishes.
+
+Black pieces carry a shared `readyAt` time. The TV and phones draw a ring from the remaining time divided by half the adjusted human base wait before wishes. Check both pieces for trades. A promotion keeps the wait, a new Mitosis copy starts ready and White can capture a cooling piece. Ignore temporary waits when checking for a blocked board.
 
 ## Playing the Ponies
 

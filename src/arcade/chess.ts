@@ -1,4 +1,5 @@
 import './chess.css'
+import { chessAudio } from './chessAudio'
 import { copies, once, penaltyWish, pick, wish } from '../wishes'
 import type { Game, Round, RoundPlayer, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record } from './shared'
@@ -75,14 +76,15 @@ function shuffledRank(random: () => number) {
   empty().forEach((n, i) => (rank[n] = 'RKR'[i]))
   return rank.join('')
 }
-export function setup(humans = 1, twist = 'classic', random = Math.random): Board {
-  const black = 'p'.repeat(8 * humans)
+export function setup(humans = 1, twist = 'classic', random = Math.random, army = false): Board {
+  const black = 'pppnnppp' + 'p'.repeat(8 * (humans - 1))
   const ranks = (humans === 1 ? '........' : '') + black + '.'.repeat(4 * 8)
   const rank = twist === '960' ? shuffledRank(random) : twist === 'shogi' ? 'RSGQKGSR' : 'RNBQKBNR'
-  return Array.from(ranks + 'PPPPPPPP' + rank, (piece) => (piece === '.' ? null : { piece, opening: true }))
+  const white = 'P'.repeat(army ? 16 : 8) + rank
+  return Array.from(ranks + white, (piece) => (piece === '.' ? null : { piece, opening: true }))
 }
 
-// Capturing the king ends the game. There is no check, castling or en passant.
+// Check is a warning only. Capturing the king wins. There is no castling or en passant.
 export function legal(board: Board, from: number, to: number, moves: MoveRules = {}) {
   if (
     !Number.isInteger(from) ||
@@ -167,6 +169,22 @@ export function canMoveBlack(board: Board, moves: MoveRules = {}) {
       owner(s) === 'humans' &&
       board.some((_, to) => legal(board, from, to, moves) || canTrade(board, from, to, moves)),
   )
+}
+
+// Marching Orders only considers pawns alongside the starting square.
+function marchingPawn(
+  board: Board,
+  from: number,
+  now: number,
+  wrap: boolean,
+  random: () => number,
+): number | undefined {
+  const file = from % 8
+  const neighbors = [file - 1, file + 1]
+    .filter((f) => wrap || (f >= 0 && f < 8))
+    .map((f) => from - file + ((f + 8) % 8))
+    .filter((i) => board[i]?.piece === 'p' && !cooling(board[i], now) && !board[i + 8])
+  return neighbors.length === 2 ? neighbors[Math.floor(random() * 2)] : neighbors[0]
 }
 
 function adjacent(a: number, b: number, wrap = false) {
@@ -260,7 +278,6 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       board.style.setProperty('--ranks', String(state.board.length / 8))
       while (cells.length < state.board.length) add(cells.length, state.board, flipped)
     }
-    const [from, to] = state.last
     const showMoves = ready && selected >= 0 && !cooling(state.board[selected], now)
     rings.clear()
     for (const [i, { cell, piece }] of cells.entries()) {
@@ -282,9 +299,14 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       }
       // Animate the piece only. The underlying tap targets never move.
       if (previousMove && previousMove !== state.last) {
-        const arrived = i === to && (previousMove[0] !== from || previousMove[1] !== to)
+        // Each pair in last is one source and destination from the same turn.
+        const index = state.last.indexOf(i)
+        const arrived =
+          index % 2 === 1 && (previousMove[index] !== i || previousMove[index - 1] !== state.last[index - 1])
         piece.classList.toggle('ar-arrived', arrived)
         if (arrived) {
+          const from = state.last[index - 1]
+          const to = i
           const step = flipped ? -100 : 100
           piece.style.setProperty('--dx', ((from % 8) - (to % 8)) * step + '%')
           piece.style.setProperty('--dy', (Math.floor(from / 8) - Math.floor(to / 8)) * step + '%')
@@ -405,8 +427,9 @@ function validate(o: Options) {
 
 function start(r: Round) {
   const c = r.options.minigames.asyncChess
-  const board = setup(r.players.length - 1, r.twist, r.random)
+  const genie = r.players.find((p) => p.id === r.genieId)!
   const humans = r.players.filter((p) => p.id !== r.genieId)
+  const board = setup(humans.length, r.twist, r.random, genie.wishIds.includes('army'))
   const holders = (wish: string) => new Set(humans.filter((p) => p.wishIds.includes(wish)).map((p) => p.id))
   const rookWishes = holders('rook')
   const mitosis = holders('mitosis')
@@ -424,6 +447,14 @@ function start(r: Round) {
       straight: p.wishIds.includes('reckless') && iq.get(p.id)! < 40,
     }
   }
+  // A threat is about the position, even while the attacking piece is cooling.
+  function kingThreatened() {
+    const king = board.findIndex((s) => s?.piece === 'K')
+    return humans.some((p) => {
+      const moves = movesFor(p)
+      return board.some((s, from) => s && owner(s) === 'humans' && legal(board, from, king, moves))
+    })
+  }
   const assists = new WeakMap<Square, string>()
   const contributors = new WeakMap<Square, Set<string>>()
   function projectCount(pawn: Square, id: string) {
@@ -431,7 +462,6 @@ function start(r: Round) {
     return (team?.size ?? 0) + (team?.has(id) ? 0 : 1)
   }
   const queenWishes = holders('queen')
-  const genie = r.players.find((p) => p.id === r.genieId)!
   let protectedKing = genie.wishIds.includes('guard')
   const guard = () => (protectedKing ? bodyguard(board) : undefined)
   const msPerSecond = r.twist === 'bullet' ? 500 : 1000
@@ -440,19 +470,58 @@ function start(r: Round) {
     Math.max(c.durationSeconds / 2, c.durationSeconds - c.genieSecondsPerExtraHuman * (humans.length - 1))
   const turns = new Map<string, number>()
   const waits = new Map<string, { until: number; duration: number }>()
-  const delay = c.moveCooldownSeconds * msPerSecond
-  // Scale the 2.4–3 second human schedule with the configured round speed.
-  const humanDelay = (delay * Math.min(3000, 2000 + 200 * humans.length)) / 3000
-  const pieceCooldown = delay / 2
+  // Keep two human moves per Genie move, even when the Genie hits the one-second floor.
+  const minGenieDelay = 1000
+  const humanDelay = Math.max(c.moveCooldownSeconds * msPerSecond, (humans.length * minGenieDelay) / 2)
+  const genieDelay = (2 * humanDelay) / humans.length
+  const pieceCooldown = humanDelay / 2
   let last: number[] = [],
     paused = false,
     ended = false,
     frame = 0
+  const audio = chessAudio()
+  let inCheck = false
+  let started = false
+  let warned = deadline <= 10000
   const panel = element(r.screen, 'div', 'ar ar-host ar-chess')
   const table = element(panel, 'div', 'ar-table')
   const rack = element(table, 'div', 'ar-rack')
   const view = grid(rack)
   const logMove = movePanel(table, asyncChess.twists.find((t) => t.id === r.twist)?.name ?? r.twist, deadline)
+
+  function markMoved(square: Square, player: RoundPlayer, now: number) {
+    if (owner(square) === 'humans') square.readyAt = now + pieceCooldown
+    lastMover.set(square, player)
+  }
+
+  function movePiece(from: number, to: number, player: RoundPlayer, now: number) {
+    const { id } = player
+    const unit = board[from]!
+    const captured = board[to]
+    if (captured) {
+      const mover = lastMover.get(captured)
+      if (mover) adjustIq(mover, -1, 'Piece lost')
+      adjustIq(player, 1 + 5 * copies(player.wishIds, 'study'), 'Pieces Captured')
+    }
+    const assist = assists.get(unit)
+    if (captured && assist && assist !== id) waits.delete(assist)
+    let piece = unit.piece
+    if (piece === 'P' && to < 8) piece = 'Q'
+    if (piece === 'p') {
+      // Only an accepted pawn move can spend the mover's wish. A queen takes priority.
+      if (to >= board.length - 8 || (player.wishIds.includes('project') && projectCount(unit, id) >= 3))
+        piece = 'q'
+      else if (captured && queenWishes.delete(id)) piece = 'q'
+      else if (rookWishes.delete(id)) piece = 'r'
+      else if (captured && captured.piece !== 'K' && player.wishIds.includes('theft'))
+        piece = captured.piece.toLowerCase()
+    }
+    board[from] = captured && unit.piece === 'p' && mitosis.delete(id) ? { piece: 'p' } : null
+    board[to] = { piece }
+    if (player.wishIds.includes('alley')) assists.set(board[to], id)
+    if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
+    markMoved(board[to], player, now)
+  }
 
   function paint() {
     view.draw({ board, last, guard: guard(), side: 'humans', pieceCooldown }, r.now())
@@ -460,6 +529,7 @@ function start(r: Round) {
   }
   function sync(id: string, rejected?: ChessState['rejected']) {
     const player = r.players.find((p) => p.id === id)
+    if (rejected === 'changed') audio?.play('illegal')
     const wait = waits.get(id)
     if (player)
       r.send(id, {
@@ -484,6 +554,7 @@ function start(r: Round) {
     ended = true
     view.time(deadline - r.now())
     view.result(winner, board, last[1])
+    audio?.play(winner === 'humans' ? 'checkmate' : 'defend', 0.1)
     r.result?.(summary)
     r.finish(winner)
   }
@@ -498,6 +569,15 @@ function start(r: Round) {
     if (!paused) {
       const now = r.now()
       if (timeout(now)) return
+      // The host holds the clock at zero throughout the entrance and countdown.
+      if (!started && now > 0) {
+        started = true
+        audio?.play('start')
+      }
+      if (!warned && deadline - now <= 10000) {
+        warned = true
+        audio?.play('tenseconds')
+      }
       view.time(deadline - now)
       view.updateRings(now, pieceCooldown)
     }
@@ -510,9 +590,12 @@ function start(r: Round) {
     },
     paused(value: boolean) {
       paused = value
+      // Session also pauses for the result banner. Let the winning sound finish.
+      if (paused && !ended) audio?.silence()
     },
     stop() {
       ended = true
+      audio?.stop()
       cancelAnimationFrame(frame)
       panel.remove()
     },
@@ -544,56 +627,64 @@ function start(r: Round) {
         (turn <= 2 ? 0.6 ** count('opening') : 1) *
         (captured ? 0.7 ** count('capture') : 1) *
         (!trading && unit.piece.toLowerCase() === 'p' ? 0.85 ** count('march') : 1)
-      const duration = (id === r.genieId ? delay : humanDelay) * speed
+      const duration = (id === r.genieId ? genieDelay : humanDelay) * speed
       waits.set(id, { until: now + duration, duration })
+      last = [from, to]
       if (trading) {
         board[from] = board[to]
         board[to] = unit
-        board[from]!.readyAt = now + pieceCooldown
-        lastMover.set(board[from]!, player)
+        markMoved(board[from]!, player, now)
+        markMoved(unit, player, now)
       } else {
-        if (captured) {
-          const mover = lastMover.get(captured)
-          if (mover) adjustIq(mover, -1, 'Piece lost')
-          adjustIq(player, 1 + 5 * count('study'), 'Pieces Captured')
+        movePiece(from, to, player, now)
+        if (unit.piece === 'p' && !captured && to === from + 8 && count('orders')) {
+          const neighbor = marchingPawn(board, from, now, player.wishIds.includes('flat'), r.random)
+          if (neighbor !== undefined) {
+            movePiece(neighbor, neighbor + 8, player, now)
+            last.push(neighbor, neighbor + 8)
+          }
         }
-        const assist = assists.get(unit)
-        if (captured && assist && assist !== id) waits.delete(assist)
-        let piece = unit.piece
-        if (piece === 'P' && to < 8) piece = 'Q'
-        if (piece === 'p') {
-          // Only an accepted pawn move can spend the mover's wish. A queen takes priority.
-          if (to >= board.length - 8 || (count('project') && projectCount(unit, id) >= 3)) piece = 'q'
-          else if (captured && queenWishes.delete(id)) piece = 'q'
-          else if (rookWishes.delete(id)) piece = 'r'
-          else if (captured && captured.piece !== 'K' && count('theft')) piece = captured.piece.toLowerCase()
-        }
-        board[from] = captured && unit.piece === 'p' && mitosis.delete(id) ? { piece: 'p' } : null
-        board[to] = { piece }
-        if (count('alley')) assists.set(board[to], id)
-        if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
       }
-      if (owner(unit) === 'humans') board[to]!.readyAt = now + pieceCooldown
-      lastMover.set(board[to]!, player)
-      last = [from, to]
       const origin = coord(from, board)
       const destination = coord(to, board)
       const kind = unit.piece.toUpperCase()
       if (captured) view.capture(owner(unit), captured)
       const prefix = kind === 'P' ? (captured ? origin[0] : '') : (generals[kind] ?? '')
       const promoted = board[to]!.piece !== unit.piece ? board[to]!.piece : ''
-      const notation = trading
+      let notation = trading
         ? origin + ' ↔ ' + destination
         : prefix + (captured ? 'x' : '') + destination + (promoted ? '=' + promoted.toUpperCase() : '')
-      const detail = origin + (trading ? ' ↔ ' : captured ? ' × ' : ' → ') + destination
+      let detail = origin + (trading ? ' ↔ ' : captured ? ' × ' : ' → ') + destination
+      if (promoted) detail += ' · ' + pieces[promoted]
+      let promotion = !!promoted
+      if (last.length === 4) {
+        const [, , start, end] = last
+        const extra = board[end]!.piece
+        notation += ' + ' + coord(end, board) + (extra === 'p' ? '' : '=' + extra.toUpperCase())
+        detail += ' · Marching Orders · ' + coord(start, board) + ' → ' + coord(end, board)
+        if (extra !== 'p') {
+          promotion = true
+          detail += ' · ' + pieces[extra]
+        }
+      }
       const guardLabel = sacrifice === undefined ? '' : 'Bodyguard · '
-      logMove(
-        unit,
-        guardLabel + notation,
-        guardLabel + detail + (promoted ? ' · ' + pieces[promoted] : ''),
-        now,
-      )
+      logMove(unit, guardLabel + notation, guardLabel + detail, now)
       paint()
+      if (audio) {
+        if (sacrifice !== undefined) audio.play('guard')
+        else if (captured) audio.play('capture')
+        else {
+          const cue = id === r.genieId ? 'genie' : 'human'
+          audio.play(cue)
+          if (trading || last.length === 4) audio.play(cue, 0.07)
+        }
+        if (captured?.piece !== 'K') {
+          const threatened = kingThreatened()
+          if (threatened && !inCheck) audio.play('check', 0.08)
+          else if (promotion) audio.play('promote', 0.08)
+          inCheck = threatened
+        }
+      }
       if (captured?.piece === 'K') finish('humans', player.name + ' captured the king')
       else if (!humans.some((p) => canMoveBlack(board, movesFor(p))))
         finish('genie', genie.name + ' stopped every black piece')
@@ -708,8 +799,12 @@ function controller(phone: Phone) {
 export const asyncChess: Game = {
   title: 'Async Chess',
   twists: [
-    pick('classic', 'Classic', 'Defend the king against an army of pawns.'),
-    pick('bullet', 'Bullet Time', 'Half the time to defend. Half the wait between moves.'),
+    pick('classic', 'Classic', 'Defend the king against two knights and an army of pawns.'),
+    pick(
+      'bullet',
+      'Bullet Time',
+      'Half the round time. Faster moves up to the Genie’s one-second base limit.',
+    ),
     pick('960', 'Chess960', 'Shuffle the white back rank each round.'),
     pick('shogi', 'Shogi', 'Gold 金 and Silver 銀 generals replace bishops and knights.'),
   ],
@@ -721,6 +816,7 @@ export const asyncChess: Game = {
     ...(side === 'genie'
       ? [
           penaltyWish('rare', 'gambit', 'Gambit', '5% shorter waits.'),
+          once('legendary', 'army', 'An Army of Pawns', 'Start each round with a second row of pawns.'),
           once(
             'legendary',
             'guard',
@@ -739,6 +835,12 @@ export const asyncChess: Game = {
             ),
             requires: { anyWish: ['rook', 'queen', 'theft', 'project'] },
           },
+          once(
+            'legendary',
+            'orders',
+            'Marching Orders',
+            'Move a pawn one step without capturing. One ready pawn beside it advances too, chosen at random.',
+          ),
           once('legendary', 'flat', 'Flat Earth', 'Your pieces can cross between the left and right edges.'),
           once(
             'rare',
