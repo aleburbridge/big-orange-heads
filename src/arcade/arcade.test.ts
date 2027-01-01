@@ -235,6 +235,24 @@ describe('Async Chess', () => {
     game.stop!()
   })
 
+  it.each([
+    [3, 2, 29000],
+    [8, 2, 24000],
+    [8, 10, 15000],
+  ])('halves the adjusted Bullet Time deadline at %i seats with a %is deduction', (seats, deduction, end) => {
+    const { r, states, advance, winners } = fixture(seats)
+    r.options.minigames.asyncChess.genieSecondsPerExtraHuman = deduction
+    const game = asyncChess.start({ ...r, twist: 'bullet' })
+    expect(states[0].deadline).toBe(end)
+    expect(states[1].deadline).toBe(end)
+    expect(states[1].pieceCooldown).toBe(750)
+    advance(end - 1)
+    expect(winners).toEqual([])
+    advance(1)
+    expect(winners).toEqual(['genie'])
+    game.stop!()
+  })
+
   it('scales shared waits with the round default and Bullet Time, independently of personal wishes', () => {
     const { r, players, states, advance, nodes } = fixture(4)
     r.options.minigames.asyncChess.moveCooldownSeconds = 4

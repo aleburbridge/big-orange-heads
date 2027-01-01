@@ -496,12 +496,13 @@ function start(r: Round) {
   const genie = r.players.find((p) => p.id === r.genieId)!
   let protectedKing = genie.wishIds.includes('guard')
   const guard = () => (protectedKing ? bodyguard(board) : undefined)
+  const msPerSecond = r.twist === 'bullet' ? 500 : 1000
   const deadline =
-    1000 *
+    msPerSecond *
     Math.max(c.durationSeconds / 2, c.durationSeconds - c.genieSecondsPerExtraHuman * (humans.length - 1))
   const turns = new Map<string, number>()
   const waits = new Map<string, { until: number; duration: number }>()
-  const delay = c.moveCooldownSeconds * (r.twist === 'bullet' ? 500 : 1000)
+  const delay = c.moveCooldownSeconds * msPerSecond
   // Scale the 2.4–3 second human schedule with the configured round speed.
   const humanDelay = (delay * Math.min(3000, 2000 + 200 * humans.length)) / 3000
   const pieceCooldown = delay / 2
@@ -781,7 +782,7 @@ export const asyncChess: Game = {
   title: 'Async Chess',
   twists: [
     pick('classic', 'Classic', 'Defend the king against an army of pawns.'),
-    pick('bullet', 'Bullet Time', 'Everyone waits half as long after a move.'),
+    pick('bullet', 'Bullet Time', 'Half the time to defend. Half the wait between moves.'),
     pick('960', 'Chess960', 'Shuffle the white back rank each round.'),
     pick('shogi', 'Shogi', 'Gold 金 and Silver 銀 generals replace bishops and knights.'),
   ],
