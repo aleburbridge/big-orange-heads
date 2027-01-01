@@ -15,7 +15,7 @@ Use the [game rules](../spec/big-orange-heads-game.md) and [implementation inter
 Every round, including rematches and showdowns, ends with a victory screen. Playing the Ponies alone skips the opening countdown (`skipCountdown`) and goes straight from the entrance to untimed horse selection.
 
 - **Countdown** — In all other games, after everyone is ready, show a visible countdown for **at least 5 seconds**. The [Genie’s hand](../src/RoundPanel.tsx) counts down from five fingers to one on the shared screen and phones in multiplayer. Sound the host beep when the new finger count appears. The solo demo shows numerals on both screens for the same five seconds. Start the gameplay clock and accept gameplay input only when the countdown ends.
-- **Victory screen** — Once the outcome is final, show the winning side or player for **at least 5 seconds** before advancing. Measure from when the winner is visible, even if an ending animation begins earlier.
+- **Victory screen** — Once the outcome is final, show the winning side or player for **at least 5 seconds** before advancing. Measure from when the winner is visible, even if an ending animation begins earlier. The TV plays the success effect once, waits one second after it finishes and starts the invincibility music. Pause the sequence with the round and stop it when the winner banner gives way to the recap or return flight.
 
 Use the host’s pausable clock to keep the shared screen and phones in sync. Preserve the remaining time across pauses and reconnects.
 

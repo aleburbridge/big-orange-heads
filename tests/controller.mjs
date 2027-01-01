@@ -576,6 +576,49 @@ async function checkHandoff(page, { send }) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 }
 
+async function checkVictoryTilt(page, { send, inputs }) {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const victory = { ...state, phase: 'victory' }
+  const tilt = (beta, gamma) =>
+    page.evaluate(
+      ([beta, gamma]) => {
+        window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta, gamma }))
+      },
+      [beta, gamma],
+    )
+  send({ ...victory, genie: 'other' })
+  await page.locator('.phone[data-phase="victory"]:not([data-genie])').waitFor()
+  const spin = page.getByRole('button', { name: 'Spin', exact: true })
+  assert.equal(await spin.count(), 0)
+  await tilt(60, 90)
+  send(victory)
+  await page.locator('.phone[data-phase="victory"][data-genie]').waitFor()
+  await tilt(60, 90)
+  await tilt(60, -90)
+  await expectTilt(-30)
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const box = await spin.boundingBox()
+    assert.ok(box.height >= 44 && box.y + box.height <= height)
+  }
+  await spin.click()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expectTilt(0)
+  assert.deepEqual(
+    inputs.filter((m) => m.type === 'spin'),
+    [{ type: 'spin', session: state.session }],
+  )
+  async function expectTilt(angle) {
+    for (let i = 0; i < 50 && inputs.at(-1)?.tilt !== angle; i++) await page.waitForTimeout(20)
+    assert.equal(inputs.at(-1)?.tilt, angle)
+  }
+  assert.deepEqual(
+    inputs.filter((m) => m.type === 'victoryTilt').map((m) => m.tilt),
+    [-30, 0],
+  )
+}
+
 const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
 let browser
 try {
@@ -595,6 +638,7 @@ try {
   await checkWishSlips(page, phone)
   await checkChoiceChanges(page, phone)
   await checkHandoff(page, phone)
+  await checkVictoryTilt(page, phone)
   const host = await browser.newPage({ reducedMotion: 'reduce' })
   await checkHostToss(host, server.resolvedUrls.local[0])
   assert.deepEqual(errors, [])

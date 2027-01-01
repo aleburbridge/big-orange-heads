@@ -39,6 +39,8 @@ When wishes resolve, the TV gives every newly transformed human a five-second fu
 
 A head locks your IQ at zero for the rest of the reign. Future offers contain ordinary wishes entirely in Wingdings. You get two picks and can still win the next showdown.
 
+On the final Genie win screen, play the same success effect and music as on a round win. Start when the Genie appears after the last head reveal. The winning Genie can tilt their phone to rotate the mask on the TV. Tap **Spin** to turn the mask around once in 0.6 seconds and return to the current tilt. Keep the mask upright with reduced motion.
+
 ## Minigames
 
 | Game | How to win | Twists and examples |

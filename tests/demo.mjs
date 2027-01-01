@@ -109,10 +109,14 @@ export async function checkDemo(host, shot) {
       // Count each impact once even when the host repaints the same collision.
       const start = AudioBufferSourceNode.prototype.start
       const hits = []
+      const win = []
       AudioBufferSourceNode.prototype.start = function (...args) {
         start.apply(this, args)
-        if (this.context.state === 'running') hits.push(Math.round(this.buffer.duration * 1000))
+        if (this.context.state !== 'running') return
+        if (document.querySelector('.cue-result')) win.push({ at: args[0], duration: this.buffer.duration })
+        else hits.push(Math.round(this.buffer.duration * 1000))
       }
+      window.winCues = () => win
       window.hurdleCues = () => hits.splice(0).sort((a, b) => a - b)
       window.heartCues = () => {
         AudioBufferSourceNode.prototype.start = start
@@ -130,6 +134,11 @@ export async function checkDemo(host, shot) {
     await demo.locator('.ar-broadcast[aria-label]').waitFor()
     await shot(demo, 'demo-race')
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
+    await demo.waitForFunction(() => window.winCues().length === 2)
+    const [success, music] = await demo.evaluate(() => window.winCues())
+    assert.ok(success.duration > 2 && success.duration < 3)
+    assert.ok(music.duration > 41)
+    assert.equal(music.at, success.at + success.duration + 1)
     // Epona breaks three rails before Sakura Dash finishes. Each break plays
     // one wood crack and one explosion, alongside the single missed jump.
     assert.deepEqual(await demo.evaluate(() => window.hurdleCues()), [317, 716, 716, 716, 1116, 1116, 1116])

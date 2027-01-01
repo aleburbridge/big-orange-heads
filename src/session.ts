@@ -31,6 +31,9 @@ export class Session {
   private readonly disconnected: Set<string>
   private current?: ReturnType<Game['start']>
   private newHeads?: MatchView['newHeads']
+  private victoryTilt = 0
+  private victorySpin = 0
+  private tiltSeq = 0
   private resultIq?: IqRecap
   private recap?: 'heart' | IqRecap
   private cue?: RoundCue
@@ -66,7 +69,10 @@ export class Session {
   }
 
   view() {
-    return matchView(this.match, this.id, this.clock, this.waiting, this.cue, this.newHeads, this.recap)
+    return matchView(this.match, this.id, this.clock, this.waiting, this.cue, this.newHeads, this.recap, {
+      tilt: this.victoryTilt,
+      spin: this.victorySpin,
+    })
   }
   private now = () => this.clock.now()
   private get paused() {
@@ -286,6 +292,10 @@ export class Session {
         if (this.disconnected.has(id)) continue
         this.disconnected.add(id)
         this.match.disconnect(id)
+        if (id === this.match.genie) {
+          this.victoryTilt = 0
+          this.tiltSeq = 0
+        }
       }
       change = true
     }
@@ -295,8 +305,31 @@ export class Session {
   }
   input(id: string, msg: unknown) {
     const m = this.match
-    if (!this.running || this.settling || m.phase === 'victory' || !record(msg) || this.disconnected.has(id))
+    if (!this.running || this.settling || !record(msg) || this.disconnected.has(id)) return
+    if (m.phase === 'victory') {
+      if (id !== m.genie || msg.session !== this.id) return
+      if (msg.type === 'spin') {
+        this.victorySpin++
+        this.io.changed()
+        return
+      }
+      // Keep the pose local to the TV. Motion samples never republish private views.
+      if (
+        msg.type === 'victoryTilt' &&
+        typeof msg.seq === 'number' &&
+        Number.isSafeInteger(msg.seq) &&
+        msg.seq > this.tiltSeq &&
+        typeof msg.tilt === 'number' &&
+        Math.abs(msg.tilt) <= 180
+      ) {
+        this.tiltSeq = msg.seq
+        if (this.victoryTilt !== msg.tilt) {
+          this.victoryTilt = msg.tilt
+          this.io.changed()
+        }
+      }
       return
+    }
     const p = m.players.find((p) => p.id === id)
     if (!p) return
     if (this.cue && !(isLive(m.phase) && msg.type === 'ready')) return

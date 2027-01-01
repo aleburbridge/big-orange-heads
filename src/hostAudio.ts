@@ -36,10 +36,57 @@ export function roundAudioContext() {
   if (sessionMuted) return
   return (roundAudio ??= hostAudioContext())
 }
-export function unlockCountdown() {
+export function unlockRoundAudio() {
   const ctx = roundAudioContext()
   if (ctx?.state === 'suspended') void ctx.resume().catch(() => {})
 }
+
+let victoryClips: Promise<AudioBuffer[]> | undefined
+export function prepareVictory() {
+  const ctx = roundAudioContext()
+  if (!ctx) return
+  // Decode during the match so the first cue can start as the winner appears.
+  return (victoryClips ??= Promise.all(
+    ['success', 'invincibility'].map(async (name) => {
+      const response = await fetch(import.meta.env.BASE_URL + 'music/' + name + '.mp3')
+      return ctx.decodeAudioData(await response.arrayBuffer())
+    }),
+  ).catch(() => {
+    victoryClips = undefined
+    return []
+  }))
+}
+
+export function playVictory(elapsed: { current: number }) {
+  const ctx = roundAudioContext()
+  if (!ctx) return
+  let disposed = false
+  let start: number | undefined
+  const sources: AudioBufferSourceNode[] = []
+  void prepareVictory()?.then(([success, music]) => {
+    if (disposed || !success || !music) return
+    const now = ctx.currentTime
+    start = now
+    // Resume at the same point in the effect, silence or music after a pause.
+    const play = (clip: AudioBuffer, at: number) => {
+      const offset = elapsed.current - at
+      if (offset >= clip.duration) return
+      const source = ctx.createBufferSource()
+      source.buffer = clip
+      source.connect(ctx.destination)
+      source.start(now + Math.max(0, -offset), Math.max(0, offset))
+      sources.push(source)
+    }
+    play(success, 0)
+    play(music, success.duration + 1)
+  })
+  return () => {
+    disposed = true
+    if (start !== undefined) elapsed.current += ctx.currentTime - start
+    for (const source of sources) source.stop()
+  }
+}
+
 export function countdownBeep(count: number) {
   const ctx = roundAudioContext()
   if (!ctx || ctx.state !== 'running') return

@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { paintPlume, smokePalette } from './genie/smoke'
 import { props } from './genie/props'
 import { defaultMask, genieFinish, type Mask, type Mood } from './genie/selection'
 import type { Facet } from './genie/mask'
 import { loadMask, paint, paintProp, type Look, type Prop } from './genie/render'
-import { genieFrame, stepGenieMotion } from './genie/timing'
+import { genieFrame, spinAngle, stepGenieMotion } from './genie/timing'
 import './genieFace.css'
 
 export function GenieArt({
@@ -12,11 +12,13 @@ export function GenieArt({
   mask = defaultMask,
   mood = 'preview',
   followMouse = false,
+  spin,
 }: {
   part: Prop | 'face' | 'smoke'
   mask?: Mask
   mood?: Mood
   followMouse?: boolean
+  spin?: number
 }) {
   const { width, height } =
     part === 'face'
@@ -25,6 +27,12 @@ export function GenieArt({
         ? { width: 600, height: 600 }
         : props[part]
   const canvas = useRef<HTMLCanvasElement>(null)
+  const spinStart = useRef(-Infinity)
+  useLayoutEffect(() => {
+    if (spin && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      spinStart.current = genieFrame(performance.now())
+    }
+  }, [spin])
   const finish = genieFinish()
   const smoke = part === 'smoke' ? smokePalette(mask, finish) : undefined
   // Keep the target through mask changes when a player waves in the lobby.
@@ -84,6 +92,7 @@ export function GenieArt({
         mask,
         mood,
         reduced.matches ? 'still' : followMouse ? look : 'auto',
+        reduced.matches ? 0 : spinAngle(start + time * 1000 - spinStart.current),
       )
     }
     function draw(now: number) {

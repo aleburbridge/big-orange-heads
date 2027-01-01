@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Gamepad2, House, RotateCcw } from 'lucide-react'
 import { Arena } from '../Arena'
+import { unlockRoundAudio } from '../hostAudio'
 import { CountdownDisplay, type CountdownProps } from '../RoundPanel'
 import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
@@ -72,7 +73,11 @@ function DemoRoom() {
   }, [])
 
   return (
-    <main className="host live demo" style={maskStyle(game?.genieMask, moodOf(game))}>
+    <main
+      className="host live demo"
+      style={maskStyle(game?.genieMask, moodOf(game))}
+      onClickCapture={unlockRoundAudio}
+    >
       <header className="topline">
         <div className="room-mark">
           <Gamepad2 /> Demo

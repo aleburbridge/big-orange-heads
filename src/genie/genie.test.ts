@@ -7,10 +7,16 @@ import gems from './pieces/gems.json'
 import { loadMask } from './render'
 import { masks, moodOf, type Mask } from './selection'
 import { spring, sway } from './spring'
-import { genieFrame } from './timing'
+import { genieFrame, spinAngle } from './timing'
 import { smokePalette } from './smoke'
 
 const triangles = (mesh: Facet[]) => mesh.reduce((sum, face) => sum + face.points.length - 2, 0)
+test('a victory spin faces away halfway through and returns to its resting pose', () => {
+  expect(spinAngle(0)).toBe(0)
+  expect(spinAngle(300)).toBeCloseTo(Math.PI)
+  expect(spinAngle(550)).toBeGreaterThan(1.9 * Math.PI)
+  expect(spinAngle(600)).toBe(0)
+})
 test('Stephane keeps its original panels and triangle count', () => {
   const original = mask(0, 0)
   expect(original).toHaveLength(162)

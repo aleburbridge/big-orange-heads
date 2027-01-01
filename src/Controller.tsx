@@ -203,7 +203,16 @@ export function Controller(props: ControllerProps) {
               send={(slots, confirm) => send({ type: 'choice', id: prompt.id, slots, confirm })}
             />
           ) : (
-            !controlled && <Idle view={view} />
+            !controlled && (
+              <Idle
+                view={view}
+                spin={
+                  isGenie && view.phase === 'victory'
+                    ? () => send({ type: 'spin', session: view.session })
+                    : undefined
+                }
+              />
+            )
           )}
           {bag && <WishBook view={view} close={() => setBag(false)} />}
           {view.paused && (
@@ -242,7 +251,7 @@ function RoundTitle({ view }: { view: Snapshot }) {
   ) : null
 }
 
-function Idle({ view: v }: { view: Snapshot }) {
+function Idle({ view: v, spin }: { view: Snapshot; spin?: () => void }) {
   const title = {
     game: 'Genie is choosing a game',
     twist: 'Genie is picking a twist',
@@ -272,6 +281,12 @@ function Idle({ view: v }: { view: Snapshot }) {
           <CutType stock="sky">{title}</CutType>
         )}
       </h2>
+      {spin && (
+        <button className="action spin" type="button" onClick={spin}>
+          <RotateCcw aria-hidden="true" />
+          <span>Spin</span>
+        </button>
+      )}
     </div>
   )
 }

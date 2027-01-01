@@ -74,10 +74,12 @@ export function matchView(
   cue?: Snapshot['cue'],
   newHeads?: readonly Pick<PlayerState, 'id' | 'name' | 'face'>[],
   recap?: 'heart' | IqRecap,
+  victoryPose = { tilt: 0, spin: 0 },
 ) {
   return {
     ...shared(m, cue),
     id,
+    victoryPose,
     reign: m.state.reign,
     newHeads,
     heartLoss: recap === 'heart',

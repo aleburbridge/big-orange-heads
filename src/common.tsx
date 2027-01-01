@@ -56,12 +56,14 @@ export function Mascot({
   mood,
   face,
   followMouse,
+  spin,
 }: {
   kind: 'tiger' | 'palace' | 'wish' | 'handoff'
   mask?: Mask
   mood?: Mood
   face?: Face
   followMouse?: boolean
+  spin?: number
 }) {
   const genie = kind !== 'tiger'
   return (
@@ -75,7 +77,7 @@ export function Mascot({
         <GenieArt part="smoke" mask={mask} />
         {kind === 'wish' && <GenieTrails mask={mask} />}
         <div className="genie-portrait">
-          {genie && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
+          {genie && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} spin={spin} />}
           {kind === 'handoff' && <span className="incoming-player" style={faceStyle(face)} />}
         </div>
         {genie && (

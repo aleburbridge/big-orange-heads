@@ -428,6 +428,36 @@ it('celebrates simultaneous timeout awards together once before displaying the w
   expect(play(p.save(), () => 0, true).view().newHeads).toBeUndefined()
 })
 
+it('accepts only the winning Genie’s latest pose and clears it on disconnect', () => {
+  const p = headDeal(true)
+  const pose = { type: 'victoryTilt', session: p.view().id, seq: 1, tilt: 32 }
+  p.session.input('g', pose)
+  expect(p.view().victoryPose.tilt).toBe(0)
+  p.advance(30000)
+  p.advance(headRevealMs)
+  const spin = { type: 'spin', session: p.view().id }
+  p.session.input('a', spin)
+  p.session.input('g', { ...spin, session: 'old' })
+  expect(p.view().victoryPose.spin).toBe(0)
+  p.session.input('g', spin)
+  expect(p.view().victoryPose.spin).toBe(1)
+  p.session.input('a', pose)
+  p.session.input('g', { ...pose, session: 'old' })
+  p.session.input('g', { ...pose, tilt: Infinity })
+  expect(p.view().victoryPose.tilt).toBe(0)
+  p.session.input('g', { ...pose, seq: 2 })
+  p.session.input('g', { ...pose, tilt: -30 })
+  expect(p.view().victoryPose.tilt).toBe(32)
+  expect(p.phones.a).not.toHaveProperty('victoryPose')
+  expect(p.save()).not.toHaveProperty('victoryPose')
+  p.session.connections(new Set(['a', 'b']))
+  p.session.input('g', { ...pose, seq: 3 })
+  expect(p.view().victoryPose.tilt).toBe(0)
+  p.session.connections(new Set(all))
+  p.session.input('g', pose)
+  expect(p.view().victoryPose.tilt).toBe(32)
+})
+
 it('shows actual human IQ changes without using the wish timer or showing private choices', () => {
   const state = ready()
   state.players[1].iq = 12

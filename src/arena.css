@@ -267,6 +267,20 @@
   font-size: inherit;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .victory .genie-portrait {
+    animation-name: victory-float;
+  }
+  .victory .genie-face {
+    rotate: var(--mask-tilt);
+  }
+  @keyframes victory-float {
+    from {
+      transform: translateY(-1.6%);
+    }
+    to {
+      transform: translateY(1.9%);
+    }
+  }
   .victory .genie-scene {
     animation: rise-from-chart 0.59s var(--genie-spring) both;
   }

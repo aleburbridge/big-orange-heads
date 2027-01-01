@@ -76,12 +76,14 @@
   font:
     bold min(8cqw, 9cqh)/1.25 'Race Gothic',
     monospace;
-  width: min(90cqw, 82cqh);
+  --book-width: min(90cqw, 82cqh);
+  width: var(--book-width);
   grid-template-columns: minmax(0, 1fr);
   justify-items: stretch;
   font-size: min(6.4cqw, 5.8cqh);
   overflow-wrap: anywhere;
-  padding: min(6cqw, 4cqh) min(9cqw, 7cqh);
+  /* Keep the header, result and picture inside the paper, clear of the binding. */
+  padding: min(6cqw, 4cqh) calc(var(--book-width) * 0.16);
 }
 .phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner svg {
   display: none;

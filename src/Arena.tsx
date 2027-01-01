@@ -4,7 +4,7 @@ import { HeadReveal } from './HeadReveal'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
 import { prepareShowdown, showdownTitle } from './showdown'
-import { useEffect, type CSSProperties, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type Ref } from 'react'
 import { RoundPanel } from './RoundPanel'
 import { CloudPalace } from './sky/CloudPalace'
 import { GenieName } from './GenieName'
@@ -15,6 +15,7 @@ import { Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
 import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
+import { playVictory, prepareVictory } from './hostAudio'
 import './arena.css'
 import './flight.css'
 
@@ -128,6 +129,22 @@ function Stage({ game: g }: { game: MatchView }) {
   )
 }
 
+function useVictorySound(game?: MatchView) {
+  const elapsed = useRef(0)
+  const banner = game?.cue?.kind === 'result' && !game.heartLoss && !game.iqRecap
+  const victory = game?.phase === 'victory' && !game.newHeads
+  const screen = victory ? game.id : banner ? game.roundId : undefined
+  useEffect(() => {
+    if (game?.id) prepareVictory()
+  }, [game?.id])
+  useLayoutEffect(() => {
+    elapsed.current = 0
+  }, [screen])
+  useLayoutEffect(() => {
+    if (screen && !game?.paused) return playVictory(elapsed)
+  }, [screen, game?.paused])
+}
+
 // Keep the mount point stable while a game draws behind the entrance and result screens.
 export function Arena({
   game,
@@ -140,14 +157,16 @@ export function Arena({
   rematch?: () => void
   lobby: () => void
 }) {
+  useVictorySound(game)
+
   return (
     <div hidden={!game} className="match">
       {game?.newHeads ? (
         <HeadReveal key={game.id} players={game.newHeads} mask={game.genieMask} paused={game.paused} />
       ) : game?.phase === 'victory' ? (
         <CloudPalace movable={false}>
-          <div className="victory">
-            <Mascot mask={game.genieMask} mood={moodOf(game)} kind="palace" />
+          <div className="victory" style={{ '--mask-tilt': game.victoryPose.tilt + 'deg' } as CSSProperties}>
+            <Mascot mask={game.genieMask} mood={moodOf(game)} kind="palace" spin={game.victoryPose.spin} />
             <div>
               <h1>
                 {game.genieName} <CutType stock="sky">wins!</CutType>
