@@ -78,8 +78,7 @@ function shuffledRank(random: () => number) {
 }
 export function setup(humans = 1, twist = 'classic', random = Math.random): Board {
   const black = 'p'.repeat(8 * humans)
-  const clearRanks = Math.max(2, 6 - humans)
-  const ranks = humans === 1 ? '........' + black + '.'.repeat(32) : black + '.'.repeat(8 * clearRanks)
+  const ranks = (humans === 1 ? '........' : '') + black + '.'.repeat(4 * 8)
   const rank = twist === '960' ? shuffledRank(random) : twist === 'shogi' ? 'RSGQKGSR' : 'RNBQKBNR'
   return Array.from(ranks + 'PPPPPPPP' + rank, (piece) => (piece === '.' ? null : { piece, opening: true }))
 }

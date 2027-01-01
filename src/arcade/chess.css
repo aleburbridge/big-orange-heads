@@ -50,7 +50,7 @@
 .ar .ar-square {
   position: relative;
   border-radius: 0;
-  /* Sample one square at a time so the texture also fits 9–11 ranks. */
+  /* Sample one square at a time so the texture also fits taller boards. */
   background: var(--light) url('/art/chess/200.png') left top / 800% 800%;
   color: var(--green);
   font: inherit;
