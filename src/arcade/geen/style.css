@@ -73,9 +73,6 @@ body:has(.geen-pad:not([hidden])) {
 .phone[data-game='geen'][data-phase='playing'] .phone-bar .icon::before {
   content: none;
 }
-.phone[data-game='geen'][data-phase='playing'] .phone-bar .icon svg {
-  width: 20px;
-}
 .phone[data-game='geen'][data-phase='playing'] > .phone-root,
 .geen-pad,
 .geen-monitor {

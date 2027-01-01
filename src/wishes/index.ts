@@ -22,8 +22,8 @@ export const penaltyWish = (rarity: Rarity, id: string, name: string, text: stri
   ...wish(rarity, id, name, text + ' Humans lose 5 more IQ on each of your wins.'),
   extraIqLoss: 5,
 })
-export function catalogFor(game: Game, player: PlayerState, genie: string, twist?: string) {
-  return game.wishes(player.id === genie ? 'genie' : 'humans', twist)
+export function catalogFor(game: Game, player: PlayerState, genie: string, twist?: string, offering = false) {
+  return game.wishes(player.id === genie ? 'genie' : 'humans', twist, { owned: player.wishIds, offering })
 }
 export function displayWish({ name, text, rarity }: Wish, hasOrangeHead: boolean) {
   if (!hasOrangeHead) return { rarity, name, text, wingdings: false }
@@ -72,7 +72,7 @@ export function eligibleWishes(
   humans: number,
   twist?: string,
 ) {
-  return catalogFor(game, player, genie, twist).filter((w) => canTake(w, player.wishIds, humans))
+  return catalogFor(game, player, genie, twist, true).filter((w) => canTake(w, player.wishIds, humans))
 }
 
 const tiers = [

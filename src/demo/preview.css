@@ -17,6 +17,19 @@
 .preview[data-game='horseRace'] {
   --format: 4 / 3;
 }
+.playbill[data-game='horseRace'] + .announcement .butterfly {
+  --wing-period: 1.35s;
+  width: min(10cqw, 20cqh);
+  left: 70%;
+  top: -22%;
+  pointer-events: none;
+}
+.playbill[data-game='horseRace'] + .announcement .butterfly:nth-of-type(2) {
+  width: min(7.5cqw, 15cqh);
+  left: 76%;
+  top: 86%;
+  transform: translateZ(-2cqw) rotateX(-28deg) rotateZ(-28deg);
+}
 .preview[data-game='bumperBalls'] {
   --format: 1;
 }
@@ -96,7 +109,27 @@
     grid-template-columns: min(40cqw, 68cqh) minmax(0, 1fr);
   }
 }
+@container match (width < 620px) {
+  /* Keep the wings and twist banner on the same depth plane as the title. */
+  .stage:has(.preview[data-game='horseRace']) {
+    transform-style: preserve-3d;
+    perspective: none;
+  }
+}
+@container stage (width < 620px) and (aspect-ratio >= 1.7) {
+  .preview[data-game='horseRace'] + .announcement .butterfly:nth-of-type(2) {
+    top: 100%;
+  }
+}
 @container stage (aspect-ratio < 1.7) {
+  .preview[data-game='horseRace'] + .announcement .butterfly {
+    left: 2%;
+    top: 5%;
+  }
+  .preview[data-game='horseRace'] + .announcement .butterfly:nth-of-type(2) {
+    left: 89%;
+    top: 34%;
+  }
   .playbill-layout:has(.preview) {
     flex-direction: column;
     gap: 5cqh;

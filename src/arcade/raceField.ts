@@ -8,12 +8,13 @@ export const horses = ['Sakura Dash', 'Epona', 'Symboli Runner', 'Gold Star']
 export const genieHorse = 2
 export const humanHorses = [1, 3, 4]
 export type Slow = 'hurdle' | 'shock' | 'banana'
+type RailAction = 'jump' | 'miss' | 'smash'
 type Peel = { progress: number; thrown: number; hit?: number }
 export type Runner = {
   number: number
   name: string
   genie: boolean
-  backers: number
+  backers: string[]
   lead: number
   distance: number
   steps: number
@@ -26,7 +27,7 @@ export type Runner = {
   next: number
   jumps: boolean[]
   course: ReturnType<typeof courseFor>
-  rails: number[]
+  rails: { at: number; action: RailAction }[]
   slowdowns: { start: number; end: number; cause: Slow }[]
   speed: number
   shockRange: number
@@ -35,6 +36,18 @@ export type Runner = {
   bananaUntil: number
   peels: Peel[]
   crossed?: number
+}
+
+export function jumpChance(copies: number) {
+  return Math.min(100, 50 + 25 * copies)
+}
+
+export function railAction(h: Runner, index: number, elapsed: number): RailAction {
+  // After contact, the outcome stays fixed even if the boost starts or expires.
+  const hit = h.rails[index]
+  if (hit) return hit.action
+  if (h.genie || elapsed < h.nitroUntil) return 'smash'
+  return h.jumps[index] ? 'jump' : 'miss'
 }
 
 export function standings(a: Runner, b: Runner) {
@@ -142,7 +155,7 @@ export function heat(r: Round, picks: Map<string, number>) {
       number,
       name,
       genie,
-      backers: backers.length,
+      backers: backers.map((p) => p.name),
       lead,
       distance: lead,
       steps: 0,
@@ -172,7 +185,8 @@ export function heat(r: Round, picks: Map<string, number>) {
         0,
         ...r.players.map((p) => (picks.get(p.id) === h.number ? copies(p.wishIds, 'jump') : 0)),
       )
-      h.jumps = course.contacts.map(() => r.random() < Math.min(1, 0.5 + 0.15 * bonus))
+      const chance = jumpChance(bonus) / 100
+      h.jumps = course.contacts.map(() => r.random() < chance)
     }
     schedule(h, total)
   }
@@ -188,8 +202,9 @@ export function heat(r: Round, picks: Map<string, number>) {
     const progress = progressAt(h, at, total)
     const i = h.rails.length
     if (progress + epsilon >= course.contacts[i]) {
-      h.rails.push(at)
-      if (!h.genie && !h.jumps[i]) {
+      const action = railAction(h, i, at)
+      h.rails.push({ at, action })
+      if (action === 'miss') {
         slow(h, at, 'hurdle')
         chargeBackers(h, 2, 'Hit a fence')
       }
@@ -230,13 +245,13 @@ export function heat(r: Round, picks: Map<string, number>) {
           h.clock = h.strideEnd
           h.distance += stepDistance(h, total)
           h.steps++
-          if (h.backers) {
+          if (h.backers.length) {
             if (h.distance >= total / 2) times[2] ??= at
             if (h.distance >= total * 0.75) times[1] ??= at
           }
           if (h.distance === total) {
             h.crossed = at
-            if (h.backers) finishers.push(h)
+            if (h.backers.length) finishers.push(h)
           } else {
             if (h.steps % 8 === 0) h.strideMs = pace(h.speed)
             h.strideEnd += h.strideMs

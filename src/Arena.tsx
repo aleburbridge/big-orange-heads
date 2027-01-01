@@ -25,7 +25,8 @@ import { RoundPanel } from './RoundPanel'
 import { CloudPalace } from './sky/CloudPalace'
 import { Confetti, GenieName } from './GenieName'
 import { Scoreboard } from './Scoreboard'
-import { Gem, Flame, RotateCcw, House } from 'lucide-react'
+import { Flame } from 'lucide-react'
+import { HandIcon } from './HandIcon'
 import { CutType } from './Lettering'
 import { Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
@@ -90,6 +91,12 @@ function Stage({ game: g }: { game: MatchView }) {
         <div className="playbill-layout">
           <Playbill key={g.roundId} game={g} />
           <div className="announcement">
+            {g.game === 'horseRace' && (
+              <>
+                <span className="butterfly" aria-hidden="true" />
+                <span className="butterfly" aria-hidden="true" />
+              </>
+            )}
             <h1>
               <CutType stock="sky">{title}</CutType>
             </h1>
@@ -114,7 +121,7 @@ function Stage({ game: g }: { game: MatchView }) {
                   </>
                 ) : (
                   <>
-                    <Gem />
+                    <HandIcon name="gem" />
                     {person} is Genie
                   </>
                 )}
@@ -169,7 +176,7 @@ function Stage({ game: g }: { game: MatchView }) {
           <Mascot mask={g.genieMask} mood={moodOf(g)} kind="handoff" face={g.incomingFace} />
           <div className="announcement">
             <span className="tag">
-              <Gem /> New Genie
+              <HandIcon name="gem" /> New Genie
             </span>
             <h1>
               <GenieName>{person}</GenieName>
@@ -239,10 +246,10 @@ export function Arena({
 
               <div className="replay">
                 <button className="action" disabled={!rematch} onClick={rematch}>
-                  <RotateCcw /> <span>Rematch</span>
+                  <HandIcon name="restart" /> <span>Rematch</span>
                 </button>
                 <button className="action secondary" onClick={lobby}>
-                  <House /> <span>Lobby</span>
+                  <HandIcon name="narrowHouse" /> <span>Lobby</span>
                 </button>
               </div>
             </div>

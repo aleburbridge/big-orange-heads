@@ -122,8 +122,7 @@
   top: 54%;
   transform: translateZ(-5cqw) rotateX(-34deg) rotateZ(-19deg);
 }
-/* Keep the left edge of the Playing the Ponies playbill clear during the wave. */
-.depth-scene:has(.sticker-horseRace) .butterfly:nth-of-type(2) {
+.depth-scene:has(.playbill[data-game='horseRace']) .night-sky .butterfly {
   display: none;
 }
 .butterfly:nth-of-type(3) {
@@ -198,7 +197,7 @@
   }
   :is(.butterfly, .orbit-butterfly)::before,
   :is(.butterfly, .orbit-butterfly)::after {
-    animation: wingbeats 2.7s var(--delay) cubic-bezier(0.35, 0.03, 0.37, 1) infinite;
+    animation: wingbeats var(--wing-period, 2.7s) var(--delay) cubic-bezier(0.35, 0.03, 0.37, 1) infinite;
   }
 }
 @keyframes star-glint {

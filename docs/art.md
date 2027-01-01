@@ -4,11 +4,16 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 The shared screen uses the supplied [highlight-1.wav](../assets/sound/highlight-1.wav) for the pause sound.
 
+## Handwritten icons
+
+The six icons in the supplied `IMG_5840.jpg` were isolated with ImageGen and traced with smooth quadratic curves in both Orange Hand weights. The [icon component](../src/HandIcon.tsx) uses private-use glyphs U+E000 through U+E007. The wider house and heavier arrow mark Lobby and Restart in the header. The narrow house marks Lobby on the win screen. The thinner arrow appears on Spin and the phone rotation hint. The outline gem marks the active and incoming Genie. The gamepad marks the demo. The backpack and sideways phone from the supplied `IMG_5841.jpg` use the same tracing process for the Wish Book button and rotation hint.
+
 ## Button sounds
 
-The supplied `new-audio` recordings provide the [hover](../assets/sound/hover-2.wav) and all [selection sounds](../src/selectionSounds.ts). The mask recordings follow picker order from 1 through 8 (Tiki, Drama, Japanese Oni, Stephane, Plague Doctor, Cat, Majora’s Mask and Batman). The selection files are stereo 48 kHz PCM WAVs with quiet tails trimmed for phone downloads.
+The supplied `new-audio` recordings provide all [selection sounds](../src/selectionSounds.ts). The mask recordings follow picker order from 1 through 8 (Tiki, Drama, Japanese Oni, Stephane, Plague Doctor, Cat, Majora’s Mask and Batman). The selection files are stereo 48 kHz PCM WAVs with quiet tails trimmed for phone downloads.
 
 - Ready uses the supplied `ready-select-1.wav` at −5, −2.5, 0, +2.5 and +5 semitones. The [middle variant](../assets/sound/ready-select-3.wav) keeps the original pitch.
+- Selecting or deselecting a wish uses the [original button click](../assets/sound/wish-click.wav) lowered one octave at 55% amplitude. Lock-in plays one chime for the highest rarity selected.
 - Common and forced orange head wishes use five renders of the supplied `wish-select-1.wav`, from [warm](../assets/sound/wish-select-1.wav) to [bright](../assets/sound/wish-select-5.wav). The [rare chime](../assets/sound/wish-select-rare.wav) adds a lower octave, a high echo and short reverb. The [legendary chime](../assets/sound/wish-select-legendary.wav) layers two lower octaves, twinkles cut from the first bell and a wide reverb tail. All effects are baked into the files.
 
 ## Results sounds
@@ -50,6 +55,8 @@ The host countdown plays the supplied BOH_Audio recordings [foil-5](../assets/so
 ## Music and victory cues
 
 The [success effect](../public/music/success.mp3) and [invincibility music](../public/music/invincibility.mp3) come from the supplied `success.m4a` and `invicbility.m4a`, converted to stereo MP3 for browser playback.
+
+The TV plays [Sacred Springs](../public/music/sacred-springs.mp3) by Akira Ifukube during wish selection and [Metallic Madness (Bad Future, JP, Look-A-Like Mix)](../public/music/metallic-madness.mp3) during Penguin’s Arena. Both tracks come from the supplied M4A files, converted to stereo MP3.
 
 ## Lobby and Playing the Ponies music
 
@@ -111,15 +118,15 @@ The [track and phone artwork](../public/race/) comes from the horse racing proto
 
 The game wraps the hedge, rail and turf tiles from frame 1025 around a single oval. The home straight has one gate from frame 640. Its two contrasting tiles mark the finish below the post from frame 6940. The distance strip from frame 1500 stays at the top throughout the lap. The [lane geometry](../src/arcade/raceTrack.ts) places the horses and one hurdle on each of the four bends.
 
-Human picks use the original silk rows 1, 3 and 4, the matching discs and five views from `field.png` with their reflections. The Ready icon on human phones plays the red-silk jockey’s four side-on poses from row three of [the runner sheet](../public/race/runners.png). [DotGothic16](../public/race/OFL.txt) supplies the lettering. The posts and rails use the top 11 pixels of the [wood frame](../public/race/wood.png). Each jumping horse leaves its turf shadow on the ground. After a missed jump the horse and rider blink three times in one second over a steady shadow. Reduced motion dims the sprite throughout the slowdown. The Genie’s horse breaks apart the rails in lane 2. The [wooden snap](../public/race/hurdle-break.wav) was generated with OpenAI Sound, trimmed to the impact and mixed down to mono at 32 kHz.
+The [silk palette](../src/arcade/raceSilks.ts) uses row 5 for yellow #1, row 3 for red #3 and row 4 for blue #4. It tints the light and dark clothing on each jockey to match the number disc across the five views in `field.png`, their reflections and the phone strip. The Ready icon on human phones plays the red-silk jockey’s four side-on poses from row three of [the runner sheet](../public/race/runners.png). [DotGothic16](../public/race/OFL.txt) supplies the lettering. The posts and rails use the top 11 pixels of the [wood frame](../public/race/wood.png). Each jumping horse leaves its turf shadow on the ground. After a missed jump the horse and rider blink three times in one second over a steady shadow. Reduced motion dims the sprite throughout the slowdown. Epona and horses using Nitro break apart their own sections of the rails. The [wooden snap](../public/race/hurdle-break.wav) was generated with OpenAI Sound, trimmed to the impact and mixed down to mono at 32 kHz.
 
-The [bonk](../public/race/bonk.wav) on a missed jump comes from OpenAI Sound, trimmed and pitched down. The Genie’s [explosion](../public/race/explosion.wav) comes from the supplied Roblox Explosion Sound Effect MP4 (Y2A43FW0fb4), trimmed to 0.430–1.546 seconds and mixed to mono at 32 kHz. It plays with the wood snap. Check distribution rights before publishing the supplied recording.
+The [bonk](../public/race/bonk.wav) on a missed jump comes from OpenAI Sound, trimmed and pitched down. The [explosion](../public/race/explosion.wav) comes from the supplied Roblox Explosion Sound Effect MP4 (Y2A43FW0fb4), trimmed to 0.430–1.546 seconds and mixed to mono at 32 kHz. It plays with the wood snap. Check distribution rights before publishing the supplied recording.
 
 The race’s [blue nitro trail](../public/race/nitro.webp), [curled peel](../public/race/banana.webp) and [shockwave](../public/race/shock.webp) come from the [editable Blender scene](../assets/race/pony-wishes.blend). Print all three with `blender -b assets/race/pony-wishes.blend --python-exit-code 1 -P scripts/print-pony-wishes.py`. The trail’s eight frames run at 16 fps. Use the first pose and a stationary shock ring with reduced motion.
 
 The [blast strip](../public/race/hurdle-blast.webp) has 18 transparent 144 × 144 frames at 24 fps. To print the [editable fireball, smoke and embers](../assets/race/hurdle-blast.blend) in Blender 4.5, run `blender -b assets/race/hurdle-blast.blend --python-exit-code 1 -P scripts/print-hurdle-blast.py`. The [script](../scripts/print-hurdle-blast.py) can rebuild the scene from scratch using `--factory-startup` in place of the scene path.
 
-Epona’s 24 gallop poses come from the supplied `model.glb` and its `gHorseIngoGallopingAnim` action. The original Three.js renders use flat shading and nearest-neighbor sampling. The [Ready and phone strip](../public/race/genie.webp) and [TV race sheet](../public/race/turns.webp) use 192 × 144 cells. The TV sheet uses five views and their reflections to cover eight headings. Epona runs at 1.5 times the regular sprite width, with a shadow that turns with the horse. The stall doors mask the horses as they emerge. Reduced motion holds the camera on the straight, uses still poses and skips flying debris.
+Epona’s 24 gallop poses come from the supplied `model.glb` and its `gHorseIngoGallopingAnim` action. The original Three.js renders use flat shading and nearest-neighbor sampling. The [Ready and phone strip](../public/race/genie.webp) and [TV race sheet](../public/race/turns.webp) use 192 × 144 cells. The TV sheet uses five views and their reflections to cover eight headings. The [race broadcast](../src/arcade/raceBroadcast.ts) places the active Genie’s `genieHorse.webp` cutout at the saddle in each view and pose. The paddock and Genie’s phone use the same mask and follow the side view’s gallop. Epona runs at 1.5 times the regular sprite width, with a shadow that snaps to each new heading on the same frame as the horse. The stall doors mask the horses as they emerge. Reduced motion holds the camera on the straight, uses still poses and skips flying debris.
 
 The [result board](../public/race/results.png) combines the race board, lamps and digits from the prototype window sheet. The TV preserves the board’s 256 × 224 proportions. The four lower lamp panels show the winning side and bib. The board highlights the first picked finisher in gold and lists the standings, pick counts, distances and split times. The private screen uses the notebook and paddock for the winning side.
 

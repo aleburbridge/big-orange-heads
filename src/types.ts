@@ -49,7 +49,11 @@ export type Phone = {
 }
 export type Game = {
   twists: readonly PickOption[]
-  wishes: (side: Side, twist?: string) => readonly Wish[]
+  wishes: (
+    side: Side,
+    twist?: string,
+    context?: { owned: readonly string[]; offering: boolean },
+  ) => readonly Wish[]
   title: string
   instructions: string
   gainOrder?: readonly string[]

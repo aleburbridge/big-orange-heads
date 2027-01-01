@@ -1,10 +1,12 @@
 import type { Round } from '../types'
+import { portrait, type Mask } from '../genie/selection'
 import { hurdleSound } from './raceAudio'
 import { drawResults } from './raceResults'
 import { element } from './shared'
-import { slowdownAt, standings, type Runner, type finishOrder } from './raceField'
+import { railAction, slowdownAt, standings, type Runner, type finishOrder } from './raceField'
 import { blast, hurdle, rail } from './raceHurdles'
 import { scenery } from './raceScenery'
+import { applySilks, imageAt, numberDiscs, raceImage, trackRunners } from './raceSilks'
 import {
   gapLabel,
   leader,
@@ -20,13 +22,6 @@ import {
 // The prototype recorded a 32 × 28 tile map every five video frames.
 // Only scenery comes from the recording. Positions always come from this race.
 const base = import.meta.env.BASE_URL + 'race/'
-async function image(file: string) {
-  const img = new Image()
-  img.src = base + file
-  await img.decode()
-  return img
-}
-
 async function course() {
   const response = await fetch(base + 'course.bin')
   if (!response.ok || !response.body) throw Error('Course unavailable')
@@ -34,24 +29,25 @@ async function course() {
   return new Uint16Array(await new Response(stream).arrayBuffer())
 }
 
-function load() {
+function load(mask?: Mask) {
   return Promise.all([
     course(),
-    image('course.png'),
-    image('field.png'),
-    image('turns.webp'),
-    image('numbers.png'),
-    image('results.png'),
-    image('wood.png'),
-    image('hurdle-blast.webp').catch(() => undefined),
-    image('nitro.webp').catch(() => undefined),
-    image('banana.webp').catch(() => undefined),
-    image('shock.webp').catch(() => undefined),
+    raceImage('course.png'),
+    trackRunners(),
+    raceImage('turns.webp'),
+    numberDiscs(),
+    raceImage('results.png'),
+    raceImage('wood.png'),
+    raceImage('hurdle-blast.webp').catch(() => undefined),
+    raceImage('nitro.webp').catch(() => undefined),
+    raceImage('banana.webp').catch(() => undefined),
+    raceImage('shock.webp').catch(() => undefined),
+    imageAt(portrait(mask, 'genieHorse')).catch(() => undefined),
   ])
 }
 
 function prepare(assets: Awaited<ReturnType<typeof load>>) {
-  const [tiles, sheet, runners, horse, discs, results, wood, fire, trail, peel, wave] = assets
+  const [tiles, sheet, runners, horse, discs, results, wood, fire, trail, peel, wave, rider] = assets
   return {
     map: scenery(tiles, sheet),
     cutouts: transparentRunners(runners),
@@ -64,6 +60,7 @@ function prepare(assets: Awaited<ReturnType<typeof load>>) {
     trail,
     peel,
     wave,
+    rider,
   }
 }
 type Art = ReturnType<typeof prepare>
@@ -73,7 +70,7 @@ const playbills = new WeakMap<HTMLElement, Art>()
 
 // The human sheet bakes turf underneath every horse. Keep it on the
 // ground when a rider leaves the track.
-function transparentRunners(runners: HTMLImageElement) {
+function transparentRunners(runners: HTMLCanvasElement) {
   const sheet = document.createElement('canvas')
   sheet.width = runners.width
   sheet.height = runners.height
@@ -86,7 +83,6 @@ function transparentRunners(runners: HTMLImageElement) {
   return sheet
 }
 
-// The shadow turns continuously with the lane tangent, including between poses.
 function drawShadow(c: CanvasRenderingContext2D, angle: number) {
   const depth = Math.abs(Math.sin(angle))
   c.save()
@@ -105,11 +101,39 @@ function drawShadow(c: CanvasRenderingContext2D, angle: number) {
   c.restore()
 }
 
-export function broadcast(
-  screen: HTMLElement,
-  total: number,
-  round: Pick<Round, 'roundNumber' | 'silent' | 'screen'>,
-) {
+// Saddle positions in the five rows of turns.webp, in 192 × 144 cell pixels.
+// Each view has its own vertical motion as the horse gallops.
+const saddleX = [98, 93, 96, 98, 96]
+const saddleY = [
+  [51, 51, 51, 50, 48, 46, 44, 43, 43, 44, 44, 45, 44, 44, 45, 45, 45, 46, 48, 49, 50, 49, 49, 51],
+  [52, 52, 52, 51, 49, 47, 46, 46, 46, 47, 49, 49, 50, 50, 50, 50, 50, 50, 52, 51, 52, 51, 50, 52],
+  [56, 56, 56, 55, 54, 53, 52, 52, 52, 52, 53, 53, 53, 53, 53, 54, 54, 54, 55, 55, 56, 55, 55, 56],
+  [51, 50, 50, 49, 48, 46, 44, 44, 44, 44, 44, 45, 45, 45, 45, 45, 45, 46, 48, 49, 50, 49, 49, 51],
+  [52, 52, 52, 51, 50, 49, 48, 48, 48, 48, 48, 49, 49, 49, 49, 49, 49, 49, 51, 51, 52, 51, 51, 52],
+]
+
+// Reveal the whole field together after the last pick. Keep each group under
+// its numbered disc, including a prediction on a horse with no backers.
+export function showBets(screen: HTMLElement, field: Runner[], prediction: number) {
+  const strip = element(screen, 'div', 'ar-bets')
+  for (const horse of field) {
+    const slot = element(strip, 'div', 'ar-bet')
+    slot.role = 'group'
+    slot.ariaLabel = '#' + horse.number + ' ' + horse.name
+    if (horse.backers.length) {
+      const names = element(slot, 'div', 'ar-backers')
+      for (const name of horse.backers) {
+        const label = element(names, 'span', '', name)
+        label.style.setProperty('--letters', String(Array.from(name).length))
+      }
+    }
+    if (horse.number === prediction) element(slot, 'b', 'ar-prediction', 'Genie predicts last')
+  }
+  return strip
+}
+
+export function broadcast(screen: HTMLElement, total: number, round: Round) {
+  applySilks(screen)
   const tv = element(screen, 'canvas', 'ar-broadcast')
   const scale = round.silent ? 2 : 4
   tv.width = 256 * scale
@@ -142,7 +166,7 @@ export function broadcast(
     positions: number[],
     front: number,
   ) {
-    const { map, cutouts, runners, horse, discs, wood, fire, trail, peel, wave } = assets
+    const { map, cutouts, runners, horse, discs, wood, fire, trail, peel, wave, rider } = assets
     const still = reduced.matches
     // An unpicked finisher can leave the leader far behind. Ease back to
     // the next running horse along the oval without zooming or cutting.
@@ -173,13 +197,14 @@ export function broadcast(
     // the jump. A flying rider must stay in front of its own rail.
     const sprites: { depth: number; draw: () => void }[] = []
     for (const { h, x, y, progress, side, angle } of pack) {
-      const { row, mirror } = raceView(angle, h.genie ? (horse.height / 144 - 1) / 2 : 2)
+      const { row, mirror, facing } = raceView(angle, h.genie ? (horse.height / 144 - 1) / 2 : 2)
       const slow = slowdownAt(h, elapsed)
       // Audio follows the race clock even when an impact is off camera.
       while (hits[h.number - 1] < h.rails.length) {
         const i = hits[h.number - 1]++
-        if (h.genie) sound?.smash()
-        else if (!h.jumps[i]) sound?.bonk(h.number)
+        const { action } = h.rails[i]
+        if (action === 'smash') sound?.smash()
+        else if (action === 'miss') sound?.bonk(h.number)
       }
       if (peel)
         for (const p of h.peels) {
@@ -202,13 +227,13 @@ export function broadcast(
         const screenY = camera.y + post.y * camera.zoom
         if (screenX < -64 || screenX > 320 || screenY < -64 || screenY > 288) continue
         const gap = (progress - fence) * lap
-        const action = h.genie ? 'smash' : h.jumps[i] ? 'jump' : 'miss'
+        const action = railAction(h, i, elapsed)
         const { jump, impact } = hurdle(gap, action)
         if (jump) {
           lift = still ? 24 : jump
           offset = gap
         }
-        const hitAt = h.rails[i]
+        const hitAt = h.rails[i]?.at
         if (h.shockRange && wave && hitAt !== undefined && elapsed - hitAt < 640) {
           const t = (elapsed - hitAt) / 640
           const radius = Math.min(190, (lap * h.shockRange) / total) * (still ? 1 : 1 - (1 - t) ** 2)
@@ -217,7 +242,7 @@ export function broadcast(
           c.drawImage(wave, post.x - radius, post.y - radius, radius * 2, radius * 2)
           c.restore()
         }
-        if (h.genie && fire && hitAt !== undefined) {
+        if (action === 'smash' && fire && hitAt !== undefined) {
           sprites.push({
             depth: Math.min(post.y, y) - 1,
             draw: () => blast(c, fire, post.x, post.y, elapsed - hitAt, still),
@@ -257,11 +282,20 @@ export function broadcast(
             if (slow) c.globalAlpha = still ? 0.55 : Math.floor((elapsed - slow.start) / 167) % 2 ? 1 : 0.28
             const width = 48 * 1.5
             const height = (width * 144) / 192
-            drawShadow(c, angle)
+            // Epona's shadow changes direction on the same frame as the sprite.
+            drawShadow(c, facing)
             if (mirror) c.scale(-1, 1)
             c.shadowOffsetY = scale
             c.shadowColor = '#001a17a8'
             c.drawImage(horse, pose * 192, row * 144, 192, 144, -width / 2, -height / 2 - 3, width, height)
+            if (rider) {
+              // The Ready cutout faces right, with its center at (180, 75).
+              // Reflect it inside the same transform as Epona and seat it on the saddle.
+              const unit = width / 192
+              c.translate((saddleX[row] - 96) * unit, (saddleY[row][pose] - 72) * unit - 3)
+              c.scale(-1, 1)
+              c.drawImage(rider, -90 * unit, -58 * unit, width, 150 * unit)
+            }
           } else {
             const i = h.number - 1
             const pose = still ? 0 : (Math.floor(runningTime(h, elapsed) / 120) + i) % 4
@@ -330,7 +364,7 @@ export function broadcast(
     const front = leader(positions)
     const summary = order
       .map((h) => {
-        const picked = h.backers ? '' : ' (unpicked)'
+        const picked = h.backers.length ? '' : ' (unpicked)'
         const slowed = !winner && slowdownAt(h, elapsed) ? ' (slowed)' : ''
         const gap = winner ? '' : ' · ' + gapLabel(front, positions[h.number - 1], total)
         return `#${h.number} ${h.name} ${h.distance}/${total}${picked}${slowed}${gap}`
@@ -358,7 +392,7 @@ export function broadcast(
     .then(() => latest?.())
     .catch(() => {})
   if (!art) {
-    void load()
+    void load(round.players.find((p) => p.id === round.genieId)?.mask)
       .then((assets) => {
         if (stopped) return
         art = prepare(assets)

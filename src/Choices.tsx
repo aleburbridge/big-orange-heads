@@ -111,6 +111,7 @@ export function Choices({
           <button
             key={i}
             className={'pick ' + (item.wingdings ? 'symbols ' : '') + (item.rarity ?? '')}
+            data-selection-sound={wish && item.rarity ? 'wish-click' : undefined}
             aria-pressed={slots.includes(i)}
             onClick={() => select(i)}
           >

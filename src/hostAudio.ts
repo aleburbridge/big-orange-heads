@@ -1,7 +1,5 @@
 import { selectionSound } from './selectionSounds'
 import highlight from '../assets/sound/highlight-1.wav'
-import hover from '../assets/sound/hover-2.wav'
-import click from '../assets/sound/click-1.wav'
 import foil1 from '../assets/sound/instruments/foil-1.wav'
 import foil2 from '../assets/sound/instruments/foil-2.wav'
 import foil3 from '../assets/sound/instruments/foil-3.wav'
@@ -52,43 +50,21 @@ export function playPauseSound() {
 
 export function installButtonSounds(doc = document) {
   const win = doc.defaultView!
-  const hoverSound = new Audio(hover)
-  const clickSound = new Audio(click)
   const selection = new Audio()
-
-  function buttonFor(target: EventTarget | null) {
-    // WebKit can keep the parent window's prototypes on nodes portaled into the demo phone.
-    if (sessionMuted || !(target instanceof Element || target instanceof win.Element)) return
-    return target.closest<HTMLButtonElement>('button:enabled')
-  }
-
-  function play(sound: HTMLAudioElement) {
-    sound.currentTime = 0
-    // Browsers may block hover audio until the first user gesture.
-    void sound.play().catch(() => {})
-  }
-
-  doc.addEventListener(
-    'pointerover',
-    (event) => {
-      if (event.pointerType === 'touch') return
-      const button = buttonFor(event.target)
-      if (!button || button === buttonFor(event.relatedTarget)) return
-      play(hoverSound)
-    },
-    true,
-  )
 
   doc.addEventListener(
     'click',
     (event) => {
-      const button = buttonFor(event.target)
-      if (!button) return
-      const url = selectionSound(button.dataset.selectionSound)
-      if (!url) return play(clickSound)
-      // Reuse one player so rapid mask changes don't layer the sounds.
+      // WebKit can keep the parent window's prototypes on nodes portaled into the demo phone.
+      const target = event.target
+      if (sessionMuted || !(target instanceof Element || target instanceof win.Element)) return
+      const button = target.closest<HTMLButtonElement>('button:enabled[data-selection-sound]')
+      const url = selectionSound(button?.dataset.selectionSound)
+      if (!url) return
+      // Reuse one player so rapidly browsing masks or wishes doesn't stack their tails.
       if (selection.getAttribute('src') !== url) selection.src = url
-      play(selection)
+      selection.currentTime = 0
+      void selection.play().catch(() => {})
     },
     true,
   )

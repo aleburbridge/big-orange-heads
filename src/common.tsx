@@ -3,6 +3,7 @@ import type { Mask, Mood } from './genie/selection'
 import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
 import { SnowToss } from './arcade/penguins/SnowToss'
+import { applySilks } from './arcade/raceSilks'
 import { GenieArt } from './GenieArt'
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type SyntheticEvent } from 'react'
 import { X } from 'lucide-react'
@@ -174,7 +175,12 @@ export const sideName = (winner?: string) => (winner === 'genie' ? 'Genie' : 'Hu
 export function Sticker({ game: id, mask }: { game: string; mask?: Mask }) {
   const game = id === 'bumperBalls' ? 'showdown' : id
   return (
-    <div aria-hidden="true" className={'sticker sticker-' + game} onAnimationStart={stepGenieMotion}>
+    <div
+      ref={game === 'horseRace' ? applySilks : undefined}
+      aria-hidden="true"
+      className={'sticker sticker-' + game}
+      onAnimationStart={stepGenieMotion}
+    >
       <span className="prop">{game === 'horseRace' && <span className="hat" />}</span>
       {game === 'penguins' ? (
         <SnowToss mask={mask} />

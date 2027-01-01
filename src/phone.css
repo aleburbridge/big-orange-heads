@@ -265,6 +265,9 @@
   padding-inline: 8px;
   border-inline-start: 1px dashed #6c352da3;
 }
+.phone-bar .role .hand-icon {
+  font-size: 19px;
+}
 .phone-bar .hash-brown {
   filter: drop-shadow(0 1px 1px #38140980);
 }
@@ -290,6 +293,9 @@
 .phone-bar .icon {
   margin-left: 10px;
   flex: none;
+}
+.phone-bar .icon .hand-icon {
+  font-size: 27px;
 }
 .iq-shift {
   color: #8d2721;
@@ -468,25 +474,19 @@
     text-align: left;
     text-wrap: balance;
   }
-  .rotate-phone span {
+  .rotate-phone > span {
     flex: none;
-    position: relative;
-    width: 50px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
     height: 36px;
   }
-  .rotate-phone svg {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 19px;
-    height: 19px;
+  .rotate-phone .hand-icon:first-child {
+    align-self: flex-start;
+    font-size: 20px;
   }
-  .rotate-phone svg + svg {
-    top: 3px;
-    left: 16px;
-    width: 34px;
-    height: 34px;
-    rotate: -90deg;
+  .rotate-phone .hand-icon:last-child {
+    font-size: 34px;
   }
 }
 .phone:has(.ready-cta) {

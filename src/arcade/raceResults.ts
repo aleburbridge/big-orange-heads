@@ -35,7 +35,7 @@ function winnerLights(
 export function drawResults(
   ctx: CanvasRenderingContext2D,
   board: HTMLImageElement,
-  discs: HTMLImageElement,
+  discs: HTMLCanvasElement,
   round: number,
   times: number[],
   { order, places, winner, prediction, bonus }: ReturnType<typeof finishOrder>,
@@ -102,11 +102,11 @@ export function drawResults(
   order.forEach((runner, j) => {
     const { number, name, distance, backers } = runner
     const mid = 138 + j * 18
-    const color = runner === winner ? gold : backers ? '#fff' : '#a7b4a4'
+    const color = runner === winner ? gold : backers.length ? '#fff' : '#a7b4a4'
     label(String(places[j]), 16, mid, 10, color)
     ctx.drawImage(discs, 0, (number - 1) * 16, 16, 16, 26, mid - 8, 16, 16)
     label(name, 44, mid, 108, color)
-    label(String(backers), 176, mid, 24, color)
+    label(String(backers.length), 176, mid, 24, color)
     ink.textAlign = 'right'
     label(String(distance), 240, mid, 32, color)
     ink.textAlign = 'left'

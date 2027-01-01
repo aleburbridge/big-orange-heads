@@ -12,6 +12,7 @@ import ready2 from '../assets/sound/ready-select-2.wav'
 import ready3 from '../assets/sound/ready-select-3.wav'
 import ready4 from '../assets/sound/ready-select-4.wav'
 import ready5 from '../assets/sound/ready-select-5.wav'
+import click from '../assets/sound/wish-click.wav'
 import wish1 from '../assets/sound/wish-select-1.wav'
 import wish2 from '../assets/sound/wish-select-2.wav'
 import wish3 from '../assets/sound/wish-select-3.wav'
@@ -35,6 +36,7 @@ const wishes = [wish1, wish2, wish3, wish4, wish5]
 
 export function selectionSound(key: string | undefined) {
   if (isMask(key)) return maskClips[key]
+  if (key === 'wish-click') return click
   if (key === 'rare') return rare
   if (key === 'legendary') return legendary
   if (key === 'ready') return ready[Math.floor(Math.random() * ready.length)]

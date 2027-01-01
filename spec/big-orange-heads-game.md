@@ -27,6 +27,8 @@ For each slot, the game rolls a tier first. Common has four chances in seven, ra
 
 Each wish takes effect next round and lasts until the reign ends. A Genie penalty wish trades some immediate power for a bigger IQ loss on future wins. Playing the Ponies offers a last-place prediction instead of a penalty wish.
 
+The TV plays Sacred Springs while players choose wishes. It pauses with the game and stops when selection ends.
+
 Wish choices time out after 30 seconds. The game keeps any selected slots and fills missing picks at random from the remaining slots. This also applies when the Genie is choosing a game or twist.
 
 ## IQ and orange heads
@@ -68,6 +70,8 @@ The TV plays the success effect only on the final Genie win screen, when the Gen
 | Playing the Ponies | The first horse backed by the Genie or a human wins for its side. | Classic or Sprint, which doubles stride distance. |
 | Killer Geen Black | Fill the hive with berries, or dash through every Worker before anyone respawns. | Classic, Pinball, Heavy Air, Bombs Away, Overdrive or Grounded. Bullseye rewards hitting the Queen with a berry. |
 | Penguin’s Arena | Steer, aim and throw snowballs to push the other side off the ice. Pick up weapons for special throws. | Classic, Blizzard for twice as fast reloads or Thin Ice for double push. Ice Fishing grants 5 IQ per pickup. |
+
+In Penguin’s Arena, the TV plays a muffled version of Metallic Madness during Ready and the countdown. The music comes through clearly as play begins, continuing from the same position.
 
 ### Killer Geen Black
 
@@ -245,9 +249,9 @@ Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn 
 
 ### Playing the Ponies
 
-The TV plays Baiana softly in the lobby and on Ready. When horse selection opens, the song comes through clearly from its current position. It pauses with the game and stops for the winner banner.
+The TV plays a quiet, muffled version of Baiana in the lobby and on Ready. When horse selection opens, the song comes through clearly from its current position. It pauses with the game and stops for the winner banner.
 
-Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie rides #2 Epona and privately predicts which of the other three will be last. There’s no countdown or time limit. The race starts as soon as everyone has picked.
+Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie rides #2 Epona and privately predicts which of the other three will be last. There’s no countdown or time limit. Once everyone has picked, the race starts and the TV shows each backer under their horse’s number and marks the Genie’s last-place prediction.
 
 All four horses run automatically. In Classic, each horse starts at a base speed of 20 meters per second and draws a random pace every eight strides. Epona is 50% bigger, gets a 1% head start per human and breaks through every hurdle. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
 
@@ -261,11 +265,11 @@ Your wishes follow the horse you back each round. The Genie’s wishes stay on E
 
 | Wish | Effect |
 | --- | --- |
-| Clear the Rail · humans | Add 15 percentage points per copy to the chance of clearing a hurdle, up to 100%. |
+| Clear the Rail · humans | Add 25 percentage points per copy, up to 100%. The offer shows the current and new chances, first 50% → 75% and then 75% → 100%. |
 | Shockwave · Genie | Each broken hurdle halves the speed of other horses within 5 m for one second. Each extra copy extends the range by 5 m. |
 | More Hurdles · Genie | Each copy has an independent 80% chance to add one hurdle for everyone. That averages 20% more than the four starting hurdles per copy. |
 | Top Speed | Raise maximum speed by 15% per copy. |
-| Nitro Boost | Press Nitro to go 50% faster for two seconds and leave a blue trail. Each copy gives one charge per race. |
+| Nitro Boost | Press Nitro to go 50% faster for two seconds and leave a blue trail. During the boost your horse breaks through hurdles without losing speed or IQ. Each copy gives one charge per race. |
 | Banana Peel | Each copy lets you throw one peel per race in front of any unfinished horse, including your own. It runs at half speed for one second. |
 | Banana Boost | Instead of slowing your horse, a peel increases its speed by 50% for one second per copy. |
 

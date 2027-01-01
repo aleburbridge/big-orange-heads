@@ -121,6 +121,7 @@ export async function checkDemo(browser, origin, options) {
         .evaluate((path) => path.getAttribute('d').split('M').length - 1),
       42,
     )
+    await checkPenguinMusic(demo, origin, ready)
     await checkOmegaHud(demo, origin, pad, ready)
     await checkGains(demo, origin, ready)
     await demo.addInitScript(() => {
@@ -148,6 +149,33 @@ export function waitForIsland(page) {
     const [r, g, b, a] = pixel
     return a === 255 && b > g && b > r
   })
+}
+
+async function checkPenguinMusic(demo, origin, ready) {
+  await demo.goto(new URL('?demo=penguins', origin).href)
+  await ready.waitFor()
+  const music = demo.locator('audio[src$="metallic-madness.mp3"]')
+  await demo.locator('.room-mark').click()
+  await demo.waitForFunction(() => {
+    const track = document.querySelector('audio[src$="metallic-madness.mp3"]')
+    return track && !track.paused && track.currentTime > 0
+  })
+  const start = await music.evaluate((track) => {
+    window.musicEvents = []
+    for (const event of ['pause', 'seeking'])
+      track.addEventListener(event, () => window.musicEvents.push(event))
+    return track.currentTime
+  })
+  await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 1000)))
+  await ready.click()
+  await demo.clock.fastForward(1900)
+  await demo.locator('.cue-countdown').waitFor()
+  assert.equal(await music.evaluate((track) => track.paused), false)
+  await demo.clock.fastForward(5100)
+  await demo.locator('.cue-countdown').waitFor({ state: 'detached' })
+  assert.ok(await music.evaluate((track, time) => !track.paused && track.currentTime > time, start))
+  assert.deepEqual(await demo.evaluate(() => window.musicEvents), [])
+  await demo.clock.resume()
 }
 
 async function checkOmegaHud(demo, origin, pad, ready) {
@@ -227,7 +255,8 @@ async function checkGains(demo, origin, ready) {
   await demo.clock.fastForward(4000)
   await demo.clock.runFor(100)
   const recap = demo.locator('.iq-recap')
-  await demo.clock.fastForward(2100)
+  // Advance frame by frame so the recap can load and decode its clips before the first hit.
+  await demo.clock.runFor(2100)
   assert.equal(await recap.getAttribute('data-stage'), 'reason')
   assert.equal((await recap.locator('h2').textContent()).trim(), 'Berries Deposited')
   await trackIqSounds(demo)
@@ -306,7 +335,7 @@ async function checkDeductions(demo, origin, pad, ready) {
   assert.equal(await overflow.evaluate((path) => path.getAttribute('d').split('M').length - 1), 5)
   await ready.click()
   await demo.waitForFunction(() => {
-    const track = document.querySelector('audio[loop]')
+    const track = document.querySelector('audio[src$="baiana.mp3"]')
     return track && !track.paused && track.currentTime > 0
   })
   await demo.locator('[data-flight="enter"]').waitFor()
@@ -337,7 +366,7 @@ async function checkDeductions(demo, origin, pad, ready) {
   const cues = await demo.evaluate(() => window.winCues)
   assert.equal(cues.length, 1)
   assert.ok(cues[0].duration > 41)
-  assert.ok(await demo.locator('audio[loop]').evaluate((track) => track.paused))
+  assert.ok(await demo.locator('audio[src$="baiana.mp3"]').evaluate((track) => track.paused))
   // Freeze during the winner banner so rendering delays cannot skip a signed readout.
   await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 1000)))
   await demo.clock.fastForward(5200)

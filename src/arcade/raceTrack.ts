@@ -39,7 +39,8 @@ export function raceView(angle: number, quarterSteps: number) {
     : heading >= 3 * quarterSteps
       ? heading - 4 * quarterSteps
       : heading
-  return { row: view < 0 ? quarterSteps - view : view, mirror }
+  const facing = (heading * Math.PI) / (2 * quarterSteps)
+  return { row: view < 0 ? quarterSteps - view : view, mirror, facing }
 }
 
 // Integrate the current rate since the last physical event.

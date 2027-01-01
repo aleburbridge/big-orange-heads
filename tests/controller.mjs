@@ -41,14 +41,8 @@ const state = {
   player,
   wishes: [],
 }
-// Layout changes can move a new button under the mouse between taps.
 function takeClicks(page) {
-  return page.evaluate(() =>
-    window.buttonSounds
-      .splice(0)
-      .filter((name) => !name.startsWith('hover-'))
-      .join(),
-  )
+  return page.evaluate(() => window.buttonSounds.splice(0).join())
 }
 
 async function connect(page, origin) {
@@ -58,7 +52,7 @@ async function connect(page, origin) {
     const play = HTMLMediaElement.prototype.play
     window.buttonSounds = []
     HTMLMediaElement.prototype.play = function () {
-      const sound = this.src.match(/\/(hover-\d|click-1|(?:mask|ready|wish)-select-\w+?)-[^/]+\.wav$/)
+      const sound = this.src.match(/\/(hover-\d|wish-click|(?:mask|ready|wish)-select-\w+?)-[^/]+\.wav$/)
       if (sound) window.buttonSounds.push(sound[1])
       return play.call(this)
     }
@@ -117,7 +111,7 @@ async function connect(page, origin) {
   await join.hover()
   await join.locator('svg').hover()
   await join.tap()
-  assert.deepEqual(await page.evaluate(() => window.buttonSounds.splice(0)), ['hover-2', 'click-1'])
+  assert.deepEqual(await page.evaluate(() => window.buttonSounds.splice(0)), [])
   const masks = page.locator('.mask-picker button')
   await masks.first().waitFor()
   for (const button of await masks.all()) await button.tap()
@@ -486,11 +480,11 @@ async function checkPenguinRecovery(page, { send, inputs }) {
 
 const items = [
   { rarity: 'common', name: 'Top Speed', text: 'Raise your horse’s top speed by 15%.' },
-  { rarity: 'common', name: 'Clear the Rail', text: 'Add 15 percentage points to your horse’s jump chance.' },
+  { rarity: 'common', name: 'Clear the Rail', text: 'Jump chance: 50% → 75%.' },
   {
     rarity: 'rare',
     name: 'Nitro Boost',
-    text: 'Go 50% faster for 2s with a blue trail. One charge per copy.',
+    text: 'Go 50% faster and break through hurdles for 2s. One charge per copy.',
   },
   { rarity: 'common', name: 'Banana Boost', text: 'Peels give 50% more speed for 1s per copy.' },
   {
@@ -593,7 +587,7 @@ async function checkWishSlips(page, { send, inputs }) {
     assert.equal(await pick.locator('.slot i').innerText(), String(index + 1))
     assert.ok(await pick.locator('.slot svg').isVisible())
   }
-  assert.equal(await takeClicks(page), 'click-1,click-1')
+  assert.equal(await takeClicks(page), 'wish-click,wish-click')
   assert.equal(await choices.locator('[aria-pressed=true]').count(), 2)
   assert.equal(await choices.locator('.selection-note').count(), 0)
   assert.match(await choices.locator('.time').innerText(), /^\d+s$/)
@@ -625,7 +619,7 @@ async function checkChoiceChanges(page, { send, inputs }) {
   // Restoring the rare draft is silent. Editing it uses ordinary clicks.
   await page.locator('.pick.rare').tap()
   await page.locator('.pick.rare').tap()
-  assert.equal(await takeClicks(page), 'click-1,click-1,click-1')
+  assert.equal(await takeClicks(page), 'wish-click,wish-click,wish-click')
   await page.getByRole('button', { name: 'Take both wishes' }).tap()
   assert.equal(await takeClicks(page), 'wish-select-rare')
   // A new prompt starts from its own draft even if the previous offer still had local taps.
@@ -653,7 +647,7 @@ async function checkChoiceChanges(page, { send, inputs }) {
   await takeClicks(page)
   await page.locator('.pick').last().tap()
   await link.tap()
-  assert.equal(await takeClicks(page), 'click-1,click-1')
+  assert.equal(await takeClicks(page), '')
   await page.evaluate(() => new Promise(requestAnimationFrame))
   assert.deepEqual(inputs.filter((m) => m.type === 'choice').at(-1), {
     type: 'choice',

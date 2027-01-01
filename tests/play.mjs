@@ -110,7 +110,7 @@ try {
   assert.notEqual(await qr.evaluate((img) => getComputedStyle(img).clipPath), 'none')
   assert.equal(await jumbotron.count(), 0)
   await checkMask(host.locator('.hero .genie-face'))
-  const music = host.locator('audio[loop]')
+  const music = host.locator('audio[src$="baiana.mp3"]')
   const playing = () =>
     host.waitForFunction(() => {
       const track = document.querySelector('audio')
@@ -245,6 +245,13 @@ try {
     const example = host.locator('.stage-ready .preview-screen .ar-broadcast')
     await example.waitFor()
     assert.equal(await host.locator('.preview :is(.preview-label, .sticker)').count(), 0)
+    const butterflies = host.locator('.match .butterfly:visible')
+    assert.equal(await butterflies.count(), 2)
+    assert.ok(
+      await butterflies.evaluateAll((items) =>
+        items.every((item) => getComputedStyle(item, '::before').animationDuration === '1.35s'),
+      ),
+    )
     const opening = await example.elementHandle()
     assert.equal(await opening.evaluate((canvas) => canvas.width), 512)
     const paintedTrack = () =>
@@ -328,7 +335,20 @@ try {
     await Promise.all(phones.map((p) => p.locator('.ar-pick').first().click()))
   }
   await host.locator('.ar-paddock').waitFor()
+  assert.equal(await host.locator('.ar-bets').count(), 0)
   assert.equal(await host.locator('.ar-card').count(), 4)
+  const riderMask = /masks\/drama\/genieHorse\.webp/
+  const rider = (steed) => steed.evaluate((el) => getComputedStyle(el, '::before').backgroundImage)
+  assert.match(await rider(host.locator('.ar-genie-horse')), riderMask)
+  assert.equal(await host.locator('.ar-card .ar-genie-horse').count(), 1)
+  await race.evaluate((canvas) => {
+    const ctx = canvas.getContext('2d')
+    const draw = ctx.drawImage
+    ctx.drawImage = function (sprite, ...args) {
+      if (sprite.src?.endsWith('/genieHorse.webp')) canvas.dataset.rider = sprite.src
+      draw.call(this, sprite, ...args)
+    }
+  })
   await genie.getByRole('button', { name: 'Predict last #1 Sakura Dash' }).waitFor()
   assert.equal(await genie.locator('.ar-pick').count(), 3)
   assert.equal(await human.locator('.ar-pick').count(), 3)
@@ -337,11 +357,21 @@ try {
   assert.match(await background(genie.locator('.phone-bar .scrap-genie')), /masks\/drama\/genie\.webp/)
   assert.equal(await background(human.locator('.phone-bar .scrap-human')), peaches)
   await pickHorses()
+  const bets = host.locator('.ar-bet')
+  await bets.first().waitFor()
+  assert.deepEqual(await bets.nth(0).locator('.ar-backers span').allTextContents(), ['Peaches', 'Olive'])
+  assert.equal(await bets.nth(0).locator('.ar-prediction').innerText(), 'Genie predicts last')
+  assert.equal(await bets.nth(1).locator('.ar-backers').innerText(), 'Grant')
+  assert.equal(await bets.locator('.ar-prediction').count(), 1)
   await genie.locator('.ar-book').getByText('Epona').waitFor()
   assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
+  assert.match(await rider(genie.locator('.ar-steed')), riderMask)
+  assert.equal(await rider(human.locator('.ar-steed')), 'none')
   await ctx.clock.fastForward(2200)
   await human.waitForSelector('.ar-tag:text("1 / 6")')
   assert.equal((await race.getAttribute('aria-label')).split('/6').length - 1, 4)
+  await host.locator('.ar-broadcast[data-rider]').waitFor()
+  assert.match(await race.getAttribute('data-rider'), riderMask)
   await host.waitForFunction(() => {
     const screen = document.querySelector('.ar-broadcast')
     return screen?.getContext('2d').getImageData(480, 160, 1, 1).data[3] === 255
@@ -359,6 +389,7 @@ try {
   await host.evaluate(() => (window.roll = 0.99))
   await ctx.clock.fastForward(14000)
   await resultBoard.waitFor()
+  assert.equal(await host.locator('.ar-bets').count(), 0)
   assert.match(await resultBoard.getAttribute('aria-label'), /^Sakura Dash won in .*s\. #1 Sakura Dash 6\/6/)
   const returning = host.locator('.round-palace[data-flight="return"]')
   const loss = returning.locator('.heart-lost')
@@ -381,6 +412,12 @@ try {
   assert.equal(await loss.evaluate((el) => getComputedStyle(el).opacity), '1')
   await ctx.clock.fastForward(1900)
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
+  const wishes = host.locator('audio[src$="sacred-springs.mp3"]')
+  await host.waitForFunction(() => {
+    const track = document.querySelector('audio[src$="sacred-springs.mp3"]')
+    return track && !track.paused && track.currentTime > 0
+  })
+  assert.ok(await music.evaluate((track) => track.paused))
   assert.equal(await jumbotron.locator('.heart-on').count(), 1)
   assert.equal(await host.locator('.statblock:has(.scrap-genie) .stats').innerText(), 'Genie')
   async function toLobby() {
@@ -408,6 +445,7 @@ try {
     ),
   )
   await host.locator('.grant[data-rarity="legendary"]').filter({ hasText: chosen }).first().waitFor()
+  assert.ok(await wishes.evaluate((track) => track.paused))
   await shot(host, 'granted-wishes')
   await ctx.clock.fastForward(3600)
   await waitReady()

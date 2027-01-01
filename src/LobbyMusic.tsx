@@ -1,45 +1,29 @@
 import { Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { lobbyMuted, muteOnLaunch, roundAudioContext, setLobbyMuted } from './hostAudio'
+import { lobbyMuted, muteOnLaunch, setLobbyMuted } from './hostAudio'
+import { gameMusic, mixMusic } from './gameMusic'
 import type { MatchView } from './views'
 
-function connectTrack(track: HTMLAudioElement, ctx: AudioContext) {
-  const filter = ctx.createBiquadFilter()
-  const gain = ctx.createGain()
-  filter.frequency.value = 900
-  gain.gain.value = 0.32
-  ctx.createMediaElementSource(track).connect(filter).connect(gain).connect(ctx.destination)
-  return { filter, gain }
-}
-
 export function LobbyMusic({ game, demoPhone }: { game?: MatchView; demoPhone?: Document }) {
-  const audio = useRef<HTMLAudioElement>(null)
-  const mix = useRef<ReturnType<typeof connectTrack> | undefined>(undefined)
+  const baiana = useRef<HTMLAudioElement>(null)
+  const penguins = useRef<HTMLAudioElement>(null)
+  const wishes = useRef<HTMLAudioElement>(null)
   const [muted, setMuted] = useState(() => (!demoPhone || muteOnLaunch) && lobbyMuted())
   const [blocked, setBlocked] = useState(false)
 
   const lobby = !game && !demoPhone
-  const ponies = game?.game === 'horseRace' && ['twist', 'ready', 'playing'].includes(game.phase)
-  const playing = ponies && game.phase === 'playing' && !game.cue
-  const enabled = !muted && !game?.paused && (lobby || game?.phase === 'game' || ponies)
-
-  // Keep the same media element and playback position across the entrance.
-  useEffect(() => {
-    if (!enabled) return
-    const track = audio.current!
-    const ctx = roundAudioContext()
-    if (!ctx) {
-      track.volume = playing ? 1 : 0.32
-      return
-    }
-    const { filter, gain } = (mix.current ??= connectTrack(track, ctx))
-    filter.frequency.setTargetAtTime(playing ? ctx.sampleRate / 2 : 900, ctx.currentTime, 0.06)
-    gain.gain.setTargetAtTime(playing ? 1 : 0.32, ctx.currentTime, 0.06)
-  }, [enabled, playing])
+  const music = gameMusic(game, !!demoPhone)
+  const tracks = { baiana, 'metallic-madness': penguins, 'sacred-springs': wishes }
+  const audio = music && !muted && !game?.paused ? tracks[music.song] : undefined
+  const muffled = music?.muffled ?? false
 
   useEffect(() => {
+    if (audio) mixMusic(audio.current!, muffled)
+  }, [audio, muffled])
+
+  useEffect(() => {
+    if (!audio) return
     const track = audio.current!
-    if (!enabled) return
 
     function sync() {
       if (document.hidden) track.pause()
@@ -60,11 +44,11 @@ export function LobbyMusic({ game, demoPhone }: { game?: MatchView; demoPhone?: 
       demoPhone?.removeEventListener('click', sync, true)
       track.pause()
     }
-  }, [enabled, demoPhone])
+  }, [audio, demoPhone])
 
   function toggle() {
     if (blocked) {
-      void audio.current!.play().catch(() => {})
+      void audio?.current?.play().catch(() => {})
       return
     }
     setMuted(!muted)
@@ -80,13 +64,16 @@ export function LobbyMusic({ game, demoPhone }: { game?: MatchView; demoPhone?: 
           {muted || blocked ? <VolumeX /> : <Volume2 />}
         </button>
       )}
-      <audio
-        ref={audio}
-        src={import.meta.env.BASE_URL + 'music/baiana.mp3'}
-        loop
-        preload="none"
-        onPlaying={() => setBlocked(false)}
-      />
+      {Object.entries(tracks).map(([song, ref]) => (
+        <audio
+          key={song}
+          ref={ref}
+          src={import.meta.env.BASE_URL + 'music/' + song + '.mp3'}
+          loop
+          preload="none"
+          onPlaying={() => setBlocked(false)}
+        />
+      ))}
     </>
   )
 }

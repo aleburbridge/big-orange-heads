@@ -1,10 +1,10 @@
 import './race.css'
 import type { Game, Round, Options } from '../types'
 import { element, requireValue, record } from './shared'
-import { broadcast } from './raceBroadcast'
-import { heat, finishOrder, humanHorses, genieHorse, slowdownAt, standings } from './raceField'
+import { broadcast, showBets } from './raceBroadcast'
+import { heat, finishOrder, humanHorses, genieHorse, jumpChance, slowdownAt, standings } from './raceField'
 import { controller, paddock, type Ticket } from './racePhone'
-import { pick, wish } from '../wishes'
+import { copies, pick, wish } from '../wishes'
 
 function validate(o: Options) {
   const c = o.minigames.horseRace
@@ -26,6 +26,7 @@ function start(r: Round) {
   const picks = new Map<string, number>()
   let prediction: number | undefined
   let race: ReturnType<typeof heat> | undefined
+  let bets: HTMLElement | undefined
   let startTime = 0,
     elapsed = 0,
     lastSent = -Infinity,
@@ -77,6 +78,7 @@ function start(r: Round) {
     startTime = now
     race = heat(r, picks)
     card.stop()
+    bets = showBets(screen, race.field, prediction!)
     notify()
     lastSent = 0
     tv?.update(race.field, 0, race.times)
@@ -88,6 +90,7 @@ function start(r: Round) {
     const winner = race.advance(elapsed)
     if (winner) {
       closed = true
+      bets?.remove()
       // Score the exact finish even if the browser missed several frames.
       elapsed = race.times[0]
       const finish = finishOrder(race.field, elapsed, c.trackUnits, winner, prediction!)
@@ -158,6 +161,14 @@ function start(r: Round) {
   }
 }
 
+function clearTheRail(owned: number, offering: boolean) {
+  const next = offering || owned === 0
+  const from = jumpChance(next ? owned : 0)
+  const to = jumpChance(next ? owned + 1 : owned)
+  const change = from === to ? '100% (max)' : from + '% → ' + to + '%'
+  return wish('common', 'jump', 'Clear the Rail', 'Jump chance: ' + change + '.')
+}
+
 export const horseRace: Game = {
   title: 'Playing the Ponies',
   skipCountdown: true,
@@ -166,7 +177,7 @@ export const horseRace: Game = {
     pick('classic', 'Classic', 'Race the full distance.'),
     pick('sprint', 'Sprint', 'Every stride covers double distance.'),
   ],
-  wishes: (side) => [
+  wishes: (side, _twist, { owned, offering } = { owned: [], offering: true }) => [
     side === 'genie'
       ? wish(
           'rare',
@@ -174,10 +185,15 @@ export const horseRace: Game = {
           'Shockwave',
           'Smash a hurdle to halve speed within 5 m for 1s. Extra copies add 5 m.',
         )
-      : wish('common', 'jump', 'Clear the Rail', 'Add 15 percentage points to your horse’s jump chance.'),
+      : clearTheRail(copies(owned, 'jump'), offering),
     wish('common', 'speed', 'Top Speed', 'Raise your horse’s top speed by 15%.'),
     wish('common', 'banana', 'Banana Boost', 'Peels give 50% more speed for 1s per copy.'),
-    wish('rare', 'nitro', 'Nitro Boost', 'Go 50% faster for 2s with a blue trail. One charge per copy.'),
+    wish(
+      'rare',
+      'nitro',
+      'Nitro Boost',
+      'Go 50% faster and break through hurdles for 2s. One charge per copy.',
+    ),
     wish(
       'legendary',
       'peel',

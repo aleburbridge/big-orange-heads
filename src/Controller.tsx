@@ -1,7 +1,8 @@
 import { HashBrown } from './HashBrown'
 import { maskStyle, moodOf } from './genie/selection'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ArrowRight, Backpack, Check, Gem, RotateCcw, Smartphone } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
+import { HandIcon } from './HandIcon'
 import { savedName } from './net'
 import { games } from './catalog'
 import { maxPlayers } from './gameState'
@@ -148,7 +149,7 @@ export function Controller(props: ControllerProps) {
             <span className="role">
               {isGenie ? (
                 <>
-                  <Gem size={17} /> Genie · {view.hearts} ♥
+                  <HandIcon name="gem" /> Genie · {view.hearts} ♥
                 </>
               ) : view.player.hasOrangeHead ? (
                 'Orange head'
@@ -173,7 +174,7 @@ export function Controller(props: ControllerProps) {
             </span>
             {showBag && (
               <button className="icon" onClick={() => setBag(true)} aria-label="My wishes">
-                <Backpack />
+                <HandIcon name="backpack" />
               </button>
             )}
           </header>
@@ -264,8 +265,8 @@ function ReadyPrompt({ view, children }: { view: Snapshot; children: ReactNode }
       {landscape && !view.ready && (
         <div className="rotate-phone">
           <span aria-hidden>
-            <RotateCcw />
-            <Smartphone />
+            <HandIcon name="turn" />
+            <HandIcon name="phone" />
           </span>
           Hold your phone sideways
         </div>
@@ -306,7 +307,7 @@ function Idle({ view: v, spin }: { view: Snapshot; spin?: () => void }) {
       </h2>
       {spin && (
         <button className="action spin" type="button" onClick={spin}>
-          <RotateCcw aria-hidden="true" />
+          <HandIcon name="turn" />
           <span>Spin</span>
         </button>
       )}
