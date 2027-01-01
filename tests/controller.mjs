@@ -4,7 +4,7 @@ import { strict as assert } from 'node:assert'
 import { readFile, mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
-import { checkTrails } from './genie.mjs'
+import { checkGenieTiming, checkTrails } from './genie.mjs'
 
 const options = JSON.parse(await readFile('spec/big-orange-heads-options.json', 'utf8'))
 const sizes = [
@@ -124,19 +124,27 @@ async function checkStickerMotion(icon, game) {
   const page = icon.page()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: no-preference)').matches)
+  if (game === 'horseRace') await checkGenieTiming(icon.locator('.hat'), 1)
+  else await checkGenieTiming(icon.locator('> span'), 3)
   const frames = await icon.evaluate((root, race) => {
     const prop = root.querySelector('.prop')
     const hat = root.querySelector('.hat')
     const hand = root.querySelector('.gesture')
+    const thumb = root.querySelector('.thumb')
     const animations = root.getAnimations({ subtree: true })
     for (const a of animations) a.pause()
     return Array.from({ length: race ? 24 : 40 }, (_, i) => {
-      for (const a of animations) a.currentTime = i * 50
+      for (const a of animations) a.currentTime = i * 50 + 25
       if (!race)
         return {
           cell: getComputedStyle(hand).backgroundPositionX,
           phone: getComputedStyle(prop).visibility,
-          inFront: Number(getComputedStyle(prop).zIndex) > (Number(getComputedStyle(hand).zIndex) || 0),
+          between:
+            Number(getComputedStyle(prop).zIndex) > (Number(getComputedStyle(hand).zIndex) || 0) &&
+            Number(getComputedStyle(prop).zIndex) < Number(getComputedStyle(thumb).zIndex),
+          aligned:
+            getComputedStyle(hand).transform === getComputedStyle(thumb).transform &&
+            getComputedStyle(hand).backgroundPositionX === getComputedStyle(thumb).backgroundPositionX,
         }
       const wave = new DOMMatrix(getComputedStyle(hat).transform)
       return {
@@ -156,13 +164,14 @@ async function checkStickerMotion(icon, game) {
     assert.equal(new Set(cells).size, 24)
     assert.ok(frames.every((f) => f.base === 'none' && f.angle === 0))
     assert.ok(frames[0].rider > frames[7].rider)
-    // Neither axis should pause in the middle of a sweep.
-    for (let i = 1; i <= 15; i++) {
+    // The alternate animation reverses at frame 15. Test the interior of the sweep.
+    for (let i = 1; i < 15; i++) {
       assert.ok(frames[i].lift < frames[i - 1].lift)
       assert.ok(frames[i].reach > frames[i - 1].reach)
     }
+    assert.ok(frames[16].lift > frames[15].lift && frames[16].reach < frames[15].reach)
   } else {
-    assert.ok(frames.every((f) => f.phone === 'hidden' || f.inFront))
+    assert.ok(frames.every((f) => f.aligned && (f.phone === 'hidden' || f.between)))
     assert.equal(new Set(cells).size, 2)
     assert.equal(cells[0], cells[31])
     assert.notEqual(cells[0], cells[10])
@@ -231,7 +240,14 @@ async function checkOrientation(page, { send }) {
         assert.equal(await hat.evaluate((el) => getComputedStyle(el).display !== 'none'), genie === 'pip')
         assert.match(await hat.evaluate((el) => getComputedStyle(el).backgroundImage), /oni\/hat\.webp/)
       }
-      if (game === 'phoneThrow') assert.match(layers[1], /oni\/throw\.webp/)
+      if (game === 'phoneThrow') {
+        assert.match(layers[1], /oni\/throw\.webp/)
+        assert.equal(layers[2], layers[1])
+        assert.equal(
+          await icon.locator('.thumb').evaluate((el) => getComputedStyle(el).backgroundPositionY),
+          '100%',
+        )
+      }
       if (game === 'horseRace' || game === 'punching') {
         assert.equal(layers[0].includes('/art/human.webp'), genie !== 'pip', roundId)
       }

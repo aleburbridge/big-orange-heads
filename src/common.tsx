@@ -123,6 +123,7 @@ export function Sticker({ game }: { game: string }) {
       ) : game !== 'asyncChess' && game !== 'dontSpill' ? (
         <span className="gesture" />
       ) : null}
+      {game === 'phoneThrow' && <span className="gesture thumb" />}
       {(game === 'penguins' || game === 'showdown') && <span className="ball" />}
     </div>
   )

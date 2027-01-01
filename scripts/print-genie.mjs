@@ -33,10 +33,14 @@ try {
     }
 
     function toss(id, hand) {
-      // Two frames share the cuff anchor. Leave room above the knuckles for the Nokia.
-      const frames = canvas(hand.width * 2, hand.height * 2)
+      // Columns are open and closed. The second row sits above the flying Nokia.
+      const frames = canvas(hand.width * 2, hand.height * 4)
       const ctx = frames.getContext('2d')
       ctx.drawImage(hand, 0, hand.height)
+      // Panels 72–80 of the open palm form the thumb. The closed pose needs no overlay.
+      const thumb = handMesh('palm', id).slice(72, 81)
+      ctx.setTransform(-1, 0, 0, 1, hand.width, 3 * hand.height)
+      ctx.drawImage(render('palm', id, thumb), 0, 0)
       ctx.setTransform(-1, 0, 0, 1, frames.width, hand.height)
       ctx.drawImage(render('grip', id), 0, 0)
       ctx.save()
