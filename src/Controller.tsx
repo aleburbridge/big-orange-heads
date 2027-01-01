@@ -1,10 +1,11 @@
-import { maskStyle, moodOf, defaultMask, masks, portrait, type Mask } from './genie/selection'
+import { maskStyle, moodOf } from './genie/selection'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Backpack, Check, Gem } from 'lucide-react'
 import { createPhone, savedName, type PhoneLink } from './net'
 import { games } from './catalog'
 import { BonusPanel } from './extras'
 import type { Game, Options } from './types'
+import { MaskPicker } from './MaskPicker'
 import { GenieName } from './GenieName'
 import { DepthScene } from './DepthScene'
 import { RoundPanel } from './RoundPanel'
@@ -263,20 +264,11 @@ export function Controller({ room, connect }: ControllerProps) {
               <CutType>Tap to wave</CutType>
             </span>
           </button>
-          <fieldset className="mask-picker">
-            <legend>Choose your Genie mask</legend>
-            {(Object.keys(masks) as Mask[]).map((id) => (
-              <button
-                key={id}
-                aria-label={masks[id]}
-                aria-pressed={(lobby.mask ?? defaultMask) === id}
-                onClick={() => link.current?.send({ type: 'mask', mask: id })}
-              >
-                <img src={portrait(id)} alt="" />
-                {masks[id]}
-              </button>
-            ))}
-          </fieldset>
+          <MaskPicker
+            label="Choose your Genie mask"
+            selected={lobby.mask}
+            choose={(mask) => link.current?.send({ type: 'mask', mask })}
+          />
           <span className="admission">
             Seat {lobby.index + 1} · {lobby.count}/8
           </span>

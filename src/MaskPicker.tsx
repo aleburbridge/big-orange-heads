@@ -1,0 +1,45 @@
+import { useState } from 'react'
+import { GenieArt } from './GenieArt'
+import { defaultMask, masks, portrait, type Mask } from './genie/selection'
+import './mask-picker.css'
+
+export function MaskPicker({
+  label,
+  selected = defaultMask,
+  choose,
+  preview = false,
+}: {
+  label: string
+  selected?: Mask
+  choose: (mask: Mask) => void
+  preview?: boolean
+}) {
+  const [candidate, setCandidate] = useState<Mask>()
+  const shown = candidate ?? selected
+  return (
+    <fieldset className="mask-picker">
+      <legend>{label}</legend>
+      {preview && (
+        <div className="mask-preview" aria-hidden="true">
+          <GenieArt part="face" mask={shown} />
+          {masks[shown]}
+        </div>
+      )}
+      {(Object.keys(masks) as Mask[]).map((id) => (
+        <button
+          key={id}
+          aria-label={masks[id]}
+          aria-pressed={selected === id}
+          onPointerEnter={() => preview && setCandidate(id)}
+          onPointerLeave={() => setCandidate(undefined)}
+          onFocus={() => preview && setCandidate(id)}
+          onBlur={() => setCandidate(undefined)}
+          onClick={() => choose(id)}
+        >
+          <img src={portrait(id)} alt="" />
+          {masks[id]}
+        </button>
+      ))}
+    </fieldset>
+  )
+}

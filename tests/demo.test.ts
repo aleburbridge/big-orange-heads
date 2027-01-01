@@ -137,6 +137,42 @@ it('repeats the chosen one-off in the next set even when the wheel would pick Ch
   }
 })
 
+it('changes only the current Genie’s mask while keeping the demo seat and round', () => {
+  const screen = { replaceChildren() {} } as unknown as HTMLElement
+  const state = midgame(defaults)
+  const table = new DemoTable(screen, state, () => {})
+  const original = table.connect(() => {})
+  try {
+    table.select(state.players[1].id)
+    const updated = table.withGenieMask('oni')
+    expect(updated.selected).toBe(table.selected)
+    expect(updated.game).toMatchObject({
+      phase: 'ready',
+      set: 4,
+      number: 7,
+      genie: state.genie,
+      genieMask: 'oni',
+    })
+    expect(updated.game.players.filter((p) => p.mask)).toMatchObject([{ id: state.genie, mask: 'oni' }])
+    expect(table.game.genieMask).toBeUndefined()
+    expect(updated.withGenieMask('oni')).toBe(updated)
+    const views: Snapshot[] = []
+    const link = updated.connect((packet) => {
+      if (packet.type === 'state') views.push(packet)
+    })
+    try {
+      expect(views.at(-1)).toMatchObject({ genieMask: 'oni', player: { name: 'Peaches' } })
+      expect(views.at(-1)?.wishes).toHaveLength(6)
+      updated.select(state.genie)
+      expect(views.at(-1)?.player).toMatchObject({ name: 'Pip', mask: 'oni' })
+    } finally {
+      link.close()
+    }
+  } finally {
+    original.close()
+  }
+})
+
 it('starts round seven with active wishes and scheduled relics', () => {
   const state = midgame(defaults)
   const screen = { replaceChildren() {} } as unknown as HTMLElement

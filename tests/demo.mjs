@@ -63,6 +63,29 @@ export async function checkDemo(host, shot) {
       await pad.locator('.phone-bar strong').filter({ hasText: name }).waitFor()
       await ready.waitFor()
     }
+    const genie = await select.evaluate((el) =>
+      Array.from(el.options).findIndex((o) => o.text.includes('Genie')),
+    )
+    await select.selectOption({ index: genie })
+    await pad.locator('.phone-bar .role .lucide-gem').waitFor()
+    const masks = demo.getByRole('button', { name: 'Genie mask' })
+    await masks.click()
+    assert.equal(await demo.locator('.mask-picker button').count(), 8)
+    await demo.getByRole('button', { name: 'Bejeweled', pressed: true }).waitFor()
+    await demo.getByRole('button', { name: 'Japanese Oni' }).hover()
+    await demo.locator('.mask-preview [data-mask="oni"]').waitFor()
+    await shot(demo, 'demo-masks')
+    await demo.getByRole('button', { name: 'Japanese Oni' }).click()
+    await ready.waitFor()
+    assert.equal(await select.evaluate((el) => el.selectedIndex), genie)
+    assert.match(
+      await pad.locator('.phone-bar .scrap-genie').evaluate((el) => getComputedStyle(el).backgroundImage),
+      /masks\/oni\/genie\.webp/,
+    )
+    // The opener assigns the Genie at random. Win as a human to exercise the wish flow.
+    const riderSeat = genie === 3 ? 2 : 3
+    await select.selectOption({ index: riderSeat })
+    await pad.locator('.phone-bar strong').filter({ hasText: names[riderSeat] }).waitFor()
     await demo.locator('.score-message').filter({ hasText: '3/4' }).waitFor()
     assert.equal(await demo.locator('.stage-ready p').count(), 0)
     assert.equal(await pad.locator('.phone-title p').count(), 0)
@@ -70,6 +93,11 @@ export async function checkDemo(host, shot) {
     await play()
     await demo.locator('.ar-lane:not(.ar-genie) .ar-distance').first().filter({ hasNotText: /^0$/ }).waitFor()
     assert.equal(await demo.locator('.ar-genie .ar-badge').innerText(), '◆')
+    assert(await masks.isDisabled())
+    assert.match(
+      await demo.locator('.ar-genie .ar-steed').evaluate((el) => getComputedStyle(el).backgroundImage),
+      /masks\/oni\/genieHorse\.webp/,
+    )
     await shot(demo, 'demo-race')
     // Alternate between two fixed points, without waiting for fresh layout frames on every stride.
     const steps = await pad.locator('.ar-meter').evaluate(({ max, value }) => max - value)
@@ -121,7 +149,7 @@ export async function checkDemo(host, shot) {
       await demo.locator('.forum-rig').evaluate((el) => getComputedStyle(el).animationName),
       /forum-settle/,
     )
-    await demo.getByText(/Pip crossed first/).waitFor()
+    await demo.getByText(names[riderSeat] + ' crossed first').waitFor()
     // Countdown and bot lock updates must leave the Oracle's motion running.
     await demo.setViewportSize({ width: 947, height: 867 })
     const portrait = demo.locator('.stage-wish .genie-portrait')
@@ -142,8 +170,8 @@ export async function checkDemo(host, shot) {
     assert.match(await demo.locator('.room-mark').innerText(), /Round 2/i)
     await select.selectOption({ index: 0 })
     await pad.locator('.phone-bar strong').filter({ hasText: 'Grant' }).waitFor()
-    await select.selectOption({ index: 3 })
-    await pad.locator('.phone-bar strong').filter({ hasText: 'Pip' }).waitFor()
+    await select.selectOption({ index: riderSeat })
+    await pad.locator('.phone-bar strong').filter({ hasText: names[riderSeat] }).waitFor()
     await pad.getByLabel('My wishes and relics').click()
     await pad.getByRole('dialog').getByText(/^1× /).waitFor()
     await pad.getByLabel('Close', { exact: true }).click()

@@ -1,4 +1,4 @@
-import { maskStyle, moodOf } from '../genie/selection'
+import { maskStyle, moodOf, portrait } from '../genie/selection'
 import { showdownTitle } from '../showdown'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -6,6 +6,7 @@ import { Gamepad2, House, RotateCcw } from 'lucide-react'
 import { Arena } from '../Arena'
 import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
+import { MaskPicker } from '../MaskPicker'
 import { Modal } from '../common'
 import { DemoTable } from './table'
 import { isReady, isLive, isShowdown } from '../messages'
@@ -34,13 +35,13 @@ export default function Demo() {
   const [options, setOptions] = useState<Options>()
   const [table, setTable] = useState<DemoTable>()
   const [error, setError] = useState('')
-  const [picker, setPicker] = useState(false)
+  const [picker, setPicker] = useState<'games' | 'masks'>()
   const [, render] = useState(0)
   const game = table?.game
 
   function start(state: GameState) {
     if (!screen.current) return
-    setPicker(false)
+    setPicker(undefined)
     setTable(new DemoTable(screen.current, state, () => render((n) => n + 1)))
   }
 
@@ -71,7 +72,15 @@ export default function Demo() {
           )}
         </div>
         <nav>
-          <button disabled={!game} onClick={() => setPicker(true)}>
+          <button
+            disabled={!isReady(game?.phase) || !!game?.cue}
+            onClick={() => setPicker('masks')}
+            aria-haspopup="dialog"
+          >
+            <img src={portrait(game?.genieMask)} alt="" />
+            Genie mask
+          </button>
+          <button disabled={!game} onClick={() => setPicker('games')}>
             <RotateCcw /> New demo
           </button>
           <button onClick={lobby}>
@@ -132,8 +141,21 @@ export default function Demo() {
           {table && game && body && createPortal(<Controller key={game.id} connect={table.connect} />, body)}
         </aside>
       </div>
-      {picker && options && (
-        <Modal title="New demo" close={() => setPicker(false)}>
+      {picker === 'masks' && table && game && (
+        <Modal title="Genie mask" close={() => setPicker(undefined)}>
+          <MaskPicker
+            preview
+            label={`Choose a mask for ${game.genieName}`}
+            selected={game.genieMask}
+            choose={(mask) => {
+              setTable(table.withGenieMask(mask))
+              setPicker(undefined)
+            }}
+          />
+        </Modal>
+      )}
+      {picker === 'games' && options && (
+        <Modal title="New demo" close={() => setPicker(undefined)}>
           <p>Choose a game to reset all four seats.</p>
           <div className="demo-games">
             <button className="action" onClick={() => start(showdownScenario(options))}>
