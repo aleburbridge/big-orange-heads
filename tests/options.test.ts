@@ -31,7 +31,7 @@ it('keeps Omega Genie damage wishes repeatable and retires fixed upgrades after 
       expect(next).not.toContain(id)
     }
     expect(next).toEqual(
-      expect.arrayContaining(side === 'genie' ? ['beam', 'heated'] : ['stone', 'dumb', 'air']),
+      expect.arrayContaining(side === 'genie' ? ['beam', 'heated'] : ['stone', 'dumb', 'air', 'warmth']),
     )
     expect(next.length).toBeGreaterThanOrEqual(5)
   }

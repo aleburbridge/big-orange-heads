@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest'
 import defaults from '../../../spec/big-orange-heads-options.json'
 import { battle } from './match'
-import { floor, hz, targetY, ticks, width } from './rules'
+import { floor, hz, runnerRadius, targetY, ticks, width } from './rules'
 
 function setup(
   count = 3,
@@ -436,4 +436,37 @@ it('pierces 80% of combined resistance on bullets alone, including when heated',
   expect(target.hp).toBeCloseTo(afterShot)
   step(120)
   expect(target.hp).toBeCloseTo(afterShot - 4 * guard)
+})
+it('stacks Human Warmth by copy, not by teammate, only while alive and grounded', () => {
+  const { game, r, s, run, step } = setup(3, {}, [[], ['warmth', 'warmth']])
+  const [, a, b] = s.runners
+  expect(game.frame(r).bonus).toBe(0)
+  a.x = b.x = r.x
+  expect(game.frame(a).bonus).toBe(0)
+  expect(game.frame(r).bonus).toBe(100)
+  run(true)
+  step(1)
+  expect(s.shots[0].damage).toBe(2)
+  a.hp = 0
+  b.jumping = s.tick
+  step(1)
+  expect(game.frame(r).bonus).toBe(0)
+  expect(s.shots[0].damage).toBe(2)
+  step(ticks(s.c.jumpSeconds))
+  expect(game.frame(r).bonus).toBe(100)
+  run(true, true)
+  step(1)
+  expect(game.frame(r).bonus).toBe(0)
+})
+it('checks moving runners for Human Warmth after everyone moves, before firing', () => {
+  const { game, r, s, run, step } = setup(2, {}, [[], ['warmth'], ['warmth']])
+  const other = s.runners[1]
+  other.x = r.x + 2 * runnerRadius + 12
+  run(true, false, 1)
+  game.input(other.id, { epoch: 0, seq: 1, type: 'run', move: -1, fire: true, jump: false })
+  step(1)
+  expect(s.shots.map((shot) => shot.damage)).toEqual([1.5, 1.5])
+  expect(game.frame(r).bonus).toBe(50)
+  step(9)
+  expect(game.frame(r).bonus).toBe(0)
 })

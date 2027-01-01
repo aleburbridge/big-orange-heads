@@ -24,6 +24,6 @@ export function omegaWishes(settings: Options) {
     p.wishIds =
       p.id === state.genie
         ? ['goo', 'efficient', 'beam', 'heated', 'reserves', 'rhythm', 'pierce']
-        : ['dash', 'air', 'stone', 'dumb', 'helium', 'shield']
+        : ['dash', 'air', 'warmth', 'stone', 'dumb', 'helium', 'shield']
   return state
 }

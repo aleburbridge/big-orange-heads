@@ -119,6 +119,11 @@ export const heartAttack: Game = {
       : [
           once('dash', 'Shield of Cthulhu', 'Double-tap left or right to dash.'),
           once('helium', 'Helium Sneakers', 'Jump 1.5× as high.'),
+          pick(
+            'warmth',
+            'Human Warmth',
+            'Deal 50% more damage while overlapping another runner on the ground.',
+          ),
           pick('air', 'Air Cooled AK', 'Deal 25% more damage with shots fired in midair.'),
           pick(
             'stone',

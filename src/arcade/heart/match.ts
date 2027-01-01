@@ -33,6 +33,7 @@ export type Runner = Seat & {
   dashDir: number
   dashUntil: number
   jumpHeight: number
+  warmth: number
   air: number
   stone: number
   dumb: number
@@ -96,6 +97,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         dashDir: 0,
         dashUntil: 0,
         jumpHeight: c.jumpHeight * (wishIds.includes('helium') ? 1.5 : 1),
+        warmth: copies(wishIds, 'warmth'),
         air: copies(wishIds, 'air'),
         stone: copies(wishIds, 'stone'),
         dumb: copies(wishIds, 'dumb'),
@@ -271,9 +273,21 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   }
   const stoneBonus = (r: Runner) => r.stone * 5 * Math.min(10, Math.floor(r.still / (hz / 2)))
   function shotBonus(r: Runner) {
-    return stoneBonus(r) + (r.jumping >= 0 ? r.air * 25 : 0) + r.dumb * Math.max(5, 80 - r.iq)
+    const together =
+      r.warmth &&
+      r.hp &&
+      r.jumping < 0 &&
+      runners.some(
+        (other) => other !== r && other.hp && other.jumping < 0 && Math.abs(r.x - other.x) < 2 * runnerRadius,
+      )
+    return (
+      stoneBonus(r) +
+      (r.jumping >= 0 ? r.air * 25 : 0) +
+      r.dumb * Math.max(5, 80 - r.iq) +
+      (together ? 50 * r.warmth : 0)
+    )
   }
-  function run(r: Runner) {
+  function move(r: Runner) {
     const dx =
       s.tick <= r.dashUntil ? (r.dashDir * c.dashDistance) / ticks(c.dashSeconds) : (r.move * c.runSpeed) / hz
     r.x = clamp(r.x + dx, runnerRadius, width - runnerRadius)
@@ -283,6 +297,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       r.y = floor - 4 * t * (1 - t) * r.jumpHeight
       if (t === 1) r.jumping = -1
     }
+  }
+  function shoot(r: Runner) {
     if (r.reload && s.tick >= r.reload) {
       r.ammo = c.magazine
       r.reload = 0
@@ -431,7 +447,9 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     s.energy = Math.min(s.maxEnergy, s.energy + rate + boost * (c.boostMultiplier - 1))
     if (Math.abs(s.energy - threshold) < 1e-8) s.energy = threshold
     if (s.energy > s.maxEnergy - 1e-8) s.energy = s.maxEnergy
-    for (const r of runners) if (r.hp) run(r)
+    // All shots use the same tick’s positions, regardless of seat order.
+    for (const r of runners) if (r.hp) move(r)
+    for (const r of runners) if (r.hp) shoot(r)
     attack()
     for (const r of runners) {
       if (r.hp && s.tick <= r.burnUntil && s.tick === r.nextBurn) {
