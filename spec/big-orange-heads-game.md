@@ -59,6 +59,8 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 - **Identity Theft** copies the piece your pawn captures. A captured pawn leaves it a pawn. Queen promotions and Fortify take priority. Copied Shogi generals face White.
 
+- **Group Project** needs at least three humans in the room. Move a pawn that at least three different humans have moved, counting you. The final mover must hold this wish. A new Mitosis pawn starts with no contributors.
+
 ### Omega Genie wishes
 
 Fixed upgrades appear once per player. Repeatable wishes stack across rounds.

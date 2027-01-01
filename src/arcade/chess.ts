@@ -11,6 +11,7 @@ export type ChessState = {
   deadline: number
   last: number[]
   now: number
+  project?: number[]
   rejected?: 'wait' | 'changed'
 }
 const artwork: Record<string, string> = {
@@ -171,6 +172,11 @@ function start(r: Round) {
   const holders = (wish: string) => new Set(humans.filter((p) => p.wishIds.includes(wish)).map((p) => p.id))
   const rookWishes = holders('rook')
   const mitosis = holders('mitosis')
+  const contributors = new WeakMap<Square, Set<string>>()
+  function projectCount(pawn: Square, id: string) {
+    const team = contributors.get(pawn)
+    return (team?.size ?? 0) + (team?.has(id) ? 0 : 1)
+  }
   const queenWishes = holders('queen')
   const genie = r.players.find((p) => p.id === r.genieId)!
   const deadline =
@@ -207,6 +213,9 @@ function start(r: Round) {
         deadline,
         last,
         now: r.now(),
+        project: player.wishIds.includes('project')
+          ? board.flatMap((s, i) => (s?.piece === 'p' && projectCount(s, id) >= 3 ? [i] : []))
+          : undefined,
         rejected,
       } satisfies ChessState)
   }
@@ -277,12 +286,14 @@ function start(r: Round) {
       if (piece === 'P' && to < 8) piece = 'Q'
       if (piece === 'p') {
         // Only an accepted pawn move can spend the mover's wish. A queen takes priority.
-        if ((captured && queenWishes.delete(id)) || to >= board.length - 8) piece = 'q'
+        if (to >= board.length - 8 || (count('project') && projectCount(unit, id) >= 3)) piece = 'q'
+        else if (captured && queenWishes.delete(id)) piece = 'q'
         else if (rookWishes.delete(id)) piece = 'r'
         else if (captured && captured.piece !== 'K' && count('theft')) piece = captured.piece.toLowerCase()
       }
       board[from] = captured && unit.piece === 'p' && mitosis.delete(id) ? { piece: 'p' } : null
       board[to] = { piece }
+      if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
       last = [from, to]
       log.textContent =
         player.name +
@@ -341,7 +352,9 @@ function controller(phone: Phone) {
       : waiting
         ? 'Wait for your clock.'
         : selected >= 0
-          ? 'Tap a highlighted square.'
+          ? state.project?.includes(selected)
+            ? 'Group Project · Move to make a queen.'
+            : 'Tap a highlighted square.'
           : state.rejected === 'changed'
             ? 'Board changed. Try again.'
             : state.side === 'genie'
@@ -399,6 +412,14 @@ export const asyncChess: Game = {
       ? [penaltyWish('gambit', 'Gambit', '5% shorter waits.')]
       : [
           pick('study', 'Field Study', 'Earn 5 IQ each time you capture a piece.'),
+          {
+            ...once(
+              'project',
+              'Group Project',
+              'Move a pawn handled by three different humans, including you, to make it a queen.',
+            ),
+            requires: { minHumans: 3 },
+          },
           once('theft', 'Identity Theft', 'Your pawn takes the form of each piece it captures.'),
           once('mitosis', 'Mitosis', 'Your first pawn capture each round leaves a pawn behind.'),
           once('rook', 'Fortify', 'The first pawn you move each round becomes a rook.'),
