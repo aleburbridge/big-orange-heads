@@ -10,7 +10,7 @@ Big Orange Heads is a local party game for 4–8 players. One Genie faces a team
 
 The [solo demo](../README.md#solo-demo) at `/?demo` runs one host session and an embedded controller in the same tab. The four seats are temporary. The player can change seats at Ready while three bots submit ordinary game inputs and required choices. The demo creates no network room and stores no phone identity. Joining a real room through `/join/<room>` still opens a phone controller.
 
-The `/?demo=showdown` preset uses a validated `showdownReady` checkpoint with 100 Genieousness and 12 Humanity. After the handoff the standalone demo reloads that preset. For regular games, the demo supplies a single game to the session so every spin repeats Horse Race or the game selected through **New demo**. It caps the wheel spin at 1.5 seconds, Async Chess at a base of 25 seconds, Don’t Spill at 20 seconds and Punching at 10 seconds. These caps apply only to the demo’s in-memory settings. Scoring, wishes and subsequent spins use the shared match logic.
+The `/?demo=showdown` preset uses a validated `showdownReady` checkpoint with 100 Genieousness and 12 Humanity. After the handoff the standalone demo reloads that preset. For regular games, the demo supplies a single game to the session so every spin repeats Horse Race or the game selected through **New demo**. It caps the wheel spin at 6 seconds, Async Chess at a base of 25 seconds, Don’t Spill at 20 seconds and Punching at 10 seconds. These caps apply only to the demo’s in-memory settings. Scoring, wishes and subsequent spins use the shared match logic.
 
 The `/?demo=temple` preset selects Temple Run with Grant as the Genie. The normal course length and speed apply. Bots steer, roll and jump from the same snapshots as the selected player. Each deliberately misses one jump and three rolls to keep the demo close to 45 seconds.
 
@@ -323,7 +323,7 @@ Unless immediate victory has ended play, use the accepted result’s player IDs 
 
 Initialize everyone from `startingStats`, then pick the first Genie at random. Everyone starts with 100 IQ, 100 gold, 1 strength and 1 luck. Piousness, love and respect start at 0. The match owns two meters, shared Genieousness and Humanity. Both start at 0.
 
-Spin once per set. Read the selected game’s `bestOf` (default 3). Use 1 for Phone Throw, Punching, Don’t Spill, Temple Run, Penguin’s Arena and Thing-Thing Arena Classic. Support 5 for future games. Derive the target as half the length rounded up. Use one equal slice per available minigame ID. Choose uniformly and animate the result for `wheel.spinSeconds` (initially three seconds). All games remain eligible next time. Defer changes to the wheel from wishes.
+Spin once per set. Read the selected game’s `bestOf` (default 3). Use 1 for Phone Throw, Punching, Don’t Spill, Temple Run, Penguin’s Arena and Thing-Thing Arena Classic. Support 5 for future games. Derive the target as half the length rounded up. Use one equal slice per available minigame ID. Choose uniformly and animate the result for `wheel.spinSeconds` (12 seconds by default). Turn the labels with the wheel and place one peg at each slice boundary. Each passing peg deflects the finger. Slow to a stop with the winning label upright under the finger. With reduced motion, show the settled wheel immediately and keep the same deadline. All games remain eligible next time. Defer changes to the wheel from wishes.
 
 ### IQ and round results
 

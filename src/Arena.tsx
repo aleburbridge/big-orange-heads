@@ -13,25 +13,29 @@ import { Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
 import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
+import { wheelPose } from './wheel'
 import './arena.css'
 import './flight.css'
 
 function Wheel({ game: g }: { game: MatchView }) {
   const ref = useRef<HTMLDivElement>(null)
+  const pointer = useRef<HTMLDivElement>(null)
   const ids = Object.keys(games)
   const step = 360 / ids.length
   const halfAngle = (step * Math.PI) / 360
   const offset = 50 * Math.tan(halfAngle)
-  // At 70% of the radius, leave clearance for the label corners as the wheel turns.
-  const labelWidth = 62 * Math.sin(halfAngle) + '%'
+  // Fit both lines of Horse Race at the narrow, inner edge of the label.
+  const labelWidth = 55 * Math.tan(halfAngle) + '%'
   useEffect(() => {
     let frame: number
     const ms = g.spinSeconds * 1000
-    const end = 360 * 5 - step * (ids.indexOf(g.game) + 0.5)
+    const winner = ids.indexOf(g.game)
     const still = window.matchMedia('(prefers-reduced-motion: reduce)')
     function draw() {
       const t = still.matches ? 1 : Math.max(0, Math.min(1, 1 - (g.until - g.now()) / ms))
-      ref.current?.style.setProperty('--spin', end * (1 - (1 - t) ** 3.5) + 'deg')
+      const { angle, kick } = wheelPose(t, step, winner, ms)
+      ref.current?.style.setProperty('--spin', angle + 'deg')
+      pointer.current?.style.setProperty('--kick', kick + 'deg')
       if (t < 1) frame = requestAnimationFrame(draw)
     }
     function turn() {
@@ -47,7 +51,7 @@ function Wheel({ game: g }: { game: MatchView }) {
   }, [g])
   return (
     <div className="wheel-rig">
-      <div className="pointer" />
+      <div ref={pointer} className="pointer" />
       <div ref={ref} className="wheel">
         {ids.map((key, i) => (
           <div
@@ -64,6 +68,9 @@ function Wheel({ game: g }: { game: MatchView }) {
               <CutType>{games[key].wheelLabel ?? games[key].title}</CutType>
             </b>
           </div>
+        ))}
+        {ids.map((key, i) => (
+          <i key={key} className="wheel-peg" style={{ rotate: step * i + 'deg' }} />
         ))}
       </div>
     </div>

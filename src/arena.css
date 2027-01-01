@@ -251,7 +251,7 @@
   rotate: 3deg;
 }
 .wheel-rig {
-  width: min(53cqw, 80cqh);
+  width: min(53cqw, 74cqh);
   aspect-ratio: 1;
   position: relative;
   container-type: inline-size;
@@ -265,12 +265,19 @@
 .pointer {
   position: absolute;
   z-index: 1;
-  top: -11%;
-  left: 40%;
-  width: 20%;
-  height: 17%;
+  top: -19%;
+  left: 39.6%;
+  width: 23%;
+  height: 23%;
+  transform-origin: 50% 10%;
+  transform: translateZ(2px) rotate(var(--kick, 0deg));
+}
+.pointer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: var(--genie-point, url('/art/point.webp')) center/contain no-repeat;
-  transform: translateZ(45px) rotate(-90deg);
+  transform: rotate(-90deg);
   filter: drop-shadow(-2px 6px 3px #151318aa);
 }
 .wheel {
@@ -301,14 +308,14 @@
   background-image: url('/art/teal.webp');
 }
 .wedge:nth-child(3n),
-.wedge:last-child {
+.wedge:last-of-type {
   background-image: url('/art/ruby.webp');
 }
 .wedge b {
   position: absolute;
   top: 30%;
   left: 50%;
-  transform: translate(-50%, -50%) rotate(calc(0deg - var(--spin) - var(--slice)));
+  transform: translate(-50%, -50%);
   font-size: 5.4cqw;
 }
 .wedge .cut-type {
@@ -322,6 +329,20 @@
 }
 .wedge .cut-letter {
   flex-shrink: 1;
+}
+.wheel-peg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 4.2cqw;
+  height: 4.2cqw;
+  transform: translateY(-45.9cqw);
+  border: 0.4cqw solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 25%, #fff8c5 8%, #efb844 38%, #a55118 76%);
+  box-shadow:
+    0 0.55cqw 0 var(--ink),
+    0 0.85cqw 0.55cqw #160c18a6;
 }
 .wheel::after {
   content: '';
