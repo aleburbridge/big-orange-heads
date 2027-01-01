@@ -403,7 +403,7 @@ async function checkWishSlips(page, { send, inputs }) {
   )
 }
 
-async function checkChoiceChanges(page, { send }) {
+async function checkChoiceChanges(page, { send, inputs }) {
   const selected = () => page.locator('.pick[aria-pressed=true] b').allTextContents()
   const paused = { ...wish, paused: true, prompt: { ...wish.prompt, draft: [2] } }
   send(paused)
@@ -418,7 +418,31 @@ async function checkChoiceChanges(page, { send }) {
   send({ ...wish, prompt, player })
   await page.getByRole('button', { name: 'Take this wish' }).waitFor()
   assert.deepEqual(await selected(), [items[1].name])
-  send({ ...wish, prompt: { ...prompt, locked: true }, player })
+  const partner = {
+    ...prompt,
+    id: 'single/partner',
+    title: 'My Nakama',
+    draft: [],
+    items: ['Chris', 'Grant', 'Peaches', 'Olive', 'Pat', 'Sam'].map((name) => ({
+      name,
+      text: 'Share reloads',
+    })),
+  }
+  send({ ...wish, game: 'heartAttack', prompt: partner, player })
+  const link = page.getByRole('button', { name: 'Link reloads' })
+  await link.waitFor()
+  assert.deepEqual(await selected(), [])
+  assert.ok(await link.isDisabled())
+  await page.locator('.pick').last().tap()
+  await link.tap()
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  assert.deepEqual(inputs.filter((m) => m.type === 'choice').at(-1), {
+    type: 'choice',
+    id: partner.id,
+    slots: [5],
+    confirm: true,
+  })
+  send({ ...wish, prompt: { ...partner, locked: true, draft: [5] }, player })
   await page.locator('.idle.locked').waitFor()
   for (const [phase, genie, title, action] of [
     ['game', 'pip', 'Choose a game', 'Choose game'],
