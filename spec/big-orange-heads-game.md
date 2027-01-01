@@ -271,7 +271,7 @@ Your wishes follow the horse you back each round. The Genie’s wishes stay on E
 
 ## Becoming the Genie
 
-The shared screen labels both games **Genie showdown**. Bumper Balls plays Las Vegas and Temple Run plays Running Music. The TV starts the loop quietly with a digitized sound at Ready, then brings it up to full volume after the countdown. The track pauses with the game and fades out when the winner appears.
+The shared screen labels both games **Genie showdown**. Bumper Balls plays Las Vegas with a digitized sound at Ready and during the countdown. Temple Run plays Running Music with a soft, reverberant mix at Ready. As the clouds leave and the countdown begins, the music gets louder and clearer. Both games play the unfiltered track during gameplay. The track pauses with the game and fades out when the winner appears.
 
 On the last heart loss there are no wishes. The game draws one of two showdowns at random. Humans compete individually. The outgoing Genie can interfere after eight seconds of play and again eight seconds after each use. Pauses stop this clock.
 
