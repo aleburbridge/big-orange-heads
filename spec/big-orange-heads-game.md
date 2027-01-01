@@ -96,6 +96,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Afterimage | Reverse direction to leave a copy shooting for 2 seconds. Dashes leave an extra copy. 0.5s cooldown per effect. | Yes |
 | Bravery | Charge inside a slam or locked beam warning. Escape before impact to return a laser worth 60 damage per second charged. | Yes |
 | Seismic Activity | Land to send a shockwave in each direction. Each wall hit deals 6 damage. | Yes |
+| Firing Squad | Overlap another firing human to turn your gun into a continuous double-damage laser. | No |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

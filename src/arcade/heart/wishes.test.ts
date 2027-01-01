@@ -461,3 +461,16 @@ it('Seismic Activity', () => {
   expect(s.maxHp - s.boss.hp).toBe(12)
   expect(s.quakes).toHaveLength(0)
 })
+
+it('Firing Squad', () => {
+  const { s, r, a, run, step } = fight(['squad'])
+  r.x = a.x
+  run(true)
+  run(true, false, 0, a)
+  step()
+  expect(s.maxHp - s.boss.hp).toBe(2)
+  expect(r.linked).toBe(true)
+  run(false, false, 0, a)
+  step()
+  expect(r.linked).toBe(false)
+})

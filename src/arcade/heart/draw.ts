@@ -482,6 +482,12 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     }
     for (const r of s.runners) if (s.tick < r.ray) strip('ruby', r.x, r.y - 105, r.x, targetY, 18)
     for (const q of s.quakes) cut('eclipse', q.x, floor - 23, 61, 48, q.x / 30)
+    for (const r of s.runners)
+      if (r.linked) {
+        strip('green', r.x, r.y - 112, r.x, targetY, 21)
+        strip('cream', r.x, r.y - 112, r.x, targetY, 6)
+        cut('star', r.x, targetY, 62, 66)
+      }
     for (const b of s.shots) {
       if (b.giant) {
         cut('dart', b.x, b.y, 43, 119)

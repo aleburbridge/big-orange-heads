@@ -260,6 +260,11 @@ export const heartAttack: Game = {
             'Seismic Activity',
             'Land to send a shockwave in each direction. Each wall hit deals 6 damage.',
           ),
+          once(
+            'squad',
+            'Firing Squad',
+            'Overlap another firing human to turn your gun into a continuous double-damage laser.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

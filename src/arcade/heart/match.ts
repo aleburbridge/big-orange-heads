@@ -69,6 +69,7 @@ export type Runner = Seat & {
   dashEcho: number
   brave: number
   ray: number
+  linked: boolean
 }
 type Shot = {
   x: number
@@ -166,6 +167,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         dashEcho: 0,
         brave: 0,
         ray: 0,
+        linked: false,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -626,6 +628,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (last) shot.giant = true
     if (s.tick < r.guided && weakSpots().includes(r.remember)) shot.seek = r.remember
     if (has(r, 'wall') && (r.x === runnerRadius || r.x === width - runnerRadius)) shot.seek = nearest(r.x)
+    if (r.linked) {
+      shot.damage *= 2
+      shot.y = targetY
+    }
 
     s.shots.push(shot)
     if (has(r, 'saw'))
@@ -845,6 +851,14 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (s.energy > s.maxEnergy - 1e-8) s.energy = s.maxEnergy
     // All shots use the same tick’s positions, regardless of seat order.
     for (const r of runners) if (r.hp) move(r)
+    for (const r of runners)
+      r.linked = !!(
+        r.hp &&
+        r.ammo &&
+        r.fire &&
+        has(r, 'squad') &&
+        runners.some((p) => touching(r, p) && p.fire && p.ammo)
+      )
 
     for (const r of runners) if (r.hp) shoot(r)
     for (const r of runners) {
