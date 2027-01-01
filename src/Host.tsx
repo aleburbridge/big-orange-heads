@@ -183,7 +183,12 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     <main
       style={maskStyle(active?.genieMask, moodOf(active))}
       className={
-        'host ' + (!active ? 'lobby-show' : isLive(active.phase) || active.cue ? 'live on-air' : 'live')
+        'host ' +
+        (!active
+          ? 'lobby-show'
+          : isLive(active.phase) || active.cue || active.newHeads
+            ? 'live on-air'
+            : 'live')
       }
     >
       <header className="topline">

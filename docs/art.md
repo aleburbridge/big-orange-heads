@@ -1,6 +1,6 @@
 # Big Orange Heads · Collage style and sources
 
-The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players. The winged tiger appears on human phones before Bumper Balls. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
+The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players until they receive a Big Orange Head. The winged tiger appears on human phones before Bumper Balls. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
 ## Lobby music
 
@@ -8,7 +8,7 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 ## Heart Attack
 
-The monster combines the active Genie mask with the existing butterfly, photographed eyes, eclipse, orange, grin, chart and glove cutouts. The runners use the Steeplechase Face. The [clipping register](clippings.json) records the two additional sources. The shipped [credits](../public/art/heart-credits.txt) include their licenses.
+The monster combines the active Genie mask with the existing butterfly, photographed eyes, eclipse, orange, grin, chart and glove cutouts. The runners wear their current portraits. The [clipping register](clippings.json) records the two additional sources. The shipped [credits](../public/art/heart-credits.txt) include their licenses.
 
 - [Heart Model](https://commons.wikimedia.org/wiki/File:Heart_Model.png) by BruceBlaus, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The renderer clips away the white background and scales the heart to pulse. The adapted heart remains under the same license.
 - [AK-47 type II](https://commons.wikimedia.org/wiki/File:AK-47_type_II.png) by Cpl. D.A. Haynes, public domain, US federal work. The game rotates and scales the transparent cutout.
@@ -101,7 +101,7 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](.
 
 Each phone previews the mask reserved for its seat. The shared lobby Genie always wears Stephane, even when players wave. During play, show the [current Genie’s mask](../src/genie/selection.ts) on the shared screen and every phone, including while players wait and when wishes are granted.
 
-At handoff, restore the outgoing player’s human art. The winner’s Steeplechase portrait moves into position, holds still for one second and turns edge-on. The chosen mask turns into view as the lamp and smoke appear. With reduced motion, show the mask immediately.
+At handoff, restore the outgoing player’s human art. The winner’s current portrait moves into position, holds still for one second and turns edge-on. The chosen mask turns into view as the lamp and smoke appear. With reduced motion, show the mask immediately.
 
 The default is [Stephane](../src/genie/mask.ts), an open-backed 3D mask. The supplied image guided the silhouette, facial planes, glowing eyes and forehead jewel. The mesh is original and uses no pixels from the reference. The [renderer](../src/genie/render.ts) projects the facets onto a transparent canvas, with a moving reflection and light from the lamp.
 
@@ -235,7 +235,11 @@ Public domain, U.S. government photograph and worldwide public domain release by
 
 ## Human team emblem
 
-[HashBrown](../src/HashBrown.tsx) clips the top smile from the [supplied 447 × 447 photograph](../assets/portraits/hash-browns.png) with an SVG path in the original pixel coordinates. The view box starts at (110, 12) and spans 186 × 186 pixels. The smile marks the human victory banner, the round or set result tag and the Human label on phones. Player portraits still use the Steeplechase Face.
+[HashBrown](../src/HashBrown.tsx) clips the top smile from the [supplied 447 × 447 photograph](../assets/portraits/hash-browns.png) with an SVG path in the original pixel coordinates. The view box starts at (110, 12) and spans 186 × 186 pixels. The smile marks the human victory banner, the round or set result tag and the Human label on phones. The smile is separate from the player portraits.
+
+## Big Orange Head
+
+The [supplied painting](../assets/portraits/big-orange-head.png) is the source for both the [floating head](../public/art/human-orange.webp) and [suit](../public/art/human-suit.webp). The [clipping register](clippings.json) traces the sphere and jacket in the original 668 × 800 coordinates. Run `node scripts/print-humans.mjs` to rebuild both sprites. The shared screen drops the head onto the suit against the Cloud Palace sky. The same head marks forced wishes and replaces that player’s portrait for the reign. Distribution rights for the supplied image are unverified.
 
 ## Steeplechase Face
 

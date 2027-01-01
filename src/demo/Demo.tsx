@@ -12,7 +12,7 @@ import { Modal } from '../common'
 import { DemoTable } from './table'
 import { isReady, isShowdown } from '../messages'
 import { showdownScenario, players, scenario } from './scenario'
-import { midgame } from './midgame'
+import { headWish, midgame } from './midgame'
 import type { GameState } from '../gameState'
 import type { Options } from '../types'
 import './demo.css'
@@ -22,6 +22,7 @@ const lobby = () => location.assign(import.meta.env.BASE_URL)
 function initialDemo(settings: Options) {
   const preset = new URLSearchParams(location.search).get('demo')
   if (preset === 'showdown') return showdownScenario(settings)
+  if (preset === 'head') return headWish(settings)
   if (preset === 'midgame') return midgame(settings)
   if (preset === 'penguins') return scenario(settings, 'penguins')
   if (preset === 'reign') return scenario(settings, 'reign')

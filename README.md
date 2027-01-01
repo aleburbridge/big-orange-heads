@@ -28,6 +28,7 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 | Start here | What to try |
 | --- | --- |
 | `/?demo` | Ride Ganonhorse and predict last place in Playing the Ponies. |
+| `/?demo=head` | Choose any wish as Grant and tap **Take this wish** to see the Big Orange Head transformation. |
 | `/?demo=midgame` | Start round four as Grant with a head. Pick a horse, fire two Nitro Boosts and throw two peels at unfinished horses. Switch to Pip to try the Genie’s shockwave. |
 | `/?demo=chess` | Move white pieces or switch to a human and advance black pawns. |
 | `/?demo=heart` | Aim a boss attack or dodge waves as a runner. |

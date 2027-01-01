@@ -138,7 +138,9 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
       if (id === state.genie && packet.type === 'control') frames.push(packet.data as Frame)
     },
   })
-  const portraits = new Map(game.view().players.map((p) => [p.id, p.face]))
+  const portraits = new Map(game.checkpoint().players.map((p) => [p.id, p.face]))
+  const visible = new Map(game.view().players.map((p) => [p.id, p.face]))
+  expect(visible.get(state.players[1].id)).toBe('human-orange')
   const roundId = game.view().roundId
   function advance(ms: number) {
     now += ms
@@ -153,6 +155,7 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
     game.input(state.genie, { type: 'control', roundId, data: { kind, x, y: 0, epoch: 0, seq } })
   control(1, 'target', 0)
   advance(200)
+  expect(frames.at(-1)?.arena.players.find((p) => p.id === state.players[1].id)?.face).toBe('human-orange')
   expect(frames.at(-1)?.arena.metal).toHaveLength(0)
   advance(8100)
   expect(frames.at(-1)?.cooldown).toBe(0)
@@ -165,8 +168,12 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
   expect(saved.phase).toBe('handoff')
   expect(saved).toMatchObject({ hearts: 3, game: '', twist: '', number: 1, reign: 2 })
   expect(saved.genie).not.toBe(state.genie)
-  expect(game.view().incomingFace).toBe(portraits.get(saved.genie))
-  for (const p of saved.players) expect(p.face).toBe(portraits.get(p.id === state.genie ? saved.genie : p.id))
+  expect(game.view().incomingFace).toBe(visible.get(saved.genie))
+  for (const p of saved.players) {
+    if (p.id === saved.genie) continue
+    expect(p.face).toBe(portraits.get(p.id === state.genie ? saved.genie : p.id))
+    expect(p.face).not.toBe('human-orange')
+  }
   expect(saved.players[1].mask).toBe('oni')
   for (const player of saved.players)
     expect(player).toMatchObject({ iq: 100, hasOrangeHead: false, wishIds: [] })

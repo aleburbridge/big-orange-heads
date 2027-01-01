@@ -12,7 +12,7 @@
   background-image: var(--genie-icon, url('/art/genie.webp'));
 }
 .scrap-orange {
-  background-image: url('/art/orange.webp');
+  background-image: url('/art/human-orange.webp');
 }
 .phone[data-genie] {
   --player-icon: var(--genie-icon);

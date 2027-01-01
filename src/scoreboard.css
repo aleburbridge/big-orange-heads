@@ -107,8 +107,7 @@
   text-overflow: ellipsis;
   font-weight: 900;
 }
-.who svg,
-.who .scrap {
+.who svg {
   width: 1em;
   height: 1em;
   flex: none;

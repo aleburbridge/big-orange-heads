@@ -14,7 +14,7 @@ test('four humans get all four portraits regardless of Genie seat', () => {
       const roster = structuredClone(players)
       assignFaces(roster, genie.id)
       const icons = roster.filter((p) => p.id !== genie.id).map((p) => p.face)
-      expect(icons.every((face) => face && faces.includes(face))).toBe(true)
+      expect(icons.every((face) => face && face !== 'human-orange' && faces.includes(face))).toBe(true)
       expect(new Set(icons).size).toBe(Math.min(size - 1, 4))
     }
   }

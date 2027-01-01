@@ -132,6 +132,18 @@ export async function checkDemo(host, shot) {
     await pad.locator('.ar-peel').waitFor({ state: 'hidden' })
     await demo.locator('.ar-broadcast[aria-label*="LEAD"][aria-label*="m,"]').waitFor()
     await shot(demo, 'pony-powers')
+    await demo.goto(new URL('?demo=head', demo.url()).href)
+    await pad.locator('.pick.head').first().click()
+    await pad.locator('.choices .action').click()
+    await demo.locator('.head-player strong').filter({ hasText: 'Grant' }).waitFor()
+    const portrait = '.scrap-human[style*="human-orange.webp"]'
+    await pad.locator('.phone-bar ' + portrait).waitFor()
+    assert.equal(await pad.locator('.head-reveal').count(), 0)
+    await shot(demo, 'big-orange-head')
+    await demo.locator('.stage-reveal').waitFor()
+    await ready.waitFor()
+    assert.equal(await demo.locator('.statblock ' + portrait).count(), 1)
+    await demo.locator('.statblock').filter({ hasText: 'Grant' }).locator(portrait).waitFor()
     assert.deepEqual(errors, [])
   } finally {
     await demo.close()

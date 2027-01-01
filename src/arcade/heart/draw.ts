@@ -1,4 +1,4 @@
-import { faces } from '../../human'
+import { portraits } from '../../human'
 import { portrait, type Mask } from '../../genie/selection'
 import { colors } from '../../colors'
 import type { Battle, Runner } from './match'
@@ -30,7 +30,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     'grin',
     'genie',
     'butterfly',
-    ...faces,
+    ...portraits,
     'humanGlove',
     'orange',
     'saturn',
