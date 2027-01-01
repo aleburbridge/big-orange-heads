@@ -14,6 +14,7 @@ export type ChessState = {
   now: number
   moves?: MoveRules
   project?: number[]
+  guard?: number
   rejected?: 'wait' | 'changed'
 }
 const artwork: Record<string, string> = {
@@ -88,6 +89,7 @@ export function legal(board: Board, from: number, to: number, moves: MoveRules =
   const dx = (to % 8) - (from % 8),
     row = Math.floor(from / 8)
   const dy = Math.floor(to / 8) - row
+  const opening = unit.opening
   const forward = owner(unit) === 'humans' ? 1 : -1
   const kind = unit.piece.toUpperCase()
   const y = Math.abs(dy)
@@ -103,7 +105,7 @@ export function legal(board: Board, from: number, to: number, moves: MoveRules =
     switch (kind) {
       case 'P': {
         if (target) return dy === forward && (x === 1 || (x === 0 && forward === 1 && !!moves.straight))
-        return !dx && (dy === forward || (dy === 2 * forward && !!unit.opening && !board[from + 8 * forward]))
+        return !dx && (dy === forward || (dy === 2 * forward && !!opening && !board[from + 8 * forward]))
       }
       case 'S':
         return (x === 1 && y === 1) || (!dx && dy === forward)
@@ -138,6 +140,25 @@ export function canMoveBlack(board: Board, moves: MoveRules = {}) {
   )
 }
 
+function adjacent(a: number, b: number, wrap = false) {
+  const files = Math.abs((a % 8) - (b % 8))
+  return (
+    Math.max(wrap ? Math.min(files, 8 - files) : files, Math.abs(Math.floor(a / 8) - Math.floor(b / 8))) === 1
+  )
+}
+
+export function bodyguard(board: Board) {
+  const king = board.findIndex((s) => s?.piece === 'K')
+  if (king < 0) return
+  let guard: number | undefined
+  for (const [i, s] of board.entries()) {
+    if (!s || owner(s) !== 'genie' || !adjacent(king, i)) continue
+    if (s.piece === 'P') return i
+    guard ??= i
+  }
+  return guard
+}
+
 const symbols: Record<string, string> = { r: '♜', q: '♛', n: '♞', b: '♝', s: '銀', g: '金', S: '銀', G: '金' }
 
 function grid(parent: HTMLElement, tap?: (square: number) => void) {
@@ -149,7 +170,7 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
     if (tap) cell.onclick = () => tap(i)
     cells.push(cell)
   }
-  return (state: Pick<ChessState, 'board' | 'last' | 'moves'>, selected = -1, ready = true) => {
+  return (state: Pick<ChessState, 'board' | 'last' | 'moves' | 'guard'>, selected = -1, ready = true) => {
     if (!cells.length) {
       board.style.setProperty('--ranks', String(state.board.length / 8))
       while (cells.length < state.board.length) add(cells.length)
@@ -166,6 +187,7 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
         cell.classList.toggle('ar-white', !!square && owner(square) === 'genie')
         cell.ariaLabel = label
       }
+      cell.classList.toggle('ar-guard', state.guard === i)
       cell.classList.toggle('ar-last', state.last.includes(i))
       cell.classList.toggle('ar-source', i === selected)
       cell.classList.toggle(
@@ -206,6 +228,8 @@ function start(r: Round) {
   }
   const queenWishes = holders('queen')
   const genie = r.players.find((p) => p.id === r.genieId)!
+  let protectedKing = genie.wishIds.includes('guard')
+  const guard = () => (protectedKing ? bodyguard(board) : undefined)
   const deadline =
     1000 *
     Math.max(c.durationSeconds / 2, c.durationSeconds - c.genieSecondsPerExtraHuman * (humans.length - 1))
@@ -227,7 +251,7 @@ function start(r: Round) {
   const log = element(strip, 'div', 'ar-note', 'Tap a piece, then a square.')
 
   function paint() {
-    draw({ board, last })
+    draw({ board, last, guard: guard() })
     remaining.textContent = board.filter((s) => s && owner(s) === 'humans').length + ' black pieces left'
   }
   function sync(id: string, rejected?: ChessState['rejected']) {
@@ -237,6 +261,7 @@ function start(r: Round) {
         board,
         side: side(r, player),
         moves: movesFor(player),
+        guard: guard(),
         until: waits.get(id) ?? 0,
         deadline,
         last,
@@ -291,13 +316,16 @@ function start(r: Round) {
       if (!player || paused || ended || !record(msg)) return
       const now = r.now()
       if (timeout(now)) return
-      const { from, to } = msg
-      if (typeof from !== 'number' || typeof to !== 'number') return
+      const { from, to: target } = msg
+      if (typeof from !== 'number' || typeof target !== 'number') return
       const unit = board[from]
-      if (!unit || owner(unit) !== side(r, player) || !legal(board, from, to, movesFor(player)))
+      if (!unit || owner(unit) !== side(r, player) || !legal(board, from, target, movesFor(player)))
         return sync(id, 'changed')
       if ((waits.get(id) ?? 0) > now) return sync(id, 'wait')
 
+      const sacrifice = board[target]?.piece === 'K' ? guard() : undefined
+      if (sacrifice !== undefined) protectedKing = false
+      const to = sacrifice ?? target
       const captured = board[to]
       const count = (key: string) => copies(player.wishIds, key)
       const turn = (turns.get(id) ?? 0) + 1
@@ -332,6 +360,7 @@ function start(r: Round) {
       if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
       last = [from, to]
       log.textContent =
+        (sacrifice === undefined ? '' : 'Bodyguard · ') +
         player.name +
         ' · ' +
         coord(from, board) +
@@ -446,7 +475,14 @@ export const asyncChess: Game = {
     pick('capture', 'Take Five', '30% shorter waits after a capture.'),
     pick('march', 'March', '15% shorter waits on pawn moves.'),
     ...(side === 'genie'
-      ? [penaltyWish('gambit', 'Gambit', '5% shorter waits.')]
+      ? [
+          penaltyWish('gambit', 'Gambit', '5% shorter waits.'),
+          once(
+            'guard',
+            'Royal Bodyguard',
+            'Once per round, a neighboring white piece takes a capture for your king.',
+          ),
+        ]
       : [
           pick('study', 'Field Study', 'Earn 5 IQ each time you capture a piece.'),
           once('flat', 'Flat Earth', 'Your pieces can cross between the left and right edges.'),

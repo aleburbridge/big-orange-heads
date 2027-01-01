@@ -3,7 +3,7 @@ import type { Game, Options, PlayerState, Round, Side } from '../types'
 import defaults from '../../spec/big-orange-heads-options.json'
 import { asyncChess, horseRace } from './index'
 import { raceCamera, raceView } from './raceBroadcast'
-import { canMoveBlack, legal, setup, type ChessState } from './chess'
+import { bodyguard, canMoveBlack, legal, setup, type ChessState } from './chess'
 import { eligibleWishes } from '../wishes'
 
 // Drive the actual host instances without a browser, using a manually stepped clock.
@@ -448,6 +448,34 @@ describe('Async Chess', () => {
     expect(legal(board, 7, 81, wrap)).toBe(false)
     board[80] = { piece: 'p' }
     expect(legal(board, 80, 0, wrap)).toBe(false)
+  })
+  it('cannot guard across a rank boundary or with an enemy piece', () => {
+    const board = setup().fill(null)
+    board[8] = { piece: 'K' }
+    board[7] = { piece: 'P' }
+    board[9] = { piece: 'p' }
+    expect(bodyguard(board)).toBeUndefined()
+    board[17] = { piece: 'B' }
+    expect(bodyguard(board)).toBe(17)
+  })
+  it('sacrifices the highlighted guard once, redirects the attacker and leaves the king alive', () => {
+    const { r, players, states, winners, advance } = fixture(4)
+    players[0].wishIds = ['guard']
+    players[1].wishIds = ['rook']
+    const game = asyncChess.start(r)
+    const move = (id: string, from: number, to: number) => game.input!(id, { from, to })
+    move('1', 20, 36)
+    move('2', 36, 52)
+    expect(states[3].guard).toBe(51)
+    move('3', 52, 60)
+    expect(states[3].board).toMatchObject({ 51: { piece: 'r' }, 52: null, 60: { piece: 'K' } })
+    expect(states[0].guard).toBeUndefined()
+    expect(winners).toEqual([])
+    advance(3000)
+    move('1', 51, 52)
+    move('2', 52, 60)
+    expect(winners).toEqual(['humans'])
+    game.stop!()
   })
   it('holds on timeout and ignores paused inputs', () => {
     const { r, states, advance, winners } = fixture(2)

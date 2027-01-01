@@ -67,6 +67,8 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 - **Flat Earth** connects the left and right edges for the owner’s moves. Sliding pieces can take either clear route, including long diagonals on taller boards. The top and bottom never connect.
 
+- **Royal Bodyguard** protects the Genie once each round. The outlined neighboring white piece is sacrificed and the attacker lands on its square. A pawn guards first, then the first other neighbor in board order. An isolated king is unprotected.
+
 ### Omega Genie wishes
 
 Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
