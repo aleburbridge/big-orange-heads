@@ -448,7 +448,10 @@
   }
 }
 .phone:has(.ready-cta) {
-  background: #252a28 url('./sky/meteors.webp') center/cover;
+  background:
+    url('./sky/near.webp') center bottom -6dvh / 140% 55% no-repeat,
+    url('./sky/far.webp') center bottom -6dvh / 140% 55% no-repeat,
+    #173a45 url('./sky/stars.webp') center/cover;
 }
 .phone .ready-cta {
   position: absolute;

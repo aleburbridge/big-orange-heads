@@ -232,6 +232,8 @@ async function checkReady(page) {
   await button.waitFor()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   assert.equal(await page.locator('.orrery, .phone-title, .sticker, .perk').count(), 0)
+  const sky = await page.locator('.phone').evaluate((el) => getComputedStyle(el).backgroundImage)
+  assert.match(sky, /near.*far.*stars/)
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     const rect = await button.boundingBox()
