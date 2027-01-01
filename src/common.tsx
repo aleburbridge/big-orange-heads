@@ -162,7 +162,8 @@ export function Countdown({ now, until }: { now: () => number; until: number }) 
 
 export const sideName = (winner?: string) => (winner === 'genie' ? 'Genie' : 'Humans')
 
-export function Sticker({ game, mask }: { game: string; mask?: Mask }) {
+export function Sticker({ game: id, mask }: { game: string; mask?: Mask }) {
+  const game = id === 'bumperBalls' ? 'showdown' : id
   return (
     <div aria-hidden="true" className={'sticker sticker-' + game} onAnimationStart={stepGenieMotion}>
       <span className="prop">{game === 'horseRace' && <span className="hat" />}</span>

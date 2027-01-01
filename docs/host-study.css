@@ -32,8 +32,19 @@
 .match .playbill .sticker-horseRace .prop::before {
   background-image: url(../public/race/genie.webp);
 }
-.playbill::before {
-  background-image: url(../public/art/chart.webp);
+.preview::before {
+  background-image: var(--parchment);
+}
+.preview-label {
+  background-image: var(--brass);
+}
+.preview-screen {
+  background-image: var(--dark);
+}
+.preview-screen img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
 }
 .scrap-human {
   background-image: var(--human-icon, url(../public/art/human.webp));

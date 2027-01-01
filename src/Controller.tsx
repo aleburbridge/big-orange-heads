@@ -1,6 +1,6 @@
 import { HashBrown } from './HashBrown'
 import { maskStyle, moodOf } from './genie/selection'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowRight, Backpack, Check, Gem, RotateCcw, Smartphone } from 'lucide-react'
 import { savedName } from './net'
 import { games } from './catalog'
@@ -13,7 +13,7 @@ import { Orrery } from './sky/Orrery'
 import { RoundPanel } from './RoundPanel'
 import { showdownTitle, showdownReady } from './showdown'
 import { isLive, isReady, isShowdown, type Snapshot } from './messages'
-import { IqText, Mascot, playSurface, Scrap } from './common'
+import { IqText, Mascot, playSurface, Scrap, Sticker } from './common'
 import { Masthead, CutType } from './Lettering'
 import './phone.css'
 import { Choices, WishBook } from './Choices'
@@ -168,31 +168,33 @@ export function Controller(props: ControllerProps) {
               <Backpack />
             </button>
           </header>
-          {controlled && <RoundTitle view={view} />}
+          {isLive(view.phase) && <RoundTitle view={view} />}
         </>
       )}
       <div className="phone-root" hidden={!controlled} inert={!!view?.cue || view?.paused} ref={root} />
       {view && (
         <>
           {isReady(view.phase) && (
-            <button
-              className="action ready-cta"
-              data-selection-sound="ready"
-              disabled={setup !== 'ready' || view.ready || view.paused}
-              onClick={() => send({ type: 'ready', roundId: view.roundId })}
-            >
-              {view.ready ? (
-                <>
-                  <Check /> Ready
-                </>
-              ) : setup === 'ready' ? (
-                <CutType>I’m ready</CutType>
-              ) : setup === 'failed' ? (
-                'Setup failed'
-              ) : (
-                'Setting up…'
-              )}
-            </button>
+            <ReadyPrompt view={view}>
+              <button
+                className="action ready-cta"
+                data-selection-sound="ready"
+                disabled={setup !== 'ready' || view.ready || view.paused}
+                onClick={() => send({ type: 'ready', roundId: view.roundId })}
+              >
+                {view.ready ? (
+                  <>
+                    <Check /> Ready
+                  </>
+                ) : setup === 'ready' ? (
+                  <CutType>I’m ready</CutType>
+                ) : setup === 'failed' ? (
+                  'Setup failed'
+                ) : (
+                  'Setting up…'
+                )}
+              </button>
+            </ReadyPrompt>
           )}
           {view.cue ? (
             <RoundPanel cue={view.cue} mask={view.genieMask} phone ball={view.ball} />
@@ -226,22 +228,32 @@ export function Controller(props: ControllerProps) {
 }
 
 function RoundTitle({ view }: { view: Snapshot }) {
-  const temple = view.game === 'templeRun'
-  const showdown = isShowdown(view.phase)
-  const game = games[view.game]
-  const title = temple ? 'Temple Run' : showdown ? showdownTitle : game.title
-  if (isLive(view.phase)) return <h2 className="read-title">{title}</h2>
-  const isGenie = view.genie === view.player.id
-  const landscape = showdown ? !temple && showdownReady(isGenie).landscape : game.phoneReady?.landscape
-  return landscape && !view.ready ? (
-    <div className="rotate-phone">
-      <span aria-hidden>
-        <RotateCcw />
-        <Smartphone />
-      </span>
-      Hold your phone sideways
+  const title =
+    view.game === 'templeRun' ? 'Temple Run' : isShowdown(view.phase) ? showdownTitle : games[view.game].title
+  return <h2 className="read-title">{title}</h2>
+}
+
+function ReadyPrompt({ view, children }: { view: Snapshot; children: ReactNode }) {
+  const landscape = isShowdown(view.phase)
+    ? view.game !== 'templeRun' && showdownReady(view.genie === view.player.id).landscape
+    : games[view.game].phoneReady?.landscape
+  return (
+    <div className="ready-prompt">
+      <div className="ready-moon" aria-hidden="true">
+        <Sticker game={view.game} mask={view.genieMask} />
+      </div>
+      {children}
+      {landscape && !view.ready && (
+        <div className="rotate-phone">
+          <span aria-hidden>
+            <RotateCcw />
+            <Smartphone />
+          </span>
+          Hold your phone sideways
+        </div>
+      )}
     </div>
-  ) : null
+  )
 }
 
 function Idle({ view: v }: { view: Snapshot }) {

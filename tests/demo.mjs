@@ -32,7 +32,7 @@ export async function checkDemo(browser, origin, options) {
     assert.equal(await demo.locator('.demo-phone select option').count(), 3)
     await demo.locator('.stage-ready .perk').filter({ hasText: 'Every dash drops an extra bomb' }).waitFor()
     assert.equal(await demo.locator('.advantage').count(), 0)
-    assert.equal(await pad.locator('.sticker-geen').count(), 0)
+    await pad.locator('.ready-moon .sticker-geen').waitFor()
     const face = await demo
       .locator('.sticker-geen .prop')
       .evaluate((prop) => getComputedStyle(prop, '::after').backgroundImage)

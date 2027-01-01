@@ -218,10 +218,34 @@ try {
   const play = async () => {
     await waitReady()
     await checkScoreboard()
+    const example = host.locator('.stage-ready .preview-screen .ar-broadcast')
+    await example.waitFor()
+    await host.locator('.preview-label i:first-child[data-active]').waitFor()
+    const opening = await example.elementHandle()
+    await ctx.clock.fastForward(7000)
+    await host.locator('.preview-label i:nth-child(2)[data-active]').waitFor()
+    assert.equal(await opening.evaluate((node) => node.isConnected), false)
+    assert.equal(await example.count(), 1)
+    assert.equal(await host.locator('.game-screen > *').count(), 0)
+    for (const phone of phones) {
+      assert.equal(await phone.locator('.preview-screen').count(), 0)
+      assert.ok(await phone.locator('.ready-cta').isEnabled())
+      const prop = phone.locator('.ready-moon .sticker-horseRace .prop')
+      if (phone === genie) {
+        const rider = await prop.evaluate((el) => getComputedStyle(el, '::after').backgroundImage)
+        assert.match(rider, /masks\/drama\/genieHorse\.webp/)
+      } else assert.match(await background(prop), /race\/runners\.png/)
+    }
+    await shot(host, 'ready-demo')
     await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))
     await host.locator('[data-flight="enter"]').waitFor()
     await ctx.clock.fastForward(1900)
     await host.waitForSelector('.match:not(:has([data-flight], .round-panel)) > .game-screen:not([hidden])')
+    assert.equal(await host.locator('.preview-screen').count(), 0)
+    for (const phone of phones) {
+      await phone.locator('.phone[data-phase="playing"]').waitFor()
+      assert.equal(await phone.locator('.ready-moon').count(), 0)
+    }
     await checkField()
   }
   const choose = async (p) => {

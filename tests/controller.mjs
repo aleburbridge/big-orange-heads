@@ -312,17 +312,27 @@ async function checkReady(page) {
   const button = page.locator('.ready-cta:enabled')
   await button.waitFor()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  assert.equal(await page.locator('.orrery, .phone-title, .sticker, .perk').count(), 0)
+  assert.equal(await page.locator('.orrery, .phone-title, .perk').count(), 0)
+  const moon = page.locator('.ready-moon')
+  const hat = moon.locator('.sticker-horseRace .hat')
+  await hat.waitFor()
+  assert.match(await hat.evaluate((el) => getComputedStyle(el).animationName), /wave-up/)
   const sky = await page.locator('.phone').evaluate((el) => getComputedStyle(el).backgroundImage)
   assert.match(sky, /near.*far.*stars/)
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     const rect = await button.boundingBox()
     assert.ok(Math.abs(rect.x + rect.width / 2 - width / 2) < 1)
-    assert.ok(Math.abs(rect.y + rect.height / 2 - height / 2) < 1)
+    const art = await moon.boundingBox()
+    const bar = await page.locator('.phone-bar').boundingBox()
+    assert.ok(Math.abs(art.x + art.width / 2 - width / 2) < 1)
+    assert.ok(Math.abs((art.y + rect.y + rect.height) / 2 - height / 2) < 1)
+    assert.ok(art.width >= (width < height ? 0.78 * width : 0.35 * height))
+    assert.ok(art.y > bar.y + bar.height && art.y + art.height < rect.y)
     await page.screenshot({ path: 'test-results/phone-ready-' + width + '.png' })
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await hat.evaluate((el) => getComputedStyle(el).animationName), 'none')
 }
 
 async function checkPenguinRecovery(page, { send, inputs }) {
@@ -333,21 +343,23 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   })
   // A failed terrain fetch should recover without rejoining the round.
   let failed = false
-  await page.route(
-    '**/penguins/snow1.jpg',
-    (route) => {
-      failed = true
-      return route.fulfill({ status: 503 })
-    },
-    { times: 1 },
-  )
+  await page.route('**/penguins/snow1.jpg', (route) => {
+    if (failed || route.request().resourceType() !== 'fetch') return route.continue()
+    failed = true
+    return route.fulfill({ status: 503 })
+  })
   const roundId = 'penguins'
   const match = { ...state, game: 'penguins', roundId }
   send({ ...match, phase: 'ready', ready: false })
   await page.locator('.rotate-phone').waitFor()
-  assert.equal(await page.locator('.snow-toss').count(), 0)
+  await page.locator('.ready-moon .snow-toss').waitFor()
+  const button = page.locator('.ready-cta:enabled')
+  await button.waitFor()
+  const hint = await page.locator('.rotate-phone').boundingBox()
+  const rect = await button.boundingBox()
+  assert.ok(hint.y > rect.y + rect.height && hint.y + hint.height < 568)
   await takeClicks(page)
-  await page.locator('.ready-cta:enabled').tap()
+  await button.tap()
   assert.match(await takeClicks(page), /^ready-select-[1-5]$/)
   const data = {
     tick: 60,
@@ -365,6 +377,7 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   send({ type: 'control', roundId, data })
   const eyes = page.locator('.penguin-eyes')
   await page.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
+  assert.equal(await page.locator('.ready-moon').count(), 0)
   assert(failed)
   assert(inputs.some((m) => m.type === 'ready' && m.roundId === roundId))
   assert.deepEqual(await eyes.boundingBox(), { x: 0, y: 0, width: 320, height: 568 })

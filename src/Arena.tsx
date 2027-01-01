@@ -7,7 +7,16 @@ import { playPauseSound } from './hostAudio'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
 import { prepareShowdown, showdownTitle } from './showdown'
-import { useEffect, type CSSProperties, type Ref } from 'react'
+import {
+  Component,
+  createContext,
+  Suspense,
+  useEffect,
+  type ComponentType,
+  type ContextType,
+  type CSSProperties,
+  type Ref,
+} from 'react'
 import { RoundPanel } from './RoundPanel'
 import { CloudPalace } from './sky/CloudPalace'
 import { GenieName } from './GenieName'
@@ -20,6 +29,39 @@ import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
 import './arena.css'
 import './flight.css'
+
+// The entry point can supply a moving playbill without coupling the stage to the demo table.
+export const ReadyIllustration = createContext<ComponentType<{ game: MatchView }> | null>(null)
+
+// A missing preview chunk or failed renderer must leave the room and Ready controls intact.
+class Playbill extends Component<{ game: MatchView }> {
+  static contextType = ReadyIllustration
+  declare context: ContextType<typeof ReadyIllustration>
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    const { game: g } = this.props
+    const Illustration = !this.state.failed && this.context
+    return (
+      <div
+        className={Illustration ? 'playbill preview' : 'playbill still'}
+        data-game={g.game}
+        aria-hidden="true"
+      >
+        {Illustration && (
+          <Suspense fallback={null}>
+            <Illustration game={g} />
+          </Suspense>
+        )}
+        <Sticker mask={g.genieMask} game={g.game} />
+      </div>
+    )
+  }
+}
 
 function titleOf(g: MatchView) {
   return g.game === 'templeRun'
@@ -35,16 +77,13 @@ function Stage({ game: g }: { game: MatchView }) {
   }, [g.phase])
   const title = titleOf(g)
   const result = sideName(g.winner) + ' won the round'
-  const temple = g.game === 'templeRun'
   const person = g.genieName
   const choice = g.locks.size > 0
   return (
     <div className={'stage stage-' + g.phase}>
       {isReady(g.phase) && (
-        <>
-          <div className="playbill" aria-hidden="true">
-            <Sticker mask={g.genieMask} game={isShowdown(g.phase) && !temple ? 'showdown' : g.game} />
-          </div>
+        <div className="playbill-layout">
+          <Playbill key={g.roundId} game={g} />
           <div className="announcement">
             <h1>
               <CutType stock="sky">{title}</CutType>
@@ -55,7 +94,7 @@ function Stage({ game: g }: { game: MatchView }) {
               </b>
             )}
           </div>
-        </>
+        </div>
       )}
       {choice && (
         <>
