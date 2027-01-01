@@ -102,6 +102,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Unionize | Stay together 3 seconds to share a shield. The next hit to either player breaks it. | No |
 | Personal Space | Run through a teammate to detonate 15 damage. Each pair recharges in 2 seconds. | Yes |
 | Peer Review | Hit opposite eyes within 0.2 seconds of a teammate to repeat both shots. Sync on the exposed heart instead once it opens. | Yes |
+| Blood Transfusion | Overlap to equalize health by 5 HP per second. While equal, both fire an extra bullet per shot. | Yes |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

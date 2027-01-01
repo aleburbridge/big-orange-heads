@@ -290,6 +290,11 @@ export const heartAttack: Game = {
             'Peer Review',
             'Hit opposite eyes within 0.2 seconds of a teammate to repeat both shots. Sync on the exposed heart instead once it opens.',
           ),
+          pick(
+            'blood',
+            'Blood Transfusion',
+            'Overlap to equalize health by 5 HP per second. While equal, both fire an extra bullet per shot.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

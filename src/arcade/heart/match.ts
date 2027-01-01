@@ -77,6 +77,7 @@ export type Runner = Seat & {
   contacts: Map<Runner, number>
   explosion: number
   review?: { shot: Shot; at: number; spot: number }
+  blood: number
 }
 type Shot = {
   x: number
@@ -179,6 +180,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         together: 0,
         contacts: new Map(),
         explosion: 0,
+        blood: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -669,6 +671,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       for (const side of [-1, 1]) s.shots.push({ ...shot, vx: side * c.bulletSpeed * 0.18, extra: true })
     if (r.jumps) volley(r, r.jumps)
     if (covering(r)) volley(r, count(r, 'cover'), undefined, 1, r.x + 24)
+    if (r.blood) volley(r, r.blood)
 
     r.muzzle = s.tick
     s.sounds.add('shot')
@@ -927,6 +930,22 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
           }
           r.contacts.set(p, Infinity)
         }
+    for (const r of runners) r.blood = 0
+    for (const r of runners)
+      if (r.hp && has(r, 'blood')) {
+        const p = runners.find((p) => touching(r, p))
+        if (!p) continue
+        if (s.tick % 12 === 0) {
+          const d = clamp((r.hp - p.hp) / 2, -1, 1)
+          r.hp -= d
+          p.hp += d
+        }
+        if (Math.abs(r.hp - p.hp) < 1e-7) {
+          const n = count(r, 'blood')
+          p.blood += n
+          r.blood += n
+        }
+      }
 
     for (const r of runners) if (r.hp) shoot(r)
     for (const r of runners) {

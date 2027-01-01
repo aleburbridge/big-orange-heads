@@ -549,3 +549,16 @@ it('Peer Review', () => {
   step(30)
   expect(s.maxHp - s.boss.hp).toBe(32)
 })
+
+it('Blood Transfusion', () => {
+  const { s, r, a, run, step } = fight(['blood'])
+  a.hp = 90
+  a.x = r.x
+  step(59)
+  expect(r.hp).toBe(96)
+  run(true)
+  run(true, false, 0, a)
+  step()
+  expect([a.hp, r.hp]).toEqual([95, 95])
+  expect(s.shots).toHaveLength(4)
+})
