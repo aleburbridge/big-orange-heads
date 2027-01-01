@@ -1,5 +1,6 @@
+import type { Delivery } from './types'
+
 // Prefer one direct WebRTC peer per seat. Relay packets over the lobby connection only if needed.
-export type Delivery = 'reliable' | 'fast'
 export type Seat = {
   id: string
   name: string

@@ -1,202 +1,40 @@
 import { HashBrown } from './HashBrown'
 import { maskStyle, moodOf } from './genie/selection'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, Backpack, Check, Gem, RotateCcw, Smartphone } from 'lucide-react'
-import { createPhone, savedName, type PhoneLink } from './net'
+import { savedName } from './net'
 import { games } from './catalog'
 import { BonusPanel } from './extras'
-import type { Game, Options } from './types'
+import { usePhone, type ControllerProps } from './usePhone'
 import { MaskPicker } from './MaskPicker'
 import { GenieName } from './GenieName'
 import { DepthScene, useDepthTilt } from './DepthScene'
 import { Orrery } from './sky/Orrery'
 import { StatIcon } from './StatIcon'
 import { RoundPanel } from './RoundPanel'
-import { showdownController, showdownTitle, showdownReady } from './showdown'
-import { isLive, isReady, isShowdown, type HostPacket, type Snapshot } from './messages'
+import { showdownTitle, showdownReady } from './showdown'
+import { isLive, isReady, isShowdown, type Snapshot } from './messages'
 import { Sticker, Mascot, Countdown, Modal, sideName, Scrap } from './common'
 import { Masthead, CutType } from './Lettering'
 import './phone.css'
 import './choices.css'
 
-type Lobby = Extract<HostPacket, { type: 'lobby' }>
-type Active = { id: string; handle: ReturnType<Game['controller']>; paused: boolean }
-type ControllerProps =
-  | { room: string; connect?: never }
-  | { room?: never; connect: (receive: (packet: HostPacket) => void) => PhoneLink }
-
-export function Controller({ room, connect }: ControllerProps) {
-  const [name, setName] = useState(() => (room && savedName(room)) || '')
-  const [status, setStatus] = useState('')
-  const [error, setError] = useState('')
-  const [lobby, setLobby] = useState<Lobby>()
-  const [view, setView] = useState<Snapshot>()
-  const [setup, setSetup] = useState(false)
-  const [bag, setBag] = useState(false)
-  const [test, setTest] = useState(0)
-  const link = useRef<PhoneLink | undefined>(undefined)
-  const options = useRef<Options | undefined>(undefined)
-  const root = useRef<HTMLDivElement>(null)
-  const active = useRef<Active | undefined>(undefined)
-  const snapshot = useRef<Snapshot | undefined>(undefined)
-  const session = useRef<string | undefined>(undefined)
-  const synchronized = useRef(0)
-  const now = useCallback(() => {
-    const state = snapshot.current
-    return state ? state.now + (state.paused || state.cue ? 0 : performance.now() - synchronized.current) : 0
-  }, [])
-  function stop() {
-    active.current?.handle.stop?.()
-    active.current = undefined
-    root.current?.replaceChildren()
-    setSetup(false)
-  }
-  function clear() {
-    stop()
-    snapshot.current = undefined
-    setLobby(undefined)
-    setView(undefined)
-    setBag(false)
-  }
-  function handle(packet: HostPacket) {
-    if (packet.type === 'lobby') {
-      if (snapshot.current) clear()
-      setLobby(packet)
-    } else if (packet.type === 'init') {
-      clear()
-      session.current = packet.session
-      options.current = packet.options
-    } else if (packet.type === 'control') {
-      if (active.current?.id === packet.roundId) active.current.handle.receive?.(packet.data)
-    } else if (packet.type === 'state' && packet.session === session.current && options.current) {
-      const { roundId, phase, paused } = packet
-      const old = snapshot.current
-      snapshot.current = packet
-      synchronized.current = performance.now()
-      if (phase !== old?.phase) {
-        setBag(false)
-        root.current?.ownerDocument.defaultView?.scrollTo(0, 0)
-      }
-      setView(packet)
-      if (!isLive(phase) && !isReady(phase)) {
-        if (active.current) stop()
-        return
-      }
-      if (active.current?.id !== roundId) {
-        stop()
-        const controller = isShowdown(phase) ? showdownController : games[packet.game].controller
-        const handle = controller({
-          root: root.current!,
-          playerId: packet.player.id,
-          options: options.current,
-          now: () =>
-            snapshot.current && isLive(snapshot.current.phase)
-              ? Math.max(0, now() - snapshot.current.roundStart)
-              : 0,
-          send: (data, delivery) => {
-            if (
-              snapshot.current &&
-              isLive(snapshot.current.phase) &&
-              !snapshot.current.cue &&
-              !snapshot.current.paused &&
-              active.current?.id === roundId
-            )
-              link.current?.send({ type: 'control', roundId, data }, delivery)
-          },
-        })
-        active.current = { id: roundId, handle, paused: false }
-        void Promise.resolve(handle.ready)
-          .then(() => {
-            if (active.current?.handle !== handle) return
-            setSetup(true)
-            if (snapshot.current && isLive(snapshot.current.phase))
-              link.current?.send({ type: 'ready', roundId })
-          })
-          .catch(() => setError('Controller setup failed. Reload this tab to try again.'))
-      }
-      const held = paused || !!packet.cue
-      if (active.current.paused !== held) {
-        active.current.paused = held
-        active.current.handle.paused?.(held)
-      }
-    }
-  }
+export function Controller(props: ControllerProps) {
+  const { room } = props
+  const { root, lobby, match, name, setName, join, status, error, send } = usePhone(props)
+  const view = match?.view
+  const setup = match?.setup
   const resumeName = room && !lobby && !view && !status ? savedName(room, true) : undefined
-  function join(label: string, resume = false) {
-    if (!room || !label.trim()) return
-    link.current?.close()
-    setError('')
-    link.current = createPhone(
-      room,
-      label.trim(),
-      {
-        status: setStatus,
-        connected: (_, name) => {
-          setName(name)
-          setStatus('Connected')
-        },
-        disconnected: clear,
-        error: (text) => {
-          setError(text)
-          setStatus('')
-        },
-        receive: (msg) => handle(msg as HostPacket),
-      },
-      resume,
-    )
-  }
+  const [bag, setBag] = useState(false)
+  const [waves, setWaves] = useState(0)
   useEffect(() => {
-    if (connect) link.current = connect(handle)
-    else {
-      const user = savedName(room)
-      if (user) join(user)
-    }
-    return () => {
-      link.current?.close()
-      active.current?.handle.stop?.()
-      active.current = undefined
-    }
-  }, [room, connect])
-  useEffect(() => {
-    if (!lobby) return
-    let n = 0
-    function sample(event: DeviceOrientationEvent) {
-      if (event.gamma !== null) link.current?.send({ type: 'sample', seq: ++n, tilt: event.gamma }, 'fast')
-    }
-    window.addEventListener('deviceorientation', sample)
-    return () => window.removeEventListener('deviceorientation', sample)
-  }, [lobby?.index, !!lobby])
-  useEffect(() => {
-    // A motion round or a quiet vote can outlast the display's idle timer.
-    if (!view || view.phase === 'victory' || !navigator.wakeLock) return
-    let disposed = false
-    let lock: WakeLockSentinel | undefined
-    const acquire = async () => {
-      if (document.hidden || (lock && !lock.released)) return
-      try {
-        const handle = await navigator.wakeLock.request('screen')
-        if (disposed) void handle.release()
-        else lock = handle
-      } catch {
-        // A device in battery saver can decline. Normal play remains available.
-      }
-    }
-    void acquire()
-    document.addEventListener('visibilitychange', acquire)
-    return () => {
-      disposed = true
-      document.removeEventListener('visibilitychange', acquire)
-      void lock?.release()
-    }
-  }, [view?.session, view?.phase === 'victory'])
+    setBag(false)
+    root.current?.ownerDocument.defaultView?.scrollTo(0, 0)
+  }, [view?.session, view?.player.id, view?.phase])
   const isGenie = view && view.genie === view.player.id
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
   const phone = useDepthTilt<HTMLElement>(
     !bag && !view?.paused && (!view || isReady(view.phase) || view.phase === 'spin'),
-  )
-  const sendBonus = useCallback(
-    (data: unknown) => link.current?.send({ type: 'bonus', session: snapshot.current?.session, data }),
-    [],
   )
   return (
     <main
@@ -265,11 +103,11 @@ export function Controller({ room, connect }: ControllerProps) {
             className="buzz"
             aria-label="Tap to wave"
             onClick={() => {
-              link.current?.send({ type: 'buzz' })
-              setTest((t) => t + 1)
+              send({ type: 'buzz' })
+              setWaves((n) => n + 1)
             }}
           >
-            <Mascot key={test} kind="palace" mask={lobby.mask} />
+            <Mascot key={waves} kind="palace" mask={lobby.mask} />
             <span className="wave-label">
               <CutType>Tap to wave</CutType>
             </span>
@@ -277,7 +115,7 @@ export function Controller({ room, connect }: ControllerProps) {
           <MaskPicker
             label="Choose your Genie mask"
             selected={lobby.mask}
-            choose={(mask) => link.current?.send({ type: 'mask', mask })}
+            choose={(mask) => send({ type: 'mask', mask })}
           />
           <span className="admission">
             Seat {lobby.index + 1} · {lobby.count}/8
@@ -323,10 +161,10 @@ export function Controller({ room, connect }: ControllerProps) {
             <BonusPanel
               key={view.session}
               value={view.bonus}
-              options={options.current!}
-              now={now}
+              options={match.options}
+              now={match.now}
               paused={view.paused || !!view.cue}
-              send={sendBonus}
+              send={(data) => send({ type: 'bonus', session: view.session, data })}
             />
           </div>
           {controlled && <RoundTitle view={view} />}
@@ -338,15 +176,17 @@ export function Controller({ room, connect }: ControllerProps) {
           {isReady(view.phase) && (
             <button
               className="action ready-cta"
-              disabled={!setup || view.ready || view.paused}
-              onClick={() => link.current?.send({ type: 'ready', roundId: view.roundId })}
+              disabled={setup !== 'ready' || view.ready || view.paused}
+              onClick={() => send({ type: 'ready', roundId: view.roundId })}
             >
               {view.ready ? (
                 <>
                   <Check /> Ready
                 </>
-              ) : setup ? (
+              ) : setup === 'ready' ? (
                 <CutType>I’m ready</CutType>
+              ) : setup === 'failed' ? (
+                'Setup failed'
               ) : (
                 'Setting up…'
               )}
@@ -358,10 +198,8 @@ export function Controller({ room, connect }: ControllerProps) {
             <Choose
               key={view.prompt.id + (view.paused ? '/paused' : '/live')}
               view={view}
-              now={now}
-              send={(slots, confirm) =>
-                link.current?.send({ type: 'choice', id: view.prompt?.id, slots, confirm })
-              }
+              now={match.now}
+              send={(slots, confirm) => send({ type: 'choice', id: view.prompt?.id, slots, confirm })}
             />
           ) : (
             !controlled && <Idle view={view} />
