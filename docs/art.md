@@ -46,7 +46,7 @@ Thing-Thing Arena Classic uses the supplied game artwork for its arena, characte
 
 ## Collage and animation principles
 
-Aim for a vintage paper collage that feels playful and a little uncanny. The animated Genie pairs a low-poly mask, hands, lamp and crystals with cut-paper butterflies.
+Aim for a vintage paper collage that feels playful and a little uncanny. The animated Genie pairs a low-poly mask, hands, lamp and smoke with cut-paper butterflies.
 
 ### Artwork and construction
 
@@ -82,9 +82,9 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](.
 
 Players can preview any mask in the lobby. During play, only the [current Genie](../src/genie/selection.ts) wears a mask on the shared screen and phones. At handoff, switch to the incoming Genie’s selection and restore the outgoing player’s human art. The default is [Bejeweled](../src/genie/mask.ts), an open-backed 3D mask. The supplied image guided the silhouette, facial planes, glowing eyes and forehead jewel. The mesh is original and uses no pixels from the reference. The [renderer](../src/genie/render.ts) projects the facets onto a transparent canvas, with a moving reflection and light from the lamp.
 
-The [hand poses](../src/genie/props.ts) use polygon rings around the fingers, wrists and cuffs. The [lamp](../src/genie/pieces/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. The lamp spout carries a spray of ten faceted crystals. In the lobby, [two curved trails](../src/genie/GenieTrails.tsx) use varied sizes of the same crystal. A wave runs from the mask toward each cuff while smaller stones drift around the larger ones. As the palm moves down the player list, the trail adds diamonds to keep their spacing consistent. Reduced motion holds the stones still and updates the trails when the layout or player count changes.
+The [hand poses](../src/genie/props.ts) use polygon rings around the fingers, wrists and cuffs. The [lamp](../src/genie/pieces/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. [Blue and violet smoke](../src/genie/smoke.ts) rises from the lamp opening behind the mask. In the lobby, [two more trails](../src/genie/GenieTrails.tsx) connect the mask to the cuffs. The curves follow the palm as it moves down the player list. Reduced motion holds the smoke still and updates its shape when the layout or player count changes.
 
-Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. On the host homepage, both finishes follow the mouse across the window. The face turns and nods toward the cursor, then centers when the mouse leaves or the window loses focus. It blinks in place between movements. The phone and in-game faces keep their eight-second turn. The Genie animates at 20 frames per second, including mouse tracking, hands, crystals and trails. The brass lamp stays still. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
+Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. On the host homepage, both finishes follow the mouse across the window. The face turns and nods toward the cursor, then centers when the mouse leaves or the window loses focus. It blinks in place between movements. The phone and in-game faces keep their eight-second turn. The Genie animates at 20 frames per second, including mouse tracking, hands and smoke. The brass lamp stays still. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
 
 ### Editing the Genie in Blender
 
@@ -120,7 +120,7 @@ Use **Bejeweled, Batman and Japanese Oni** as the style references. Check the si
 | Cat | 88 | Rose |
 | Majora’s Mask | 72 | Violet |
 
-The supplied `captainfalcon.glb` shows Polygon Captain Falcon. Its spherical and linear texture mapping meshes have 180 and 12 triangles respectively. Use their combined **192 triangles** as the target for each alternate shell, each hand, the glove and the lamp. Each alternate shell has a separate 58-triangle jewel and setting, giving 250 triangles when assembled. Preserve the original Bejeweled mask with its 162 panels (294 triangles), violet Opal finish, fine outlines and glowing eyes. Draw the same fine lines along every visible facet on all eight masks, including both Drama expressions. The canvas renderer applies pale lines in Opal and warm gold lines in Amber. The [model tests](../src/genie/genie.test.ts) allow a 5% difference. The small crystal spray has 100 triangles. The reference’s 32 × 32 texture informed the stepped reflection, pale pink highlights and plum shadows. The game calculates its own colors from the turning facets and retains each mask’s identifying accents. No Captain Falcon mesh, pixels or animation clips ship with the game.
+The supplied `captainfalcon.glb` shows Polygon Captain Falcon. Its spherical and linear texture mapping meshes have 180 and 12 triangles respectively. Use their combined **192 triangles** as the target for each alternate shell, each hand, the glove and the lamp. Each alternate shell has a separate 58-triangle jewel and setting, giving 250 triangles when assembled. Preserve the original Bejeweled mask with its 162 panels (294 triangles), violet Opal finish, fine outlines and glowing eyes. Draw the same fine lines along every visible facet on all eight masks, including both Drama expressions. The canvas renderer applies pale lines in Opal and warm gold lines in Amber. The [model tests](../src/genie/genie.test.ts) allow a 5% difference. The reference’s 32 × 32 texture informed the stepped reflection, pale pink highlights and plum shadows. The game calculates its own colors from the turning facets and retains each mask’s identifying accents. No Captain Falcon mesh, pixels or animation clips ship with the game.
 
 Cat draws on a [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) model from Mint. The other alternate masks use the supplied references below.
 
@@ -136,7 +136,7 @@ Cat draws on a [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) mod
 
 [Golden Genie Lamp by Mint](https://mint.gg/free-3d-models/golden-genie-lamp) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [source GLB](https://cdn.mint.gg/owned-artifacts/b77674068fc2aa22917738d3b0d9870624e7aa9830046ac29796fe20b532215b). No attribution required.
 
-The lamp follows the left-facing silhouette of the Mint model. Its open-backed shell uses 93 four-sided panels and 6 triangles (192 triangles when triangulated). Run the panel rows around the domed lid, bowl and flared foot. Follow the bend of the spout and the curl of the handle with a raised ridge. Keep the dark opening in the flared lip under the crystal spray and the handle open through the full turn. Leave the brass bowl free of jewels and settings.
+The lamp follows the left-facing silhouette of the Mint model. Its open-backed shell uses 93 four-sided panels and 6 triangles (192 triangles when triangulated). Run the panel rows around the domed lid, bowl and flared foot. Follow the bend of the spout and the curl of the handle with a raised ridge. Keep the dark opening in the flared lip under the smoke and the handle open through the full turn. Leave the brass bowl free of jewels and settings.
 
 ## Cloud Palace
 
@@ -172,7 +172,7 @@ The scan names below identify sources. The game downloads no assets at runtime f
 
 ## Lobby background and hands
 
-The original star chart crop remains in `hercules.webp`. The earlier hand engravings guided the poses of the 3D hands. The lamp and cuffs use 3D crystals. The offline studies use their render in `prisms.webp`.
+The original star chart crop remains in `hercules.webp`. The earlier hand engravings guided the poses of the 3D hands. The cuff jewels stay on the hands. The offline studies use a still frame of the smoke in `smoke.webp`.
 
 - `stars.jpg` · [Star Cluster in Hercules, plate XIV, Étienne Léopold Trouvelot, 1882](https://commons.wikimedia.org/wiki/File:Trouvelot_-_Star_Cluster_in_Hercules.jpg). Public domain. [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Trouvelot_-_Star_Cluster_in_Hercules.jpg/1280px-Trouvelot_-_Star_Cluster_in_Hercules.jpg)
 - `index.svg` · [Index 435, John Polhemus Printing Co., 1895](https://commons.wikimedia.org/wiki/File:Polhemus_Index_435.svg). Public domain. [Printer’s pointing hand](https://upload.wikimedia.org/wikipedia/commons/4/42/Polhemus_Index_435.svg)

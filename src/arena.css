@@ -72,8 +72,8 @@
 .stage .genie-orbit {
   translate: 0 0 6cqw;
 }
-.stage .genie-prisms {
-  translate: -50% -93.333% 4cqw;
+.stage .genie-smoke {
+  translate: -50% -93.333% 2cqw;
 }
 .stage .genie-lamp {
   translate: 0 0 4cqw;
@@ -448,7 +448,7 @@
   object-fit: contain;
   rotate: -4deg;
 }
-.wishing-lamp .genie-prisms {
+.wishing-lamp .genie-smoke {
   position: absolute;
   width: 64%;
   top: 39%;

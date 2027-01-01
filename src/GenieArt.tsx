@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { paintPlume } from './genie/smoke'
 import { props } from './genie/props'
 import { defaultMask, type Mask, type Mood } from './genie/selection'
 import type { Facet } from './genie/mask'
@@ -12,12 +13,17 @@ export function GenieArt({
   mood = 'preview',
   followMouse = false,
 }: {
-  part: Prop | 'face'
+  part: Prop | 'face' | 'smoke'
   mask?: Mask
   mood?: Mood
   followMouse?: boolean
 }) {
-  const { width, height } = part === 'face' ? { width: 900, height: 1060 } : props[part]
+  const { width, height } =
+    part === 'face'
+      ? { width: 900, height: 1060 }
+      : part === 'smoke'
+        ? { width: 600, height: 600 }
+        : props[part]
   const canvas = useRef<HTMLCanvasElement>(null)
   const finish = new URLSearchParams(location.search).get('genie') === 'amber' ? 'amber' : 'opal'
   // Keep the target through mask changes when a player waves in the lobby.
@@ -48,7 +54,7 @@ export function GenieArt({
   useEffect(() => {
     const element = canvas.current!
     const ctx = element.getContext('2d')!
-    // Paint the lamp once at full resolution. Its crystal spray has its own canvas.
+    // Paint the lamp once at full resolution. The rising smoke has its own canvas.
     if (part === 'lamp') return paintProp(ctx, finish, 0, part)
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let disposed = false
@@ -59,6 +65,7 @@ export function GenieArt({
     const look = { x: 0, y: 0 }
     let previous = 0
     function render(time: number) {
+      if (part === 'smoke') return paintPlume(ctx, time)
       if (part !== 'face') return paintProp(ctx, finish, time, part, mask)
       if (followMouse) {
         // Ease toward the cursor at the same rate on fast and slow displays.
@@ -94,7 +101,8 @@ export function GenieArt({
       else if (!document.hidden) draw(performance.now())
     }
     const observer = new ResizeObserver(() => {
-      const scale = Math.min(1, Math.max(0.25, (element.clientWidth * 2) / width))
+      const density = part === 'smoke' ? 1 : 2
+      const scale = Math.min(1, Math.max(0.25, (element.clientWidth * density) / width))
       if (element.width === Math.round(width * scale)) return
       element.width = Math.round(width * scale)
       element.height = Math.round(height * scale)

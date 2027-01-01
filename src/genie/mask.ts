@@ -3,7 +3,6 @@ import face from './pieces/bejeweled.json'
 export type Point = [number, number, number]
 type Surface =
   | number
-  | 'crystal'
   | 'porcelain'
   | 'shell'
   | 'opal'

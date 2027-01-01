@@ -62,10 +62,6 @@ function lacquer({ points, surface }: Facet, amber: boolean, phase: number, beje
   switch (surface) {
     case 'porcelain':
       return metal(0xebc8dc)
-    case 'crystal':
-      return amber
-        ? `hsl(${171 + 28 * y} 82% ${42 + light * 42 + 19 * gleam}%)`
-        : `hsl(${241 + 31 * x} 84% ${52 + light * 34 + 16 * gleam}%)`
     case 'brass': {
       const reflection = 0.5 + 0.5 * Math.sin(6 * y + 1.5 * x + phase)
       return `hsl(${31 + 12 * light + 5 * reflection} 86% ${Math.max(13, 28 + 32 * light + 32 * shine + 17 * reflection + 12 * rim)}%)`
@@ -247,17 +243,6 @@ export function paintProp(
   }
   ctx.setTransform(ctx.canvas.width / width, 0, 0, ctx.canvas.height / height, 0, 0)
   ctx.clearRect(0, 0, width, height)
-  if (prop === 'prisms') {
-    // Pivot around the spout so the bottom point stays fixed.
-    const dx = 0.06 * sway(seconds, 4),
-      dy = 0.05 * sway(seconds, 8 / 3)
-    const drift = ([x, y, z]: Point): Point => {
-      const offset = y - 280
-      return [x + offset * dx + z * sin, y + offset * dy, z * cos - (x - cx) * sin]
-    }
-    drawMesh(ctx, mesh, drift, finish === 'amber', phase, { width: 0.8 })
-    return
-  }
   const hand = prop !== 'lamp' && id !== undefined
   drawMesh(
     ctx,
@@ -268,87 +253,4 @@ export function paintProp(
     prop === 'lamp' ? { width: 1.5, color: '#fff2bd85' } : { width: 1.6 },
     hand && id === defaultMask,
   )
-}
-
-// Instance the large crystal at the base of the Blender spray along each arm.
-// Its first ten facets share two tips. Use the tip axis as the local X axis.
-const crystal = props.prisms.mesh.slice(0, 10)
-const [ax, ay] = crystal[0].points[1]
-const [bx, by] = crystal[1].points[1]
-const axis = Math.atan2(by - ay, bx - ax)
-const span = Math.hypot(bx - ax, by - ay)
-const fleck = crystal.map(({ points }): Facet => ({ points, surface: 'gold' }))
-
-function paintDiamond(
-  ctx: CanvasRenderingContext2D,
-  amber: boolean,
-  phase: number,
-  x: number,
-  y: number,
-  angle: number,
-  length: number,
-  gold: boolean,
-) {
-  const scale = length / span
-  const cos = scale * Math.cos(angle - axis)
-  const sin = scale * Math.sin(angle - axis)
-  function project([u, v, z]: Point): Point {
-    u -= (ax + bx) / 2
-    v -= (ay + by) / 2
-    return [x + u * cos - v * sin, y + u * sin + v * cos, z * scale]
-  }
-  drawMesh(ctx, gold ? fleck : crystal, project, amber, phase, { width: 0.45 })
-}
-
-// Alternate large stones with smaller cuts so their tips have room to swing.
-const jewelSizes = [1.05, 0.62, 1.55, 0.5, 1.16, 0.76, 1.38, 0.56]
-
-// Sample by distance so longer reaches add diamonds without stretching the facets.
-export function paintTrail(
-  ctx: CanvasRenderingContext2D,
-  path: SVGPathElement,
-  step: number,
-  amber: boolean,
-  seconds: number,
-) {
-  const length = path.getTotalLength()
-  const turn = Math.PI * sway(seconds, 4)
-  for (let i = 0, d = step * 0.42; d < length; i++, d += step) {
-    const p = path.getPointAtLength(d)
-    const q = path.getPointAtLength(Math.min(length, d + 1))
-    const angle = Math.atan2(q.y - p.y, q.x - p.x)
-    const phase = turn + i * 2.4
-    // Send the wave from the mask toward the cuff, fading it at both ends.
-    const lift = Math.sin((Math.PI * d) / length)
-    const wave = (Math.PI * seconds) / 1.4 + i * 0.64
-    const rock = sway(seconds + i * 0.37, 3.2)
-    const size = step * jewelSizes[i % jewelSizes.length] * (1 + 0.12 * rock)
-    const ripple = step * lift * (0.86 * Math.sin(wave) + 0.22 * rock)
-    const nx = -Math.sin(angle)
-    const ny = Math.cos(angle)
-    paintDiamond(
-      ctx,
-      amber,
-      phase,
-      p.x + nx * ripple,
-      p.y + ny * ripple,
-      angle + 0.44 * Math.cos(wave) * lift + 0.38 * rock,
-      size,
-      false,
-    )
-    // The little stones drift on opposite sides of the larger ones.
-    const spin = Math.PI * seconds + i * 2.4
-    const drift = step * lift * 0.48 * Math.cos(spin)
-    const offset = ripple + step * (i % 2 ? 1 : -1) * (0.7 + 0.53 * lift * Math.sin(spin))
-    paintDiamond(
-      ctx,
-      amber,
-      phase,
-      p.x + nx * offset + ny * drift,
-      p.y + ny * offset - nx * drift,
-      angle + 0.65 + 0.8 * Math.sin(spin),
-      step * (0.42 + 0.18 * Math.cos(phase)),
-      i % 3 === 1,
-    )
-  }
 }

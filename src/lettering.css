@@ -108,11 +108,16 @@
   object-fit: contain;
   rotate: -4deg;
 }
-.genie-scene .genie-prisms {
+.genie-smoke,
+.genie-trails {
+  opacity: 0.92;
+  filter: drop-shadow(0 0 5px #998bffbf);
+}
+.genie-scene .genie-smoke {
   position: absolute;
   left: 32%;
   top: 79.5%;
-  width: 31%;
+  width: 60%;
   translate: -50% -93.333%;
 }
 .cut-star {

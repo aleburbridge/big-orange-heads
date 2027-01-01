@@ -32,9 +32,12 @@ try {
       return hand
     }
 
-    const prisms = canvas(780, 688)
-    prisms.getContext('2d').drawImage(render('prisms'), 128, 321, 242, 242)
-    const art = { palm, prisms, lamp: render('lamp') }
+    const { paintPlume } = await import('/src/genie/smoke.ts')
+    const plume = canvas(468, 468)
+    paintPlume(plume.getContext('2d'), 0)
+    const smoke = canvas(780, 688)
+    smoke.getContext('2d').drawImage(plume, 16, 110)
+    const art = { palm, smoke, lamp: render('lamp') }
     async function clipping(name) {
       const img = new Image()
       img.src = '/art/' + name + '.webp'
