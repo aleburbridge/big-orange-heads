@@ -451,3 +451,13 @@ it('Bravery', () => {
   expect(s.maxHp - s.boss.hp).toBe(20 * s.c.weakSpotMultiplier)
   expect(r.hp).toBe(100)
 })
+
+it('Seismic Activity', () => {
+  const { run, step, s } = fight(['quake'])
+  run(false, true)
+  step(ticks(s.c.jumpSeconds))
+  expect(s.quakes).toHaveLength(2)
+  step(150)
+  expect(s.maxHp - s.boss.hp).toBe(12)
+  expect(s.quakes).toHaveLength(0)
+})

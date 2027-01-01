@@ -212,6 +212,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       power: number
       clone: boolean
     }[],
+    quakes: [] as { x: number; dx: number; r: Runner }[],
 
     blobs: [] as { x: number; lands: number }[],
     action: null as Action | null,
@@ -518,6 +519,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         if (has(r, 'pogo')) spread(r, count(r, 'pogo'))
         r.landed = s.tick
         r.dive = 0
+        if (has(r, 'quake')) for (const dx of [-1, 1]) s.quakes.push({ r, dx, x: r.x })
       }
     }
   }
@@ -729,6 +731,14 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         g.left--
       }
       return g.left > 0
+    })
+    s.quakes = s.quakes.filter((q) => {
+      q.x += (q.dx * c.waveSpeed) / hz
+      if (q.x > 0 && q.x < width) return true
+      damageSeat(boss, 6 * count(q.r, 'quake'))
+      s.impactX = clamp(q.x, 0, width)
+      s.hit = s.tick
+      return false
     })
     s.blobs = s.blobs.filter((b) => {
       if (s.tick === b.lands) {

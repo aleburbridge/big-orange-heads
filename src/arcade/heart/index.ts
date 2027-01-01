@@ -255,6 +255,11 @@ export const heartAttack: Game = {
             'Bravery',
             'Charge inside a slam or locked beam warning. Escape before impact to return a laser worth 60 damage per second charged.',
           ),
+          pick(
+            'quake',
+            'Seismic Activity',
+            'Land to send a shockwave in each direction. Each wall hit deals 6 damage.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
