@@ -694,12 +694,13 @@ async function checkChess(page, { send, inputs }) {
   )
   const genieRound = 'chess-genie'
   send({ ...state, game: 'asyncChess', roundId: genieRound })
-  const tall = Array(104).fill(null)
-  tall[100] = { piece: 'K' }
+  // Eight seats with An Army of Pawns.
+  const tall = Array(112).fill(null)
+  tall[108] = { piece: 'K' }
   send({ type: 'control', roundId: genieRound, data: { ...data, side: 'genie', board: tall, moves: {} } })
-  await square(103).waitFor()
-  assert.match(await pieceArt(100), /art\/king\.webp/)
-  assert.equal(await square(0).locator('.ar-rank').textContent(), '13')
+  await square(111).waitFor()
+  assert.match(await pieceArt(108), /art\/king\.webp/)
+  assert.equal(await square(0).locator('.ar-rank').textContent(), '14')
   const avatar = (side) =>
     page.locator('.ar-team .scrap-' + side).evaluate((el) => getComputedStyle(el).backgroundImage)
   assert.notEqual(await avatar('genie'), await avatar('human'))
@@ -708,9 +709,9 @@ async function checkChess(page, { send, inputs }) {
     const bar = await page.locator('.phone-bar').boundingBox()
     const grid = await page.locator('.ar-board').boundingBox()
     assert.ok(grid.y >= bar.y + bar.height && grid.y + grid.height <= height)
-    assert.ok((await square(100).boundingBox()).y > (await square(0).boundingBox()).y)
-    await square(100).tap()
-    await square(100).tap()
+    assert.ok((await square(108).boundingBox()).y > (await square(0).boundingBox()).y)
+    await square(108).tap()
+    await square(108).tap()
   }
 }
 

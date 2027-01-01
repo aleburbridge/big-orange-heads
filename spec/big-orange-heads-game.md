@@ -148,6 +148,8 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 - **Flat Earth** connects the left and right edges for the owner’s moves. Sliding pieces can take either clear route, including long diagonals on taller boards. The top and bottom never connect.
 
+- **An Army of Pawns** is a legendary Genie wish. Start each round with a second full rank of white pawns in front of the first. The board grows by one rank to keep four empty ranks between the armies.
+
 - **Royal Bodyguard** protects the Genie once each round. The outlined neighboring white piece is sacrificed and the attacker lands on its square. A pawn guards first, then the first other neighbor in board order. An isolated king is unprotected.
 
 - **Trade Places** is a rare wish. It becomes available after you take Fortify, Crowning Glory, Identity Theft or Group Project. It adds a Trade Places button above the board. Select two neighboring black pieces, including diagonals, to swap them for a normal turn. The pieces keep their histories. Swapping is neither a pawn move nor a capture.

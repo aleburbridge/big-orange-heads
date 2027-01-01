@@ -76,11 +76,12 @@ function shuffledRank(random: () => number) {
   empty().forEach((n, i) => (rank[n] = 'RKR'[i]))
   return rank.join('')
 }
-export function setup(humans = 1, twist = 'classic', random = Math.random): Board {
+export function setup(humans = 1, twist = 'classic', random = Math.random, army = false): Board {
   const black = 'p'.repeat(8 * humans)
   const ranks = (humans === 1 ? '........' : '') + black + '.'.repeat(4 * 8)
   const rank = twist === '960' ? shuffledRank(random) : twist === 'shogi' ? 'RSGQKGSR' : 'RNBQKBNR'
-  return Array.from(ranks + 'PPPPPPPP' + rank, (piece) => (piece === '.' ? null : { piece, opening: true }))
+  const white = 'P'.repeat(army ? 16 : 8) + rank
+  return Array.from(ranks + white, (piece) => (piece === '.' ? null : { piece, opening: true }))
 }
 
 // Capturing the king ends the game. There is no check, castling or en passant.
@@ -467,8 +468,9 @@ function validate(o: Options) {
 
 function start(r: Round) {
   const c = r.options.minigames.asyncChess
-  const board = setup(r.players.length - 1, r.twist, r.random)
+  const genie = r.players.find((p) => p.id === r.genieId)!
   const humans = r.players.filter((p) => p.id !== r.genieId)
+  const board = setup(humans.length, r.twist, r.random, genie.wishIds.includes('army'))
   const holders = (wish: string) => new Set(humans.filter((p) => p.wishIds.includes(wish)).map((p) => p.id))
   const rookWishes = holders('rook')
   const mitosis = holders('mitosis')
@@ -493,7 +495,6 @@ function start(r: Round) {
     return (team?.size ?? 0) + (team?.has(id) ? 0 : 1)
   }
   const queenWishes = holders('queen')
-  const genie = r.players.find((p) => p.id === r.genieId)!
   let protectedKing = genie.wishIds.includes('guard')
   const guard = () => (protectedKing ? bodyguard(board) : undefined)
   const msPerSecond = r.twist === 'bullet' ? 500 : 1000
@@ -792,6 +793,7 @@ export const asyncChess: Game = {
     ...(side === 'genie'
       ? [
           penaltyWish('rare', 'gambit', 'Gambit', '5% shorter waits.'),
+          once('legendary', 'army', 'An Army of Pawns', 'Start each round with a second row of pawns.'),
           once(
             'legendary',
             'guard',

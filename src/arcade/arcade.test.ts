@@ -294,6 +294,37 @@ describe('Async Chess', () => {
     }
   })
 
+  it('offers An Army of Pawns only to the Genie and only once', () => {
+    const { players } = fixture()
+    const army = (player: PlayerState) =>
+      eligibleWishes(asyncChess, player, '0', 2).find((w) => w.id === 'army')
+    expect(army(players[0])).toMatchObject({ name: 'An Army of Pawns', rarity: 'legendary' })
+    expect(army(players[1])).toBeUndefined()
+    players[0].wishIds = ['army']
+    expect(army(players[0])).toBeUndefined()
+  })
+
+  it('adds eight playable white pawns without changing the gap or either back rank', () => {
+    for (const { id } of asyncChess.twists) {
+      for (let seats = 3; seats <= 8; seats++) {
+        const { r, players, states } = fixture(seats)
+        players[0].wishIds = ['army']
+        const normal = setup(seats - 1, id, r.random)
+        const game = asyncChess.start({ ...r, twist: id })
+        const front = normal.length - 16
+        const pawns = Array(8).fill({ piece: 'P', opening: true })
+        const expected = [...normal.slice(0, front), ...pawns, ...normal.slice(front)]
+        expect(states[0].board).toEqual(expected)
+        expect(states[1].board).toEqual(expected)
+        game.input!('0', { from: front + 8, to: front - 8 })
+        expect(states[0].rejected).toBe('changed')
+        game.input!('0', { from: front, to: front - 16 })
+        expect(states[1].last).toEqual([front, front - 16])
+        game.stop!()
+      }
+    }
+  })
+
   it('applies the Chess960 and Shogi setup and movement rules', () => {
     for (const roll of [0, 0.16, 0.25, 0.52, 0.74, 0.99]) {
       const rank = setup(4, '960', () => roll)
