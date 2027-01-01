@@ -131,6 +131,7 @@ export const heartAttack: Game = {
             'Stand still to gain 5% damage every half second, up to 50%. Move or jump to reset.',
           ),
           pick('dumb', 'Dumb Strength', 'Deal (80 − your IQ)% extra damage, with a minimum bonus of 5%.'),
+          pick('last', 'Last Laugh', 'Fire a giant final bullet worth 15 shots per copy.'),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

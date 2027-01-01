@@ -53,6 +53,7 @@ type Shot = {
   hot?: boolean
   owner?: Runner
   extra?: boolean
+  giant?: boolean
 }
 type Wave = { x: number; direction: number; hit: Set<string> }
 type Action = { kind: 'blast' | 'goo' | 'gun' | 'locked' | 'slam'; x: number; start: number }
@@ -348,8 +349,11 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
 
     if (!r.ammo) return
     let damage = (r.power + shotBonus(r) / 100) * c.bulletDamage
+    const last = r.ammo === 1 ? count(r, 'last') : 0
+    if (last) damage *= 15 * last
 
     const shot = bullet(r, damage)
+    if (last) shot.giant = true
 
     s.shots.push(shot)
 

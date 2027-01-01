@@ -59,3 +59,12 @@ it('keeps a projectile linked to its own runner during a round', () => {
   step()
   expect(s.shots[0].owner).toBe(r)
 })
+
+it('Last Laugh', () => {
+  const { s, r, step, run } = fight(['last', 'last'])
+  r.ammo = 2
+  run(true)
+  step(7)
+  expect(s.shots.map((b) => b.damage)).toEqual([1, 30])
+  expect(s.shots[1].giant).toBe(true)
+})

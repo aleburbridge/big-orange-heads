@@ -466,6 +466,11 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     }
     if (s.tick - s.gun < 4) cut('star', 800, mouthY, 81, 84)
     for (const b of s.shots) {
+      if (b.giant) {
+        cut('dart', b.x, b.y, 43, 119)
+        continue
+      }
+
       if (b.human) cut('dart', b.x, b.y, 12, 43)
       else {
         cut('sun', b.x, b.y, 36, 36)
