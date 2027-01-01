@@ -5,9 +5,11 @@
 }
 .sticker-penguins .gesture {
   inset: 59% -6% 0 29%;
+  z-index: 1;
+  background-size: 0;
 }
 .sticker-penguins .ball {
-  inset: 40% 24% 33% 49%;
+  inset: 51% 20% 22% 53%;
   border-radius: 50%;
   background:
     radial-gradient(circle at 34% 25%, #fff, #ffffff55 42%, #16386091 82%),
@@ -151,34 +153,63 @@ body:has(.penguin-pad:not([hidden])) {
 }
 
 .sticker-penguins .genie-grip {
-  display: none;
+  display: block;
   width: 100%;
   height: 100%;
   transform: scaleX(-1);
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Carry the ball through the dip and lift. Only the open palm lets it fly. */
+  .sticker-penguins .ball {
+    animation: snowball-toss 1.6s ease-in-out infinite;
+  }
   .sticker-penguins .gesture {
-    animation: catch-snowball 1.6s steps(1) infinite;
+    animation:
+      snowball-hand 1.6s ease-in-out infinite,
+      open-palm 1.6s steps(1) infinite;
   }
   .sticker-penguins .genie-grip {
-    display: block;
     animation: close-hand 1.6s steps(1) infinite;
   }
-  @keyframes catch-snowball {
+  @keyframes snowball-hand {
     0%,
-    80% {
+    100% {
+      translate: 0 0;
+    }
+    18.75%,
+    81.25% {
+      translate: 0 -22%;
+    }
+  }
+  @keyframes open-palm {
+    0%,
+    81.25% {
       background-size: 0;
     }
-    16% {
+    18.75% {
       background-size: contain;
+    }
+  }
+  @keyframes snowball-toss {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    18.75%,
+    81.25% {
+      /* Match the lift of the 41%-tall hand on the 27%-wide ball. */
+      translate: 0 calc(-22% * 41 / 27);
+    }
+    50% {
+      translate: 12% -145%;
     }
   }
   @keyframes close-hand {
     0%,
-    80% {
+    81.25% {
       opacity: 1;
     }
-    16% {
+    18.75% {
       opacity: 0;
     }
   }
