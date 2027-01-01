@@ -90,6 +90,7 @@ test('each mask colors both hands and the glove without recoloring the trim or o
       const mesh = handMesh(part, id)
       const shell = props[part].mesh.findIndex((f) => f.surface === 'shell')
       const color = mesh[shell].surface
+      if (id === 'cat') expect(color).toBe(0x909cb1)
       if (id === 'oni') expect(color).toBe(0xd22215)
       if (id === 'plague') expect(color).toBe(0x532446)
       expect(props[part].mesh[shell].surface).toBe('shell')
@@ -137,6 +138,12 @@ test('Bejeweled leaves a gap between the lips as the smile widens', () => {
     for (const x of [-70, 0, 70]) expect(covered(mesh, x, 751)).toBe(false)
     expect(covered(mesh, 0, 797)).toBe(true)
   }
+})
+
+test('Cat keeps two open eyes on either side of the nose bridge', async () => {
+  const mesh = (await loadMask('cat'))!
+  expect(covered(mesh, 0, 560)).toBe(true)
+  for (const x of [-190, 190]) expect(covered(mesh, x, 560)).toBe(false)
 })
 
 test('Drama leaves both eyes and the mouth open throughout the expression change', () => {

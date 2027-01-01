@@ -21,7 +21,7 @@ const colors = {
   drama: 0xebc8dc,
   oni: 0xd22215,
   plague: 0x532446,
-  cat: 0xef82ac,
+  cat: 0x909cb1,
   majora: 0x592790,
   bat: 0x263043,
 }

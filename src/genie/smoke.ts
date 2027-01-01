@@ -10,7 +10,7 @@ const palettes: Record<Mask | 'amber', Palette> = {
   drama: { strands: ['#ba98b5', '#ebc8dc', '#fff4f5', '#dfc7e4'], glow: '#ebc8dcbf' },
   oni: { strands: ['#b20e18', '#ee2413', '#ff6335', '#ef321b'], glow: '#ff331cbf' },
   plague: { strands: ['#54214c', '#852d6e', '#cd73ae', '#993773'], glow: '#ac488dbf' },
-  cat: { strands: ['#d9417c', '#f16a9b', '#ffa4c1', '#ff7ca6'], glow: '#ff82acbf' },
+  cat: { strands: ['#677793', '#a7b7cf', '#e3ecff', '#97a9c4'], glow: '#adbfdfbf' },
   majora: { strands: ['#5421a0', '#862ee4', '#bd77ff', '#903fe8'], glow: '#9b52f0bf' },
   bat: { strands: ['#303e57', '#506583', '#93abcb', '#607695'], glow: '#6780a2bf' },
 }
