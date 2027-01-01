@@ -6,7 +6,7 @@ Big Orange Heads is a party game for 4–8 people. The first Genie is chosen at 
 
 **Spin → Play → Wish → Rematch or finish the set.** Win together as humans, then compete for the Genie’s jewel. The Genie can throw a round to force a human at 0 IQ to take a head. Humans can spot the trap and try to lose first. Keep that choice possible, even when losing a round would cost the set.
 
-**Playtest baseline.** Eight regular minigames, one Genie Showdown, ten active wishes and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
+**Playtest baseline.** Nine regular minigames, one Genie Showdown, ten active wishes and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
 
 ## Art direction
 
@@ -32,7 +32,7 @@ A disconnected phone pauses play for everyone. Reopen the room in the same brows
 
 ## How a set works
 
-Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill, Temple Run, Penguin’s Arena and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
+Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill, Temple Run, Heart Attack, Penguin’s Arena and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
 
 1. **Play the selected minigame.** Each minigame gives the Genie cheats and adjusts them to the number of players. Apply the minigame’s IQ change before offering wishes.
 2. **The winners choose wishes.** Each winning human draws three cards from the deck. A winning Genie gets five eligible options from the catalog. Repeatable picks also enter the deck. Choose one card, or two different cards if you already had a big orange head when the offer appeared. There’s no need to rank your picks. Two separate copies of the same wish are valid picks. Once all winners confirm or time out, resolve their picks. If a wish needs a partner, its owner chooses privately before the shared reveal.
@@ -58,6 +58,7 @@ For the first playtest, add 10% of the starting penalty for each round after the
 | Async Chess | +1 | +1 |
 | Don’t Spill the Liquid | −3 | −6 |
 | Temple Run | −4 | −8 |
+| Heart Attack | −4 | −8 |
 | Penguin’s Arena | −4 | −8 |
 | Thing-Thing Arena Classic | −4 | −8 |
 | Horse Race | −5 | −10 |
@@ -69,6 +70,20 @@ For the first playtest, add 10% of the starting penalty for each round after the
 The best human result represents the team in Throw and Liquid. Punching uses the team average. In all three, an exact tie between sides gives each side a 50% chance, even if several humans tied the Genie. Chess and Horse Race use the first decisive action the host accepts.
 
 Strength and the Genie’s advantage take effect at the start of each minigame. The Genie gets more help against a larger team except in Penguin’s Arena, where the reload bonus is fixed. Show the advantage before play so everyone knows what the Genie can get away with.
+
+### Heart Attack
+
+**One-off.** The humans win together when the Genie reaches zero health, including a simultaneous knockout. The Genie wins by eliminating every runner. No respawns or time limit. Runners start with 100 HP. The Genie starts with 1,800 HP against three runners and gains 600 for each additional runner. Each point of starting Strength adds 1% to that player's damage.
+
+Move left or right and tap Jump to dodge. Land before jumping again. Hold Shoot to fire straight up at 10 rounds per second. Releasing saves ammunition. Emptying the 30-round magazine starts a three-second reload. A bullet deals 1 base damage. Each eye takes 4× damage. At 25% health the Genie's head splits open, revealing a heart that also takes 4× damage. Both eyes stay vulnerable.
+
+The Genie starts empty. The lower bar fills at 20 percentage points per second while sparks fly below 40%, then 10 per second. Recharge continues during attacks. Use one attack button at a time. Once a slam lands, you can fire while its wave travels.
+
+- **Mega Blast.** At 100% energy, press and drag to aim the tracer. Releasing before 0.3 seconds cancels the shot and keeps the energy. Otherwise release to spend the full bar and lock the line. After 0.4 seconds, the beam hits everyone in its path for 75 base damage.
+- **Machine Gun.** Hold and drag to sweep the field. Each shot costs 4% and deals 5 damage. Press again after running out.
+- **Ground Slam.** Pick a side for 40% energy. After a 0.6-second warning the fist hits for 40 damage. Other runners must jump the wave or take 20 damage.
+
+Use `/?demo=heart` to play as Grant. Choose another seat at Ready to play a runner. Tune the fight under `minigames.heartAttack`.
 
 ### Temple Run
 

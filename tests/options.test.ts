@@ -6,8 +6,8 @@ import { createPlayer, rewardStats } from '../src/players'
 import { applyResult, penalty } from '../src/roundEffects'
 import type { Options } from '../src/types'
 
-it('accepts all eight wheel game defaults and reports active feature keys', () => {
-  expect(Object.keys(games)).toHaveLength(8)
+it('accepts all nine wheel game defaults and reports active feature keys', () => {
+  expect(Object.keys(games)).toHaveLength(9)
   expect(games).not.toHaveProperty('pachinko')
   expect(Object.keys(defaults.minigames).sort()).toEqual(Object.keys(games).sort())
   expect(() => validateOptions(defaults)).not.toThrow()
@@ -30,6 +30,13 @@ it('accepts all eight wheel game defaults and reports active feature keys', () =
     (o) => (o.minigames.penguins.knockbackPercentPerStrength = -1),
   )
   rejects('thingThing.contactSeconds', (o) => (o.minigames.thingThing.contactSeconds = 0))
+  rejects('heartAttack.magazine', (o) => (o.minigames.heartAttack.magazine = 1.5))
+  rejects('heartAttack.gunCost', (o) => (o.minigames.heartAttack.gunCost = 101))
+  rejects('heartAttack.boostBelowPercent', (o) => (o.minigames.heartAttack.boostBelowPercent = 0))
+  rejects(
+    'heartAttack.waveHeight',
+    (o) => (o.minigames.heartAttack.waveHeight = o.minigames.heartAttack.jumpHeight),
+  )
   rejects('startingStats.iq', (o) => (o.startingStats.iq = -1))
   rejects('startingStats.strength', (o) => (o.startingStats.strength = 0.5))
   for (const key of ['strenght', 'genieousness', 'humanity'])

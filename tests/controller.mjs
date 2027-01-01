@@ -122,6 +122,8 @@ async function checkOrientation(page, { send }) {
   const turn = page.getByText('Hold your phone sideways')
   const ready = page.locator('.ready-cta:enabled')
   for (const [game, phase, genie, controller] of [
+    ['heartAttack', 'ready', 'pip', true],
+    ['heartAttack', 'ready', 'grant', true],
     ['thingThing', 'ready', 'pip', true],
     ['thingThing', 'ready', 'grant', true],
     ['horseRace', 'ready', 'pip', true],
@@ -207,6 +209,59 @@ async function checkOrientation(page, { send }) {
   const controls = await page.locator('.tt-pad').boundingBox()
   assert.ok(controls.y + controls.height <= page.viewportSize().height)
   await page.screenshot({ path: 'test-results/arena-landscape.png' })
+}
+
+async function checkHeart(page, { send, inputs }) {
+  for (const genie of [true, false]) {
+    const roundId = genie ? 'heart-genie' : 'heart-human'
+    send({ ...state, game: 'heartAttack', roundId, genie: genie ? 'pip' : 'grant' })
+    send({ type: 'control', roundId, data: { genie, tick: 1, epoch: 4, hp: 100, energy: 100, ammo: 30 } })
+    await page.locator(genie ? '.ha-blast' : '.ha-shoot').waitFor()
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height })
+      for (const box of await page
+        .locator('.heart-pad button')
+        .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()))) {
+        assert.ok(
+          box.width >= 44 &&
+            box.height >= 44 &&
+            box.x >= 0 &&
+            box.y >= 0 &&
+            box.right <= width + 1 &&
+            box.bottom <= height + 1,
+          JSON.stringify({ roundId, width, height, box }),
+        )
+      }
+    }
+    await page.screenshot({ path: 'test-results/' + roundId + '.png' })
+    if (genie) {
+      const blast = await page.locator('.ha-blast').boundingBox()
+      const x = blast.x + blast.width / 2,
+        y = blast.y + blast.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + 80, y)
+      await page.mouse.up()
+      await page.locator('.ha-left').tap()
+    } else {
+      await page.keyboard.down('ArrowLeft')
+      await page.locator('.ha-shoot').tap()
+      await page.locator('.ha-jump').tap()
+      await page.keyboard.up('ArrowLeft')
+    }
+    await page.waitForTimeout(100)
+    const data = inputs.filter((i) => i.roundId === roundId && i.type === 'control').map((i) => i.data)
+    assert.ok(data.length && data.every((d) => d.epoch === 4))
+    if (genie) {
+      assert.equal(data[0].type, 'blast')
+      assert.ok(data.some((d) => d.type === 'release' && d.aim > 0.5))
+      assert.equal(data.at(-1).type, 'left')
+    } else {
+      assert.ok(data.some((d) => d.move === -1 && d.fire))
+      assert.ok(data.some((d) => d.move === -1 && d.jump && !d.fire))
+      assert.equal(data.at(-1).move, 0)
+    }
+  }
 }
 
 async function checkOffers(page, { send }) {
@@ -786,6 +841,7 @@ try {
   page.on('pageerror', (error) => errors.push(error))
   const phone = await connect(page, server.resolvedUrls.local[0])
   await checkOrientation(page, phone)
+  await checkHeart(page, phone)
   await checkOffers(page, phone)
   await checkPlaying(page, phone)
   await checkPenguinFallback(page, phone)
@@ -797,7 +853,7 @@ try {
   await checkTimedBonuses(page, phone)
   assert.deepEqual(errors, [])
   console.log(
-    'Passed · phone rotation, eight game stickers, timed offers, Pachinko aiming, wishes, Genie confetti and fixed bubble targets',
+    'Passed · phone rotation, nine game stickers, timed offers, Pachinko aiming, wishes, Genie confetti and fixed bubble targets',
   )
 } finally {
   await browser?.close()

@@ -25,6 +25,7 @@ function initialDemo(settings: Options) {
   if (preset === 'midgame') return midgame(settings)
   if (preset === 'penguins') return scenario(settings, 'penguins')
   if (preset === 'thing') return scenario(settings, 'thingThing')
+  if (preset === 'heart') return scenario(settings, 'heartAttack')
   if (preset === 'temple') return scenario(settings, 'templeRun')
   return scenario(settings, 'horseRace')
 }

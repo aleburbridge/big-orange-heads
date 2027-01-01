@@ -21,7 +21,7 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
 2. At Ready, open **Genie mask** and pick one of eight portraits for the current Genie. Hover over a portrait or focus it with the keyboard to preview the mask. You can try several masks without changing seats or resetting the round.
 3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right. No phone is needed.
-4. Use **New demo** to reset the players and choose any of the eight regular games or Bumper Balls 64. The default is Horse Race. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins and some timed games.
+4. Use **New demo** to reset the players and choose any of the nine regular games or Bumper Balls 64. The default is Horse Race. Open `/?demo=heart` for Heart Attack. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins and some timed games.
 
 For a midgame start, open `/?demo=midgame`. Grant has six wishes in the backpack. Pip is the Genie for Horse Race.
 
@@ -89,7 +89,7 @@ npm run check
 
 The Rust process uses Axum and Tokio to serve static files, isolate rooms and negotiate a private WebRTC connection for each seat. If negotiation fails, it relays messages over local WebSockets. The shared browser runs the TypeScript match. Phones supply inputs and local sensor results. This local build runs independently of Firebase.
 
-- [Gameplay](spec/big-orange-heads-game.md) covers the eight regular games, Bumper Balls 64, ten active wishes, modifiers and scoring.
+- [Gameplay](spec/big-orange-heads-game.md) covers the nine regular games, Bumper Balls 64, ten active wishes, modifiers and scoring.
 - [Playtest settings](spec/big-orange-heads-options.json) apply to the next game. Rejoining keeps the running game’s original values.
 - [Technical specification](spec/big-orange-heads-technical.md) explains game modules, event ordering, restore behavior and the physical playtest checklist.
 - [UI design guidebook](docs/ui-design.html) includes the [Forum scoreboard](docs/host.html#forum), [Cloud Palace](docs/host.html#palace), [Wish Book](docs/wish-book.html) and [motion curves](docs/motion.html). Open the HTML files locally to turn the scene, separate its layers and compare motion with still poses.

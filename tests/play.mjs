@@ -336,9 +336,9 @@ try {
   for (const [name, roll] of [
     ['chess', 0.11],
     ['throw', 0.21],
-    ['arena', 0.34],
-    ['penguins', 0.41],
-    ['liquid', 0.65],
+    ['arena', 0.31],
+    ['penguins', 0.46],
+    ['liquid', 0.69],
     ['punch', 0.81],
   ]) {
     await host.evaluate((n) => {

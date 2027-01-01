@@ -193,7 +193,10 @@ export function Controller({ room, connect }: ControllerProps) {
     view &&
     (isShowdown(view.phase)
       ? !isGenie
-      : view.game === 'thingThing' || view.game === 'horseRace' || view.game === 'penguins')
+      : view.game === 'thingThing' ||
+        view.game === 'horseRace' ||
+        view.game === 'penguins' ||
+        view.game === 'heartAttack')
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
   const phone = useDepthTilt<HTMLElement>(
     !bag && !view?.paused && (!view || isReady(view.phase) || view.phase === 'spin'),
@@ -350,6 +353,12 @@ export function Controller({ room, connect }: ControllerProps) {
               </h2>
               {isShowdown(view.phase) ? (
                 <p>{instructions(!!isGenie, view.humanity)}</p>
+              ) : view.game === 'heartAttack' ? (
+                <p>
+                  {isGenie
+                    ? 'Hold and drag to aim. Release Mega Blast to fire. Slam either side.'
+                    : 'Hold Shoot under the eyes and heart. Jump the shockwaves.'}
+                </p>
               ) : view.game === 'thingThing' ? (
                 <p>{isGenie ? 'Find the keycard and escape.' : 'Touch the Genie to attack.'}</p>
               ) : view.game === 'phoneThrow' ? (
