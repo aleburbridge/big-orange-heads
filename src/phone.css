@@ -258,6 +258,9 @@
   clip-path: var(--rag);
   rotate: -0.65deg;
 }
+.phone-bar:not(:has(.icon))::before {
+  right: 0;
+}
 .phone-bar .role {
   padding-inline: 8px;
   border-inline-start: 1px dashed #6c352da3;

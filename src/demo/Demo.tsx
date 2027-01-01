@@ -128,7 +128,7 @@ export default function Demo() {
             Play as
             <select
               value={table?.selected ?? players[0].id}
-              disabled={!isReady(game?.phase)}
+              disabled={!isReady(game?.phase) || !!game?.cue}
               onChange={(e) => table?.select(e.target.value)}
             >
               {(game?.players ?? players).map((p) => (

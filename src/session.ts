@@ -10,6 +10,7 @@ import { flightMs, isLive, isReady, record, type HostPacket, type RoundCue } fro
 
 export const headRevealMs = 5000
 const heartLossMs = 4000
+const showdownSplashMs = 3000
 
 export type Runtime = {
   screen: HTMLElement
@@ -248,6 +249,17 @@ export class Session {
             return
           }
         }
+        if (this.match.phase === 'showdownReady') {
+          this.resultIq = undefined
+          this.cueStart = elapsed
+          this.cue = { kind: 'announce', side: 'humans', showdown: true }
+          break
+        }
+        this.cueStart = elapsed
+        this.cue = { ...cue, kind: 'return' }
+        break
+      case 'announce':
+        if (elapsed - this.cueStart < showdownSplashMs) return
         this.cueStart = elapsed
         this.cue = { ...cue, kind: 'return' }
         break

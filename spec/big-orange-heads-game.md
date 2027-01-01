@@ -273,7 +273,7 @@ Your wishes follow the horse you back each round. The Genie’s wishes stay on E
 
 The shared screen labels both games **Genie showdown**. Bumper Balls plays Las Vegas with a digitized sound at Ready and during the countdown. Temple Run plays Running Music with a soft, reverberant mix at Ready. As the clouds leave and the countdown begins, the music gets louder and clearer. Both games play the unfiltered track during gameplay. The track pauses with the game and fades out when the winner appears.
 
-On the last heart loss there are no wishes. The game draws one of two showdowns at random. Humans compete individually. The outgoing Genie can interfere after eight seconds of play and again eight seconds after each use. Pauses stop this clock.
+On the last heart loss there are no wishes. The game draws one of two showdowns at random. After the IQ recap, a three-second Genie showdown announcement on the TV and phones introduces the contest before Ready. Phones hide the Wish Book throughout the showdown. Humans compete individually. The outgoing Genie can interfere after eight seconds of play and again eight seconds after each use. Pauses stop this clock.
 
 - **Bumper Balls 64.** Drag to steer. The last human on the island wins. The outgoing Genie taps the arena to aim a metal ball.
 - **Temple Run.** Swipe to change lanes, jump or roll. The first human to reach the fish wins. A close finish uses the crossing time within the simulation step. Only an exact tie for first goes to a random tied runner, with equal chances. The outgoing Genie picks a human to target with an anvil. Watch the shadow and roll at impact, even on a one-lane bridge. Only the Genie drops anvils.

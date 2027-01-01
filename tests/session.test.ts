@@ -318,6 +318,46 @@ it('skips wishes and enters the showdown on the second Genie loss', () => {
   expect(next.save()).not.toHaveProperty('offers')
 })
 
+it.each([
+  [0, 'bumperBalls'],
+  [0.9, 'templeRun'],
+] as const)('announces the showdown after a roll of %s without an offer or early Ready input', (roll, game) => {
+  const state = ready()
+  state.hearts = 1
+  state.players[1].wishIds = ['speed']
+  const random = vi.fn(() => roll)
+  const p = play(state, random, true)
+  p.begin()
+  p.advance(flightMs)
+  p.round.finish('humans')
+  expect(p.view()).toMatchObject({ phase: 'showdownReady', game, hearts: 0, cue: { kind: 'result' } })
+  expect(p.view().locks.size).toBe(0)
+  for (const phone of Object.values(p.phones)) {
+    expect(phone.prompt).toBeUndefined()
+    expect(phone.wishes).toEqual([])
+  }
+  p.advance(5100)
+  p.advance(4000)
+  expect(p.view().iqRecap).toBeDefined()
+  p.advance(4400)
+  expect(p.view().iqRecap).toBeUndefined()
+  expect(p.view().cue?.kind).toBe('announce')
+  p.begin()
+  expect(p.view().ready.size).toBe(0)
+  p.session.connections(new Set(['a', 'g']))
+  p.advance(12000)
+  p.session.connections(new Set(all))
+  p.advance(2999)
+  expect(p.phones.b.cue?.kind).toBe('announce')
+  p.advance(1)
+  expect(p.view().cue?.kind).toBe('return')
+  p.advance(flightMs)
+  expect(p.view().cue).toBeUndefined()
+  expect(p.phones.a.phase).toBe('showdownReady')
+  expect(random).toHaveBeenCalledOnce()
+  expect(p.stop).toHaveBeenCalledOnce()
+})
+
 function headDeal(both = false) {
   const p = play()
   p.begin()

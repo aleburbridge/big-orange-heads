@@ -32,6 +32,7 @@ export function Controller(props: ControllerProps) {
   }
   const setup = match?.setup
   const prompt = view?.prompt
+  const showBag = view && !isShowdown(view.phase)
   const resumeName = room && !lobby && !view && !status ? savedName(room, true) : undefined
   const [bag, setBag] = useState(false)
   const [waves, setWaves] = useState(0)
@@ -170,9 +171,11 @@ export function Controller(props: ControllerProps) {
                 </>
               )}
             </span>
-            <button className="icon" onClick={() => setBag(true)} aria-label="My wishes">
-              <Backpack />
-            </button>
+            {showBag && (
+              <button className="icon" onClick={() => setBag(true)} aria-label="My wishes">
+                <Backpack />
+              </button>
+            )}
           </header>
           {isLive(view.phase) && <RoundTitle view={view} />}
         </>
@@ -180,7 +183,7 @@ export function Controller(props: ControllerProps) {
       <div className="phone-root" hidden={!controlled} inert={!!view?.cue || view?.paused} ref={root} />
       {view && (
         <>
-          {isReady(view.phase) && (
+          {isReady(view.phase) && !view.cue && (
             <ReadyPrompt view={view}>
               <button
                 className="action ready-cta"
@@ -224,7 +227,7 @@ export function Controller(props: ControllerProps) {
               />
             )
           )}
-          {bag && <WishBook view={view} close={() => setBag(false)} />}
+          {showBag && bag && <WishBook view={view} close={() => setBag(false)} />}
           {view.paused && (
             <div className="paused">
               <div className="paper stamp" role="status">

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { playCountdown } from './hostAudio'
+import { Scrap, showdownLabel } from './common'
 import { CutType } from './Lettering'
 import { HashBrown } from './HashBrown'
 import { countingHand, props } from './genie/props'
@@ -75,6 +76,20 @@ export function RoundPanel({
   ball?: number
 }) {
   if (!phone && cue.kind === 'enter') return null
+  if ('showdown' in cue)
+    return (
+      <div className={'round-panel showdown-splash cue-' + cue.kind} role="status">
+        <div className="showdown-poster">
+          <Scrap kind="point" />
+          <img src={portrait(mask)} alt="" />
+          <Scrap kind="point" />
+          <h1>
+            <CutType stock="sky">{showdownLabel}</CutType>
+          </h1>
+          <strong>One human becomes the next Genie</strong>
+        </div>
+      </div>
+    )
   return (
     <div className={'round-panel cue-' + cue.kind} role="status">
       {cue.kind === 'countdown' && ball && <strong className="ball-number">You're ball {ball}</strong>}
