@@ -16,7 +16,7 @@ type Surface =
   | 'brass'
   | 'gold'
   | 'band'
-export type Facet = { points: Point[]; surface: Surface }
+export type Facet = { points: Point[]; surface: Surface; trim?: 'band' | 'stone'; shade?: number }
 
 // Blender exports vertices in canvas coordinates, with Z towards the viewer.
 // Each shape key contains only the displacements from the resting pose.

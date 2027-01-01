@@ -89,7 +89,20 @@ try {
   const qr = host.locator('.qr img')
   await qr.waitFor()
   await host.evaluate(() => document.fonts.ready.then(() => true))
-  assert.equal(await host.locator('.topline .lucide-wifi, .invitation p, .invitation .copy').count(), 0)
+  assert.equal(await host.locator('.topline .lucide-wifi, .invitation p').count(), 0)
+  assert.equal(await host.locator('.qr + .copy').innerText(), 'Copy invite link')
+  const wings = host.locator('.butterfly, .orbit-butterfly')
+  assert.equal(await wings.count(), 5)
+  assert.ok(
+    await wings.evaluateAll((items) =>
+      items.every((item) =>
+        ['::before', '::after'].every((side) => {
+          const style = getComputedStyle(item, side)
+          return style.animationName === 'wingbeats' && style.animationDuration === '2.7s'
+        }),
+      ),
+    ),
+  )
   assert.notEqual(await qr.evaluate((img) => getComputedStyle(img).clipPath), 'none')
   assert.equal(await jumbotron.count(), 0)
   await checkMask(host.locator('.hero .genie-face'))
@@ -131,9 +144,34 @@ try {
     await phone.locator('.buzz').waitFor()
   }
   const status = host.locator('.players [role="status"]')
-  assert.equal(await status.innerText(), '3–8 players')
+  assert.equal(await host.locator('.seats h2 + .seat-requirement').innerText(), '3 players required')
+  assert.equal(await status.innerText(), '')
   await join(human)
-  for (const selector of ['.seat-count', '.seat-no', '.seated b'])
+  const lobbyLayers = () =>
+    host.evaluate(() => ({
+      paper: Array.from(
+        document.querySelectorAll('.hero :is(.invitation, .seats)'),
+        (el) => getComputedStyle(el, '::before').translate,
+      ),
+      contents: Array.from(
+        document.querySelectorAll('.hero :is(h2, .qr img, .copy, .seated b, .seated button)'),
+        (el) => el.getBoundingClientRect().toJSON(),
+      ),
+    }))
+  await host.mouse.move(40, 160)
+  const left = await lobbyLayers()
+  await host.mouse.move(1240, 600)
+  const right = await lobbyLayers()
+  assert.equal(left.paper.length, 2)
+  assert.ok(
+    left.paper.every((offset, i) => offset !== right.paper[i]),
+    'Both lobby papers should move',
+  )
+  assert.deepEqual(right.contents, left.contents, 'Lobby text, QR and controls should stay fixed')
+  await host.emulateMedia({ reducedMotion: 'reduce' })
+  assert.deepEqual((await lobbyLayers()).paper, ['none', 'none'])
+  await host.emulateMedia({ reducedMotion: 'no-preference' })
+  for (const selector of ['.seat-count', '.seat-requirement', '.seat-no', '.seated b'])
     assert.match(
       await host
         .locator(selector)
@@ -218,13 +256,13 @@ try {
   await genie.getByRole('button', { name: 'Predict last #1 Sakura Dash' }).waitFor()
   assert.equal(await genie.locator('.ar-pick').count(), 3)
   assert.equal(await human.locator('.ar-pick').count(), 3)
-  assert.equal(await human.getByRole('button', { name: /Ganonhorse/ }).count(), 0)
+  assert.equal(await human.getByRole('button', { name: /Epona/ }).count(), 0)
   await shot(host, 'horse-paddock')
   assert.match(await background(genie.locator('.phone-bar .scrap-genie')), /masks\/drama\/genie\.webp/)
   assert.equal(await background(human.locator('.phone-bar .scrap-human')), peaches)
   await pickHorses()
-  await genie.locator('.ar-book').getByText('Ganonhorse').waitFor()
-  assert.match(await background(genie.locator('.ar-steed')), /race\/ganondorf\.webp/)
+  await genie.locator('.ar-book').getByText('Epona').waitFor()
+  assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
   await ctx.clock.fastForward(2200)
   await human.waitForSelector('.ar-tag:text("1 / 6")')
   assert.equal((await race.getAttribute('aria-label')).split('/6').length - 1, 4)
@@ -247,6 +285,9 @@ try {
   const returning = host.locator('.round-palace[data-flight="return"]')
   const loss = returning.locator('.heart-lost')
   await ctx.clock.fastForward(5200)
+  await host.locator('.heart-loss').waitFor()
+  assert.equal(await human.locator('.heart-loss').count(), 0)
+  await ctx.clock.fastForward(4000)
   // Everyone backed the winning horse and cleared all fences. Keep the opening IQ on screen.
   const totals = host.locator('.iq-recap[data-stage="opening"]')
   await totals.waitFor()
@@ -263,7 +304,7 @@ try {
   await ctx.clock.fastForward(1900)
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
   assert.equal(await jumbotron.locator('.heart-on').count(), 1)
-  assert.equal(await host.locator('.statblock.genie .stats svg[fill="currentColor"]').count(), 1)
+  assert.equal(await host.locator('.statblock:has(.scrap-genie) .stats').innerText(), 'Genie')
   async function toLobby() {
     await host.getByRole('button', { name: 'Lobby', exact: true }).click()
     await host.locator('dialog .action').click()
@@ -290,7 +331,9 @@ try {
   )
   await ctx.clock.fastForward(3600)
   await waitReady()
-  await host.locator('.stage-ready .perk').filter({ hasText: 'Classic' }).waitFor()
+  const preview = host.locator('.stage-ready .announcement')
+  assert.equal(await preview.locator('.perk').innerText(), 'Race the full distance.')
+  assert.equal(await preview.locator('p, strong, .advantage').count(), 0)
   await toLobby()
   assert.deepEqual(errors, [])
   console.log('Passed · 3 phones, pause, lobby recovery, no browser errors')

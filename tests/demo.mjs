@@ -30,14 +30,13 @@ export async function checkDemo(browser, origin, options) {
       assert.deepEqual(gestures, ['none', false, false, false, true])
     }
     assert.equal(await demo.locator('.demo-phone select option').count(), 3)
-    await demo.locator('.stage-ready .perk').filter({ hasText: 'Bombs Away' }).waitFor()
-    await demo.locator('.advantage').filter({ hasText: '5 berries · Workers respawn in 5s' }).waitFor()
-    for (const screen of [demo, pad]) {
-      const face = await screen
-        .locator('.sticker-geen .prop')
-        .evaluate((prop) => getComputedStyle(prop, '::after').backgroundImage)
-      assert.match(face, /genie\.webp/)
-    }
+    await demo.locator('.stage-ready .perk').filter({ hasText: 'Every dash drops an extra bomb' }).waitFor()
+    assert.equal(await demo.locator('.advantage').count(), 0)
+    assert.equal(await pad.locator('.sticker-geen').count(), 0)
+    const face = await demo
+      .locator('.sticker-geen .prop')
+      .evaluate((prop) => getComputedStyle(prop, '::after').backgroundImage)
+    assert.match(face, /genie\.webp/)
     await ready.click()
     await demo.locator('[data-flight="enter"]').waitFor()
     await demo.clock.fastForward(1900)
@@ -66,18 +65,35 @@ export async function checkDemo(browser, origin, options) {
     const portrait = '.scrap-human[style*="human-orange.webp"]'
     await pad.locator('.phone-bar ' + portrait).waitFor()
     assert.equal(await pad.locator('.head-reveal').count(), 0)
-    const [front, edge, back] = await demo.locator('.head-flip').evaluate((head) => {
-      const [flip] = head.getAnimations()
-      flip.pause()
-      return [900, 1410, 2500].map((time) => {
-        flip.currentTime = time
-        const { width, bottom } = head.getBoundingClientRect()
-        return { width, bottom, facing: new DOMMatrix(getComputedStyle(head).transform).m11 }
-      })
+    const portraitArea = demo.locator('.head-portrait')
+    await portraitArea.locator('.head-hand').waitFor()
+    // Scrub the CSS timeline separately from the five-second round clock.
+    const showFrame = async (time) => {
+      await portraitArea.evaluate((head, ms) => {
+        for (const animation of head.getAnimations({ subtree: true })) {
+          animation.pause()
+          animation.currentTime = ms
+        }
+      }, time)
+      await demo.clock.runFor(80)
+    }
+    await showFrame(1050)
+    const cast = await portraitArea.evaluate((head) => {
+      const painted = (selector) => {
+        const canvas = head.querySelector(selector)
+        return (
+          Number(getComputedStyle(canvas).opacity) > 0.9 &&
+          canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean)
+        )
+      }
+      return [painted('.head-hand'), painted('.head-zap')]
     })
-    assert.ok(front.facing > 0 && back.facing < 0)
-    assert.ok(edge.width < front.width * 0.15 && back.width > front.width)
-    assert.ok(Math.abs(front.bottom - back.bottom) < 1)
+    assert.deepEqual(cast, [true, true])
+    await showFrame(3900)
+    assert.equal(
+      await portraitArea.locator('.scrap-orange').evaluate((el) => getComputedStyle(el).opacity),
+      '1',
+    )
     await demo.screenshot({ path: 'test-results/big-orange-head.png', animations: 'disabled' })
     await demo.clock.fastForward(5100)
     await demo.locator('.stage-reveal').waitFor()
@@ -145,6 +161,10 @@ async function checkGains(demo, origin, ready) {
   for (let i = 0; i < 300 && !(await winner.count()); i++) await demo.clock.fastForward(100)
   assert.match(await winner.textContent(), /Humans win/)
   await demo.clock.fastForward(5200)
+  const scene = demo.locator('.heart-loss .loss-scene')
+  await scene.waitFor()
+  assert.equal(await scene.locator('.loss-heart').count(), 2)
+  await demo.clock.fastForward(4000)
   await demo.clock.runFor(100)
   const recap = demo.locator('.iq-recap')
   await demo.clock.fastForward(2100)
@@ -192,7 +212,7 @@ async function checkDeductions(demo, origin, pad, ready) {
     window.paces = [0.95, 0.1, 0.4, 0.6, ...Array(12).fill(0.25)]
   })
   await genie.first().click()
-  await pad.locator('.ar-book').getByText('Ganonhorse').waitFor()
+  await pad.locator('.ar-book').getByText('Epona').waitFor()
   await demo.clock.fastForward(7000)
   await demo.locator('.ar-result-board[aria-label*="Correct last-place pick"]').waitFor()
   // Freeze during the winner banner so rendering delays cannot skip a signed readout.

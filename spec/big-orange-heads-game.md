@@ -9,7 +9,7 @@ Open the game on the shared screen. Each player scans the code, picks a name and
 ## A reign
 
 1. The first Genie is random. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has two hearts.
-2. Read the objective and twist on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
+2. Read the game title and twist description on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
 3. If the humans win, the Genie loses one heart. The second loss sends the humans to a showdown after Results, skipping wishes. A Genie win costs every human 30 IQ plus 5 for each copy of a penalty wish the Genie owns.
 4. After any other round, each player chooses personal wishes. The TV reveals the results. Play the same game again with those wishes active.
 
@@ -25,7 +25,9 @@ Wish choices time out after 30 seconds. The game keeps any selected slots and fi
 
 ## IQ and orange heads
 
-The winner banner shows the selected mask for a Genie win or an individual showdown win. A human team win keeps the smiling hash brown. After the winner appears, **Results** slams down with each human’s starting IQ. The whole TV picture shakes slightly on impact. The board bounces back up and hovers for 1.5 seconds before the tally begins. The TV uses the game’s cut-paper lettering throughout the winner banner and results, except inside the retro digital IQ meters. The TV announces each cause once, with gains first and the team loss last. In Killer Geen Black, “Berries Deposited” comes before “Bullseye” whenever a Worker earns IQ from a deposit. After a short pause, the screen flashes and shakes. Each affected display shows the signed change while the lights fill or drain, then switches to the updated IQ. Above 100 IQ, the lights wrap around, turning green from the left. Repeated gains and losses add up on the same ticket, with a multiplier beside the meter. Skip any cause that changed nobody’s IQ.
+When the humans win a regular round, the TV cuts from the winner banner to the smiling Genie above the hearts they had at the start of the round. Two heartbeats sound on the TV in time with the pulses. The last heart in the row bursts with an explosion sound 1.55 seconds into the scene. At impact the sky turns red for the rest of the scene and the TV view jolts sharply, then shakes with decreasing intensity for 1.05 seconds as the Genie’s hands flinch. The Genie scowls, recoils and flashes twice as the remaining hearts move to the center. Show the new count even when it reaches zero. Reduced motion shows the red sky, final expression and count immediately without shaking or flashing.
+
+The winner banner shows the selected mask for a Genie win or an individual showdown win. A human team win keeps the smiling hash brown. After the banner and any heart loss, **Results** slams down with each human’s starting IQ. The whole TV picture shakes slightly on impact. The board bounces back up and hovers for 1.5 seconds before the tally begins. The TV uses the game’s cut-paper lettering throughout the winner banner and results, except inside the retro digital IQ meters. The TV announces each cause once, with gains first and the team loss last. In Killer Geen Black, “Berries Deposited” comes before “Bullseye” whenever a Worker earns IQ from a deposit. After a short pause, the screen flashes and shakes. Each affected display shows the signed change while the lights fill or drain, then switches to the updated IQ. Above 100 IQ, the lights wrap around, turning green from the left. Repeated gains and losses add up on the same ticket, with a multiplier beside the meter. Skip any cause that changed nobody’s IQ.
 
 After the meters finish moving, hold “Humans lost” and the updated scores for five seconds. Other endings hold for two seconds. With no changes, hold the starting scores. The Genie’s strip shows the remaining hearts and whether wishes or a showdown come next. Show this recap even on the last heart loss. The showdown itself goes from its winner to the new Genie.
 
@@ -45,7 +47,7 @@ Above 70 IQ everything is readable. Each non-space character in a wish’s name 
 
 A human can recover from zero during play. The game checks IQ when dealing wishes, after the result. At zero, every slot for a human without a head becomes **BIG ORANGE HEAD!!!** Choosing it gives you the head instead of a wish. If this is the last missing head, the Genie wins immediately. The Genie never gets a forced head.
 
-When wishes resolve, the TV gives every newly transformed human a five-second full-screen reveal before the wish summary or victory screen. Show their names as each Steeplechase face flips in place, revealing a growing orange head on the reverse. Show simultaneous awards together. Reduced motion shows the final portraits immediately. Keep the orange face on their roster tickets, phones and game pieces for the rest of the reign.
+When wishes resolve, the TV gives every newly transformed human a five-second full-screen reveal before the wish summary or victory screen. Show their names as the Genie’s hand sweeps in from the left in profile over each Steeplechase face. Use two poses. The open hand snaps into a curl as all five fingertips fire the lamp trails down at the face for 1.3 seconds. A dense white plume expands and rises with linear timing between keyframes, opening from the center. Hold the hand in place until the smoke covers it, then fade it away behind the plume. Reveal the orange head at full size and lower the title into the frame from above. Stars and butterflies fly out from each orange head as it appears. The butterflies keep flapping until the reveal ends. Show simultaneous awards together, starting each transformation 200 milliseconds after the previous one. Reduced motion shows the final portraits immediately. Keep the orange face on their roster tickets, phones and game pieces for the rest of the reign.
 
 A head locks your IQ at zero for the rest of the reign. Future offers contain ordinary wishes with about half the characters in Wingdings. You get two picks and can still win the next showdown.
 
@@ -223,17 +225,17 @@ Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn 
 
 ### Playing the Ponies
 
-Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie rides #2 Ganonhorse and privately predicts which of the other three will be last. There’s no countdown or time limit. The race starts as soon as everyone has picked.
+Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie rides #2 Epona and privately predicts which of the other three will be last. There’s no countdown or time limit. The race starts as soon as everyone has picked.
 
-All four horses run automatically and change pace randomly. Ganonhorse is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
+All four horses run automatically and change pace randomly. Epona is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
 
 The first backed horse to cross the 640-unit finish wins for its side. An unbacked horse can finish first without ending the race. Break exact ties between backed winners at random.
 
-If Ganonhorse wins and the predicted horse is last at that instant, each human loses 5 extra IQ on top of the horse and team losses. An exact tie for last counts. The prediction can include an unbacked horse and never makes it eligible to win.
+If the Genie correctly predicts which regular horse is last when the race ends, each human loses 5 IQ regardless of who wins. This adds to any other IQ losses. An exact tie for last counts. The prediction can include an unbacked horse and never makes it eligible to win.
 
 The camera follows the leading horse at fixed zoom. The top strip points toward each trailing horse and shows its gap in meters. After an unpicked horse finishes, follow the next running leader.
 
-Your wishes follow the horse you back each round. The Genie’s wishes stay on Ganonhorse. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Banana Boost has the same chance as any other wish.
+Your wishes follow the horse you back each round. The Genie’s wishes stay on Epona. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Banana Boost has the same chance as any other wish.
 
 | Wish | Effect |
 | --- | --- |
@@ -263,4 +265,4 @@ See the [collage and animation principles](../docs/art.md#collage-and-animation-
 
 Use public-domain fragments for illustration in scenes, controls, mockups and placeholders. Keep their print character and original colors. Draw mechanical parts and masks with simple vector shapes. Code may arrange the fragments and light the scoreboard. Use local shading and deliberate grayscale for materials such as the Forum tickets. Leave generated illustration, arbitrary recoloring and uncut full-picture backdrops out of the game. If a piece is missing, recut the composition or use a label. See [artwork and construction](../docs/art.md#artwork-and-construction).
 
-Mix letters from different printed alphabets across the app, including within a title. Keep scores steady and instructions easy to read. The shared screen stages the spectacle. The phone gives the thumb one clear job. On the host, Cloud Palace frames the lobby, intermissions and victory. The Forum board and player tickets appear at Ready and during choices. Keep the field clear during gameplay. The Wish Book remains a phone layout study.
+Mix letters from different printed alphabets across the app, including within a title. Keep scores steady and instructions easy to read. The shared screen stages the spectacle. The phone gives the thumb one clear job. On the host, Cloud Palace frames the lobby, intermissions and victory. The Forum board and single-line player tickets appear at Ready and during choices. Show IQ for humans and the label “Genie” in its place for the Genie. Dim each ticket until the player is ready or has locked in a choice. Keep the field clear during gameplay. The Wish Book remains a phone layout study.

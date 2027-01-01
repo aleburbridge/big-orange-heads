@@ -69,14 +69,15 @@ export function matchView(
   waiting: readonly PlayerState[],
   cue?: Snapshot['cue'],
   newHeads?: readonly Pick<PlayerState, 'id' | 'name' | 'face'>[],
-  iqRecap?: IqRecap,
+  recap?: 'heart' | IqRecap,
 ) {
   return {
     ...shared(m, cue),
     id,
     reign: m.state.reign,
     newHeads,
-    iqRecap,
+    heartLoss: recap === 'heart',
+    iqRecap: recap === 'heart' ? undefined : recap,
     readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options, m.players.length) : undefined,
     summary: m.summary,
     reveal: structuredClone(m.reveal),

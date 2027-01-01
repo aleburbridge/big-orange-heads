@@ -119,6 +119,8 @@ it('keeps private controls, paused movement and once-only scoring across twists'
     tick(5000)
     expect(session.view().cue?.kind).toBe('result')
     tick(100)
+    expect(session.view().heartLoss).toBe(true)
+    tick(4000)
     expect(session.view().iqRecap).toBeDefined()
     tick(4400)
     tick(flightMs)

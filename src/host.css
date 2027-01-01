@@ -151,6 +151,10 @@
     /* Project the title just in front of the screen plane. */
     transform: translate(calc(4cqw * sin(var(--roll, 0deg))), calc(-4cqw * sin(var(--pitch, 0deg))));
   }
+  .hero :is(.invitation, .seats)::before {
+    /* Keep the paper within the margins of the stationary text and controls. */
+    translate: calc(5em * sin(var(--roll, 0deg))) calc(-5em * sin(var(--pitch, 0deg)));
+  }
 }
 .host .masthead .cut-word {
   height: 92%;
@@ -244,17 +248,17 @@
   left: calc(100% + 0.24em);
   top: 38%;
   width: 5.4em;
-  aspect-ratio: 510/184;
-  translate: 0 -37%;
-  transform-origin: 0 37%;
+  aspect-ratio: 510/252;
+  translate: 0 -34.5%;
+  transform-origin: 0 34.5%;
   rotate: -6deg;
 }
 .pointer-hand .genie-point {
-  transform-origin: 94% 55%;
+  transform-origin: 87% 46%;
 }
 .pointer-hand .cuff {
-  left: 91%;
-  top: 50%;
+  left: 87%;
+  top: 46%;
 }
 .palm-hand {
   right: calc(100% - 4.8em);
@@ -265,13 +269,17 @@
   rotate: 2deg;
 }
 .palm-hand .genie-palm {
-  transform-origin: 10% 73%;
+  transform-origin: 13% 64%;
 }
 .palm-hand .cuff {
-  left: 10%;
-  top: 73%;
+  left: 13%;
+  top: 64%;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .hero .composition :is(.genie-lamp, .genie-smoke) {
+    /* Move the spout and plume by the same distance despite their different sizes. */
+    animation: float-lamp 2.8s var(--genie-spring) infinite alternate;
+  }
   .palm-hand {
     transition: top 0.59s var(--genie-spring);
   }
@@ -280,6 +288,14 @@
   }
   .palm-hand .genie-palm {
     animation: offer-palm 2.1s -0.7s var(--genie-spring) infinite alternate;
+  }
+}
+@keyframes float-lamp {
+  from {
+    translate: -0.8cqh 0.6cqh;
+  }
+  to {
+    translate: 0.8cqh -2.2cqh;
   }
 }
 @keyframes point-at-heading {
@@ -345,6 +361,9 @@
   font-size: 1.7em;
   line-height: 1.15;
 }
+.host .seat-requirement {
+  font: 700 1.1em/1 var(--hand);
+}
 .host .seat-count,
 .host .lineup {
   font-family: var(--hand);
@@ -368,6 +387,7 @@
 }
 .host .hero .invitation {
   justify-content: space-evenly;
+  gap: 0.3em;
 }
 .hero .qr img {
   background: white;

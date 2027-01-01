@@ -71,19 +71,35 @@ export async function checkMaskMotion(page) {
   await page.mouse.move(10, 10)
   await page.waitForTimeout(400)
   const [left, up] = await jewel()
-  const lampPose = () => lamp.evaluate((canvas) => canvas.toDataURL())
   await checkMask(lamp)
-  const brass = await lampPose()
   const initial = await poses()
   await page.mouse.move(width - 10, height - 10)
   await page.waitForTimeout(350)
   const moving = await poses()
-  assert.equal(await lampPose(), brass, 'The brass lamp should stay still')
   assert.ok(
     moving.every((frame, i) => frame !== initial[i]),
     'The mask, hands and smoke should all move',
   )
-  await checkGenieTiming(page.locator('.hero :is(.genie-point, .genie-palm, .genie-orbit)'), 3)
+  await checkGenieTiming(
+    page.locator('.hero :is(.genie-point, .genie-palm, .genie-orbit, .genie-lamp, .genie-smoke)'),
+    5,
+  )
+  const drift = await lamp.evaluate((canvas) => {
+    const smoke = canvas.parentElement.querySelector('.genie-smoke')
+    return [canvas, smoke].map((element) => {
+      const [float] = element.getAnimations()
+      float.pause()
+      float.currentTime = 0
+      const start = element.getBoundingClientRect()
+      float.currentTime = float.effect.getTiming().duration
+      const end = element.getBoundingClientRect()
+      float.play()
+      return [end.x - start.x, end.y - start.y]
+    })
+  })
+  const [[dx, dy], [smokeX, smokeY]] = drift
+  assert.ok(dx > 0 && dy < 0, 'The lamp should drift sideways and rise')
+  assert.ok(Math.hypot(dx - smokeX, dy - smokeY) < 0.1, 'Smoke should follow the lamp')
   const [right, down] = await jewel()
   assert.ok(right > left + 0.05 && down > up + 0.02, 'The mask should turn toward the mouse')
   await page.mouse.move(-1, -1)
@@ -101,6 +117,7 @@ export async function checkMaskMotion(page) {
   await checkTrails(page.locator('.hero'))
   const plume = page.locator('.hero .genie-smoke')
   await plume.waitFor()
+  for (const part of [lamp, plume]) assert.equal(await part.evaluate((el) => el.getAnimations().length), 0)
   assert.ok(
     await plume.evaluate((canvas) => {
       const { width, height } = canvas

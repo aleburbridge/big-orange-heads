@@ -38,7 +38,7 @@ function load() {
     course(),
     image('course.png'),
     image('field.png'),
-    image('ganondorf-turns.webp'),
+    image('turns.webp'),
     image('numbers.png'),
     image('results.png'),
     image('wood.png'),
@@ -312,7 +312,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
       tv.ariaLabel =
         (winner ? winner.name + ' won in ' + (times[0] / 1000).toFixed(1) + 's. ' : '') +
         summary +
-        (finish?.bonus ? ' · Correct last-place pick. Humans lose 5 extra IQ.' : '')
+        (finish?.bonus ? ' · Correct last-place pick. Humans lose 5 IQ.' : '')
       fallback.textContent = tv.ariaLabel
     }
     latest = () => {

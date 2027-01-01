@@ -1,4 +1,4 @@
-import { unlockCountdown } from './hostAudio'
+import { lobbyJoinSound, unlockCountdown } from './hostAudio'
 import { defaultMask, isMask, maskStyle, moodOf } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { stepGenieMotion } from './genie/timing'
@@ -10,7 +10,7 @@ import { createHost, type Seat, type HostLink } from './net'
 import { games, readOptions } from './catalog'
 import { Session } from './session'
 import { isLive, isShowdown, record } from './messages'
-import { validSize, createGame, maxPlayers } from './gameState'
+import { validSize, createGame, maxPlayers, minPlayers } from './gameState'
 import { applyRoster, hosted, lobbyStatus, type LobbySeat } from './lobby'
 import type { MatchView } from './views'
 import { Mascot, Modal, playSurface, Star } from './common'
@@ -64,6 +64,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   })
   useEffect(() => {
     document.addEventListener('click', unlockCountdown, { once: true })
+    const joinSound = lobbyJoinSound()
     const host = createHost({
       lobby(room, origin) {
         setRoom(room.slice(0, 8))
@@ -73,12 +74,15 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
       },
       error: setError,
       seats(next) {
-        const { seats, changed } = applyRoster(peers.current, next)
+        const { seats, changed, joined } = applyRoster(peers.current, next)
         peers.current = seats
         if (!changed) return refreshMetrics()
         if (session.current) {
           session.current.connections(new Set(seats.filter((p) => p.connected).map((p) => p.id)))
-        } else lobbyUpdate()
+        } else {
+          lobbyUpdate()
+          for (let i = 0; i < joined; i++) joinSound.play()
+        }
         refreshSeats()
       },
       input(id, msg, delivery) {
@@ -115,6 +119,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     window.addEventListener('pagehide', close)
     return () => {
       document.removeEventListener('click', unlockCountdown)
+      joinSound.stop()
       ++generation.current
       close()
       session.current?.dispose()
@@ -277,6 +282,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   {seats.length}/{maxPlayers}
                 </span>
               </h2>
+              <span className="seat-requirement">{minPlayers} players required</span>
               <div className="lineup">
                 <span
                   aria-hidden="true"

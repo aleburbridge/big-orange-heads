@@ -1,3 +1,8 @@
+import trumpet1 from '../assets/sound/instruments/trumpet-1.wav'
+import trumpet2 from '../assets/sound/instruments/trumpet-2.wav'
+import trumpet3 from '../assets/sound/instruments/trumpet-3.wav'
+import trumpet4 from '../assets/sound/instruments/trumpet-4.wav'
+
 const key = 'big-orange-heads:lobby-muted'
 export const muteOnLaunch =
   typeof location !== 'undefined' && new URLSearchParams(location.search).has('muted')
@@ -29,17 +34,36 @@ export function hostAudioContext(options?: AudioContextOptions) {
   return new AudioContext(options)
 }
 
+export function lobbyJoinSound() {
+  const clips = [trumpet1, trumpet2, trumpet3, trumpet4].map((url) => new Audio(url))
+  let next = 0
+  return {
+    play() {
+      if (lobbyMuted() || document.hidden) return
+      const clip = clips[next]
+      next = (next + 1) % clips.length
+      clip.currentTime = 0
+      void clip.play().catch(() => {})
+    },
+    stop() {
+      for (const clip of clips) clip.pause()
+    },
+  }
+}
+
 // Use one context unlocked by a host gesture. A remote start alone cannot
 // override the browser's autoplay setting.
-let countdown: AudioContext | undefined
+let roundAudio: AudioContext | undefined
+export function roundAudioContext() {
+  if (sessionMuted) return
+  return (roundAudio ??= hostAudioContext())
+}
 export function unlockCountdown() {
-  countdown ??= hostAudioContext()
-  if (countdown?.state === 'suspended') void countdown.resume().catch(() => {})
+  const ctx = roundAudioContext()
+  if (ctx?.state === 'suspended') void ctx.resume().catch(() => {})
 }
 export function countdownBeep(count: number) {
-  if (sessionMuted) return
-  countdown ??= hostAudioContext()
-  const ctx = countdown
+  const ctx = roundAudioContext()
   if (!ctx || ctx.state !== 'running') return
   const tone = ctx.createOscillator(),
     level = ctx.createGain(),

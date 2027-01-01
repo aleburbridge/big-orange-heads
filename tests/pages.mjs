@@ -79,16 +79,25 @@ try {
     assert.ok(handwriting, 'Expected regular and bold handwriting on both screens')
   }
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
-  const stats = page.locator('.statblock:not(.genie)').first().locator('.stats')
-  const health = page.locator('.statblock.genie .stats')
-  assert.equal(await health.getByRole('img', { name: '2 of 2 hearts' }).count(), 1)
-  assert.equal(await health.locator('svg[fill="currentColor"]').count(), 2)
-  assert.equal(await health.locator('.stat-icon').count(), 0)
+  assert.equal(await page.locator('.statblock[data-muted]').count(), 1)
+  assert.equal(await page.locator('.statblock svg').count(), 0)
+  assert.equal(await page.locator('.statblock img[src$="/stats/brain.png"]').count(), 3)
+  const genieStats = page.locator('.statblock:has(.scrap-genie) .stats')
+  assert.equal(await genieStats.innerText(), 'Genie')
+  assert.equal(await genieStats.locator('img').count(), 0)
+  for (const card of await page.locator('.statblock').all()) {
+    const name = await card.locator('.who').boundingBox()
+    const score = await card.locator('.stats').boundingBox()
+    assert.ok(name.y < score.y + score.height && score.y < name.y + name.height)
+  }
+  const stats = page.locator('.statblock:has(.scrap-human) .stats').first()
   const names = ['IQ']
   assert.deepEqual(await stats.getByRole('img').evaluateAll((icons) => icons.map((icon) => icon.alt)), names)
   await stats.locator('img').evaluateAll((icons) => Promise.all(icons.map((icon) => icon.decode())))
   assert.equal(await stats.locator('b').count(), names.length)
-  await phone.locator('.phone-bar').getByRole('img', { name: 'IQ' }).waitFor()
+  await phone.locator('.phone[data-genie] .role').waitFor()
+  assert.equal(await phone.locator('.phone-bar .stat-icon').count(), 0)
+  assert.match(await phone.locator('.phone-bar .role').innerText(), /Genie · 3 ♥$/)
   await phone.getByLabel('My wishes').click()
   await phone.getByText(/Play a round to pick/).waitFor()
   await phone.getByRole('button', { name: 'Close', exact: true }).click()
@@ -212,7 +221,6 @@ try {
       assert.equal(await message.locator('.dot-type').first().textContent(), format)
       const empty = format === 'Genie showdown' ? 2 : 0
       assert.equal(await meter.locator('.heart-off').count(), empty)
-      assert.equal(await health.locator('svg[fill="none"]').count(), empty)
       assert.equal(await meter.locator('.heart-lost').count(), 0)
 
       await ready.waitFor()

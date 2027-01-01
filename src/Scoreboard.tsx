@@ -1,7 +1,6 @@
-import { Check, Clock3, Heart } from 'lucide-react'
 import { useState } from 'react'
 import { Scrap } from './common'
-import { genieHearts, isReady, isShowdown } from './messages'
+import { isReady, isShowdown } from './messages'
 import type { MatchView } from './views'
 import { Jumbotron } from './Jumbotron'
 import { StatIcon } from './StatIcon'
@@ -33,7 +32,7 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
         {g.players.map((p) => {
           const ready = isReady(g.phase) ? g.ready.has(p.id) : g.locks.get(p.id)
           return (
-            <div className={'statblock' + (p.id === g.genie ? ' genie' : '')} key={p.id}>
+            <div className="statblock" key={p.id} data-muted={ready === false || undefined}>
               {p.id === g.genie ? (
                 <Scrap kind="genie" label="Genie" />
               ) : (
@@ -41,20 +40,19 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
               )}
               <div className="who">
                 <b>{p.name}</b>
-                {p.id === g.genie && <span className="royal">Genie</span>}
-                {ready ? <Check className="check" /> : ready === false && <Clock3 />}
+                {ready !== undefined && (
+                  <span className="read-title">
+                    {isReady(g.phase) ? (ready ? 'Ready' : 'Not ready') : ready ? 'Locked in' : 'Choosing'}
+                  </span>
+                )}
               </div>
               <div className="stats">
                 {p.id === g.genie ? (
-                  <span role="img" aria-label={g.hearts + ' of ' + genieHearts + ' hearts'}>
-                    {Array.from({ length: genieHearts }, (_, i) => (
-                      <Heart key={i} aria-hidden="true" fill={i < g.hearts ? 'currentColor' : 'none'} />
-                    ))}
-                  </span>
+                  <b className="royal">Genie</b>
                 ) : (
-                  <span>
+                  <>
                     <StatIcon stat="iq" /> <b>{p.iq} IQ</b>
-                  </span>
+                  </>
                 )}
               </div>
             </div>

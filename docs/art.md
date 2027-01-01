@@ -2,6 +2,18 @@
 
 The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players until they receive a Big Orange Head. The winged tiger appears on human phones before Bumper Balls. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
+## Genie heart loss
+
+The [editable heart](../assets/heart.blend) keeps both textured meshes from `source/HeartExportFriendly.blend` in the supplied `lowpoly-human-heart.zip`. Reference planes and the original lighting rig were removed. No license information accompanied the archive. Check distribution rights before publishing.
+
+The [heart-loss sound](../public/art/heart-loss.mp3) combines two effects generated with OpenAI Sound. The heartbeat is trimmed, pitched up and repeated with a stronger second pulse. The burst layers a wet pop over a quieter, lower-pitched copy of the [race explosion](../public/race/explosion.wav). The supplied recording’s distribution rights also apply to this mix.
+
+Run `blender -b assets/heart.blend -P scripts/print-heart.py` with Blender 4.5 and FFmpeg to render the [heart](../public/art/genie-heart.webp) and [burst](../public/art/heart-burst.webp). The [printer](../scripts/print-heart.py) groups adjacent faces into spinning fragments and packs 16 frames at 20 fps into a four-by-four sheet.
+
+Run `blender -b assets/genie.blend -P scripts/pose-heart-loss.py` to refresh the [reaction poses](../src/genie/pieces/reactions.json). The [pose script](../scripts/pose-heart-loss.py) shapes the smile and scowl in memory. Drama uses its existing comedy and tragedy poses. The two masks without mouth openings use fitted lips. The gallery’s resting expressions stay unchanged.
+
+The flinch uses the Rounded pose from the [Genie hand rig](../assets/genie-hands/Genie.blend). Rebuild the hand poses with `blender -b assets/genie-hands/Genie.blend -P assets/genie-hands/export.py`.
+
 ## Lobby music
 
 [The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
@@ -50,6 +62,8 @@ The six new source images are public domain. The renderer uses the artwork in se
 
 ## Player stats
 
+Player cards use the supplied [Adobe Stock brain preview](https://stock.adobe.com/images/141669980) (141669980) at [brain.png](../public/art/stats/brain.png). The complete watermarked image is scaled in CSS. No license information accompanied the upload.
+
 The [black stat icons](../public/art/stats/) use rounded outlines. [Lucide](https://lucide.dev/icons/) supplies the brain, flexed biceps, heart, handshake and clover from `lucide-react` 1.96.0 with a 2.25-unit stroke. Love pairs the same heart in two sizes, with a 2-unit stroke on the smaller heart. [Phosphor](https://github.com/phosphor-icons/core) supplies the stacked coins and praying hands from its bold set in `@phosphor-icons/core` 2.1.1. The [license notices](../public/art/stats/LICENSE.txt) ship with the artwork.
 
 ## Playing the Ponies
@@ -66,13 +80,7 @@ The race’s [blue nitro trail](../public/race/nitro.webp), [curled peel](../pub
 
 The [blast strip](../public/race/hurdle-blast.webp) has 18 transparent 144 × 144 frames at 24 fps. To print the [editable fireball, smoke and embers](../assets/race/hurdle-blast.blend) in Blender 4.5, run `blender -b assets/race/hurdle-blast.blend --python-exit-code 1 -P scripts/print-hurdle-blast.py`. The [script](../scripts/print-hurdle-blast.py) can rebuild the scene from scratch using `--factory-startup` in place of the scene path.
 
-The [editable Blender scene](../assets/race/ganondorf-horse.blend) contains the rig, textures and animations imported from the supplied `ganondorf-horse.glb` at 30 fps. To render frames 0–23 of the `Gallop` action, run the [printer](../scripts/print-ganondorf-horse.py) from the project root with Blender 4.5.
-
-```sh
-blender -b assets/race/ganondorf-horse.blend --python-exit-code 1 -P scripts/print-ganondorf-horse.py
-```
-
-The [Ready and phone strip](../public/race/ganondorf.webp) uses 576 × 432 cells rendered directly from the side camera. Append `-- --side-only` to the command to print just that strip. The [TV race sheet](../public/race/ganondorf-turns.webp) uses 192 × 144 cells with 17 angles and their reflections to cover 32 headings. Ganonhorse runs at 1.5 times the regular sprite width, with a shadow that turns with the horse. The stall doors mask the horses as they emerge. Reduced motion holds the camera on the straight, uses still poses and skips flying debris.
+Epona’s 24 gallop poses come from the supplied `model.glb` and its `gHorseIngoGallopingAnim` action. The original Three.js renders use flat shading and nearest-neighbor sampling. The [Ready and phone strip](../public/race/genie.webp) and [TV race sheet](../public/race/turns.webp) use 192 × 144 cells. The TV sheet uses five views and their reflections to cover eight headings. Epona runs at 1.5 times the regular sprite width, with a shadow that turns with the horse. The stall doors mask the horses as they emerge. Reduced motion holds the camera on the straight, uses still poses and skips flying debris.
 
 The [result board](../public/race/results.png) combines the race board, lamps and digits from the prototype window sheet. The TV preserves the board’s 256 × 224 proportions. The four lower lamp panels show the winning side and bib. The board highlights the first picked finisher in gold and lists the standings, pick counts, distances and split times. The private screen uses the notebook and paddock for the winning side.
 
@@ -142,21 +150,22 @@ The default is [Stephane](../src/genie/mask.ts), an open-backed 3D mask. The sup
 
 The [hands](#genie-hands) use the mask’s lacquer, with gold trim and a cut stone on each cuff. The [lamp](../src/genie/pieces/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. [Smoke](../src/genie/smoke.ts) rises from the lamp opening behind the mask. The smoke and its glow match the mask’s hand color, including both Stephane finishes. In the lobby and on Make a Wish, [two more trails](../src/genie/GenieTrails.tsx) connect the mask to the cuffs. They follow the lobby palm down the player list and curve out to both open hands on the wish screen. Reduced motion holds the smoke still and updates its shape when the layout or player count changes.
 
-Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. On the host homepage, both finishes follow the mouse across the window. The face turns and nods toward the cursor, then centers when the mouse leaves or the window loses focus. It blinks in place between movements. The phone and in-game faces keep their eight-second turn. Use the [shared timing helpers](../src/genie/timing.ts) for all Genie motion on the host and phones. Animate at 20 frames per second, including mouse tracking, hands, smoke and trails. Keep gameplay timing independent. The brass lamp stays still. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
+Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. On the host homepage, both finishes follow the mouse across the window. The face turns and nods toward the cursor, then centers when the mouse leaves or the window loses focus. It blinks in place between movements. The phone and in-game faces keep their eight-second turn. Use the [shared timing helpers](../src/genie/timing.ts) for all Genie motion on the host and phones. Animate at 20 frames per second, including mouse tracking, hands, smoke and trails. Keep gameplay timing independent. In the lobby, the brass lamp floats gently with the smoke attached to its spout. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
 
 ### Editing the Genie in Blender
 
-Use the Blender CLI for model creation and updates throughout the project. The [editable Genie scene](../assets/genie.blend) contains the eight masks, hands, glove, lamp and crystals. Use a background Python script to edit the scene and save the source. Run these commands from the repository root after saving changes. The export was tested with Blender 4.5.3 LTS. On macOS, substitute `/Applications/Blender.app/Contents/MacOS/Blender` for `blender` if needed.
+Use the Blender CLI for model creation and updates throughout the project. The [editable Genie scene](../assets/genie.blend) contains the masks, lamp and crystals. The [hand rig](../assets/genie-hands/Genie.blend) supplies all game gestures. Use a background Python script to edit the scene and save the source. Run these commands from the repository root after saving changes. The export was tested with Blender 4.5.3 LTS. On macOS, substitute `/Applications/Blender.app/Contents/MacOS/Blender` for `blender` if needed.
 
 ```sh
 blender --background --factory-startup assets/genie.blend --python-exit-code 1 --python scripts/export-genie.py
-npm test -- src/genie
+blender -b -Y assets/genie-hands/Genie.blend --python-exit-code 1 -P assets/genie-hands/export.py
+npm test -- src/genie src/arcade/penguins
 node scripts/print-genie.mjs
 ```
 
 The [exporter](../scripts/export-genie.py) reads the local mesh of each named object. Apply modifiers, rotation and scale in Blender. Object locations only arrange the gallery. Keep each object's `origin` property for placement on the canvas. One Blender unit spans 100 canvas units. The face points toward Blender’s negative Y axis. The exporter flips the winding for downward screen Y and stores the depth toward the viewer as Z.
 
-Material names are either `#RRGGBB` colors or [renderer surface names](../src/genie/mask.ts). Preserve the relative shape keys `blink` and `smile` on Stephane and `sorrow` on Drama. The game blends their vertex offsets at runtime. The printer uses the palm’s `grip` shape key at full weight for the closed hand. Check the still pose, both turns, both Drama expressions and the [small portraits](#small-portraits-and-minigames). Commit the scene, [on-demand masks](../src/genie/models/), [shared pieces](../src/genie/pieces/) and regenerated prints together. Playing and building the game require no Blender installation.
+Material names are either `#RRGGBB` colors or [renderer surface names](../src/genie/mask.ts). Preserve the relative shape keys `blink` and `smile` on Stephane and `sorrow` on Drama. The game blends their vertex offsets at runtime. Check the still pose, both turns, both Drama expressions and the [small portraits](#small-portraits-and-minigames). Commit the scene, [on-demand masks](../src/genie/models/), [shared pieces](../src/genie/pieces/) and regenerated prints together. Playing and building the game require no Blender installation.
 
 ### Genie masks
 
@@ -192,15 +201,23 @@ The alternate masks use the supplied references below.
 
 ### Genie hands
 
-The three open-backed meshes in [genie.blend](../assets/genie.blend) adapt poses from Mint’s [Pointing Hand](https://mint.gg/free-3d-models/pointing-hand), [Open Palm Hand](https://mint.gg/free-3d-models/open-palm-hand) and [Boxing Glove](https://mint.gg/free-3d-models/boxing-glove). All three references are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required. The front and side views guided the bends of the fingers and the volume of the padded glove. The [earlier engravings](#lobby-background-and-hands) guided the direction of each gesture.
+All gestures come from the [same Blender rig](../assets/genie-hands/Genie.blend), adapted from Miodrag Sejic’s CC0 Godot XR Tools hand. See the [source, license and rebuild instructions](../assets/genie-hands/README.md) and the [Opal](../assets/genie-hands/Opal.png) and [Amber](../assets/genie-hands/Amber.png) pose sheets. Each view uses 91 quads and 10 triangles, including the gold-trimmed cuff and stones, for 192 triangles after triangulation.
 
-- [Point](../src/genie/pieces/point.json) has 91 quads and 10 triangles. Extend the index finger toward the indicated choice.
-- [Palm](../src/genie/pieces/palm.json) has 87 quads and 18 triangles. Cup the palm and lift the fingertips. Leave space between them so the gesture reads when mirrored for a choice.
-- [Countdown](../src/genie/pieces/count.json) uses an upright copy of the palm. The basis shows five fingers. Apply one complete Blender shape key at a time for `four`, `three`, `two`, `one` or `fist`. Shade both sides of the curled fingers. Snap through the fist between counts and pivot the hand at the jeweled cuff.
+The [hand exporter](../assets/genie-hands/export.py) checks bone lengths, joint connections, intersections and panel counts. It stores [one topology](../src/genie/pieces/hands.json) for both the animated hands and the [printed game pieces](#small-portraits-and-minigames).
 
-Each count includes the flared cuff and its gold-set stone, for 192 triangles per pose after triangulation. Keep the panels facing the viewer throughout the turn. Check that the [smoke trails](../src/genie/GenieTrails.tsx) still meet the cuffs in the lobby.
+- Point with Sign 1 and offer the open Default pose in the lobby and choices. Mirror the open palm on Make a Wish. Check that the [smoke trails](../src/genie/GenieTrails.tsx) meet the cuffs.
+- Use Sign 5 through Sign 1 for the countdown. Snap through Grip at the start of each wrist turn. With reduced motion, display the next sign immediately.
+- Use Rounded for the recoil after losing a heart and Grip under the illustrated gloves for a Heart Attack slam.
+- Use Hold for the hat brim, Pinch Large for the knight and Cup for the snowball. For the head reveal, change from Default pose to Grip 3 on the first frame of the zap.
 
-The countdown poses use Ningling’s photos of [one](https://commons.wikimedia.org/wiki/File:Chinesische.Zahl.Eins.jpg), [two](https://commons.wikimedia.org/wiki/File:Chinesische.Zahl.Zwei.jpg), [three](https://commons.wikimedia.org/wiki/File:Chinesische.Zahl.Drei.jpg), [four](https://commons.wikimedia.org/wiki/File:Chinesische.Zahl.Vier.jpg) and [five](https://commons.wikimedia.org/wiki/File:Chinesische.Zahl.Fuenf.jpg) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)) as references for finger spacing and thumb placement. Luistxo’s [closed fist](https://commons.wikimedia.org/wiki/File:Bor-bortz-bost-5.jpg) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) guided the curve of the knuckles. The game renders the Genie mesh without any photo pixels.
+<details>
+<summary>Earlier hand studies in the original gallery</summary>
+
+The original open-backed meshes in [genie.blend](../assets/genie.blend) adapt poses from Mint’s [Pointing Hand](https://mint.gg/free-3d-models/pointing-hand), [Open Palm Hand](https://mint.gg/free-3d-models/open-palm-hand) and [Boxing Glove](https://mint.gg/free-3d-models/boxing-glove). All three references are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required. The front and side views guided the bends of the fingers and the volume of the padded glove. The [earlier engravings](#lobby-background-and-hands) guided the direction of each gesture.
+
+The earlier countdown poses used Ningling’s photos of [one](https://commons.wikimedia.org/wiki/File:Chinesische.Zahl.Eins.jpg), [two](https://commons.wikimedia.org/wiki/File:Chinesische.Zahl.Zwei.jpg), [three](https://commons.wikimedia.org/wiki/File:Chinesische.Zahl.Drei.jpg), [four](https://commons.wikimedia.org/wiki/File:Chinesische.Zahl.Vier.jpg) and [five](https://commons.wikimedia.org/wiki/File:Chinesische.Zahl.Fuenf.jpg) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)) as references for finger spacing and thumb placement. Luistxo’s [closed fist](https://commons.wikimedia.org/wiki/File:Bor-bortz-bost-5.jpg) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) guided the curve of the knuckles.
+
+</details>
 
 ### Golden Genie Lamp
 
@@ -231,11 +248,11 @@ The [sky drift](../src/sky/drift.css) scrolls the host’s stars and the phone�
 Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh the transparent renders in `public/art/` and `public/art/masks/`. The [printer](../scripts/print-genie.mjs) uses the game meshes at fixed poses. The normal build uses the checked-in prints.
 
 - `genie.webp` shows the front of the mask on the roster and phone.
-- On the TV and Genie phone, Playing the Ponies animates the [24 side views of Ganonhorse](../public/race/ganondorf.webp) at 20 fps. The masked rider follows the saddle horizontally and vertically in each frame. The printer keeps the turned Genie mask in `genieHorse.webp`. The standalone human rider print uses the Steeplechase Face. Reduced motion and the standalone `horse.webp` use the tenth pose. The Genie waves a [1920s Stetson](https://commons.wikimedia.org/wiki/File:Stetson_cowboy_hat_1920s_renovated_6.JPG) from a public-domain photograph by -oo0(GoldTrader)0oo-. The printer clips the [640-pixel copy](../assets/portraits/stetson.jpg), tilts the crown and places the tip of the curled brim between the Genie’s thumb and finger in `hat.webp`. The hand lifts the tilted brim ahead of its sideways sweep. The hand and hat rotate together from −24° to 32° around the jeweled cuff, slowing at the ends of the arc. Reduced motion holds the hat aloft.
-- `chess.webp` uses the [pinch pose](../assets/pinch.blend) adapted from the Genie’s pointing hand in Blender. The supplied photo guided the grip. The [printer](../scripts/print-genie.mjs) mirrors the [supplied white knight](../assets/chess/knight.png) to face left and places it behind the thumb and in front of the index finger. The Ready stickers lift and set down the piece. The host keeps it still beside the live board. Both boards use the original orientation with a shadow on the light squares.
+- On the TV and Genie phone, Playing the Ponies animates the [24 side views of Epona](../public/race/genie.webp) at 20 fps. The masked rider follows the height of the saddle in each frame. The printer keeps the turned Genie mask in `genieHorse.webp`. The standalone human rider print uses the Steeplechase Face. Reduced motion and the standalone `horse.webp` use the tenth pose. The Genie waves a [1920s Stetson](https://commons.wikimedia.org/wiki/File:Stetson_cowboy_hat_1920s_renovated_6.JPG) from a public-domain photograph by -oo0(GoldTrader)0oo-. The printer clips the [640-pixel copy](../assets/portraits/stetson.jpg), tilts the crown and places the tip of the curled brim between the Genie’s thumb and finger in `hat.webp`. The hand lifts the tilted brim ahead of its sideways sweep. The hand and hat rotate together from −24° to 32° around the jeweled cuff, slowing at the ends of the arc. Reduced motion holds the hat aloft.
+- `chess.webp` uses the rig’s Pinch Large action. The [printer](../scripts/print-genie.mjs) mirrors the [supplied white knight](../assets/chess/knight.png) to face left and places it behind the thumb and in front of the index finger. The Ready stickers lift and set down the piece. The host keeps it still beside the live board. Both boards use the original orientation with a shadow on the light squares.
 - `humanGlove.webp` in Omega Genie uses the illustrated No. 100 glove from [Spalding’s Official Bowling Guide, 1910, scan page 121](https://tile.loc.gov/storage-services/public/gdcmassbookdig/spaldingsofficia01karp/spaldingsofficia01karp.pdf#page=121). The illustration is in the [U.S. public domain](https://commons.wikimedia.org/wiki/File:Spalding%27s_official_bowling_guide_(1910)_(IA_spaldingsofficia01karp).pdf). The [source crop](../assets/portraits/spalding-glove.png) starts at (177, 2340) on a page rendered 3440 pixels tall. The printer clips the hanging glove, turns it upright and mirrors it to make a pair.
 - The printer clips the handset out of the [supplied Nokia photo](../assets/portraits/nokia.png) for `phone.webp`.
-- The Genie’s palm launches the Temple Run cat. In Penguins Arena the [toss animation](../src/arcade/penguins/SnowToss.tsx) places the [snowball](../public/penguins/snow1.jpg) between the palm and the curled fingers. The [Blender pose script](../scripts/pose-snowball.py) sets the palm’s `snowCup`, `snowCurl` and `snowRelease` shape keys. Each pose keeps the joint lengths of the default open hand. For the release, the entire default hand turns at the cuff. Only its thumb passes in front of the ball. On the catch, the two near fingers curl around the ball’s edge. The hand carries the ball through the windup and dips with it on impact. In the host showdown it presents two Steeplechase marbles from the overhead view.
+- In Penguins Arena the [toss animation](../src/arcade/penguins/SnowToss.tsx) places the [snowball](../public/penguins/snow1.jpg) between the palm and the two nearest fingers. Cup closes around the ball, Rounded catches it and the open hand turns at release. The Genie’s phone shows the grip and release. The showdown sticker presents the Steeplechase marbles on an open hand.
 - Each mask has pointing and offering hand poses for instructions and personal choices.
 
 ## How to trace a cut
@@ -284,7 +301,9 @@ Public domain, U.S. government photograph and worldwide public domain release by
 
 ## Big Orange Head
 
-The [supplied painting](../assets/portraits/big-orange-head.png) is the source for both the [floating head](../public/art/human-orange.webp) and [suit](../public/art/human-suit.webp). The [clipping register](clippings.json) traces the sphere and jacket in the original 668 × 800 coordinates. Run `node scripts/print-humans.mjs` to rebuild both sprites. The Steeplechase portrait and orange head form the two sides of one cutout. It flips and grows above the suit against the Cloud Palace sky. The same head marks forced wishes and replaces that player’s portrait for the reign. Distribution rights for the supplied image are unverified.
+The [supplied painting](../assets/portraits/big-orange-head.png) is the source for both the [floating head](../public/art/human-orange.webp) and [suit](../public/art/human-suit.webp). The [clipping register](clippings.json) traces the sphere and jacket in the original 668 × 800 coordinates. Run `node scripts/print-humans.mjs` to rebuild both sprites. The active Genie’s hand appears in profile above the Steeplechase portrait and fires a [cuff trail](../src/genie/smoke.ts) from each fingertip. The [cast animation](../src/HeadReveal.tsx) holds the cuff still as the fingers curl. The 1.3-second zap starts at the five tip centers exported from the rig. Stars and flapping butterflies burst from each head as the smoke clears. Smoke covers the face before the orange head grows into place above the suit. The same head marks forced wishes and replaces that player’s portrait for the reign. Distribution rights for the supplied image are unverified.
+
+The [smoke clip](../public/art/head-smoke.mp4) comes from an [original Blender gas simulation](../assets/head-smoke.blend). Ten jets lift the white plume around a dense core. The [render script](../scripts/print-head-smoke.py) lights the gas from within as it opens around the head. A mirrored layer follows four frames behind. The 512 × 512 clip runs for 40 frames at 20 fps. The host keys out the black background. To rebuild the clip, make SciPy available to Blender 4.5’s Python and put FFmpeg with libx264 on the path. Run `blender -b assets/head-smoke.blend --python-exit-code 1 -P scripts/print-head-smoke.py` from the project root.
 
 ## Steeplechase Face
 

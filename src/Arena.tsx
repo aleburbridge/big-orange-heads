@@ -1,5 +1,6 @@
 import { IqMeters } from './IqMeters'
 import { hoverMs, slamMs } from './iqRecap'
+import { HeartLoss, prepareHeartLoss } from './HeartLoss'
 import { HeadReveal } from './HeadReveal'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
@@ -46,32 +47,11 @@ function Stage({ game: g }: { game: MatchView }) {
             <h1>
               <CutType stock="sky">{title}</CutType>
             </h1>
-            {isShowdown(g.phase) ? (
-              <p>
-                {temple
-                  ? 'First to the fish becomes Genie. Roll under anvils.'
-                  : 'Last one standing becomes Genie.'}
-              </p>
-            ) : (
-              games[g.game].instructions && <p>{games[g.game].instructions}</p>
-            )}
-            {isShowdown(g.phase) ? (
-              <div className="advantage">
-                <Gem /> {person} {temple ? 'drops an anvil' : 'throws a metal ball'} every 8s.
-              </div>
-            ) : (
-              g.readyCue && (
-                <div className="advantage">
-                  <Gem /> {g.readyCue}
-                </div>
-              )
-            )}
             {g.twist && (
               <b className="perk">
-                <Flame /> {g.twist.name} · {g.twist.text}
+                <Flame /> {g.twist.text}
               </b>
             )}
-            <strong>Tap “I’m ready” on your phone</strong>
           </div>
         </>
       )}
@@ -169,7 +149,7 @@ export function Arena({
       style={{ '--iq-slam': slamMs + 'ms', '--iq-hover': hoverMs + 'ms' } as CSSProperties}
     >
       {game?.newHeads ? (
-        <HeadReveal key={game.id} players={game.newHeads} paused={game.paused} />
+        <HeadReveal key={game.id} players={game.newHeads} mask={game.genieMask} paused={game.paused} />
       ) : game?.phase === 'victory' ? (
         <CloudPalace movable={false}>
           <div className="victory">
@@ -216,6 +196,10 @@ export function Arena({
 }
 
 function Scene({ game: g }: { game: MatchView }) {
+  const lost = g.cue?.kind === 'result' && g.cue.side === 'humans'
+  useEffect(() => {
+    if (lost) void prepareHeartLoss()
+  }, [lost])
   const flight = g.cue?.kind === 'enter' || g.cue?.kind === 'return' ? g.cue.kind : undefined
   // Keep the Ready artwork mounted while the field appears behind it.
   const scene: MatchView =
@@ -237,7 +221,9 @@ function Scene({ game: g }: { game: MatchView }) {
           </CloudPalace>
         </div>
       )}
-      {g.iqRecap ? (
+      {g.heartLoss ? (
+        <HeartLoss mask={g.genieMask} remaining={g.hearts} paused={g.paused} />
+      ) : g.iqRecap ? (
         <IqMeters recap={g.iqRecap} game={g} />
       ) : (
         g.cue && <RoundPanel cue={g.cue} mask={g.genieMask} />

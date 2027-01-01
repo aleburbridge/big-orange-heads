@@ -48,36 +48,34 @@ export function Invitation({ link, rejoin, mask, openConnections }: InvitationPr
           {code}
         </button>
       )}
-      {!hosted && !rejoin && <small className="join-address">{link}</small>}
       {rejoin && (
-        <>
-          <p>
-            <Wifi /> {hosted ? 'Same Wi-Fi works best' : 'Join on the same Wi-Fi'}
-          </p>
-          <button
-            className="copy"
-            disabled={!link}
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(link)
-                setCopied(true)
-              } catch {
-                window.prompt('Copy this link', link)
-              }
-            }}
-          >
-            {copied ? (
-              <>
-                <Check /> Copied
-              </>
-            ) : (
-              <>
-                <Copy /> Copy join link
-              </>
-            )}
-          </button>
-        </>
+        <p>
+          <Wifi /> {hosted ? 'Same Wi-Fi works best' : 'Join on the same Wi-Fi'}
+        </p>
       )}
+      <button
+        className="copy"
+        disabled={!link}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(link)
+            setCopied(true)
+          } catch {
+            window.prompt('Copy this link', link)
+          }
+        }}
+      >
+        {copied ? (
+          <>
+            <Check /> Copied
+          </>
+        ) : (
+          <>
+            <Copy /> {rejoin ? 'Copy join link' : 'Copy invite link'}
+          </>
+        )}
+      </button>
+      {!hosted && !rejoin && <small className="join-address">{link}</small>}
     </div>
   )
 }

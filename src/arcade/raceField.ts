@@ -3,8 +3,8 @@ import { copies } from '../wishes'
 import { contacts } from './raceHurdles'
 import { progressAt, runningTime, stepDistance, strideProgress } from './raceTrack'
 
-// Original silk rows 1, 3 and 4. Ganonhorse wears the black number disc.
-export const horses = ['Sakura Dash', 'Ganonhorse', 'Symboli Runner', 'Gold Star']
+// Original silk rows 1, 3 and 4. Epona wears the black number disc.
+export const horses = ['Sakura Dash', 'Epona', 'Symboli Runner', 'Gold Star']
 export const genieHorse = 2
 export const humanHorses = [1, 3, 4]
 export type Slow = 'hurdle' | 'shock' | 'banana'
@@ -46,7 +46,8 @@ export function finishOrder(field: Runner[], at: number, total: number, winner: 
     progressAt(b, at, total) - progressAt(a, at, total) || standings(a, b)
   const order = field.slice().sort(compare)
   const places = order.map((horse) => 1 + order.filter((other) => compare(other, horse) < 0).length)
-  const bonus = winner.genie && compare(field[prediction - 1], order.at(-1)!) === 0
+  const lastRegular = order.filter((horse) => !horse.genie).at(-1)!
+  const bonus = compare(field[prediction - 1], lastRegular) === 0
   return { winner, order, places, prediction, bonus }
 }
 

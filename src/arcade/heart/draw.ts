@@ -67,7 +67,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     ...portraits,
     'humanGlove',
     'orange',
-    'palm',
+    'slam',
     'binding',
     'cream',
     'ruby',
@@ -83,8 +83,8 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     img.src =
       k === 'genie'
         ? portrait(mask)
-        : k === 'palm'
-          ? portrait(mask, 'hand')
+        : k === 'slam'
+          ? portrait(mask, 'slam')
           : import.meta.env.BASE_URL +
             'art/' +
             (prints.includes(k) ? 'omega/' : '') +
@@ -250,7 +250,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       const gaze = reduced ? 0 : Math.round(2 * Math.sin(beat * 0.5)) * 6
       cut('eye', x + gaze, targetY, Math.min(294, s.c.weakSpotWidth * 1.48), 146 * lid, side * 0.066, side, 6)
       // Fold the wrist back, then spread the claws over the full striking width.
-      cut('palm', fistX, fistY - 133, 288, 157, side * 1.4, side, 9)
+      cut('slam', fistX, fistY - 133, 288, 160, side * 1.4, -side, 9)
       cut('coil', fistX, fistY - 64, 205, 227, side * (0.72 + raised - 0.12 * jaw), side, 13)
       const spread = 53 + (Math.max(53, s.c.slamWidth / 2 - 40) - 53) * (raised + impact)
       for (let j = -1; j <= 1; j++) {
