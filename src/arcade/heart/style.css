@@ -5,6 +5,25 @@
     contain,
     100% auto;
 }
+.sticker-heartAttack .prop::before,
+.sticker-heartAttack .prop::after {
+  content: '';
+  position: absolute;
+  top: 51%;
+  width: 36%;
+  aspect-ratio: 400 / 480;
+  background: url('/art/humanGlove.webp') center / contain no-repeat;
+  filter: drop-shadow(0 3px 2px #24161666);
+}
+.sticker-heartAttack .prop::before {
+  left: -3%;
+  rotate: 14deg;
+}
+.sticker-heartAttack .prop::after {
+  right: -3%;
+  rotate: -14deg;
+  scale: -1 1;
+}
 .sticker-heartAttack .gesture {
   inset: 58% 19% 2%;
   rotate: -8deg;
