@@ -45,32 +45,11 @@ function Stage({ game: g }: { game: MatchView }) {
             <h1>
               <CutType stock="sky">{title}</CutType>
             </h1>
-            {isShowdown(g.phase) ? (
-              <p>
-                {temple
-                  ? 'First to the fish becomes Genie. Roll under anvils.'
-                  : 'Last one standing becomes Genie.'}
-              </p>
-            ) : (
-              games[g.game].instructions && <p>{games[g.game].instructions}</p>
-            )}
-            {isShowdown(g.phase) ? (
-              <div className="advantage">
-                <Gem /> {person} {temple ? 'drops an anvil' : 'throws a metal ball'} every 8s.
-              </div>
-            ) : (
-              g.readyCue && (
-                <div className="advantage">
-                  <Gem /> {g.readyCue}
-                </div>
-              )
-            )}
             {g.twist && (
               <b className="perk">
-                <Flame /> {g.twist.name} · {g.twist.text}
+                <Flame /> {g.twist.text}
               </b>
             )}
-            <strong>Tap “I’m ready” on your phone</strong>
           </div>
         </>
       )}

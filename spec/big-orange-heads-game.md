@@ -9,7 +9,7 @@ Open the game on the shared screen. Each player scans the code, picks a name and
 ## A reign
 
 1. The first Genie is random. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has three hearts.
-2. Read the objective and twist on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
+2. Read the game title and twist description on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
 3. If the humans win, the Genie loses one heart. The third loss goes straight to a showdown. If the Genie wins, every human loses 20 IQ plus 5 for each copy of a penalty wish the Genie owns.
 4. After any other round, each player chooses personal wishes. The TV reveals the results. Play the same game again with those wishes active.
 

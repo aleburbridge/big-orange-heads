@@ -14,7 +14,7 @@ import { StatIcon } from './StatIcon'
 import { RoundPanel } from './RoundPanel'
 import { showdownTitle, showdownReady } from './showdown'
 import { isLive, isReady, isShowdown, type Snapshot } from './messages'
-import { Sticker, Mascot, Scrap } from './common'
+import { Mascot, Scrap } from './common'
 import { Masthead, CutType } from './Lettering'
 import './phone.css'
 import { Choices, WishBook } from './Choices'
@@ -34,7 +34,7 @@ export function Controller(props: ControllerProps) {
   }, [view?.session, view?.player.id, view?.phase])
   const isGenie = view && view.genie === view.player.id
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
-  const phone = useDepthTilt<HTMLElement>(!bag && !view?.paused && (!view || isReady(view.phase)))
+  const phone = useDepthTilt<HTMLElement>(!bag && !view)
   return (
     <main
       ref={phone}
@@ -44,7 +44,7 @@ export function Controller(props: ControllerProps) {
       data-game={view?.game}
       data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}
     >
-      <Orrery />
+      {(!view || !isReady(view.phase)) && <Orrery />}
       {room && !view && !lobby && (
         <div className="phone-join">
           <div className="cover">
@@ -231,53 +231,16 @@ function RoundTitle({ view }: { view: Snapshot }) {
   const title = temple ? 'Temple Run' : showdown ? showdownTitle : game.title
   if (isLive(view.phase)) return <h2 className="read-title">{title}</h2>
   const isGenie = view.genie === view.player.id
-  const { landscape, instructions } = temple
-    ? {
-        landscape: false,
-        instructions: isGenie
-          ? 'Choose a runner to drop an anvil every 8 seconds.'
-          : 'Race to the fish. Swipe sideways to steer, up to jump, down to roll under arrows and anvils.',
-      }
-    : showdown
-      ? showdownReady(isGenie)
-      : {
-          landscape: game.phoneReady?.landscape,
-          instructions: game.phoneReady?.[isGenie ? 'genie' : 'humans'] ?? game.instructions,
-        }
-  return (
-    <div className="phone-title">
-      <DepthScene>
-        {showdown && !temple ? (
-          <Mascot mask={view.genieMask} mood={moodOf(view)} kind={isGenie ? 'palace' : 'tiger'} />
-        ) : (
-          <Sticker mask={view.genieMask} game={view.game} />
-        )}
-      </DepthScene>
-      <h2>
-        <CutType stock="sky">{title}</CutType>
-      </h2>
-      {instructions && (
-        <p>
-          {view.ball && <strong>You’re ball {view.ball}. </strong>}
-          {instructions}
-        </p>
-      )}
-      {landscape && !view.ready && (
-        <div className="rotate-phone">
-          <span aria-hidden>
-            <RotateCcw />
-            <Smartphone />
-          </span>
-          Hold your phone sideways
-        </div>
-      )}
-      {view.twist && (
-        <div className="perk">
-          {view.twist.name} · {view.twist.text}
-        </div>
-      )}
+  const landscape = showdown ? !temple && showdownReady(isGenie).landscape : game.phoneReady?.landscape
+  return landscape && !view.ready ? (
+    <div className="rotate-phone">
+      <span aria-hidden>
+        <RotateCcw />
+        <Smartphone />
+      </span>
+      Hold your phone sideways
     </div>
-  )
+  ) : null
 }
 
 function Idle({ view: v }: { view: Snapshot }) {

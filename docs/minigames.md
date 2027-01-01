@@ -6,7 +6,7 @@ Use the [game rules](../spec/big-orange-heads-game.md) and [implementation inter
 
 1. Add a regular game to [the catalog](../src/catalog.ts). Provide stable IDs for twists and wishes. Validate your tuning from [options](../spec/big-orange-heads-options.json). Start with the smallest controller that communicates each role’s objective.
 2. Use the roster snapshot and selected twist at round start. Provide at least five distinct repeatable wishes per role. Apply each owner’s copy count locally. Count progress in the game instance, apply IQ changes when the qualifying action happens and leave the deal to the session.
-3. Supply Ready instructions for the TV and each role. Keep private state off the TV. Show only the selected Genie mask and use the Steeplechase Face for human portraits. See [art credits](art.md) before using existing material.
+3. At Ready, show the title and twist description on the TV. Center the ready button on a static phone background. Keep any orientation hint alongside it. Keep private state off the TV. Show only the selected Genie mask and use the Steeplechase Face for human portraits. See [art credits](art.md) before using existing material.
 4. Implement bot input in [demo bots](../src/demo/bots.ts) using ordinary phone frames and packets. Keep demo state in [src/demo](../src/demo/). See [Ready scenarios](development.md#building-a-ready-scenario).
 5. A succession showdown uses the [showdown contract](../src/showdown/types.ts) and returns a human seat ID. The outgoing Genie has no competing seat. Keep its cooldown on the same simulation clock as human play.
 

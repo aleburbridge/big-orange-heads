@@ -131,15 +131,6 @@
     width: min(18vw, 30dvh);
   }
 }
-@media (orientation: landscape) and (max-height: 450px) {
-  /* At Ready the left column carries the name and game illustration. */
-  .phone:has(.ready-cta) .planets::after {
-    display: none;
-  }
-  .phone:has(.ready-cta) .orbits {
-    mask-image: linear-gradient(to right, black 30%, transparent 65%);
-  }
-}
 /* Keep moving targets and private choices clear of the bright cutouts. */
 .phone:is([data-phase='playing'], [data-phase='showdown'], :has(.choices)) .orrery .layers {
   transition: none;

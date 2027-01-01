@@ -60,7 +60,10 @@ export async function checkDemo(host, shot) {
       await pad.locator('.choices .action').click()
     }
     await ready.waitFor()
-    await demo.locator('.stage-ready .perk').filter({ hasText: 'Sprint' }).waitFor()
+    await demo
+      .locator('.stage-ready .perk')
+      .filter({ hasText: 'Every stride covers double distance.' })
+      .waitFor()
     await shot(demo, 'sprint-ready')
     await play()
     const genie = pad.locator('.ar-pick')
