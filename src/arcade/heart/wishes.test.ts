@@ -147,3 +147,12 @@ it('Weaponized Incompetence', () => {
   expect(missile?.seek).toBe(375)
   expect(missile?.damage).toBe(5)
 })
+
+it('Higher Education', () => {
+  const { r, step, run, changes } = fight(['education', 'education'])
+  r.x = 375
+  run(true)
+  step(69)
+  expect(changes).toEqual([['1', 10]])
+  expect(r.iq).toBe(110)
+})

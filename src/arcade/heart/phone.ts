@@ -178,6 +178,7 @@ export function controller(phone: Phone) {
           : f.ammo + ' / ' + (f.capacity ?? c.magazine)
       hint.textContent = instruction(f)
       buttons.get('shoot')?.classList.toggle('ha-ready', !!f.quick)
+      if (!f.genie && f.iq !== undefined) health.textContent = f.hp + ' HP · ' + f.iq + ' IQ'
 
       if (!f.genie) {
         buttons.get('jump')!.classList.toggle('ha-low', !!f.stuck)

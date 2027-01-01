@@ -158,6 +158,7 @@ export const heartAttack: Game = {
             'Weaponized Incompetence',
             'Every ten shots outside a weak spot launch a homing missile per copy.',
           ),
+          pick('education', 'Higher Education', 'Every ten weak-spot hits earn 5 IQ per copy.'),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

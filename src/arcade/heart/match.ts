@@ -46,6 +46,7 @@ export type Runner = Seat & {
   capacity: number
   chamber: boolean
   misses: number
+  studied: number
 }
 type Shot = {
   x: number
@@ -114,6 +115,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         capacity: capacity(wishIds),
         chamber: false,
         misses: 0,
+        studied: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -388,6 +390,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (spot === undefined && has(r, 'incompetence') && ++r.misses >= 10) {
       r.misses = 0
       volley(r, count(r, 'incompetence'), nearest(r.x), tuning.missileDamage)
+    }
+    if (spot !== undefined && has(r, 'education') && ++r.studied >= 10) {
+      r.studied = 0
+      changeIq(r, 5 * count(r, 'education'))
     }
   }
 

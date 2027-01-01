@@ -70,6 +70,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Emergency Reserves | Taking damage immediately refills your magazine, even during a reload. | No |
 | Belt Fed | Hold Shoot through each reload for 10 more rounds per copy. Release to reset. | Yes |
 | Weaponized Incompetence | Every ten shots outside a weak spot launch a homing missile per copy. | Yes |
+| Higher Education | Every ten weak-spot hits earn 5 IQ per copy. | Yes |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.
