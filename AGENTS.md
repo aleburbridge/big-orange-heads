@@ -58,7 +58,7 @@ Use the [minigame implementation guide](docs/minigames.md) when adding or adapti
 - Each Legendary design has one owner per match. Keep draw, discard, Genie offers and saved claims consistent in [the deck](src/wishes/deck.ts). [My Nakama](src/wishes/myNakama.ts) requires Legendary rarity and a different partner, so reciprocal chains cannot form. Keep the event bus independent of wish rules.
 - Keep shared Genieousness and Humanity on the match. Derive the win target from `Game.bestOf`. A modifier can only affect the next round of that set. Check for a showdown after the last reward. Keep ordinary round scoring out of the showdown.
 - [Showdowns](src/showdown/) return one human winner and ordered stat prizes. Keep ball motion, tokens, steering and private aiming inside the live activity. Validate and restore `showdownReady` and `handoff` using the normal checkpoint path. Test the [handoff](tests/succession.test.ts) separately from [physics and controls](tests/showdown.test.ts).
-- Minigames report their own facts with `round.emit(name, data)`. Listeners receive `minigame.<name>`. Only the owning match module emits a scoring, wish or relic event. Apply round stat changes through the accepted finish callback.
+- Minigames report their own facts with `round.emit(name, data)`. Listeners receive `minigame.<name>`. Only the owning match module emits a scoring or wish event. Apply round stat changes through the accepted finish callback.
 - Put demo scenarios, tuning, seat switching, bot behavior and presentation in [src/demo/](src/demo/). Only [the application entry point](src/main.tsx) wires in the route and lobby link. The regular game must work with those entry points removed. Use ordinary controller packets and the public startup API. Keep demo flags and bot hooks out of match rules, minigames and shared components.
 - Test changes to persistent behavior by saving mid-choice or mid-progress, round-tripping through JSON, disposing of the old session and continuing the new one. Compare outcomes with uninterrupted play using the same inputs, elapsed time and random draws. See [equivalence tests](tests/equivalence.test.ts).
 
@@ -71,11 +71,11 @@ Treat requests such as “Launch demo mode”, “Let me play with test accounts
 3. The opener is Horse Race. For another game, choose **New demo** and select the game. This resets the demo. At Ready, **Play as** switches between Grant, Peaches, Olive and Pip. The Genie is marked. Three bots handle the remaining seats.
 4. For a playable handoff, leave **I’m ready** unpressed unless asked to play. Verify the four names, three ready bots and enabled controller button when browser access permits. Return the direct URL, selected player and first action. Distinguish a server response from a verified playable screen.
 
-For a demo with wishes and relics already acquired, open `/?demo=midgame`. This [scenario](src/demo/midgame.ts) starts at Set 4, Round 7 with Grant ready for Horse Race against Pip. Grant has six wishes and both relics. Reload the link to reset this scenario.
+For a demo with wishes already acquired, open `/?demo=midgame`. This [scenario](src/demo/midgame.ts) starts at Set 4, Round 7 with Grant ready for Horse Race against Pip. Grant has six wishes. Reload the link to reset this scenario.
 
 For a Genie Showdown or Pachinko demo, open `/?demo=showdown` or choose **Bumper Balls 64** in **New demo**. Only the outgoing Genie plays Pachinko. For Pachinko, leave Grant selected with 46 balls. For the arena, select Peaches, Olive or Pip. Check the Genie label and selected seat before handing it over.
 
-For a My Nakama demo, open `/?demo=nakama`. Grant chooses one other seat. After the reveal and vote, switch to that seat at Ready and use Battle Cry. Each completion gives Grant one permanent strength. Two completions cost Grant one IQ.
+For a My Nakama demo, open `/?demo=nakama`. Grant chooses one other seat. After the reveal and vote, open the backpack to check the partner listed on My Nakama. Each time the partner gains strength, Grant gains one permanent strength. Two gains cost Grant one IQ.
 
 For a group using real phones, use [multiplayer setup](docs/network.md). The normal host is `/`. The QR code opens `/join/<room>`. Keep unencrypted LAN play on a trusted private network.
 
@@ -86,7 +86,7 @@ For a group using real phones, use [multiplayer setup](docs/network.md). The nor
 | Host, controller and shared screen | [Routing](src/main.tsx), [Host](src/Host.tsx), [Controller](src/Controller.tsx), [Arena](src/Arena.tsx) |
 | Demo and bot input | [Demo](src/demo/Demo.tsx), [scenario builder](src/demo/scenario.ts), [local seats](src/demo/table.ts), [bots](src/demo/bots.ts), [scenario tests](tests/demo.test.ts), [browser checks](tests/demo.mjs) |
 | Starting and restoring matches | [GameState](src/gameState.ts), [Session](src/session.ts), [clock](src/matchClock.ts), [checkpoint tests](tests/checkpoint.test.ts), [boundary tests](tests/boundaries.test.ts) |
-| Match rules and choices | [Progression](src/progression.ts), [phases](src/phases.ts), [prompts](src/prompts.ts), [wishes](src/wishes/), [bonus coordinator](src/extras/host.ts), [relics](src/extras/relics.ts), [popups](src/extras/popups.ts), [dragons](src/extras/dragons.ts), [wagers](src/extras/wagers.ts) |
+| Match rules and choices | [Progression](src/progression.ts), [phases](src/phases.ts), [prompts](src/prompts.ts), [wishes](src/wishes/), [bonus coordinator](src/extras/host.ts), [popups](src/extras/popups.ts), [dragons](src/extras/dragons.ts), [wagers](src/extras/wagers.ts) |
 | Shared and private views | [View builders](src/views.ts), [messages](src/messages.ts) |
 | Player stats and round results | [Players](src/players.ts), [events](src/events.ts), [round effects](src/roundEffects.ts) |
 | Minigames and tuning | [Implementation guide](docs/minigames.md), [contracts](src/types.ts), [catalog](src/catalog.ts), [arcade](src/arcade/), [motion](src/motion/), [settings](spec/big-orange-heads-options.json) |

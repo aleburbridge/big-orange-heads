@@ -3,7 +3,7 @@ import defaults from '../spec/big-orange-heads-options.json'
 import { validateOptions } from '../src/catalog'
 import { TestSession as Session } from './testSession'
 import { createGame } from '../src/gameState'
-import { drawVote, relicOffer } from '../src/prompts'
+import { drawVote } from '../src/prompts'
 import type { Game, Options, Round, RoundEffect, Side } from '../src/types'
 import { flightMs, type HostPacket, type Snapshot } from '../src/messages'
 import type { BonusView } from '../src/extras/host'
@@ -27,7 +27,7 @@ function game(overrides: Partial<Game> = {}): Game {
 }
 
 // Simulate only the screen, wire, clock and games. Exercise the actual host,
-// wish deck, event bus, recurring tasks, choice validation and timeouts.
+// wish deck, event bus, popup offers, choice validation and timeouts.
 function setup(
   count = 4,
   games: Record<string, Game> = { test: game() },
@@ -185,11 +185,9 @@ describe('Session lifecycle', () => {
   it('validates the wheel, choice settings and each game before play', () => {
     expect(() => validateOptions(defaults)).not.toThrow()
     expect(() => validateOptions(defaults, {})).toThrow(/wheel/)
-    for (const key of ['timeoutSeconds', 'relicOfferSize'] as const) {
-      const options = structuredClone(defaults)
-      options.choices[key] = -1
-      expect(() => validateOptions(options)).toThrow('choices.' + key)
-    }
+    const badChoices = structuredClone(defaults)
+    badChoices.choices.timeoutSeconds = -1
+    expect(() => validateOptions(badChoices)).toThrow('choices.timeoutSeconds')
     const options = structuredClone(defaults)
     options.wheel.spinSeconds = -1
     expect(() => validateOptions(options)).toThrow('wheel.spinSeconds')
@@ -305,22 +303,20 @@ describe('Session lifecycle', () => {
     expect(s.view().phase).toBe('playing')
   })
 
-  it('keeps minigame facts separate from relic and scoring events, including during finish', () => {
+  it('keeps minigame facts separate from wish and scoring events, including during finish', () => {
     const { s, begin } = setup(4)
     const player = s.players[0]
-    s.wishes.grant(player, 'employeeOfTheMonth')
     const before = s.view().humanity
     const ended = vi.fn(),
       fact = vi.fn()
     s.bus.on('round.ended', ended)
-    s.bus.on('minigame.relic.completed', fact)
+    s.bus.on('minigame.wish.progress', fact)
     const round = begin()
-    const report = () => round.emit('relic.completed', { playerId: player.id, relicId: 'battleCry' })
-    const required = defaults.wishes.employeeOfTheMonth.tasksRequired
-    for (let i = 1; i < required; i++) report()
+    const report = () => round.emit('wish.progress', { playerId: player.id, copies: 1 })
+    report()
     round.emit('round.ended', { winners: [], losers: [] })
     round.finish('humans', report)
-    expect(fact).toHaveBeenCalledTimes(required)
+    expect(fact).toHaveBeenCalledTimes(2)
     expect(ended).toHaveBeenCalledExactlyOnceWith({ winners: ['p1', 'p2', 'p3'], losers: ['p0'] })
     expect(s.view().humanity).toBe(before)
     s.dispose()
@@ -542,29 +538,30 @@ describe('Private choices, clocks and persistent effects', () => {
     expect(s.view().phase).toBe('reveal')
   })
 
-  it('keeps a real relic task live across a game, a wish offer and a pause without double paying', () => {
+  it('keeps a private purchase live during a wish offer and pause without double paying', () => {
     const { s, begin, connected, advance, state } = setup(4)
     const a = s.players[1]
     const r = begin()
-    s.bonus.acquire(a, 'rockTheBaby')
+    a.stats.gold = defaults.balance.dragonPriceGold
     advance(35000)
-    const task = (state(a.id).bonus as BonusView).tasks[0]
-    expect(task.kind).toBe('rockTheBaby')
     r.finish('humans')
     advance(2000)
+    const offer = (state(a.id).bonus as BonusView).offer!
+    expect(offer.kind).toBe('dragon')
     connected('p2')
     advance(90000)
-    const complete = { type: 'bonus', session: s.view().id, data: { op: 'complete', id: task.id } }
+    const complete = { type: 'bonus', session: s.view().id, data: { op: 'buy', id: offer.id } }
     s.input(a.id, complete)
     connected()
-    expect((state(a.id).bonus as BonusView).tasks[0]).toEqual(task)
+    expect((state(a.id).bonus as BonusView).offer).toEqual(offer)
     advance(1000)
     s.input('p2', complete)
     s.input(a.id, { ...complete, session: 'old' })
-    expect(a.stats.iq).toBe(100)
+    expect(a.stats.gold).toBe(defaults.balance.dragonPriceGold)
     s.input(a.id, complete)
     s.input(a.id, complete)
-    expect(a.stats.iq).toBe(103)
+    expect(a.stats.gold).toBe(0)
+    expect(a.stats.strength).toBe(defaults.startingStats.strength + defaults.balance.dragonStrengthBonus)
     expect(s.view().phase).toBe('wish')
     expect(s.view().until - s.view().now()).toBe(27000)
   })
@@ -699,7 +696,7 @@ describe('Set formats and progression', () => {
         expect(scored).toHaveBeenCalledTimes(i)
         lockAll()
         expect(s.view().phase).toBe('reveal')
-        if (target === 1) random.mockReturnValue(0.75)
+        if (i + 1 === sequence.length) random.mockReturnValue(0.75)
         expire()
         expect(scored).toHaveBeenCalledTimes(i + 1)
         if (i + 1 < sequence.length) {
@@ -712,12 +709,7 @@ describe('Set formats and progression', () => {
       const genieWon = sequence.endsWith('G')
       expect(ended).toHaveBeenCalledOnce()
       expect(modifiers).toHaveBeenCalledTimes(sequence.length - 1)
-      if (target > 1) {
-        expect(s.view().phase).toBe('relic')
-        expect(s.prompts.size).toBe(genieWon ? 1 : 3)
-        random.mockReturnValue(0.75)
-        lockAll()
-      }
+      expect(s.prompts.size).toBe(0)
       expect(s.view()).toMatchObject({
         phase: 'spin',
         game: 'following',
@@ -731,50 +723,17 @@ describe('Set formats and progression', () => {
       expect(begin().modifier).toBeUndefined()
     },
   )
-  it('starts one showdown after four human one-off wins without giving relics', () => {
+  it('starts one showdown after four human one-off wins', () => {
     const { finish, s } = setup(8, { one: game({ bestOf: 1 }) })
     for (let i = 0; i < 4; i++) finish('humans')
     expect(s.view()).toMatchObject({ phase: 'showdownReady', genieousness: 100, number: 5 })
-    expect(s.players.every((p) => !p.relicIds.length)).toBe(true)
   })
-  it('offers 3, 3, 2, 1 or 0 distinct unowned relics as the collection fills', () => {
-    const { s } = setup()
-    const player = s.players[0]
-    const pool = ['A', 'B', 'C', 'D'].map((id) => ({ id, name: id, text: id }))
-    for (let n = 0; n <= 4; n++) {
-      player.relicIds = pool.slice(0, n).map((r) => r.id)
-      const choices = relicOffer(player, pool, 3, () => 0.6)
-      expect(choices).toHaveLength(Math.min(3, 4 - n))
-      expect(new Set(choices.map((r) => r.id)).size).toBe(choices.length)
-      expect(choices.every((r) => !player.relicIds.includes(r.id))).toBe(true)
-    }
-  })
-
-  it('skips completed collections while other winners may take the same relic and rechecks late ownership', () => {
-    const { s, finish, pick, expire } = setup(5)
-    const [, done, a, b, c] = s.players
-    const [first, second] = s.bonus.relics
-    for (const relic of [first, second]) s.bonus.acquire(done, relic.id)
-    s.bonus.acquire(a, second.id)
-    for (let i = 0; i < 2; i++) finish('humans')
-    expect([...s.prompts.keys()]).toEqual([a.id, b.id, c.id])
-    expect(s.prompts.get(a.id)!.items).toHaveLength(1)
-    expect(s.prompts.get(b.id)!.items).toHaveLength(2)
-    pick(a.id, [0])
-    pick(b.id, [0])
-    s.bonus.acquire(c, first.id)
-    expire()
-    expect(s.view().phase).toBe('spin')
-    for (const player of [a, b, c]) expect(player.relicIds.filter((id) => id === first.id)).toHaveLength(1)
-  })
-
-  it('skips an empty relic phase and emits no role change when the Genie keeps the crown', () => {
+  it('emits no role change when the Genie keeps the crown', () => {
     const { s, finish } = setup(4)
     const changed = vi.fn()
     s.bus.on('genie.changed', changed)
     const original = s.leader
 
-    for (const relic of s.bonus.relics) s.bonus.acquire(original, relic.id)
     for (let i = 0; i < 2; i++) finish('genie')
     expect(s.view().phase).toBe('spin')
     expect(s.prompts.size).toBe(0)
@@ -794,9 +753,9 @@ describe('Immediate victory and rematch', () => {
     expect(s.prompts.size).toBe(0)
   })
 
-  it.each(['spin', 'playing', 'wish', 'vote', 'relic'])('cancels an active %s on the last head', (phase) => {
+  it.each(['spin', 'playing', 'wish', 'vote'])('cancels an active %s on the last head', (phase) => {
     const stop = vi.fn()
-    const { s, begin, finish, lockAll, state } = setup(4, {
+    const { s, begin, finish, state } = setup(4, {
       test: game({
         modifierOptions: () => perks,
         start: () => ({ stop }),
@@ -805,11 +764,6 @@ describe('Immediate victory and rematch', () => {
     if (phase === 'playing') begin()
     if (phase === 'wish') begin().finish('genie')
     if (phase === 'vote') finish('genie')
-    if (phase === 'relic') {
-      finish('genie')
-      lockAll()
-      finish('genie')
-    }
     expect(s.view().phase).toBe(phase)
     const before = s.view().genieWins
     for (const human of s.players.slice(1)) human.hasOrangeHead = true
@@ -817,7 +771,6 @@ describe('Immediate victory and rematch', () => {
     expect(state('p0').phase).toBe('victory')
     expect(s.view().genieWins).toBe(before)
     expect(s.prompts.size).toBe(0)
-    expect(s.leader.relicIds).toHaveLength(0)
     if (phase === 'playing') expect(stop).toHaveBeenCalledOnce()
   })
 
@@ -864,7 +817,6 @@ describe('Immediate victory and rematch', () => {
           stats: defaults.startingStats,
           hasOrangeHead: false,
           wishIds: [],
-          relicIds: [],
         })
     },
   )

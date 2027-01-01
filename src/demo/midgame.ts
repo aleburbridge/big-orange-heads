@@ -3,9 +3,9 @@ import { readyScenario } from './scenario'
 
 // Three human sweeps against Pip.
 export function midgame(options: Options) {
-  const first = ['employeeOfTheMonth', 'theComebackKid', 'middleManagement'] as const
+  const first = ['severancePay', 'theComebackKid', 'middleManagement'] as const
   const second = ['leftmostWish', 'thoughtsAndPrayers', 'freshlySqueezed'] as const
-  const both = { wishes: [...first, ...second], relics: ['battleCry', 'rockTheBaby'] } as const
+  const both = { wishes: [...first, ...second] } as const
   const iq = 72
   return readyScenario(options, {
     game: 'horseRace',

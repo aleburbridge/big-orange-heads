@@ -3,7 +3,6 @@ import type { Phase } from '../messages'
 import { check, checkIds, count, time } from '../checkpoint'
 import type { BonusState } from './host'
 import { bubbleCells, games, gestures, randomKinds } from './challenges'
-import { validateRelics } from './relics'
 import { validatePopups } from './popups'
 
 export function validateBonusState(
@@ -18,11 +17,6 @@ export function validateBonusState(
   const ids = players.map((p) => p.id)
 
   check(count(saved.serial), 'bonus serial')
-  const attempts = new Set<number>()
-  function attempt(id: number, until: number) {
-    check(count(id) && id > 0 && id <= saved.serial && !attempts.has(id) && time(until), 'bonus attempt')
-    attempts.add(id)
-  }
   checkIds(
     'notice owners',
     saved.notices.map(([id]) => id),
@@ -30,8 +24,7 @@ export function validateBonusState(
   )
   for (const [, notice] of saved.notices) check(time(notice.until), 'notice deadline')
 
-  validateRelics(saved, players, options, ended, attempt)
-  validatePopups(saved, ids, options, ended, attempt, genie)
+  validatePopups(saved, ids, options, ended, saved.serial, genie)
 }
 
 export function validateBonuses(o: Options) {
@@ -48,28 +41,6 @@ export function validateBonuses(o: Options) {
   const atLeastZero = (key: string, n: number, max?: number) => number(key, n, max, true)
   whole('balance.dragonPriceGold', o.balance?.dragonPriceGold)
   whole('balance.dragonStrengthBonus', o.balance?.dragonStrengthBonus)
-  for (const key of ['rockTheBaby', 'battleCry'] as const) {
-    const values = o.relics?.[key]
-    const range = values?.intervalSeconds
-    const path = 'relics.' + key + '.intervalSeconds'
-    check(path, Array.isArray(range) && range.length === 2)
-    atLeastZero(path + '[0]', range[0])
-    atLeastZero(path + '[1]', range[1])
-    check(path, range[1] >= range[0])
-    number('relics.' + key + '.taskWindowSeconds', values?.taskWindowSeconds)
-  }
-  const { rockTheBaby: r, battleCry: c } = o.relics
-  number('relics.rockTheBaby.rockingSeconds', r.rockingSeconds, r.taskWindowSeconds)
-  check('relics.rockTheBaby.rockingSeconds', r.rockingSeconds < r.taskWindowSeconds)
-  whole('relics.rockTheBaby.minimumCycles', r.minimumCycles)
-  number('relics.rockTheBaby.minimumTiltDegrees', r.minimumTiltDegrees, 90)
-  whole('relics.rockTheBaby.iqBonus', r.iqBonus)
-  number('relics.battleCry.ambientSampleMs', c.ambientSampleMs, c.taskWindowSeconds * 1000)
-  number('relics.battleCry.aboveAmbientDb', c.aboveAmbientDb)
-  number('relics.battleCry.holdMs', c.holdMs)
-  check('relics.battleCry.holdMs', c.ambientSampleMs + c.holdMs < c.taskWindowSeconds * 1000)
-  whole('relics.battleCry.strengthBonus', c.strengthBonus)
-  number('relics.battleCry.boostSeconds', c.boostSeconds)
   const p = o.popups
   number('popups.offerSeconds', p?.offerSeconds)
   number('popups.checkIntervalSeconds', p.checkIntervalSeconds)

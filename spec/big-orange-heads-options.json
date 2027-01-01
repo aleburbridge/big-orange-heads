@@ -23,8 +23,7 @@
     "dragonStrengthBonus": 25
   },
   "choices": {
-    "timeoutSeconds": 30,
-    "relicOfferSize": 3
+    "timeoutSeconds": 30
   },
   "deck": {
     "startingCommonCopies": 12,
@@ -79,10 +78,6 @@
       "rarity": "legendary",
       "strength": 1,
       "strengthPerIqLoss": 2
-    },
-    "employeeOfTheMonth": {
-      "rarity": "rare",
-      "tasksRequired": 3
     }
   },
   "wheel": {
@@ -170,31 +165,6 @@
       "iqLossGrowthPercentPerRound": 10,
       "genieLeadPercentPerHuman": 1,
       "leadPercentPerStrength": 0.5
-    }
-  },
-  "relics": {
-    "rockTheBaby": {
-      "intervalSeconds": [
-        35,
-        55
-      ],
-      "taskWindowSeconds": 8,
-      "rockingSeconds": 3,
-      "minimumCycles": 3,
-      "minimumTiltDegrees": 10,
-      "iqBonus": 3
-    },
-    "battleCry": {
-      "intervalSeconds": [
-        40,
-        60
-      ],
-      "taskWindowSeconds": 6,
-      "aboveAmbientDb": 12,
-      "holdMs": 350,
-      "strengthBonus": 8,
-      "boostSeconds": 15,
-      "ambientSampleMs": 500
     }
   },
   "popups": {

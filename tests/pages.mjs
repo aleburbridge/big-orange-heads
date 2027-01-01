@@ -46,7 +46,7 @@ try {
   await stats.locator('img').evaluateAll((icons) => Promise.all(icons.map((icon) => icon.decode())))
   assert.equal(await stats.locator('b').count(), names.length)
   await phone.locator('.phone-bar').getByRole('img', { name: 'IQ' }).waitFor()
-  await phone.getByLabel('My wishes and relics').click()
+  await phone.getByLabel('My wishes').click()
   for (const name of ['Strength', 'Gold'])
     await phone.locator('.balances').getByRole('img', { name }).waitFor()
   await phone.getByRole('button', { name: 'Close', exact: true }).click()

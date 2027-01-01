@@ -1,4 +1,4 @@
-/* Minigame controls live inside a dedicated phone root, beside the relic tray. */
+/* Minigame controls live inside a dedicated phone root. */
 .ar {
   width: 100%;
   color: var(--paper);

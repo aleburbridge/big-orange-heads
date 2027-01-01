@@ -2,7 +2,7 @@
 
 For new games and adaptations, see [Implementing a minigame](../../docs/minigames.md).
 
-Arcade games read the host’s per-game settings from [the options file](../../spec/big-orange-heads-options.json). They sample strength at the start of the round, including active temporary boosts. Modifiers benefit whoever belongs to the chosen side when play begins. Each game applies IQ only inside its accepted finish callback.
+Arcade games read the host’s per-game settings from [the options file](../../spec/big-orange-heads-options.json). They sample strength at the start of the round. Modifiers benefit whoever belongs to the chosen side when play begins. Each game applies IQ only inside its accepted finish callback.
 
 ## Async Chess
 

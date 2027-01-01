@@ -152,7 +152,7 @@ export async function checkDemo(host, shot) {
     await pad.locator('.phone-bar strong').filter({ hasText: 'Grant' }).waitFor()
     await select.selectOption({ index: rider })
     await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()
-    await pad.getByLabel('My wishes and relics').click()
+    await pad.getByLabel('My wishes').click()
     await pad.getByRole('dialog').getByText(/^1× /).waitFor()
     await pad.getByLabel('Close', { exact: true }).click()
     assert.equal(await host.locator('.join-address').textContent(), room)
@@ -260,30 +260,12 @@ export async function checkDemo(host, shot) {
     await shot(demo, 'demo-partner')
     await pad.getByRole('button', { name: /Confirm partner/i }).click()
     await ready.waitFor()
-    await pad.getByLabel('My wishes and relics').click()
+    await pad.getByLabel('My wishes').click()
     await pad.getByText(/Partner: Peaches/).waitFor()
     await pad.getByLabel('Close', { exact: true }).click()
     await select.selectOption({ index: 1 })
     await pad.locator('.phone-bar strong').filter({ hasText: 'Peaches' }).waitFor()
-    const cry = pad.locator('.extra-touch')
-    const grant = demo.locator('.statblock').first()
-    // A task can be nearly over when we switch seats. Start on a fresh prompt
-    // and keep holding until the host registers the reward, even on slow frames.
-    await cry.waitFor({ state: 'hidden' })
-    for (let n = 1; n <= 2; n++) {
-      await cry.focus()
-      await demo.keyboard.down('Space')
-      try {
-        await grant
-          .locator('[title=strength] b')
-          .filter({ hasText: String(1 + n) })
-          .waitFor()
-      } finally {
-        await demo.keyboard.up('Space')
-      }
-    }
-    assert.equal(await grant.locator('[title=iq] b').innerText(), '99')
-    console.log('Passed · My Nakama partner choice and two Battle Cry rewards')
+    console.log('Passed · My Nakama partner choice and collection')
     assert.deepEqual(errors, [])
   } finally {
     await demo.close()

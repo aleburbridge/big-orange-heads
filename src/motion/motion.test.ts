@@ -324,7 +324,7 @@ it('keeps touch usable when denied and waits for a real reading after permission
 
 it.each([
   ['uninterrupted', 354, 200],
-  ['resized during a task', 270, 200],
+  ['resized during a swipe', 270, 200],
   ['resynchronized to a delayed packet', 354, 50],
 ] as const)('scores a 150 px, 200 ms swipe equally when %s', (_, height, time) => {
   const { game, elements, send, setTime } = controllerRig(phoneThrow)

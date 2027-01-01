@@ -32,7 +32,7 @@ Find the yellow keycard, drop down the shaft on the right and head left along th
 
 Try **Bumper Balls 64** at `/?demo=showdown` or select it under **New demo**. Grant starts as the outgoing Genie with 46 Pachinko balls. Tap the gold strip to drop one ball. A ✦ pocket earns a token. Switch to **Terrorize the Game** and tap the platform to spend one. To play as a human, choose Peaches, Olive or Pip before pressing Ready.
 
-Try **My Nakama** at `/?demo=nakama`. As Grant, choose a partner. At Ready, switch to that partner and hold **Battle Cry** twice when it appears. Watch Grant gain two permanent strength and lose one IQ. Each of the other players has Battle Cry on a short timer.
+Try **My Nakama** at `/?demo=nakama`. As Grant, choose a partner. Open the backpack after the reveal to check who you picked. Each time that player gains strength, Grant gains one permanent strength. Every second gain costs Grant one IQ.
 
 Close the demo tab to return to your original room. **Lobby** opens a fresh multiplayer room in this tab.
 
@@ -43,7 +43,7 @@ Close the demo tab to return to your original room. **Lobby** opens a fresh mult
 3. Have each player scan the QR code, enter a name, pick a mask and tap **Tap to wave**. Check that the right seat responds. Start when everyone is connected.
 4. Read the objective, choose controls and tap **I’m ready** on each phone. Keep hold of your phone even during Phone Throw. Only the on-screen phone flies.
 
-Touch works in every game. The default launcher uses unencrypted HTTP on a trusted private network. For motion and microphone input use [trusted HTTPS](docs/network.md). Avoid guest networks that isolate devices. The phones can switch to touch when permissions or readings fail.
+Touch works in every game. The default launcher uses unencrypted HTTP on a trusted private network. For motion input use [trusted HTTPS](docs/network.md). Avoid guest networks that isolate devices. The phones can switch to touch when permissions or readings fail.
 
 If a phone drops, play pauses. Reopen its tab or rescan in the same browser to reclaim the seat. Refreshing the shared screen ends the room. A rematch keeps the players and resets all progress.
 
@@ -52,10 +52,10 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 - **Play.** Race horses, share a pawn army, throw a virtual phone, balance a drink, count punches, throw snowballs on an ice floe, chase a fish over lava or escape a zombie ambush. The Genie gets different advantages as the team grows.
 - **Wish.** Winners choose in private. Humans pick from three cards each. The Genie picks from five and adds a copy of any repeatable pick to the deck. Lower IQ makes text harder to read. A head locks IQ at zero and grants two picks on future offers.
 - **Rematch.** One wheel spin picks a game for the entire set. Chess and Horse Race are best of three. If another round remains, the losing Genie picks a perk or the losing humans vote and one ballot is drawn at random. The perk lasts one round.
-- **Set rewards.** Winners of a multi-round set pick an unowned relic if available. Phone Throw, Punching, Don’t Spill, Temple Run, Penguin’s Arena and Thing-Thing Arena Classic are one-offs with no relic. Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.
+- **Set rewards.** Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.
 - **Genie Showdown.** At 100 shared Genieousness, finish the set and its rewards. All humans steer balls on a shrinking platform. Last one standing takes the crown, loses any orange head and unlocks IQ. The outgoing Genie plays Pachinko with 10 balls plus 3 per Humanity. Keep stat prizes and spend tokens to throw metal balls onto the island. Both meters reset after the showdown.
 
-Use the backpack to inspect stacked wishes and recurring relics. Pick the same Common, Uncommon or Rare wish again to stack its effect. Each Legendary wish can be claimed once across the entire match. Bets, challenges and a dragon offer can appear between games. Keep an eye on the timer. Required choices fill missing picks at expiry. Bets and dragon purchases need confirmation.
+Use the backpack to inspect your stats and stacked wishes. Pick the same Common, Uncommon or Rare wish again to stack its effect. Each Legendary wish can be claimed once across the entire match. Bets, challenges and a dragon offer can appear between games. Keep an eye on the timer. Required choices fill missing picks at expiry. Bets and dragon purchases need confirmation.
 
 ## Build a native server package
 
@@ -84,9 +84,9 @@ npx playwright install chromium
 npm run check
 ```
 
-The Rust process uses Axum and Tokio to serve static files, isolate rooms and negotiate a private WebRTC connection for each seat. If negotiation fails, it relays messages over local WebSockets. The shared browser runs the TypeScript match. Phones supply inputs and local sensor results. The microphone stays on the device. This local build runs independently of Firebase.
+The Rust process uses Axum and Tokio to serve static files, isolate rooms and negotiate a private WebRTC connection for each seat. If negotiation fails, it relays messages over local WebSockets. The shared browser runs the TypeScript match. Phones supply inputs and local sensor results. This local build runs independently of Firebase.
 
-- [Gameplay](spec/big-orange-heads-game.md) covers the eight regular games, Bumper Balls 64, eleven active wishes, modifiers, relics and scoring.
+- [Gameplay](spec/big-orange-heads-game.md) covers the eight regular games, Bumper Balls 64, ten active wishes, modifiers and scoring.
 - [Playtest settings](spec/big-orange-heads-options.json) apply to the next game. Rejoining keeps the running game’s original values.
 - [Technical specification](spec/big-orange-heads-technical.md) explains game modules, event ordering, restore behavior and the physical playtest checklist.
 - [UI design guidebook](docs/ui-design.html) includes the [Forum scoreboard](docs/host.html#forum), [Cloud Palace](docs/host.html#palace), [Wish Book](docs/wish-book.html) and [motion curves](docs/motion.html). Open the HTML files locally to turn the scene, separate its layers and compare motion with still poses.

@@ -4,7 +4,6 @@ import defaults from '../../spec/big-orange-heads-options.json'
 import type { Player } from '../types'
 import { createBonuses, popupChance, type BonusView } from './host'
 import { answer, expired, randomKinds, startChallenge } from './challenges'
-import { rmsDb, rocking, soundBurst, startCry } from './sensors'
 import { validateBonuses } from './validate'
 
 function fixture(kind: (typeof randomKinds)[number] = 'betNow', rng = () => 0) {
@@ -288,99 +287,19 @@ describe('Challenges', () => {
   })
 })
 
-describe('Relics and sensors', () => {
-  it('allows both tasks during a round, respects IQ lock and subtracts only the bonus', () => {
-    const { game, a, b, tick, view, emit } = fixture()
-    game.acquire(a, 'rockTheBaby')
-    game.acquire(a, 'rockTheBaby')
-    game.acquire(a, 'battleCry')
-    tick(40000, true)
-    const tasks = view()!.tasks
-    expect(tasks).toHaveLength(2)
-    a.hasOrangeHead = true
-    a.stats.iq = 0
-    tick(43100, true)
-    for (const { id } of tasks) for (const player of [b, a, a]) game.input(player, { op: 'complete', id })
-    expect(emit.mock.calls).toEqual([
-      ['relic.completed', { playerId: a.id, relicId: 'rockTheBaby' }],
-      ['strength.gained', { playerId: a.id, gain: 8 }],
-      ['relic.completed', { playerId: a.id, relicId: 'battleCry' }],
-    ])
-    expect(a.stats.iq).toBe(0)
-    expect(a.stats.strength).toBe(9)
-    a.stats.strength += 5
-    tick(58100, true)
-    expect(a.stats.strength).toBe(6)
-    tick(78100, true)
-    a.hasOrangeHead = false
-    const id = view()!.tasks[0].id
-    game.input(a, { op: 'complete', id })
-    expect(a.stats.iq).toBe(0)
-    tick(81100, true)
-    game.input(a, { op: 'complete', id })
-    expect(a.stats.iq).toBe(3)
-    expect(emit).toHaveBeenCalledWith('iq.gained', { playerId: a.id, gain: 3 })
-  })
-  it('requires alternating motion across the configured duration', () => {
-    const sample = rocking(defaults.relics.rockTheBaby)
-    ;[10, 10, -12, 12, -10, 10].forEach((v, i) => expect(sample(v, i * 550).complete).toBeFalsy())
-    expect(sample(10, 3100).complete).toBeFalsy()
-    expect(sample(-10, 3300).complete).toBe(true)
-  })
-  it('rejects ordinary room levels and short spikes, recognizes a sustained burst', () => {
-    expect(rmsDb(new Float32Array([1, -1]))).toBe(0)
-    const sample = soundBurst(defaults.relics.battleCry)
-    sample(-40, 0)
-    sample(-20, 500)
-    expect(sample(-30, 550).progress).toBe(0)
-    for (let i = 0; i < 7; i++) expect(sample(-20, 600 + i * 50).complete).toBeFalsy()
-    expect(sample(-20, 950).complete).toBe(true)
-  })
-  it('reports microphone denial without awarding anything and closes audio', async () => {
-    const close = vi.fn(async () => {})
-    vi.stubGlobal('navigator', {
-      mediaDevices: {
-        getUserMedia: async () => {
-          throw Error('denied')
-        },
-      },
-    })
-    vi.stubGlobal(
-      'AudioContext',
-      class {
-        resume = async () => {}
-        close = close
-      },
-    )
-    vi.stubGlobal('cancelAnimationFrame', vi.fn())
-    try {
-      const report = vi.fn()
-      startCry(defaults.relics.battleCry, () => 0, report)
-      await vi.waitFor(() => expect(close).toHaveBeenCalledOnce())
-      expect(report).toHaveBeenCalledWith({ status: 'Mic unavailable', progress: 0 })
-    } finally {
-      vi.unstubAllGlobals()
-    }
-  })
-  it('validates exact setting paths before starting', () => {
-    validateBonuses(defaults)
-    const options = structuredClone(defaults)
-    options.popups.bopIt.actionCount = 6
-    expect(() => validateBonuses(options)).toThrow('popups.bopIt.actionCount')
-    options.relics.battleCry.holdMs = 5800
-    expect(() => validateBonuses(options)).toThrow('relics.battleCry.holdMs')
-  })
+it('validates exact setting paths before starting', () => {
+  validateBonuses(defaults)
+  const options = structuredClone(defaults)
+  options.popups.bopIt.actionCount = 6
+  expect(() => validateBonuses(options)).toThrow('popups.bopIt.actionCount')
 })
 
-it('preserves the attempt sequence and dragon order across simultaneous tasks and an interruption', () => {
+it('preserves the attempt sequence and dragon order across an interruption', () => {
   const { game, a, b, tick, options } = fixture()
-  options.relics.battleCry.intervalSeconds = [0, 0]
-  game.acquire(a, 'battleCry')
   a.stats.gold = b.stats.gold = options.balance.dragonPriceGold
   tick(0)
   const saved = game.checkpoint()
-  expect(saved.tasks[0].active?.id).toBe(1)
-  expect(saved.popup).toMatchObject({ owner: a.id, offer: { id: 2, kind: 'dragon' } })
+  expect(saved.popup).toMatchObject({ owner: a.id, offer: { id: 1, kind: 'dragon' } })
   expect(saved.waitingForDragon).toEqual([b.id])
   game.dispose()
   const restored = createBonuses(
@@ -390,10 +309,10 @@ it('preserves the attempt sequence and dragon order across simultaneous tasks an
   restored.tick(true)
   restored.roundEnded([])
   restored.tick(false)
-  expect(restored.checkpoint().popup).toMatchObject({ owner: b.id, offer: { id: 3, kind: 'dragon' } })
-  restored.input(b, { op: 'buy', id: 3 })
+  expect(restored.checkpoint().popup).toMatchObject({ owner: b.id, offer: { id: 2, kind: 'dragon' } })
+  restored.input(b, { op: 'buy', id: 2 })
   restored.tick(false)
-  expect(restored.checkpoint().popup).toMatchObject({ owner: a.id, offer: { id: 4, kind: 'dragon' } })
+  expect(restored.checkpoint().popup).toMatchObject({ owner: a.id, offer: { id: 3, kind: 'dragon' } })
   expect(saved.waitingForDragon).toEqual([b.id])
   restored.dispose()
 })

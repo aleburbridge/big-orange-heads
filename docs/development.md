@@ -65,7 +65,7 @@ For browser checks, install Chromium once with `npx playwright install chromium`
 
 For a quick check of the built phone UI, run `node tests/controller.mjs` after `npm run build`. The [controller checks](../tests/controller.mjs) serve `dist/` on loopback and send simulated lobby and game packets at three phone sizes. The full `npm run e2e` command runs these before the multiplayer checks.
 
-Browser tests simulate players. Use the [physical device checklist](../spec/big-orange-heads-technical.md#real-device-networking-checks) for motion, microphone, real Wi-Fi latency and device recovery. Report device checks separately.
+Browser tests simulate players. Use the [physical device checklist](../spec/big-orange-heads-technical.md#real-device-networking-checks) for motion, real Wi-Fi latency and device recovery. Report device checks separately.
 
 ## UI studies
 
@@ -114,7 +114,7 @@ The [equivalence test](../tests/equivalence.test.ts) runs two sets with the same
 
 ## Building a Ready scenario
 
-Use [readyScenario](../src/demo/scenario.ts) for a named starting position. It resolves seats and modifiers by name or ID, grants inventory through the ordinary award paths, schedules relics and validates the resulting checkpoint. The [Round 7 preset](../src/demo/midgame.ts) is available at `/?demo=midgame`.
+Use [readyScenario](../src/demo/scenario.ts) for a named starting position. It resolves seats and modifiers by name or ID, grants inventory through the ordinary award paths and validates the resulting checkpoint. The [Round 7 preset](../src/demo/midgame.ts) is available at `/?demo=midgame`.
 
 Use `/?demo=showdown` for a settled `showdownReady` checkpoint. Play as Grant to test Pachinko or switch to a human before Ready to steer. The scenario uses regular session inputs. `npm test -- tests/succession.test.ts tests/showdown.test.ts` checks the match handoff and the live activity separately. The browser run plays four one-offs through the showdown and reconnects the Genie. Only settled states can be saved. Checkpoints are local to the build that created them.
 
@@ -126,7 +126,7 @@ const position = readyScenario(options, {
   genie: 'Pip',
   score: { humans: 1, genie: 0 },
   players: {
-    Grant: { wishes: ['leftmostWish'], relics: ['battleCry'], stats: { gold: 600 } },
+    Grant: { wishes: ['leftmostWish'], stats: { gold: 600 } },
     Olive: { hasOrangeHead: true },
     Pip: {},
     Peaches: {},
@@ -142,7 +142,7 @@ Pass the position to `new DemoTable(screen, position, changed)`. A scenario spec
 - Render the [shared view](../src/views.ts) returned by `session.view()`. It contains public scores and lock status. Only its `now()` function reads live time. Player snapshots carry their own seat’s choices and inventory. Treat these values as read-only. Live players own stat setters and create independent `PlayerState` records for serialization.
 - [DemoTable](../src/demo/table.ts) accepts a normal match state and connects the session to a local controller. It keeps each seat’s latest private snapshot. Switching seats at Ready changes the displayed snapshot. All available seats commit together when the player presses **I’m ready**.
 - [Demo bots](../src/demo/bots.ts) handle timing, voting and each game's controller messages. Add bot strategies here. The game and its minigames have no dependency on the demo. The [entry point](../src/main.tsx) supplies the lobby link and loads the demo screen on demand.
-- The [bonus coordinator](../src/extras/host.ts) shares one attempt sequence and a notice per seat. [Relics](../src/extras/relics.ts) schedule tasks and expire boosts. [Popups](../src/extras/popups.ts) arbitrate the single offer and delegate purchases to [dragons](../src/extras/dragons.ts), bets to [wagers](../src/extras/wagers.ts) and timed play to [challenges](../src/extras/challenges.ts). Each subsystem validates its saved progress.
+- The [bonus coordinator](../src/extras/host.ts) shares one attempt sequence and a notice per seat. [Popups](../src/extras/popups.ts) arbitrate the single offer and delegate purchases to [dragons](../src/extras/dragons.ts), bets to [wagers](../src/extras/wagers.ts) and timed play to [challenges](../src/extras/challenges.ts). Each subsystem validates its saved progress.
 - Minigames read a snapshot of the roster. A call to `round.emit('hit', data)` reaches listeners as `minigame.hit`. Apply stat changes through the callback passed to `round.finish`. [Round effects](../src/roundEffects.ts) apply accepted changes to live stats. Wishes and bonuses use [adjustStat](../src/players.ts) for rewards so listeners receive the amount actually gained.
 - [Wish behaviors](../src/wishes/behavior.ts) initialize and validate their own progress. Partner choices use the normal private decision path. A [Legendary claim](../src/wishes/deck.ts) removes the physical copy if present and excludes the design from all future draws in that match. See [Legendary tests](../tests/legendary.test.ts).
 - When adding a game, implement the [game interface](../src/types.ts), choose its `bestOf` (1, 3 by default, or 5), register it in [the catalog](../src/catalog.ts), and check wheel labels, controller instructions, settings validation and bot support. Test cleanup on restart and reconnect.

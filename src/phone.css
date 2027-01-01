@@ -257,9 +257,8 @@
 .phone-bonus:empty {
   display: none;
 }
-/* With no relics the only live bonus is a short receipt from Ready.
-   Use the player stub so it never changes a pad's position or scale. */
-.phone[data-phase='playing'] .phone-bonus:not([data-relics]):not(:empty) {
+/* Show a lingering receipt on the player stub so controls never shift mid-gesture. */
+.phone[data-phase='playing'] .phone-bonus:not(:empty) {
   position: absolute;
   grid-area: auto;
   top: max(10px, env(safe-area-inset-top));
@@ -270,19 +269,8 @@
   z-index: 1;
   pointer-events: none;
 }
-.phone[data-phase='playing'] .phone-bar:has(+ .phone-bonus:not([data-relics]):not(:empty)) > :not(.icon) {
+.phone[data-phase='playing'] .phone-bar:has(+ .phone-bonus:not(:empty)) > :not(.icon) {
   visibility: hidden;
-}
-/* Relic ownership is fixed during a round. Leave room for both tasks and a
-   reward notice so their arrival never moves a gesture in progress. */
-.phone[data-phase='playing'] .phone-bonus[data-relics] {
-  display: block;
-  height: 94px;
-}
-@media (max-width: 365px) {
-  .phone[data-phase='playing'] .phone-bonus[data-relics] {
-    height: 110px;
-  }
 }
 /* Bound ledger with a close tab that stays within reach. */
 .phone > dialog {
@@ -336,24 +324,12 @@
   margin: 0;
   font: 700 1.12em var(--typewriter);
 }
-.phone .sheet h3 {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font: 400 19px var(--display);
-  text-transform: uppercase;
-  background: var(--dark) center/cover;
-  color: var(--ivory);
-  clip-path: var(--rag);
-  padding: 6px 13px;
-  align-self: flex-start;
-  rotate: -2deg;
+.wish-list {
+  display: grid;
+  gap: 13px 22px;
 }
-.phone .sheet h3 .scrap {
-  width: 34px;
-}
-.phone .sheet h3:nth-of-type(2) {
-  rotate: 1deg;
+.wish-list:empty {
+  display: none;
 }
 .entry {
   line-height: 1.35;
@@ -371,9 +347,21 @@
 .entry.cipher b {
   font-family: 'Noto Sans Symbols 2', sans-serif;
 }
+@media (min-width: 540px) {
+  .phone > dialog:has(.entry + .entry) {
+    width: min(94%, 760px);
+  }
+  .wish-list:has(.entry + .entry) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .entry:nth-child(2) {
+    border: 0;
+    padding: 0;
+  }
+}
 @media (max-width: 430px) {
-  .balances {
-    grid-template-columns: 1fr;
+  .balances div:nth-child(n + 3) {
+    grid-column: 1 / -1;
   }
 }
 /* At Ready, only the playbill moves. The action and sensor switch stay on the glass. */
@@ -679,22 +667,17 @@
     font-size: 14px;
     max-width: none;
   }
-  /* The board takes the entire left column. Tasks fit between the timer
-     and the play instructions on the right. */
+  /* Landscape chess pairs the board with its timer and instructions. */
   .phone[data-phase='playing']:has(.ar-chess-pad) {
     height: 100dvh;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 276px));
-    grid-template-rows: auto 1fr auto 1fr;
+    grid-template-rows: auto 1fr 1fr;
     justify-content: center;
     justify-items: center;
   }
   .phone:has(.ar-chess-pad) .phone-bar {
     grid-column: 1/-1;
-  }
-  .phone[data-phase='playing']:has(.ar-chess-pad) .phone-bonus {
-    grid-area: 3/2;
-    height: auto;
   }
   .phone-root:has(.ar-chess-pad),
   .phone .ar-chess-pad {
@@ -715,11 +698,11 @@
     font-size: 17px;
   }
   .phone .ar-chess-pad .ar-note {
-    grid-area: 4/2;
+    grid-area: 3/2;
   }
 }
 /* Keep the primary action on the right. Only the bonus column and long
-   instructions scroll, even with both tasks and a pending offer. */
+   instructions scroll, even with a pending offer. */
 @media (orientation: landscape) and (max-height: 450px) {
   .phone:has(.choices, .ready-cta) {
     height: 100dvh;
@@ -757,9 +740,6 @@
   }
   .phone:has(.choices, .ready-cta) .extra-feed {
     margin: 0 auto;
-  }
-  .phone:has(.choices, .ready-cta) .extra-feed:not(:has(.extra-open)) .extra-tasks {
-    flex-direction: column;
   }
   .phone:has(.choices, .ready-cta) .extra-invite {
     padding: 2px;

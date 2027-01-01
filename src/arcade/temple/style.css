@@ -30,9 +30,6 @@
   z-index: 1;
   pointer-events: none;
 }
-.phone[data-phase='playing']:has(.temple-pad) .extra-task {
-  pointer-events: auto;
-}
 .phone[data-phase='playing'] .phone-root:has(.temple-pad) {
   position: relative;
   width: 100%;

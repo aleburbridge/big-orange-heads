@@ -113,7 +113,7 @@
   margin-top: 0.6em;
   border: 3px double #563b22;
 }
-/* The existing player bar and relic tray stay above the controls. */
+/* The player bar stays above the controls. */
 .phone:has(.ar-race-pad:not([hidden])) {
   background: #8a4c0f url('/race/wall.png') 0 0 / 132px;
   gap: 8px;
