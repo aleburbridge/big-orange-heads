@@ -5,10 +5,10 @@ import { handMesh, props } from '../../genie/props'
 import { paintProp } from '../../genie/render'
 import { defaultMask, genieFinish, type Mask } from '../../genie/selection'
 
-// Blend the two Blender poses through one closing frame at contact.
+// Each pose preserves the default hand’s joint lengths, including the closing frame.
 const poses = {
   palm: facets(palm, [palm.snowRelease, 1]),
-  curl: facets(palm, [palm.snowRelease, 0.5], [palm.snowCup, 0.5]),
+  curl: facets(palm, [palm.snowCurl, 1]),
   grip: facets(palm, [palm.snowCup, 1]),
 }
 

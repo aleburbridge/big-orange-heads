@@ -7,6 +7,7 @@ from math import atan2, cos, sin
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
 
 hand = bpy.data.objects["palm"]
 cx, cy, cz = hand["origin"]
@@ -71,7 +72,40 @@ def pose(name, closed):
             prev = (x, y)
 
 
+def digits():
+    for finger in range(4):
+        root = 20 + 3 * finger
+        start = 33 + 14 * finger
+        yield [range(root, root + 4), *(range(i, i + 4) for i in range(start, start + 12, 4)),
+               range(start + 12, start + 14)]
+    yield [(3, 89, 92, 10), (91, 90, 93, 94), (96, 95, 97, 98), (99, 100)]
+
+
+def center(key, ring):
+    return sum((key.data[i].co for i in ring), Vector()) / len(ring)
+
+
+def match_lengths(key):
+    # Use the pose for joint directions and the default hand for bone lengths.
+    # Shift whole rings so the sections retain their shape.
+    for rings in digits():
+        rest = [center(basis, ring) for ring in rings]
+        target = [center(key, ring) for ring in rings]
+        joint = target[0]
+        for i in range(1, len(rings)):
+            length = (rest[i] - rest[i - 1]).length
+            joint = joint + (target[i] - target[i - 1]).normalized() * length
+            for vertex in rings[i]:
+                key.data[vertex].co += joint - target[i]
+
+
 pose("snowCup", True)
 pose("snowRelease", False)
+# A straight blend shortens the fingers partway through the catch.
+curl = keys.get("snowCurl") or hand.shape_key_add(name="snowCurl", from_mix=False)
+for point, start, end in zip(curl.data, keys["snowRelease"].data, keys["snowCup"].data):
+    point.co = start.co.lerp(end.co, .5)
+for name in ("snowCup", "snowRelease", "snowCurl"):
+    match_lengths(keys[name])
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(Path(bpy.data.filepath)))
