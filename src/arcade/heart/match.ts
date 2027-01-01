@@ -40,8 +40,20 @@ export type Runner = Seat & {
   still: number
   burnUntil: number
   nextBurn: number
+  cards: string[]
+  capacity: number
 }
-type Shot = { x: number; y: number; vx: number; vy: number; damage: number; human: boolean; hot?: boolean }
+type Shot = {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  damage: number
+  human: boolean
+  hot?: boolean
+  owner?: Runner
+  extra?: boolean
+}
 type Wave = { x: number; direction: number; hit: Set<string> }
 type Action = { kind: 'blast' | 'goo' | 'gun' | 'locked' | 'slam'; x: number; start: number }
 type Sound = 'shot' | 'gun' | 'jump' | 'tear' | 'slam' | 'beam' | 'warn' | 'hit' | 'out'
@@ -91,6 +103,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       return {
         ...p,
         iq,
+        cards: [...wishIds],
+        capacity: c.magazine,
         dash: wishIds.includes('dash'),
         tapDir: 0,
         tapAt: 0,
@@ -149,6 +163,13 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   const slamCost = () => c.slamCost / (s.tick < rhythmUntil ? 2 ** discounts : 1)
   const inGoo = (r: Runner) =>
     r.jumping < 0 && s.blobs.some((b) => s.tick >= b.lands && Math.abs(b.x - r.x) <= c.gooRadius)
+
+  const has = (r: Runner, id: string) => r.cards.includes(id)
+  const count = (r: Runner, id: string) => copies(r.cards, id)
+  const touching = (a: Runner, b: Runner) =>
+    a !== b && b.hp > 0 && Math.abs(a.x - b.x) < 2 * runnerRadius && Math.abs(a.y - b.y) < 2 * runnerRadius
+  const nearest = (x: number) => weakSpots().reduce((a, b) => (Math.abs(x - a) <= Math.abs(x - b) ? a : b))
+
   function changeIq(r: Runner, delta: number) {
     if (round.players[r.index].hasOrangeHead) return
     r.iq = Math.max(0, r.iq + delta)
@@ -250,6 +271,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       if (r.dash && m.move && !r.move && s.tick >= r.dashUntil) {
         if (m.move === r.tapDir && s.tick - r.tapAt <= ticks(c.dashTapSeconds)) {
           r.dashDir = m.move
+
           r.dashUntil = s.tick + ticks(c.dashSeconds)
           r.tapDir = 0
         } else {
@@ -259,12 +281,16 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       }
       r.move = m.move
       r.fire = m.fire
-      if (m.jump && r.jumping < 0 && !inGoo(r)) {
-        r.jumping = s.tick
-        s.sounds.add('jump')
-      }
+      if (m.jump) jump(r)
     }
     p.seq = m.seq
+  }
+
+  function jump(r: Runner) {
+    if (r.jumping >= 0 || inGoo(r)) return
+    r.jumping = s.tick
+
+    s.sounds.add('jump')
   }
   function nextFire(previous: number, rate: number) {
     // Preserve fractional intervals during a burst. After a gap start a new burst.
@@ -295,27 +321,43 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (r.jumping >= 0) {
       const t = Math.min(1, (s.tick - r.jumping) / ticks(c.jumpSeconds))
       r.y = floor - 4 * t * (1 - t) * r.jumpHeight
-      if (t === 1) r.jumping = -1
+      if (t === 1) {
+        r.jumping = -1
+      }
     }
   }
+
+  function finishReload(r: Runner) {
+    if (!r.reload) return
+    r.reload = 0
+
+    r.ammo = r.capacity
+  }
+  function startReload(r: Runner) {
+    if (r.reload) return
+    r.reload = s.tick + ticks(c.reloadSeconds)
+  }
+  function bullet(r: Runner, damage: number, x = r.x, y = r.y - 119, vx = 0): Shot {
+    return { x, y, vx, vy: -c.bulletSpeed, damage, human: true, owner: r }
+  }
+
   function shoot(r: Runner) {
-    if (r.reload && s.tick >= r.reload) {
-      r.ammo = c.magazine
-      r.reload = 0
-    }
-    if (!r.fire || !r.ammo || s.tick < r.nextShot) return
-    s.shots.push({
-      x: r.x,
-      y: r.y - 119,
-      vx: 0,
-      vy: -c.bulletSpeed,
-      damage: (r.power + shotBonus(r) / 100) * c.bulletDamage,
-      human: true,
-    })
+    if (r.reload && s.tick >= r.reload) finishReload(r)
+
+    if (!r.fire || s.tick < r.nextShot) return
+
+    if (!r.ammo) return
+    let damage = (r.power + shotBonus(r) / 100) * c.bulletDamage
+
+    const shot = bullet(r, damage)
+
+    s.shots.push(shot)
+
     r.muzzle = s.tick
     s.sounds.add('shot')
     r.nextShot = nextFire(r.nextShot, c.shotsPerSecond * r.haste)
-    if (--r.ammo === 0) r.reload = s.tick + ticks(c.reloadSeconds)
+
+    if (--r.ammo === 0) startReload(r)
   }
   // Preserve fractional damage bonuses without leaving a rounding residue at zero.
   function damageSeat(p: Seat, amount: number, pierce = 0) {
@@ -324,6 +366,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   }
   function hurt(r: Runner, damage: number, pierce = 0) {
     damageSeat(r, damage * boss.power, pierce)
+
     r.hit = s.tick
     s.sounds.add(r.hp ? 'hit' : 'out')
   }
@@ -395,9 +438,11 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       for (const r of runners)
         if (r.hp && !w.hit.has(r.id) && Math.abs(r.x - w.x) <= runnerRadius) {
           if (floor - r.y < c.waveHeight) hurt(r, c.waveDamage)
-          else if (r.bonus) {
-            changeIq(r, r.bonus)
-            r.bonus = 0
+          else {
+            if (r.bonus) {
+              changeIq(r, r.bonus)
+              r.bonus = 0
+            }
           }
           w.hit.add(r.id)
         }
@@ -405,15 +450,20 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     })
     // Every shot in this time step sees the same targets, including at the reveal.
     const targets = weakSpots()
-    s.shots = s.shots.filter((b) => {
+    // Hits may emit additional shots. Only advance shots already in flight.
+    const flying = s.shots
+    s.shots = []
+    for (const b of flying) {
       b.x += b.vx / hz
       b.y += b.vy / hz
       if (b.human && b.y <= targetY) {
-        const weak = targets.some((x) => Math.abs(x - b.x) <= c.weakSpotWidth / 2)
+        const spot = targets.find((x) => Math.abs(x - b.x) <= c.weakSpotWidth / 2)
+        const weak = spot !== undefined
+
         damageSeat(boss, b.damage * (weak ? c.weakSpotMultiplier : 1))
         s.hit = s.tick
         s.impactX = b.x
-        return false
+        continue
       }
       if (!b.human) {
         // Check the full standing silhouette, including low shots at the edges.
@@ -427,11 +477,11 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
             if (r.burnUntil <= s.tick) r.nextBurn = s.tick + hz / 2
             r.burnUntil = s.tick + ticks(c.burnSeconds)
           }
-          return false
+          continue
         }
       }
-      return b.y < floor
-    })
+      if (b.y < floor) s.shots.push(b)
+    }
     if (s.opened < 0 && boss.hp <= (maxHp * c.heartPercent) / 100) {
       s.opened = s.tick
       s.sounds.add('tear')
@@ -449,6 +499,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (s.energy > s.maxEnergy - 1e-8) s.energy = s.maxEnergy
     // All shots use the same tick’s positions, regardless of seat order.
     for (const r of runners) if (r.hp) move(r)
+
     for (const r of runners) if (r.hp) shoot(r)
     attack()
     for (const r of runners) {
@@ -458,6 +509,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       }
     }
     projectiles()
+
     if (!boss.hp) s.winner = 'humans'
     else if (runners.every((r) => !r.hp)) s.winner = 'genie'
   }
@@ -485,6 +537,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         s.tick - s.action.start >= ticks(c.blastHoldSeconds),
       error: p === boss && s.tick < errorUntil ? error : '',
       ammo: r?.ammo,
+      capacity: r?.capacity,
+      iq: r?.iq,
       reload: r ? Math.max(0, r.reload - s.tick) / hz : 0,
       x: r?.x,
       targets: r ? undefined : runners.filter((r) => r.hp).map((r) => r.x),

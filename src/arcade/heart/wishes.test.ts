@@ -1,0 +1,61 @@
+import { it, expect } from 'vitest'
+import defaults from '../../../spec/big-orange-heads-options.json'
+import { battle } from './match'
+import { floor, hz, ticks, targetY, width, eyes } from './rules'
+
+function fight(
+  cards: string[] = [],
+  ally: string[] = [],
+  iq = 100,
+  overrides: Partial<typeof defaults.minigames.heartAttack> = {},
+  boss: string[] = [],
+) {
+  const options = structuredClone(defaults)
+  Object.assign(options.minigames.heartAttack, overrides)
+  const players = [boss, cards, ally].map((wishIds, i) => ({
+    id: String(i),
+    name: ['Genie', 'Pip', 'Olive'][i],
+    iq,
+    hasOrangeHead: false,
+    wishIds,
+  }))
+  const changes: [string, number][] = []
+  const game = battle({
+    options,
+    players,
+    genieId: '0',
+    twist: 'classic',
+    adjustIq: (id, d) => {
+      changes.push([id, d])
+    },
+  })
+  const s = game.state,
+    [r, a] = s.runners
+  let seq = 0
+  function step(n = 1) {
+    for (let i = 0; i < n; i++) game.step()
+  }
+  function run(fire = false, jump = false, move = 0, p = r) {
+    game.input(p.id, { type: 'run', fire, jump, move, seq: ++seq, epoch: p.epoch })
+  }
+  function hit(damage = 5, p = r) {
+    s.shots.push({ human: false, x: p.x, y: p.y - 49, vx: 0, vy: 0, damage })
+    step()
+  }
+  function wave(p = r) {
+    s.waves.push({ x: p.x, direction: 1, hit: new Set() })
+    step()
+  }
+  function laser(x = r.x) {
+    s.action = { kind: 'locked', start: s.tick - ticks(s.c.blastWarningSeconds), x }
+    step()
+  }
+  return { s, r, a, run, step, hit, wave, laser, game, changes }
+}
+
+it('keeps a projectile linked to its own runner during a round', () => {
+  const { r, s, run, step } = fight()
+  run(true)
+  step()
+  expect(s.shots[0].owner).toBe(r)
+})

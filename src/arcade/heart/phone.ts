@@ -173,8 +173,9 @@ export function controller(phone: Phone) {
         ? Math.floor(f.energy) + ' / ' + f.maxEnergy + ' ENERGY'
         : f.reload
           ? 'Reload ' + f.reload.toFixed(1) + 's'
-          : f.ammo + ' / ' + c.magazine
+          : f.ammo + ' / ' + (f.capacity ?? c.magazine)
       hint.textContent = instruction(f)
+
       if (!f.genie) {
         buttons.get('jump')!.classList.toggle('ha-low', !!f.stuck)
         const shoot = buttons.get('shoot')!
