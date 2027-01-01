@@ -1,14 +1,33 @@
 import { portraits } from '../../human'
 import { portrait, type Mask } from '../../genie/selection'
-import { colors } from '../../colors'
 import type { Battle, Runner } from './match'
 import { clamp, eyes, floor, hz, mouthY, targetY, ticks, width } from './rules'
 
 type State = Battle['state']
-const gold = '#ffd258',
-  paper = '#fff1cd',
-  ink = '#171317'
 const height = 900
+
+// The raised pose is the only slam warning. Land on the exact damage tick,
+// even when another slam starts before the glove has finished recoiling.
+export function fistPose(s: State, edge: number, bob: number, reduced: boolean) {
+  const elapsed = s.tick - s.slam
+  const recoil = s.slamX === edge ? clamp((23 - elapsed) / 19, 0, 1) ** 2 : 0
+  const wind =
+    s.action?.kind === 'slam' && s.action.x === edge
+      ? (s.tick - s.action.start) / ticks(s.c.slamWarningSeconds)
+      : 0
+  const lift = 1 - (1 - Math.min(1, wind / 0.46)) ** 2
+  const fall = Math.max(0, (wind - 0.68) / 0.32) ** 2
+  const raised = lift - fall
+  const impact = recoil * (1 - lift) + fall
+  const idle = 1 - raised - impact
+  const inset = s.c.slamWidth / 2
+  return {
+    x: edge + (edge ? -1 : 1) * (inset + idle * (92 - inset)),
+    y: idle * (440 - bob * 1.55) + raised * (reduced ? 320 : 232) + impact * (floor - 158),
+    raised,
+    impact,
+  }
+}
 
 export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
   const heartCut = new Path2D(
@@ -37,7 +56,6 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
   ]
   const names = [
     'black',
-    'gold',
     'eye',
     'grin',
     'genie',
@@ -99,13 +117,6 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
   function strip(name: string, x: number, y: number, x2: number, y2: number, size: number) {
     cut(name, (x + x2) / 2, (y + y2) / 2, Math.hypot(x2 - x, y2 - y), size, Math.atan2(y2 - y, x2 - x))
   }
-  function label(text: string, x: number, y: number, size: number, color = ink, max = 500) {
-    ctx.font = size + 'px Anton, Impact, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillStyle = color
-    ctx.fillText(text, x, y + 1, max)
-  }
   function tape(name: string, x: number, y: number, w: number, h: number, angle = 0) {
     ctx.save()
     ctx.translate(x, y)
@@ -148,7 +159,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       cut('jelly', 800 + side * 452, 211, 535, 698, side * (-0.49 + 0.065 * Math.sin(t * 2)), side, 14)
     }
     ctx.restore()
-    // Keep the firing lane dark behind the runner labels.
+    // Keep the firing lane dark behind the runners.
     const shade = ctx.createLinearGradient(0, 370, 0, floor)
     shade.addColorStop(0, '#07051a00')
     shade.addColorStop(0.65, '#090417d6')
@@ -158,40 +169,14 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     for (const side of [-1, 1]) {
       cut('jelly', 800 + side * 865, 332, 449, 689, side * (0.06 * Math.sin(t * 2.1) + 0.33), -side, 13)
     }
-  }
-  function meter(x: number, y: number, w: number, h: number, ratio: number, material: string) {
-    cut('cream', x + w / 2, y, w + 5, h + 5)
-    cut('black', x + w / 2, y, w, h)
-    const fill = w * clamp(ratio, 0, 1)
-    if (fill > 0) cut(material, x + fill / 2, y, fill, h)
-  }
-  function bars(s: State) {
-    const c = s.c
-    for (const hp of [true, false]) {
-      const side = hp ? -1 : 1,
-        x = 800 + side * 385
-      const amount = hp ? s.boss.hp / s.maxHp : s.energy / s.maxEnergy
-      const threshold = hp ? c.heartPercent : c.boostBelowPercent
-      const value = hp ? Math.ceil(amount * 100) + '%' : Math.floor(s.energy) + ' / ' + s.maxEnergy
-      const boost = !hp && amount * 100 < threshold
-      tape('binding', x, 54, 696, 95, side * 0.012)
-      tape('black', x, 50, 686, 85, side * 0.012)
-      label(hp ? 'HEALTH' : 'ENERGY', x - 267, 50, 29, paper, 106)
-      meter(x - 196, 50, 380, 30, amount, hp ? 'ruby' : 'gold')
-      for (let i = 1; i < 20; i++) cut('black', x - 196 + i * 19, 50, 2, 30)
-      cut('dart', x - 196 + 3.8 * threshold, 50, 12, 49, Math.PI)
-      label(value, x + 259, 50, 31, hp ? '#ff9286' : gold, 118)
-      if (boost) sparks(x - 196 + 380 * amount, 50, s.tick, 14, 46)
-    }
-    cut('anemone', 800, 49, 103, 102, 0, 1, 6)
-    cut('black', 800, 50, 63, 48, -0.04)
-    label(
-      s.energy * 100 < s.maxEnergy * c.boostBelowPercent ? '×' + c.boostMultiplier : 'Ω',
-      800,
-      50,
-      32,
-      paper,
-    )
+    // Let the ribs recede into shadow underneath the stage.
+    tendon(-60, floor + 61, width + 60, floor + 61, 0, 130)
+    const shadow = ctx.createLinearGradient(0, floor, 0, height)
+    shadow.addColorStop(0, '#0b051052')
+    shadow.addColorStop(1, '#0b0510ed')
+    ctx.fillStyle = shadow
+    ctx.fillRect(0, floor, width, height - floor)
+    cut('binding', 800, floor + 8, width, 16)
   }
   function heart(scale: number) {
     ctx.save()
@@ -222,14 +207,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     for (const [i, x] of eyes.entries()) {
       const side = i ? 1 : -1,
         edge = i ? width : 0
-      const wind =
-        s.action?.kind === 'slam' && s.action.x === edge
-          ? (s.tick - s.action.start) / ticks(s.c.slamWarningSeconds)
-          : 0
-      const slam = s.slamX === edge ? clamp(1 - (s.tick - s.slam) / 23, 0, 1) : 0
-      const fall = Math.max(0, (wind - 0.7) / 0.3) ** 2
-      const fistY = 422 - bob * 1.55 - wind * 105 + fall * 375 + slam * 266
-      const fistX = edge - (side * s.c.slamWidth) / 2
+      const { x: fistX, y: fistY, raised, impact } = fistPose(s, edge, bob, reduced)
       const curl = Math.sin(beat + 0.6) * 13
       tendon(788 + 200 * side, 279, x, 310, -137 + curl, 63)
       tendon(800 + 123 * side, 344, x, 299, 134 - curl, 58)
@@ -242,29 +220,25 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       const lid = s.opened < 0 ? blink : Math.max(0.085, blink * (1 - split))
       const gaze = reduced ? 0 : Math.round(2 * Math.sin(beat * 0.5)) * 6
       cut('eye', x + gaze, targetY, Math.min(294, s.c.weakSpotWidth * 1.48), 146 * lid, side * 0.066, side, 6)
-      if (s.opened < 0) {
-        tape('black', x, 417, 93, 54, 0.08 * side)
-        tape('ruby', x, 413, 84, 47, 0.08 * side)
-        label('×' + s.c.weakSpotMultiplier, x, 413, 33, paper)
-      }
-      // The glove is mounted in front of the cable. A wind-up pulls both off the floor.
+      // Fold the wrist back, then spread the claws over the full striking width.
       cut('palm', fistX, fistY - 133, 288, 157, side * 1.4, side, 9)
-      cut('coil', fistX, fistY - 64, 205, 227, side * (0.72 + wind - 0.12 * jaw), side, 13)
+      cut('coil', fistX, fistY - 64, 205, 227, side * (0.72 + raised - 0.12 * jaw), side, 13)
+      const spread = 53 + (Math.max(53, s.c.slamWidth / 2 - 40) - 53) * (raised + impact)
       for (let j = -1; j <= 1; j++) {
-        const angle = side * 0.15 + j * 0.32
-        cut('dart', fistX + j * 53, fistY + 93 - Math.abs(j) * 12, 49, 149, angle, side, 7)
+        const angle = side * 0.15 * (1 - raised) + j * 0.32
+        cut('dart', fistX + j * spread, fistY + 93 - Math.abs(j) * 12, 49, 149, angle, side, 7)
       }
-      cut('humanGlove', fistX, fistY - 12, 185, 221, Math.PI - side * (0.16 + wind * 0.34), side, 12)
-      if (wind) {
-        ctx.save()
-        ctx.globalAlpha = 0.35
-        cut('plasma', fistX, 620, s.c.slamWidth, floor - 440)
-        ctx.restore()
-        tape('ruby', fistX, 597, s.c.slamWidth - 15, 57)
-        label('SLAM', fistX, 597, 38, paper)
-        meter(fistX - s.c.slamWidth / 2, floor - 13, s.c.slamWidth, 13, wind, 'gold')
-      }
-      if (slam) sparks(fistX, floor, s.tick, 26, 153)
+      cut(
+        'humanGlove',
+        fistX,
+        fistY - 12,
+        79 + 2 * spread,
+        221,
+        Math.PI - side * (0.16 + raised * 0.72),
+        side,
+        12,
+      )
+      if (edge === s.slamX && s.tick - s.slam < 12) sparks(fistX, floor, s.tick, 26, 153)
     }
     cut('eclipse', 800, 283, 437, 421, -t * 0.12, 1, 14)
     if (split) {
@@ -301,10 +275,6 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
         9,
       )
     }
-    if (split) {
-      tape('ruby', 800, 476, 90, 49, -0.04)
-      label('×' + s.c.weakSpotMultiplier, 800, 476, 33, paper)
-    }
   }
   function rifle(r: Runner, s: State) {
     const progress = r.reload ? clamp(1 - (r.reload - s.tick) / ticks(s.c.reloadSeconds), 0, 1) : 0
@@ -327,12 +297,12 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     if (s.tick - r.muzzle < 3) cut('star', -71, -10, 32, 34)
     ctx.restore()
   }
-  function runner(r: Runner, s: State, tag: number) {
+  function runner(r: Runner, s: State) {
     const { x, y } = r
     const stride = reduced || r.jumping >= 0 ? 0 : r.move * Math.sin(s.tick * 0.38)
-    const tone = colors[r.index]
     ctx.save()
     ctx.translate(x, y)
+    if (r.safe > s.tick) cut('eclipse', 0, -55, 116, 134)
     for (const side of [-1, 1]) {
       const leg = side * stride * 13
       cut('humanGlove', side * 12 + leg, -13 - Math.max(0, leg), 22, 35, Math.PI + leg / 24, side)
@@ -342,10 +312,9 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     const guns = r.emplacements + Math.floor(r.iq / 50) * r.cards.filter((id) => id === 'galaxy').length
     for (let i = 0; i < Math.min(6, guns); i++)
       cut('rifle', (i % 2 ? -1 : 1) * (44 + Math.floor(i / 2) * 16), -90, 68, 22, Math.PI / 2)
-    if (r.brave) cut('star', 0, -115, 25 + r.brave, 25 + r.brave)
+    if (r.brave) sparks(25, -95, s.tick, 8, 20 + r.brave)
     if (r.shield) cut('eclipse', 33, -64, 55, 56)
     if (r.explosion > s.tick) sparks(0, -50, s.tick, 24, 109)
-    if (r.safe > s.tick) cut('star', 0, -125, 61, 60)
     rifle(r, s)
     if (r.dash) {
       const side = r.dashDir || -1
@@ -357,27 +326,8 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       cut('sun', 0, -14, 55, 55)
       sparks(0, -45, s.tick, 14, 58)
     }
-    if (s.tick - r.hit < 10) {
-      sparks(0, -58, s.tick, 12, 59)
-      cut('ruby', 0, -118, 64, 7)
-    }
+    if (s.tick - r.hit < 10) sparks(0, -58, s.tick, 12, 59)
     ctx.restore()
-    strip('cream', x - 6, y - 112, tag, y - 145, 3)
-    tape('black', tag, y - 168, 132, 53)
-    label(r.name, tag, y - 176, 22, tone, 121)
-    meter(
-      tag - 53,
-      y - 155,
-      106,
-      7,
-      r.hp / s.c.runnerHealth,
-      r.hp > 0.25 * s.c.runnerHealth ? 'gold' : 'ruby',
-    )
-    if (r.reload) {
-      tape('gold', tag, y - 210, 114, 31, -0.04)
-      label('RELOAD', tag, y - 211, 18, ink)
-      meter(tag - 49, y - 198, 98, 4, 1 - (r.reload - s.tick) / ticks(s.c.reloadSeconds), 'ruby')
-    }
   }
   function laser(s: State, x: number, firing: boolean, armed: boolean, locked: boolean) {
     const dx = x - 800,
@@ -405,7 +355,6 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
         ctx.restore()
       }
       ctx.globalAlpha = fade
-      for (const side of [-1, 1]) cut('gold', length / 2, (side * w) / 2, length, 4)
     }
     const core = firing ? w * 0.51 * fade : locked ? 15 : armed ? 10 : 5
     cut('ruby', length / 2, 0, length, core + 7)
@@ -440,8 +389,11 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     const a = s.action,
       diameter = 2 * s.c.gooRadius
     if (a?.kind === 'goo') {
-      strip('green', 800, mouthY, a.x, floor, 8)
-      tape('green', a.x, floor - 8, diameter, 14)
+      // A trickle of goo follows the same arc as the released blob.
+      for (let i = 0; i < 12; i++) {
+        const t = (i + (reduced ? 0 : ((s.tick - a.start) % 6) / 6)) / 12
+        cut('green', 800 + (a.x - 800) * t, mouthY + (floor - mouthY) * t * t, 9, 14, t)
+      }
     }
     for (const b of s.blobs) {
       const t = 1 - (b.lands - s.tick) / ticks(s.c.gooFlightSeconds)
@@ -450,11 +402,9 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
           y = mouthY + (floor - mouthY) * t * t
         cut('green', x, y, 39, 44, t)
         cut('spark', x, y, 61, 76, t)
-        cut('green', b.x, floor, diameter, 7)
       } else {
         const left = (b.lands + ticks(s.c.gooSeconds) - s.tick) / ticks(s.c.gooSeconds)
-        tape('green', b.x, floor - 7, diameter, 24)
-        cut('cream', b.x - s.c.gooRadius * (1 - left), floor, diameter * left, 5)
+        tape('green', b.x, floor - 7, diameter, 12 + 12 * left)
       }
     }
     for (const w of s.waves) {
@@ -522,26 +472,6 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       }
     }
   }
-  function foot(s: State) {
-    tape('black', 800, 860, 1610, 112)
-    cut('binding', 800, 811, 1600, 16)
-    tape('cream', 142, 862, 239, 59, -0.032)
-    label('OMEGA GENIE', 142, 860, 36)
-    const w = 1080 / s.runners.length
-    for (const [i, r] of s.runners.entries()) {
-      const x = 280 + (i + 0.5) * w
-      label(
-        r.name + '  ' + (r.hp ? Math.ceil(r.hp) : 'OUT'),
-        x,
-        847,
-        26,
-        r.hp ? colors[r.index] : '#ff9286',
-        w - 21,
-      )
-      meter(x - w * 0.4, 877, w * 0.8, 10, r.hp / s.c.runnerHealth, 'ruby')
-    }
-    label(s.runners.filter((r) => r.hp).length + ' LEFT', 1480, 860, 34, gold)
-  }
   // Reuse the assembled puppet between stop-motion poses. Keep slams and the reveal live.
   const pose = document.createElement('canvas')
   pose.width = width
@@ -563,16 +493,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       }
     }
     if (s.tick - s.hit < 6) sparks(s.impactX, targetY, s.tick, 16, 82)
-    bars(s)
     shots(s)
-    // Keep name tags in the same left-to-right order when players share an eye.
-    const live = s.runners.filter((r) => r.hp).sort((a, b) => a.x - b.x)
-    let next = 69
-    live.forEach((r, i) => {
-      const tag = clamp(r.x, next, width - 69 - 138 * (live.length - 1 - i))
-      runner(r, s, tag)
-      next = tag + 138
-    })
-    foot(s)
+    for (const r of s.runners) if (r.hp) runner(r, s)
   }
 }

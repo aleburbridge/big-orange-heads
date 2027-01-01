@@ -37,7 +37,7 @@ python3 scripts/extract-geen.py "$HOME/Desktop/Contents"
 
 ## Omega Genie
 
-The active mask and its matching hands sit in front of a deep-sky print. Two coils of shell ribs connect the eyes to the gloves. During the split the eye sockets close, the jaws separate and the heart appears. Runners wear their current portraits. The [clipping register](clippings.json) records the crops in [art/omega](../public/art/omega). The [credits](../public/art/heart-credits.txt) ship with the game.
+The active mask and its matching hands sit in front of a deep-sky print. Two coils of shell ribs connect the eyes to the gloves. During the split the eye sockets close, the jaws separate and the heart appears. Runners wear their current portraits. Keep the arena free of text, meters and target markers. The striking hand lifts, holds over its side and hits the floor as the shockwave starts. The eyes and heart show which target is vulnerable. Health, ammo and energy stay on the phones. The [clipping register](clippings.json) records the crops in [art/omega](../public/art/omega). The [credits](../public/art/heart-credits.txt) ship with the game.
 
 The six new source images are public domain. The renderer uses the artwork in separate layers. It does not include frames from the supplied motion reference.
 

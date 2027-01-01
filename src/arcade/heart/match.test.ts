@@ -1,5 +1,6 @@
 import { it, expect } from 'vitest'
 import defaults from '../../../spec/big-orange-heads-options.json'
+import { fistPose } from './draw'
 import { battle } from './match'
 import { floor, hz, targetY, ticks, width } from './rules'
 
@@ -190,6 +191,41 @@ it('requires a pair of fresh taps in the same direction to dash', () => {
     step(ticks(s.c.dashSeconds) + 1)
     expect(r.x).toBeCloseTo(start + dir * s.c.dashDistance)
   }
+})
+
+it.each([
+  ['left', 0, 'classic', false],
+  ['right', width, 'storm', true],
+] as const)('raises only the %s hand and lands as the wave starts', (key, edge, twist, reduced) => {
+  const { s, step, press, r } = setup(3, { initialEnergy: 100 }, [], 100, twist)
+  const hand = (x: number = edge) => fistPose(s, x, 0, reduced)
+  const idle = hand()
+  const other = hand(width - edge)
+  r.x = edge === 0 ? s.c.slamWidth / 2 : width - s.c.slamWidth / 2
+  const warning = ticks(s.c.slamWarningSeconds)
+  press(key)
+  step(Math.floor(warning / 2))
+  expect(hand().x).toBe(r.x)
+  expect(hand().y).toBeLessThan(idle.y)
+  expect(hand(width - edge)).toEqual(other)
+  step(Math.ceil(warning / 2) - 1)
+  expect(r.hp).toBe(s.c.runnerHealth)
+  expect(s.waves).toHaveLength(0)
+  const falling = hand()
+  step(1)
+  expect(hand().y).toBeGreaterThan(falling.y)
+  expect(hand().impact).toBe(1)
+  expect(s.waves).toHaveLength(1)
+  expect(r.hp).toBe(s.c.runnerHealth - s.c.slamDamage)
+  const landed = hand()
+  press(key)
+  expect(hand()).toEqual(landed)
+  step(Math.floor(warning / 2))
+  expect(hand().y).toBeLessThan(idle.y)
+  step(warning)
+  expect(hand().y).toBeLessThan(landed.y)
+  step(24)
+  expect(hand()).toEqual(idle)
 })
 
 it('charges a direct fist hit and the first death, sparing wave hits and subsequent deaths', () => {

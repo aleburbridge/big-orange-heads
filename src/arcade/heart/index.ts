@@ -92,11 +92,7 @@ export const heartAttack: Game = {
     humans: 'Hold Shoot under an eye. Move to the heart when the eyes close. Jump the waves.',
   },
   readyCue: ({ minigames: { heartAttack: c } }) =>
-    'Genie gets +' +
-    c.healthPerExtraHuman +
-    ' HP per extra runner · ' +
-    c.weakSpotMultiplier +
-    '× weak spots',
+    'Genie gets +' + c.healthPerExtraHuman + ' HP per extra runner · Dodge the raised fist',
   validate,
   start,
   controller,

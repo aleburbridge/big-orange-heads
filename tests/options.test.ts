@@ -32,6 +32,7 @@ it('validates host tuning and game-specific ready cues', () => {
   validateOptions(defaults)
   expect(games.penguins.readyCue!(defaults, 3)).toEqual(games.penguins.readyCue!(defaults, 8))
   expect(games.heartAttack.readyCue!(defaults, 8)).toContain('HP')
+  expect(games.heartAttack.readyCue!(defaults, 8)).not.toContain('×')
   expect(games.asyncChess.readyCue!(defaults, 8)).toContain('Black')
   for (const goals of [
     [],
