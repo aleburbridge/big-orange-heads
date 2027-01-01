@@ -1,6 +1,6 @@
 # Big Orange Heads · Collage style and sources
 
-The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players until they receive a Big Orange Head. At Ready, each phone shows the game’s animated cutout on the circular star chart. The Bumper Balls cutout shows two Steeplechase marbles on the Genie’s hand. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
+The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players until they receive a Big Orange Head. At Ready, each phone shows the game’s animated cutout against the starry sky. The Bumper Balls cutout shows two Steeplechase marbles on the Genie’s hand. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
 The shared screen uses the supplied [highlight-1.wav](../assets/sound/highlight-1.wav) for the pause sound.
 
@@ -262,7 +262,7 @@ The lamp follows the left-facing silhouette of the Mint model. Its open-backed s
 
 ## Cloud Palace
 
-The host uses [Cloud Palace, cut 1](backgrounds.html#clouds-1) in the lobby, between minigames and on the victory screen. The [shared scene](../src/sky/CloudPalace.tsx) leaves the entire display to the minigame during play. The star field, moon and two banks of clouds each have their own depth. The film grain stays fixed to the screen. In the lobby, the sky moves behind a stationary QR code. At Ready, the foreground and sky follow the same tilt, with separate projections to keep the scenery behind the game. Choices and victory keep the camera still.
+The host uses [Cloud Palace, cut 1](backgrounds.html#clouds-1) in the lobby, between minigames and on the victory screen. The [shared scene](../src/sky/CloudPalace.tsx) leaves the entire display to the minigame during play. The star field, moon and two banks of clouds each have their own depth. The film grain stays fixed to the screen. In the lobby, the sky moves behind a stationary QR code. At Ready, the moon disappears and the foreground and sky follow the same tilt, with separate projections to keep the scenery behind the game. Choices and victory keep the camera still.
 
 The [Forum scoreboard](../src/Jumbotron.tsx) uses flat SVG layers on two angled faces. Both use the same live score. The narrower nameplate sits behind the cabinet. The board hangs from a [single rope](../src/forum-rope.svg) and sways gently unless reduced motion is enabled.
 

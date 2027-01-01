@@ -66,7 +66,7 @@ try {
   await checkControls(page.locator('.jumbotron'))
   await page.locator('a[href="#palace"]').click()
   await page.waitForSelector('[data-view="palace"]')
-  assert.equal(await page.locator('.cloud-palace > div').count(), 4)
+  assert.equal(await page.locator('.cloud-palace > div').count(), 3)
   await checkControls(page.locator('.backdrop-camera .layers'))
   await page.locator('a[href="#scene"]').click()
   await page.waitForSelector('.roster:visible')

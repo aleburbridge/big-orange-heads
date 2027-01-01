@@ -228,6 +228,7 @@ try {
   const play = async () => {
     await waitReady()
     await checkScoreboard()
+    assert.equal(await host.locator('.copper-moon').count(), 0)
     const example = host.locator('.stage-ready .preview-screen .ar-broadcast')
     await example.waitFor()
     await host.locator('.preview-label i:first-child[data-active]').waitFor()
@@ -240,11 +241,16 @@ try {
     for (const phone of phones) {
       assert.equal(await phone.locator('.preview-screen').count(), 0)
       assert.ok(await phone.locator('.ready-cta').isEnabled())
-      const prop = phone.locator('.ready-moon .sticker-horseRace .prop')
-      if (phone === genie) {
-        const rider = await prop.evaluate((el) => getComputedStyle(el, '::after').backgroundImage)
-        assert.match(rider, /masks\/drama\/genieHorse\.webp/)
-      } else assert.match(await background(prop), /race\/runners\.png/)
+      const art = phone.locator('.ready-moon')
+      assert.equal(await art.evaluate((el) => getComputedStyle(el).backgroundImage), 'none')
+      const prop = art.locator('.sticker-horseRace .prop')
+      const { horse, rider } = await prop.evaluate((el) => ({
+        horse: getComputedStyle(el, '::before').backgroundImage,
+        rider: getComputedStyle(el, '::after').backgroundImage,
+      }))
+      assert.match(horse, /race\/genie\.webp/)
+      assert.match(rider, /masks\/drama\/genieHorse\.webp/)
+      assert.ok(await prop.locator('.hat').isVisible())
     }
     await shot(host, 'ready-demo')
     await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))

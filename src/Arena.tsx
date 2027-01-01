@@ -308,7 +308,7 @@ function Scene({ game: g }: { game: MatchView }) {
           inert={!!flight}
           style={{ '--flight': flightMs + 'ms' } as CSSProperties}
         >
-          <CloudPalace movable={!flight && isReady(g.phase) && !g.paused}>
+          <CloudPalace showMoon={!isReady(scene.phase)} movable={!flight && isReady(g.phase) && !g.paused}>
             <Stage key={scene.phase} game={scene} />
             {(isReady(scene.phase) || scene.locks.size > 0) && <Scoreboard game={scene} />}
           </CloudPalace>

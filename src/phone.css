@@ -507,7 +507,6 @@
 }
 .ready-moon {
   width: min(82vw, 430px, 100dvh - 2 * var(--edge-space) - var(--gap) - var(--button-height));
-  background: url('/art/chart.webp') center/contain no-repeat;
   filter: var(--lift);
   pointer-events: none;
 }
@@ -516,7 +515,7 @@
   filter: drop-shadow(1px 4px 3px #110e1b6b);
 }
 /* Leave room for the Genie's hat at the left end of its sweep. */
-.phone[data-genie] .ready-moon .sticker-horseRace {
+.ready-moon .sticker-horseRace {
   translate: 6% 0;
   scale: 0.94;
 }
