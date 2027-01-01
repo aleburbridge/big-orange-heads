@@ -157,6 +157,9 @@ async function checkHeart(page, { send, inputs }) {
         energy: 100,
         ammo: 30,
         goo: genie,
+        modes: genie
+          ? ['sweep', 'prism', 'clap', 'feint', 'shotgun', 'delayed', 'mirror', 'claw']
+          : undefined,
         slamCost: 20,
         blastCost: 50,
         maxEnergy: 150,
@@ -168,7 +171,7 @@ async function checkHeart(page, { send, inputs }) {
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
       for (const box of await page
-        .locator('.heart-pad button')
+        .locator('.heart-pad button, .heart-pad select')
         .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()))) {
         assert.ok(
           box.width >= 44 &&
@@ -183,6 +186,11 @@ async function checkHeart(page, { send, inputs }) {
     }
     await page.screenshot({ path: 'test-results/' + roundId + '.png' })
     if (genie) {
+      assert.equal(await page.locator('.ha-gun small').textContent(), '12 / shot')
+      await page.locator('.ha-pick-blast').selectOption('prism')
+      await page.locator('.ha-pick-special').selectOption('mirror')
+      await page.locator('.ha-pick-slam').selectOption('feint')
+      await page.locator('.ha-special').tap()
       assert.equal(await page.locator('.ha-blast small').textContent(), '50 energy')
       assert.equal(await page.locator('.ha-left small').textContent(), '20 energy')
       assert.equal(await page.locator('.ha-goo small').textContent(), '30 energy')
@@ -219,13 +227,14 @@ async function checkHeart(page, { send, inputs }) {
     const data = inputs.filter((i) => i.roundId === roundId && i.type === 'control').map((i) => i.data)
     assert.ok(data.length && data.every((d) => d.epoch === 4))
     if (genie) {
-      assert.equal(data[0].type, 'blast')
-      assert.deepEqual(
-        data.slice(-3).map((d) => d.type),
-        ['goo', 'release', 'left'],
-      )
+      assert.ok(data.some((d) => d.type === 'special' && d.mode === 'mirror'))
+      assert.ok(data.some((d) => d.type === 'blast' && d.mode === 'prism'))
       assert.ok(data.some((d) => d.type === 'release' && d.aim > 0.5))
-      assert.equal(data.at(-1).type, 'left')
+      assert.deepEqual(
+        data.slice(-4).map((d) => d.type),
+        ['goo', 'release', 'left', 'release'],
+      )
+      assert.equal(data.at(-2).mode, 'feint')
     } else {
       assert.ok(data.some((d) => d.move === -1 && d.fire))
       assert.ok(data.some((d) => d.move === -1 && d.jump && !d.fire))

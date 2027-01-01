@@ -199,6 +199,88 @@
   grid-area: 1/1/-1/-1;
   font-size: 23px;
 }
+.ha-options {
+  display: flex;
+  gap: 4px;
+  grid-area: 4/1/5/-1;
+  height: 44px;
+}
+.ha-mode {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  grid-template-rows: 14px 1fr;
+  align-items: center;
+  background: #f5eac8 url('/art/cream.webp') center/cover;
+  color: #19151c;
+  padding: 1px;
+  font:
+    clamp(11px, 3.25vmin, 14px)/1 Anton,
+    sans-serif;
+}
+.ha-mode small {
+  font: bold 11px monospace;
+  color: #713c2f;
+}
+.ha-mode span {
+  overflow-wrap: anywhere;
+}
+.ha-mode select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  touch-action: manipulation;
+  font-size: 16px;
+  cursor: pointer;
+}
+.ha-mode:focus-within {
+  outline: 3px solid gold;
+}
+@media (max-height: 420px) {
+  .ha-genie:has(.ha-options) .ha-status {
+    font-size: 13px;
+    padding: 2px;
+  }
+  .ha-genie:has(.ha-options) {
+    gap: 3px;
+  }
+}
+.ha-genie:has(.ha-options) {
+  grid-template-rows: auto minmax(44px, 1fr) minmax(44px, 1fr) 44px;
+}
+.ha-genie:has(.ha-options) button {
+  font-size: clamp(14px, 4vmin, 23px);
+  line-height: 1.02;
+}
+.ha-genie:has(.ha-special) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ha-genie:has(.ha-special) .ha-status {
+  grid-column-end: -1;
+  gap: 2%;
+}
+.ha-genie:has(.ha-special) .ha-right {
+  grid-column: 4;
+}
+.ha-genie:has(.ha-special) .ha-gun {
+  grid-column: 2/4;
+}
+.ha-genie .ha-special {
+  grid-area: 2/3;
+  background-image: url('/art/teal.webp');
+  color: white;
+  text-shadow: 1px 1px 2px black;
+}
+.ha-genie:has(.ha-goo) .ha-special {
+  grid-area: 3/3;
+}
+.ha-genie:has(.ha-special):has(.ha-goo) .ha-gun {
+  grid-column: 2/3;
+}
+.ha-out .ha-options,
 .ha-out button {
   display: none;
 }

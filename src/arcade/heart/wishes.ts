@@ -1,3 +1,4 @@
+import { arsenal } from './arsenal'
 import { penaltyWish, pick } from '../../wishes'
 import type { Game } from '../../types'
 const once = (id: string, name: string, text: string) => ({ ...pick(id, name, text), unique: true })
@@ -32,6 +33,7 @@ export const wishes: Game['wishes'] = (side) => [
           'Machine gun bullets ignore 80% of each runner’s damage resistance.',
         ),
         once('reserves', 'Increased Reserves', 'Raise maximum energy to 150.'),
+        ...arsenal,
       ]
     : [
         once('dash', 'Shield of Cthulhu', 'Double-tap left or right to dash.'),
