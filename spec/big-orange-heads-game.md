@@ -63,6 +63,8 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 - **Alley-Oop** ends your remaining wait if the next human to move the same piece captures with it. Moves by other pieces do not break the handoff.
 
+- **Too Dumb to Know Better** allows a pawn to capture one square straight ahead while your IQ is below 40. Field Study can take you back over the threshold during play.
+
 ### Omega Genie wishes
 
 Fixed upgrades appear once per player. Repeatable wishes stack across rounds.

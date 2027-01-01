@@ -3,6 +3,7 @@ import type { Game, Round, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record } from './shared'
 
 type Square = { piece: string; opening?: boolean }
+type MoveRules = { straight?: boolean }
 type Board = (Square | null)[]
 export type ChessState = {
   board: Board
@@ -11,6 +12,7 @@ export type ChessState = {
   deadline: number
   last: number[]
   now: number
+  moves?: MoveRules
   project?: number[]
   rejected?: 'wait' | 'changed'
 }
@@ -70,7 +72,7 @@ export function setup(humans = 1, twist = 'classic', random = Math.random): Boar
 }
 
 // Capturing the king ends the game. There is no check, castling or en passant.
-export function legal(board: Board, from: number, to: number) {
+export function legal(board: Board, from: number, to: number, moves: MoveRules = {}) {
   if (
     !Number.isInteger(from) ||
     !Number.isInteger(to) ||
@@ -92,7 +94,7 @@ export function legal(board: Board, from: number, to: number) {
   const kind = unit.piece.toUpperCase()
   switch (kind) {
     case 'P': {
-      if (target) return x === 1 && dy === forward
+      if (target) return dy === forward && (x === 1 || (x === 0 && forward === 1 && !!moves.straight))
       return !dx && (dy === forward || (dy === 2 * forward && !!unit.opening && !board[from + 8 * forward]))
     }
     case 'S':
@@ -118,8 +120,10 @@ export function legal(board: Board, from: number, to: number) {
   }
 }
 
-export function canMoveBlack(board: Board) {
-  return board.some((s, from) => s && owner(s) === 'humans' && board.some((_, to) => legal(board, from, to)))
+export function canMoveBlack(board: Board, moves: MoveRules = {}) {
+  return board.some(
+    (s, from) => s && owner(s) === 'humans' && board.some((_, to) => legal(board, from, to, moves)),
+  )
 }
 
 const symbols: Record<string, string> = { r: '♜', q: '♛', n: '♞', b: '♝', s: '銀', g: '金', S: '銀', G: '金' }
@@ -133,7 +137,7 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
     if (tap) cell.onclick = () => tap(i)
     cells.push(cell)
   }
-  return (state: Pick<ChessState, 'board' | 'last'>, selected = -1, ready = true) => {
+  return (state: Pick<ChessState, 'board' | 'last' | 'moves'>, selected = -1, ready = true) => {
     if (!cells.length) {
       board.style.setProperty('--ranks', String(state.board.length / 8))
       while (cells.length < state.board.length) add(cells.length)
@@ -152,7 +156,10 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       }
       cell.classList.toggle('ar-last', state.last.includes(i))
       cell.classList.toggle('ar-source', i === selected)
-      cell.classList.toggle('ar-legal', ready && selected >= 0 && legal(state.board, selected, i))
+      cell.classList.toggle(
+        'ar-legal',
+        ready && selected >= 0 && legal(state.board, selected, i, state.moves),
+      )
     }
   }
 }
@@ -172,6 +179,10 @@ function start(r: Round) {
   const holders = (wish: string) => new Set(humans.filter((p) => p.wishIds.includes(wish)).map((p) => p.id))
   const rookWishes = holders('rook')
   const mitosis = holders('mitosis')
+  const iq = new Map(r.players.map((p) => [p.id, p.iq]))
+  function movesFor(p: Round['players'][number]): MoveRules {
+    return { straight: p.wishIds.includes('reckless') && iq.get(p.id)! < 40 }
+  }
   const assists = new WeakMap<Square, string>()
   const contributors = new WeakMap<Square, Set<string>>()
   function projectCount(pawn: Square, id: string) {
@@ -210,6 +221,7 @@ function start(r: Round) {
       r.send(id, {
         board,
         side: side(r, player),
+        moves: movesFor(player),
         until: waits.get(id) ?? 0,
         deadline,
         last,
@@ -267,7 +279,8 @@ function start(r: Round) {
       const { from, to } = msg
       if (typeof from !== 'number' || typeof to !== 'number') return
       const unit = board[from]
-      if (!unit || owner(unit) !== side(r, player) || !legal(board, from, to)) return sync(id, 'changed')
+      if (!unit || owner(unit) !== side(r, player) || !legal(board, from, to, movesFor(player)))
+        return sync(id, 'changed')
       if ((waits.get(id) ?? 0) > now) return sync(id, 'wait')
 
       const captured = board[to]
@@ -282,7 +295,11 @@ function start(r: Round) {
         (unit.piece.toLowerCase() === 'p' ? 0.85 ** count('march') : 1)
       const delay = c.moveCooldownSeconds * (r.twist === 'bullet' ? 500 : 1000)
       waits.set(id, now + delay * speed)
-      if (captured && count('study')) r.adjustIq(id, 5 * count('study'))
+      if (captured && count('study')) {
+        const gain = 5 * count('study')
+        if (!player.hasOrangeHead) iq.set(id, iq.get(id)! + gain)
+        r.adjustIq(id, gain)
+      }
       const assist = assists.get(unit)
       if (captured && assist && assist !== id) waits.delete(assist)
       let piece = unit.piece
@@ -309,7 +326,8 @@ function start(r: Round) {
       paint()
       for (const p of r.players) sync(p.id)
       if (captured?.piece === 'K') finish('humans', player.name + ' captured the king')
-      else if (!canMoveBlack(board)) finish('genie', genie.name + ' stopped every black piece')
+      else if (!humans.some((p) => canMoveBlack(board, movesFor(p))))
+        finish('genie', genie.name + ' stopped every black piece')
     },
   }
 }
@@ -332,7 +350,7 @@ function controller(phone: Phone) {
   function tap(i: number) {
     if (paused || stopped || pending || !state) return
     const square = state.board[i]
-    if (selected !== -1 && legal(state.board, selected, i)) {
+    if (selected !== -1 && legal(state.board, selected, i, state.moves)) {
       // Only the host knows when this tap will arrive. Keep the selection on an early reply.
       pending = true
       render()
@@ -416,6 +434,7 @@ export const asyncChess: Game = {
       ? [penaltyWish('gambit', 'Gambit', '5% shorter waits.')]
       : [
           pick('study', 'Field Study', 'Earn 5 IQ each time you capture a piece.'),
+          once('reckless', 'Too Dumb to Know Better', 'Below 40 IQ, your pawns can capture straight ahead.'),
           once('alley', 'Alley-Oop', 'Your wait ends if a teammate captures with a piece you just moved.'),
           {
             ...once(

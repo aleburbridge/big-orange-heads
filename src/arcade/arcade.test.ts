@@ -403,6 +403,29 @@ describe('Async Chess', () => {
     expect(states[1].last).toEqual([48, 56])
     game.stop!()
   })
+  it('shares the live IQ rule with the correct phone and disables it at 40 IQ', () => {
+    const { r, states, players, advance } = fixture()
+    players[1].wishIds = ['reckless', 'study']
+    players[1].iq = 35
+    players[2].wishIds = ['reckless']
+    players[2].iq = 40
+    const game = asyncChess.start(r)
+    game.input!('2', { from: 8, to: 24 })
+    game.input!('0', { from: 48, to: 32 })
+    expect(states[1].moves).toMatchObject({ straight: true })
+    expect(states[2].moves).toMatchObject({ straight: false })
+    advance(3000)
+    game.input!('2', { from: 24, to: 32 })
+    expect(states[2].rejected).toBe('changed')
+    game.input!('1', { from: 24, to: 32 })
+    expect(states[1].last).toEqual([24, 32])
+    expect(states[1].moves).toMatchObject({ straight: false })
+    const blocked = setup(2).fill(null)
+    blocked[8] = { piece: 'p' }
+    blocked[16] = { piece: 'R' }
+    expect(canMoveBlack(blocked, { straight: true })).toBe(true)
+    game.stop!()
+  })
   it('holds on timeout and ignores paused inputs', () => {
     const { r, states, advance, winners } = fixture(2)
     const game = asyncChess.start(r)

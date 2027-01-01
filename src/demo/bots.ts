@@ -23,14 +23,14 @@ type BotMove = (turn: {
 }) => number | void
 
 const chessBot: BotMove = ({ data, elapsed, send }) => {
-  const { board, side, until } = data as ChessState
+  const { board, side, until, moves } = data as ChessState
   if (elapsed < until) return until - elapsed + 100
   let best = -1
   let choice
   for (const [from, unit] of board.entries()) {
     if (!unit || owner(unit) !== side) continue
     for (let to = 0; to < board.length; to++) {
-      if (!legal(board, from, to)) continue
+      if (!legal(board, from, to, moves)) continue
       const promotes = (unit.piece === 'p' && to >= board.length - 8) || (unit.piece === 'P' && to < 8)
       const value = (board[to]?.piece === 'K' ? 10 : promotes ? 5 : board[to] ? 3 : 0) + Math.random()
       if (value > best) {
