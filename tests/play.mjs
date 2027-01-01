@@ -319,7 +319,28 @@ try {
     await genie.locator('.pick').filter({ hasText: name }).click()
     await genie.locator('.choices .action').click()
   }
+  // A beep on the closing fist would repeat the same image four times.
+  await host.evaluate(() => {
+    const start = OscillatorNode.prototype.start
+    const poses = new Set()
+    const tones = []
+    OscillatorNode.prototype.start = function (...args) {
+      start.apply(this, args)
+      const hand = document.querySelector('.round-count')
+      if (!hand) return
+      poses.add(hand.toDataURL())
+      tones.push(this.frequency.value)
+    }
+    window.countdownCues = () => {
+      OscillatorNode.prototype.start = start
+      return { poses: poses.size, tones }
+    }
+  })
   await play()
+  assert.deepEqual(await host.evaluate(() => window.countdownCues()), {
+    poses: 5,
+    tones: [660, 660, 660, 660, 1040],
+  })
   await checkPenguins(host, [human, genie], shot)
   await toLobby()
   for (const name of ['Player 5', 'Player 6', 'Twenty-four letters long', 'Player 8']) await join(name)

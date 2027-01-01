@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef } from 'react'
 import { Gem } from 'lucide-react'
 import { countdownBeep } from './hostAudio'
 import { HashBrown } from './HashBrown'
@@ -9,14 +9,18 @@ import { genieFrame } from './genie/timing'
 import type { RoundCue } from './messages'
 import './round-panel.css'
 
-function CountingHand({ count, mask = defaultMask }: { count: number; mask?: Mask }) {
+export type CountdownProps = { count: number; mask?: Mask; onShow?: (count: number) => void }
+function CountingHand({ count, mask = defaultMask, onShow }: CountdownProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const previous = useRef(count)
   useLayoutEffect(() => {
     const hand = canvas.current!
     const ctx = hand.getContext('2d')!
     const finish = genieFinish()
-    const show = (pose: number) => paintProp(ctx, finish, 0, 'count', mask, countingHand(mask, pose))
+    const show = (pose: number) => {
+      paintProp(ctx, finish, 0, 'count', mask, countingHand(mask, pose))
+      if (pose) onShow?.(pose)
+    }
     const consecutive = previous.current === count + 1
     previous.current = count
     // The first beat, reconnects and reduced motion go straight to the requested pose.
@@ -44,7 +48,7 @@ function CountingHand({ count, mask = defaultMask }: { count: number; mask?: Mas
       cancelAnimationFrame(frame)
       hand.style.rotate = ''
     }
-  }, [count, mask])
+  }, [count, mask, onShow])
   return (
     <>
       <canvas
@@ -75,16 +79,12 @@ export function RoundPanel({
   ball?: number
 }) {
   const Count = useContext(CountdownDisplay)
-  const count = cue.kind === 'countdown' ? cue.count : 0
-  useEffect(() => {
-    if (!phone && count) countdownBeep(count)
-  }, [phone, count])
   if (!phone && cue.kind === 'enter') return null
   return (
     <div className={'round-panel cue-' + cue.kind} role="status">
       {cue.kind === 'countdown' && ball && <strong className="ball-number">You're ball {ball}</strong>}
       {cue.kind === 'countdown' ? (
-        <Count count={cue.count} mask={mask} />
+        <Count count={cue.count} mask={mask} onShow={phone ? undefined : countdownBeep} />
       ) : (
         <div className="round-banner">
           {'winner' in cue && (cue.side === 'humans' ? <HashBrown /> : <Gem aria-hidden="true" />)}
