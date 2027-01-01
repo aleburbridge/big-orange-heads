@@ -346,7 +346,10 @@ async function checkPenguinRecovery(page, { send, inputs }) {
     roundId,
     data: { ...data, tick: data.limit, pickups: [], winner: 'genie', summary: 'All humans fell', ending: 38 },
   })
-  await page.locator('.penguin-eyes[data-view="victory-3d"][aria-label="Genie wins"]').waitFor()
+  // The first victory frame compiles the Genie's skinned materials on this phone.
+  await page
+    .locator('.penguin-eyes[data-view="victory-3d"][aria-label="Genie wins"]')
+    .waitFor({ timeout: 20000 })
 }
 
 const items = [
@@ -577,7 +580,8 @@ const server = await preview({ configFile: false, preview: { host: '127.0.0.1', 
 let browser
 try {
   await mkdir('test-results', { recursive: true })
-  browser = await chromium.launch()
+  // Headless Chromium defaults to software rendering on macOS.
+  browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] })
   const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true })
   page.setDefaultTimeout(6000)
   const errors = []

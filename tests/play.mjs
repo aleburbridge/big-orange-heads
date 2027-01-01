@@ -27,7 +27,8 @@ const errors = []
 try {
   await once(server.stdout, 'data')
   await mkdir('test-results', { recursive: true })
-  browser = await chromium.launch()
+  // The host and four controllers render the ice simultaneously.
+  browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] })
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true })
   if (localOnly)
     await ctx.addInitScript(() => {
@@ -382,6 +383,8 @@ try {
     tones: [660, 660, 660, 660, 1040],
   })
   await checkPenguins(host, [human, genie], shot)
+  // The result, heart loss, IQ recap and return flight outlast the default click timeout.
+  await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish', { timeout: 25000 })
   await toLobby()
   for (const [name, mask] of [
     ['Player 5', 'Cat'],

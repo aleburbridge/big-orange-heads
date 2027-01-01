@@ -98,10 +98,12 @@ export async function checkPenguins(host, phones, shot) {
   await genie.getByLabel('Aim & throw').click()
   const power = genie.getByRole('button', { name: 'Use Big Bomb' })
   await power.click()
+  // Leave the pickup before it respawns. A slow renderer can otherwise miss
+  // the interval between firing and collecting the next bomb on the same spot.
+  await genie.keyboard.down('s')
   await power.waitFor({ state: 'hidden' })
   assert.equal(await genie.evaluate(() => !!document.fullscreenElement), false)
   // The Genie backs over the north rim. The result locks on both phones.
-  await genie.keyboard.down('s')
   await human.getByText('Humans win', { exact: true }).waitFor()
   await genie.keyboard.up('s')
   await genie.getByText('Humans win', { exact: true }).waitFor()
