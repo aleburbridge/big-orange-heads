@@ -3,7 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { waterImpact } from './water'
 
 const cast = ['Mario', 'Luigi', 'Peach', 'Yoshi', 'Wario', 'DK', 'Toad']
-const skins = ['Ball', 'Ball1', 'Ball2', 'Ball3', 'Ball4', 'Ball5', 'Ball']
+const skins = ['Ball', 'Ball1', 'Ball2', 'Ball3', 'Ball4', 'Ball5', 'Ball', 'Ball1']
 
 const actions = ['Idle', 'Walk', 'Run', 'Fall', 'Float'] as const
 type Action = (typeof actions)[number]
@@ -22,7 +22,8 @@ function lit(model: T.Object3D) {
 }
 
 export function makeRider(gltf: GLTF, index: number) {
-  const name = cast[index]
+  // Only the opening showdown can field eight riders. Reuse a rider with a different ball.
+  const name = cast[index % cast.length]
   const rider = lit(gltf.scene.getObjectByName(name)!.clone())
   const bounds = new T.Box3().setFromObject(rider)
   const size = (name === 'Toad' ? 0.19 : 0.235) / (bounds.max.y - bounds.min.y)

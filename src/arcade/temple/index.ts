@@ -44,13 +44,16 @@ export function startTemple(round: Showdown) {
   function send(seat: Seat) {
     round.send(seat.id, race.frame(seat), 'reliable')
   }
+  function sendGenie(delivery: 'fast' | 'reliable' = 'reliable') {
+    if (round.genieId) round.send(round.genieId, race.genieFrame(), delivery)
+  }
   function advance() {
     const until = Math.floor((round.now() * hz) / 1000)
     const wasPlaying = !race.winner
     while (race.tick + race.ending < until && race.ending < endTicks) race.step()
     if (wasPlaying && race.first) {
       result.textContent = race.first.name + ' becomes Genie!'
-      round.send(round.genieId, race.genieFrame())
+      sendGenie()
       result.hidden = false
       for (const seat of race.seats) send(seat)
     }
@@ -72,7 +75,7 @@ export function startTemple(round: Showdown) {
       if (publish) {
         const delivery = Math.floor(race.tick / hz) === Math.floor(lastSent / hz) ? 'fast' : 'reliable'
         race.seats.forEach((seat, i) => round.send(seat.id, frames[i], delivery))
-        round.send(round.genieId, race.genieFrame(), delivery)
+        sendGenie(delivery)
         lastSent = race.tick
       }
       if (paint) drawBoard(frames)
@@ -103,7 +106,7 @@ export function startTemple(round: Showdown) {
     send(seat)
   }
   for (const seat of race.seats) send(seat)
-  round.send(round.genieId, race.genieFrame())
+  sendGenie()
   raf = requestAnimationFrame(loop)
   return {
     input(id: string, data: unknown) {
@@ -114,7 +117,7 @@ export function startTemple(round: Showdown) {
     reconnect(id: string) {
       const seat = race.seats.find((p) => p.id === id)
       if (seat && !stopped) sync(seat)
-      if (id === round.genieId) round.send(id, race.genieFrame())
+      if (id === round.genieId) sendGenie()
     },
     paused(value: boolean) {
       if (stopped || paused === value) return
@@ -122,7 +125,7 @@ export function startTemple(round: Showdown) {
       cancelAnimationFrame(raf)
       for (const seat of race.seats) sync(seat)
       race.resetGenie()
-      round.send(round.genieId, race.genieFrame())
+      sendGenie()
       if (paused) film.pause()
       else raf = requestAnimationFrame(loop)
     },

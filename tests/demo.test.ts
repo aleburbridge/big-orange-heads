@@ -11,6 +11,16 @@ import { templeMove } from '../src/demo/templeBot'
 import { createMatch } from '../src/arcade/penguins/match'
 import { penguinMove } from '../src/demo/penguinBot'
 
+it('starts a full demo with everyone competing and keeps an outgoing Genie in direct showdown demos', () => {
+  const opening = scenario(defaults, 'reign')
+  expect(opening).toMatchObject({ phase: 'showdownReady', genie: '', reign: 0 })
+  expect(['bumperBalls', 'templeRun']).toContain(opening.game)
+  for (const game of ['bumperBalls', 'templeRun']) {
+    const demo = scenario(defaults, game)
+    expect(demo).toMatchObject({ game, phase: 'showdownReady', genie: demo.players[0].id, reign: 1 })
+  }
+})
+
 it('plays a snowball fight using only phone controls', () => {
   for (const count of [4, 8]) {
     const roster = Array.from({ length: count }, (_, i) => ({ name: 'Seat ' + i, id: '' + i }))

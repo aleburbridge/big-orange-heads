@@ -12,8 +12,7 @@ function setup() {
     defaults,
     deps,
   )
-  if (!('offers' in start)) throw Error()
-  const { phase, offers, ...base } = start
+  const base = { ...start, genie: 'g', hearts: 2, reign: 1 }
   const state: GameState = { ...base, phase: 'ready', game: 'heartAttack', twist: 'classic', until: 0 }
   state.players[1].hasOrangeHead = true
   state.players[1].iq = 0

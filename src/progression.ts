@@ -1,7 +1,7 @@
 import { assignFaces, visibleFace } from './human'
 import { isReady, isShowdown } from './messages'
 import type { Decision, GameState, Intermission, Position } from './gameState'
-import { newReign, gameChoice } from './gameState'
+import { newReign, gameChoice, drawShowdown } from './gameState'
 import type { Game, Random, Side } from './types'
 import { sideOf, teammates } from './progressionRules'
 import { catalogFor, menu, offer } from './wishes'
@@ -72,7 +72,7 @@ export class Progression {
     return this.state.until
   }
   get leader() {
-    return this.players.find((p) => p.id === this.genie)!
+    return this.players.find((p) => p.id === this.genie)
   }
   get currentGame() {
     return this.deps.games[this.state.game]
@@ -179,13 +179,13 @@ export class Progression {
     this.deps.stopRound()
     if (winner === 'genie') {
       const cards = game.wishes('genie', s.twist)
-      const loss = this.leader.wishIds.reduce(
+      const loss = this.leader!.wishIds.reduce(
         (n, id) => n + (cards.find((c) => c.id === id)?.extraIqLoss ?? 0),
         this.options.iq.loss,
       )
       for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss, teamLoss)
     } else if (--s.hearts === 0) {
-      s.game = this.deps.random() < 0.5 ? 'bumperBalls' : 'templeRun'
+      s.game = drawShowdown(this.deps.random)
       s.twist = ''
       for (const p of this.players) {
         p.wishIds = []
@@ -223,6 +223,7 @@ export class Progression {
       p.face =
         p.id === this.genie ? incoming.face : p.id === winner ? visibleFace(incoming) : this.players[i].face
     })
+    if (!this.genie) assignFaces(fresh.players, winner)
     Object.assign(this.state, fresh)
     this.state.reign++
     this.enter({ phase: 'handoff' }, 3600)

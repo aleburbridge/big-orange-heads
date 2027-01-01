@@ -1,6 +1,6 @@
 # Big Orange Heads
 
-A party game for one shared screen and **3–8 phones on the same Wi-Fi**. One player is the Genie. Everyone else works together until it’s time to decide who becomes the next Genie.
+A party game for one shared screen and **3–8 phones on the same Wi-Fi**. Everyone competes in a Genie showdown to decide the first Genie. Everyone else works together until it’s time to decide who becomes the next Genie.
 
 **Only the current Genie can win.** When every human has an orange head, the Genie wins immediately. Humans at zero IQ get a head the next time they make a wish.
 
@@ -23,7 +23,7 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Bots take the other seats, play the games and make their own selections.
 2. At Ready, open **Genie mask** and pick one of eight portraits for the current Genie. Hover over a portrait or focus it with the keyboard to preview the mask. You can try several masks without changing seats or resetting the round.
 3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Playing the Ponies, humans back a winner and the Genie predicts last place.
-4. Open **New demo** to switch games. Choose **Full reign** or open `/?demo=reign` to start with Grant choosing a game and twist.
+4. Open **New demo** to switch games. Choose **Full reign** or open `/?demo=reign` to compete for the first Genie spot.
 
 | Start here | What to try |
 | --- | --- |
@@ -58,7 +58,7 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 
 ## How a reign works
 
-The Genie chooses one game and twist. Each human win costs the Genie one of two hearts. Each Genie win costs every human 30 IQ plus any penalties from the Genie’s wishes.
+The opening showdown randomly selects Temple Run or Bumper Balls 64. Everyone competes without interference. The winner becomes the first Genie and chooses one game and twist. Each human win costs the Genie one of two hearts. Each Genie win costs every human 30 IQ plus any penalties from the Genie’s wishes.
 
 After each continuing round, pick a personal wish from three options if you won or five if you lost. Copies stack until the reign ends. At zero IQ a human’s next offer forces a head. A head locks IQ at zero and grants two picks on future offers.
 

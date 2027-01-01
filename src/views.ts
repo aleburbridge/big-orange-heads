@@ -16,6 +16,7 @@ export function roundRoster(players: readonly PlayerState[], genie: string): Rou
 }
 function shared(m: Progression, cue?: Snapshot['cue']) {
   const { game, genie, hearts, winner, number, twist } = m.state
+  const leader = m.leader
   return {
     cue: cue && { ...cue },
     phase: m.phase,
@@ -25,9 +26,9 @@ function shared(m: Progression, cue?: Snapshot['cue']) {
     genie,
     hearts,
     winner,
-    genieName: m.leader.name,
-    incomingFace: m.phase === 'handoff' ? m.leader.face : undefined,
-    genieMask: m.leader.mask,
+    genieName: leader?.name ?? '',
+    incomingFace: m.phase === 'handoff' ? leader?.face : undefined,
+    genieMask: leader?.mask,
     until: m.until,
     twist: twist ? { ...m.currentGame.twists.find((t) => t.id === twist)! } : undefined,
   }

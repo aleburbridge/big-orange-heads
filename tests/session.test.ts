@@ -2,15 +2,21 @@ import { shownIq } from '../src/iqRecap'
 import { expect, it, vi } from 'vitest'
 import { games } from '../src/catalog'
 import defaults from '../spec/big-orange-heads-options.json'
-import { createGame, type GameState } from '../src/gameState'
+import { createGame, newReign, gameChoice, type GameState } from '../src/gameState'
 import { headRevealMs, Session } from '../src/session'
 import type { Round } from '../src/types'
 import { flightMs, type Snapshot } from '../src/messages'
 
 const roster = ['g', 'a', 'b'].map((id) => ({ id, name: id, mask: 'oni' as const }))
 const all = roster.map((p) => p.id)
-function fresh() {
-  return createGame(roster, defaults, { games, random: () => 0 })
+function fresh(): GameState {
+  return {
+    ...createGame(roster, defaults, { games, random: () => 0 }),
+    ...newReign(roster, 'g', defaults),
+    ...gameChoice('g', games),
+    reign: 1,
+    until: defaults.choices.timeoutSeconds * 1000,
+  }
 }
 function ready(): GameState {
   const state = fresh()
@@ -72,8 +78,35 @@ function play(state = ready(), random = () => 0, screens = false) {
   }
 }
 
+it.each([
+  [0, 'bumperBalls'],
+  [0.5, 'templeRun'],
+] as const)('opens at %s with all seats competing in %s and preserves the draw', (roll, game) => {
+  const random = vi.fn(() => roll)
+  const state = createGame(roster, defaults, { games, random })
+  expect(state).toMatchObject({ phase: 'showdownReady', game, genie: '', reign: 0, hearts: 0, until: 0 })
+  expect(state).not.toHaveProperty('offers')
+  const p = play(state, random)
+  for (const [i, id] of all.entries()) {
+    expect(p.phones[id].genieMask).toBeUndefined()
+    expect(p.phones[id].prompt).toBeUndefined()
+    expect(p.phones[id].ball).toBe(game === 'bumperBalls' ? i + 1 : undefined)
+    expect(p.phones[id].player.face).toBeTruthy()
+  }
+  p.go('a')
+  const saved = JSON.parse(JSON.stringify(p.save()))
+  const resumed = play(saved, random)
+  expect(resumed.view().game).toBe(game)
+  expect(resumed.view().ready).toEqual(new Set(['a']))
+  expect(random).toHaveBeenCalledOnce()
+  expect(() => play({ ...saved, genie: 'a' })).toThrow(/Genie/)
+  expect(() => play({ ...saved, winner: 'humans' })).toThrow(/opening showdown/)
+  expect(() => play({ ...saved, phase: 'ready', game: 'horseRace', twist: 'sprint', hearts: 2 })).toThrow(
+    /opening showdown/,
+  )
+})
+
 it('lets only the selected Genie choose, keeping one game and twist across rounds', () => {
-  expect(createGame(roster, defaults, { games, random: () => 0.85 }).genie).toBe('b')
   const p = play(fresh())
   const choices = p.phones.g.prompt!
   expect(p.phones.a.prompt).toBeUndefined()

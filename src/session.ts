@@ -192,7 +192,7 @@ export class Session {
       },
       finish: (winner) => {
         if (winner !== 'genie' && winner !== 'humans') return
-        const label = winner === 'genie' ? m.leader.name + ' wins!' : 'Humans win!'
+        const label = winner === 'genie' ? m.leader!.name + ' wins!' : 'Humans win!'
         if (!acceptResult(label, winner)) return
         const changes = this.settle(() => m.finish(winner, summary))
         if (this.io.roundScreens && changes)

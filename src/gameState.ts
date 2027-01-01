@@ -35,7 +35,11 @@ export const minPlayers = 3,
 export const playerRange = minPlayers + '–' + maxPlayers
 export const validSize = (n: number) => n >= minPlayers && n <= maxPlayers
 export function checkRoster(roster: readonly Seat[]) {
-  if (!validSize(roster.length) || new Set(roster.map((p) => p.id)).size !== roster.length)
+  if (
+    !validSize(roster.length) ||
+    roster.some((p) => !p.id) ||
+    new Set(roster.map((p) => p.id)).size !== roster.length
+  )
     throw Error('Need ' + playerRange + ' different players')
 }
 
@@ -54,6 +58,8 @@ export function gameChoice(genie: string, games: Record<string, Game>): Decision
   const list = Object.entries(games).map(([id, g]) => ({ id, name: g.title, text: g.instructions }))
   return { phase: 'game', offers: [menu(genie, list)] }
 }
+export const drawShowdown = (random: Random) => (random() < 0.5 ? 'bumperBalls' : 'templeRun')
+
 export function createGame(
   roster: readonly Seat[],
   options: Options,
@@ -61,14 +67,16 @@ export function createGame(
 ): GameState {
   checkRoster(roster)
   if (!Object.keys(games).length) throw Error('No minigames available')
-  const fresh = newReign(roster, roster[Math.floor(random() * roster.length)].id, options)
+  // Reign zero has no outgoing Genie. Seat IDs are always nonempty.
   return structuredClone({
-    ...fresh,
-    ...gameChoice(fresh.genie, games),
+    ...newReign(roster, '', options),
+    phase: 'showdownReady',
+    game: drawShowdown(random),
+    hearts: 0,
     options,
-    reign: 1,
+    reign: 0,
     elapsed: 0,
-    until: options.choices.timeoutSeconds * 1000,
+    until: 0,
     ready: [],
     disconnected: [],
   })
@@ -79,7 +87,7 @@ export function validateGameState(s: GameState, games: Record<string, Game>) {
   checkRoster(players)
   validateSettings(options, games)
   const ids = players.map((p) => p.id)
-  check(ids.includes(s.genie), 'Genie')
+  check(s.reign === 0 ? s.genie === '' : ids.includes(s.genie), 'Genie')
   for (const p of players) {
     check(
       typeof p.id === 'string' &&
