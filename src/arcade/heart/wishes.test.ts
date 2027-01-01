@@ -156,3 +156,16 @@ it('Higher Education', () => {
   expect(changes).toEqual([['1', 10]])
   expect(r.iq).toBe(110)
 })
+
+it('Photographic Memory', () => {
+  const { r, s, step, run } = fight(['memory'])
+  r.x = 375
+  run(true)
+  step(69)
+  r.x = 600
+  step(4)
+  expect(s.shots.at(-1)?.seek).toBe(375)
+  s.opened = s.tick
+  step(6)
+  expect(s.shots.at(-1)?.seek).toBeUndefined()
+})

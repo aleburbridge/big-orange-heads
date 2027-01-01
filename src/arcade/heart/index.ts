@@ -159,6 +159,11 @@ export const heartAttack: Game = {
             'Every ten shots outside a weak spot launch a homing missile per copy.',
           ),
           pick('education', 'Higher Education', 'Every ten weak-spot hits earn 5 IQ per copy.'),
+          once(
+            'memory',
+            'Photographic Memory',
+            'Hit the same weak spot ten times to guide your shots there for 3 seconds.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

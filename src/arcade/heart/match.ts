@@ -47,6 +47,9 @@ export type Runner = Seat & {
   chamber: boolean
   misses: number
   studied: number
+  remember: number
+  repeats: number
+  guided: number
 }
 type Shot = {
   x: number
@@ -116,6 +119,9 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         chamber: false,
         misses: 0,
         studied: 0,
+        remember: 0,
+        repeats: 0,
+        guided: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -395,6 +401,14 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       r.studied = 0
       changeIq(r, 5 * count(r, 'education'))
     }
+    if (spot !== undefined && has(r, 'memory')) {
+      if (r.remember !== spot) r.repeats = 0
+      r.remember = spot
+      if (++r.repeats === 10) {
+        r.repeats = 0
+        r.guided = s.tick + 3 * hz
+      }
+    }
   }
 
   function shoot(r: Runner) {
@@ -410,6 +424,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
 
     const shot = bullet(r, damage)
     if (last) shot.giant = true
+    if (s.tick < r.guided && weakSpots().includes(r.remember)) shot.seek = r.remember
 
     s.shots.push(shot)
     if (has(r, 'saw'))
