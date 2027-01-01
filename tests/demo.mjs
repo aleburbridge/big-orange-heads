@@ -138,7 +138,7 @@ export async function checkDemo(host, shot) {
     const [success, music] = await demo.evaluate(() => window.winCues())
     assert.ok(success.duration > 2 && success.duration < 3)
     assert.ok(music.duration > 41)
-    assert.equal(music.at, success.at + success.duration + 1)
+    assert.ok(Math.abs(music.at - success.at - success.duration - 1) < 0.000001)
     // Epona breaks three rails before Sakura Dash finishes. Each break plays
     // one wood crack and one explosion, alongside the single missed jump.
     assert.deepEqual(await demo.evaluate(() => window.hurdleCues()), [317, 716, 716, 716, 1116, 1116, 1116])
