@@ -46,12 +46,12 @@
   top: 63%;
   width: 66%;
   left: -48%;
-  rotate: -21deg;
+  rotate: 32deg;
 }
 .loss-hand.right {
   left: 82%;
   scale: -1 1;
-  rotate: 21deg;
+  rotate: -32deg;
 }
 .loss-hearts {
   position: absolute;
@@ -92,7 +92,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .loss-scene {
-    animation: loss-shake 0.75s var(--hit) linear;
+    animation: loss-shake 1.05s var(--hit) linear;
   }
   .loss-scene::before {
     animation: heart-appear var(--hit) step-end backwards;
@@ -160,47 +160,53 @@
 }
 /* Punch in with the first jolt so the edges never expose the game underneath. */
 @keyframes loss-shake {
-  4% {
+  3% {
     transform: translate(-10%, -6.5%) rotate(-4deg) scale(1.29);
   }
-  9% {
+  6.5% {
     transform: translate(9.5%, 7%) rotate(3.6deg) scale(1.28);
   }
-  14% {
+  10% {
     transform: translate(-8.5%, 4%) rotate(-3.2deg) scale(1.24);
   }
-  19% {
+  14% {
     transform: translate(8%, -6%) rotate(3deg) scale(1.24);
   }
-  25% {
+  18% {
     transform: translate(-7%, 5%) rotate(-2.6deg) scale(1.22);
   }
-  31% {
+  23% {
     transform: translate(6.5%, -5.5%) rotate(2.4deg) scale(1.21);
   }
-  38% {
+  28% {
     transform: translate(-5.8%, 5%) rotate(-2.1deg) scale(1.19);
   }
-  45% {
+  34% {
     transform: translate(5%, 2%) rotate(1.8deg) scale(1.16);
   }
-  52% {
+  40% {
     transform: translate(-4%, -4%) rotate(-1.5deg) scale(1.15);
   }
-  60% {
+  46% {
     transform: translate(3.4%, 3.5%) rotate(1.3deg) scale(1.13);
   }
-  68% {
+  53% {
     transform: translate(-2.8%, -1.8%) rotate(-1deg) scale(1.1);
   }
-  76% {
+  60% {
     transform: translate(2%, -2%) rotate(0.8deg) scale(1.08);
   }
-  84% {
+  68% {
     transform: translate(-1.4%, 1.5%) rotate(-0.55deg) scale(1.06);
   }
+  76% {
+    transform: translate(1%, -1.2%) rotate(0.4deg) scale(1.04);
+  }
+  84% {
+    transform: translate(-0.7%, 0.8%) rotate(-0.3deg) scale(1.03);
+  }
   92% {
-    transform: translate(0.7%, -0.8%) rotate(0.3deg) scale(1.03);
+    transform: translate(0.35%, -0.4%) rotate(0.15deg) scale(1.015);
   }
 }
 @keyframes loss-enter {
@@ -251,10 +257,12 @@
 }
 @keyframes loss-flinch {
   18% {
-    transform: translate(16%, -127%) rotate(-40deg);
+    translate: 0 -100%;
+    transform: rotate(52deg);
   }
   55% {
-    transform: translate(2%, 8%) rotate(15deg);
+    translate: 0 8%;
+    transform: rotate(-22deg);
   }
 }
 @keyframes heart-beat {
