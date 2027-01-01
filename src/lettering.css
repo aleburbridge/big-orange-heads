@@ -171,8 +171,8 @@
   background-image: var(--genie-chess, url('/art/chess.webp'));
 }
 .sticker-phoneThrow .prop {
-  inset: 0 20% 35% 10%;
-  rotate: -14deg;
+  inset: 1% 39% 46% 31%;
+  transform: rotate(-24deg);
   background-image: url('/art/phone.webp');
 }
 .sticker-dontSpill .prop {
@@ -226,10 +226,10 @@
     animation: move-knight 2.4s ease-in-out infinite alternate;
   }
   .sticker-phoneThrow .prop {
-    animation: toss 2.4s ease-in-out infinite;
+    animation: toss 2s ease-in-out infinite;
   }
   .sticker-phoneThrow .gesture {
-    animation: lift-palm 2.4s ease-in-out infinite;
+    animation: lift-palm 2s ease-in-out infinite;
   }
   .sticker-templeRun .prop,
   .sticker-horseRace .prop {
@@ -271,24 +271,55 @@
     animation: arrive 0.38s cubic-bezier(0.2, 1.5, 0.4, 1) both;
   }
 }
+/* Follow the palm through the dip and release, then slow at the top of the arc. */
 @keyframes toss {
   0%,
   90%,
   100% {
-    transform: translateY(7%) rotate(14deg);
+    transform: translate(5%, 35%) rotate(-9deg);
   }
-  46% {
-    transform: translate(-9%, -16%) rotate(-14deg);
+  10% {
+    transform: translate(10%, 48%) rotate(-4deg);
+    animation-timing-function: ease-in;
+  }
+  20% {
+    transform: translate(3%, 21%) rotate(-11deg);
+    animation-timing-function: ease-out;
+  }
+  48% {
+    transform: translate(-6%, -12%) rotate(-35deg);
+    animation-timing-function: ease-in;
+  }
+  76% {
+    transform: translate(3%, 21%) rotate(-11deg);
+    animation-timing-function: ease-out;
+  }
+  82% {
+    transform: translate(10%, 46%) rotate(-4deg);
   }
 }
 @keyframes lift-palm {
   0%,
   90%,
   100% {
-    transform: translateY(5%);
+    transform: none;
   }
-  24% {
-    transform: translateY(-12%) rotate(8deg);
+  10% {
+    transform: translateY(16%) rotate(-5deg);
+    animation-timing-function: ease-in;
+  }
+  20%,
+  76% {
+    transform: translateY(-17%) rotate(5deg);
+  }
+  29% {
+    transform: translateY(-23%) rotate(11deg);
+  }
+  53% {
+    transform: translateY(4%) rotate(-3deg);
+  }
+  82% {
+    transform: translateY(14%) rotate(-4deg);
   }
 }
 @keyframes wave-hat {

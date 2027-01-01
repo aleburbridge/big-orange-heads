@@ -67,6 +67,17 @@ try {
     jockey.drawImage(horse, 0, 0)
     jockey.drawImage(human, 156, 4, 152, 152)
 
+    const nokia = await clipping('/assets/portraits/nokia.png')
+    art.phone = canvas(252, 566)
+    const handset = art.phone.getContext('2d')
+    handset.translate(-118, -27)
+    handset.clip(
+      new Path2D(
+        'M131 69 Q134 43 154 38 C183 26 297 26 325 39 Q342 46 346 68 C378 200 368 401 354 543 Q351 574 327 580 C296 591 196 593 165 584 Q145 578 142 551 C130 450 105 187 131 69Z',
+      ),
+    )
+    handset.drawImage(nokia, 0, 0)
+
     art.oracle = canvas(780, 688)
     const oracle = art.oracle.getContext('2d')
     oracle.drawImage(surround, 0, 0)
