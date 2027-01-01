@@ -81,6 +81,7 @@ export type Runner = Seat & {
   copied: number
   dealt: number
   crash: number
+  safe: number
 }
 type Shot = {
   x: number
@@ -187,6 +188,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         copied: 0,
         dealt: 0,
         crash: -100,
+        safe: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -758,6 +760,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       r.shield.a.shield = r.shield.b.shield = undefined
       return false
     }
+    if (s.tick < r.safe) return false
     damageSeat(r, damage * boss.power, pierce)
     if (has(r, 'emergency') && r.hp) {
       if (r.reload) finishReload(r)
@@ -769,6 +772,11 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     const before = r.iq
     if (iqLoss) changeIq(r, -iqLoss)
     volley(r, (r.iq < before ? 30 : 10) * count(r, 'brain'))
+    if (has(r, 'martyr')) {
+      for (const p of runners)
+        if (p !== r && p.hp && Math.hypot(r.x - p.x, r.y - p.y) < 250) p.safe = s.tick + hz
+      volley(r, 5 * count(r, 'martyr'), nearest(r.x))
+    }
 
     r.hit = s.tick
     if (!r.hp) die(r)

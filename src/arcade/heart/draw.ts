@@ -344,6 +344,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     if (r.brave) cut('star', 0, -115, 25 + r.brave, 25 + r.brave)
     if (r.shield) cut('eclipse', 33, -64, 55, 56)
     if (r.explosion > s.tick) sparks(0, -50, s.tick, 24, 109)
+    if (r.safe > s.tick) cut('star', 0, -125, 61, 60)
     rifle(r, s)
     if (r.dash) {
       const side = r.dashDir || -1

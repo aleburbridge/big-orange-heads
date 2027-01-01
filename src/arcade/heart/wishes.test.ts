@@ -599,3 +599,15 @@ it('Witness Me', () => {
   hit(100)
   expect(s.maxHp - s.boss.hp).toBeCloseTo(15.6)
 })
+
+it('Martyr Complex', () => {
+  const { r, a, s, hit, step } = fight(['martyr'])
+  a.x = r.x + 100
+  hit()
+  expect(s.shots).toHaveLength(5)
+  hit(10, a)
+  expect(a.hp).toBe(100)
+  step(hz)
+  hit(10, a)
+  expect(a.hp).toBe(90)
+})

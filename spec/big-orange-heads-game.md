@@ -106,6 +106,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Nepotism | Copy teammates’ IQ gains. Every 20 IQ copied launches a homing missile. Copies cannot be copied. | Yes |
 | Organ Donor | Inherit one wish when a teammate dies. On death, give your original wishes to the nearest survivor for this round. | No |
 | Witness Me | On death, crash into the Genie for 30% of your damage this round. | Yes |
+| Martyr Complex | When hurt, fire 5 homing rounds and protect teammates within 250 pixels for 1 second. | Yes |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.
