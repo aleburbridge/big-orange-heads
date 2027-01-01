@@ -39,7 +39,6 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
               )}
               <div className="who">
                 <b>{p.name}</b>
-                {p.id === g.genie && <span className="royal">Genie</span>}
                 {ready !== undefined && (
                   <span className="read-title">
                     {isReady(g.phase) ? (ready ? 'Ready' : 'Not ready') : ready ? 'Locked in' : 'Choosing'}
@@ -47,7 +46,13 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
                 )}
               </div>
               <div className="stats">
-                <StatIcon stat="iq" /> <b>{p.iq} IQ</b>
+                {p.id === g.genie ? (
+                  <b className="royal">Genie</b>
+                ) : (
+                  <>
+                    <StatIcon stat="iq" /> <b>{p.iq} IQ</b>
+                  </>
+                )}
               </div>
             </div>
           )

@@ -97,12 +97,11 @@
   text-overflow: ellipsis;
 }
 .who b,
-.royal,
 .stats b {
   font-weight: 900;
 }
 .royal {
-  font-size: 0.65em;
+  font-size: 1.15em;
   color: var(--seal);
 }
 .stats {
@@ -110,8 +109,8 @@
   font-variant-numeric: tabular-nums;
 }
 .stats .stat-icon {
-  width: 1.55em;
-  height: 1.55em;
+  width: 2.1em;
+  height: 2.1em;
 }
 .roster:has(> :nth-child(5)) {
   row-gap: 0.6cqw;

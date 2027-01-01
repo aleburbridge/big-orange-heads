@@ -150,7 +150,7 @@ export function Controller(props: ControllerProps) {
                   <HashBrown /> Human
                 </>
               )}
-              {!isLive(view.phase) && (
+              {!isGenie && !isLive(view.phase) && (
                 <>
                   {' '}
                   · <StatIcon stat="iq" /> {view.player.iq}
