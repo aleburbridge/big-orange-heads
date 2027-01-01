@@ -1,7 +1,7 @@
 // Integrated browser checks against the real Rust server, HTTPS and WebRTC.
 // The only test overrides are the host's RNG and its fetched playtest settings.
 import { checkDemo } from './demo.mjs'
-import { checkMaskMotion } from './genie.mjs'
+import { checkMask, checkMaskMotion } from './genie.mjs'
 import { chromium } from 'playwright'
 import { checkPenguins } from './penguins.mjs'
 import { once } from 'node:events'
@@ -182,14 +182,19 @@ try {
   const glow = (canvas) => canvas.evaluate((node) => getComputedStyle(node).color)
   const trails = host.locator('.genie-trails')
   const opal = await glow(trails)
+  await genie.getByRole('button', { name: 'Cat', exact: true }).click()
+  await checkMask(genie.locator('.buzz .genie-face[data-mask="cat"]'))
+  await checkMask(human.locator('.buzz .genie-face[data-mask="bejeweled"]'))
+  await checkMask(host.locator('.hero .genie-face[data-mask="bejeweled"]'))
   await genie.getByRole('button', { name: 'Drama', exact: true }).click()
   await genie.getByRole('button', { name: 'Drama', pressed: true }).waitFor()
   await human.locator('.mask-picker button[aria-label="Drama"]:disabled').waitFor()
   await host.locator('.hero .genie-face[data-mask="bejeweled"]').waitFor()
   assert.equal(await glow(trails), opal)
-  await genie.locator('.buzz .genie-face[data-mask="bejeweled"]').waitFor()
+  await checkMask(genie.locator('.buzz .genie-face[data-mask="drama"]'))
   await genie.reload()
   await genie.getByRole('button', { name: 'Drama', exact: true, pressed: true }).waitFor()
+  await checkMask(genie.locator('.buzz .genie-face[data-mask="drama"]'))
   await shot(genie, 'mask-picker')
   await join('Pip')
   await host.getByLabel('Connections').click()
@@ -293,7 +298,16 @@ try {
   assert.equal(await genie.locator('.pick[aria-pressed=true] b').textContent(), chosen)
   await genie.locator('.choices .action').click()
   await Promise.all(phones.filter((p) => p !== genie).map((p) => choose(p)))
-  await host.locator('.stage-reveal').waitFor()
+  await Promise.all(
+    [host, ...phones].map((page) =>
+      checkMask(
+        page.locator(
+          ':is(.stage-reveal, .phone[data-phase="reveal"]) .genie-face[data-mask="drama"][data-mood="tragedy"]',
+        ),
+      ),
+    ),
+  )
+  await shot(host, 'wishes-granted')
   await waitReady()
   await host.locator('.stage-ready .perk').filter({ hasText: 'Classic' }).waitFor()
   await shot(host, 'round-two')

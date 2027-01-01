@@ -42,12 +42,12 @@ export function Mascot({
   mood,
   followMouse,
 }: {
-  kind: 'oracle' | 'tiger' | 'human' | 'palace' | 'wish'
+  kind: 'tiger' | 'palace' | 'wish' | 'handoff'
   mask?: Mask
   mood?: Mood
   followMouse?: boolean
 }) {
-  const genie = kind === 'palace' || kind === 'wish'
+  const genie = kind !== 'tiger'
   return (
     <div
       className={'mascot spirit-' + kind}
@@ -55,13 +55,13 @@ export function Mascot({
       aria-hidden="true"
     >
       <div className="genie-scene">
-        {kind !== 'human' && <GenieArt part="smoke" mask={mask} />}
+        <GenieArt part="smoke" mask={mask} />
         {kind === 'wish' && <GenieTrails mask={mask} />}
         <div className="genie-portrait">
           {genie && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
-          {kind === 'oracle' && <i />}
+          {kind === 'handoff' && <span className="incoming-player" />}
         </div>
-        {(genie || kind === 'oracle') && (
+        {genie && (
           <div className="genie-orbit">
             {kind === 'wish' &&
               ['left', 'right'].map((side) => (
@@ -72,7 +72,7 @@ export function Mascot({
               ))}
           </div>
         )}
-        {kind !== 'human' && <GenieArt part="lamp" />}
+        <GenieArt part="lamp" />
       </div>
     </div>
   )

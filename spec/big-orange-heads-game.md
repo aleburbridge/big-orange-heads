@@ -4,7 +4,7 @@ One shared screen, 3–8 players and a phone per person. One player is the Genie
 
 ## Joining and playing
 
-Open the game on the shared screen. Each player scans the code, picks a name and a Genie mask, and waves to check their seat. Only the current Genie wears their chosen mask. The host or the first player can start.
+Open the game on the shared screen. Each player scans the code, picks a name and a Genie mask, and waves to check their seat. Each phone previews its own selection. The shared lobby Genie keeps Bejeweled. During play, the Genie always wears their chosen mask, including on Wishes Granted. The host or the first player can start.
 
 ## A reign
 
@@ -57,7 +57,7 @@ On the last heart loss there are no wishes. The game draws one of two showdowns 
 - **Bumper Balls 64.** Drag to steer. The last human on the island wins. The outgoing Genie taps the arena to aim a metal ball.
 - **Temple Run.** Swipe to change lanes, jump or roll. The first human to reach the fish wins. A close finish uses the crossing time within the simulation step. Only an exact tie for first goes to a random tied runner, with equal chances. The outgoing Genie picks a human to target with an anvil. Watch the shadow and roll at impact, even on a one-lane bridge. Only the Genie drops anvils.
 
-The winner becomes Genie. Keep names, seats and mask choices. Clear every wish and head, reset IQ to 100, restore three hearts, and let the new Genie pick a game and twist.
+The winner becomes Genie. On the TV and phones, their Steeplechase portrait moves into place and flips to reveal their chosen mask. With reduced motion, the mask appears immediately. Keep names, seats and mask choices. Clear every wish and head, reset IQ to 100, restore three hearts, and let the new Genie pick a game and twist.
 
 ## Art direction
 

@@ -4,7 +4,7 @@ import { strict as assert } from 'node:assert'
 import { readFile, mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
-import { checkTrails } from './genie.mjs'
+import { checkMask, checkTrails } from './genie.mjs'
 
 const options = JSON.parse(await readFile('spec/big-orange-heads-options.json', 'utf8'))
 const sizes = [
@@ -78,15 +78,12 @@ async function connect(page, origin) {
   await page.locator('.buzz').waitFor()
   // Orientation still tilts the lobby independently of the game inputs.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.evaluate(() => {
+  // Media query listeners can run a frame after the preference changes.
+  await page.waitForFunction(() => {
     for (const gamma of [0, 18])
       window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 20, gamma }))
+    return !!parseFloat(document.querySelector('.phone').style.getPropertyValue('--roll'))
   })
-  await page.waitForFunction(
-    () =>
-      parseFloat(document.querySelector('.phone').style.getPropertyValue('--roll')) !== 0 &&
-      !!document.querySelector('.phone').style.getPropertyValue('--roll'),
-  )
   await page.emulateMedia({ reducedMotion: 'reduce' })
   send({ type: 'init', session: state.session, options })
   return { send, inputs }
@@ -426,13 +423,49 @@ async function checkChoiceLayout(page, send, take) {
 
 async function checkHandoff(page, { send }) {
   await page.setViewportSize({ width: 320, height: 568 })
-  send({ ...state, phase: 'handoff', until: 3600 })
+  // A human watching the Genie should see the same mask between decisions and at reveal.
+  for (const phase of ['game', 'twist', 'reveal']) {
+    send({ ...state, phase, genie: 'grant', genieName: 'Grant', genieMask: 'oni' })
+    await checkMask(page.locator(`.phone[data-phase="${phase}"] .idle .genie-face[data-mask="oni"]`))
+  }
+  send({ ...state, phase: 'handoff', genieMask: 'cat', until: 3600 })
   const name = page.locator('.genie-name')
   await page.getByRole('heading', { name: 'Pip is the Genie' }).waitFor()
   const scraps = name.locator('.confetti[aria-hidden="true"]')
   assert.equal(await scraps.isVisible(), false)
+  const face = page.locator('.idle .genie-face[data-mask="cat"]')
+  const human = page.locator('.incoming-player')
+  await checkMask(face)
+  assert.equal(await human.isVisible(), false)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await scraps.waitFor()
+  const poses = await page.locator('.spirit-handoff').evaluate((mascot) => {
+    const player = mascot.querySelector('.incoming-player')
+    const mask = mascot.querySelector('.genie-face')
+    const lamp = mascot.querySelector('.genie-lamp')
+    const animations = mascot.getAnimations({ subtree: true })
+    for (const animation of animations) animation.pause()
+    return [0, 700, 900, 1600].map((time) => {
+      for (const animation of animations) animation.currentTime = time
+      const box = player.getBoundingClientRect()
+      return {
+        y: box.y + box.height / 2,
+        width: box.width,
+        human: getComputedStyle(player).visibility,
+        mask: getComputedStyle(mask).visibility,
+        lamp: getComputedStyle(lamp).opacity,
+      }
+    })
+  })
+  const [start, arrived, turning, revealed] = poses
+  assert.ok(start.y > arrived.y && start.width < arrived.width)
+  assert.ok(turning.width < arrived.width)
+  assert.equal(arrived.human, 'visible')
+  assert.equal(arrived.mask, 'hidden')
+  assert.equal(arrived.lamp, '0')
+  assert.equal(revealed.human, 'hidden')
+  assert.equal(revealed.mask, 'visible')
+  assert.equal(revealed.lamp, '1')
   const [origin, high, low] = await scraps
     .locator('i')
     .first()
@@ -446,8 +479,10 @@ async function checkHandoff(page, { send }) {
       })
     })
   assert.ok(high < origin && low > origin)
-  send({ ...state, phase: 'game' })
+  send({ ...state, phase: 'game', genieMask: 'cat' })
   await name.waitFor({ state: 'detached' })
+  await human.waitFor({ state: 'detached' })
+  await checkMask(face)
   await page.emulateMedia({ reducedMotion: 'reduce' })
 }
 

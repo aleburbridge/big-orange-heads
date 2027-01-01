@@ -1,6 +1,6 @@
 # Big Orange Heads · Collage style and sources
 
-The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face floats above the lamp while humans vote for a perk and on their phones once they lock in. The winged tiger from Wish Book still appears during partner selection. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
+The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players. The winged tiger appears on human phones before Bumper Balls. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
 ## Lobby music
 
@@ -97,7 +97,11 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](.
 
 ### The Cloud Palace Genie
 
-Each phone reserves one available mask for its seat. The lobby Genie always wears Bejeweled. During play, only the [current Genie](../src/genie/selection.ts) wears a mask on the shared screen and phones. At handoff, switch to the incoming Genie’s selection and restore the outgoing player’s human art. The default is [Bejeweled](../src/genie/mask.ts), an open-backed 3D mask. The supplied image guided the silhouette, facial planes, glowing eyes and forehead jewel. The mesh is original and uses no pixels from the reference. The [renderer](../src/genie/render.ts) projects the facets onto a transparent canvas, with a moving reflection and light from the lamp.
+Each phone previews the mask reserved for its seat. The shared lobby Genie always wears Bejeweled, even when players wave. During play, show the [current Genie’s mask](../src/genie/selection.ts) on the shared screen and every phone, including while players wait and when wishes are granted.
+
+At handoff, restore the outgoing player’s human art. The winner’s Steeplechase portrait moves into position and turns edge-on. The chosen mask turns into view as the lamp and smoke appear. With reduced motion, show the mask immediately.
+
+The default is [Bejeweled](../src/genie/mask.ts), an open-backed 3D mask. The supplied image guided the silhouette, facial planes, glowing eyes and forehead jewel. The mesh is original and uses no pixels from the reference. The [renderer](../src/genie/render.ts) projects the facets onto a transparent canvas, with a moving reflection and light from the lamp.
 
 The [hands](#genie-hands) use the mask’s lacquer, with gold trim and a cut stone on each cuff. The [lamp](../src/genie/pieces/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. [Smoke](../src/genie/smoke.ts) rises from the lamp opening behind the mask. The smoke and its glow match the mask’s hand color, including both Bejeweled finishes. In the lobby and on Make a Wish, [two more trails](../src/genie/GenieTrails.tsx) connect the mask to the cuffs. They follow the lobby palm down the player list and curve out to both open hands on the wish screen. Reduced motion holds the smoke still and updates its shape when the layout or player count changes.
 
