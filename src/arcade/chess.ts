@@ -77,7 +77,7 @@ function shuffledRank(random: () => number) {
   return rank.join('')
 }
 export function setup(humans = 1, twist = 'classic', random = Math.random, army = false): Board {
-  const black = 'p'.repeat(8 * humans)
+  const black = 'pppnnppp' + 'p'.repeat(8 * (humans - 1))
   const ranks = (humans === 1 ? '........' : '') + black + '.'.repeat(4 * 8)
   const rank = twist === '960' ? shuffledRank(random) : twist === 'shogi' ? 'RSGQKGSR' : 'RNBQKBNR'
   const white = 'P'.repeat(army ? 16 : 8) + rank
@@ -780,7 +780,7 @@ function controller(phone: Phone) {
 export const asyncChess: Game = {
   title: 'Async Chess',
   twists: [
-    pick('classic', 'Classic', 'Defend the king against an army of pawns.'),
+    pick('classic', 'Classic', 'Defend the king against two knights and an army of pawns.'),
     pick('bullet', 'Bullet Time', 'Half the time to defend. Half the wait between moves.'),
     pick('960', 'Chess960', 'Shuffle the white back rank each round.'),
     pick('shogi', 'Shogi', 'Gold 金 and Silver 銀 generals replace bishops and knights.'),

@@ -619,6 +619,7 @@ async function checkChess(page, { send, inputs }) {
   send({ ...state, game: 'asyncChess', roundId, genie: 'grant' })
   const board = Array(64).fill(null)
   board[3] = { piece: 'r' }
+  board[4] = { piece: 'n' }
   board[11] = { piece: 'p' }
   const data = {
     board,
@@ -640,6 +641,7 @@ async function checkChess(page, { send, inputs }) {
       .locator('.ar-piece')
       .evaluate((el) => getComputedStyle(el).backgroundImage)
   assert.match(await pieceArt(3), /art\/chess\/br\.png/)
+  assert.match(await pieceArt(4), /art\/chess\/bn\.png/)
   assert.match(await pieceArt(11), /art\/chess\/bp\.png/)
   assert.equal(await page.locator('.ar-clock').count(), 2)
   assert.equal(await square(7).locator('.ar-file').textContent(), 'h')

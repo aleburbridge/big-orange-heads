@@ -279,7 +279,7 @@ describe('Async Chess', () => {
     game.stop!()
   })
 
-  it('starts Black with one full rank of pawns per human in every twist', () => {
+  it('starts Black with two central back-rank knights and pawns everywhere else in every twist', () => {
     for (const { id } of asyncChess.twists) {
       for (const humans of [1, 2, 3, 4, 5, 6, 7]) {
         const board = setup(humans, id)
@@ -288,10 +288,28 @@ describe('Async Chess', () => {
           .slice(0, -48)
           .map((s) => s?.piece)
           .join('')
-        expect(black).toBe('p'.repeat(8 * humans))
+        expect(black.slice(0, 8)).toBe('pppnnppp')
+        expect(black.slice(8)).toBe('p'.repeat(8 * (humans - 1)))
         expect(board.filter((s) => s?.piece === 'R')).toHaveLength(2)
       }
     }
+  })
+
+  it('lets teammates jump the back-rank knights over pawns once their landing squares clear', () => {
+    const { r, states, advance } = fixture(4)
+    const game = asyncChess.start(r)
+    for (const [from, to] of [
+      [3, 18],
+      [4, 21],
+    ]) {
+      game.input!('1', { from, to })
+      expect(states[1].rejected).toBe('changed')
+      game.input!('2', { from: to, to: to + 8 })
+      game.input!('1', { from, to })
+      expect(states[0].board).toMatchObject({ [from]: null, [to]: { piece: 'n' } })
+      advance(2600)
+    }
+    game.stop!()
   })
 
   it('offers An Army of Pawns only to the Genie and only once', () => {
@@ -508,7 +526,7 @@ describe('Async Chess', () => {
     swap('1', 11, 3)
     expect(states[2].board).toMatchObject({
       3: { piece: 'p', readyAt: 1500 },
-      11: { piece: 'p', readyAt: 1500 },
+      11: { piece: 'n', readyAt: 1500 },
     })
     swap('2', 2, 3)
     expect(states[2].rejected).toBe('wait')
