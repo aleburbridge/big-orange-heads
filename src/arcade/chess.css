@@ -21,6 +21,8 @@
 }
 .ar-chess,
 .ar-chess-pad {
+  --cooldown-fill: #a5d260;
+  --cooldown-track: #413e3bcc;
   font:
     400 16px/1.43 -apple-system,
     BlinkMacSystemFont,
@@ -100,12 +102,10 @@
 .ar-cooling .ar-piece::after {
   content: '';
   position: absolute;
-  inset: 4%;
+  inset: 10.9%;
   border-radius: 50%;
-  background:
-    radial-gradient(closest-side, #262421 83%, transparent 85% 95%, #262421 97%),
-    conic-gradient(#a5d260 var(--cooldown-left), #413e3bcc 0);
-  mask: radial-gradient(closest-side, transparent 79%, #000 81%);
+  background: conic-gradient(var(--cooldown-fill) var(--cooldown-left), var(--cooldown-track) 0);
+  mask: radial-gradient(closest-side, transparent 84%, #000 86%);
 }
 @media (prefers-reduced-motion: no-preference) {
   .ar-arrived {
@@ -593,6 +593,7 @@
 }
 .ar-chess-pad .ar-note {
   order: 2;
+  justify-self: stretch;
   align-self: center;
   text-align: center;
   font-size: 15px;
@@ -600,6 +601,22 @@
   line-height: 1.25;
   margin: 0;
   padding: 0;
+}
+.ar-cooldown {
+  color: #ddd;
+  font:
+    700 14px/1.25 'Chess Sans',
+    sans-serif;
+  text-align: left;
+}
+.ar-cooldown::before {
+  content: '';
+  display: block;
+  height: 9px;
+  margin-bottom: 4px;
+  border: 2px solid #262421;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--cooldown-fill) var(--remaining), var(--cooldown-track) 0);
 }
 .ar .ar-trade {
   order: 3;

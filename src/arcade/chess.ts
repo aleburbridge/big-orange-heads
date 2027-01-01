@@ -11,6 +11,7 @@ export type ChessState = {
   board: Board
   side: Side
   until: number
+  moveCooldown: number
   pieceCooldown: number
   deadline: number
   last: number[]
@@ -498,7 +499,7 @@ function start(r: Round) {
     1000 *
     Math.max(c.durationSeconds / 2, c.durationSeconds - c.genieSecondsPerExtraHuman * (humans.length - 1))
   const turns = new Map<string, number>()
-  const waits = new Map<string, number>()
+  const waits = new Map<string, { until: number; duration: number }>()
   const delay = c.moveCooldownSeconds * (r.twist === 'bullet' ? 500 : 1000)
   const pieceCooldown = delay / 2
   let last: number[] = [],
@@ -526,13 +527,15 @@ function start(r: Round) {
   }
   function sync(id: string, rejected?: ChessState['rejected']) {
     const player = r.players.find((p) => p.id === id)
+    const wait = waits.get(id)
     if (player)
       r.send(id, {
         board,
         side: side(r, player),
         moves: movesFor(player),
         guard: guard(),
-        until: waits.get(id) ?? 0,
+        until: wait?.until ?? 0,
+        moveCooldown: wait?.duration ?? 0,
         pieceCooldown,
         deadline,
         last,
@@ -592,7 +595,7 @@ function start(r: Round) {
       const valid = trading ? canTrade : legal
       if (!unit || owner(unit) !== side(r, player) || !valid(board, from, target, movesFor(player)))
         return sync(id, 'changed')
-      if ((waits.get(id) ?? 0) > now || cooling(unit, now) || (trading && cooling(board[target], now)))
+      if ((waits.get(id)?.until ?? 0) > now || cooling(unit, now) || (trading && cooling(board[target], now)))
         return sync(id, 'wait')
 
       const sacrifice = board[target]?.piece === 'K' ? guard() : undefined
@@ -608,7 +611,8 @@ function start(r: Round) {
         (turn <= 2 ? 0.6 ** count('opening') : 1) *
         (captured ? 0.7 ** count('capture') : 1) *
         (!trading && unit.piece.toLowerCase() === 'p' ? 0.85 ** count('march') : 1)
-      waits.set(id, now + delay * speed)
+      const duration = delay * speed
+      waits.set(id, { until: now + duration, duration })
       if (trading) {
         board[from] = board[to]
         board[to] = unit
@@ -668,7 +672,11 @@ function controller(phone: Phone) {
   const panel = element(phone.root, 'div', 'ar ar-pad ar-chess-pad')
   panel.hidden = true
   const view = grid(panel, tap)
-  const note = element(panel, 'p', 'ar-note')
+  const note = element(panel, 'div', 'ar-note')
+  const message = element(note, 'span', '')
+  const cooldown = element(note, 'div', 'ar-cooldown', 'Cooldown')
+  cooldown.role = 'progressbar'
+  cooldown.ariaLabel = 'Cooldown'
   const trade = element(panel, 'button', 'ar-trade', 'Trade places')
   trade.hidden = true
   let trading = false
@@ -703,17 +711,22 @@ function controller(phone: Phone) {
     const now = phone.now() + offset
     view.time(state.deadline - now)
     const waiting = state.until > now
-    const text = hint(state, now)
-    if (!force && note.textContent === text && !view.updateRings(now, state.pieceCooldown)) return
+    if (waiting) {
+      const left = Math.min(1, (state.until - now) / state.moveCooldown)
+      cooldown.style.setProperty('--remaining', left * 100 + '%')
+      cooldown.ariaValueNow = String(Math.ceil(left * 100))
+    }
+    // Refresh legal destinations when either kind of wait expires, even without a new packet.
+    if (!force && cooldown.hidden === !waiting && !view.updateRings(now, state.pieceCooldown)) return
+    cooldown.hidden = !waiting
+    message.textContent = waiting ? '' : hint(state)
     trade.hidden = !state.moves?.trade
     trade.ariaPressed = String(trading)
     trade.textContent = trading ? 'Cancel trade' : 'Trade places'
-    note.textContent = text
     view.draw(state, now, selected, !waiting && !pending, trading)
   }
-  function hint(s: ChessState, now: number) {
+  function hint(s: ChessState) {
     if (pending) return 'Checking move…'
-    if (s.until > now) return 'Wait ' + (Math.ceil((s.until - now) / 100) / 10).toFixed(1) + ' s'
     if (trading) return selected < 0 ? 'Select a piece to trade.' : 'Tap a highlighted neighbor to swap.'
     if (s.project?.includes(selected)) return 'Group Project · Move to make a queen.'
     if (s.rejected === 'changed' && selected < 0) return 'Board changed. Try again.'

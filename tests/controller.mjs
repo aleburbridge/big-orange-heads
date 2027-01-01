@@ -583,6 +583,8 @@ async function checkChess(page, { send, inputs }) {
     side: 'humans',
     now: 850,
     until: 0,
+    moveCooldown: 0,
+    pieceCooldown: 1500,
     deadline: 60000,
     last: [],
     moves: { trade: true },
@@ -612,16 +614,31 @@ async function checkChess(page, { send, inputs }) {
   await square(3).tap()
   await square(11).tap()
   await page.locator('.ar-note').filter({ hasText: 'Checking' }).waitFor()
+  const before = await square(3).boundingBox()
+  const swapped = [...board]
+  swapped[3] = { ...board[11], readyAt: 11500 }
+  swapped[11] = { ...board[3], readyAt: 11500 }
   send({
     type: 'control',
     roundId,
     data: {
       ...data,
-      board: board.map((s, i) => (i === 3 ? board[11] : i === 11 ? board[3] : s)),
+      now: 10000,
+      until: 13000,
+      moveCooldown: 3000,
+      board: swapped,
       last: [3, 11],
     },
   })
   await trade.filter({ hasText: 'Trade places' }).waitFor()
+  const bar = page.getByRole('progressbar', { name: 'Cooldown' })
+  await bar.waitFor()
+  assert.equal(await page.locator('.ar-cooling').count(), 2)
+  assert.equal(await page.locator('.ar-note').innerText(), 'Cooldown')
+  assert.deepEqual(await square(3).boundingBox(), before)
+  await bar.waitFor({ state: 'hidden' })
+  assert.equal(await page.locator('.ar-cooling').count(), 0)
+  assert.deepEqual(await square(3).boundingBox(), before)
   assert.deepEqual(
     inputs.filter((i) => i.type === 'control' && i.roundId === roundId).map((i) => i.data),
     [{ from: 3, to: 11, trade: true }],

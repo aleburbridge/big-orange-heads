@@ -123,14 +123,20 @@ describe('Async Chess', () => {
       side: 'humans',
       now: 850,
       until: 3850,
+      moveCooldown: 3000,
       pieceCooldown: 1500,
       deadline: 60000,
       last: [8, 24],
     }
     phone.receive!(frame)
     tap(24)
-    advance(2960)
-    expect(nodes.find((n) => n.className === 'ar-note')?.textContent).toBe('Wait 0.1 s')
+    const bar = nodes.find((n) => n.className === 'ar-cooldown')!
+    expect(bar.textContent).toBe('Cooldown')
+    expect(bar.ariaValueNow).toBe('100')
+    advance(1500)
+    expect(bar.ariaValueNow).toBe('50')
+    advance(1460)
+    expect(bar.hidden).toBe(false)
     expect(nodes.filter((n) => n.className === 'ar-clock').map((n) => n.textContent)).toEqual([
       '0:57',
       '0:57',
@@ -139,9 +145,10 @@ describe('Async Chess', () => {
     tap(32)
     expect(send).toHaveBeenCalledWith({ from: 24, to: 32 })
     phone.receive!({ ...frame, now: 3810, rejected: 'wait' })
+    expect(bar.ariaValueNow).toBe('2')
     advance(40)
     expect(cells()[32].classList.contains('ar-legal')).toBe(true)
-    expect(nodes.find((n) => n.className === 'ar-note')?.textContent).toBe('')
+    expect(bar.hidden).toBe(true)
     tap(32)
     expect(send).toHaveBeenCalledTimes(2)
     phone.stop!()
@@ -164,6 +171,7 @@ describe('Async Chess', () => {
       side: 'humans',
       now: 850,
       until: 0,
+      moveCooldown: 0,
       pieceCooldown: 1500,
       deadline: 60000,
       last: [8, 24],
@@ -188,6 +196,7 @@ describe('Async Chess', () => {
     expect(states[2].rejected).toBe('changed')
     game.input!('1', { from: 16, to: 24 })
     expect(states[1].until).toBe(1800)
+    expect(states[1].moveCooldown).toBe(1800)
     expect(states[2].board).toMatchObject({ 24: { piece: 'r', readyAt: 1000 } })
     game.input!('2', { from: 17, to: 25 })
     expect(states[2].last).toEqual([17, 25])
