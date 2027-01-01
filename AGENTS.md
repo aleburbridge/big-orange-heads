@@ -14,6 +14,8 @@ Work from the checkout containing `package.json` and `server/Cargo.toml`. The ho
 
 **Do not generate drawings.** Use drawings the user supplies or find existing artwork from a credited source. Prefer public-domain scans that fit the collage style. Verify reuse terms, show the original artwork with source links when offering options, and record the source and any crops in [art credits](docs/art.md) and the [clipping register](docs/clippings.json) when adding it to the game.
 
+Apply masks only to the active Genie’s character. Check each lane and phone after a handoff. In Punching, show one masked boxer on the board and use the human boxer for every other seat. Reserve 3D gloves for the Genie. Human boxers use the [Spalding illustration](assets/portraits/spalding-glove.png) on Ready screens, controls and the board.
+
 ## Find the relevant guide
 
 | Task | Start here |

@@ -154,10 +154,16 @@ async function checkOrientation(page, { send }) {
         layers.every((image) => image !== 'none'),
         roundId,
       )
-      assert.ok(
-        layers.some((image) => image.includes('/masks/oni/')),
-        roundId,
-      )
+      if (game === 'punching') {
+        const gloves = genie === 'pip' ? /masks\/oni\/glove\.webp/ : /art\/humanGlove\.webp/
+        assert.match(layers[1], gloves, roundId)
+        assert.match(layers[2], gloves, roundId)
+      } else {
+        assert.ok(
+          layers.some((image) => image.includes('/masks/oni/')),
+          roundId,
+        )
+      }
       if (game === 'horseRace') {
         const hat = icon.locator('.hat')
         assert.equal(await hat.evaluate((el) => getComputedStyle(el).display !== 'none'), genie === 'pip')
@@ -523,6 +529,7 @@ const items = [
 const wish = {
   ...state,
   phase: 'wish',
+  genieMask: 'oni',
   genie: 'grant',
   genieName: 'Grant',
   player: { ...player, hasOrangeHead: true, stats: { ...player.stats, iq: 0 } },
@@ -564,6 +571,9 @@ async function checkWishSlips(page, { send, inputs }) {
   const choices = page.getByRole('region', { name: /Pick two wishes/i })
   const take = choices.getByRole('button', { name: 'Take both wishes' })
   await take.waitFor()
+  await choices.locator('.genie-face[data-mask="oni"]').waitFor()
+  assert.equal(await choices.locator('.genie-palm:visible').count(), 2)
+  assert.equal(await choices.locator('.scrap-planet, .scrap-saturn, .scrap-human').count(), 0)
   assert.ok(await take.isDisabled())
   const slots = [0, 4]
   for (const index of slots) {

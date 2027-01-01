@@ -482,23 +482,13 @@ function Idle({ view: v }: { view: Snapshot }) {
     playing: '',
     ready: '',
   }[v.phase]
+  const showGenie =
+    v.genie === v.player.id || v.genieMask === 'drama' || v.phase === 'victory' || v.phase === 'handoff'
+  const kind = v.phase === 'wish' ? 'wish' : showGenie ? 'palace' : v.phase === 'vote' ? 'tiger' : 'oracle'
   return (
     <div className="idle" role="status">
       <DepthScene>
-        <Mascot
-          mask={v.genieMask}
-          mood={moodOf(v)}
-          kind={
-            v.genie === v.player.id ||
-            v.genieMask === 'drama' ||
-            v.phase === 'victory' ||
-            v.phase === 'handoff'
-              ? 'palace'
-              : v.phase === 'vote'
-                ? 'tiger'
-                : 'oracle'
-          }
-        />
+        <Mascot mask={v.genieMask} mood={moodOf(v)} kind={kind} />
       </DepthScene>
       <h2>
         {v.phase === 'handoff' ? (
@@ -518,7 +508,10 @@ function Idle({ view: v }: { view: Snapshot }) {
 function SlipMark({ index, rarity, phase }: { index: number; rarity?: string; phase: Snapshot['phase'] }) {
   if (phase === 'partner') return <Scrap kind="hand" />
   if (rarity === 'head') return <Scrap kind="orange" />
-  const stamps = ['human', 'planet', 'eye', 'coin', 'saturn'] as const
+  const stamps =
+    phase === 'wish'
+      ? (['genie', 'hand', 'eye', 'coin', 'dragon'] as const)
+      : (['human', 'planet', 'eye', 'coin', 'saturn'] as const)
   return <Scrap kind={rarity === 'legendary' ? 'lamp' : stamps[index % stamps.length]} />
 }
 
@@ -561,7 +554,7 @@ function Choose({
         <Mascot
           mask={v.genieMask}
           mood={moodOf(v)}
-          kind={v.genie === v.player.id || v.genieMask === 'drama' ? 'palace' : wish ? 'oracle' : 'tiger'}
+          kind={wish ? 'wish' : v.genie === v.player.id || v.genieMask === 'drama' ? 'palace' : 'tiger'}
         />
         <h2>
           <CutType stock="sky">Locked in!</CutType>
@@ -585,7 +578,7 @@ function Choose({
           <Mascot
             mask={v.genieMask}
             mood={moodOf(v)}
-            kind={v.genie === v.player.id ? 'palace' : partner ? 'tiger' : 'oracle'}
+            kind={wish ? 'wish' : v.genie === v.player.id ? 'palace' : 'tiger'}
           />
         ) : (
           <Sticker game={v.game} />

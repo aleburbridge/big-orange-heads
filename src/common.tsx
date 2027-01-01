@@ -25,29 +25,39 @@ export function Scrap({
 }
 
 export function Mascot({
-  kind = 'oracle',
+  kind,
   mask,
   mood,
   followMouse,
 }: {
-  kind?: 'oracle' | 'tiger' | 'palace'
+  kind: 'oracle' | 'tiger' | 'palace' | 'wish'
   mask?: Mask
   mood?: Mood
   followMouse?: boolean
 }) {
+  const genie = kind === 'palace' || kind === 'wish'
   return (
     <div
       className={'mascot spirit-' + kind}
-      onAnimationStart={kind === 'palace' ? stepGenieMotion : undefined}
+      onAnimationStart={genie ? stepGenieMotion : undefined}
       aria-hidden="true"
     >
       <div className="genie-scene">
         <GenieArt part="smoke" mask={mask} />
         <div className="genie-portrait">
-          {kind === 'palace' && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
+          {genie && <GenieArt part="face" mask={mask} mood={mood} followMouse={followMouse} />}
           {kind === 'oracle' && <i />}
         </div>
-        {kind !== 'tiger' && <div className="genie-orbit" />}
+        {kind !== 'tiger' && (
+          <div className="genie-orbit">
+            {kind === 'wish' && (
+              <>
+                <GenieArt part="palm" mask={mask} />
+                <GenieArt part="palm" mask={mask} />
+              </>
+            )}
+          </div>
+        )}
         <GenieArt part="lamp" />
       </div>
     </div>

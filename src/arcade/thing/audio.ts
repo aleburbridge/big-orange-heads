@@ -1,3 +1,4 @@
+import { hostAudioContext } from '../../hostAudio'
 import { asset } from './draw'
 import { casingSounds, hits, impacts, ricochets, steps } from './effects'
 import { guns } from './match'
@@ -23,8 +24,8 @@ function offset(id: number) {
 }
 
 export function soundBank() {
-  if (!window.AudioContext) return
-  const ctx = new AudioContext({ latencyHint: 'interactive' })
+  const ctx = hostAudioContext({ latencyHint: 'interactive' })
+  if (!ctx) return
   const abort = new AbortController()
   const { signal } = abort
   const clips = new Map<number, AudioBuffer>()
@@ -32,7 +33,7 @@ export function soundBank() {
   limiter.threshold.value = -9
   limiter.knee.value = 6
   limiter.connect(ctx.destination)
-  function load(name: string, ready: (clip: AudioBuffer) => void) {
+  const load = (name: string, ready: (clip: AudioBuffer) => void) => {
     void fetch(asset(name), { signal })
       .then((r) => r.arrayBuffer())
       .then((bytes) => ctx.decodeAudioData(bytes))
@@ -63,7 +64,7 @@ export function soundBank() {
     return { gain, ids, gap, next: 0 }
   })
   let paused = false
-  function resume() {
+  const resume = () => {
     if (!paused && ctx.state === 'suspended') void ctx.resume().catch(() => {})
   }
   window.addEventListener('pointerdown', resume, { signal })

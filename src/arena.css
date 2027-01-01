@@ -66,6 +66,9 @@
 .stage > .mascot {
   transform-style: preserve-3d;
 }
+.round-palace:has(.stage-wish) .copper-moon {
+  display: none;
+}
 .stage .genie-portrait {
   translate: 0 0 3cqw;
 }
@@ -265,6 +268,8 @@
   filter: drop-shadow(-2px 6px 3px #151318aa);
 }
 .wheel {
+  --spin: 0deg;
+  transform: rotate(var(--spin));
   position: absolute;
   inset: 0;
   border: 1.3cqw solid transparent;
@@ -283,6 +288,7 @@
   top: 0;
   left: 0;
   transform-origin: center bottom;
+  transform: rotate(var(--slice));
   background: var(--velvet) center/cover;
 }
 .wedge:nth-child(even) {
@@ -294,33 +300,31 @@
 }
 .wedge b {
   position: absolute;
-  top: 11%;
+  top: 30%;
   left: 50%;
-  translate: -50% 0;
-  width: max-content;
-  white-space: nowrap;
-  font-size: 4.35cqw;
-  font-weight: normal;
+  transform: translate(-50%, -50%) rotate(calc(0deg - var(--spin) - var(--slice)));
+  font-size: 5.4cqw;
 }
-.wedge b:has(.cut-word + .cut-word) {
-  font-size: 3.6cqw;
+.wedge .cut-type {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12em;
 }
-.wedge .sticker {
-  width: 17%;
+.wedge .cut-word {
+  max-width: 100%;
+}
+.wedge .cut-letter {
+  flex-shrink: 1;
+}
+.wheel::after {
+  content: '';
   position: absolute;
-  left: 41.5%;
-  top: 29%;
-}
-.wheel-eye {
-  transform: translateZ(20px);
-  box-shadow: 0 8px 4px #15131899;
-  position: absolute;
-  inset: 36%;
+  inset: 45%;
   border-radius: 50%;
-  border: 0.85cqw solid var(--ochre);
-  background:
-    url('/art/eye.webp') center/94% auto no-repeat,
-    var(--dark) center/cover;
+  border: 0.6cqw solid var(--ink);
+  background: var(--brass) center/cover;
+  box-shadow: 0 0 0 0.45cqw var(--ochre);
 }
 
 .showdown-arena {

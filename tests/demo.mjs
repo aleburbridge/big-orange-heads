@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { checkGenieTiming } from './genie.mjs'
+import { checkGenieTiming, checkMask } from './genie.mjs'
 
 // A blue ocean fills the corners in 3D. The overhead fallback leaves them transparent.
 export function waitForIsland(page) {
@@ -63,6 +63,22 @@ export async function checkDemo(host, shot) {
       await route.fulfill({ json: settings })
     })
     await demo.reload()
+    // Check every word against the actual clip paths in a single frame of the spin.
+    const wheel = await demo.locator('.wheel-rig').evaluate((rig) => {
+      const clipped = []
+      for (const slice of rig.querySelectorAll('.wedge')) {
+        const words = slice.querySelectorAll('.cut-word')
+        const fits = Array.from(words).every((word) => {
+          const { left, right, top, bottom } = word.getBoundingClientRect()
+          return [left, right].every((x) =>
+            [top, bottom].every((y) => document.elementsFromPoint(x, y).includes(slice)),
+          )
+        })
+        if (!words.length || !fits) clipped.push(slice.textContent)
+      }
+      return { clipped, art: rig.querySelectorAll('.sticker, .wheel-eye').length }
+    })
+    assert.deepEqual(wheel, { clipped: [], art: 0 })
     await ready.waitFor()
     const select = demo.getByRole('combobox')
     const names = ['Grant', 'Peaches', 'Olive', 'Pip']
@@ -160,7 +176,13 @@ export async function checkDemo(host, shot) {
       /forum-settle/,
     )
     await demo.getByText(names[rider] + ' crossed first').waitFor()
-    // Countdown and bot lock updates must leave the Oracle's motion running.
+    const wish = demo.locator('.stage-wish')
+    await checkMask(wish.locator('.genie-face[data-mask="oni"]'))
+    assert.equal(await wish.locator('.genie-palm:visible').count(), 2)
+    assert.equal(await demo.locator('.copper-moon').isVisible(), false)
+    await checkGenieTiming(wish.locator('.genie-portrait, .genie-orbit'), 2)
+    await shot(demo, 'demo-wish')
+    // Countdown and bot lock updates must leave the Genie's motion running.
     await demo.setViewportSize({ width: 947, height: 867 })
     const portrait = demo.locator('.stage-wish .genie-portrait')
     await portrait.waitFor()
