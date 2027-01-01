@@ -121,6 +121,8 @@ The hive fills as berries arrive. Only phones show the berry and surviving Worke
 
 ### Async Chess promotions
 
+The round clock starts at 120 seconds and loses 4 seconds for each human after the first, down to a minimum of 60 seconds. Bullet Time halves the resulting duration.
+
 The Genie can make one move for every two moves humans can make together. Start with the configured human cooldown (3 seconds by default, halved in Bullet Time). The Genie's base wait is twice the human wait divided by the number of humans. If that would be less than 1 second, set the Genie's wait to 1 second and each human's wait to half a second per human. With seven humans, for example, each waits 3.5 seconds. Apply personal wishes afterward, so they can reduce the Genie's wait below 1 second.
 
 Each black piece has a shared cooldown of half the adjusted human base wait after it moves. Personal wishes only change the player's wait. Trading moves both pieces, so both must be ready and both start a cooldown. White can capture a cooling piece.

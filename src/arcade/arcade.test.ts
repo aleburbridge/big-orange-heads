@@ -264,19 +264,31 @@ describe('Async Chess', () => {
   })
 
   it.each([
-    [3, 2, 29000],
-    [8, 2, 24000],
-    [8, 10, 15000],
-  ])('halves the adjusted Bullet Time deadline at %i seats with a %is deduction', (seats, deduction, end) => {
+    ['classic', 3, 116000],
+    ['classic', 4, 112000],
+    ['classic', 8, 96000],
+    ['960', 5, 108000],
+    ['shogi', 6, 104000],
+    ['bullet', 3, 58000],
+    ['bullet', 7, 50000],
+    ['bullet', 8, 48000],
+  ])('uses the adjusted %s round clock at %i seats', (twist, seats, end) => {
     const { r, states, advance, winners } = fixture(seats)
-    r.options.minigames.asyncChess.genieSecondsPerExtraHuman = deduction
-    const game = asyncChess.start({ ...r, twist: 'bullet' })
+    const game = asyncChess.start({ ...r, twist })
     expect(states[0].deadline).toBe(end)
     expect(states[1].deadline).toBe(end)
     advance(end - 1)
     expect(winners).toEqual([])
     advance(1)
     expect(winners).toEqual(['genie'])
+    game.stop!()
+  })
+
+  it('applies the minimum duration before halving the Bullet Time clock', () => {
+    const { r, states } = fixture(8)
+    r.options.minigames.asyncChess.genieSecondsPerExtraHuman = 20
+    const game = asyncChess.start({ ...r, twist: 'bullet' })
+    expect(states[0].deadline).toBe(30000)
     game.stop!()
   })
 
@@ -428,7 +440,7 @@ describe('Async Chess', () => {
       advance(3000)
       move('2', from, from + 1)
     }
-    advance(60000)
+    advance(120000)
     expect(winners).toEqual(['humans'])
     expect(nodes.filter((n) => n.className === 'ar-notation').at(-1)?.textContent).toBe('xe1')
     expect(players.map((p) => p.iq)).toEqual([100, 100, 0])
@@ -697,7 +709,7 @@ describe('Async Chess', () => {
     game.input!('1', { from: 8, to: 24 })
     expect(states[1].last).toEqual([])
     game.paused!(false)
-    advance(60000)
+    advance(120000)
     expect(winners).toEqual(['genie'])
     expect(nodes.filter((n) => n.className === 'ar-clock').map((n) => n.textContent)).toEqual([
       '0:00',

@@ -73,8 +73,8 @@
     },
     "asyncChess": {
       "moveCooldownSeconds": 3,
-      "durationSeconds": 60,
-      "genieSecondsPerExtraHuman": 2
+      "durationSeconds": 120,
+      "genieSecondsPerExtraHuman": 4
     },
     "horseRace": {
       "trackUnits": 640,
