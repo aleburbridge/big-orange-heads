@@ -598,3 +598,11 @@ Public domain, faithful reproduction of a painting. Wikimedia Commons public dom
 Public domain, faithful reproduction of a painting. Wikimedia Commons public domain record.
 
 - `stock-a10.jpg` · [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Vincent_van_Gogh_-_Wheat_Field_with_Cypresses_-_Google_Art_Project.jpg/1280px-Vincent_van_Gogh_-_Wheat_Field_with_Cypresses_-_Google_Art_Project.jpg)
+
+## Results papers
+
+These U.S. theatrical lithographs from 1898 and 1899 are in the public domain in the United States. The Library of Congress lists no known publication restrictions for each print. The [clipping register](clippings.json) records three rectangular cuts from the original TIFFs. The game ships [local WebP textures](../public/art/vaudeville/) at the cropped pixel sizes.
+
+- [McIntyre and Heath’s Comedians, the epitome of vaudeville](https://www.loc.gov/item/2014635711/), U.S. Printing Co., Cincinnati, 1899. The [scan](https://tile.loc.gov/storage-services/master/pnp/var/0300/0362/0362u.tif) supplies the grained top margin for the paper stock.
+- [M’lle Anna Held’s eyes](https://www.loc.gov/resource/var.0348/), Strobridge Lith. Co., Cincinnati and New York, 1898. The third pair of eyes in the [scan](https://tile.loc.gov/storage-services/master/pnp/var/0300/0348/0348u.tif) repeats over the red backing. The red overprint keeps the eyes behind the player tickets and the gold announcement.
+- [Zan Zig performing in four magic vignettes](https://www.loc.gov/pictures/item/2014636961/), Strobridge Litho. Co., Cincinnati and New York, 1899. The [scan](https://tile.loc.gov/storage-services/master/pnp/var/1600/1679/1679u.tif) supplies the gold rings on the curtain above the magician. The trim runs along both edges of the callout ribbon and under the next phase label.

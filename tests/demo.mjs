@@ -81,23 +81,15 @@ export async function checkDemo(host, shot) {
     await demo.locator('.iq-recap').waitFor()
     assert.equal(await demo.getByRole('meter').count(), 3)
     assert.equal(await pad.locator('.iq-recap').count(), 0)
-    assert.deepEqual(await demo.locator('.iq-ticket b').allTextContents(), Array(3).fill('−25 IQ'))
-    const heights = await demo
-      .locator('.iq-fill')
-      .first()
-      .evaluate((fill) => {
-        const [drain] = fill.getAnimations()
-        drain.pause()
-        return [0, 1400, 2500].map((ms) => {
-          drain.currentTime = ms
-          const { height, bottom } = fill.getBoundingClientRect()
-          return { height, bottom }
-        })
-      })
-    const [full, halfway, final] = heights
-    assert.ok(full.height > halfway.height && halfway.height > final.height)
-    assert.ok(Math.abs(final.height / full.height - 0.75) < 0.01)
-    assert.ok(heights.every((h) => Math.abs(h.bottom - full.bottom) < 1))
+    await demo.locator('.iq-gauge[aria-valuetext="-25 IQ"]').first().waitFor()
+    await demo.locator('.iq-gauge[aria-valuetext="75 IQ"]').first().waitFor()
+    assert.equal(await demo.locator('.iq-bank').count(), 3)
+    assert.deepEqual(
+      await demo
+        .getByRole('meter')
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-valuetext'))),
+      Array(3).fill('75 IQ'),
+    )
     await shot(demo, 'human-iq')
     await demo.getByRole('button', { name: 'New demo' }).click()
     await demo.locator('dialog').getByRole('button', { name: 'Playing the Ponies', exact: true }).click()
