@@ -105,7 +105,9 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
     m.position.set(x, 0.004, y)
     m.scale.setScalar(r)
   }
-  const { renderer, dispose: releaseWorld } = worldRenderer(hud)
+  const surface = worldRenderer(hud)
+  if (!surface) return
+  const { renderer, dispose: releaseWorld } = surface
   let lastTime = -1
   function draw(c: CanvasRenderingContext2D, a: ArenaView, time: number, genieSeat: number) {
     if (renderer.getContext().isContextLost()) throw Error('Lost WebGL')

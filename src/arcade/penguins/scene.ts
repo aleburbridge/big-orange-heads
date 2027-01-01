@@ -15,6 +15,21 @@ import type { Camera } from './view'
 const sources = new WeakMap<HTMLElement, Map<string, Blob>>()
 
 export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
+  // A missing context cannot be fixed by retrying the model downloads.
+  const surface = worldRenderer(canvas)
+  if (!surface) return null
+  const { renderer, dispose } = surface
+  const world = new T.Scene()
+  signal.addEventListener('abort', () => {
+    world.traverse((o) => {
+      if (o instanceof T.Mesh) {
+        o.geometry.dispose()
+        for (const m of [o.material].flat()) m.dispose()
+        if (o instanceof T.SkinnedMesh) o.skeleton.dispose()
+      }
+    })
+    dispose()
+  })
   const files = reuseFor && (sources.get(reuseFor) ?? new Map<string, Blob>())
   async function fetchAsset(name: string) {
     const cached = files?.get(name)
@@ -77,7 +92,6 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
     ),
   ])
   signal.throwIfAborted()
-  const world = new T.Scene()
   const overhead = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 210)
   const eyes = new T.PerspectiveCamera(65, 1, 0.06, 210)
   world.background = new T.Color(0x94dafa)
@@ -174,20 +188,7 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
     return { group, shade, animate }
   }
   const actors: ReturnType<typeof actor>[] = []
-  const { renderer, dispose } = worldRenderer(canvas)
   if (reuseFor && files) sources.set(reuseFor, files)
-  signal.addEventListener('abort', () => {
-    world.traverse((o) => {
-      if (o instanceof T.Mesh) {
-        o.geometry.dispose()
-        for (const m of [o.material].flat()) m.dispose()
-        if (o instanceof T.SkinnedMesh) {
-          o.skeleton.dispose()
-        }
-      }
-    })
-    dispose()
-  })
   return (f: Frame, cam: Camera, reduced: boolean) => {
     if (renderer.getContext().isContextLost()) throw Error('Lost WebGL')
     const { width: w, height: h } = canvas

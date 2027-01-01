@@ -118,11 +118,14 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
       return
     const size = Math.min(w / 21, h / 13, 22 * ratio)
     if (!render) {
-      if (!resized && canvas.dataset.view === 'loading') return
-      canvas.dataset.view = 'loading'
+      const mode = render === null ? 'unavailable' : 'loading'
+      if (!resized && canvas.dataset.view === mode) return
+      const text = render === null ? '3D arena unavailable' : 'Loading ice…'
+      canvas.dataset.view = mode
+      canvas.setAttribute('aria-label', text)
       c.fillStyle = '#20639b'
       c.fillRect(0, 0, w, h)
-      label(c, 'Loading ice…', w / 2, h / 2, size)
+      label(c, text, w / 2, h / 2, size)
       return
     }
     const cam = camera(w, h, f, yaw)

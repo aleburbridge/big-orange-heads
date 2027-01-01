@@ -39,7 +39,9 @@ export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
   }
   function failed(error?: unknown) {
     if (error) console.warn('Could not display island', error)
-    message('3D arena unavailable')
+    const text = '3D arena unavailable'
+    pen.canvas.ariaDescription = text
+    message(text)
     stop()
   }
   function draw(arena: ArenaView, time: number, genieSeat: number) {
@@ -60,8 +62,8 @@ export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
   void prepareShowdown()
     .then((create) => {
       if (stopped) return
-      if (!create) return failed()
-      island = create(pen.canvas, self)
+      island = create?.(pen.canvas, self)
+      if (!island) return failed()
       if (pending) draw(...pending)
       pending = undefined
     })

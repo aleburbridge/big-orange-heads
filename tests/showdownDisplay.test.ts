@@ -54,6 +54,18 @@ it('draws the latest countdown frame on load and stops aiming after a failed fra
   expect(dispose).toHaveBeenCalledOnce()
 })
 
+it('reports missing WebGL without loading an island or accepting blind throws', async () => {
+  const pen = context()
+  vi.stubGlobal('WebGL2RenderingContext', undefined)
+  const display = arenaDisplay(pen, 'pip')
+  await vi.dynamicImportSettled()
+  expect(loadModels).not.toHaveBeenCalled()
+  expect(pen.canvas.ariaDescription).toBe('3D arena unavailable')
+  expect(pen.fillText).toHaveBeenLastCalledWith('3D arena unavailable', 500, 500, 900)
+  expect(display.target(0.5, 0.5)).toBeUndefined()
+  display.stop()
+})
+
 it('does not mount a late island after leaving the round', async () => {
   const display = arenaDisplay(context())
   display.stop()
