@@ -542,6 +542,16 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (has(r, 'diving')) r.dive = r.move
     r.leaping = has(r, 'leap') && runners.some((p) => touching(r, p))
     if (r.leaping) copyGun(r, Math.ceil(2 * c.shotsPerSecond * r.haste), 1)
+    if (has(r, 'flight') && r.hp < c.runnerHealth / 2) {
+      volley(r, 10 * count(r, 'flight'))
+      if (r.hp < c.runnerHealth / 4) {
+        if (r.reload) finishReload(r)
+        else {
+          r.ammo = r.capacity
+          r.chamber = false
+        }
+      }
+    }
 
     s.sounds.add('jump')
   }

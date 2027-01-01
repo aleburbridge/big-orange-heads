@@ -669,3 +669,14 @@ it('Life Insurance', () => {
   step()
   expect(r.crash).toBe(s.tick - 1)
 })
+
+it('Fight or Flight', () => {
+  for (const hp of [50, 49, 25, 24]) {
+    const { s, r, run } = fight(['flight'])
+    r.hp = hp
+    r.ammo = 2
+    run(false, true)
+    expect(r.ammo).toBe(hp < 25 ? 30 : 2)
+    expect(s.shots.reduce((total, b) => total + b.damage, 0)).toBe(hp < 50 ? 10 : 0)
+  }
+})

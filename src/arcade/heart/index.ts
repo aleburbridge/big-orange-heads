@@ -331,6 +331,11 @@ export const heartAttack: Game = {
             'Life Insurance',
             'Survive lethal damage for 5 seconds with invulnerability and unlimited ammo. Then die.',
           ),
+          pick(
+            'flight',
+            'Fight or Flight',
+            'Below half health, jump to fire 10 bullets. Below a quarter, jumping also refills your gun.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

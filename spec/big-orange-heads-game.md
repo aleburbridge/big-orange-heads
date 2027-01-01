@@ -111,6 +111,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Adrenaline Junkie | Escape a locked laser, slam or wave. Your next shot echoes the attack against the Genie. | Yes |
 | Mutually Assured Destruction | When hit, explode for 2 damage per unspent round and reload. Triple the damage on death. | Yes |
 | Life Insurance | Survive lethal damage for 5 seconds with invulnerability and unlimited ammo. Then die. | No |
+| Fight or Flight | Below half health, jump to fire 10 bullets. Below a quarter, jumping also refills your gun. | Yes |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.
