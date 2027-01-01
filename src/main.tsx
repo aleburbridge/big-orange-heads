@@ -9,7 +9,9 @@ import { Host } from './Host'
 import { Controller } from './Controller'
 import { lazy, Suspense } from 'react'
 import { DemoLink } from './demo/Link'
+import { installButtonSounds } from './hostAudio'
 
+installButtonSounds()
 const room =
   import.meta.env.MODE === 'pages'
     ? location.hash.match(/^#join=([a-zA-Z0-9_-]+)$/)?.[1]

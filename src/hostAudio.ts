@@ -1,4 +1,6 @@
 import highlight from '../assets/sound/highlight-1.wav'
+import hover from '../assets/sound/hover-1.wav'
+import click from '../assets/sound/click-1.wav'
 import foil1 from '../assets/sound/instruments/foil-1.wav'
 import foil2 from '../assets/sound/instruments/foil-2.wav'
 import foil3 from '../assets/sound/instruments/foil-3.wav'
@@ -45,6 +47,27 @@ export function playPauseSound() {
   const clip = new Audio(highlight)
   void clip.play().catch(() => {})
   return () => clip.pause()
+}
+
+export function installButtonSounds() {
+  const hoverSound = new Audio(hover)
+  const clickSound = new Audio(click)
+
+  function play(event: Event, sound: HTMLAudioElement) {
+    if (sessionMuted || !(event.target instanceof Element)) return
+    const button = event.target.closest('button:enabled')
+    if (!button) return
+    if (event.type === 'pointerover' && event instanceof PointerEvent) {
+      if (event.pointerType === 'touch') return
+      if (event.relatedTarget instanceof Node && button.contains(event.relatedTarget)) return
+    }
+    sound.currentTime = 0
+    // Browsers may block hover audio until the first user gesture.
+    void sound.play().catch(() => {})
+  }
+
+  document.addEventListener('pointerover', (event) => play(event, hoverSound), true)
+  document.addEventListener('click', (event) => play(event, clickSound), true)
 }
 
 export function lobbyJoinSound() {

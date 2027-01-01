@@ -45,6 +45,13 @@ async function connect(page, origin) {
   let socket
   const inputs = []
   await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play
+    window.buttonSounds = []
+    HTMLMediaElement.prototype.play = function () {
+      const sound = this.src.match(/\/(hover|click)-1-[^/]+\.wav$/)
+      if (sound) window.buttonSounds.push(sound[1])
+      return play.call(this)
+    }
     window.RTCPeerConnection = undefined
     if (window.DeviceOrientationEvent) window.DeviceOrientationEvent.requestPermission = async () => 'granted'
   })
@@ -86,7 +93,11 @@ async function connect(page, origin) {
       )
     }),
   )
-  await page.locator('form button:not(.secondary)').click()
+  const join = page.locator('form button:not(.secondary)')
+  await join.hover()
+  await join.locator('svg').hover()
+  await join.tap()
+  assert.deepEqual(await page.evaluate(() => window.buttonSounds), ['hover', 'click'])
   await page.locator('.buzz').waitFor()
   // Orientation still tilts the lobby independently of the game inputs.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
