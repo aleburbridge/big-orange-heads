@@ -13,7 +13,7 @@ import { Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
 import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
-import { wheelPose } from './wheel'
+import { wheelClicks, wheelSpin } from './wheel'
 import './arena.css'
 import './flight.css'
 
@@ -26,29 +26,42 @@ function Wheel({ game: g }: { game: MatchView }) {
   const offset = 50 * Math.tan(halfAngle)
   // Fit both lines of Horse Race at the narrow, inner edge of the label.
   const labelWidth = 55 * Math.tan(halfAngle) + '%'
+  const { spinSeconds, now, until, paused } = g
+  const winner = ids.indexOf(g.game)
   useEffect(() => {
     let frame: number
-    const ms = g.spinSeconds * 1000
-    const winner = ids.indexOf(g.game)
+    let stopClicks: (() => void) | undefined
+    const ms = spinSeconds * 1000
+    const { pose, contacts } = wheelSpin(step, winner, ms)
+    const elapsed = () => Math.max(0, ms - (until - now()))
     const still = window.matchMedia('(prefers-reduced-motion: reduce)')
     function draw() {
-      const t = still.matches ? 1 : Math.max(0, Math.min(1, 1 - (g.until - g.now()) / ms))
-      const { angle, kick } = wheelPose(t, step, winner, ms)
+      const time = still.matches ? ms : elapsed()
+      const { angle, kick } = pose(time)
       ref.current?.style.setProperty('--spin', angle + 'deg')
       pointer.current?.style.setProperty('--kick', kick + 'deg')
-      if (t < 1) frame = requestAnimationFrame(draw)
+      if (!paused && time < ms) frame = requestAnimationFrame(draw)
+    }
+    function stop() {
+      cancelAnimationFrame(frame)
+      stopClicks?.()
+      stopClicks = undefined
     }
     function turn() {
-      cancelAnimationFrame(frame)
+      stop()
+      if (document.hidden) return
       draw()
+      if (!paused && !still.matches) stopClicks = wheelClicks(contacts, elapsed)
     }
     still.addEventListener('change', turn)
-    draw()
+    document.addEventListener('visibilitychange', turn)
+    turn()
     return () => {
       still.removeEventListener('change', turn)
-      cancelAnimationFrame(frame)
+      document.removeEventListener('visibilitychange', turn)
+      stop()
     }
-  }, [g])
+  }, [step, winner, spinSeconds, now, until, paused])
   return (
     <div className="wheel-rig">
       <div ref={pointer} className="pointer" />
