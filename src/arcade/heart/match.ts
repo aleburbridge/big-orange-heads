@@ -297,6 +297,50 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     copyGun(r, Math.ceil(2 * c.shotsPerSecond * r.haste), count(r, 'afterimage'))
   }
   const covering = (r: Runner) => has(r, 'cover') && runners.some((p) => touching(r, p) && p.reload > s.tick)
+  function inherit(p: Runner, id: string) {
+    if (id === 'donor' || id === 'nakama') return
+
+    p.cards.push(id)
+    switch (id) {
+      case 'hybrid':
+        p.guard *= 0.93
+        p.power += 0.07
+        break
+      case 'shield':
+        p.guard *= 0.85
+        break
+      case 'haste':
+        p.haste += 0.15
+        break
+      case 'jump':
+        p.bonus += 5
+        break
+      case 'dash':
+        p.dash = true
+        break
+      case 'helium':
+        p.jumpHeight = c.jumpHeight * 1.5
+        break
+      case 'saw':
+        resetBelt(p)
+        break
+      case 'warmth':
+      case 'stone':
+      case 'dumb':
+      case 'air':
+        p[id]++
+        break
+    }
+  }
+  function die(r: Runner) {
+    const alive = runners.filter((p) => p.hp && r !== p)
+    const originals = round.players[r.index].wishIds.filter((id) => id !== 'donor' && id !== 'nakama')
+    if (has(r, 'donor') && alive.length) {
+      const distance = (p: Runner) => Math.hypot(p.x - r.x, p.y - r.y)
+      const recipient = alive.reduce((a, b) => (distance(a) <= distance(b) ? a : b))
+      for (const id of originals) inherit(recipient, id)
+    } else if (originals.length) for (const p of alive) if (has(p, 'donor')) inherit(p, originals[0])
+  }
 
   function changeIq(r: Runner, delta: number, shared = false) {
     if (round.players[r.index].hasOrangeHead) return
@@ -713,6 +757,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     volley(r, (r.iq < before ? 30 : 10) * count(r, 'brain'))
 
     r.hit = s.tick
+    if (!r.hp) die(r)
     s.sounds.add(r.hp ? 'hit' : 'out')
     return true
   }

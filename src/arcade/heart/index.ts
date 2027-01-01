@@ -300,6 +300,11 @@ export const heartAttack: Game = {
             'Nepotism',
             'Copy teammates’ IQ gains. Every 20 IQ copied launches a homing missile. Copies cannot be copied.',
           ),
+          once(
+            'donor',
+            'Organ Donor',
+            'Inherit one wish when a teammate dies. On death, give your original wishes to the nearest survivor for this round.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

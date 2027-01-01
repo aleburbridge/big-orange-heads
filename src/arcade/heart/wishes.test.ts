@@ -9,10 +9,11 @@ function fight(
   iq = 100,
   overrides: Partial<typeof defaults.minigames.heartAttack> = {},
   boss: string[] = [],
+  third?: string[],
 ) {
   const options = structuredClone(defaults)
   Object.assign(options.minigames.heartAttack, overrides)
-  const players = [boss, cards, ally].map((wishIds, i) => ({
+  const players = [boss, cards, ally, ...(third ? [third] : [])].map((wishIds, i) => ({
     id: String(i),
     name: ['Genie', 'Pip', 'Olive'][i],
     iq,
@@ -571,4 +572,19 @@ it('Nepotism', () => {
   expect([r.iq, a.iq]).toEqual([110, 120])
   expect(changes).toHaveLength(2)
   expect(s.shots[0].seek).toBe(eyes[1])
+})
+
+it('Organ Donor', () => {
+  const { s, r, a, hit } = fight(['donor', 'dash', 'haste'], [], 100, {}, [], ['air'])
+  const third = s.runners[2]
+  r.x = third.x
+  hit(100)
+  expect(a.cards).toEqual([])
+  expect(third.cards).toEqual(['air', 'dash', 'haste'])
+  expect(third.dash).toBe(true)
+  expect(third.haste).toBe(1.15)
+  const second = fight(['donor'], ['stone', 'dash'])
+  second.hit(100, second.a)
+  expect(second.r.stone).toBe(1)
+  expect(second.r.dash).toBe(false)
 })
