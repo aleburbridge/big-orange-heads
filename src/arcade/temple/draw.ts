@@ -24,18 +24,52 @@ export function preload() {
   loadArt()
 }
 
+// Five pixels across, with a one-cell black outline like the video counter.
+const digits = [
+  [14, 17, 19, 21, 25, 17, 14],
+  [4, 12, 4, 4, 4, 4, 14],
+  [14, 17, 1, 2, 4, 8, 31],
+  [30, 1, 1, 14, 1, 17, 14],
+  [2, 6, 10, 18, 31, 2, 2],
+  [31, 16, 30, 1, 1, 17, 14],
+  [6, 8, 16, 30, 17, 17, 14],
+  [31, 17, 1, 2, 4, 4, 4],
+  [14, 17, 17, 14, 17, 17, 14],
+  [14, 17, 17, 15, 1, 2, 12],
+]
+// Both screens read the same bar and digits. The phone sits the number between
+// the hearts and hunger icons, while the host draws it larger for the room.
 export function drawXp(c: Context, xp: number, host = false) {
-  const { progress } = experience(xp)
+  const { level, progress } = experience(xp)
   const x = host ? 0 : 78
-  const y = host ? 0 : 702
-  if (host) c.clearRect(0, 0, 324, 10)
+  const y = host ? 28 : 702
+  if (host) c.clearRect(0, 0, 324, 38)
   if (!ready()) return
   c.imageSmoothingEnabled = false
   c.drawImage(texture('experience_bar_background'), x, y, 324, 10)
   const fill = Math.floor(182 * progress)
   if (fill) c.drawImage(texture('experience_bar_progress'), 0, 0, fill, 5, x, y, (324 * fill) / 182, 10)
+  if (!level) return
+  const text = String(level)
+  const size = host ? 3 : 2
+  const start = x + 162 - Math.floor(((text.length * 6 - 1) * size) / 2)
+  const top = y - 8 * size
+  for (const border of [size, 0]) {
+    c.fillStyle = border ? '#0e0c05' : '#95ed33'
+    for (let i = 0; i < text.length; i++) {
+      const rows = digits[Number(text[i])]
+      for (let row = 0; row < 7; row++)
+        for (let b = 0; b < 5; b++)
+          if (rows[row] & (16 >> b))
+            c.fillRect(
+              start + (i * 6 + b) * size - border,
+              top + row * size - border,
+              size + 2 * border,
+              size + 2 * border,
+            )
+    }
+  }
 }
-
 const inventory = [
   'cod',
   'salmon',
@@ -271,7 +305,7 @@ export function draw(
     }
     c.drawImage(clip, 0, 0, 480, 854)
     if (f.won) {
-      // Cover the filmed level between the hearts and hunger icons before drawing the live bar.
+      // Erase the fixed level from the filmed ending and keep the actual score.
       c.drawImage(clip, 223, 684, 4, 19, 227, 684, 28, 19)
       drawXp(c, f.xp)
     }
