@@ -124,7 +124,7 @@ try {
       const piece = canvas(420, 420)
       const ctx = piece.getContext('2d')
       // Lift the left tip of the brim with the thumb in front of the felt.
-      ctx.translate(164, 249)
+      ctx.translate(164, 285)
       // Scale the hand and hat around the same pinch point.
       ctx.save()
       ctx.rotate(0.1)
@@ -134,7 +134,7 @@ try {
       const hand = ctx.getTransform()
       ctx.restore()
       ctx.scale(0.9, 0.9)
-      ctx.rotate(-0.38) // Tip the brim upward around the pinch, keeping the wrist still.
+      ctx.rotate(-1.08) // Tip the brim upward around the pinch, keeping the wrist still.
       ctx.translate(107, -70)
       ctx.rotate(-0.4)
       ctx.drawImage(stetson, -158, -89, 316, 178)
