@@ -3,7 +3,7 @@ import { drama } from './drama'
 import { mask, type Facet } from './mask'
 
 test.each([0, 0.5, 1])(
-  'Bejeweled and Drama keep their mouths open through each expression (%s)',
+  'Stephane and Drama keep their mouths open through each expression (%s)',
   (amount) => {
     expect(countRims(mask(amount * 0.99, amount))).toBe(2)
     expect(countRims(drama(amount))).toBe(4)

@@ -6,7 +6,7 @@ export const masks = {
   tiki: 'Tiki',
   drama: 'Drama',
   oni: 'Japanese Oni',
-  bejeweled: 'Bejeweled',
+  bejeweled: 'Stephane',
   plague: 'Plague Doctor',
   cat: 'Cat',
   majora: 'Majora’s Mask',

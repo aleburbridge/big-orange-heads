@@ -10,7 +10,7 @@ import { genieFrame } from './timing'
 import { smokePalette } from './smoke'
 
 const triangles = (mesh: Facet[]) => mesh.reduce((sum, face) => sum + face.points.length - 2, 0)
-test('Bejeweled keeps its original panels and triangle count', () => {
+test('Stephane keeps its original panels and triangle count', () => {
   const original = mask(0, 0)
   expect(original).toHaveLength(162)
   expect(triangles(original)).toBe(294)
@@ -160,7 +160,7 @@ test('the countdown bangle covers both sides of the wrist below the top rim', ()
   }
 })
 
-test('Bejeweled leaves a gap between the lips as the smile widens', () => {
+test('Stephane leaves a gap between the lips as the smile widens', () => {
   for (const smile of [0, 0.5, 1]) {
     const mesh = mask(0, smile)
     expect(covered(mesh, 0, 730)).toBe(true)
@@ -200,7 +200,7 @@ test('the shared spring settles after a small overshoot and loops continuously',
   expect([0, 2, 4, 6, 8].map((t) => sway(t, 8))).toEqual([0, 1, 0, -1, 0])
 })
 
-test('smoke follows the mask and only Bejeweled changes color in Amber mode', () => {
+test('smoke follows the mask and only Stephane changes color in Amber mode', () => {
   const palettes = new Set<string>()
   for (const mask of Object.keys(masks) as Mask[]) {
     const opal = smokePalette(mask, 'opal')

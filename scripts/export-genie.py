@@ -23,7 +23,7 @@ def export(obj):
 
     vertices = [position(v) for v in mesh.vertices]
     faces = []
-    # Preserve Bejeweled's original panels so each gets one reflection.
+    # Preserve Stephane's original panels so each gets one reflection.
     for panel in mesh.polygons:
         name = mesh.materials[panel.material_index].name
         surface = int(name[1:], 16) if name.startswith("#") else name
@@ -54,7 +54,7 @@ for name in MASKS + PIECES:
     path.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False) + "\n")
     print(name, sum(len(face) - 3 for face in data["faces"]), "triangles")
 
-# Each alternate shell has a fitted copy of Bejeweled's setting.
+# Each alternate shell has a fitted copy of Stephane's setting.
 # Bake each mount's tilt and scale into mask coordinates for the canvas.
 jewels = {}
 for name in MASKS + ("drama",):
