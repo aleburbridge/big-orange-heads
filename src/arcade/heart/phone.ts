@@ -11,6 +11,7 @@ function instruction(f: Frame) {
     if (f.loan) return 'Double-tap Shoot · 20 IQ'
     if (f.spending) return 'Firing with IQ'
     if (f.hover) return 'Hovering'
+    if (f.cannon) return 'Move to fire!'
 
     if (f.stuck) return 'Goo! Move to jump'
     if (f.burning) return 'On fire!'

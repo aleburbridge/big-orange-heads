@@ -320,3 +320,15 @@ it('Running Start', () => {
   step()
   expect(s.shots).toHaveLength(5)
 })
+
+it('Goo Enjoyer', () => {
+  for (const goo of [true, false]) {
+    const { s, r, run, step } = fight(['enjoy'])
+    if (goo) s.blobs.push({ x: r.x, lands: 0 })
+    step(goo ? 24 : 120)
+    run(false, false, 1)
+    step()
+    expect(s.shots[0].damage).toBe(6)
+    expect(r.charge).toBe(0)
+  }
+})

@@ -62,6 +62,7 @@ export type Runner = Seat & {
   dive: number
   sprint: number
   direction: number
+  charge: number
 }
 type Shot = {
   x: number
@@ -146,6 +147,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         dive: 0,
         sprint: 0,
         direction: 0,
+        charge: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -415,6 +417,14 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         spread(r, 2 * count(r, 'running'))
       r.sprint = r.move ? (r.direction === r.move ? r.sprint + 1 : 1) : 0
       r.direction = r.move
+    }
+    if (has(r, 'enjoy')) {
+      const full = ticks(tuning.gooChargeSeconds)
+      if (!r.move && r.jumping < 0) r.charge = Math.min(full, r.charge + (inGoo(r) ? 5 : 1))
+      else {
+        if (r.charge >= full) volley(r, count(r, 'enjoy'), nearest(r.x), 6)
+        r.charge = 0
+      }
     }
     const dx = r.dive
       ? (r.dive * c.runSpeed * 1.4) / hz
@@ -752,6 +762,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       loan: r && r.reload && has(r, 'loans') && r.iq >= 20,
       spending: r && !r.ammo && !r.reload && overdraw(r),
       hover: r?.hover,
+      cannon: r && r.charge >= ticks(tuning.gooChargeSeconds),
       ammo: r?.ammo,
       capacity: r?.capacity,
       iq: r?.iq,

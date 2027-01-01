@@ -85,6 +85,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Diving Board | Jump while moving to leap forward and leave a trail of shots. | No |
 | Ricochet | Shots from either wall bounce toward the nearest weak spot. | No |
 | Running Start | Run in one direction to charge a shotgun blast. Reverse to fire. | Yes |
+| Goo Enjoyer | Stand still to charge a cannon. Move to fire. Goo charges it five times faster. | Yes |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

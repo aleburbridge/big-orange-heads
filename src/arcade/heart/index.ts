@@ -209,6 +209,11 @@ export const heartAttack: Game = {
             'Running Start',
             'Run in one direction to charge a shotgun blast. Reverse to fire.',
           ),
+          pick(
+            'enjoy',
+            'Goo Enjoyer',
+            'Stand still to charge a cannon. Move to fire. Goo charges it five times faster.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
