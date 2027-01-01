@@ -138,7 +138,11 @@ export function controls(phone: Phone, sensor: Sensor, motionOnly = false) {
   let live = false,
     request = 0,
     waiting: number | undefined
+  function retryOnGesture() {
+    void enable(true)
+  }
   function clear() {
+    window.removeEventListener('click', retryOnGesture)
     request++
     live = false
     clearTimeout(waiting)
@@ -168,6 +172,9 @@ export function controls(phone: Phone, sensor: Sensor, motionOnly = false) {
     const status = await access(sensor.type, gesture)
     if (token !== request) return
     if (status !== 'granted') {
+      // A reload can reclaim a seat without the Join gesture. The next
+      // Ready click can then renew the iOS grant in this document.
+      if (status === 'retry') window.addEventListener('click', retryOnGesture, { once: true })
       note.textContent = statusText[status] + (motionOnly ? ' · Lift required' : ' · Touch active')
       return
     }

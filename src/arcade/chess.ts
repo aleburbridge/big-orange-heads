@@ -286,8 +286,7 @@ function controller(phone: Phone) {
     note.textContent = selected >= 0 ? 'Tap a highlighted square.' : 'Select one of your pieces.'
     draw(state, selected)
   }
-  function tick() {
-    if (stopped) return
+  function updateClock() {
     if (state && !paused) {
       const now = phone.now()
       const text =
@@ -300,6 +299,10 @@ function controller(phone: Phone) {
         draw(state, selected)
       }
     }
+  }
+  function tick() {
+    if (stopped) return
+    updateClock()
     frame = requestAnimationFrame(tick)
   }
   tick()
@@ -312,6 +315,7 @@ function controller(phone: Phone) {
       if (stopped || !record(message) || !Array.isArray(message.board)) return
       panel.hidden = false
       state = message as ChessState
+      updateClock()
       pending = false
       if (state.last.includes(selected)) selected = -1
       role.textContent = state.side === 'genie' ? 'White · Defend' : 'Black · Move down'

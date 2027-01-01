@@ -182,12 +182,20 @@ export function createArena(r: Setup) {
   function input(id: string, data: unknown) {
     const p = seats.find((p) => p.id === id)
     if (!p || p.back || state.winner || !record(data) || data.epoch !== p.epoch) return
-    const { seq, move, jump, ax, ay } = data
+    const { seq, move, jump, jumpSeq, ax, ay } = data
     if (typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq <= p.seq || typeof jump !== 'boolean')
       return
     if (!axis(move) || !axis(ax) || !axis(ay)) return
+    // A fast aim packet can overtake both a reliable press and its release.
+    // Carry the most recent press forward without repeating it while held.
+    if (
+      jumpSeq !== undefined &&
+      (typeof jumpSeq !== 'number' || !Number.isSafeInteger(jumpSeq) || jumpSeq < 0 || jumpSeq > seq)
+    )
+      return
+    const pressed = jumpSeq === undefined ? jump && !p.control.jump : jumpSeq > 0 && jumpSeq > p.seq
     p.seq = seq
-    if (jump && !p.control.jump) p.jumpUntil = state.tick + 8
+    if (pressed) p.jumpUntil = state.tick + 8
     p.control = { move, jump, ax, ay }
   }
   function shoot() {

@@ -49,7 +49,7 @@ async function connect(page, origin) {
   const inputs = []
   await page.addInitScript(() => {
     window.RTCPeerConnection = undefined
-    window.DeviceMotionEvent.requestPermission = async () => 'granted'
+    if (window.DeviceMotionEvent) window.DeviceMotionEvent.requestPermission = async () => 'granted'
   })
   await page.routeWebSocket('**/ws', (ws) => {
     socket = ws
@@ -573,6 +573,22 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   assert.equal(await page.locator('.phone-bar, .penguin-pad .icon').filter({ visible: true }).count(), 0)
   assert(inputs.some((m) => m.roundId === roundId && m.data?.fire))
   await page.screenshot({ path: 'test-results/penguins-notice.png' })
+  const held={...data, weapon:'bomb',pickup:59}
+  send({type:'control',roundId,data:held})
+  const power=page.getByRole('button',{name:'Use Big Bomb'})
+  await power.waitFor()
+  await page.getByLabel('Aim & throw').tap()
+  const uses=()=>inputs.filter(m=>m.roundId===roundId && m.data?.type==='power')
+  assert.equal(uses().length,0)
+  await power.tap()
+  await page.waitForTimeout(50)
+  assert.deepEqual(uses().map(m=>m.data.pickup),[59])
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  const fired={...data,tick:61,players:[{...data.players[0],shot:61}]}
+  send({type:'control',roundId,data:fired})
+  await page.locator('.penguin-hand[data-pose="palm"]').waitFor()
+  send({type:'control',roundId,data:{...fired,tick:76}})
+  await page.locator('.penguin-hand[data-pose="grip"]').waitFor()
   // All three pickup models must remain available after they leave the ice.
   send({
     type: 'control',
@@ -712,6 +728,30 @@ async function checkPachinko(page, { send, inputs }) {
   assert.ok(await page.getByRole('button', { name: 'No balls left' }).isDisabled())
   update({ closed: true })
   assert.ok(await page.getByRole('button', { name: 'Drops closed' }).isDisabled())
+  const human={...match,roundId:'steer',genie:'grant',ball:2}
+  send(human)
+  send({type:'control',roundId:human.roundId,data:{epoch:0,time:0,genieSeat:1,arena:{
+    players:[{id:'pip',name:'Pip',seat:2,x:0,y:0,r:0.091}],metal:[],radius:1
+  }}})
+  const stick=page.locator('.showdown-stick')
+  await stick.waitFor()
+  await page.getByText('Pip · You’re ball 2').waitFor()
+  for(const [width,height] of sizes){
+    await page.setViewportSize({width,height})
+    const field=await page.getByLabel('Drag to steer').boundingBox()
+    const pad=await stick.boundingBox()
+    assert.equal(field.width,Math.min(width,height))
+    assert.ok(pad.x>=0 && pad.y>=0 && pad.x+pad.width<=width && pad.y+pad.height<=height)
+  }
+  const ring=await stick.boundingBox()
+  await page.mouse.move(ring.x+ring.width/2, ring.y+ring.height/2)
+  await page.mouse.down()
+  await page.mouse.move(ring.x+ring.width, ring.y+ring.height/2)
+  await page.mouse.up()
+  await page.waitForTimeout(50)
+  const steering=inputs.filter(m=>m.data?.kind==='steer')
+  assert.ok(steering.some(m=>m.data.x>0))
+  assert.equal(steering.at(-1).data.x,0)
 }
 
 const items = [

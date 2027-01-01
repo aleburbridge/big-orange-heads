@@ -13,6 +13,8 @@ export function controller(phone: Phone) {
   let last: Frame | undefined,
     paused = false,
     seq = 0,
+    jumpSeq = 0,
+    jumping = false,
     jumpPointer = -1
   const keys = new Set<string>()
   const win = phone.root.ownerDocument.defaultView!
@@ -23,8 +25,11 @@ export function controller(phone: Phone) {
       right = keys.has('d') || keys.has('arrowright')
     const move = left || right ? Number(right) - Number(left) : walk.x
     const jump = keys.has('w') || keys.has('arrowup') || keys.has(' ') || jumpPointer !== -1
+    seq++
+    if (jump && !jumping) jumpSeq = seq
+    jumping = jump
     phone.send(
-      { epoch: last.epoch, seq: ++seq, move, jump, ax: aim.x, ay: aim.y },
+      { epoch: last.epoch, seq, move, jump, jumpSeq, ax: aim.x, ay: aim.y },
       fast ? 'fast' : 'reliable',
     )
   }
@@ -96,6 +101,8 @@ export function controller(phone: Phone) {
       }
   const hint = element(panel, 'span', 'tt-hint')
   function clear() {
+    jumping = false
+    jumpSeq = 0
     jumpPointer = -1
     walk.reset()
     aim.reset()

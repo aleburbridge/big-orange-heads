@@ -215,3 +215,16 @@ it('keeps the fatal hit on screen while freezing gameplay, controls and the resu
   expect(state.tick).toBe(1)
   expect(state.ending).toBe(endingTicks)
 })
+
+it('keeps a short jump when newer aim input arrives before press and release', () => {
+  const { hero, input, reset } = game()
+  input(hero.id, { ...right, seq: 4, jumpSeq: 2, ax: 0.5 })
+  expect(hero.jumpUntil).toBe(8)
+  hero.jumpUntil = 0
+  input(hero.id, { ...right, seq: 2, jumpSeq: 2, jump: true })
+  input(hero.id, { ...right, seq: 5, jumpSeq: 2 })
+  expect(hero.jumpUntil).toBe(0)
+  reset(hero)
+  input(hero.id, { ...right, seq: 6, jumpSeq: 2 })
+  expect(hero.jumpUntil).toBe(0)
+})

@@ -22,8 +22,12 @@
 .butterfly::after {
   background-image: url(../public/art/butterfly.webp);
 }
-.sticker-horseRace .prop {
-  background-image: url(../public/race/runners.png);
+.match .sticker-horseRace {
+  --genie-rider: url(../public/art/genieHorse.webp);
+  --genie-hat: url(../public/art/hat.webp);
+}
+.match .playbill .sticker-horseRace .prop::before {
+  background-image: url(../public/race/genie.webp);
 }
 .playbill::before {
   background-image: url(../public/art/chart.webp);

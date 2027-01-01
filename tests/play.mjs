@@ -35,7 +35,7 @@ try {
       Object.defineProperty(window, 'RTCPeerConnection', { value: undefined })
     })
   await ctx.addInitScript(() => {
-    window.DeviceMotionEvent.requestPermission = async () => 'granted'
+    if (window.DeviceMotionEvent) window.DeviceMotionEvent.requestPermission = async () => 'granted'
   })
   ctx.setDefaultTimeout(14000)
   const defaults = JSON.parse(
@@ -87,6 +87,7 @@ try {
     await route.fulfill({ json: config })
   })
   await host.goto(url)
+  assert.equal(await host.locator('.game-version').textContent(), process.env.VITE_GAME_VERSION || 'v0.0.0')
   const phones = []
   const palace = host.locator('.cloud-palace')
   const jumbotron = host.locator('.jumbotron')
@@ -397,6 +398,7 @@ try {
       await human.locator('.ar-square').nth(24).click()
     } else if (name === 'throw') {
       for (const p of phones) {
+        await p.locator('.phone-root:not([inert]) .mo-launch').waitFor()
         await p.evaluate(() =>
           window.dispatchEvent(
             Object.assign(new Event('devicemotion'), {

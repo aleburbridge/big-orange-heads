@@ -322,6 +322,18 @@ function controllerRig(definition: Game) {
   }
 }
 
+it('renews motion on Ready after a reload with no Join gesture', async () => {
+  const { game, events } = controllerRig(phoneThrow)
+  await Promise.resolve()
+  await Promise.resolve()
+  const permission = events.DeviceMotionEvent.requestPermission
+  expect(permission).not.toHaveBeenCalled()
+  events.dispatchEvent(new Event('click'))
+  expect(permission).toHaveBeenCalledOnce()
+  game.stop?.()
+  events.dispatchEvent(new Event('click'))
+  expect(permission).toHaveBeenCalledOnce()
+})
 it('keeps touch usable when denied and waits for a real reading after permission', async () => {
   const { game, elements, events, send, setTime, tick } = controllerRig(punching)
   const notice = elements.get('mo-note')!
