@@ -472,6 +472,13 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       cut('star', d.x, floor - 26, 62, 58)
       cut('magazine', d.x, floor - 26, 32, 40, 0.3)
     }
+    for (const g of s.copies) {
+      ctx.save()
+      ctx.globalAlpha = 0.65
+      if (g.clone) cut('human', g.x, g.y - 65, 61, 68)
+      cut('rifle', g.x + 12, g.y - 73, 94, 30, Math.PI / 2)
+      ctx.restore()
+    }
     for (const b of s.shots) {
       if (b.giant) {
         cut('dart', b.x, b.y, 43, 119)

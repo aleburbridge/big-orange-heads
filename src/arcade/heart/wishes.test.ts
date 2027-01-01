@@ -407,3 +407,15 @@ it('Reverse Engineering', () => {
   hit()
   expect(r.hp).toBe(95)
 })
+
+it('Overtime', () => {
+  const { s, r, step, run } = fight(['overtime'])
+  r.reload = 1
+  r.ammo = 0
+  step()
+  expect(s.copies[0].left).toBe(29)
+  run(false, false, 1)
+  step(200)
+  expect(s.maxHp - s.boss.hp).toBe(30)
+  expect(s.copies).toHaveLength(0)
+})

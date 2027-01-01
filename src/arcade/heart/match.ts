@@ -193,6 +193,15 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     maxEnergy: wishes.includes('reserves') ? 150 : 100,
     heatedUntil: 0,
     drops: [] as { x: number; until: number }[],
+    copies: [] as {
+      r: Runner
+      x: number
+      y: number
+      left: number
+      next: number
+      power: number
+      clone: boolean
+    }[],
 
     blobs: [] as { x: number; lands: number }[],
     action: null as Action | null,
@@ -484,6 +493,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
 
   function finishReload(r: Runner) {
     if (!r.reload) return
+    const previous = r.capacity
     r.reload = 0
     if (r.fire) r.capacity += 10 * count(r, 'belt')
 
@@ -491,6 +501,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     r.chamber = false
     volley(r, Math.floor(r.iq / 5) * count(r, 'property'))
     r.shootTap = -100
+    if (has(r, 'overtime')) copyGun(r, previous, count(r, 'overtime'), false)
   }
   function startReload(r: Runner) {
     if (r.reload) return
@@ -547,6 +558,9 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         ...bullet(r, n * c.bulletDamage * r.power, r.x, r.y - 100, c.bulletSpeed * 0.27 * i),
         extra: true,
       })
+  }
+  function copyGun(r: Runner, left: number, power: number, clone = true) {
+    s.copies.push({ r, x: r.x, y: r.y, left, next: s.tick, power, clone })
   }
 
   function shoot(r: Runner) {
@@ -676,6 +690,14 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       p.reload = 0
       p.chamber = false
       return false
+    })
+    s.copies = s.copies.filter((g) => {
+      if (s.tick >= g.next) {
+        volley(g.r, 1, undefined, g.power, g.x, g.y - 119)
+        g.next = nextFire(g.next, c.shotsPerSecond * g.r.haste)
+        g.left--
+      }
+      return g.left > 0
     })
     s.blobs = s.blobs.filter((b) => {
       if (s.tick === b.lands) {
