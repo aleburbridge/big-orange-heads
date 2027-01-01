@@ -353,3 +353,18 @@ it('Room Temperature IQ', () => {
   step()
   expect(r.emplacements).toBe(0)
 })
+
+it('Calculated Risk', () => {
+  const { s, r, run, game, step, wave } = fight(['calculated'])
+  s.energy = 100
+  r.x = 800
+  game.input('0', { type: 'blast', epoch: 0, seq: 1, aim: 0.5 })
+  step(ticks(s.c.blastHoldSeconds))
+  game.input('0', { type: 'release', epoch: 0, seq: 2, aim: 0.5 })
+  run(false, true, 1)
+  step(ticks(s.c.blastWarningSeconds))
+  expect(r.iq).toBe(110)
+  wave()
+  expect(r.iq).toBe(120)
+  expect(r.hp).toBe(100)
+})

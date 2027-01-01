@@ -79,7 +79,12 @@ type Shot = {
   seek?: number
 }
 type Wave = { x: number; direction: number; hit: Set<string> }
-type Action = { kind: 'blast' | 'goo' | 'gun' | 'locked' | 'slam'; x: number; start: number }
+type Action = {
+  threatened?: Set<string>
+  kind: 'blast' | 'goo' | 'gun' | 'locked' | 'slam'
+  x: number
+  start: number
+}
 type Sound = 'shot' | 'gun' | 'jump' | 'tear' | 'slam' | 'beam' | 'warn' | 'hit' | 'out'
 export type Battle = ReturnType<typeof battle>
 export type Frame = ReturnType<Battle['frame']>
@@ -225,6 +230,23 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   }
   const guns = (r: Runner) => r.emplacements + Math.floor(r.iq / 50) * count(r, 'galaxy')
   const overdraw = (r: Runner) => has(r, 'coward') && r.iq > 0 && r.fire
+  function threatened(r: Runner, a: Action) {
+    const dx = a.x - width / 2,
+      dy = floor - mouthY
+    if (a.kind === 'slam') return Math.abs(r.x - a.x) <= c.slamWidth
+    return (
+      a.kind === 'locked' &&
+      Math.abs((r.x - width / 2) * dy - (r.y - 49 - mouthY) * dx) / Math.hypot(dx, dy) <=
+        c.blastWidth / 2 + runnerRadius
+    )
+  }
+  function watch(a: Action) {
+    a.threatened = new Set(runners.filter((r) => r.hp && threatened(r, a)).map((r) => r.id))
+    return a
+  }
+  function evade(r: Runner, kind: 'wave' | 'locked' | 'slam') {
+    if (kind !== 'slam' && has(r, 'calculated')) changeIq(r, 10 * count(r, 'calculated'))
+  }
 
   function changeIq(r: Runner, delta: number) {
     if (round.players[r.index].hasOrangeHead) return
@@ -267,7 +289,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
           return
         }
         s.energy -= c.blastCost
-        s.action = { kind: 'locked', x, start: s.tick }
+        s.action = watch({ kind: 'locked', x, start: s.tick })
         s.sounds.add('warn')
       }
       return
@@ -287,7 +309,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         discounts = s.tick < rhythmUntil ? Math.min(2, discounts + 1) : 1
         rhythmUntil = s.tick + 3 * hz
       }
-      s.action = { kind: 'slam', x: type === 'left' ? 0 : width, start: s.tick }
+      s.action = watch({ kind: 'slam', x: type === 'left' ? 0 : width, start: s.tick })
       s.sounds.add('warn')
     } else if (type === 'blast' || type === 'goo' || type === 'gun')
       s.action = { kind: type, x, start: s.tick }
@@ -610,10 +632,9 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     }
     if (a.kind === 'locked' && s.tick - a.start >= ticks(c.blastWarningSeconds)) {
       for (const r of runners) {
-        const distance = Math.abs((r.x - width / 2) * dy - (r.y - 49 - mouthY) * dx) / len
-        if (r.hp && distance <= c.blastWidth / 2 + runnerRadius) {
-          hurt(r, c.blastDamage, 0, boss.bonus)
-        }
+        if (!r.hp) continue
+        if (threatened(r, a)) hurt(r, c.blastDamage, 0, boss.bonus)
+        else if (a.threatened?.has(r.id)) evade(r, 'locked')
       }
       if (heat) s.heatedUntil = s.tick + ticks(c.heatedSeconds)
       s.beam = s.tick
@@ -624,10 +645,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (a.kind === 'slam' && s.tick - a.start >= ticks(c.slamWarningSeconds)) {
       const wave: Wave = { x: a.x, direction: a.x === 0 ? 1 : -1, hit: new Set() }
       for (const r of runners)
-        if (r.hp && Math.abs(r.x - a.x) <= c.slamWidth) {
+        if (r.hp && threatened(r, a)) {
           hurt(r, c.slamDamage)
           wave.hit.add(r.id)
-        }
+        } else if (r.hp && a.threatened?.has(r.id)) evade(r, 'slam')
       s.waves.push(wave)
       s.slam = s.tick
       s.slamX = a.x
@@ -664,6 +685,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
           }
           if (floor - r.y < c.waveHeight) hurt(r, c.waveDamage)
           else {
+            evade(r, 'wave')
             if (r.bonus) {
               changeIq(r, r.bonus)
               r.bonus = 0
