@@ -66,7 +66,6 @@ function transparentRunners(runners: HTMLImageElement) {
   return sheet
 }
 
-// The shadow turns continuously with the lane tangent, including between poses.
 function drawShadow(c: CanvasRenderingContext2D, angle: number) {
   const depth = Math.abs(Math.sin(angle))
   c.save()
@@ -146,7 +145,7 @@ export function broadcast(screen: HTMLElement, total: number, round: Pick<Round,
     // the jump. A flying rider must stay in front of its own rail.
     const sprites: { depth: number; draw: () => void }[] = []
     for (const { h, x, y, progress, side, angle } of pack) {
-      const { row, mirror } = raceView(angle, h.genie ? (horse.height / 144 - 1) / 2 : 2)
+      const { row, mirror, facing } = raceView(angle, h.genie ? (horse.height / 144 - 1) / 2 : 2)
       const slow = slowdownAt(h, elapsed)
       // Audio follows the race clock even when an impact is off camera.
       while (hits[h.number - 1] < h.rails.length) {
@@ -230,7 +229,8 @@ export function broadcast(screen: HTMLElement, total: number, round: Pick<Round,
             if (slow) c.globalAlpha = still ? 0.55 : Math.floor((elapsed - slow.start) / 167) % 2 ? 1 : 0.28
             const width = 48 * 1.5
             const height = (width * 144) / 192
-            drawShadow(c, angle)
+            // Epona's shadow changes direction on the same frame as the sprite.
+            drawShadow(c, facing)
             if (mirror) c.scale(-1, 1)
             c.shadowOffsetY = scale
             c.shadowColor = '#001a17a8'

@@ -610,8 +610,14 @@ describe('Playing the Ponies', () => {
     ]
     for (const [i, [row, mirror]] of views.entries()) {
       const angle = (i * Math.PI) / 4
-      expect(raceView(angle, 2)).toEqual({ row, mirror })
-      expect(raceView(angle, 8)).toEqual({ row: row * 4, mirror })
+      expect(raceView(angle, 2)).toEqual({ row, mirror, facing: angle })
+      expect(raceView(angle, 8)).toEqual({ row: row * 4, mirror, facing: angle })
+    }
+    // Epona holds each heading until the midpoint between adjacent views.
+    for (let i = 0; i < 8; i++) {
+      const turn = ((i + 0.5) * Math.PI) / 4
+      expect(raceView(turn - 0.001, 2).facing).toBe((i * Math.PI) / 4)
+      expect(raceView(turn + 0.001, 2).facing).toBe(((i + 1) * Math.PI) / 4)
     }
     const poses = new Set(
       Array.from({ length: 32 }, (_, i) => JSON.stringify(raceView((i * Math.PI) / 16, 8))),
