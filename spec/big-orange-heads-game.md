@@ -261,6 +261,8 @@ Your wishes follow the horse you back each round. The Genie’s wishes stay on E
 
 ## Becoming the Genie
 
+The shared screen labels both games **Genie showdown**. After the countdown, the TV loops the Las Vegas track during play. It pauses with the game and stops when the winner appears.
+
 On the last heart loss there are no wishes. The game draws one of two showdowns at random. Humans compete individually. The outgoing Genie can interfere after eight seconds of play and again eight seconds after each use. Pauses stop this clock.
 
 - **Bumper Balls 64.** Drag to steer. The last human on the island wins. The outgoing Genie taps the arena to aim a metal ball.

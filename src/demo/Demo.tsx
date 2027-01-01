@@ -8,7 +8,7 @@ import { installButtonSounds, prepareCountdown, unlockRoundAudio } from '../host
 import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
 import { MaskPicker } from '../MaskPicker'
-import { Modal, playSurface } from '../common'
+import { Modal, playSurface, showdownLabel } from '../common'
 import { DemoTable } from './table'
 import { isReady, isShowdown } from '../messages'
 import { geenScenario, showdownScenario, players, scenario, omegaWishes, omegaRunners } from './scenario'
@@ -75,7 +75,7 @@ export default function Demo() {
           <Gamepad2 /> Demo
           {game && (
             <small>
-              Reign {game.reign} · {isShowdown(game.phase) ? 'Showdown' : 'Round ' + game.number}
+              Reign {game.reign} · {isShowdown(game.phase) ? showdownLabel : 'Round ' + game.number}
             </small>
           )}
         </div>

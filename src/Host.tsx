@@ -13,7 +13,7 @@ import { isLive, isShowdown, record } from './messages'
 import { validSize, createGame, maxPlayers, minPlayers } from './gameState'
 import { applyRoster, canStartLobby, hosted, lobbyStatus, type LobbySeat } from './lobby'
 import type { MatchView } from './views'
-import { Mascot, Modal, playSurface, Star } from './common'
+import { Mascot, Modal, playSurface, Star, showdownLabel } from './common'
 import { Arena } from './Arena'
 import { CloudPalace } from './sky/CloudPalace'
 import { Masthead, CutType } from './Lettering'
@@ -198,7 +198,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               <>
                 <strong>Reign {active.reign}</strong>
                 <i />
-                {isShowdown(active.phase) ? 'Showdown' : 'Round ' + active.number}
+                {isShowdown(active.phase) ? showdownLabel : 'Round ' + active.number}
               </>
             ) : room ? (
               'Room ' + room

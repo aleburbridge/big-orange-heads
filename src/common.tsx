@@ -16,6 +16,8 @@ function preventBrowserAction(event: SyntheticEvent) {
   if (!target.closest('input, textarea, select, [contenteditable]')) event.preventDefault()
 }
 
+export const showdownLabel = 'Genie showdown'
+
 export const playSurface = {
   'data-play-surface': true,
   onContextMenuCapture: preventBrowserAction,

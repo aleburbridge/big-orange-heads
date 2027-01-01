@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IqText, Scrap } from './common'
+import { IqText, Scrap, showdownLabel } from './common'
 import { isReady, isShowdown } from './messages'
 import type { MatchView } from './views'
 import { Jumbotron } from './Jumbotron'
@@ -8,7 +8,7 @@ import './scoreboard.css'
 export function Scoreboard({ game: g }: { game: MatchView }) {
   // Keep the outcome through the swing. Restored scores have no return cue.
   const [hoist] = useState(g.cue?.kind === 'return' ? g.cue : undefined)
-  const format = isShowdown(g.phase) ? 'Genie showdown' : 'Reign ' + g.reign
+  const format = isShowdown(g.phase) ? showdownLabel : 'Reign ' + g.reign
   const status = isReady(g.phase)
     ? g.ready.size + '/' + g.players.length + ' ready'
     : g.phase === 'reveal'
