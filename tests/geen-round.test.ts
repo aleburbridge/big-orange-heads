@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games, validateOptions } from '../src/catalog'
 import { geenScenario, scenario } from '../src/demo/scenario'
+import { canTake } from '../src/wishes'
 import { validateProgression } from '../src/progressionRules'
 import { iqRecapMs, Session } from '../src/session'
 import { flightMs, type Snapshot } from '../src/messages'
@@ -231,7 +232,7 @@ it('keeps standard demo seats and twist on invalid URL parameters', () => {
   )
 })
 
-it('only omits flight upgrades in Grounded, keeping five repeatable Queen choices', () => {
+it('omits Long Wings in Grounded, keeping five repeatable Queen choices', () => {
   const catalog = games.geen.wishes('genie', 'grounded')
   expect(catalog.some((w) => w.id === 'wings')).toBe(false)
   expect(catalog.filter((w) => !w.unique).length).toBeGreaterThanOrEqual(5)
@@ -241,4 +242,31 @@ it('only omits flight upgrades in Grounded, keeping five repeatable Queen choice
   expect(() => validateProgression(state, games)).toThrow('owned wishes')
   state.twist = 'classic'
   expect(() => validateProgression(state, games)).not.toThrow()
+})
+
+it.each(twists)('offers Worker Wings once and gates all three upgrades in $name', ({ id }) => {
+  const pool = games.geen.wishes('humans', id)
+  const state = geenScenario(defaults, new URLSearchParams({ twist: id }))
+  const worker = state.players[1]
+  const wings = pool.find((w) => w.id === 'flight')!
+  expect(canTake(wings, [], 3)).toBe(true)
+  expect(canTake(wings, ['flight'], 3)).toBe(false)
+  for (const key of ['tailwind', 'plummet', 'stamina']) {
+    const upgrade = pool.find((w) => w.id === key)!
+    expect(canTake(upgrade, [], 3)).toBe(false)
+    expect(canTake(upgrade, ['flight', key], 3)).toBe(true)
+    worker.wishIds = [key]
+    expect(() => validateProgression(state, games)).toThrow()
+    worker.wishIds = ['flight', key, key]
+    expect(() => validateProgression(state, games)).not.toThrow()
+  }
+  expect(build(false, ['tailwind', 'plummet', 'stamina'])).toEqual(build(false, []))
+})
+
+it('isolates the flight and kick demo builds from fresh games', () => {
+  const demo = geenScenario(defaults, new URLSearchParams('seats=3&twist=grounded&builds'))
+  expect(() => validateProgression(demo, games)).not.toThrow()
+  expect(demo.players[1].wishIds).toEqual(['flight', 'tailwind', 'plummet', 'stamina'])
+  expect(demo.players[2].wishIds).toEqual(['punt', 'boot', 'rubber'])
+  expect(geenScenario(defaults, new URLSearchParams()).players.every((p) => !p.wishIds.length)).toBe(true)
 })

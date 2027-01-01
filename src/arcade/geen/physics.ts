@@ -5,6 +5,8 @@ import type { Arena, Body, Character, Point, Rect } from './types'
 export const hz = 60
 export const workerWidth = 0.5509539
 export const workerHeight = 1.180204
+export const warriorWidth = 0.5214176
+export const warriorHeight = 1.431715
 export const queenWidth = 0.447046
 export const queenHeight = 1.50197887
 export const berryRadius = 0.22
@@ -28,11 +30,11 @@ export function across(dx: number, width: number) {
 }
 
 export function halfWidth(p: Character) {
-  return p.genie ? queenWidth / 2 : (workerWidth * p.size) / 2
+  return p.genie ? queenWidth / 2 : ((p.winged ? warriorWidth : workerWidth) * p.size) / 2
 }
 
 export function halfHeight(p: Character) {
-  return p.genie ? queenHeight / 2 : (workerHeight * p.size) / 2
+  return p.genie ? queenHeight / 2 : ((p.winged ? warriorHeight : workerHeight) * p.size) / 2
 }
 
 export function touches(a: Arena, p: Point, rx: number, ry: number, r: Rect) {

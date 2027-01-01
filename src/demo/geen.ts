@@ -1,5 +1,5 @@
 import { arenaFor } from '../arcade/geen/maps'
-import { across, queenHeight, visible, workerHeight } from '../arcade/geen/physics'
+import { across, queenHeight, visible, workerHeight, warriorHeight } from '../arcade/geen/physics'
 import type { Arena, Control, Frame, Point, Rect } from '../arcade/geen/types'
 
 type Player = Frame['players'][number]
@@ -115,6 +115,7 @@ function courseFor(seats: number) {
 // to this controller and clear it on a fresh round or input epoch.
 export function geenBot(random = Math.random) {
   let landing: number | undefined
+  let landingHeight = 0
   let epoch = -1
   return (f: Frame, step: number): Control | undefined => {
     const me = f.players[f.self]
@@ -126,21 +127,31 @@ export function geenBot(random = Math.random) {
     if (me.genie && f.twist !== 'grounded') return { ...packet, ...hunt(arena, f, me, random) }
 
     const dx = (p: Point) => across(p.x - me.x, arena.width)
-    const walk = (x: number, action?: Control['action']): Control => ({
-      ...packet,
-      x: Math.sign(x),
-      y: 0,
-      jumpHeld: true,
-      action,
-    })
+    const walk = (x: number, action?: Control['action']): Control => {
+      if (me.winged)
+        return {
+          ...packet,
+          x: Math.sign(x),
+          y: action === 'jump' ? -1 : 0,
+          action: action === 'throw' ? action : undefined,
+        }
+      return {
+        ...packet,
+        x: Math.sign(x),
+        y: 0,
+        jumpHeld: true,
+        action,
+      }
+    }
     function approach(goal: Point) {
       if (landing !== undefined) {
         const gap = across(landing - me.x, arena.width)
-        return walk(Math.abs(gap) < 0.45 ? 0 : gap)
+        const climb = me.winged && me.y > landingHeight && me.flight > 0
+        return walk(Math.abs(gap) < 0.45 ? 0 : gap, climb ? 'jump' : undefined)
       }
       const here = support(arena, {
         x: me.x,
-        y: me.y + (me.genie ? queenHeight : me.size * workerHeight) / 2 - 0.05,
+        y: me.y + (me.genie ? queenHeight : me.size * (me.winged ? warriorHeight : workerHeight)) / 2 - 0.05,
       })
       const options = paths.get(support(arena, goal))?.get(here)
       if (!options?.length || !me.grounded) return walk(dx(goal))
@@ -152,6 +163,7 @@ export function geenBot(random = Math.random) {
       // Brake before reversing at high speed under a low ceiling.
       if (me.genie && hop.jump && me.vx * dir < -6) return walk(dir)
       landing = hop.land
+      landingHeight = hop.to.y - (me.size * warriorHeight) / 2 - 0.35
       return walk(dir, hop.jump ? 'jump' : undefined)
     }
     if (me.genie) {

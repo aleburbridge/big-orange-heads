@@ -165,3 +165,25 @@ it('interpolates through the horizontal seam without animating a respawn or muta
   f.players[1].out = 1
   expect(between(arena, next, f, 0.5).players[1].x).toBe(0.75)
 })
+
+it('draws Warrior wings behind the carrier on both screens and hides them on knockout', () => {
+  const { state } = match(3, 0, 'grounded')
+  const worker = state.players[1]
+  worker.winged = worker.carrying = true
+  for (const self of [undefined, 1]) {
+    const screen = stage(true, self)
+    const draw = () =>
+      screen.paint(
+        self === undefined ? state : between(state.arena, frame(state, worker, 'grounded'), undefined, 1),
+      )
+    worker.out = 0
+    draw()
+    expect(screen.count('/wings.png')).toBe(1)
+    expect(screen.art[screen.art.findIndex((path) => path.endsWith('/wings.png')) + 1]).toMatch(
+      /workers.png$/,
+    )
+    worker.out = 100
+    draw()
+    expect(screen.count('/wings.png')).toBe(0)
+  }
+})

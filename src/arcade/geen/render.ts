@@ -168,6 +168,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
 
   function worker(p: Sprite, skin: number, tick: number) {
     ctx.scale(p.size * p.facing, p.size)
+    if (p.winged && p.grounded) ctx.translate(0, 3)
     const moving = Math.abs(p.vx) > 0.25
     const pose = !p.grounded || (!p.carrying && p.cooldown > throwCooldown - 8) ? 4 : moving ? 2 : 0
     const frame = reduced
@@ -177,6 +178,10 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
         : pose === 2
           ? Math.floor(tick * 0.3) % 10
           : Math.floor(tick * 0.16) % 18
+    if (p.winged) {
+      const flap = reduced || p.grounded || p.flight <= 0 ? 0 : Math.floor((tick * 5) / 8) % 5
+      cell('wings', flap, 0, 48, 24, -26, -19)
+    }
     cell('workers', frame, skin * 6 + pose + Number(p.carrying), 36, 48, -18, -29)
     if (p.protection) {
       put('guard', 11, -18, 8, 36)
@@ -274,7 +279,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
         const frame = Math.floor((respawnTicks(players.length, hz) - p.out) / 2)
         if (!reduced && frame < 18) at(p, 2, () => cell('shatter', frame, 0, 96, 96, -48, -48))
       } else {
-        at(p, 1, () => worker(p, index % 5, tick + index * 7))
+        at(p, p.winged ? 1.2 : 1, () => worker(p, index % 5, tick + index * 7))
       }
     }
     const genie = players.find((p) => p.genie)!

@@ -16,12 +16,17 @@ function neutral() {
   }
 }
 
-export function motion(p: Character, spawn: Point, perks: Build, canFly = p.genie) {
+export function motion(p: Character, spawn: Point, perks: Build, canFly = p.genie || p.winged) {
   return {
     p,
     spawn,
     perks,
     canFly,
+    flightTicks: Math.round(3 * hz * perks.flight),
+    flaps: [] as number[],
+    flapTicks: 0,
+    wasUp: false,
+    lift: 0,
     stick: neutral(),
     coyote: 0,
     jumping: -1,
@@ -33,6 +38,9 @@ export type Actor = ReturnType<typeof motion>
 
 export function resetInput(a: Actor) {
   a.stick = neutral()
+  a.flapTicks = 0
+  a.wasUp = false
+  if (a.p.out) a.flaps.length = 0
   a.p.epoch++
 }
 
@@ -80,10 +88,11 @@ function horizontal(a: Actor, limit: number, acceleration: number, drag: number)
     p.vx *= 1 - 1 / hz
     return
   }
-  const x = Math.abs(stick.x) > 0.1 ? stick.x : 0
+  const speed = p.winged && !p.grounded ? perks.airspeed : perks.speed
+  const x = Math.abs(stick.x) <= 0.1 ? 0 : p.winged ? Math.sign(stick.x) : stick.x
   if (x) p.facing = Math.sign(x)
   const friction = p.vx * x > 0 ? 0 : p.vx * drag
-  p.vx = clamp(p.vx + (x * acceleration * perks.speed - friction) / hz, limit * perks.speed)
+  p.vx = clamp(p.vx + (x * acceleration * speed - friction) / hz, limit * speed)
 }
 
 export function run(a: Actor, scale: number, emit?: Emit) {
@@ -112,6 +121,44 @@ export function run(a: Actor, scale: number, emit?: Emit) {
       gravity -= 20 * (1 - Math.sin((Math.min(1, (t - a.released) / 0.03) * Math.PI) / 2))
   }
   p.vy = Math.max(-takeoff, Math.min(11.3, p.vy + gravity / hz))
+}
+
+// WarriorBrain runs the short ground launch before ClassicFlight. Each
+// auto-flap adds an independent 0.3 s force, even when it overlaps another.
+export function flyWorker(a: Actor, scale: number, emit?: Emit) {
+  const { p, stick, perks, flaps } = a
+  const up = stick.y < -0.1 && p.flight > 0 && !a.glance
+  if (p.grounded) horizontal(a, 5.6, 10, 16)
+  else horizontal(a, 6, 30, 2)
+
+  if (p.grounded && up) {
+    a.jumping = 0
+    a.released = -1
+  }
+  if (!p.flight) flaps.length = 0
+  if (!p.grounded) {
+    for (let i = flaps.length - 1; i >= 0; i--) if (--flaps[i] === 0) flaps.splice(i, 1)
+    // ShouldFlap checks the zero-based counter before incrementing. The
+    // ground launch doesn't advance it. A fresh airborne press flaps now.
+    const flap = up && (!a.wasUp || a.flapTicks % 8 === 0)
+    a.flapTicks = up && a.wasUp ? a.flapTicks + 1 : 1
+    if (flap) {
+      if (flaps.length === 5) flaps.shift()
+      flaps.push(18)
+      emit?.('flap')
+    }
+  }
+  a.wasUp = up
+  // An intentional takeoff uses normal movement gravity until landing.
+  // Stepping off a ledge uses the flight profile instead.
+  const gravity = (p.grounded || a.jumping >= 0 ? 35 : 50) * scale
+  if (!up) a.released = a.jumping
+  const launch = a.jumping >= 0 && a.jumping < 3 && a.released < 0 ? 190 * perks.jump : 0
+  if (a.jumping >= 0) a.jumping++
+  const force = a.glance ? 0 : 60 * flaps.length
+  const fall = p.vy >= 0 && !up ? perks.fall : 1
+  a.lift = launch + force - gravity * fall
+  p.vy = Math.max(-10 * perks.airspeed, Math.min(10, p.vy - a.lift / hz))
 }
 
 export function moveQueen(a: Actor, scale: number, duration: number, emit?: Emit) {
@@ -151,8 +198,13 @@ export function travel(a: Actor, arena: Arena, dt: number) {
   const hit = move(arena, p, halfWidth(p), halfHeight(p), p.vx * dt, p.vy * dt)
   if (hit.wall) p.vx = 0
   if (hit.vertical) {
-    if (p.vy < 0) a.jumping = -1
-    p.vy = 0
+    if (p.winged && p.vy < 0) {
+      const rebound = Math.min(4, -0.6 * p.vy)
+      p.vy = Math.max(0, rebound - (0.6 * Math.max(0, a.lift)) / hz)
+    } else {
+      if (p.vy < 0) a.jumping = -1
+      p.vy = 0
+    }
   }
   return hit
 }
@@ -161,7 +213,12 @@ export function land(a: Actor, arena: Arena, emit?: Emit) {
   const { p } = a
   const wasGrounded = p.grounded
   p.grounded = p.vy >= 0 && supported(arena, p, halfWidth(p), halfHeight(p))
+  if (a.canFly) {
+    const total = a.flightTicks
+    p.flight = p.grounded ? 1 : Math.max(0, Math.round(p.flight * total) - 1) / total
+  }
   if (p.grounded) {
+    a.flaps.length = 0
     if (!wasGrounded) emit?.('land')
     a.jumping = -1
     a.coyote = 0

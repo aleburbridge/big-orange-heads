@@ -35,6 +35,7 @@ export function frame(field: Field, seat: Character, twist = 'classic'): Frame {
       dashX: p.dashX,
       dashY: p.dashY,
       cooldown: p.cooldown,
+      winged: p.winged,
       flight: p.flight,
     })),
     bombs: field.bombs.map((b) => ({ ...body(b), fuse: b.fuse })),

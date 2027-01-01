@@ -11,7 +11,7 @@ export const twists = [
   pick(
     'grounded',
     'Grounded',
-    'No flight. The Queen runs and jumps at double speed and dashes horizontally.',
+    'The Queen cannot fly. She runs and jumps at double speed and dashes horizontally.',
   ),
 ]
 
@@ -33,7 +33,22 @@ export function respawnTicks(totalSeats: number, hz: number) {
   return Math.round(respawnSeconds(totalSeats) * hz)
 }
 
+function flightUpgrade(id: string, name: string, text: string): Wish {
+  return { ...pick(id, name, text), requires: { wishes: ['flight'] } }
+}
+
 const worker: Wish[] = [
+  {
+    ...pick(
+      'flight',
+      'Worker Wings',
+      'Drag up to fly for 3 seconds. Land to refill. Tap the right half to throw.',
+    ),
+    unique: true,
+  },
+  flightUpgrade('tailwind', 'Tailwind', 'Fly 25% faster.'),
+  flightUpgrade('plummet', 'Fast Fall', 'Gain 25% more gravity while falling.'),
+  flightUpgrade('stamina', 'Endurance', 'Fly 25% longer between landings.'),
   pick('bullseye', 'Bullseye', 'Gain 5 IQ when your thrown berry hits the Queen.'),
   pick('pitch', 'Fastball', 'Throw berries 25% faster.'),
   pick('impact', 'Heavy Pulp', 'Your throws knock the Queen back 40% harder.'),
@@ -66,6 +81,7 @@ export function wishes(side: Side, twist?: string) {
 
 export function build(genie: boolean, ids: readonly string[]): Build {
   const n = (id: string) => copies(ids, id)
+  const winged = !genie && ids.includes('flight')
   return {
     speed: genie
       ? 1 + 0.15 * n('swift') + 0.05 * n('tax')
@@ -79,7 +95,9 @@ export function build(genie: boolean, ids: readonly string[]): Build {
     power: genie ? 1 : 1 + 0.4 * n('impact'),
     deathCost: genie ? 0 : 5 * n('rush'),
     hitIq: genie ? 0 : 5 * n('bullseye'),
-    flight: genie ? 1 + 0.25 * n('wings') : 1,
+    flight: genie ? 1 + 0.25 * n('wings') : winged ? 1 + 0.25 * n('stamina') : 0,
+    airspeed: winged ? 1 + 0.25 * n('tailwind') : 1,
+    fall: winged ? 1 + 0.25 * n('plummet') : 1,
     cooldown: genie ? 0.8 ** n('quick') : 1,
     distance: genie && n('reach') ? 2 : 1,
     bombs: genie ? n('mines') : 0,

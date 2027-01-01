@@ -162,7 +162,7 @@ export function controller(phone: Phone) {
   function onKey(e: KeyboardEvent) {
     if (!live() || (e.type === 'keydown' && (e.altKey || e.ctrlKey || e.metaKey))) return
     let action: Action | undefined
-    if (e.code === 'Space') action = genie ? 'dash' : 'jump'
+    if (e.code === 'Space') action = genie ? 'dash' : canFly ? 'throw' : 'jump'
     if (!genie && e.code === 'KeyF') action = 'throw'
     if (genie && !canFly && movement[e.code] === 'up') action = 'jump'
     const k = action || movement[e.code]
@@ -193,19 +193,21 @@ export function controller(phone: Phone) {
         screen = monitor(canvas, f)
         if (paused) screen.paused(true)
         genie = me.genie
-        canFly = genie && f.twist !== 'grounded'
+        canFly = genie ? f.twist !== 'grounded' : me.winged
         panel.dataset.role = genie ? 'queen' : 'worker'
         help.textContent = canFly
-          ? 'WASD or arrows to fly · Space to dash'
+          ? genie
+            ? 'WASD or arrows to fly · Space to dash'
+            : 'Hold W or ↑ to fly · Space to throw'
           : genie
             ? 'A / D to run · W to jump · Space to dash'
             : 'A / D to run · Space to jump · F to throw'
         flight.hidden = !canFly
         stick.setAttribute('aria-label', canFly ? 'Fly' : 'Move left or right')
-        hint.textContent = canFly ? 'Drag to fly' : 'Drag to run'
+        hint.textContent = me.winged ? 'Drag up to fly' : canFly ? 'Drag to fly' : 'Drag to run'
         if (!canFly) button('jump', 'Jump', true)
         if (genie) button('dash', 'Dash', canFly)
-        else button('throw', 'Throw', false)
+        else button('throw', 'Throw', canFly)
       }
       if (latest) screen?.receive(f)
       if (latest?.epoch !== f.epoch || me.out || f.winner) clear()
@@ -250,6 +252,7 @@ function feedback(f: Frame, me: Frame['players'][number]) {
     if (me.cooldown) return 'Recovering'
     return f.twist !== 'grounded' && me.flight <= 0 ? 'Land to recharge' : 'Dash ready'
   }
+  if (me.winged && me.flight <= 0) return 'Land to recharge'
   if (me.carrying) return me.cooldown ? 'Throw in ' + (me.cooldown / hz).toFixed(1) + 's' : 'Berry in hand'
   return me.protection ? 'Shielded' : 'Find a berry'
 }

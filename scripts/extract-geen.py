@@ -69,8 +69,13 @@ def poses(prefix, count, first=1):
     return [prefix + str(i) for i in range(first, first + count)]
 
 
+def worker_wings(sprites):
+    sheet("wings", sprites, [poses("blue-warrior-wingflap-", 5)], (48, 24), (26, 22))
+
+
 def players():
     sprites = assets("playersprites", "Sprite")
+    worker_wings(sprites)
     workers = sheet(
         "workers",
         sprites,
@@ -208,7 +213,8 @@ def effects():
     path.write_bytes(formatted.stdout)
 
 
-effects()
-players()
-items()
-scenery()
+if __name__ == "__main__":
+    effects()
+    players()
+    items()
+    scenery()

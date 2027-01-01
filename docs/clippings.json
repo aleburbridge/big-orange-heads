@@ -65,6 +65,7 @@
     "race/hurdle-blast.webp": [],
     "race/course": [239,240,241,242,243,244],
     "geen/workers.png": [248],
+    "geen/wings.png": [305],
     "geen/queens.png": [249],
     "geen/queen.png": [250],
     "geen/worker.png": [251],
@@ -433,6 +434,7 @@
     ["Killer Queen Black/StreamingAssets/assets_gameplay#Arrow_Gold",[0,0,100,100],null],
     ["Killer Queen Black/StreamingAssets/assets_gameplay#Arrow_Blue",[0,0,100,100],null],
     ["big-orange-head.png",[0,0,100,100],"path('M122 262 C122 146 218 51 334 51 C451 51 545 147 545 262 C545 378 450 473 334 473 C218 473 122 379 122 262Z')"],
-    ["big-orange-head.png",[0,0,100,100],"path('M185 800 Q185 673 200 583 Q201 568 228 561 L292 534 304 524 Q325 515 365 523 L379 534 453 565 Q471 571 473 592 Q488 676 487 800Z')"]
+    ["big-orange-head.png",[0,0,100,100],"path('M185 800 Q185 673 200 583 Q201 568 228 561 L292 534 304 524 Q325 515 365 523 L379 534 453 565 Q471 571 473 592 Q488 676 487 800Z')"],
+    ["Killer Queen Black/StreamingAssets/assets_playersprites#blue-warrior-wingflap-1..5",[0,0,100,100],null]
   ]
 }

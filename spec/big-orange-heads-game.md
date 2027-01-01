@@ -55,6 +55,7 @@ Your phone shows the full arena in both orientations. A small triangle points to
 
 - **Queen.** In every twist except Grounded, steer in any direction. You have three seconds of flight between landings. Aim and tap anywhere on the right half to dash, or centre the stick to dash in the direction you face. A dash lasts 0.3 seconds and takes 0.3 seconds to recharge. A solid wall stops it. Only dashes can kill. Ordinary contact bumps players apart.
 - **Workers.** Drag left or right to run. Tap the right half for a short hop or hold it to reach higher ledges. Touch a loose berry to pick it up. Carry it into the hive or press Throw in the bottom right to launch it in the direction you face. Run or jump first to add momentum. An empty-handed teammate can catch a pass.
+- **Worker Wings.** This wish works in every twist, including Grounded. Drag up on the left to take off and keep flapping. Release to fall as the last flaps wear off. The flight meter lasts three seconds in the air and refills on landing or respawn. Tap anywhere on the right half to throw a berry. You can still pick up, carry, kick and score berries. Only the Queen can dash.
 - **Loose berries.** The Queen and Workers already holding a berry kick other berries. A berry kicked or thrown by a Worker can knock the Queen back and interrupt a dash. Only throws earn Bullseye IQ. Berries bounce off the scenery, each other and bombs. A knockout drops the carried berry. Every berry that touches the hive scores once, even after a ricochet or while carried. A deposited berry stays put.
 - **Respawns.** A Worker returns to their own ledge with 2.2 seconds of protection. Two Workers wait five seconds. Each additional Worker adds three seconds to the respawn delay. No wish or twist changes it.
 
@@ -71,10 +72,14 @@ Your phone shows the full arena in both orientations. A small triangle points to
 
 **Grounded.** The Queen starts on the hive ledge and cannot fly. Use the same run and jump controls as a Worker. Dash replaces Throw in the corner. She runs at twice her usual speed and jumps with twice a Worker’s takeoff speed. Hold Jump to go higher. Dashes are horizontal, including in midair. Only dashes can knock out Workers. Long Wings is unavailable in this twist.
 
-**Wishes.** Each copy adds the listed effect to its owner. Knockback resistance and cooldown reductions apply to the remaining value. Double Dash is available once.
+**Wishes.** Each copy adds the listed effect to its owner. Knockback resistance and cooldown reductions apply to the remaining value. Double Dash and Worker Wings are each available once. Worker Wings unlocks Tailwind, Fast Fall and Endurance.
 
 | Worker wish | Effect |
 | --- | --- |
+| Worker Wings | Fly for three seconds between landings. |
+| Tailwind | Increase horizontal flight speed and maximum climb speed by 25%. |
+| Fast Fall | Increase gravity by 25% when falling without flapping. |
+| Endurance | Extend flight time by 25% of the original three seconds. |
 | Fastball | Throw 25% faster. |
 | Heavy Pulp | Knock the Queen back 40% harder with a throw. |
 | Bullseye | Gain 5 IQ for hitting the Queen, at most once per throw. |

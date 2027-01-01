@@ -25,6 +25,8 @@ export type Build = {
   hitIq: number
   deathCost: number
   flight: number
+  airspeed: number
+  fall: number
   cooldown: number
   distance: number
   bombs: number
@@ -52,6 +54,7 @@ export type Character = Body & {
   dashY: number
   dash: number // remaining ticks
   cooldown: number // remaining ticks
+  winged: boolean
   flight: number // available fraction 0..1
   epoch: number
 }

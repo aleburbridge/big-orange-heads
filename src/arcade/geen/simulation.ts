@@ -1,8 +1,18 @@
 import type { Emit } from './events'
 import { berryPhysics } from './berries'
 import { arenaFor } from './maps'
-import { accept, moveQueen, land, motion, resetInput, run, travel, type Actor } from './motion'
-import { across, contact, halfHeight, halfWidth, hz, queenHeight, visible, workerHeight } from './physics'
+import { accept, moveQueen, land, motion, resetInput, run, flyWorker, travel, type Actor } from './motion'
+import {
+  across,
+  contact,
+  halfHeight,
+  halfWidth,
+  hz,
+  queenHeight,
+  visible,
+  warriorHeight,
+  workerHeight,
+} from './physics'
 import type { Character, Field, Setup } from './types'
 import { build, respawnTicks, twistRules } from './wishes'
 
@@ -30,10 +40,12 @@ export function createMatch(round: Setup, audio?: Emit) {
   const actors = round.players.map(({ id, name, wishIds, mask }, index) => {
     const genie = id === round.genieId
     const perks = build(genie, wishIds)
+    const winged = !genie && perks.flight > 0
+    const canFly = genie ? !rules.grounded : winged
     const spawn = { ...(genie ? arena.queen : arena.workers[worker++]) }
     if (!genie) {
-      // The map gives a full-size centre. Keep smaller Workers' feet on the ledge.
-      spawn.y += (workerHeight * (1 - perks.size)) / 2
+      // Keep both body sizes and Fun Size variants standing on the ledge.
+      spawn.y += (workerHeight - (winged ? warriorHeight : workerHeight) * perks.size) / 2
     }
     return motion(
       {
@@ -55,12 +67,13 @@ export function createMatch(round: Setup, audio?: Emit) {
         dashX: 0,
         dashY: 0,
         cooldown: 0,
-        flight: genie && rules.grounded ? 0 : 1,
+        winged,
+        flight: canFly ? 1 : 0,
         epoch: 1,
       },
       spawn,
       perks,
-      genie && !rules.grounded,
+      canFly,
     )
   })
   const queen = actors.find((a) => a.p.genie)!
@@ -68,7 +81,6 @@ export function createMatch(round: Setup, audio?: Emit) {
   const q = queen.p
   const dashTime = Math.round(0.3 * hz * queen.perks.distance)
   const dashCooldown = Math.max(1, Math.round(0.3 * hz * queen.perks.cooldown * rules.cooldown))
-  const flightTime = Math.round(3 * hz * queen.perks.flight)
   const bombCount = queen.perks.bombs + rules.bombs
   let dropped = 0
   const state: Field = {
@@ -108,13 +120,14 @@ export function createMatch(round: Setup, audio?: Emit) {
     if (p.out || p.protection) return
     const dx = across(p.x - q.x, arena.width),
       dy = p.y - q.y
-    const overlapX = halfWidth(q) + (0.757 * p.size) / 2 - Math.abs(dx)
-    const overlapY = halfHeight(q) + 0.6 * p.size - Math.abs(dy)
+    const rx = p.winged ? halfWidth(p) : (0.757 * p.size) / 2
+    const ry = p.winged ? halfHeight(p) : 0.6 * p.size
+    const overlapX = halfWidth(q) + rx - Math.abs(dx)
+    const overlapY = halfHeight(q) + ry - Math.abs(dy)
     const body = overlapX >= 0 && overlapY >= 0
     if (q.dash) {
       const tip = { x: q.x + 0.6 * q.dashX, y: q.y + 0.6 * q.dashY }
-      if ((body || contact(arena, tip, 0.34, p, (0.757 * p.size) / 2, 0.6 * p.size)) && visible(arena, q, p))
-        die(a)
+      if ((body || contact(arena, tip, 0.34, p, rx, ry)) && visible(arena, q, p)) die(a)
     } else if (body && !a.glance && !queen.glance && visible(arena, q, p)) {
       // Ordinary contact only bumps opponents. Separate side hits and
       // exchange vertical speed on head bounces.
@@ -157,6 +170,7 @@ export function createMatch(round: Setup, audio?: Emit) {
         if (--p.out) continue
         Object.assign(p, a.spawn)
         p.grounded = true
+        if (p.winged) p.flight = 1
         p.protection = Math.round(2.2 * hz)
         resetInput(a)
         emit?.('respawn')
@@ -165,7 +179,8 @@ export function createMatch(round: Setup, audio?: Emit) {
       if (a.glance) a.glance--
       if (p.genie) moveQueen(a, rules.gravity, dashTime, emit)
       else {
-        run(a, rules.gravity, emit)
+        if (p.winged) flyWorker(a, rules.gravity, emit)
+        else run(a, rules.gravity, emit)
         if (a.stick.throw) {
           berries.release(a, a.stick.throw)
           a.stick.throw = 0
@@ -202,8 +217,6 @@ export function createMatch(round: Setup, audio?: Emit) {
       if (q.dash && stopped) endDash()
     }
     for (const a of actors) if (!a.p.out) land(a, arena, emit)
-    if (queen.canFly)
-      q.flight = q.grounded ? 1 : Math.max(0, Math.round(q.flight * flightTime) - 1) / flightTime
     if (q.dash > 0 && --q.dash === 0) endDash()
   }
   return { state, step, input, reset }

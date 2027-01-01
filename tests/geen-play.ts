@@ -1,6 +1,7 @@
 import defaults from '../spec/big-orange-heads-options.json'
 import { frame } from '../src/arcade/geen/frame'
 import { createMatch, hz } from '../src/arcade/geen/simulation'
+import { canTake } from '../src/wishes'
 import { wishes } from '../src/arcade/geen/wishes'
 import { geenBot } from '../src/demo/geen'
 
@@ -14,11 +15,13 @@ function seeded(seed: number) {
 export function match(seats: number, seed: number, twist: string, withWishes = false) {
   const picks = seeded(seed + 2)
   function pair(queen: boolean) {
-    const pool = [...wishes(queen ? 'genie' : 'humans', twist)]
-    const first = Math.floor(picks() * pool.length)
-    const chosen = pool[first]
-    if (chosen.unique) pool.splice(first, 1)
-    return [chosen.id, pool[Math.floor(picks() * pool.length)].id]
+    const pool = wishes(queen ? 'genie' : 'humans', twist)
+    const ids: string[] = []
+    while (ids.length < 2) {
+      const choices = pool.filter((wish) => canTake(wish, ids, seats - 1))
+      ids.push(choices[Math.floor(picks() * choices.length)].id)
+    }
+    return ids
   }
   const players = Array.from({ length: seats }, (_, i) => ({
     name: 'Seat ' + i,

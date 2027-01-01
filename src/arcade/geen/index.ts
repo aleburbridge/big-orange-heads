@@ -14,7 +14,7 @@ export const geen: Game = {
     genie:
       'Drag on the left to steer. Tap the right half to dash. In Grounded, tap to jump and use Dash in the corner.',
     humans:
-      'Drag on the left to run. Hold the right half to jump higher. Carry or throw berries into the hive.',
+      'Drag left or right to run. Hold the right half to jump higher. With wings, drag up to fly and tap right to throw.',
   },
   readyCue: (options, seats) =>
     options.minigames.geen.berryGoals[seats - 3] +
