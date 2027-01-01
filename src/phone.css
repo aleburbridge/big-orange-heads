@@ -149,6 +149,11 @@
   border-color: #872314;
   background: #fff6de5e;
 }
+.seat-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .phone-join .eyebrow,
 .admission {
   color: var(--ivory);
@@ -554,7 +559,7 @@
   .phone-join:has(.buzz) h1 {
     align-self: end;
   }
-  .phone-join .admission {
+  .phone-join .seat-tools {
     align-self: start;
   }
   .phone-join .buzz .wave-label {

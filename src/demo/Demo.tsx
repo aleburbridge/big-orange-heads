@@ -6,6 +6,7 @@ import { Gamepad2, House, RotateCcw } from 'lucide-react'
 import { Arena } from '../Arena'
 import { prepareCountdown } from '../hostAudio'
 import { Controller } from '../Controller'
+import { useFullscreen } from '../useFullscreen'
 import { games, readOptions } from '../catalog'
 import { MaskPicker } from '../MaskPicker'
 import { Modal, playSurface } from '../common'
@@ -37,6 +38,7 @@ function initialDemo(settings: Options) {
 }
 
 export default function Demo() {
+  const fullscreen = useFullscreen()
   const screen = useRef<HTMLDivElement>(null)
   const [body, setBody] = useState<HTMLElement>()
   const [options, setOptions] = useState<Options>()
@@ -89,8 +91,10 @@ export default function Demo() {
           <button onClick={lobby}>
             <House /> <span>Lobby</span>
           </button>
+          {fullscreen.button}
         </nav>
       </header>
+      {fullscreen.prompt}
       {error && (
         <div role="alert" className="error">
           {error}

@@ -14,6 +14,11 @@ export async function checkDemo(browser, origin, options) {
   try {
     await demo.goto(new URL('?demo=geen&seats=3&twist=bombs', origin).href)
     await ready.waitFor()
+    const fullscreen = demo.getByRole('button', { name: 'Fullscreen', exact: true })
+    await fullscreen.click()
+    await demo.getByRole('button', { name: 'Exit fullscreen' }).click()
+    await fullscreen.waitFor()
+    assert.equal(await pad.getByRole('button', { name: /fullscreen/i }).count(), 0)
     // The demo phone lives in a different document from the host.
     for (const label of [demo.locator('.room-mark'), pad.locator('.phone-bar strong')]) {
       const gestures = await label.evaluate((el) => {
