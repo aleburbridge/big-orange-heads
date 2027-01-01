@@ -677,7 +677,6 @@ async function checkShowdown(page, { send, inputs }) {
   update(0)
   const world = page.locator('.showdown-field .game-world')
   await world.waitFor()
-  update(1)
   await page.waitForFunction(() => document.querySelector('.showdown-field .game-world')?.height === 384)
   const screen = page.getByLabel('Drag to steer', { exact: true })
   const box = await screen.boundingBox()
@@ -698,7 +697,7 @@ async function checkShowdown(page, { send, inputs }) {
   await page.mouse.move(x + 45, y, { steps: 4 })
   await page.mouse.up()
   assert.equal(await screen.evaluate((c) => c.draws), 0)
-  // A lost WebGL scene must leave the same playable canvas and release the old layer.
+  // A failed scene is released without replacing the steering surface.
   await world.evaluate((c) => c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
   update(2)
   await world.waitFor({ state: 'detached' })

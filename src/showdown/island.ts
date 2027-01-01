@@ -2,12 +2,12 @@ import * as T from 'three'
 import { worldRenderer } from '../worldRenderer'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { ocean, oceanBackground } from './water'
-import { nameLabelSeconds } from './draw'
 import { makeRider } from './rider'
 import digits from './countdown.png'
 import source from './bumper.glb?url'
 import { flightSeconds, shrinkSeconds, type ArenaView } from './arena'
 
+const nameLabelSeconds = 10
 let clockImage: HTMLImageElement
 let models: Promise<GLTF> | undefined
 export function loadModels() {
@@ -159,7 +159,6 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
     c.clearRect(0, 0, width, height)
     c.scale(height / 1000, height / 1000)
     labels(c, camera, a, time, self)
-    return true
   }
   return {
     draw,

@@ -1,7 +1,6 @@
 import { WebGLRenderer } from 'three'
 
-// Leave the 3D frame on the GPU. The transparent 2D canvas above it owns
-// labels, controls and the fallback picture if WebGL is unavailable.
+// Leave the 3D frame on the GPU. The transparent canvas above it owns labels and controls.
 export function worldRenderer(hud: HTMLCanvasElement) {
   const canvas = hud.ownerDocument.createElement('canvas')
   const renderer = new WebGLRenderer({ canvas })

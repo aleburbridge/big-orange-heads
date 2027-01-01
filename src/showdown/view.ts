@@ -1,12 +1,7 @@
-import { center, drawArena, scale } from './draw'
 import type { ArenaView } from './arena'
 import type { createIsland } from './island'
 
-export function prepareShowdown() {
-  void prepareIsland()
-}
-
-async function prepareIsland() {
+export async function prepareShowdown() {
   if (typeof WebGL2RenderingContext === 'undefined') return
   try {
     const { loadModels, createIsland } = await import('./island')
@@ -17,48 +12,59 @@ async function prepareIsland() {
   }
 }
 
-// Keep the same canvas for steering and aiming. The overhead field stays
-// playable while textures load, and on browsers without a WebGL 2 context.
 export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
   let island: ReturnType<typeof createIsland> | undefined
   let stopped = false
-  let projected = false
-  void prepareIsland()
-    .then((create) => {
-      if (!stopped) island = create?.(pen.canvas, self)
-    })
-    .catch((error) => console.warn('Using overhead arena', error))
-  function release() {
+  let pending: [ArenaView, number, number] | undefined
+
+  function message(text: string) {
+    const { width, height } = pen.canvas
+    pen.resetTransform()
+    pen.clearRect(0, 0, width, height)
+    pen.textAlign = 'center'
+    pen.fillStyle = '#fff3d9'
+    pen.font = '900 ' + height / 20 + 'px "Orange Hand", sans-serif'
+    pen.fillText(text, width / 2, height / 2, width * 0.9)
+  }
+  function stop() {
+    stopped = true
+    pending = undefined
     const current = island
     island = undefined
     try {
       current?.dispose()
     } catch (error) {
-      console.warn('Could not release arena renderer', error)
+      console.warn('Could not release island', error)
     }
   }
-  return {
-    draw(arena: ArenaView, time: number, genieSeat: number) {
-      projected = false
-      try {
-        projected = !!island?.draw(pen, arena, time, genieSeat)
-      } catch (error) {
-        // Simulation, packet delivery and handoff must survive a failed frame.
-        release()
-        console.warn('Using overhead arena', error)
-      }
-      if (!projected) {
-        if (pen.canvas.width !== pen.canvas.height) pen.canvas.width = pen.canvas.height
-        drawArena(pen, arena, time, self)
-      }
-    },
-    target(x: number, y: number) {
-      if (projected && island) return island.target(x, y)
-      return { x: (1000 * x - center) / scale, y: (1000 * y - center) / scale }
-    },
-    stop() {
-      stopped = true
-      release()
-    },
+  function failed(error?: unknown) {
+    if (error) console.warn('Could not display island', error)
+    message('3D arena unavailable')
+    stop()
   }
+  function draw(arena: ArenaView, time: number, genieSeat: number) {
+    if (stopped) return
+    if (!island) {
+      // A phone may receive just one frame for the whole countdown.
+      pending = [arena, time, genieSeat]
+      return
+    }
+    try {
+      island.draw(pen, arena, time, genieSeat)
+    } catch (error) {
+      // A display failure must not interrupt simulation or the next handoff.
+      failed(error)
+    }
+  }
+  message('Loading island…')
+  void prepareShowdown()
+    .then((create) => {
+      if (stopped) return
+      if (!create) return failed()
+      island = create(pen.canvas, self)
+      if (pending) draw(...pending)
+      pending = undefined
+    })
+    .catch(failed)
+  return { draw, target: (x: number, y: number) => island?.target(x, y), stop }
 }
