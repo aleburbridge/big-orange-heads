@@ -94,7 +94,12 @@ try {
   await qr.waitFor()
   await host.evaluate(() => document.fonts.ready.then(() => true))
   assert.equal(await host.locator('.topline .lucide-wifi, .invitation p').count(), 0)
-  assert.equal(await host.locator('.qr + .copy').innerText(), 'Copy invite link')
+  const copy = host.locator('.qr + .copy')
+  assert.equal(await copy.innerText(), 'Copy invite link')
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url })
+  await copy.click()
+  await host.getByRole('button', { name: 'Copied', exact: true }).waitFor()
+  const copiedLink = await host.evaluate(() => navigator.clipboard.readText())
   const wings = host.locator('.butterfly, .orbit-butterfly')
   assert.equal(await wings.count(), 5)
   assert.ok(
@@ -136,7 +141,9 @@ try {
   assert.equal(await host.getByRole('button', { name: 'How to play' }).count(), 0)
   await host.getByLabel('Connections').click()
   const link = await host.locator('.join-link').innerText()
+  assert.equal(copiedLink, link)
   await host.getByRole('button', { name: 'Close', exact: true }).click()
+  assert.ok(!(await host.locator('.hero .invitation').innerText()).includes(link))
   // Load in parallel, then join in order so the seeded draw selects Grant.
   const phones = await Promise.all(
     ['Peaches', 'Olive', 'Grant'].map(async (name) => {

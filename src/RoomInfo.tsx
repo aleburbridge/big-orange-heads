@@ -75,7 +75,6 @@ export function Invitation({ link, rejoin, mask, openConnections }: InvitationPr
           </>
         )}
       </button>
-      {!hosted && !rejoin && <small className="join-address">{link}</small>}
     </div>
   )
 }
