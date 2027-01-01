@@ -588,3 +588,14 @@ it('Organ Donor', () => {
   expect(second.r.stone).toBe(1)
   expect(second.r.dash).toBe(false)
 })
+
+it('Witness Me', () => {
+  const { r, s, hit, step, run } = fight(['witness'])
+  run(true)
+  step(69)
+  run()
+  step(20)
+  expect(r.dealt).toBe(12)
+  hit(100)
+  expect(s.maxHp - s.boss.hp).toBeCloseTo(15.6)
+})

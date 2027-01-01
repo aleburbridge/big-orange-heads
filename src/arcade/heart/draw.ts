@@ -490,6 +490,12 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
         strip('cream', r.x, r.y - 112, r.x, targetY, 6)
         cut('star', r.x, targetY, 62, 66)
       }
+    for (const r of s.runners)
+      if (s.tick - r.crash < 20) {
+        const t = reduced ? 1 : (s.tick - r.crash) / 20
+        cut('human', r.x + (800 - r.x) * t, r.y + (targetY - r.y) * t, 104, 113, t * 6)
+        sparks(800, targetY, s.tick, 25, 102)
+      }
     for (const b of s.shots) {
       if (b.giant) {
         cut('dart', b.x, b.y, 43, 119)

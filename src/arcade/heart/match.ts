@@ -79,6 +79,8 @@ export type Runner = Seat & {
   review?: { shot: Shot; at: number; spot: number }
   blood: number
   copied: number
+  dealt: number
+  crash: number
 }
 type Shot = {
   x: number
@@ -183,6 +185,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         explosion: 0,
         blood: 0,
         copied: 0,
+        dealt: 0,
+        crash: -100,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -340,6 +344,16 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       const recipient = alive.reduce((a, b) => (distance(a) <= distance(b) ? a : b))
       for (const id of originals) inherit(recipient, id)
     } else if (originals.length) for (const p of alive) if (has(p, 'donor')) inherit(p, originals[0])
+    if (has(r, 'witness')) {
+      r.crash = s.tick
+      damageSeat(boss, 0.3 * r.dealt * count(r, 'witness'))
+      s.sounds.add('slam')
+    }
+  }
+  function damageBoss(r: Runner | undefined, amount: number) {
+    const before = boss.hp
+    damageSeat(boss, amount)
+    if (r) r.dealt += before - boss.hp
   }
 
   function changeIq(r: Runner, delta: number, shared = false) {
@@ -837,7 +851,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     s.quakes = s.quakes.filter((q) => {
       q.x += (q.dx * c.waveSpeed) / hz
       if (q.x > 0 && q.x < width) return true
-      damageSeat(boss, 6 * count(q.r, 'quake'))
+      damageBoss(q.r, 6 * count(q.r, 'quake'))
       s.impactX = clamp(q.x, 0, width)
       s.hit = s.tick
       return false
@@ -904,7 +918,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         const weak = spot !== undefined
         if (b.owner && !b.extra) onHit(b.owner, b, spot)
 
-        damageSeat(boss, b.damage * (weak ? c.weakSpotMultiplier : 1))
+        damageBoss(b.owner, b.damage * (weak ? c.weakSpotMultiplier : 1))
         s.hit = s.tick
         s.impactX = b.x
         continue
@@ -981,7 +995,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
             continue
           }
           if (last <= s.tick && (r.move || p.move)) {
-            damageSeat(boss, 15 * count(r, 'space'))
+            damageBoss(r, 15 * count(r, 'space'))
             r.explosion = s.tick + 15
           }
           r.contacts.set(p, Infinity)

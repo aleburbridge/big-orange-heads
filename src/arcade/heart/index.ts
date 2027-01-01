@@ -305,6 +305,7 @@ export const heartAttack: Game = {
             'Organ Donor',
             'Inherit one wish when a teammate dies. On death, give your original wishes to the nearest survivor for this round.',
           ),
+          pick('witness', 'Witness Me', 'On death, crash into the Genie for 30% of your damage this round.'),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
