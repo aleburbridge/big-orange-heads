@@ -2,6 +2,7 @@ import { maxPlayers, minPlayers } from './gameState'
 import { defaultMask, type Mask } from './genie/selection'
 import type { Seat } from './net'
 
+export const hosted = import.meta.env.MODE === 'pages'
 export type LobbySeat = Seat & { mask: Mask; waves: number; tilt?: number; seq?: number }
 
 // A mask belongs to the seat. A new connection starts its own motion sequence.

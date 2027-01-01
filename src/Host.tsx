@@ -1,27 +1,16 @@
-import { isMask, maskStyle, moodOf, type Mask } from './genie/selection'
+import { isMask, maskStyle, moodOf } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
 import { useEffect, useEffectEvent, useReducer, useRef, useState, type ReactNode } from 'react'
-import {
-  ArrowRight,
-  Check,
-  CircleHelp,
-  Copy,
-  Maximize,
-  Minimize,
-  RotateCcw,
-  House,
-  Wifi,
-  X,
-} from 'lucide-react'
-import QRCode from 'qrcode'
+import { ArrowRight, CircleHelp, Maximize, Minimize, RotateCcw, House, Wifi, X } from 'lucide-react'
+import { Connections, HowToPlay, Invitation } from './RoomInfo'
 import { createHost, type Seat, type HostLink } from './net'
 import { games, readOptions } from './catalog'
 import { Session } from './session'
 import { isLive, isShowdown, record } from './messages'
-import { validSize, createGame, minPlayers, maxPlayers } from './gameState'
-import { applyRoster, lobbyStatus, type LobbySeat } from './lobby'
+import { validSize, createGame, maxPlayers } from './gameState'
+import { applyRoster, hosted, lobbyStatus, type LobbySeat } from './lobby'
 import type { MatchView } from './views'
 import { Mascot, Modal, Star } from './common'
 import { Arena } from './Arena'
@@ -31,63 +20,6 @@ import { LobbyMusic } from './LobbyMusic'
 import './host.css'
 
 type Panel = Seat | 'rules' | 'network' | 'restart' | 'lobby'
-const hosted = import.meta.env.MODE === 'pages'
-function QR({ link, point, mask }: { link: string; point?: boolean; mask?: Mask }) {
-  const [src, setSrc] = useState('')
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (link)
-      void QRCode.toDataURL(link, {
-        width: 680,
-        margin: 4,
-        errorCorrectionLevel: 'M',
-        color: { dark: '#151318' },
-      }).then(setSrc)
-  }, [link])
-  return (
-    <div className="invitation">
-      <h2>
-        <CutType stock="book">Scan to join</CutType>
-        {point && (
-          <span aria-hidden="true" className="lobby-hand pointer-hand">
-            <GenieArt part="point" mask={mask} />
-            <span className="cuff" />
-          </span>
-        )}
-      </h2>
-      <div className="qr">
-        {src ? <img src={src} alt="Scan this QR code with your phone" /> : <b>Opening room…</b>}
-      </div>
-      <p>
-        <Wifi /> {hosted ? 'Same Wi-Fi works best' : 'Join on the same Wi-Fi'}
-      </p>
-      {!hosted && <small className="join-address">{link}</small>}
-      <button
-        className="copy"
-        disabled={!link}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(link)
-            setCopied(true)
-            setTimeout(() => setCopied(false), 1800)
-          } catch {
-            window.prompt('Copy this link', link)
-          }
-        }}
-      >
-        {copied ? (
-          <>
-            <Check /> Copied
-          </>
-        ) : (
-          <>
-            <Copy /> Copy join link
-          </>
-        )}
-      </button>
-    </div>
-  )
-}
 
 export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const [, refreshSeats] = useReducer((n) => n + 1, 0)
@@ -224,7 +156,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     lobbyUpdate()
     setActive(undefined)
   }
-  const actions = { restart: () => setPanel('restart'), lobby: () => setPanel('lobby') }
+  const closePanel = () => setPanel(undefined)
   return (
     <main
       style={maskStyle(active?.genieMask, moodOf(active))}
@@ -255,10 +187,10 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             </button>
           ) : (
             <>
-              <button onClick={actions.restart}>
+              <button onClick={() => setPanel('restart')}>
                 <RotateCcw /> <span>Restart</span>
               </button>
-              <button onClick={actions.lobby}>
+              <button onClick={() => setPanel('lobby')}>
                 <House /> <span>Lobby</span>
               </button>
             </>
@@ -301,7 +233,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           <Masthead />
           <div className="hero">
             <GenieTrails seats={seats.length} mask={previewMask} />
-            <QR link={link} point mask={previewMask} />
+            <Invitation link={link} mask={previewMask} />
             <div className="composition">
               <Mascot kind="palace" followMouse mask={previewMask} />
               <Star className="s1" />
@@ -368,107 +300,42 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         </CloudPalace>
       )}
       <Arena game={active} screen={screen} rematch={canStart ? start : undefined} lobby={lobby} />
-      {panel && (
-        <Modal
-          title={
-            typeof panel === 'object'
-              ? 'Remove player?'
-              : panel === 'rules'
-                ? 'How to play'
-                : panel === 'network'
-                  ? 'Connections'
-                  : panel === 'restart'
-                    ? 'Start over?'
-                    : 'Return to lobby?'
-          }
-          close={() => setPanel(undefined)}
-        >
-          {typeof panel === 'object' ? (
-            <>
-              <p>
-                Remove <b>{panel.name}</b> from the lobby? They can scan the code to join again.
-              </p>
-              <button
-                className="action"
-                onClick={() => {
-                  net.current?.remove(panel.id)
-                  setPanel(undefined)
-                }}
-              >
-                <span>Remove seat</span>
-              </button>
-            </>
-          ) : panel === 'rules' ? (
-            <div className="rules">
-              <h3>One Genie against the humans</h3>
-              <p>
-                Join with {minPlayers}–{maxPlayers} phones. Watch the big screen and play on your phone.
-              </p>
-              <p>
-                <b>Win a round</b> to choose a wish. In best-of-three sets, the losing side picks a perk for
-                the next round. One-off games skip perks.
-              </p>
-              <p>
-                <b>Protect your IQ.</b> The less you have, the harder wishes are to read. At zero, a human’s
-                next wish becomes a big orange head.
-              </p>
-              <p>
-                <b>Only the Genie can win.</b> Turn every human into an orange head. Humans can steal the role
-                by reaching 100 shared Genieousness and winning the showdown. Each set win earns humans 25
-                Genieousness or the Genie 3 Humanity for Pachinko.
-              </p>
-              <p>Keep hold of your phone. Every throw is virtual.</p>
-              <button className="action" onClick={() => setPanel(undefined)}>
-                <span>Got it</span> <Check />
-              </button>
-            </div>
-          ) : panel === 'network' ? (
-            <div className="connections">
-              <div className="connection-info">
-                <p>
-                  Room <b>{room}</b>
-                </p>
-                <p className="join-link">{link}</p>
-                <p>Keep this tab open. Refreshing it ends the session.</p>
-                <p>
-                  {hosted
-                    ? 'Join with the link or scan the code.'
-                    : link.startsWith('https:')
-                      ? 'Motion controls require a certificate trusted by each phone. Touch is always available.'
-                      : 'Touch mode works for every game. Start a new HTTPS server with a trusted certificate for motion controls.'}
-                </p>
-                {!seats.length && <p>No phones connected yet.</p>}
-              </div>
-              {active && <QR link={link} />}
-              {seats.map((p) => (
-                <p key={p.id} className="network-row">
-                  <b>
-                    {p.name} · {p.rtt === null ? '—' : p.rtt + ' ms RTT'}
-                  </b>
-                  <br />
-                  {p.route} · {p.waves} {p.waves === 1 ? 'wave' : 'waves'}
-                  {p.tilt !== undefined && ' · ' + Math.round(p.tilt) + '°'}
-                </p>
-              ))}
-            </div>
-          ) : (
-            <>
-              <p>
-                This ends the current game and clears all wishes and scores.{' '}
-                {panel === 'restart'
-                  ? 'Everyone keeps their seat.'
-                  : 'You can add or remove players in the lobby.'}
-              </p>
-              {panel === 'restart' && !canStart && <p>The new game will wait for disconnected phones.</p>}
-              <button
-                className="action"
-                onClick={panel === 'restart' ? start : lobby}
-                disabled={panel === 'restart' && starting}
-              >
-                <span>{panel === 'restart' ? 'Restart game' : 'Return to lobby'}</span>
-              </button>
-            </>
-          )}
+      {panel === 'rules' && <HowToPlay close={closePanel} />}
+      {panel === 'network' && (
+        <Connections room={room} link={link} seats={seats} playing={!!active} close={closePanel} />
+      )}
+      {typeof panel === 'object' && (
+        <Modal title="Remove player?" close={closePanel}>
+          <p>
+            Remove <b>{panel.name}</b> from the lobby? They can scan the code to join again.
+          </p>
+          <button
+            className="action"
+            onClick={() => {
+              net.current?.remove(panel.id)
+              closePanel()
+            }}
+          >
+            <span>Remove seat</span>
+          </button>
+        </Modal>
+      )}
+      {(panel === 'restart' || panel === 'lobby') && (
+        <Modal title={panel === 'restart' ? 'Start over?' : 'Return to lobby?'} close={closePanel}>
+          <p>
+            This ends the game and clears all wishes and scores.{' '}
+            {panel === 'restart'
+              ? 'Everyone keeps their seat.'
+              : 'You can add or remove players in the lobby.'}
+          </p>
+          {panel === 'restart' && !canStart && <p>The new game will wait for disconnected phones.</p>}
+          <button
+            className="action"
+            onClick={panel === 'restart' ? start : lobby}
+            disabled={panel === 'restart' && starting}
+          >
+            <span>{panel === 'restart' ? 'Restart game' : 'Return to lobby'}</span>
+          </button>
         </Modal>
       )}
     </main>

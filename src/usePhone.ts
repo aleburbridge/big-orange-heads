@@ -68,7 +68,8 @@ export function usePhone({ room, connect }: ControllerProps) {
   }, [lobby?.index, send])
 
   useScreenLock(!!match && match.view.phase !== 'victory')
-  const issue = match?.setup === 'failed' ? 'Controller setup failed. Reload this tab to try again.' : error
+  const issue =
+    match?.setup === 'failed' ? 'Couldn’t start the controls. Reload this tab to try again.' : error
   return { root, lobby, match, name, setName, join, status, error: issue, send }
 }
 

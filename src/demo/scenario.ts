@@ -1,6 +1,7 @@
 import { games, type GameId } from '../catalog'
 import { createBus } from '../events'
 import { createGame, validateGameState, type GameState } from '../gameState'
+import { setReward, showdownThreshold } from '../progressionRules'
 import { restorePlayer } from '../players'
 import { createWishes } from '../wishes'
 import type { Options, Side } from '../types'
@@ -71,8 +72,8 @@ export function showdownScenario(options: Options): GameState {
     phase: 'showdownReady',
     until: 0,
     genie: players[0].id,
-    genieousness: 100,
-    humanity: 12,
+    genieousness: showdownThreshold,
+    humanity: 4 * setReward.humanity,
     set: 8,
     number: 9,
     humanWins: 1,
