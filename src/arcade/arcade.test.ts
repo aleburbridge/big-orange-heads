@@ -455,12 +455,12 @@ describe('Async Chess', () => {
   it('offers Trade Places once after any pawn transformation wish', () => {
     const { players } = fixture(4)
     const offered = (...wishIds: string[]) =>
-      eligibleWishes(asyncChess, { ...players[1], wishIds }, '0', 3).some((w) => w.id === 'trade')
-    expect(offered()).toBe(false)
-    expect(offered('mitosis', 'alley')).toBe(false)
+      eligibleWishes(asyncChess, { ...players[1], wishIds }, '0', 3).find((w) => w.id === 'trade')?.rarity
+    expect(offered()).toBeUndefined()
+    expect(offered('mitosis', 'alley')).toBeUndefined()
     for (const id of ['rook', 'queen', 'theft', 'project']) {
-      expect(offered(id)).toBe(true)
-      expect(offered(id, 'trade')).toBe(false)
+      expect(offered(id)).toBe('rare')
+      expect(offered(id, 'trade')).toBeUndefined()
     }
   })
 

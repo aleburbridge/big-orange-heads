@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { Countdown, Mascot, Modal, Scrap, Sticker } from './common'
 import { moodOf } from './genie/selection'
+import { WishPaper } from './WishPaper'
 import { CutType } from './Lettering'
 import type { Snapshot } from './messages'
 import type { Prompt } from './prompts'
@@ -103,7 +104,7 @@ export function Choices({
             aria-pressed={slots.includes(i)}
             onClick={() => select(i)}
           >
-            <span className="ticket">
+            <WishPaper className="ticket" rarity={item.rarity}>
               <span className="slot" aria-hidden="true">
                 {slots.includes(i) ? (
                   <Check />
@@ -114,10 +115,11 @@ export function Choices({
               </span>
               <span className="description">
                 {numbered && <span className="read-title">Wish {i + 1}. </span>}
+                {item.rarity && !head && <small>{item.rarity}</small>}
                 <b>{item.name}</b>
                 {item.text && !head && <span>{item.text}</span>}
               </span>
-            </span>
+            </WishPaper>
           </button>
         ))}
       </div>
@@ -137,13 +139,18 @@ export function WishBook({ view, close }: { view: Snapshot; close: () => void })
       {!view.wishes.length && <p>Play a round to pick your first wish.</p>}
       <div className="wish-list">
         {view.wishes.map((w) => (
-          <div className={view.player.hasOrangeHead ? 'entry cipher' : 'entry'} key={w.id}>
+          <WishPaper
+            rarity={w.rarity}
+            className={view.player.hasOrangeHead ? 'entry cipher' : 'entry'}
+            key={w.id}
+          >
+            <small>{w.rarity}</small>
             <b>
               {copies.get(w.id)}× {w.name}
             </b>
             <br />
             {w.text}
-          </div>
+          </WishPaper>
         ))}
       </div>
     </Modal>

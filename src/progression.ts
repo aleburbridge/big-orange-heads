@@ -294,7 +294,7 @@ export class Progression {
           const id = ids[slot]
           if (id === 'head') {
             p.hasOrangeHead = true
-            return 'BIG ORANGE HEAD!!!'
+            return { name: 'BIG ORANGE HEAD!!!', rarity: 'head' as const }
           }
           if (id === 'nakama') {
             const others = teammates(this.players, this.genie, playerId)
@@ -303,7 +303,8 @@ export class Progression {
             p.nakama = others[slot].id
           }
           p.wishIds.push(id)
-          return catalog.find((w) => w.id === id)!.name
+          const { name, rarity } = catalog.find((w) => w.id === id)!
+          return { name, rarity }
         })
         return { name: p.name, cards }
       })

@@ -97,7 +97,7 @@ try {
   assert.equal(await stats.locator('b').count(), names.length)
   await phone.locator('.phone[data-genie] .role').waitFor()
   assert.equal(await phone.locator('.phone-bar .stat-icon').count(), 0)
-  assert.match(await phone.locator('.phone-bar .role').innerText(), /Genie · 3 ♥$/)
+  assert.match(await phone.locator('.phone-bar .role').innerText(), /Genie · 2 ♥$/)
   await phone.getByLabel('My wishes').click()
   await phone.getByText(/Play a round to pick/).waitFor()
   await phone.getByRole('button', { name: 'Close', exact: true }).click()

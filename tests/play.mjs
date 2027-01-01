@@ -313,7 +313,7 @@ try {
   assert.equal(await human.locator('.pick').count(), 3)
   assert.equal(await genie.locator('.pick').count(), 5)
   await shot(genie, 'losing-wishes')
-  await genie.locator('.pick').nth(2).click()
+  await genie.locator('.pick.legendary').click()
   const chosen = await genie.locator('.pick[aria-pressed=true] b').textContent()
   await genie.reload()
   await genie.locator('.pick[aria-pressed=true]').waitFor()
@@ -329,6 +329,8 @@ try {
       ),
     ),
   )
+  await host.locator('.grant[data-rarity="legendary"]').filter({ hasText: chosen }).first().waitFor()
+  await shot(host, 'granted-wishes')
   await ctx.clock.fastForward(3600)
   await waitReady()
   const preview = host.locator('.stage-ready .announcement')

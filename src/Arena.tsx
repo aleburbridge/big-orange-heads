@@ -1,3 +1,4 @@
+import { WishPaper } from './WishPaper'
 import { IqMeters } from './IqMeters'
 import { hoverMs, slamMs } from './iqRecap'
 import { HeartLoss, prepareHeartLoss } from './HeartLoss'
@@ -105,7 +106,13 @@ function Stage({ game: g }: { game: MatchView }) {
               {g.reveal.map((entry, i) => (
                 <div key={i} style={{ animationDelay: i * 35 + 'ms' }}>
                   <b>{entry.name}</b>
-                  <span>{entry.cards.join(' + ')}</span>
+                  <span className="grants">
+                    {entry.cards.map(({ name, rarity }, slot) => (
+                      <WishPaper key={slot} className="grant" rarity={rarity}>
+                        {name}
+                      </WishPaper>
+                    ))}
+                  </span>
                 </div>
               ))}
             </div>

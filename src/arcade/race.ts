@@ -4,7 +4,7 @@ import { element, requireValue, record } from './shared'
 import { broadcast } from './raceBroadcast'
 import { heat, finishOrder, humanHorses, genieHorse, slowdownAt, standings } from './raceField'
 import { controller, paddock, type Ticket } from './racePhone'
-import { pick } from '../wishes'
+import { pick, wish } from '../wishes'
 
 function validate(o: Options) {
   const c = o.minigames.horseRace
@@ -166,12 +166,22 @@ export const horseRace: Game = {
   ],
   wishes: (side) => [
     side === 'genie'
-      ? pick('shock', 'Shockwave', 'Smash a hurdle to halve speed within 10 m for 1s. Extra copies add 5 m.')
-      : pick('jump', 'Clear the Rail', 'Add 15 percentage points to your horse’s jump chance.'),
-    pick('speed', 'Top Speed', 'Raise your horse’s top speed by 15%.'),
-    pick('banana', 'Banana Boost', 'Peels give 50% more speed for 1s per copy.'),
-    pick('nitro', 'Nitro Boost', 'Go 50% faster for 2s with a blue trail. One charge per copy.'),
-    pick('peel', 'Banana Peel', 'Slow any horse to half speed for 1s. One throw per copy each race.'),
+      ? wish(
+          'rare',
+          'shock',
+          'Shockwave',
+          'Smash a hurdle to halve speed within 10 m for 1s. Extra copies add 5 m.',
+        )
+      : wish('common', 'jump', 'Clear the Rail', 'Add 15 percentage points to your horse’s jump chance.'),
+    wish('common', 'speed', 'Top Speed', 'Raise your horse’s top speed by 15%.'),
+    wish('common', 'banana', 'Banana Boost', 'Peels give 50% more speed for 1s per copy.'),
+    wish('rare', 'nitro', 'Nitro Boost', 'Go 50% faster for 2s with a blue trail. One charge per copy.'),
+    wish(
+      'legendary',
+      'peel',
+      'Banana Peel',
+      'Slow any horse to half speed for 1s. One throw per copy each race.',
+    ),
   ],
   validate,
   start,

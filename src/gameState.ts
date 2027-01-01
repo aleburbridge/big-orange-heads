@@ -1,5 +1,5 @@
 import { genieHearts } from './messages'
-import type { Game, Options, PlayerState, Random, Side } from './types'
+import type { Game, Options, PlayerState, Random, Rarity, Side } from './types'
 import { menu, type Offer } from './wishes'
 import { validateSettings } from './options'
 import { validateProgression } from './progressionRules'
@@ -15,7 +15,7 @@ export type Decision = {
 export type Intermission =
   | Decision
   | { phase: 'ready' | 'showdownReady' | 'victory' | 'handoff' }
-  | { phase: 'reveal'; reveal: { name: string; cards: string[] }[] }
+  | { phase: 'reveal'; reveal: { name: string; cards: { name: string; rarity: Rarity | 'head' }[] }[] }
 export type Position = {
   options: Options
   players: PlayerState[]

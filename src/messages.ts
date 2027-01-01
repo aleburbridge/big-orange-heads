@@ -1,6 +1,6 @@
 import type { Mask } from './genie/selection'
 import type { Options, PlayerState, Side } from './types'
-import type { PickOption } from './types'
+import type { PickOption, Wish } from './types'
 import type { Prompt } from './prompts'
 
 export type Phase =
@@ -41,7 +41,7 @@ export type Snapshot = {
   winner?: Side
   iqChange?: number
   player: PlayerState
-  wishes: PickOption[]
+  wishes: Wish[]
   prompt?: Prompt
   now: number
   until: number

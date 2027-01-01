@@ -19,6 +19,10 @@ If a phone disconnects, the game pauses. Rejoin in the same browser and ready up
 
 **Winners get three choices. Losers get five.** Each player picks one wish on their own phone, including the Genie. A player who already has a head picks two different slots. A normal offer has distinct options. Another player can get the same wish. You can take another copy in a later round if the effect stacks. Open the Wish Book to check your copies.
 
+**Each wish has a fixed rarity.** Common wishes come on white paper, rare wishes on blue construction paper and legendary wishes on orange paper with rotating sunbeams behind them. The rays stay still with reduced motion. The same paper appears in the Wish Book and on the TV when wishes are granted.
+
+For each slot, the game rolls a tier first. Common has four chances in seven, rare has two and legendary has one. Each remaining eligible wish in that tier has an equal chance. When a tier runs out, the remaining tiers keep their relative weights. A five-choice offer with only five eligible wishes always includes all five. Forced orange heads skip the roll.
+
 Each wish takes effect next round and lasts until the reign ends. A Genie penalty wish trades some immediate power for a bigger IQ loss on future wins. Playing the Ponies offers a last-place prediction instead of a penalty wish.
 
 Wish choices time out after 30 seconds. The game keeps any selected slots and fills missing picks at random from the remaining slots. This also applies when the Genie is choosing a game or twist.
@@ -146,7 +150,7 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 - **Royal Bodyguard** protects the Genie once each round. The outlined neighboring white piece is sacrificed and the attacker lands on its square. A pawn guards first, then the first other neighbor in board order. An isolated king is unprotected.
 
-- **Trade Places** becomes available after you take Fortify, Crowning Glory, Identity Theft or Group Project. It adds a Trade Places button above the board. Select two neighboring black pieces, including diagonals, to swap them for a normal turn. The pieces keep their histories. Swapping is neither a pawn move nor a capture.
+- **Trade Places** is a rare wish. It becomes available after you take Fortify, Crowning Glory, Identity Theft or Group Project. It adds a Trade Places button above the board. Select two neighboring black pieces, including diagonals, to swap them for a normal turn. The pieces keep their histories. Swapping is neither a pawn move nor a capture.
 
 ### Omega Genie wishes
 
@@ -239,7 +243,7 @@ If the Genie correctly predicts which regular horse is last when the race ends, 
 
 The camera follows the leading horse at fixed zoom. The top strip points toward each trailing horse and shows its gap in meters. After an unpicked horse finishes, follow the next running leader.
 
-Your wishes follow the horse you back each round. The Genie’s wishes stay on Epona. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Banana Boost has the same chance as any other wish.
+Your wishes follow the horse you back each round. The Genie’s wishes stay on Epona. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Clear the Rail, Top Speed and Banana Boost are common. Shockwave and Nitro Boost are rare. Banana Peel is legendary.
 
 | Wish | Effect |
 | --- | --- |

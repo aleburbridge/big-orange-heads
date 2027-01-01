@@ -1,4 +1,4 @@
-import type { Game, PickOption, PlayerState, Random, Wish } from '../types'
+import type { Game, PickOption, PlayerState, Random, Rarity, Wish } from '../types'
 import type { Choice, Prompt } from '../prompts'
 // Wingdings character codes 33–126 as Unicode, rendered with bundled symbols.
 // Equivalents: https://alanwood.net/demos/wingdings.html
@@ -13,14 +13,19 @@ export function symbols(value: string) {
 
 export const pick = (id: string, name: string, text: string): PickOption => ({ id, name, text })
 export const copies = (ids: readonly string[], id: string) => ids.filter((w) => w === id).length
-export const penaltyWish = (id: string, name: string, text: string): Wish => ({
-  ...pick(id, name, text + ' Humans lose 5 more IQ on each of your wins.'),
+export const wish = (rarity: Rarity, id: string, name: string, text: string): Wish => ({
+  ...pick(id, name, text),
+  rarity,
+})
+export const once = (...args: Parameters<typeof wish>): Wish => ({ ...wish(...args), unique: true })
+export const penaltyWish = (rarity: Rarity, id: string, name: string, text: string): Wish => ({
+  ...wish(rarity, id, name, text + ' Humans lose 5 more IQ on each of your wins.'),
   extraIqLoss: 5,
 })
 export function catalogFor(game: Game, player: PlayerState, genie: string, twist?: string) {
   return game.wishes(player.id === genie ? 'genie' : 'humans', twist)
 }
-export function displayWish({ name, text }: PickOption, chance: number, random: Random) {
+export function displayWish({ name, text, rarity }: Wish, chance: number, random: Random) {
   let wingdings = false
   const render = (s: string) =>
     Array.from(s, (c) => {
@@ -28,7 +33,7 @@ export function displayWish({ name, text }: PickOption, chance: number, random: 
       wingdings = true
       return symbols(c)
     }).join('')
-  return { name: render(name), text: render(text), wingdings }
+  return { rarity, name: render(name), text: render(text), wingdings }
 }
 
 export type Offer = { playerId: string; ids: string[]; prompt: Prompt; wishSlots?: number[] }
@@ -64,6 +69,28 @@ export function eligibleWishes(
 ) {
   return catalogFor(game, player, genie, twist).filter((w) => canTake(w, player.wishIds, humans))
 }
+
+const tiers = [
+  { rarity: 'common', weight: 4 },
+  { rarity: 'rare', weight: 2 },
+  { rarity: 'legendary', weight: 1 },
+] as const
+
+export function isRarity(value: unknown): value is Rarity {
+  return tiers.some((tier) => tier.rarity === value)
+}
+
+// Weight nonempty tiers, regardless of how many wishes each contains.
+function draw(pools: { weight: number; cards: Wish[] }[], random: Random) {
+  const available = pools.filter(({ cards }) => cards.length)
+  let roll = random() * available.reduce((sum, pool) => sum + pool.weight, 0)
+  for (const { weight, cards } of available) {
+    roll -= weight
+    if (roll < 0) return cards.splice(Math.floor(random() * cards.length), 1)[0]
+  }
+  throw Error('No wishes available')
+}
+
 export function offer(
   player: PlayerState,
   choices: readonly Wish[],
@@ -72,11 +99,10 @@ export function offer(
   chance: number,
   head: boolean,
 ): Offer {
-  // A rare wish replaces a uniformly chosen slot, regardless of hand size.
-  // Forced heads and games without rare cards consume no extra draws.
-  const rare = !head && choices.find((w) => w.rare)
-  const slot = rare && random() < 0.1 ? Math.floor(random() * size) : -1
-  const pool = choices.filter((w) => !w.rare)
+  const pools = tiers.map(({ rarity, weight }) => ({
+    weight,
+    cards: choices.filter((w) => w.rarity === rarity),
+  }))
   const ids: string[] = [],
     items: Choice[] = []
   for (let i = 0; i < size; i++) {
@@ -85,7 +111,7 @@ export function offer(
       items.push({ name: 'BIG ORANGE HEAD!!!', rarity: 'head' })
       continue
     }
-    const item = rare && i === slot ? rare : pool.splice(Math.floor(random() * pool.length), 1)[0]
+    const item = draw(pools, random)
     ids.push(item.id)
     items.push(displayWish(item, chance, random))
   }

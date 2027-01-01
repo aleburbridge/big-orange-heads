@@ -1,4 +1,4 @@
-import { penaltyWish, pick } from '../../wishes'
+import { penaltyWish, pick, wish } from '../../wishes'
 import type { Game, Round } from '../../types'
 import { element, requireValue } from '../shared'
 import { createMatch, endingTicks, hz } from './match'
@@ -87,13 +87,13 @@ export const penguins: Game = {
     pick('launch', 'Thin Ice', 'Snowballs push twice as hard.'),
   ],
   wishes: (side) => [
-    pick('push', 'Packed Snow', 'Push opponents 20% harder.'),
-    pick('reload', 'Snow Factory', '15% shorter reloads.'),
-    pick('reach', 'Long Flippers', 'Collect weapons from farther away.'),
-    pick('skate', 'Skates', 'Move 10% faster.'),
+    wish('common', 'push', 'Packed Snow', 'Push opponents 20% harder.'),
+    wish('rare', 'reload', 'Snow Factory', '15% shorter reloads.'),
+    wish('common', 'reach', 'Long Flippers', 'Collect weapons from farther away.'),
+    wish('common', 'skate', 'Skates', 'Move 10% faster.'),
     side === 'genie'
-      ? penaltyWish('chips', 'Ice Chips', 'Push opponents 10% harder.')
-      : pick('loot', 'Ice Fishing', 'Earn 5 IQ each time you pick up a weapon.'),
+      ? penaltyWish('legendary', 'chips', 'Ice Chips', 'Push opponents 10% harder.')
+      : wish('legendary', 'loot', 'Ice Fishing', 'Earn 5 IQ each time you pick up a weapon.'),
   ],
 
   phoneReady: { landscape: true },

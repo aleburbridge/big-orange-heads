@@ -17,10 +17,11 @@ export type PlayerState = {
 export type Delivery = 'reliable' | 'fast'
 export type RoundPlayer = Readonly<Omit<PlayerState, 'wishIds'>> & { readonly wishIds: readonly string[] }
 export type PickOption = { id: string; name: string; text: string }
+export type Rarity = 'common' | 'rare' | 'legendary'
 export type Wish = PickOption & {
   extraIqLoss?: number
   unique?: boolean
-  rare?: boolean
+  rarity: Rarity
   requires?: { minHumans?: number; wishes?: readonly string[]; anyWish?: readonly string[] }
 }
 export type Round = {
