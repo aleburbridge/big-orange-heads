@@ -98,13 +98,6 @@ try {
     oracle.drawImage(saturn, -210, -80)
 
     const knight = await clipping('/assets/chess/knight.png')
-    // Keep the white piece legible on the light squares of both boards.
-    art.knight = canvas(320, 320)
-    const board = art.knight.getContext('2d')
-    board.shadowColor = '#2a182cd9'
-    board.shadowBlur = 10
-    board.shadowOffsetY = 4
-    board.drawImage(knight, 10, 8, 300, 300)
 
     const photo = await clipping('/assets/portraits/stetson.jpg')
     const stetson = canvas(526, 296)

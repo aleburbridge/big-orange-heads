@@ -1,5 +1,4 @@
 import './chess.css'
-import chessTabs from './chessTabs.html?raw'
 import { copies, once, penaltyWish, pick, wish } from '../wishes'
 import type { Game, Round, RoundPlayer, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record } from './shared'
@@ -208,19 +207,6 @@ const figurines: Record<string, string> = {
 const glyph = {
   crown: '\u1f32',
   flag: 'Y',
-  down: '<',
-  search: '\u2013',
-  first: '#',
-  previous: ',',
-  play: 'J',
-  next: '\u2026',
-  last: '@',
-  draw: '+',
-  remove: '&',
-  gear: '\u00b7',
-  book: 'o',
-  compass: '\u0121',
-  smile: '\u03c2',
 }
 
 function clockText(ms: number) {
@@ -367,63 +353,15 @@ function teamRow(parent: HTMLElement, icon: string, name: string) {
   return { avatar, clock, captures }
 }
 
-// The TV mimics a chess site. Only the phones accept input.
-function siteMenu(table: HTMLElement) {
-  const menu = element(table, 'div', 'ar-menu')
-  menu.ariaHidden = 'true'
-  element(menu, 'img', 'ar-brand').src = import.meta.env.BASE_URL + 'art/chess/logo.svg'
-  for (const [icon, label] of [
-    ['play-white', 'Play'],
-    ['puzzle-piece', 'Puzzles'],
-    ['lessons', 'Learn'],
-  ]) {
-    const item = element(menu, 'div', 'ar-link')
-    element(item, 'img', '').src = import.meta.env.BASE_URL + 'art/chess/' + icon + '.svg'
-    element(item, 'b', '', label)
-  }
-  for (const [icon, label] of [
-    [glyph.down, 'More'],
-    [glyph.search, 'Search'],
-  ]) {
-    const item = element(menu, 'div', 'ar-link')
-    element(item, 'span', 'ar-glyph', icon)
-    element(item, 'b', '', label)
-  }
-  element(menu, 'button', 'ar-signup', 'Sign Up').disabled = true
-  element(menu, 'button', 'ar-login', 'Log In').disabled = true
-}
-
 function movePanel(table: HTMLElement, twist: string, duration: number) {
   const strip = element(table, 'div', 'ar-strip')
-  const tabs = element(strip, 'div', 'tabs-component')
-  tabs.ariaHidden = 'true'
-  // Static local markup only. Game and player data always use textContent.
-  tabs.innerHTML = chessTabs
-  const opening = element(strip, 'div', 'ar-opening')
-  element(opening, 'span', '', 'Async Chess · ' + twist)
-  for (const icon of [glyph.book, glyph.compass])
-    element(opening, 'span', 'ar-glyph', icon).ariaHidden = 'true'
+  const heading = element(strip, 'div', 'ar-opening')
+  element(heading, 'b', '', 'Async Chess')
+  element(heading, 'span', '', twist + ' · ' + clockText(duration))
   const log = element(strip, 'div', 'ar-moves')
   log.role = 'log'
   log.ariaLabel = 'Moves'
-  const footer = element(strip, 'div', 'ar-replay')
-  footer.ariaHidden = 'true'
-  const actions = element(footer, 'div', 'ar-draw-resign')
-  for (const [icon, label] of [
-    [glyph.draw, 'Draw'],
-    [glyph.flag, 'Resign'],
-  ]) {
-    element(actions, 'span', 'ar-glyph', icon)
-    element(actions, 'b', '', label)
-  }
-  for (const icon of [glyph.first, glyph.previous, glyph.next, glyph.last, glyph.play])
-    element(footer, 'span', 'ar-glyph', icon)
-  const chat = element(strip, 'div', 'ar-chat')
-  chat.ariaHidden = 'true'
-  element(chat, 'b', '', 'NEW GAME')
-  element(chat, 'div', '', 'Genie vs Humans (' + clockText(duration) + ')')
-  const send = element(chat, 'div', 'ar-message', 'Send a message…')
-  element(send, 'span', 'ar-glyph', glyph.smile)
+  element(strip, 'div', 'ar-rule', 'Black wins by capturing the white king.')
 
   let moveNumber = 0,
     row: HTMLElement | undefined,
@@ -512,18 +450,9 @@ function start(r: Round) {
     frame = 0
   const panel = element(r.screen, 'div', 'ar ar-host ar-chess')
   const table = element(panel, 'div', 'ar-table')
-  siteMenu(table)
   const rack = element(table, 'div', 'ar-rack')
   const view = grid(rack)
-  element(rack, 'span', 'ar-glyph ar-settings', glyph.gear).ariaHidden = 'true'
   const logMove = movePanel(table, asyncChess.twists.find((t) => t.id === r.twist)?.name ?? r.twist, deadline)
-  const ad = element(table, 'div', 'ar-ad')
-  ad.ariaHidden = 'true'
-  element(ad, 'b', '', 'Playing the Ponies')
-  photo(ad, 'horse', 'ar-ad-horse')
-  const remove = element(ad, 'span', 'ar-remove')
-  element(remove, 'span', 'ar-glyph', glyph.remove)
-  element(remove, 'b', '', 'Remove Ads')
 
   function paint() {
     view.draw({ board, last, guard: guard(), side: 'humans', pieceCooldown }, r.now())
