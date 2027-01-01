@@ -256,7 +256,7 @@ it('restores and settles a wager against the new player objects', () => {
   const m = match((o) => {
     o.popups.chancePerPlayerPercent = 100
   })
-  m.advance(5000)
+  m.expire()
   m.resume('ready')
   const bonus = () => m.views.get('a')!.bonus as BonusView
   const send = (data: unknown) => m.s.input('a', { type: 'bonus', session: m.s.view().id, data })
@@ -275,7 +275,7 @@ it('continues a partially answered private popup and only pays it once', () => {
     o.popups.chancePerPlayerPercent = 100
     for (const key of randomKinds) o.popups[key].weight = Number(key === 'bopIt')
   })
-  m.advance(5000)
+  m.expire()
   const send = (data: unknown) => m.s.input('a', { type: 'bonus', session: m.s.view().id, data })
   const offer = () => (m.views.get('a')!.bonus as BonusView).offer!
   const id = offer().id

@@ -63,22 +63,36 @@ export async function checkDemo(host, shot) {
       await route.fulfill({ json: settings })
     })
     await demo.reload()
-    // Check every word against the actual clip paths in a single frame of the spin.
+    // Probe the four rotated corners. The screen-aligned bounding box can
+    // extend outside a wedge even when the word itself fits.
     const wheel = await demo.locator('.wheel-rig').evaluate((rig) => {
       const clipped = []
+      const probe = document.createElement('span')
+      probe.style.position = 'absolute'
       for (const slice of rig.querySelectorAll('.wedge')) {
         const words = slice.querySelectorAll('.cut-word')
         const fits = Array.from(words).every((word) => {
-          const { left, right, top, bottom } = word.getBoundingClientRect()
-          return [left, right].every((x) =>
-            [top, bottom].every((y) => document.elementsFromPoint(x, y).includes(slice)),
-          )
+          word.style.position = 'relative'
+          word.append(probe)
+          for (const left of ['0%', '100%']) {
+            for (const top of ['0%', '100%']) {
+              Object.assign(probe.style, { left, top })
+              const { x, y } = probe.getBoundingClientRect()
+              if (!document.elementsFromPoint(x, y).includes(slice)) return false
+            }
+          }
+          return true
         })
         if (!words.length || !fits) clipped.push(slice.textContent)
       }
-      return { clipped, art: rig.querySelectorAll('.sticker, .wheel-eye').length }
+      probe.remove()
+      return {
+        clipped,
+        pegs: rig.querySelectorAll('.wheel-peg').length,
+        art: rig.querySelectorAll('.sticker, .wheel-eye').length,
+      }
     })
-    assert.deepEqual(wheel, { clipped: [], art: 0 })
+    assert.deepEqual(wheel, { clipped: [], pegs: 9, art: 0 })
     await ready.waitFor()
     const select = demo.getByRole('combobox')
     const names = ['Grant', 'Peaches', 'Olive', 'Pip']
