@@ -14,12 +14,14 @@ const vite = await createServer({
 const random = Math.random
 try {
   const { asyncChess, legal } = await vite.ssrLoadModule('/src/arcade/chess.ts')
+  const { canTake } = await vite.ssrLoadModule('/src/wishes/index.ts')
   const { DemoBot } = await vite.ssrLoadModule('/src/demo/bots.ts')
   const node = () => ({ style: { setProperty() {} }, classList: { toggle() {} }, append() {}, remove() {} })
   globalThis.document = { createElement: node }
   globalThis.cancelAnimationFrame = () => {}
 
-  function simulate(seats, wish, seed) {
+  function simulate(seats, picks, seed) {
+    const wish = picks.at(-1)
     let rng = seed
     Math.random = () => {
       rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0
@@ -31,10 +33,12 @@ try {
       name: 'Player ' + i,
       hasOrangeHead: false,
       iq: wish === 'reckless' && i === holder ? 30 : 100,
-      wishIds: wish && i === holder ? [wish] : [],
+      wishIds: i === holder ? picks : [],
     }))
     const bots = players.map((_, i) => new DemoBot(i))
     const states = []
+    const created = new Set()
+    let followUp = false
     let now = 0,
       frame,
       winner,
@@ -66,7 +70,8 @@ try {
     function move(i, data) {
       const { from, to } = data
       const { board } = states[i]
-      const pawn = board[from]?.piece === 'p',
+      const unit = board[from]
+      const pawn = unit?.piece === 'p',
         target = board[to]?.piece
       const waiting = states[holder].until > now
       const ordinary = legal(board, from, to)
@@ -75,16 +80,24 @@ try {
       const after = states[i].board
       if (wish === 'guard' && target === 'K' && !winner) used = true
       if (wish === 'alley' && i !== holder && waiting && !states[holder].until && !winner) used = true
+      // Count a later ordinary move by anyone with the new piece or the one brought forward.
+      if (!data.trade && created.has(unit)) followUp = true
       if (i !== holder) return
+      if (data.trade) created.add(after[to])
       if (['flat', 'reckless', 'trade'].includes(wish) && !ordinary) used = true
       if (!pawn || winner) return
-      if (wish === 'mitosis' && target && after[from]) used = true
+      if (wish === 'mitosis' && target && after[from]) {
+        used = true
+        created.add(after[from])
+      }
       if (
         ['theft', 'rook', 'queen', 'project'].includes(wish) &&
         after[to]?.piece !== 'p' &&
         to < board.length - 8
-      )
+      ) {
         used = true
+        created.add(after[to])
+      }
     }
 
     const view = { roundId: 'chess', game: 'asyncChess', phase: 'playing', roundStart: 0 }
@@ -97,29 +110,31 @@ try {
     }
     game.stop()
     assert(winner)
-    return { humanWin: winner === 'humans', used, now }
+    return { humanWin: winner === 'humans', used, followUp, now }
   }
 
   for (let seats = 3; seats <= 8; seats++) {
-    // Check the opening at every room size. Sample individual wishes in small, medium and full rooms.
-    const wishes = [3, 4, 8].includes(seats)
-      ? [
-          ...asyncChess
-            .wishes('humans')
-            .filter((w) => w.unique && (w.requires?.minHumans ?? 0) < seats)
-            .map((w) => w.id),
-          'guard',
-        ]
-      : []
+    const loadouts = [[]]
+    if ([3, 4, 8].includes(seats)) {
+      const wishes = asyncChess.wishes('humans')
+      const trade = wishes.find((w) => w.id === 'trade')
+      for (const w of wishes) {
+        if (!w.unique || !canTake(w, [], seats - 1)) continue
+        loadouts.push([w.id])
+        if (canTake(trade, [w.id], seats - 1)) loadouts.push([w.id, trade.id])
+      }
+      loadouts.push(['guard'])
+    }
     const results = []
-    for (const wish of [undefined, ...wishes]) {
-      const games = Array.from({ length: 100 }, (_, i) => simulate(seats, wish, i + 1))
+    for (const picks of loadouts) {
+      const games = Array.from({ length: 100 }, (_, i) => simulate(seats, picks, i + 1))
       results.push({
         seats,
-        wish: wish ?? 'baseline',
+        wish: picks.join('+') || 'baseline',
         humanWins: games.filter((g) => g.humanWin).length,
         under10s: games.filter((g) => g.now < 10000).length,
         roundsUsed: games.filter((g) => g.used).length,
+        movedAgain: games.filter((g) => g.followUp).length,
         meanSeconds: (games.reduce((sum, g) => sum + g.now, 0) / games.length / 1000).toFixed(2),
       })
     }
