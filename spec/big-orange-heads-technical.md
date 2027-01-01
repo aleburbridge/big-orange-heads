@@ -100,7 +100,7 @@ Each feature chooses its own option names and structure. Two games may use the s
 | Change | Edit these keys |
 | --- | --- |
 | Starting stats for all players | `startingStats` |
-| Wish readability | `iq.wingdingsPercentByIQ` |
+| Wish readability | `iq.wingdingsPercentByIQ`, `iq.lowIqLogScale` |
 | Games excluded from the wheel and demo picker | `wheel.disabled` lists minigame IDs. An empty list enables the full catalog. |
 | IQ changes and spin time | `minigames.<id>` for each game’s IQ settings and `wheel.spinSeconds` |
 | Choice timeout | `choices.timeoutSeconds` |
@@ -115,7 +115,12 @@ Each feature chooses its own option names and structure. Two games may use the s
 
 ### Wingdings probability
 
-Roll independently for each non-space character of each title and description at offer time. The chance of substitution is 100% minus IQ, clamped to 0–100%. Validate the linear curve in `iq.wingdingsPercentByIQ`. Luck has no effect. Store the substitution pattern per slot across redraws, reconnects, checkpoints and second picks. Any substitution qualifies for Fluent in Wingdings.
+Roll independently for each non-space character of each title and description at offer time. Luck has no effect. Store the substitution pattern per slot across redraws, reconnects, checkpoints and second picks. Any substitution qualifies for Fluent in Wingdings.
+
+Curve F uses two logarithmic segments. Above 70 IQ the chance is zero. Validate exactly three anchors in `iq.wingdingsPercentByIQ` with 100% at zero and strictly decreasing positive percentages at 40 and 70. Let `p40` and `p70` be those percentages (20 and 5 by default). The positive scale `k` is `iq.lowIqLogScale` (24 by default).
+
+* From 40 through 70 IQ, the substitution percentage is `p70 + (p40 - p70) × ln(70 / IQ) / ln(70 / 40)`.
+* From zero up to 40 IQ, the substitution percentage is `100 - (100 - p40) × ln(1 + k × IQ / 40) / ln(1 + k)`.
 
 **At 0 IQ, every ordinary wish appears in Wingdings.** The Genie and humans who already have a head keep the original card effects. The Genie can still gain IQ. For humans without a head, the “BIG ORANGE HEAD!!!” replacement takes precedence over the readability rule and replaces both the text and effect.
 
@@ -612,7 +617,7 @@ Use two test games with fixed outcomes to isolate framework behavior from the ni
 
 ## Full game verification
 
-**Check the options.** At 100 IQ verify all characters remain visible even with a zero roll. At 25 IQ, confirm identical Wingdings rolls for the Genie and a human. At 0 IQ, verify that every ordinary wish appears in Wingdings with its effect intact for both the Genie and humans with heads, even at a roll of 0.99999. Humans without a head still receive only head replacements. At 1 IQ, verify that rolls of 0.989 and 0.990 produce Wingdings and readable text respectively. Reopen an offer and check that the flags stay fixed. Change one setting, start a new game and verify that the host and controller agree. Verify that the owning feature rejects an invalid negative timer by name. Change only punching’s IQ growth and confirm the other four games keep their IQ results. Change only the Simon Says reward and check that the other three stat rewards and bet payouts stay unchanged.
+**Check the options.** At 71 IQ verify all characters remain visible even with a zero roll. At 70 IQ, verify that rolls of 0.049 and 0.050 produce Wingdings and readable text respectively. At 40 IQ, verify the same boundary with 0.199 and 0.200. At 25 IQ, confirm identical Wingdings rolls for the Genie and a human. At 0 IQ, verify that every ordinary wish appears in Wingdings with its effect intact for both the Genie and humans with heads, even at a roll of 0.99999. Humans without a head still receive only head replacements. At 20 IQ, verify that about 64% of characters stay readable over many rolls. Reopen an offer and check that the flags stay fixed. Change one setting, start a new game and verify that the host and controller agree. Verify that the owning feature rejects an invalid negative timer by name. Change only punching’s IQ growth and confirm the other four games keep their IQ results. Change only the Simon Says reward and check that the other three stat rewards and bet payouts stay unchanged.
 
 1. **Connect the controllers.** Repeat the real-device measurements under load with 3–8 phones. Check that simultaneous inputs remain tied to the correct player. Keep local and relayed results separate. Compare local WebSockets on the same devices and network.
 2. **Test scoring and rewards.** Simulate one-offs, 2–0 and 2–1 sets and a best of five for either side. Check that all lengths pay the same meter rewards. Check wish counts, deck additions and modifier vote weights. After the final reveal, go directly to the showdown or Ready for the same game. Verify that only the selected game supplies modifier options, skipping the vote if none exist.

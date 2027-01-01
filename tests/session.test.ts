@@ -469,7 +469,7 @@ describe('Private choices, clocks and persistent effects', () => {
   it('restores the same draft on reconnect and reveals all selections only after the last lock', () => {
     const { s, begin, state, pick, advance, connected } = setup(4)
     const [, a, b] = s.players
-    a.stats.iq = b.stats.iq = 80
+    a.stats.iq = b.stats.iq = 70
     begin().finish('humans')
     const one = state(a.id).prompt!,
       two = state(b.id).prompt!

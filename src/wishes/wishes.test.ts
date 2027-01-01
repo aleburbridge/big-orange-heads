@@ -160,14 +160,17 @@ describe('physical deck and independent catalog draws', () => {
 })
 
 describe('readability and selection', () => {
-  const curve = defaults.iq.wingdingsPercentByIQ
+  const curve = defaults.iq
   it.each([
     [100, 0, false],
     [100, 0.05, false],
-    [1, 0.989, true],
-    [1, 0.99, false],
-    [25, 0.749, true],
-    [25, 0.75, false],
+    [71, 0, false],
+    [70, 0.049, true],
+    [70, 0.05, false],
+    [40, 0.199, true],
+    [40, 0.2, false],
+    [25, 0.31, true],
+    [25, 0.32, false],
     [115, 0.05, false],
   ])('IQ %i at roll %f', (iq, roll, result) => {
     const {
@@ -195,10 +198,16 @@ describe('readability and selection', () => {
     expect(view.name.split(' ')).toHaveLength(card.name.split(' ').length)
     expect(displayWish(offer(a, 'humans').cards[0])).toEqual(view)
   })
-  it('interpolates numerically with clamped endpoints', () => {
+  it('follows curve F between the anchors and stops above 70 IQ', () => {
     expect(wingdingsChance(curve, -1)).toBe(1)
-    expect(wingdingsChance(curve, 37.5)).toBe(0.625)
-    expect(wingdingsChance(curve, 87.5)).toBe(0.125)
+    expect(wingdingsChance(curve, 0)).toBe(1)
+    expect(wingdingsChance(curve, 10)).toBeCloseTo(0.516375, 6)
+    expect(wingdingsChance(curve, 20)).toBeCloseTo(0.362523, 6)
+    expect(wingdingsChance(curve, 37.5)).toBeCloseTo(0.215378, 6)
+    expect(wingdingsChance(curve, 40)).toBe(0.2)
+    expect(wingdingsChance(curve, 60)).toBeCloseTo(0.091319, 6)
+    expect(wingdingsChance(curve, 70)).toBe(0.05)
+    expect(wingdingsChance(curve, 70.01)).toBe(0)
     expect(wingdingsChance(curve, 500)).toBe(0)
   })
 
@@ -214,7 +223,7 @@ describe('readability and selection', () => {
     const reward = vi.fn()
     bus.on('wish.progress', reward)
     grant(a, 'fluentInWingdings')
-    a.stats.iq = 95
+    a.stats.iq = 70
     rng.mockReturnValueOnce(0.04)
     const first = offer(a, 'humans')
     expect(first.cards.map((c) => c.wingdings)).toEqual([true, false, false])
@@ -464,7 +473,10 @@ describe('persistent copies and counters', () => {
 describe('settings errors identify the failing field', () => {
   it.each([
     ['iq.wingdingsPercentByIQ.0', 99],
-    ['iq.wingdingsPercentByIQ.1', 110],
+    ['iq.wingdingsPercentByIQ.40', 110],
+    ['iq.wingdingsPercentByIQ.70', 21],
+    ['iq.wingdingsPercentByIQ.1', 99],
+    ['iq.lowIqLogScale', 0],
     ['deck.humanOfferSize', 1],
     ['deck.genieOfferSize', 14],
     ['deck.rarityWeights.legendary', -1],

@@ -253,7 +253,7 @@ Everyone starts with the same stats, including the first Genie. Wishes, minigame
 
 ### What IQ does to your wishes
 
-* Your IQ is the percentage chance that each character stays readable. At 100 IQ or more you can read everything. At 20 IQ about one character in five remains readable. At zero, all characters become Wingdings.
+* Above 70 IQ you can read every character. At 70 IQ each character has a 5% chance of becoming Wingdings. At 40 IQ about 80% of characters stay readable, and at 20 IQ about 64% stay readable. At zero, all characters become Wingdings.
 * Spaces stay in place. The same letters stay visible until you choose. A wish with any Wingdings counts for Fluent in Wingdings.
 * **Humans at 0 IQ without a head** see “BIG ORANGE HEAD!!!” in every slot. The original effects are lost.
 * **Humans with a big orange head** choose two ordinary wishes written entirely in Wingdings on future offers.

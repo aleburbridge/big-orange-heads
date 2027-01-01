@@ -17,22 +17,28 @@ const fields: WishFields = {
   myNakama: ['strength', 'strengthPerIqLoss'],
 }
 
-function check(condition: boolean, key: string, expected: string) {
+function check(condition: boolean, key: string, expected: string): asserts condition {
   if (!condition) throw new Error(`${key} must be ${expected}`)
 }
 
 export function validateWishes(options: Options) {
   const curve = options.iq?.wingdingsPercentByIQ
   check(curve?.['0'] === 100, 'iq.wingdingsPercentByIQ.0', '100')
-  check(curve?.['100'] === 0, 'iq.wingdingsPercentByIQ.100', '0')
-  const seen = new Set<number>()
-  for (const [label, chance] of Object.entries(curve)) {
-    const iq = Number(label)
-    const key = 'iq.wingdingsPercentByIQ.' + label
-    check(!!label.trim() && Number.isFinite(iq) && iq >= 0 && !seen.has(iq), key, 'a unique, nonnegative IQ')
-    seen.add(iq)
-    check(chance === Math.max(0, 100 - iq), key, '100 minus IQ, floored at zero')
+  check(
+    Number.isFinite(curve['40']) && curve['40'] > 0 && curve['40'] < 100,
+    'iq.wingdingsPercentByIQ.40',
+    'between 0 and 100, exclusive',
+  )
+  check(
+    Number.isFinite(curve['70']) && curve['70'] > 0 && curve['70'] < curve['40'],
+    'iq.wingdingsPercentByIQ.70',
+    'positive and below the percentage at 40 IQ',
+  )
+  for (const key of Object.keys(curve)) {
+    check(['0', '40', '70'].includes(key), 'iq.wingdingsPercentByIQ.' + key, 'an anchor at 0, 40 or 70 IQ')
   }
+  const scale = options.iq.lowIqLogScale
+  check(Number.isFinite(scale) && scale > 0, 'iq.lowIqLogScale', 'a positive number')
 
   const deck = options.deck
   for (const key of [
@@ -98,16 +104,15 @@ export function validateWishes(options: Options) {
   )
 }
 
-export function wingdingsChance(curve: Record<string, number>, iq: number): number {
-  const points = Object.entries(curve)
-    .map(([key, percent]) => [Number(key), percent])
-    .sort((a, b) => a[0] - b[0])
-  let [left, chance] = points[0]
-  if (iq <= left) return chance / 100
-  for (const [right, next] of points.slice(1)) {
-    if (iq <= right) return (chance + ((next - chance) * (iq - left)) / (right - left)) / 100
-    left = right
-    chance = next
+export function wingdingsChance(settings: Options['iq'], iq: number): number {
+  const { wingdingsPercentByIQ: curve, lowIqLogScale: scale } = settings
+  if (iq > 70) return 0
+  if (iq <= 0) return curve['0'] / 100
+
+  if (iq < 40) {
+    const readableShare = Math.log1p(scale * (iq / 40)) / Math.log1p(scale)
+    return (curve['0'] - (curve['0'] - curve['40']) * readableShare) / 100
   }
-  return chance / 100
+  const progress = Math.log(70 / iq) / Math.log(70 / 40)
+  return (curve['70'] + (curve['40'] - curve['70']) * progress) / 100
 }

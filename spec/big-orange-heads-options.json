@@ -11,12 +11,10 @@
   "iq": {
     "wingdingsPercentByIQ": {
       "0": 100,
-      "1": 99,
-      "25": 75,
-      "50": 50,
-      "75": 25,
-      "100": 0
-    }
+      "40": 20,
+      "70": 5
+    },
+    "lowIqLogScale": 24
   },
   "balance": {
     "dragonPriceGold": 3000,

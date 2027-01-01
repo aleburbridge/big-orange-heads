@@ -287,7 +287,7 @@ export function createWishEngine(
     if (existing) return existing.offer
 
     const playerId = player.id
-    const chance = wingdingsChance(options.iq.wingdingsPercentByIQ, player.stats.iq)
+    const chance = wingdingsChance(options.iq, player.stats.iq)
     function visibility(ids: string[], replacement = false) {
       const obscured = ids.map((id) =>
         letters(describe(id))
