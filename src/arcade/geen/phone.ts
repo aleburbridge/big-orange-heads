@@ -250,7 +250,7 @@ function feedback(f: Frame, me: Frame['players'][number]) {
   if (me.genie) {
     if (me.dash) return 'Dashing'
     if (me.cooldown) return 'Recovering'
-    return f.twist !== 'grounded' && me.flight <= 0 ? 'Land to recharge' : 'Dash ready'
+    return f.twist !== 'grounded' && me.flight <= 0 ? 'Land to recharge' : ''
   }
   if (me.winged && me.flight <= 0) return 'Land to recharge'
   if (me.carrying) return me.cooldown ? 'Throw in ' + (me.cooldown / hz).toFixed(1) + 's' : 'Berry in hand'

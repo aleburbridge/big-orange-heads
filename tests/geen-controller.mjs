@@ -55,6 +55,7 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
     assert.equal(await pad.locator('button').count(), flies ? 2 : 3)
     assert.equal(await pad.locator('progress').isVisible(), flies)
     assert.doesNotMatch(await pad.locator('.geen-hud').innerText(), /worker|queen/i)
+    if (genie) assert.equal(await pad.locator('.geen-status').textContent(), '')
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
       const canvas = pad.locator('.geen-monitor')

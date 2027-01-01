@@ -8,7 +8,7 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 ## Killer Geen Black
 
-The [game assets](../public/geen/) come from the supplied Mac copy of _Killer Queen Black_ 1.70.10 (Liquid Bit, LLC). They are for this local adaptation. Check distribution rights before publishing them. The active Genie’s selected mask sits on the Queen’s face on the title card and throughout play on the TV and phones. It also appears next to her name in the TV score display. The Workers keep their original sprites.
+The [game assets](../public/geen/) come from the supplied Mac copy of _Killer Queen Black_ 1.70.10 (Liquid Bit, LLC). They are for this local adaptation. Check distribution rights before publishing them. The active Genie’s selected mask sits on the Queen’s face on the title card and throughout play on the TV and phones. The Workers keep their original sprites.
 
 The [extractor](../scripts/extract-geen.py) reads three bundles in `Contents/Resources/Data/StreamingAssets`. The [clipping register](clippings.json) identifies named sprites, animation ranges and texture crops before transparent padding is removed.
 

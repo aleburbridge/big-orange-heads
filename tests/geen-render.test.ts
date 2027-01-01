@@ -7,7 +7,7 @@ import { match } from './geen-play'
 
 afterEach(() => vi.unstubAllGlobals())
 
-function stage(loaded = true, self?: number) {
+function stage(loaded = true, self?: number, twist = 'classic') {
   vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
   vi.stubGlobal(
     'Image',
@@ -40,7 +40,7 @@ function stage(loaded = true, self?: number) {
     save() {},
     restore() {},
   }
-  const displayView = display({ getContext: () => ctx } as unknown as HTMLCanvasElement, 'classic', self)
+  const displayView = display({ getContext: () => ctx } as unknown as HTMLCanvasElement, twist, self)
   return {
     paint(field: Scene) {
       positions.clear()
@@ -80,7 +80,7 @@ it('shows only the active Genie mask when a different seat takes the crown', () 
     state.players[1].mask = 'oni'
     tv.paint(state)
     const mask = portrait(state.players[next].mask)
-    expect(tv.art.filter((src) => src.includes('/art/'))).toEqual([mask, mask])
+    expect(tv.art.filter((src) => src.includes('/art/'))).toEqual([mask])
     const phone = stage(true, 2)
     const f = frame(state, state.players[2])
     phone.paint(between(state.arena, f, undefined, 1))
@@ -127,6 +127,22 @@ it('keeps the phone arena fixed as the triangle moves and leaves the TV hive lab
     expect(Math.abs(marker.x + 26.5 - x * u)).toBeLessThanOrEqual(0.5)
     expect(marker.y + 46).toBeLessThan(worker.y * u)
   }
+})
+
+it('shows the Grounded Queen’s name once on the field and only reports active dash states', () => {
+  const { state } = match(3, 0, 'grounded')
+  const queen = state.players[0]
+  const tv = stage(true, undefined, 'grounded')
+  tv.paint(state)
+  expect(tv.labels.filter((label) => label === queen.name)).toHaveLength(1)
+  expect(tv.labels).not.toContain('DASH READY')
+  queen.dash = 1
+  tv.paint(state)
+  expect(tv.labels).toContain('DASHING')
+  queen.dash = 0
+  queen.cooldown = 1
+  tv.paint(state)
+  expect(tv.labels).toContain('RECOVERING')
 })
 
 it('shows berry progress in the hive without extra Worker or berry counters on TV', () => {

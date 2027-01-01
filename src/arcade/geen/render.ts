@@ -133,29 +133,15 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
   }
 
   function hud(queen: Sprite) {
-    const mask = image('genie', portrait(queen.mask))
-    if (mask) {
-      ctx.imageSmoothingEnabled = true
-      const ratio = Math.min(94 / mask.width, 86 / mask.height)
-      ctx.drawImage(
-        mask,
-        62 - (mask.width * ratio) / 2,
-        56 - (mask.height * ratio) / 2,
-        mask.width * ratio,
-        mask.height * ratio,
-      )
-      ctx.imageSmoothingEnabled = false
-    }
     ctx.textAlign = 'left'
-    text(queen.name ?? 'Queen', 116, 33, 34, gold, 264)
     if (rules.grounded) {
-      text(queen.dash ? 'DASHING' : queen.cooldown ? 'RECOVERING' : 'DASH READY', 116, 75, 23)
+      if (queen.dash || queen.cooldown) text(queen.dash ? 'DASHING' : 'RECOVERING', 24, 33, 23)
     } else {
-      text('FLIGHT', 116, 75, 23)
-      cell('flight', 0, 0, 201, 77, 208, 54, 114, 44)
+      text('FLIGHT', 24, 33, 23)
+      cell('flight', 0, 0, 201, 77, 116, 12, 114, 44)
       const meter = image('flight')
       if (meter && queen.flight > 0)
-        ctx.drawImage(meter, 0, 77, 201 * queen.flight, 77, 208, 54, 114 * queen.flight, 44)
+        ctx.drawImage(meter, 0, 77, 201 * queen.flight, 77, 116, 12, 114 * queen.flight, 44)
     }
     ctx.textAlign = 'center'
   }
@@ -310,7 +296,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
         rx: (hive.w * u) / 2,
         ry: (hive.h * u) / 2,
       },
-      { x: 185, y: 52, rx: 185, ry: 52 },
+      { x: 120, y: 30, rx: 120, ry: 30 },
     ]
     const cast = [genie, ...workers]
     for (const p of cast) {
