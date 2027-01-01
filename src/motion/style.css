@@ -443,7 +443,7 @@
     min-height: 0;
   }
   .phone[data-phase='playing'] .mo-controls {
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) 118px minmax(0, 1fr);
     grid-template-rows: auto auto auto;
     height: 100%;
     padding-top: 0;

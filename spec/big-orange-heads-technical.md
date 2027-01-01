@@ -490,7 +490,7 @@ Run the fight on the host at 60 fixed steps per second of unpaused round time. R
 
 ### Thing-Thing Arena Classic
 
-The `thingThing` game owns the 60 Hz simulation in `src/arcade/thing`. It reads the original tile grid and rectangles from `boiler.json`. The host applies touch input, resolves weapon hits and individual cooldowns, and calls the normal finish callback once. A lethal hit resolves before escape on the same tick. A surviving escape on the final tick beats timeout.
+The `thingThing` game owns the 60 Hz simulation in `src/arcade/thing`. It uses a 50 × 34 chamber from the original tile grid and rectangles in `boiler.json`. Keep all players visible. Reserve one second of spawn protection until the zombie attacks. Use independent horizontal, jump and aim controls. The host applies touch input, resolves weapon hits and individual cooldowns, and calls the normal finish callback once. A lethal hit resolves before escape on the same tick. A surviving escape on the final tick beats timeout.
 
 Pause, reconnect and respawn invalidate old inputs. Clear held controls and preserve the remaining match time. No active simulation is checkpointed. The demo opener `/?demo=thing` uses the regular game with Grant as Genie. The demo bots send normal controller messages.
 
@@ -504,7 +504,7 @@ The punching minigame divides the humans’ total punch count by the number of h
 
 Keep this calculation inside the punching minigame. Verify that human scores of 14 and 6 lose to a Genie score of 12, while 13 and 12 beat 12 by half a punch. A single human’s average equals their own count.
 
-Detect one outward jab per cycle over 15 seconds. Base peak is 6 m/s², reset is 2 m/s² and minimum gap is 180 ms. Reduce gap and thresholds by 0.5% per S and 2% per H for the Genie. Quick Hands adds 15 percentage points to gap reduction. Featherweight adds 15 points to threshold reduction and half that benefit to gap reduction. Cap assistance at 40% before averaging for Featherweight. Touch uses the same recovery interval.
+Detect one outward jab per cycle over 15 seconds. Base peak is 3.8 m/s², reset is 2 m/s² and minimum gap is 180 ms. Reduce gap and thresholds by 0.5% per S and 2% per H for the Genie. Quick Hands adds 15 percentage points to gap reduction. Featherweight adds 15 points to threshold reduction and half that benefit to gap reduction. Cap assistance at 40% before averaging for Featherweight. Touch uses the same recovery interval.
 
 ### Motion controls
 

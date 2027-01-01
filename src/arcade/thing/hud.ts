@@ -1,5 +1,6 @@
 import map from './boiler.json'
-import { exit } from './world'
+import { colors } from '../../colors'
+import { exit, viewWidth, viewHeight, ceiling } from './world'
 import { guns, type Arena } from './match'
 
 type State = Arena['state']
@@ -85,9 +86,19 @@ export function hud(
     ctx.translate(800, 0)
     ctx.fillStyle = '#080808'
     ctx.fillRect(0, 0, 84, 80)
-    ctx.translate(2, 0)
+    ctx.translate(2, 12)
+    ctx.scale(80 / viewWidth, 80 / viewWidth)
+    ctx.beginPath()
+    ctx.rect(0, 0, viewWidth, viewHeight)
+    ctx.clip()
+    ctx.translate(0, -ceiling)
     ctx.fillStyle = '#909090'
     for (const rect of map.rects) ctx.fillRect(rect[0], rect[1], rect[2], rect[3])
+    for (const z of s.zombies)
+      if (!z.back) {
+        ctx.fillStyle = colors[z.index]
+        ctx.fillRect(z.x - 1, z.y - 2, 2, 2)
+      }
     ctx.strokeStyle = s.hasKey ? '#8bf5ae' : '#ffce53'
     ctx.lineWidth = 1.6
     ctx.beginPath()
@@ -97,7 +108,7 @@ export function hud(
     ctx.fillRect(s.hero.x - 2, s.hero.y - 3, 4, 4)
     ctx.restore()
   }
-  function bar(s: State, shaft: boolean, width: number, height: number, barHeight: number) {
+  function bar(s: State, width: number, height: number, barHeight: number) {
     const weapon = guns[s.gun]
     const phase = reduced ? 0 : Math.floor(s.tick / 2) % 25
     ctx.save()
@@ -116,7 +127,7 @@ export function hud(
     part(432, 201, 41, 51, 7, 33, 33, 42)
     text('TIME: ' + timer, 50, 63, 26, time <= 10 ? '#ff5353' : '#fff', 'left')
     text(
-      shaft ? 'DROP DOWN RIGHT' : s.hasKey ? 'REACH THE EXIT' : 'FIND KEYCARD',
+      s.hasKey ? 'REACH THE EXIT' : 'FIND KEYCARD',
       400,
       61,
       18,

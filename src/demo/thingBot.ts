@@ -1,10 +1,9 @@
 import type { Frame } from '../arcade/thing/match'
 import { solid } from '../arcade/thing/world'
 
-// The Boiler's only descent to the bottom floor is the shaft on the right.
 export function arenaMove(f: Frame, seq: number) {
-  const descending = f.y <= 55 || (f.y < 69 && f.x > 72)
-  const tx = f.genie && f.hasKey && descending ? 75 : f.tx
+  // Descend between the two ledges before running under the card platform.
+  const tx = f.genie && f.hasKey && f.y < 43 ? 21.5 : f.tx
   const dx = tx - f.x
   const move = Math.abs(dx) < 0.38 ? 0 : Math.sign(dx)
   const wall = solid(f.x + move * 0.98, f.y - 0.5)

@@ -60,27 +60,27 @@ it('resets controls after reconnect and rejects stale or nonfinite input', () =>
   advance(6)
   expect(hero.x).toBeCloseTo(x + 1)
 })
-it('returns each offscreen player ahead of the Genie after three seconds', () => {
+it('keeps a walking zombie inside the visible room without eliminating it', () => {
   const {
-    hero,
-    zombies: [a, b],
-    step,
-    advance,
+    zombies: [z],
     input,
+    advance,
   } = game()
-  a.x = hero.x - 17
-  step()
-  expect(a.back).toBe(181)
-  advance(20)
-  b.x = hero.x - 17
-  advance(159)
-  expect(a.back).toBe(181)
-  step()
-  expect(a.back).toBe(0)
-  expect(a.x).toBeGreaterThan(hero.x)
-  expect(b.back).toBe(202)
-  input(a.id, right)
-  expect(a.control.move).toBe(0)
+  Object.assign(z, { x: 2, y: 51 })
+  input(z.id, { ...right, move: -1 })
+  advance(150)
+  expect(z.x).toBeGreaterThan(1)
+  expect(z.back).toBe(0)
+  expect(z.hp).toBe(45)
+})
+it('protects new arrivals from gunfire and avoids the forward line', () => {
+  const { zombies, hero, input, advance } = game(7)
+  for (const z of zombies) expect(z.x < hero.x || Math.abs(z.y - hero.y) >= 2).toBe(true)
+  const z = zombies[0]
+  Object.assign(z, { x: hero.x + 3, y: hero.y })
+  input(hero.id, { ...right, move: 0, ax: 1 })
+  advance(50)
+  expect(z.hp).toBe(45)
 })
 it('kills with gunfire, waits for respawn and never hits through a wall', () => {
   const {
@@ -90,7 +90,7 @@ it('kills with gunfire, waits for respawn and never hits through a wall', () => 
     advance,
     input,
   } = game()
-  Object.assign(z, { x: hero.x + 3, y: hero.y })
+  Object.assign(z, { x: hero.x + 3, y: hero.y, protectedUntil: 0 })
   input(hero.id, { ...right, move: 0, ax: 1 })
   advance(40)
   expect(z.back).toBeGreaterThan(state.tick)

@@ -181,7 +181,7 @@ async function checkStickerMotion(icon, game) {
   }
 }
 
-async function checkOrientation(page, { send }) {
+async function checkOrientation(page, { send, inputs }) {
   const turn = page.getByText('Hold your phone sideways')
   const ready = page.locator('.ready-cta:enabled')
   for (const [game, phase, genie, controller] of [
@@ -295,6 +295,34 @@ async function checkOrientation(page, { send }) {
   const controls = await page.locator('.tt-pad').boundingBox()
   assert.ok(controls.y + controls.height <= page.viewportSize().height)
   await page.screenshot({ path: 'test-results/arena-landscape.png' })
+  for (const [width, height] of [
+    [568, 320],
+    [812, 375],
+  ]) {
+    await page.setViewportSize({ width, height })
+    send({ ...match, cue: { kind: 'countdown', count: 3 } })
+    const overlay = page.locator('.cue-countdown')
+    await overlay.waitFor()
+    assert.deepEqual(await overlay.boundingBox(), { x: 0, y: 0, width, height })
+    send(match)
+    await overlay.waitFor({ state: 'hidden' })
+    const client = await page.context().newCDPSession(page)
+    const touches = []
+    for (const [id, locator] of [sticks.first(), sticks.last(), page.locator('.tt-jump')].entries()) {
+      const b = await locator.boundingBox()
+      touches.push({ id: id + 1, x: b.x + b.width * (id === 2 ? 0.5 : 0.75), y: b.y + b.height * 0.5 })
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touches })
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: touches.slice(0, 2) })
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await client.detach()
+    await page.waitForTimeout(100)
+    const packets = inputs.filter((m) => m.roundId === 'sticks' && m.data).map((m) => m.data)
+    assert.ok(packets.some((m) => m.jump && m.move > 0 && m.ax > 0))
+    assert.ok(packets.some((m) => !m.jump && m.move > 0 && m.ax > 0))
+    assert.deepEqual([packets.at(-1).move, packets.at(-1).ax, packets.at(-1).jump], [0, 0, false])
+    inputs.length = 0
+  }
 }
 
 async function checkHeart(page, { send, inputs }) {

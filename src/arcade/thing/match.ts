@@ -1,20 +1,7 @@
 import type { Round, Side } from '../../types'
 import { createEffects } from './effects'
 import { record } from '../shared'
-import {
-  cards,
-  distance,
-  dt,
-  exit,
-  move,
-  packs,
-  solid,
-  spawn,
-  start,
-  viewHeight,
-  viewWidth,
-  type Point,
-} from './world'
+import { cards, distance, dt, exit, move, packs, solid, spawn, start, type Point } from './world'
 
 export const endingTicks = 168
 export const guns = [
@@ -96,14 +83,14 @@ const caches = [
   [19, 39, 1],
   [3, 33, 4],
   [24, 45, 3],
-  [54, 45, 5],
-  [66, 39, 1],
-  [75, 72, 3],
-  [58, 61, 4],
-  [36, 69, 2],
-  [53, 23, 5],
-  [32, 12, 1],
-  [70, 11, 3],
+  [44, 39, 5],
+  [29, 51, 1],
+  [13, 50, 3],
+  [18, 23, 4],
+  [36, 51, 2],
+  [27, 23, 5],
+  [2, 45, 1],
+  [43, 23, 3],
 ]
 const idle = () => ({ move: 0, jump: false, ax: 0, ay: 0 })
 type Bullet = Point & { vx: number; vy: number; gun: number; life: number }
@@ -129,7 +116,7 @@ export function createArena(r: Setup) {
     seq: -1,
     nextHit: 0,
     back: 0,
-    behind: false,
+    protectedUntil: 0,
     hurt: 0,
     jumpUntil: 0,
   }))
@@ -158,11 +145,13 @@ export function createArena(r: Setup) {
   }
 
   function enter(z: Actor) {
-    const side = z.behind ? hero.face : r.random() < 0.5 ? -1 : 1
+    const side = r.random() < 0.5 ? -1 : 1
     const spot = spawn(
       hero,
       zombies.filter((p) => p !== z && !p.back),
       side,
+      hero.control.ax || (hero.control.ay ? 0 : hero.face),
+      hero.control.ay,
     )
     if (!spot) {
       z.back = state.tick + 1
@@ -172,7 +161,7 @@ export function createArena(r: Setup) {
       vy: 0,
       hp: rules.zombieHealth,
       back: 0,
-      behind: false,
+      protectedUntil: state.tick + 60,
       grounded: solid(spot.x, spot.y),
       face: -side,
       nextHit: 0,
@@ -185,11 +174,10 @@ export function createArena(r: Setup) {
     p.epoch++
     p.jumpUntil = 0
   }
-  function remove(z: Actor, behind: boolean) {
+  function remove(z: Actor) {
     reset(z)
-    z.behind = behind
     z.back = state.tick + Math.round(rules.respawnSeconds / dt)
-    if (!behind) effects.sounds.push(z.index % 2 ? 148 : 153)
+    effects.sounds.push(z.index % 2 ? 148 : 153)
   }
   function input(id: string, data: unknown) {
     const p = seats.find((p) => p.id === id)
@@ -229,12 +217,13 @@ export function createArena(r: Setup) {
     }
   }
   function hit(z: Actor, gun: number, angle: number) {
+    if (z.protectedUntil > state.tick) return
     z.hp -= guns[gun].damage * hero.damage
     z.hurt = state.tick + 7
     effects.blood({ x: z.x, y: z.y - 0.85 }, angle, z.hp <= 0)
     if (z.hp <= 0) {
       effects.fall(z, false, z.face)
-      remove(z, false)
+      remove(z)
     }
   }
   function fly(b: Bullet) {
@@ -310,11 +299,8 @@ export function createArena(r: Setup) {
     state.bullets = state.bullets.filter(fly)
     for (const z of zombies) {
       if (z.back) continue
-      if (Math.abs(z.x - hero.x) > viewWidth / 2 + 0.45 || Math.abs(z.y - hero.y) > viewHeight / 2 + 1) {
-        remove(z, true)
-        continue
-      }
       if (state.tick >= z.nextHit && Math.abs(z.x - hero.x) < 1 && Math.abs(z.y - hero.y) < 1.6) {
+        z.protectedUntil = 0
         hero.hp = Math.max(0, hero.hp - rules.contactDamage * z.damage)
         hero.hurt = state.tick + 11
         z.nextHit = state.tick + Math.round(rules.contactSeconds / dt)
@@ -346,6 +332,8 @@ export function createArena(r: Setup) {
       epoch: p.epoch,
       genie: p.genie,
       index: p.index,
+      name: p.name,
+      protected: p.protectedUntil > state.tick,
       hp: Math.ceil(p.hp),
       maxHp: p.genie ? health : rules.zombieHealth,
       wait: Math.max(0, p.back - state.tick),

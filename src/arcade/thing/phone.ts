@@ -12,7 +12,8 @@ export function controller(phone: Phone) {
   const sticks = element(panel, 'div', 'tt-sticks')
   let last: Frame | undefined,
     paused = false,
-    seq = 0
+    seq = 0,
+    jumpPointer = -1
   const keys = new Set<string>()
   const win = phone.root.ownerDocument.defaultView!
   const signal = new AbortController()
@@ -21,19 +22,20 @@ export function controller(phone: Phone) {
     const left = keys.has('a') || keys.has('arrowleft'),
       right = keys.has('d') || keys.has('arrowright')
     const move = left || right ? Number(right) - Number(left) : walk.x
-    const jump = keys.has('w') || keys.has('arrowup') || keys.has(' ') || walk.y < -0.38
+    const jump = keys.has('w') || keys.has('arrowup') || keys.has(' ') || jumpPointer !== -1
     phone.send(
       { epoch: last.epoch, seq: ++seq, move, jump, ax: aim.x, ay: aim.y },
       fast ? 'fast' : 'reliable',
     )
   }
-  function stick(title: string) {
+  function stick(title: string, horizontal = false) {
     const wrap = element(sticks, 'div', 'tt-stick')
     const pad = element(wrap, 'div', 'tt-base')
     pad.setAttribute('aria-label', title)
     const cap = element(pad, 'div', 'tt-cap')
     element(wrap, 'b', '', title)
     const s = { wrap, x: 0, y: 0, id: -1, reset }
+    let origin = 0
     function reset() {
       s.id = -1
       s.x = s.y = 0
@@ -42,21 +44,24 @@ export function controller(phone: Phone) {
     function drag(e: PointerEvent) {
       if (e.pointerId !== s.id) return
       const b = pad.getBoundingClientRect()
-      const x = e.clientX - b.left - b.width / 2,
-        y = e.clientY - b.top - b.height / 2
-      const radius = b.width * 0.32,
-        d = Math.hypot(x, y)
+      const radius = b.width * 0.32
+      if (horizontal) origin = Math.max(e.clientX - radius, Math.min(origin, e.clientX + radius))
+      const x = e.clientX - (horizontal ? origin : b.left + b.width / 2),
+        y = horizontal ? 0 : e.clientY - b.top - b.height / 2
+      const d = Math.hypot(x, y)
       const scale = 1 / Math.max(radius, d)
-      const wasUp = s.y < -0.38
+      const wasActive = !!(s.x || s.y)
       s.x = d < radius * 0.2 ? 0 : x * scale
       s.y = d < radius * 0.2 ? 0 : y * scale
       cap.style.transform = 'translate(' + s.x * radius + 'px,' + s.y * radius + 'px)'
-      transmit(e.type === 'pointermove' && wasUp === s.y < -0.38 && d >= radius * 0.2)
+      transmit(e.type === 'pointermove' && wasActive && !!(s.x || s.y))
     }
     pad.onpointerdown = (e) => {
       if (paused || last?.winner || last?.wait || e.button !== 0 || s.id !== -1) return
       e.preventDefault()
       pad.setPointerCapture(e.pointerId)
+      const rect = pad.getBoundingClientRect()
+      origin = rect.left + rect.width / 2
       s.id = e.pointerId
       drag(e)
     }
@@ -71,10 +76,27 @@ export function controller(phone: Phone) {
         }
     return s
   }
-  const walk = stick('Move · ↑ Jump'),
+  const walk = stick('Left / Right', true),
     aim = stick('Aim + fire')
+  const leap = element(sticks, 'button', 'tt-jump', 'Jump')
+  leap.onpointerdown = (e) => {
+    if (!last || paused || last.winner || last.wait || jumpPointer !== -1 || e.button !== 0) return
+    e.preventDefault()
+    leap.setPointerCapture(e.pointerId)
+    jumpPointer = e.pointerId
+    transmit()
+  }
+  leap.onpointerup =
+    leap.onlostpointercapture =
+    leap.onpointercancel =
+      (e) => {
+        if (e.pointerId !== jumpPointer) return
+        jumpPointer = -1
+        transmit()
+      }
   const hint = element(panel, 'span', 'tt-hint')
   function clear() {
+    jumpPointer = -1
     walk.reset()
     aim.reset()
     keys.clear()
@@ -135,7 +157,10 @@ export function controller(phone: Phone) {
         ? f.hasKey
           ? 'Reach the green exit'
           : 'Find the yellow keycard'
-        : 'Touch the Genie to attack'
+        : (f.name ?? 'Zombie') +
+          ' · ' +
+          (f.protected ? 'Shield · ' : '') +
+          (f.tx < f.x ? '← Genie' : 'Genie →')
     },
     paused(value: boolean) {
       paused = value

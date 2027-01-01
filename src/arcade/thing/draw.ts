@@ -1,7 +1,7 @@
 import { portrait, type Mask } from '../../genie/selection'
 import { hud } from './hud'
 import map from './boiler.json'
-import { exit, solid, viewHeight, viewWidth, type Point } from './world'
+import { exit, solid, viewHeight, viewWidth, ceiling } from './world'
 import { endingTicks, guns, outcome, type Arena } from './match'
 import { colors } from '../../colors'
 
@@ -29,9 +29,14 @@ export function renderer(canvas: HTMLCanvasElement, genieMask?: Mask) {
     green = '#8bf5ae'
   function stage(x0: number, y0: number, w: number, h: number) {
     if (!tiles.naturalWidth) return
-    for (let y = Math.max(0, Math.floor(y0 / 50)); y < Math.min(79, (y0 + h) / 50); y++)
-      for (let x = Math.max(0, Math.floor(x0 / 50)); x < Math.min(80, (x0 + w) / 50); x++) {
+    for (
+      let y = Math.max(ceiling, Math.floor(y0 / 50));
+      y < Math.min(ceiling + viewHeight, (y0 + h) / 50);
+      y++
+    )
+      for (let x = Math.max(0, Math.floor(x0 / 50)); x < Math.min(viewWidth, (x0 + w) / 50); x++) {
         let t = map.tiles[y * 80 + x]
+        if (x === viewWidth - 1 || y === ceiling) t = 40
         if ((t === 15 || t === 16) && y !== 72) t = 9
         ctx.drawImage(tiles, (t % 10) * 50, Math.floor(t / 10) * 50, 50, 50, x * 50, y * 50, 50.25, 50.25)
         if (!solid(x, y)) {
@@ -143,10 +148,9 @@ export function renderer(canvas: HTMLCanvasElement, genieMask?: Mask) {
     const scale = Math.min(cw / (viewWidth * 50), (ch - barHeight) / (viewHeight * 50))
     const w = cw / scale,
       h = (ch - barHeight) / scale,
-      hero = s.hero,
       t = s.tick
-    const left = Math.round(hero.x * 50 - w / 2),
-      top = Math.round(hero.y * 50 - h / 2 - 43)
+    const left = Math.round((viewWidth * 50 - w) / 2),
+      top = Math.round(ceiling * 50 + (viewHeight * 50 - h) / 2)
     ctx.setTransform(scale, 0, 0, scale, 0, 0)
     ctx.fillStyle = '#141414'
     ctx.fillRect(0, 0, w, h)
@@ -184,7 +188,7 @@ export function renderer(canvas: HTMLCanvasElement, genieMask?: Mask) {
       ctx.fillRect(exit.x * 50 - 46, exit.y * 50 - 144, 92, 143)
     }
     const labels: { x: number; y: number; w: number }[] = []
-    for (const p of [hero, ...s.zombies]) {
+    for (const p of [s.hero, ...s.zombies]) {
       if (p.back || !p.hp) continue
       const x = Math.round(p.x * 50),
         y = Math.round(p.y * 50)
@@ -236,8 +240,13 @@ export function renderer(canvas: HTMLCanvasElement, genieMask?: Mask) {
       ctx.restore()
       if (s.winner) continue
       const badge = p.genie ? green : colors[p.index]
-      const title = p.genie ? 'GENIE' : p.index + 1 + '  ' + p.name.slice(0, 11)
-      ctx.font = '21px "Arena HUD", "Orange Hand", sans-serif'
+      const title = (p.genie ? 'GENIE ' : p.index + 1 + '  ') + p.name.slice(0, 10)
+      ctx.strokeStyle = badge
+      ctx.lineWidth = p.protectedUntil > t ? 9 : 4
+      ctx.beginPath()
+      ctx.ellipse(x, y - 3, 30, 8, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.font = '27px "Arena HUD", "Orange Hand", sans-serif'
       const bw = ctx.measureText(title.toUpperCase()).width + 26
       const lx = Math.max(left + bw / 2 + 4, Math.min(left + w - bw / 2 - 4, x))
       let ly = Math.max(top + 5, y - 126)
@@ -247,7 +256,7 @@ export function renderer(canvas: HTMLCanvasElement, genieMask?: Mask) {
       panel(lx - bw / 2, ly, bw, 28)
       ctx.fillStyle = badge
       ctx.fillRect(lx - bw / 2, ly, 5, 28)
-      text(title, lx + 2, ly + 21, 21, badge)
+      text(title, lx + 2, ly + 24, 27, badge)
       if (!p.genie && p.nextHit > t) {
         ctx.fillStyle = '#e25245'
         ctx.fillRect(x - 15, y - 96, 30, 3)
@@ -265,30 +274,7 @@ export function renderer(canvas: HTMLCanvasElement, genieMask?: Mask) {
       }
     particles(s, false)
     ctx.restore()
-    const shaft = s.hasKey && hero.y < 56
-    bar(s, shaft, cw, ch, barHeight)
+    bar(s, cw, ch, barHeight)
     if (s.winner) return result(s, w, ch / scale)
-    // Keep the objective bearing visible even when the door is several screens away.
-    const target: Point = shaft ? { x: 75, y: 58 } : s.hasKey ? exit : s.key,
-      dx = (target.x - hero.x) * 50,
-      dy = (target.y - hero.y) * 50
-    const k = Math.min(1, (w / 2 - 62) / Math.abs(dx), (h / 2 - 55) / Math.abs(dy))
-    if (k < 1) {
-      ctx.save()
-      ctx.translate(w / 2 + dx * k, h / 2 + dy * k)
-      ctx.rotate(Math.atan2(dy, dx))
-      ctx.beginPath()
-      ctx.moveTo(22, 0)
-      ctx.lineTo(-14, -18)
-      ctx.lineTo(-6, 0)
-      ctx.lineTo(-14, 18)
-      ctx.closePath()
-      ctx.strokeStyle = '#181818'
-      ctx.lineWidth = 6
-      ctx.stroke()
-      ctx.fillStyle = s.hasKey ? green : amber
-      ctx.fill()
-      ctx.restore()
-    }
   }
 }

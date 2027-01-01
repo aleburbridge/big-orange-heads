@@ -109,13 +109,13 @@ Walk over a weapon under an arrow to equip it. Either side can carry one weapon 
 
 ### Thing-Thing Arena Classic
 
-**One-off.** The Genie has 90 seconds to find the keycard and reach the fixed exit in the lower left of The Boiler. Each round places the keycard at one of three reachable spots. The humans win if the Genie dies or time runs out. The shared camera follows the Genie. When the outcome is decided, play stops and everyone sees the result for 2.8 seconds.
+**One-off.** The Genie has 90 seconds to find the keycard and reach the fixed exit in the lower left of The Boiler. Each round places the keycard at one of three reachable spots. The humans win if the Genie dies or time runs out. The shared camera shows the entire 50 × 34 chamber. When the outcome is decided, play stops and everyone sees the result for 2.8 seconds.
 
-The Genie steers and jumps with the left thumb and aims and fires with the right. The pistol has unlimited ammunition. Walking over a shotgun, submachine gun, assault rifle, sniper rifle or grenade launcher replaces the current gun. Emptying it restores the pistol. Each of five single-use packs restores up to 15 missing HP.
+Move left or right with the sliding stick. Tap Jump separately. The Genie can aim and fire with the right stick at the same time. The pistol has unlimited ammunition. Walking over a shotgun, submachine gun, assault rifle, sniper rifle or grenade launcher replaces the current gun. Emptying it restores the pistol. Each of five single-use packs restores up to 15 missing HP.
 
 Each human moves and jumps as a zombie. Contact deals 10 base damage once a second per zombie, so several zombies can hit together. Zombies have 45 HP. The Genie has 80 HP against two humans and 20 more per extra human. Each point of starting Strength adds 1% to that player’s damage.
 
-Zombies enter near either screen edge outside immediate striking distance. Each player respawns independently after three seconds. A killed zombie returns near either edge. One left behind by the camera returns ahead of the Genie when space permits.
+Zombies enter on separate ledges away from the Genie’s aim. A defeated zombie returns after three seconds. New arrivals have one second of protection that ends on attack. The room walls stop players at the edges.
 
 ### Async Chess
 
