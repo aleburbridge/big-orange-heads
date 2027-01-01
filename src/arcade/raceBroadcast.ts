@@ -1,4 +1,5 @@
 import type { Round } from '../types'
+import { portrait, type Mask } from '../genie/selection'
 import { hurdleSound } from './raceAudio'
 import { drawResults } from './raceResults'
 import { element } from './shared'
@@ -22,7 +23,7 @@ import {
 const base = import.meta.env.BASE_URL + 'race/'
 async function image(file: string) {
   const img = new Image()
-  img.src = base + file
+  img.src = file
   await img.decode()
   return img
 }
@@ -34,19 +35,21 @@ async function course() {
   return new Uint16Array(await new Response(stream).arrayBuffer())
 }
 
-function load() {
+function load(mask?: Mask) {
+  const raceImage = (file: string) => image(base + file)
   return Promise.all([
     course(),
-    image('course.png'),
-    image('field.png'),
-    image('turns.webp'),
-    image('numbers.png'),
-    image('results.png'),
-    image('wood.png'),
-    image('hurdle-blast.webp').catch(() => undefined),
-    image('nitro.webp').catch(() => undefined),
-    image('banana.webp').catch(() => undefined),
-    image('shock.webp').catch(() => undefined),
+    raceImage('course.png'),
+    raceImage('field.png'),
+    raceImage('turns.webp'),
+    raceImage('numbers.png'),
+    raceImage('results.png'),
+    raceImage('wood.png'),
+    raceImage('hurdle-blast.webp').catch(() => undefined),
+    raceImage('nitro.webp').catch(() => undefined),
+    raceImage('banana.webp').catch(() => undefined),
+    raceImage('shock.webp').catch(() => undefined),
+    image(portrait(mask, 'genieHorse')).catch(() => undefined),
   ])
 }
 
@@ -84,7 +87,18 @@ function drawShadow(c: CanvasRenderingContext2D, angle: number) {
   c.restore()
 }
 
-export function broadcast(screen: HTMLElement, total: number, round: Pick<Round, 'roundNumber' | 'silent'>) {
+// Saddle positions in the five rows of turns.webp, in 192 × 144 cell pixels.
+// Each view has its own vertical motion as the horse gallops.
+const saddleX = [98, 93, 96, 98, 96]
+const saddleY = [
+  [51, 51, 51, 50, 48, 46, 44, 43, 43, 44, 44, 45, 44, 44, 45, 45, 45, 46, 48, 49, 50, 49, 49, 51],
+  [52, 52, 52, 51, 49, 47, 46, 46, 46, 47, 49, 49, 50, 50, 50, 50, 50, 50, 52, 51, 52, 51, 50, 52],
+  [56, 56, 56, 55, 54, 53, 52, 52, 52, 52, 53, 53, 53, 53, 53, 54, 54, 54, 55, 55, 56, 55, 55, 56],
+  [51, 50, 50, 49, 48, 46, 44, 44, 44, 44, 44, 45, 45, 45, 45, 45, 45, 46, 48, 49, 50, 49, 49, 51],
+  [52, 52, 52, 51, 50, 49, 48, 48, 48, 48, 48, 49, 49, 49, 49, 49, 49, 49, 51, 51, 52, 51, 51, 52],
+]
+
+export function broadcast(screen: HTMLElement, total: number, round: Round) {
   const tv = element(screen, 'canvas', 'ar-broadcast')
   const scale = 4
   tv.width = 256 * scale
@@ -112,7 +126,7 @@ export function broadcast(screen: HTMLElement, total: number, round: Pick<Round,
   fallback.hidden = true
 
   function paint(c: CanvasRenderingContext2D, assets: Art, field: Runner[], elapsed: number) {
-    const [, , runners, horse, discs, , wood, fire, trail, peel, wave] = assets
+    const [, , runners, horse, discs, , wood, fire, trail, peel, wave, rider] = assets
     const still = reduced.matches
     const positions = field.map((h) => progressAt(h, elapsed, total))
     const front = leader(positions)
@@ -235,6 +249,14 @@ export function broadcast(screen: HTMLElement, total: number, round: Pick<Round,
             c.shadowOffsetY = scale
             c.shadowColor = '#001a17a8'
             c.drawImage(horse, pose * 192, row * 144, 192, 144, -width / 2, -height / 2 - 3, width, height)
+            if (rider) {
+              // The Ready cutout faces right, with its center at (180, 75).
+              // Reflect it inside the same transform as Epona and seat it on the saddle.
+              const unit = width / 192
+              c.translate((saddleX[row] - 96) * unit, (saddleY[row][pose] - 72) * unit - 3)
+              c.scale(-1, 1)
+              c.drawImage(rider, -90 * unit, -58 * unit, width, 150 * unit)
+            }
           } else {
             const i = h.number - 1
             const pose = still ? 0 : (Math.floor(runningTime(h, elapsed) / 120) + i) % 4
@@ -329,7 +351,7 @@ export function broadcast(screen: HTMLElement, total: number, round: Pick<Round,
     .load('16px "Race Gothic"')
     .then(() => latest?.())
     .catch(() => {})
-  load()
+  load(round.players.find((p) => p.id === round.genieId)?.mask)
     .then((assets) => {
       if (stopped) return
       map = scenery(assets[0], assets[1])

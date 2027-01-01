@@ -54,10 +54,19 @@
 }
 
 .ar-steed.ar-genie-horse {
+  position: relative;
   background-image: url('/race/genie.webp');
   background-size: 2400% 100%;
   aspect-ratio: 4 / 3;
   filter: drop-shadow(0 0.5cqh 0 #001a17a8);
+}
+.ar-genie-horse::before {
+  content: '';
+  position: absolute;
+  inset: -18% 0 auto;
+  aspect-ratio: 384 / 300;
+  scale: -1 1;
+  background: var(--genie-rider, url('/art/genieHorse.webp')) center / contain no-repeat;
 }
 /* The phone keeps the notebook and the TV owns the full results table. */
 .phone[data-game='horseRace'] > :is(.cue-result, .cue-return) {
@@ -112,9 +121,12 @@
   background: url('/race/runners.png') 0 var(--silk, 0%) / 400% 800% no-repeat;
 }
 .phone[data-game='horseRace'][data-genie] > :is(.cue-result, .cue-return) .round-banner strong::after {
-  width: 75%;
-  aspect-ratio: 4 / 3;
-  background: url('/race/genie.webp') 0 0 / 2400% 100% no-repeat;
+  width: 60%;
+  aspect-ratio: 1;
+  scale: -1 1;
+  background:
+    var(--genie-rider, url('/art/genieHorse.webp')) center 90% / 100% auto no-repeat,
+    url('/race/genie.webp') 0 bottom / 2400% 75% no-repeat;
   filter: drop-shadow(0 2px 0 #001a17a8);
 }
 .phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner::after {
@@ -199,6 +211,9 @@
   height: auto;
   align-self: end;
   margin-bottom: 1%;
+}
+.ar-mount:has(.ar-genie-horse) {
+  container-type: size;
 }
 .ar-stats .ar-tag {
   all: unset;
@@ -312,7 +327,7 @@
   width: min(56%, 17cqh);
 }
 .ar-card .ar-mount .ar-genie-horse {
-  width: min(84%, 25.5cqh);
+  width: min(84%, 105cqh);
 }
 /* A cartridge-era 3D stage for the Genie. */
 .phone[data-genie]:has(.ar-race-pad:not([hidden])) {
@@ -378,7 +393,7 @@
   background: repeating-conic-gradient(#292063 0 25%, #8776dc 0 50%) 0 0/14cqw 14cqw;
 }
 .phone[data-genie] .ar-book .ar-mount .ar-steed {
-  width: 93%;
+  width: min(93%, 105cqh);
   filter: drop-shadow(2px 4px 0 #19092c80);
 }
 .phone[data-genie] .ar-meter::-webkit-progress-value {
@@ -425,7 +440,7 @@
     width: min(100%, 47cqh);
   }
   .phone[data-genie] .ar-book .ar-mount .ar-steed {
-    width: min(100%, 70.5cqh);
+    width: min(100%, 105cqh);
   }
 }
 .ar-book.ar-slowed .ar-steed {
@@ -437,7 +452,11 @@
   }
 
   .ar-steed.ar-genie-horse {
-    animation: race-poly 1.44s steps(24) infinite;
+    --gallop: 1.44s;
+    animation: race-poly var(--gallop) steps(24) infinite;
+  }
+  .ar-genie-horse::before {
+    animation: ride var(--gallop) steps(1) infinite;
   }
   .ar-book.ar-slowed .ar-steed {
     animation:
@@ -446,7 +465,10 @@
   }
   .ar-race-pad.ar-frozen .ar-steed,
   .ar-race.ar-frozen .ar-steed,
-  .phone-root[inert] .ar-steed {
+  .phone-root[inert] .ar-steed,
+  .ar-race-pad.ar-frozen .ar-genie-horse::before,
+  .ar-race.ar-frozen .ar-genie-horse::before,
+  .phone-root[inert] .ar-genie-horse::before {
     animation-play-state: paused;
   }
 }
@@ -570,8 +592,9 @@
     animation: ar-rocket 0.5s steps(8) infinite;
   }
   .ar-book.ar-slowed .ar-genie-horse {
+    --gallop: 2.88s;
     animation:
-      race-poly 2.88s steps(24) infinite,
+      race-poly var(--gallop) steps(24) infinite,
       race-blink 1s steps(1) forwards;
   }
   .ar-frozen .ar-book.ar-boosted .ar-steed::after {

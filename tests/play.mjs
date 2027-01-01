@@ -313,6 +313,18 @@ try {
   }
   await host.locator('.ar-paddock').waitFor()
   assert.equal(await host.locator('.ar-card').count(), 4)
+  const riderMask = /masks\/drama\/genieHorse\.webp/
+  const rider = (steed) => steed.evaluate((el) => getComputedStyle(el, '::before').backgroundImage)
+  assert.match(await rider(host.locator('.ar-genie-horse')), riderMask)
+  assert.equal(await host.locator('.ar-card .ar-genie-horse').count(), 1)
+  await race.evaluate((canvas) => {
+    const ctx = canvas.getContext('2d')
+    const draw = ctx.drawImage
+    ctx.drawImage = function (sprite, ...args) {
+      if (sprite.src?.endsWith('/genieHorse.webp')) canvas.dataset.rider = sprite.src
+      draw.call(this, sprite, ...args)
+    }
+  })
   await genie.getByRole('button', { name: 'Predict last #1 Sakura Dash' }).waitFor()
   assert.equal(await genie.locator('.ar-pick').count(), 3)
   assert.equal(await human.locator('.ar-pick').count(), 3)
@@ -323,9 +335,13 @@ try {
   await pickHorses()
   await genie.locator('.ar-book').getByText('Epona').waitFor()
   assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
+  assert.match(await rider(genie.locator('.ar-steed')), riderMask)
+  assert.equal(await rider(human.locator('.ar-steed')), 'none')
   await ctx.clock.fastForward(2200)
   await human.waitForSelector('.ar-tag:text("1 / 6")')
   assert.equal((await race.getAttribute('aria-label')).split('/6').length - 1, 4)
+  await host.locator('.ar-broadcast[data-rider]').waitFor()
+  assert.match(await race.getAttribute('data-rider'), riderMask)
   await host.waitForFunction(() => {
     const screen = document.querySelector('.ar-broadcast')
     return screen?.getContext('2d').getImageData(480, 160, 1, 1).data[3] === 255
