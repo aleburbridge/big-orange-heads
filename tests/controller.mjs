@@ -85,6 +85,10 @@ async function connect(page, origin) {
   }
   await page.goto(new URL('/join/TEST', origin).href)
   await page.locator('#name').waitFor()
+  const scripts = await page.evaluate(() =>
+    performance.getEntriesByType('resource').map((r) => new URL(r.name).pathname),
+  )
+  assert.ok(!scripts.some((path) => /\/(Host|Arena|Demo|ReadyPreview)-.*\.js$/.test(path)))
   await page.evaluate(() => document.fonts.ready)
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })

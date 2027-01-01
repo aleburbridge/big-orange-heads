@@ -18,7 +18,6 @@ import { Arena } from './Arena'
 import { CloudPalace } from './sky/CloudPalace'
 import { Masthead, CutType } from './Lettering'
 import { LobbyMusic } from './LobbyMusic'
-import './host.css'
 
 type Panel = Seat | 'network' | 'restart' | 'lobby'
 

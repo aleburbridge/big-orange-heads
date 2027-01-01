@@ -236,6 +236,11 @@ try {
     await host.locator('.preview-label i:nth-child(2)[data-active]').waitFor()
     assert.equal(await opening.evaluate((node) => node.isConnected), false)
     assert.equal(await example.count(), 1)
+    await host.emulateMedia({ reducedMotion: 'reduce' })
+    await host.locator('.stage-ready .playbill.still .sticker').waitFor()
+    assert.equal(await host.locator('.preview-screen').count(), 0)
+    await host.emulateMedia({ reducedMotion: 'no-preference' })
+    await example.waitFor()
     assert.equal(await host.locator('.game-screen > *').count(), 0)
     for (const phone of phones) {
       assert.equal(await phone.locator('.preview-screen').count(), 0)
