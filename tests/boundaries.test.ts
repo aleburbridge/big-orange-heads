@@ -14,6 +14,7 @@ import type { BonusView } from '../src/extras/host'
 const screen = { replaceChildren() {} } as unknown as HTMLElement
 
 const invalid: [string, (state: GameState) => void][] = [
+  ['disabled minigame', (s) => (s.game = 'phoneThrow')],
   ['progress meters', (s) => (s.humanity = -1)],
   ['progress meters', (s) => (s.genieousness = 0.5)],
   [
@@ -229,6 +230,7 @@ it('rejects a pending showdown offer before startup but preserves accepted bets'
 
 it('shows only the Ready cue from the current match settings on the shared display', () => {
   const saved = midgame(defaults)
+  saved.options.wheel.disabled = []
   saved.game = 'phoneThrow'
   const runtime = { games, screen, send() {}, changed() {} }
   const boosted = new Session(saved, runtime)

@@ -17,8 +17,10 @@ export function scenario(base: Options, opener: string, roster = players) {
   m.dontSpill.durationSeconds = Math.min(20, m.dontSpill.durationSeconds)
   m.punching.durationSeconds = Math.min(10, m.punching.durationSeconds)
   const state = createGame(roster, settings, { games })
-  state.game = opener
-  if (['penguins', 'thingThing', 'templeRun', 'heartAttack'].includes(opener)) state.genie = roster[0].id
+  // A bookmarked demo can refer to a game that has since left the wheel.
+  if (settings.wheel.disabled.includes(opener)) opener = 'horseRace'
+  if (!settings.wheel.disabled.includes(opener)) state.game = opener
+  if (['penguins', 'thingThing', 'templeRun', 'heartAttack'].includes(state.game)) state.genie = roster[0].id
   return state
 }
 
@@ -66,7 +68,7 @@ export function nakamaScenario(options: Options): GameState {
 
 // Four Genie wins and four human wins, ending with a one-off.
 export function showdownScenario(options: Options): GameState {
-  const state = scenario(options, 'phoneThrow')
+  const state = scenario(options, 'heartAttack')
   const result: GameState = {
     ...state,
     phase: 'showdownReady',

@@ -161,9 +161,8 @@ try {
   assert.ok((await sky.evaluate((el) => el.getAnimations({ subtree: true }).length)) > 0)
   for (const title of [
     'Horse Race',
-    'Phone Throw',
-    'Don’t Spill',
-    'Punching',
+    'Heart Attack',
+    'Penguin’s Arena',
     'Async Chess',
     'Temple Run',
     'Bumper Balls 64',
@@ -201,11 +200,12 @@ try {
     }
     const reduce = title === 'Horse Race'
     if (reduce) await page.emulateMedia({ reducedMotion: 'reduce' })
-    await ready.click()
+    // Capture the short entrance while the game initializes its renderer.
     const flight = page.locator('.round-palace[data-flight="enter"]')
-    const animations = await flight.evaluate((el) =>
-      el.getAnimations({ subtree: true }).map((a) => a.animationName),
-    )
+    const [animations] = await Promise.all([
+      flight.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.animationName)),
+      ready.click(),
+    ])
     assert.ok(animations.includes('sky-dissolve'))
     for (const name of ['forum-fall', 'pass-camera', 'sky-push', 'bank-near', 'bank-far'])
       assert.equal(animations.includes(name), !reduce, title + ' ' + name)

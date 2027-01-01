@@ -6,7 +6,7 @@ Big Orange Heads is a party game for 3–8 people. The first Genie is chosen at 
 
 **Spin → Play → Wish → Rematch or finish the set.** Win together as humans, then compete for the Genie’s jewel. The Genie can throw a round to force a human at 0 IQ to take a head. Humans can spot the trap and try to lose first. Keep that choice possible, even when losing a round would cost the set.
 
-**Playtest baseline.** Nine regular minigames, one Genie Showdown, ten active wishes and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
+**Playtest baseline.** Five of the nine regular minigames are on the wheel. The game also includes one Genie Showdown, ten active wishes and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
 
 ## Art direction
 
@@ -34,7 +34,9 @@ A disconnected phone pauses play for everyone. Reopen the room in the same brows
 
 ## How a set works
 
-Spin the wheel once for each new Genie. Keep playing that game across sets until the Genie changes. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill, Temple Run, Heart Attack, Penguin’s Arena and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
+Spin the wheel once for each new Genie. Keep playing that game across sets until the Genie changes. Async Chess and Horse Race are best of three. Heart Attack, Penguin’s Arena and Temple Run are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
+
+Phone Throw, Thing-Thing Arena Classic, Don’t Spill and Punching are disabled by default on the wheel and in **New demo**. Their rules and settings remain available for testing.
 
 1. **Play the selected minigame.** Each minigame gives the Genie cheats and adjusts them to the number of players. Apply the minigame’s IQ change before offering wishes.
 2. **The winners choose wishes.** Each winning human draws three cards from the deck. A winning Genie gets five eligible options from the catalog. Repeatable picks also enter the deck. Choose one card, or two different cards if you already had a big orange head when the offer appeared. There’s no need to rank your picks. Two separate copies of the same wish are valid picks. If another round is due, the losing side chooses its perk at the same time. Resolve both choices when everyone confirms or time runs out. If a wish needs a partner, its owner chooses privately before the shared reveal.

@@ -81,7 +81,8 @@
     }
   },
   "wheel": {
-    "spinSeconds": 12
+    "spinSeconds": 12,
+    "disabled": ["phoneThrow", "thingThing", "dontSpill", "punching"]
   },
   "minigames": {
     "heartAttack": {

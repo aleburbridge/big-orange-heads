@@ -41,6 +41,7 @@ try {
   const defaults = JSON.parse(
     await readFile(new URL('../spec/big-orange-heads-options.json', import.meta.url), 'utf8'),
   )
+  let fullCatalog = false
   let iq = 1
   let popup
   async function tab(width, height) {
@@ -60,7 +61,7 @@ try {
   }
   const host = await tab(1280, 720)
   await host.addInitScript(() => {
-    window.roll = 0.57
+    window.roll = 0.67
     window.browserRandom = Math.random
     Math.random = () => window.roll
   })
@@ -68,6 +69,7 @@ try {
     const config = structuredClone(defaults)
     config.startingStats.iq = iq
     config.wheel.spinSeconds = 0.18
+    if (fullCatalog) config.wheel.disabled = []
     config.popups.chancePerPlayerPercent = 0
     config.minigames.asyncChess.durationSeconds = 2
     config.minigames.thingThing.durationSeconds = 5
@@ -367,6 +369,8 @@ try {
   }
   await toLobby()
   await playing()
+  // Enable the full catalog for the individual game checks and Punching showdown.
+  fullCatalog = true
   for (const [name, roll] of [
     ['chess', 0.11],
     ['throw', 0.21],
@@ -552,6 +556,7 @@ try {
   assert.match(await pip.locator('.phone-bar').innerText(), /Human/)
   console.log('Passed · four one-offs, private board, reconnect, metal ball, role change and reset')
   await toLobby()
+  fullCatalog = false
   // Exercise the optional economy on real phone views while both players
   // are waiting at Ready. The fixed random draw gives the colour game to Peaches.
   await host.evaluate(() => {
@@ -614,7 +619,7 @@ try {
   await phones.at(-1).waitForSelector('.buzz')
   await host.waitForSelector('.start:enabled')
   await host.evaluate(() => {
-    window.roll = 0.57
+    window.roll = 0.67
   })
   await host.locator('.start').click()
   await play()

@@ -6,6 +6,7 @@ import { Gamepad2, House, RotateCcw } from 'lucide-react'
 import { Arena } from '../Arena'
 import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
+import { wheelIds } from '../options'
 import { MaskPicker } from '../MaskPicker'
 import { Modal } from '../common'
 import { DemoTable } from './table'
@@ -157,9 +158,9 @@ export default function Demo() {
             <button className="action" onClick={() => start(showdownScenario(options))}>
               <span>{showdownTitle}</span>
             </button>
-            {Object.entries(games).map(([id, game]) => (
+            {wheelIds(games, options.wheel).map((id) => (
               <button className="action" key={id} onClick={() => start(scenario(options, id))}>
-                <span>{game.title}</span>
+                <span>{games[id].title}</span>
               </button>
             ))}
           </div>

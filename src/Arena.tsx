@@ -13,6 +13,7 @@ import { Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
 import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
+import { wheelIds } from './options'
 import { wheelClicks, wheelSpin } from './wheel'
 import './arena.css'
 import './flight.css'
@@ -20,13 +21,14 @@ import './flight.css'
 function Wheel({ game: g }: { game: MatchView }) {
   const ref = useRef<HTMLDivElement>(null)
   const pointer = useRef<HTMLDivElement>(null)
-  const ids = Object.keys(games)
+  const ids = wheelIds(games, g.wheel)
   const step = 360 / ids.length
   const halfAngle = (step * Math.PI) / 360
   const offset = 50 * Math.tan(halfAngle)
   // Fit two-line names at the narrow, inner edge of the label.
   const labelWidth = 55 * Math.tan(halfAngle) + '%'
-  const { spinSeconds, now, until, paused } = g
+  const { spinSeconds } = g.wheel
+  const { now, until, paused } = g
   const winner = ids.indexOf(g.game)
   useEffect(() => {
     let frame: number

@@ -145,7 +145,6 @@ export function Connections({
 
 function connectionHint(link: string) {
   if (hosted) return 'Join with the link or scan the code.'
-  if (link.startsWith('https:'))
-    return 'Each phone must trust the certificate for motion. Phone Throw requires motion.'
-  return 'Phone Throw needs motion. Use trusted HTTPS or missed lifts will time out.'
+  if (link.startsWith('https:')) return 'Each phone must trust the certificate for motion.'
+  return 'Join on the same Wi-Fi. Motion controls require trusted HTTPS.'
 }

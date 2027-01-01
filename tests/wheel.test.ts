@@ -1,11 +1,41 @@
 import { expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
+import { wheelIds } from '../src/options'
+import { createGame } from '../src/gameState'
+import { Progression } from '../src/progression'
 import { wheelClicks, wheelSpin } from '../src/wheel'
 
-const ids = Object.keys(games)
+const ids = wheelIds(games, defaults.wheel)
 const step = 360 / ids.length
 const ms = defaults.wheel.spinSeconds * 1000
+
+it('uses the same five equal slices at startup and after a Genie handoff', () => {
+  const expected = ['asyncChess', 'heartAttack', 'penguins', 'horseRace', 'templeRun']
+  expect(ids).toEqual(expected)
+  const seats = ['a', 'b', 'c'].map((id) => ({ id, name: id }))
+  for (const [i, game] of expected.entries()) {
+    const random = () => (i + 0.5) / expected.length
+    const state = createGame(seats, defaults, { games, random })
+    expect(state.game).toBe(game)
+    const match = new Progression(
+      {
+        ...state,
+        phase: 'handoff',
+        previousGenie: 'b',
+        genie: 'a',
+        game: 'templeRun',
+        winner: 'humans',
+        humanWins: 1,
+      },
+      { id: 'host', games, random, now: () => state.until, stopRound() {} },
+    )
+    match.tick()
+    expect(match.phase).toBe('spin')
+    expect(match.game).toBe(game)
+    match.dispose()
+  }
+})
 
 it('slows through the last few pegs before resting on each upright label', () => {
   expect(ms).toBe(12000)
@@ -16,8 +46,9 @@ it('slows through the last few pegs before resting on each upright label', () =>
     expect((end.angle + step * (winner + 0.5)) % 360).toBeCloseTo(0)
     expect(end.kick).toBe(0)
     expect(pose(11.6)).toEqual(end)
-    expect(end.angle - pose(8).angle).toBeGreaterThan(step * 1.5)
-    expect(end.angle - pose(9).angle).toBeGreaterThan(step / 2)
+    // Wider slices bring the final peg past the pointer earlier in the same spin.
+    expect(end.angle - pose(7).angle).toBeGreaterThan(step * 1.5)
+    expect(end.angle - pose(8.5).angle).toBeGreaterThan(step / 2)
     expect(end.angle - pose(10).angle).toBeLessThan(step / 2)
     let speed = Infinity
     for (let second = 1; second <= 12; second++) {

@@ -6,7 +6,7 @@ import { initialBonuses, type BonusState } from './extras/host'
 
 import { validateProgression } from './progressionRules'
 import { checkIds } from './checkpoint'
-import { validateSettings } from './options'
+import { validateSettings, wheelIds } from './options'
 import { validateBonusState } from './extras/validate'
 
 type Drafts = [string, Pick<Prompt, 'draft' | 'locked'>][]
@@ -60,8 +60,7 @@ export function createGame(
   { games, random = Math.random }: { games: Record<string, Game>; random?: Random },
 ): GameState {
   checkRoster(roster)
-  const wheel = Object.keys(games)
-  if (!wheel.length) throw Error('No minigames available for wheel')
+  const wheel = wheelIds(games, options.wheel)
   const players = roster.map((p) => createPlayer(p.id, p.name, options.startingStats, p.mask).checkpoint())
   const genie = players[Math.floor(random() * players.length)].id
   const wishes = initialWishes(options, players.length, random)

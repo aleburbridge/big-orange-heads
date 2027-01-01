@@ -6,7 +6,7 @@ import { createPlayer, rewardStats } from '../src/players'
 import { applyResult, penalty } from '../src/roundEffects'
 import type { Options } from '../src/types'
 
-it('accepts all nine wheel game defaults and reports active feature keys', () => {
+it('accepts all nine catalog defaults and reports active feature keys', () => {
   expect(Object.keys(games)).toHaveLength(9)
   expect(games).not.toHaveProperty('pachinko')
   expect(Object.keys(defaults.minigames).sort()).toEqual(Object.keys(games).sort())
@@ -17,6 +17,8 @@ it('accepts all nine wheel game defaults and reports active feature keys', () =>
     change(o)
     expect(() => validateOptions(o)).toThrow(key)
   }
+  rejects('wheel.disabled', (o) => o.wheel.disabled.push('unknown'))
+  rejects('No minigames available for wheel', (o) => (o.wheel.disabled = Object.keys(games)))
   rejects('balance.dragonPriceGold', (o) => (o.balance.dragonPriceGold = 0))
   rejects('startingStats.gold', (o) => (o.startingStats.gold = -1))
   rejects('templeRun.blocksPerSecond', (o) => (o.minigames.templeRun.blocksPerSecond = 4))

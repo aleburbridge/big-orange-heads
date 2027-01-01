@@ -46,6 +46,7 @@ export function validateProgression(state: GameState, games: Record<string, Game
     'unknown phase',
   )
   check(Object.hasOwn(games, state.game), 'unknown minigame')
+  check(!state.options.wheel.disabled.includes(state.game), 'disabled minigame')
   const needed = winsRequired(games[state.game])
   check(
     players.some((p) => p.id === genie && !p.hasOrangeHead),

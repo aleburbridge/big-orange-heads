@@ -35,9 +35,12 @@ export async function checkDemo(host, shot) {
   const pad = demo.frameLocator('iframe[title="Demo controller"]')
   const ready = pad.locator('.ready-cta:enabled')
   const play = async () => {
-    await Promise.all([demo.locator('[data-flight="enter"]').waitFor(), ready.click()])
-    await demo.locator('.cue-countdown').waitFor()
-    await pad.locator('.phone-root[inert]').waitFor({ state: 'attached' })
+    await Promise.all([
+      demo.locator('[data-flight="enter"]').waitFor(),
+      demo.locator('.cue-countdown').waitFor(),
+      pad.locator('.phone-root[inert]').waitFor({ state: 'attached' }),
+      ready.click(),
+    ])
     await demo.locator('.cue-countdown').waitFor({ state: 'detached' })
     await demo.locator('.game-screen:visible').waitFor()
     await pad.locator('.ready-cta').waitFor({ state: 'detached' })
@@ -58,9 +61,11 @@ export async function checkDemo(host, shot) {
   }
   try {
     await ready.waitFor()
+    let fullCatalog = false
     await demo.route('**/big-orange-heads-options.json', async (route) => {
       const settings = await (await route.fetch()).json()
       settings.popups.chancePerPlayerPercent = 0
+      if (fullCatalog) settings.wheel.disabled = []
       await route.fulfill({ json: settings })
     })
     await demo.reload()
@@ -89,11 +94,27 @@ export async function checkDemo(host, shot) {
       probe.remove()
       return {
         clipped,
+        labels: Array.from(rig.querySelectorAll('.wedge .read-title'), (title) => title.textContent),
         pegs: rig.querySelectorAll('.wheel-peg').length,
         art: rig.querySelectorAll('.sticker, .wheel-eye').length,
       }
     })
-    assert.deepEqual(wheel, { clipped: [], pegs: 9, art: 0 })
+    assert.deepEqual(wheel, {
+      clipped: [],
+      labels: ['Chess', 'Heart Attack', 'Penguins', 'Horse Race', 'Temple'],
+      pegs: 5,
+      art: 0,
+    })
+    await demo.getByRole('button', { name: 'New demo' }).click()
+    assert.deepEqual(await demo.locator('.demo-games button').allTextContents(), [
+      'Bumper Balls 64',
+      'Async Chess',
+      'Heart Attack',
+      'Penguin’s Arena',
+      'Horse Race',
+      'Temple Run',
+    ])
+    await demo.getByRole('button', { name: 'Close', exact: true }).click()
     await ready.waitFor()
     const select = demo.getByRole('combobox')
     const names = ['Grant', 'Peaches', 'Olive', 'Pip']
@@ -250,6 +271,10 @@ export async function checkDemo(host, shot) {
     assert.equal(await host.locator('.join-address').textContent(), room)
     assert.equal(await host.locator('.seated').count(), 0)
     console.log('Passed · four test players, race, wishes, bot voting and lobby isolation')
+    // Exercise the disabled games only in this test's settings.
+    fullCatalog = true
+    await demo.reload()
+    await ready.waitFor()
     for (const title of ['Phone Throw', 'Don’t Spill', 'Punching', 'Async Chess']) {
       await fresh(title)
       await play()

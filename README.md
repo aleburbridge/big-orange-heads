@@ -8,7 +8,7 @@ A party game for one shared screen and **3–8 phones on the same Wi-Fi**. One p
 
 Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 3–8 players scan the QR code or open the copied join link on their phones. Enter a name, allow motion and pick an available mask. Each seat reserves its own mask until you switch designs or the host removes the seat. Tap **Tap to wave** to identify yourself on the shared screen. The lobby Genie always wears Bejeweled. Once everyone is connected, the host or the first player to join can press **Start game**. Keep the shared screen open. Refreshing it ends the room.
 
-During play, only the current Genie wears a mask. When the role changes hands, the new Genie wears their own choice. In Punching, human boxers wear the Steeplechase Face on the shared screen and their phones. Drama reacts to round results during play.
+During play, only the current Genie wears a mask. When the role changes hands, the new Genie wears their own choice. Drama reacts to round results during play.
 
 The shared screen plays music in the lobby. If your browser blocks autoplay, click anywhere in the lobby to start it. Use the speaker button beside **Connections** to mute or unmute the music. The browser remembers your choice. Music pauses when you switch tabs and stops when the game starts.
 
@@ -22,8 +22,8 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
 2. At Ready, open **Genie mask** and pick one of eight portraits for the current Genie. Hover over a portrait or focus it with the keyboard to preview the mask. You can try several masks without changing seats or resetting the round.
-3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right. Phone Throw needs motion and times out on a desktop without sensors.
-4. Use **New demo** to reset the players and choose any of the nine regular games or Bumper Balls 64. The default is Horse Race. Open `/?demo=heart` for Heart Attack. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins and some timed games.
+3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right.
+4. Use **New demo** to reset the players and choose any of the five games on the wheel or Bumper Balls 64. The default is Horse Race. Open `/?demo=heart` for Heart Attack. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins and some timed games.
 
 For a midgame start, open `/?demo=midgame`. Grant has six wishes in the backpack. Pip is the Genie for Horse Race.
 
@@ -31,7 +31,7 @@ Try **Temple Run** at `/?demo=temple`. Grant starts as the Genie and races as Ja
 
 Play **Penguin’s Arena** on a smaller Flow of Ice at `/?demo=penguins`. Grant is the giant kororā with a forehead jewel. The fewer humans start the round, the harder their snowballs hit. Choose another seat to team up against him. Turn your phone sideways and tap **I’m ready**. The game fills the available space in your browser. If your browser stays in portrait, hold the top of your phone to the left. Move with the left stick. Hold the right stick to throw snowballs and slide it left or right to turn. On desktop, focus the controller and use WASD to move, the left and right arrows to turn and Space to throw. The crosshair dims while you reload. The Genie throws snowballs four times as wide. Walk under an arrow to collect Big Bomb, Dynamite Fish or Gust of Clownfishes. Hold it through regular throws and tap **Use** to fire it as soon as your reload finishes. Each weapon returns after 10 seconds. Stay on the ice!
 
-Try **Thing-Thing Arena Classic** at `/?demo=thing`. Grant starts as the Genie. Drag the left stick sideways to run and tap **Jump** separately. Hold the right stick in the direction you want to fire. On desktop, click inside the controller, then use A/D to run and W to jump while aiming with the mouse on the right stick. Choose another seat to play a zombie and deal damage by touching the Genie.
+To test **Thing-Thing Arena Classic** locally, remove `thingThing` from `wheel.disabled` in the [playtest settings](spec/big-orange-heads-options.json) and open `/?demo=thing`. Grant starts as the Genie. Drag the left stick sideways to run and tap **Jump** separately. Hold the right stick in the direction you want to fire. On desktop, click inside the controller, then use A/D to run and W to jump while aiming with the mouse on the right stick. Choose another seat to play a zombie and deal damage by touching the Genie.
 
 Find the yellow keycard and head for the green exit in the lower left. The Genie has 90 seconds. The small map marks your objective with a ring and the Genie with a green square.
 
@@ -46,15 +46,15 @@ Close the demo tab to return to your original room. **Lobby** opens a fresh mult
 1. Download your platform’s ZIP from a successful [Publish Big Orange Heads run](https://github.com/aleburbridge/big-orange-heads/actions/workflows/publish.yml). Extract the full game folder. The packaged Rust server and all assets run locally.
 2. Open **Play Big Orange Heads.command** on macOS, **Play Big Orange Heads.cmd** on Windows or **./play.sh** on Linux. Keep the launcher and shared browser tab open.
 3. Have each player scan the QR code, enter a name, pick a mask and tap **Tap to wave**. Check that the right seat responds. Once everyone is connected, start from the host or the first phone to join.
-4. Read the objective, choose controls and tap **I’m ready** on each phone. Keep hold of your phone even during Phone Throw. Only the on-screen phone flies.
+4. Read the objective, choose controls and tap **I’m ready** on each phone.
 
-The default launcher uses unencrypted HTTP on a trusted private network. For motion input use [trusted HTTPS](docs/network.md). Phone Throw requires motion. If no lift registers within ten seconds, the attempt scores zero. Punching and Don’t Spill also support touch. Avoid guest networks that isolate devices.
+The default launcher uses unencrypted HTTP on a trusted private network. For motion input use [trusted HTTPS](docs/network.md). Avoid guest networks that isolate devices.
 
 If a phone drops, play pauses. Reopen its tab or rescan in the same browser to reclaim the seat. Refreshing the shared screen ends the room. A rematch keeps the players and resets all progress.
 
 ## How a set works
 
-- **Play.** Race horses, share a pawn army, throw a virtual phone, balance a drink, count punches, throw snowballs on an ice floe, chase a fish over lava or escape a zombie ambush. The Genie gets different advantages as the team grows.
+- **Play.** The wheel gives equal odds to Async Chess, Heart Attack, Penguin’s Arena, Horse Race and Temple Run. The Genie gets different advantages as the team grows.
 - **Wish.** Winners choose in private. Humans pick from three cards each. The Genie picks from five and adds a copy of any repeatable pick to the deck. IQ gives the chance that each character stays readable. At 20 IQ about one in five characters stays visible. A head locks IQ at zero and grants two picks on future offers.
 - **Rematch.** Each Genie spins once and keeps that game across sets until the jewel changes hands. Chess and Horse Race are best of three. If another round remains, the losing side chooses a perk while the winners choose wishes. The Genie picks directly or the humans vote and one ballot is drawn at random. The perk lasts one round.
 - **Set rewards.** Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.

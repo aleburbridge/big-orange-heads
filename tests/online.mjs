@@ -86,7 +86,7 @@ try {
   await host.getByRole('button', { name: 'Close', exact: true }).click()
   // Choose Horse Race deterministically after the real room and seats are created.
   await host.evaluate(() => {
-    Math.random = () => 0.57
+    Math.random = () => 0.67
   })
   await host.locator('.start').click()
   for (const p of phones) await p.locator('.ready-cta:enabled').click()

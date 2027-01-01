@@ -1,7 +1,7 @@
 import type { Progression } from './progression'
 import type { MatchClock } from './matchClock'
 import { roundRoster } from './roundEffects'
-import type { RoundPlayer } from './types'
+import type { Options, RoundPlayer } from './types'
 import type { Player } from './types'
 import { isShowdown, type Snapshot } from './messages'
 import { displayWish } from './wishes'
@@ -82,7 +82,7 @@ export type MatchView = Readonly<{
   waiting: readonly { readonly id: string; readonly name: string }[]
   paused: boolean
   until: number
-  spinSeconds: number
+  wheel: Options['wheel']
   now: () => number
 }>
 
@@ -126,7 +126,7 @@ export function matchView(
     waiting: waiting.map(({ id, name }) => ({ id, name })),
     paused: clock.paused,
     until: m.until,
-    spinSeconds: m.options.wheel.spinSeconds,
+    wheel: structuredClone(m.options.wheel),
     now: clock.now,
   }
 }

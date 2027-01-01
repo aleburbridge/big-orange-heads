@@ -16,6 +16,12 @@ import { templeMove } from '../src/demo/templeBot'
 import { createMatch } from '../src/arcade/penguins/match'
 import { penguinMove } from '../src/demo/penguinBot'
 
+const fullCatalog = { ...defaults, wheel: { ...defaults.wheel, disabled: [] } }
+
+it('falls back to Horse Race for a disabled demo preset', () => {
+  expect(scenario(defaults, 'thingThing').game).toBe('horseRace')
+})
+
 it.each([4, 8])('plays a snowball fight with %i seats using only phone controls', (count) => {
   const roster = Array.from({ length: count }, (_, i) => ({ name: 'Seat ' + i, id: '' + i }))
   const state = scenario(defaults, 'penguins', roster)
@@ -46,7 +52,7 @@ it.each([4, 8])('plays a snowball fight with %i seats using only phone controls'
 it.each(cards.map((_, i) => i))(
   'escapes The Boiler via keycard location %i using ordinary demo inputs',
   (index) => {
-    const state = scenario(defaults, 'thingThing')
+    const state = scenario(fullCatalog, 'thingThing')
     const arena = createArena({
       players: state.players,
       genieId: state.genie,
@@ -117,7 +123,7 @@ it('keeps scenario tuning local to a fresh match', () => {
 })
 
 it('repeats the chosen one-off in the next set even when the wheel would pick Chess', async () => {
-  const state = scenario(defaults, 'punching')
+  const state = scenario(fullCatalog, 'punching')
   state.options.choices.timeoutSeconds = 1
   state.options.popups.chancePerPlayerPercent = 0
   const screen = { replaceChildren() {} } as unknown as HTMLElement
@@ -253,7 +259,7 @@ it('can play an ordinary Ready checkpoint with different seats and a disconnecte
   try {
     expect(table.selected).toBe('blue')
     expect(views.at(-1)).toMatchObject({ phase: 'ready', paused: false, player: { id: 'blue' } })
-    expect(table.game.spinSeconds).toBe(defaults.wheel.spinSeconds)
+    expect(table.game.wheel).toEqual(defaults.wheel)
     expect(table.game.ready).toEqual(new Set(['red']))
     const initialBots = table.botSeats
     expect(initialBots).toEqual(new Set(['red', 'green', 'orange']))

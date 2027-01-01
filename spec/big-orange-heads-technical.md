@@ -28,7 +28,7 @@ The `/?demo=temple` preset selects Temple Run with Grant as the Genie. The norma
 
 Use trusted HTTPS for motion. Request access on Join and verify live readings separately. Keep listening through stationary periods. Offer touch for Punching and Don’t Spill. Let Phone Throw time out if motion is unavailable. Test Chrome on desktop and Android, then Safari on iPhone. Preserve progress if a player changes input modes.
 
-**Scope.** The nine regular games, one showdown and ten active wishes form the multiplayer baseline. The gameplay spec gives the round order and outcomes. The values below are playtest defaults. The mixed-type Genie studies guide presentation only. Their staged opponents, scores and accelerated timelines must never enter live play.
+**Scope.** The multiplayer baseline includes five enabled games, one showdown and ten active wishes. The gameplay spec gives the round order and outcomes. The values below are playtest defaults. The mixed-type Genie studies guide presentation only. Their staged opponents, scores and accelerated timelines must never enter live play.
 
 ## Framework scope
 
@@ -101,6 +101,7 @@ Each feature chooses its own option names and structure. Two games may use the s
 | --- | --- |
 | Starting stats for all players | `startingStats` |
 | Wish readability | `iq.wingdingsPercentByIQ` |
+| Games excluded from the wheel and demo picker | `wheel.disabled` lists minigame IDs. An empty list enables the full catalog. |
 | IQ changes and spin time | `minigames.<id>` for each game’s IQ settings and `wheel.spinSeconds` |
 | Choice timeout | `choices.timeoutSeconds` |
 | Dragon | `balance.dragonPriceGold`, `balance.dragonStrengthBonus` |
@@ -326,7 +327,7 @@ Unless immediate victory has ended play, use the accepted result’s player IDs 
 
 Initialize everyone from `startingStats`, then pick the first Genie at random. Everyone starts with 100 IQ, 100 gold, 1 strength and 1 luck. Piousness, love and respect start at 0. The match owns two meters, shared Genieousness and Humanity. Both start at 0.
 
-Spin at match start and after each Genie handoff. Reset scores between sets and go straight to Ready with the same game while the Genie stays. Read the selected game’s `bestOf` (default 3). Use 1 for Phone Throw, Punching, Don’t Spill, Temple Run, Heart Attack, Penguin’s Arena and Thing-Thing Arena Classic. Support 5 for future games. Derive the target as half the length rounded up. Use one equal slice per available minigame ID. Choose uniformly and animate the result for `wheel.spinSeconds` (12 seconds by default). Turn the labels with the wheel and place one peg at each slice boundary. Each passing peg deflects the finger and makes one click on the host. Pause the clicks with the match and skip them when motion is reduced or game audio is muted. Slow to a stop with the winning label upright under the finger. With reduced motion, show the settled wheel immediately and keep the same deadline. All games remain eligible next time. Defer changes to the wheel from wishes.
+Spin at match start and after each Genie handoff. Reset scores between sets and go straight to Ready with the same game while the Genie stays. Read the selected game’s `bestOf` (default 3). Use 1 for Phone Throw, Punching, Don’t Spill, Temple Run, Heart Attack, Penguin’s Arena and Thing-Thing Arena Classic. Support 5 for future games. Derive the target as half the length rounded up. Exclude IDs in `wheel.disabled` from both draws and the displayed wheel. Use one equal slice per remaining minigame ID. Choose uniformly and animate the result for `wheel.spinSeconds` (12 seconds by default). Turn the labels with the wheel and place one peg at each slice boundary. Each passing peg deflects the finger and makes one click on the host. Pause the clicks with the match and skip them when motion is reduced or game audio is muted. Slow to a stop with the winning label upright under the finger. With reduced motion, show the settled wheel immediately and keep the same deadline. All enabled games remain eligible next time. Defer changes to the wheel from wishes.
 
 ### IQ and round results
 
@@ -598,7 +599,7 @@ These are playtest targets. Record measured results before deciding whether to i
 
 ## Framework regression suite
 
-Use two test games with fixed outcomes to isolate framework behavior from the nine wheel games.
+Use two test games with fixed outcomes to isolate framework behavior from the nine games in the catalog.
 
 1. **Reuse the prototype connections.** Identify three players, reject starts from later seats and reject a late join. Test starting from both the first phone and the shared screen. Send one private reply. Check that an input resembling an event cannot trigger a wish.
 2. **Keep state on the host.** Initialize players and stats. Add a session event bus with exact names, multiple listeners, unsubscribe and harmless events with no listeners.

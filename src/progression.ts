@@ -12,6 +12,7 @@ import {
 } from './progressionRules'
 import type { GameState, Intermission, Reveal } from './gameState'
 import type { Game, Player, Options, Random, Side } from './types'
+import { wheelIds } from './options'
 import { createBus } from './events'
 import { createWishes } from './wishes'
 import { createBonuses } from './extras/host'
@@ -268,7 +269,7 @@ export class Progression {
     this.genieWins = this.humanWins = 0
     this.winner = undefined
     if (!spin) return this.prepare()
-    const wheel = Object.keys(this.deps.games)
+    const wheel = wheelIds(this.deps.games, this.options.wheel)
     this.game = wheel[Math.floor(this.deps.random() * wheel.length)]
     this.enter({ phase: 'spin' }, this.options.wheel.spinSeconds * 1000)
   }
