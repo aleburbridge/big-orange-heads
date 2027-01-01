@@ -15,7 +15,9 @@ type Dependencies = {
   now: () => number
   stopRound: () => void
 }
-type Stage = Intermission | { phase: 'playing' | 'showdown'; started: number; before: number[] }
+export type IqLosses = Map<string, Map<string, { points: number; count: number }>>
+type Stage =
+  Intermission | { phase: 'playing' | 'showdown'; started: number; before: number[]; losses: IqLosses }
 
 export class Progression {
   readonly state: Position
@@ -134,23 +136,38 @@ export class Progression {
       phase: this.phase === 'ready' ? 'playing' : 'showdown',
       started: this.deps.now(),
       before: this.players.map((p) => p.iq),
+      losses: new Map(),
     }
     return true
   }
-  adjustIq(id: string, amount: number) {
+  adjustIq(id: string, amount: number, reason = 'IQ spent') {
     const p = this.players.find((p) => p.id === id)
     if (
-      this.phase === 'playing' &&
-      p &&
-      id !== this.genie &&
-      !p.hasOrangeHead &&
-      Number.isSafeInteger(amount)
+      this.stage.phase !== 'playing' ||
+      !p ||
+      id === this.genie ||
+      p.hasOrangeHead ||
+      !Number.isSafeInteger(amount)
     )
-      p.iq = Math.max(0, p.iq + amount)
+      return
+    const before = p.iq
+    p.iq = Math.max(0, before + amount)
+    if (p.iq >= before) return
+    // Record only the actual cost, once per cause and seat, even for rapid fire.
+    const { losses } = this.stage
+    let costs = losses.get(reason)
+    if (!costs) {
+      costs = new Map()
+      losses.set(reason, costs)
+    }
+    const cost = costs.get(id) ?? { points: 0, count: 0 }
+    cost.points += before - p.iq
+    cost.count++
+    costs.set(id, cost)
   }
   finish(winner: Side, summary: string) {
     if (this.stage.phase !== 'playing') return
-    const { before } = this.stage,
+    const { before, losses } = this.stage,
       s = this.state,
       game = this.currentGame
     s.winner = winner
@@ -161,7 +178,7 @@ export class Progression {
         (n, id) => n + (cards.find((c) => c.id === id)?.extraIqLoss ?? 0),
         this.options.iq.loss,
       )
-      for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss)
+      for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss, 'Humans lost')
     } else if (--s.hearts === 0) {
       s.game = this.deps.random() < 0.5 ? 'bumperBalls' : 'templeRun'
       s.twist = ''
@@ -170,7 +187,7 @@ export class Progression {
         delete p.nakama
       }
       this.enter({ phase: 'showdownReady' })
-      return
+      return losses
     }
     const offers = this.players.map((p) => {
       const eligible = eligibleWishes(game, p, s.genie, this.players.length - 1, s.twist)
@@ -189,6 +206,7 @@ export class Progression {
       summary,
       iqChanges: this.players.map((p, i) => [p.id, p.iq - before[i]]),
     })
+    return losses
   }
   finishShowdown(winner: string) {
     if (this.phase !== 'showdown' || winner === this.genie || !this.players.some((p) => p.id === winner))

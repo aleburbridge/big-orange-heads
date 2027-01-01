@@ -1,3 +1,4 @@
+import type { IqRecap } from './iqRecap'
 import { visibleFace } from './human'
 import type { Progression } from './progression'
 import type { MatchClock } from './matchClock'
@@ -58,11 +59,6 @@ export function controllerView(
     paused: clock.paused,
     ready: m.ready.has(player.id),
   })
-}
-
-export type IqRecap = {
-  maximum: number
-  humans: (Pick<PlayerState, 'id' | 'name' | 'face'> & { before: number; after: number })[]
 }
 
 export type MatchView = ReturnType<typeof matchView>

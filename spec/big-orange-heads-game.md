@@ -25,7 +25,9 @@ Wish choices time out after 30 seconds. The game keeps any selected slots and fi
 
 ## IQ and orange heads
 
-After every regular round, the shared screen shows each human’s starting IQ, final IQ and net change. A vertical gold meter drains from the top, leaving red stripes over the points lost. Gains fill upward. Unchanged scores stay still. This recap also plays before the showdown when the Genie loses the last heart.
+After the winner appears, **Results** opens with each human’s starting IQ on a retro dot-matrix display. The counter and the bank of lights beneath it move together. Earned points count up first. Each cause of lost IQ appears once. After a short pause, the screen flashes and shakes as the affected counters tick down. Repeat hits add up on the same ticket, with a multiplier beside the meter. Skip any cause that cost nobody IQ. The team loss comes last.
+
+The counters settle on each player’s final IQ. A stamp below each display shows the net change. The Genie’s strip shows the remaining hearts and whether wishes or a showdown come next. With no deductions, go straight from opening scores to final totals. Show this recap even on the last heart loss. The showdown itself goes from its winner to the new Genie.
 
 Only humans gain or lose IQ. The following changes apply during play, in addition to wishes and the team penalty for losing to the Genie. IQ cannot fall below zero. If several humans tie for the first death, draw one of them at random for the first-death penalty.
 

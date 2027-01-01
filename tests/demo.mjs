@@ -91,26 +91,48 @@ export async function checkDemo(host, shot) {
     await pad.locator('.ar-book').getByText('Ganonhorse').waitFor()
     await demo.locator('.ar-result-board[aria-label*="Correct last-place pick"]').waitFor()
     await shot(demo, 'pony-bonus')
-    await demo.locator('.iq-recap').waitFor()
+    const recap = demo.locator('.iq-recap')
+    await recap.waitFor()
     assert.equal(await demo.getByRole('meter').count(), 3)
     assert.equal(await pad.locator('.iq-recap').count(), 0)
-    assert.deepEqual(await demo.locator('.iq-ticket b').allTextContents(), Array(3).fill('−30 IQ'))
-    const heights = await demo
-      .locator('.iq-fill')
-      .first()
-      .evaluate((fill) => {
-        const [drain] = fill.getAnimations()
-        drain.pause()
-        return [0, 1400, 2500].map((ms) => {
-          drain.currentTime = ms
-          const { height, bottom } = fill.getBoundingClientRect()
-          return { height, bottom }
-        })
+    assert.equal(await recap.locator('h1').textContent(), 'Results')
+    assert.match(await recap.locator('footer').textContent(), /Wishes/)
+    const tally = async (stage, label, score) => {
+      const panel = demo.locator(`.iq-recap[data-stage="${stage}"]`)
+      await panel.locator('h2').filter({ hasText: label }).waitFor()
+      await panel.locator(`[role="meter"][aria-valuenow="${score}"]`).first().waitFor()
+      assert.deepEqual(
+        await panel.locator('.iq-digits title').allTextContents(),
+        Array(3).fill(String(score)),
+      )
+      assert.equal(await panel.getByRole('meter').first().getAttribute('aria-valuetext'), score + ' IQ')
+    }
+    assert.deepEqual(await recap.locator('.iq-digits title').allTextContents(), Array(3).fill('100'))
+    await tally('reason', 'Horse lost', 100)
+    assert.equal(await recap.locator('.iq-ticket b').count(), 0)
+    await tally('hit', 'Horse lost', 95)
+    assert.deepEqual(await recap.locator('.iq-ticket b').allTextContents(), Array(3).fill('−5 IQ'))
+    await tally('reason', 'Last place predicted', 95)
+    await tally('hit', 'Last place predicted', 90)
+    await tally('reason', 'Humans lost', 90)
+    const meter = recap.getByRole('meter').first()
+    await meter.evaluate((el) => {
+      window.readings = []
+      const observer = new MutationObserver(() => {
+        const digits = Number(el.querySelector('.iq-digits title').textContent)
+        const lamps = el.querySelector('.iq-bank path:last-child').getAttribute('d').split('M').length - 1
+        window.readings.push([digits, lamps])
+        if (digits === 70) observer.disconnect()
       })
-    const [full, halfway, final] = heights
-    assert.ok(full.height > halfway.height && halfway.height > final.height)
-    assert.ok(Math.abs(final.height / full.height - 0.7) < 0.01)
-    assert.ok(heights.every((h) => Math.abs(h.bottom - full.bottom) < 1))
+      observer.observe(el, { attributes: true, attributeFilter: ['aria-valuenow'] })
+    })
+    await tally('hit', 'Humans lost', 70)
+    const readings = await demo.evaluate(() => window.readings)
+    assert.ok(readings.some(([n]) => n < 90 && n > 70))
+    assert.ok(readings.every(([n, lamps], i) => n === lamps && (!i || n < readings[i - 1][0])))
+    await shot(demo, 'iq-impact')
+    await tally('total', 'Final IQ', 70)
+    assert.deepEqual(await recap.locator('.iq-ticket b').allTextContents(), Array(3).fill('−30 IQ'))
     await shot(demo, 'human-iq')
     await demo.getByRole('button', { name: 'New demo' }).click()
     await demo.locator('dialog').getByRole('button', { name: 'Playing the Ponies', exact: true }).click()
@@ -153,6 +175,15 @@ export async function checkDemo(host, shot) {
     await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
     // One short bonk, two wood cracks and two explosions.
     assert.deepEqual(await demo.evaluate(() => window.hurdleCues()), [317, 716, 716, 1116, 1116])
+    await demo.emulateMedia({ reducedMotion: 'reduce' })
+    const still = demo.locator('.iq-recap[data-stage="hit"]').filter({ hasText: 'Hit a fence' })
+    await still.waitFor()
+    assert.ok((await still.locator('.iq-ticket b').allTextContents()).includes('−2 IQ'))
+    assert.deepEqual(
+      await still.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.animationName)),
+      [],
+    )
+    await demo.emulateMedia({ reducedMotion: 'no-preference' })
     await demo.unroute('**/big-orange-heads-options.json')
     await demo.goto(new URL('?demo=midgame', demo.url()).href)
     await ready.waitFor()
