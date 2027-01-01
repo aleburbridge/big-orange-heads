@@ -94,6 +94,12 @@ function Stage({ game: g }: { game: MatchView }) {
         <div className="playbill-layout">
           <Playbill key={g.roundId} game={g} />
           <div className="announcement">
+            {g.game === 'horseRace' && (
+              <>
+                <span className="butterfly" aria-hidden="true" />
+                <span className="butterfly" aria-hidden="true" />
+              </>
+            )}
             <h1>
               <CutType stock="sky">{title}</CutType>
             </h1>

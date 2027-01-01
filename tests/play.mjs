@@ -237,6 +237,13 @@ try {
     const example = host.locator('.stage-ready .preview-screen .ar-broadcast')
     await example.waitFor()
     assert.equal(await host.locator('.preview :is(.preview-label, .sticker)').count(), 0)
+    const butterflies = host.locator('.match .butterfly:visible')
+    assert.equal(await butterflies.count(), 2)
+    assert.ok(
+      await butterflies.evaluateAll((items) =>
+        items.every((item) => getComputedStyle(item, '::before').animationDuration === '1.35s'),
+      ),
+    )
     const opening = await example.elementHandle()
     await ctx.clock.fastForward(7000)
     await example.waitFor()
