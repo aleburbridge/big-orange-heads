@@ -100,7 +100,7 @@ export function createMatch(round: Pick<Round, 'options' | 'genieId' | 'players'
       victim = p
     }
     if (victim) {
-      const impulse = 9 * b.power * knockback(state.tick / hz)
+      const impulse = 18 * b.power * knockback(state.tick / hz)
       victim.vx += b.dx * impulse
       victim.vy += b.dy * impulse
       victim.hit = state.tick

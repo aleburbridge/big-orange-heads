@@ -88,7 +88,7 @@ it('scales each impact by starting Strength and time of impact, including the 11
     advance(4)
     expect(ally.hit).toBeLessThan(0)
     expect(target.hit).toBe(second * hz)
-    expect(target.vy).toBeCloseTo(-5.4 * 1.2 * knockback(second) * 0.92)
+    expect(target.vy).toBeCloseTo(-10.8 * 1.2 * knockback(second) * 0.92)
     expect(state.balls).toHaveLength(0)
   }
 })
@@ -105,7 +105,7 @@ it('keeps full Genie power and accounts for body and snowball radii separately',
       advance(7)
       expect(target.hit > 0).toBe(offset < 0)
       if (offset < 0) {
-        const power = genieShooting ? 9 : 5.4 * 1.1
+        const power = genieShooting ? 18 : 10.8 * 1.1
         expect(target.vy).toBeCloseTo(-power * knockback(target.hit / hz) * 0.92 ** (8 - target.hit))
       }
     }
