@@ -132,8 +132,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
     }
   }
 
-  function hud({ players, score, goal }: Scene) {
-    const queen = players.find((p) => p.genie)!
+  function hud(queen: Sprite) {
     const mask = image('genie', portrait(queen.mask))
     if (mask) {
       ctx.imageSmoothingEnabled = true
@@ -158,11 +157,6 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
       if (meter && queen.flight > 0)
         ctx.drawImage(meter, 0, 77, 201 * queen.flight, 77, 208, 54, 114 * queen.flight, 44)
     }
-    const alive = players.filter((p) => !p.genie && !p.out).length
-    cell('workers', 0, 0, 36, 48, width - 385, -4, 72, 96)
-    text(alive + ' / ' + (players.length - 1), width - 305, 54, 42, blue, 109)
-    put('berry', width - 167, 31, 50, 46)
-    text(score + ' / ' + goal, width - 107, 54, 42, white, 95)
     ctx.textAlign = 'center'
   }
 
@@ -238,7 +232,8 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
     ctx.lineJoin = 'round'
     scenery(field, u)
     nest(field, u)
-    if (self === undefined) hud(field)
+    const genie = players.find((p) => p.genie)!
+    if (self === undefined) hud(genie)
     // The side exits are connected. Draw a second copy while any part of
     // the sprite crosses the seam, but label the player only once.
     function at(p: Point, r: number, draw: () => void) {
@@ -282,7 +277,6 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
         at(p, p.winged ? 1.2 : 1, () => worker(p, index % 5, tick + index * 7))
       }
     }
-    const genie = players.find((p) => p.genie)!
     at(genie, 2.5, () => queen(genie, tick))
     if (self === undefined) names(genie, workers, arena, u)
     else {
@@ -305,7 +299,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
     }
   }
 
-  // Keep a single label at a wrapped edge. Reserve the hive and HUD corners and
+  // Keep a single label at a wrapped edge. Reserve the hive and Queen HUD and
   // alternate above and below when Workers share a landing.
   function names(genie: Sprite, workers: Sprite[], arena: Scene['arena'], u: number) {
     const { hive, workers: spawns } = arena
@@ -317,7 +311,6 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
         ry: (hive.h * u) / 2,
       },
       { x: 185, y: 52, rx: 185, ry: 52 },
-      { x: width - 195, y: 52, rx: 195, ry: 52 },
     ]
     const cast = [genie, ...workers]
     for (const p of cast) {

@@ -129,14 +129,26 @@ it('keeps the phone arena fixed as the triangle moves and leaves the TV hive lab
   }
 })
 
-it('keeps names, scores and respawn timers readable without any loaded sprites', () => {
+it('shows berry progress in the hive without extra Worker or berry counters on TV', () => {
+  const { state } = match(3, 0, 'classic')
+  const tv = stage()
+  state.score = 1
+  state.berries.pop()
+  tv.paint(state)
+  expect(tv.labels).toContain('FLIGHT')
+  expect(tv.labels).toContain('HIVE')
+  expect(tv.labels).not.toContain('1 / ' + state.goal)
+  expect(tv.labels).not.toContain('2 / 2')
+  expect(tv.count('/workers.png')).toBe(2)
+  expect(tv.count('/berry.png')).toBe(state.berries.length + state.score)
+})
+
+it('keeps names and respawn timers readable without any loaded sprites', () => {
   const { state } = match(3, 0, 'classic')
   const tv = stage(false)
   state.players[1].out = 1
   tv.paint(state)
   expect(tv.art).toHaveLength(0)
-  expect(tv.labels).toContain('0 / ' + state.goal)
-  expect(tv.labels).toContain('1 / 2')
   expect(tv.labels).toContain(state.players[1].name + '  1s')
   expect(tv.labels).toContain(state.players[2].name)
 })
