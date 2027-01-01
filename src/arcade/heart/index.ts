@@ -285,6 +285,11 @@ export const heartAttack: Game = {
             'Personal Space',
             'Run through a teammate to detonate 15 damage. Each pair recharges in 2 seconds.',
           ),
+          pick(
+            'peer',
+            'Peer Review',
+            'Hit opposite eyes within 0.2 seconds of a teammate to repeat both shots. Sync on the exposed heart instead once it opens.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

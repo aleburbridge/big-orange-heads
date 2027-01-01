@@ -76,6 +76,7 @@ export type Runner = Seat & {
   together: number
   contacts: Map<Runner, number>
   explosion: number
+  review?: { shot: Shot; at: number; spot: number }
 }
 type Shot = {
   x: number
@@ -600,6 +601,20 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       if (++r.repeats === 10) {
         r.repeats = 0
         r.guided = s.tick + 3 * hz
+      }
+    }
+    if (spot !== undefined) {
+      r.review = { shot: b, at: s.tick, spot }
+      for (const p of runners) {
+        const prev = p.review
+        const n = count(p, 'peer') + count(r, 'peer')
+        if (!n || p === r || !p.hp || !prev || s.tick - prev.at > hz / 5 || !weakSpots().includes(prev.spot))
+          continue
+        if (prev.spot === spot && s.opened < 0) continue
+        for (const h of [r.review, prev])
+          s.shots.push({ ...h.shot, y: targetY + 90, vx: 0, extra: true, damage: h.shot.damage * n })
+        p.review = r.review = undefined
+        break
       }
     }
   }

@@ -101,6 +101,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Leapfrog | Jump off another human for 50% extra height and leave a copy shooting for 2 seconds. | No |
 | Unionize | Stay together 3 seconds to share a shield. The next hit to either player breaks it. | No |
 | Personal Space | Run through a teammate to detonate 15 damage. Each pair recharges in 2 seconds. | Yes |
+| Peer Review | Hit opposite eyes within 0.2 seconds of a teammate to repeat both shots. Sync on the exposed heart instead once it opens. | Yes |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

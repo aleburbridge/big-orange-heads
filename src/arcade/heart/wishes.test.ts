@@ -526,3 +526,26 @@ it('Personal Space', () => {
   step(16)
   expect(s.maxHp - s.boss.hp).toBe(15)
 })
+
+it('Peer Review', () => {
+  const { r, a, s, run, step } = fight(['peer'])
+  r.x = eyes[0]
+  a.x = eyes[1]
+  run(true)
+  run(true, false, 0, a)
+  step()
+  run()
+  run(false, false, 0, a)
+  step(30)
+  expect(s.maxHp - s.boss.hp).toBe(16)
+  expect(s.shots).toHaveLength(0)
+  s.opened = 1
+  r.x = a.x = width / 2
+  run(true)
+  run(true, false, 0, a)
+  step()
+  run()
+  run(false, false, 0, a)
+  step(30)
+  expect(s.maxHp - s.boss.hp).toBe(32)
+})
