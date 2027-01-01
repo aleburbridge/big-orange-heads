@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { countdownBeep } from './hostAudio'
+import { playCountdown } from './hostAudio'
 import { CutType } from './Lettering'
 import { HashBrown } from './HashBrown'
 import { countingHand, props } from './genie/props'
@@ -79,7 +79,7 @@ export function RoundPanel({
     <div className={'round-panel cue-' + cue.kind} role="status">
       {cue.kind === 'countdown' && ball && <strong className="ball-number">You're ball {ball}</strong>}
       {cue.kind === 'countdown' ? (
-        <CountingHand count={cue.count} mask={mask} onShow={phone ? undefined : countdownBeep} />
+        <CountingHand count={cue.count} mask={mask} onShow={phone ? undefined : playCountdown} />
       ) : (
         <div className="round-banner">
           {'winner' in cue &&

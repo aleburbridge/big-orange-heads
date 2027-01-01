@@ -1,4 +1,4 @@
-import { lobbyJoinSound, unlockCountdown } from './hostAudio'
+import { lobbyJoinSound, prepareCountdown, unlockCountdown } from './hostAudio'
 import { defaultMask, isMask, maskStyle, moodOf } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { stepGenieMotion } from './genie/timing'
@@ -63,6 +63,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     if (panel === 'network') refreshSeats()
   })
   useEffect(() => {
+    prepareCountdown()
     document.addEventListener('click', unlockCountdown, { once: true })
     const joinSound = lobbyJoinSound()
     const host = createHost({

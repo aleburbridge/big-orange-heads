@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Gamepad2, House, RotateCcw } from 'lucide-react'
 import { Arena } from '../Arena'
+import { prepareCountdown } from '../hostAudio'
 import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
 import { MaskPicker } from '../MaskPicker'
@@ -52,6 +53,7 @@ export default function Demo() {
   }
 
   useEffect(() => {
+    prepareCountdown()
     document.title = 'Demo · Big Orange Heads'
     void readOptions()
       .then((settings) => {

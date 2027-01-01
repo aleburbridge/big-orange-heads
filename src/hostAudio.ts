@@ -1,4 +1,9 @@
 import highlight from '../assets/sound/highlight-1.wav'
+import foil1 from '../assets/sound/instruments/foil-1.wav'
+import foil2 from '../assets/sound/instruments/foil-2.wav'
+import foil3 from '../assets/sound/instruments/foil-3.wav'
+import foil4 from '../assets/sound/instruments/foil-4.wav'
+import foil5 from '../assets/sound/instruments/foil-5.wav'
 import trumpet1 from '../assets/sound/instruments/trumpet-1.wav'
 import trumpet2 from '../assets/sound/instruments/trumpet-2.wav'
 import trumpet3 from '../assets/sound/instruments/trumpet-3.wav'
@@ -70,17 +75,27 @@ export function unlockCountdown() {
   const ctx = roundAudioContext()
   if (ctx?.state === 'suspended') void ctx.resume().catch(() => {})
 }
-export function countdownBeep(count: number) {
+const foils = [foil1, foil2, foil3, foil4, foil5]
+const countdownClips = new Map<number, AudioBuffer>()
+
+export function prepareCountdown() {
   const ctx = roundAudioContext()
-  if (!ctx || ctx.state !== 'running') return
-  const tone = ctx.createOscillator(),
-    level = ctx.createGain(),
-    start = ctx.currentTime
-  tone.frequency.value = count === 1 ? 1040 : 660
-  level.gain.setValueAtTime(0, start)
-  level.gain.linearRampToValueAtTime(0.12, start + 0.005)
-  level.gain.exponentialRampToValueAtTime(0.0001, start + 0.18)
-  tone.connect(level).connect(ctx.destination)
-  tone.start(start)
-  tone.stop(start + 0.19)
+  if (!ctx) return
+  foils.forEach((url, index) => {
+    void fetch(url)
+      .then((response) => response.arrayBuffer())
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buffer) => countdownClips.set(index + 1, buffer))
+      .catch(() => {})
+  })
+}
+
+export function playCountdown(count: number) {
+  const ctx = roundAudioContext()
+  const clip = countdownClips.get(count)
+  if (!clip || ctx?.state !== 'running') return
+  const source = ctx.createBufferSource()
+  source.buffer = clip
+  source.connect(ctx.destination)
+  source.start()
 }

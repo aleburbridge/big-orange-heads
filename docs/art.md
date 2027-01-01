@@ -24,6 +24,10 @@ The [sidebar tabs](../src/arcade/chessTabs.html) and [clock face](../src/arcade/
 
 The phone’s move timer adapts the `cc-progress-bar` markup, dark theme colors and numeric label styles from the supplied Chess Puzzles HTML and CSS export.
 
+## Countdown sounds
+
+The host countdown plays the supplied BOH_Audio recordings [foil-5](../assets/sound/instruments/foil-5.wav) through [foil-1](../assets/sound/instruments/foil-1.wav) as the Genie shows each finger count.
+
 ## Lobby music
 
 [The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
