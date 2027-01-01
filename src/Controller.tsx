@@ -363,7 +363,7 @@ export function Controller({ room, connect }: ControllerProps) {
                     <RotateCcw />
                     <Smartphone />
                   </span>
-                  Rotate your phone and hold it sideways.
+                  Hold your phone sideways
                 </div>
               )}
               {view.modifier && (

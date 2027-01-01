@@ -125,7 +125,7 @@ async function checkOrrery(page) {
 }
 
 async function checkOrientation(page, { send }) {
-  const turn = page.getByText('Rotate your phone and hold it sideways.')
+  const turn = page.getByText('Hold your phone sideways')
   const ready = page.locator('.ready-cta:enabled')
   for (const [game, phase, genie, controller] of [
     ['thingThing', 'ready', 'pip', true],
