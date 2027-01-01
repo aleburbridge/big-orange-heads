@@ -538,7 +538,7 @@ Each challenge checks success and pays its own reward once, even if a phone repe
 | Popup | One round | Success check |
 | --- | --- | --- |
 | **BET NOW BET NOW** | Show a brief ad with one prediction about an upcoming event, such as “Grant will lose the next minigame” or “Chris will win the next Genie Showdown”. Let the player decline or set a gold wager with a slider. | For an accepted bet, track the player, prediction, target event, wager and multiplier. If the prediction comes true, return **2× or 3× the wager** in gold. The multiplier starts at 75% double and 25% triple. Select a current human for showdown bets. Keep those bets across sets until the next showdown. Debit once at acceptance. Winning totals include the stake. Pay nothing on a loss. Refund unsettled bets at game end. |
-| **Simon Says Color Game** | Show a rapid sequence of seven colors. | All seven taps match the order exactly. |
+| **Simon Says Color Game** | After Play, count down five seconds before flashing seven colors. Enable taps and start the response timer after the sequence. | All seven taps match the order exactly. |
 | **Bop It** | Shuffle a tap and four directional swipes. Require 28 CSS pixels per swipe. | The player completes all five actions in order. |
 | **Confusing Color Tap** | Show a color name in a conflicting color for three seconds. | The player taps the square matching the word within three seconds. “RED” in green means red. |
 | **Pop All the Bubbles** | Spawn bubbles individually in rapid succession. Each expires two seconds after appearing. | The player taps every bubble before its own deadline. |

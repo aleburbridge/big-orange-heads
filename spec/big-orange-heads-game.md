@@ -278,7 +278,7 @@ A bet costs its stake immediately. A win pays the displayed total including the 
 | Popup | How to play |
 | --- | --- |
 | **BET NOW BET NOW** | An ad offers a bet on an upcoming event, such as “Grant will lose the next minigame” or “Chris will win the next Genie Showdown”. Decline the bet or use the slider to choose how much gold to wager. If the prediction comes true, you receive **double or triple your wager**. The starting mix is 75% double and 25% triple. |
-| **Simon Says Color Game** | Watch seven colors flash in quick succession. Tap all seven in the same order. |
+| **Simon Says Color Game** | Tap Play, then get ready during a five-second countdown. Watch seven colors flash in quick succession. Tap all seven in the same order. |
 | **Bop It** | Tap once and swipe in each of four directions in the order shown. You have two seconds per prompt. |
 | **Confusing Color Tap** | Tap the square named by the word within three seconds. If “RED” appears in green, tap the red square. |
 | **Pop All the Bubbles** | Pop all ten bubbles before they disappear. Bubbles appear one at a time in rapid succession, and each lasts two seconds. |

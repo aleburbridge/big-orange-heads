@@ -969,8 +969,29 @@ async function checkTimedBonuses(page, phone) {
   await page.clock.install({ time: new Date(0) })
   await page.clock.pauseAt(new Date(10000))
   await page.setViewportSize({ width: 390, height: 844 })
+  await checkSimonSays(page, phone)
   await checkBubbles(page, phone)
   await page.clock.resume()
+}
+
+async function checkSimonSays(page, { send }) {
+  const kind = 'simonSays'
+  const challenge = { kind, start: 5000, respondAt: 9200, until: 19200, step: 0, order: [2, 1, 0, 3, 1, 2, 0] }
+  const offer = { id: 2, kind, until: 12000, challenge }
+  send({ ...state, phase: 'reveal', bonus: { gold: 100, offer } })
+  const card = page.locator('.extra-open.extra-simonSays')
+  await card.waitFor()
+  for (let seconds = 5; seconds > 0; seconds--) {
+    await card.getByText('Starts in ' + seconds + 's').waitFor()
+    assert.equal(await card.locator('.lit').count(), 0)
+    assert.equal(await card.locator('.extra-swatches button:disabled').count(), 4)
+    await page.clock.fastForward(1000)
+  }
+  await card.getByText('Watch 1 / 7').waitFor()
+  assert.equal(await card.locator('.lit').textContent(), 'Blue')
+  await page.clock.fastForward(4200)
+  await card.getByText('Your turn · 0 / 7').waitFor()
+  assert.equal(await card.locator('.extra-swatches button:enabled').count(), 4)
 }
 
 async function checkBubbles(page, { send, inputs }) {

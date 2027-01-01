@@ -252,18 +252,22 @@ describe('Challenges', () => {
     expect(answer(c, opts, 0, 0, c.ink)).toBe('lost')
     expect(answer(c, opts, 3000, 0, c.word)).toBe('lost')
   })
-  it('waits for all seven cues and accepts only the right step', () => {
+  it('counts down five seconds, waits for all seven cues and accepts only the right step', () => {
     const c = startChallenge('simonSays', opts, 10, () => 0)
     if (c.kind !== 'simonSays') throw Error()
-    expect(c.respondAt).toBe(4210)
-    answer(c, opts, 4209, 0, 0)
+    expect(c.start).toBe(5010)
+    expect(c.respondAt).toBe(9210)
+    expect(c.until).toBe(19210)
+    for (const now of [10, 5009, 5010, 9209]) {
+      expect(answer(c, opts, now, 0, 0)).toBeUndefined()
+    }
     expect(c.step).toBe(0)
     for (let i = 0; i < 6; i++) {
-      expect(answer(c, opts, 4210, i, 0)).toBe('progress')
-      expect(answer(c, opts, 4210, i, 0)).toBeUndefined()
+      expect(answer(c, opts, c.respondAt, i, 0)).toBe('progress')
+      expect(answer(c, opts, c.respondAt, i, 0)).toBeUndefined()
       expect(c.step).toBe(i + 1)
     }
-    expect(answer(c, opts, 5000, 6, 0)).toBe('won')
+    expect(answer(c, opts, c.until - 1, 6, 0)).toBe('won')
   })
   it('asks for distinct gestures, each on its own timer', () => {
     const c = startChallenge('bopIt', opts, 0, () => 0.5)

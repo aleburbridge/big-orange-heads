@@ -129,7 +129,9 @@ function Popup({
       <div className="extra-card">
         <header>
           <span>{payout ? '+' + payout + ' to one stat' : view.gold.toLocaleString() + ' gold'}</span>
-          <strong className={until - time <= 5000 ? 'urgent' : ''}>{seconds(until - time)}</strong>
+          {challenge?.kind === 'simonSays' && time < challenge.start ? null : (
+            <strong className={until - time <= 5000 ? 'urgent' : ''}>{seconds(until - time)}</strong>
+          )}
           {dismiss}
         </header>
         <div className="extra-clock">
@@ -362,13 +364,17 @@ function ChallengeBoard({
   const watching = game.kind === 'simonSays' && time < game.respondAt
   const index = Math.floor(elapsed / period)
   const cue =
-    game.kind === 'simonSays' && watching && elapsed % period < cueMs ? game.order[index] : undefined
+    game.kind === 'simonSays' && watching && elapsed >= 0 && elapsed % period < cueMs
+      ? game.order[index]
+      : undefined
   return (
     <>
       {game.kind === 'confusingColorTap' ? (
         <>
           <div className={'extra-word extra-c' + game.ink}>{colors[game.word]}</div>
         </>
+      ) : elapsed < 0 ? (
+        <p>Starts in {seconds(-elapsed)}</p>
       ) : (
         <p>
           {watching ? 'Watch ' + (index + 1) : 'Your turn · ' + game.step} / {game.order.length}

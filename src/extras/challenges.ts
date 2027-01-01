@@ -32,8 +32,9 @@ export function startChallenge(kind: GameKind, opts: Settings, start: number, ra
     case 'simonSays': {
       const { sequenceLength, cueMs, gapMs, responseSeconds } = opts[kind]
       const order = Array.from({ length: sequenceLength }, () => Math.floor(random() * colors.length))
-      const respondAt = start + sequenceLength * (cueMs + gapMs)
-      return { kind, start, order, step: 0, respondAt, until: respondAt + responseSeconds * 1000 }
+      const firstCue = start + 5000
+      const respondAt = firstCue + sequenceLength * (cueMs + gapMs)
+      return { kind, start: firstCue, order, step: 0, respondAt, until: respondAt + responseSeconds * 1000 }
     }
     case 'bopIt': {
       const { actionCount, secondsPerAction } = opts[kind]
