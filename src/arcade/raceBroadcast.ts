@@ -38,7 +38,7 @@ function load() {
     course(),
     image('course.png'),
     image('field.png'),
-    image('ganondorf-turns.webp'),
+    image('turns.webp'),
     image('numbers.png'),
     image('results.png'),
     image('wood.png'),

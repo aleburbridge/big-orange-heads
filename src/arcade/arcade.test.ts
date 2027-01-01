@@ -473,7 +473,7 @@ describe('Playing the Ponies', () => {
     advance(30700)
     expect(states[0].distance).toBe(640)
     expect(winners).toEqual(['genie'])
-    expect(r.result).toHaveBeenCalledWith(expect.stringContaining('Ganonhorse won in 62.7s'))
+    expect(r.result).toHaveBeenCalledWith(expect.stringContaining('Epona won in 62.7s'))
     expect(r.adjustIq).toHaveBeenCalledTimes(2)
   })
   it.each([1, 3, 4])(

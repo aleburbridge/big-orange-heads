@@ -27,7 +27,7 @@
   --genie-hat: url(../public/art/hat.webp);
 }
 .match .playbill .sticker-horseRace .prop::before {
-  background-image: url(../public/race/ganondorf.webp);
+  background-image: url(../public/race/genie.webp);
 }
 .playbill::before {
   background-image: url(../public/art/chart.webp);

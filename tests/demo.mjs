@@ -75,7 +75,7 @@ export async function checkDemo(host, shot) {
       window.paces = [0.95, 0.1, 0.4, 0.6, ...Array(12).fill(0.25)]
     })
     await genie.first().click()
-    await pad.locator('.ar-book').getByText('Ganonhorse').waitFor()
+    await pad.locator('.ar-book').getByText('Epona').waitFor()
     await demo.locator('.ar-result-board[aria-label*="Correct last-place pick"]').waitFor()
     await shot(demo, 'pony-bonus')
     await demo.locator('.iq-recap').waitFor()
