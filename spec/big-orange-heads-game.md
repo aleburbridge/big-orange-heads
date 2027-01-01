@@ -61,7 +61,7 @@ Your wishes follow the horse you back each round. The Genie’s wishes stay on G
 | Clear the Rail · humans | Add 15 percentage points per copy to the chance of clearing a hurdle, up to 100%. |
 | Shockwave · Genie | Each broken hurdle halves the speed of other horses within 10 m for one second. Each extra copy extends the range by 5 m. |
 | Top Speed | Raise maximum speed by 15% per copy. |
-| Nitro Boost | Press Nitro to fire a blue rocket for 50% more speed for two seconds. Each copy gives one charge per race. |
+| Nitro Boost | Press Nitro to go 50% faster for two seconds and leave a blue trail. Each copy gives one charge per race. |
 | Banana Peel | Each copy lets you throw one peel per race in front of any unfinished horse, including your own. It runs at half speed for one second. |
 | Peel Resistance | Cancel the slowdown from peels. |
 | Banana Boost · rare | A peel increases speed by 50% for one second per copy. This takes priority over resistance. |

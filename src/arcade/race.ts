@@ -169,7 +169,7 @@ export const horseRace: Game = {
       : pick('jump', 'Clear the Rail', 'Add 15 percentage points to your horse’s jump chance.'),
     pick('speed', 'Top Speed', 'Raise your horse’s top speed by 15%.'),
     pick('resist', 'Peel Resistance', 'Ignore banana peel slowdowns.'),
-    pick('nitro', 'Nitro Boost', 'Fire a blue rocket for 50% more speed for 2s. One charge per copy.'),
+    pick('nitro', 'Nitro Boost', 'Go 50% faster for 2s with a blue trail. One charge per copy.'),
     pick('peel', 'Banana Peel', 'Slow any horse to half speed for 1s. One throw per copy each race.'),
     {
       ...pick(

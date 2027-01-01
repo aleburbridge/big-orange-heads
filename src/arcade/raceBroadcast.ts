@@ -112,7 +112,7 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
   fallback.hidden = true
 
   function paint(c: CanvasRenderingContext2D, assets: Art, field: Runner[], elapsed: number) {
-    const [, , runners, horse, discs, , wood, fire, rocket, peel, wave] = assets
+    const [, , runners, horse, discs, , wood, fire, trail, peel, wave] = assets
     const still = reduced.matches
     const positions = field.map((h) => progressAt(h, elapsed, total))
     const front = leader(positions)
@@ -213,11 +213,11 @@ export function broadcast(screen: HTMLElement, total: number, round: number) {
             c.clip()
           }
           c.translate(x, y - 12)
-          if (rocket && elapsed < h.nitroUntil) {
+          if (trail && elapsed < h.nitroUntil) {
             c.save()
             c.rotate(angle)
             const frame = still ? 0 : Math.floor(elapsed / 62.5) % 8
-            c.drawImage(rocket, frame * 128, 0, 128, 64, h.genie ? 12 : 6, -11, 48, 24)
+            c.drawImage(trail, frame * 128, 0, 128, 64, h.genie ? 14 : 9, -9, 36, 18)
             c.restore()
           }
           if (h.bananaUntil > elapsed && peel) c.drawImage(peel, -10, -43, 20, 20)

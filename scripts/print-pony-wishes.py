@@ -1,4 +1,4 @@
-"""Blender CLI printer for the race's rocket, banana skin and shock ring.
+"""Blender CLI printer for the race's blue trail, banana skin and shock ring.
 
 blender -b --factory-startup --python-exit-code 1 -P scripts/print-pony-wishes.py
 To render edits, open assets/race/pony-wishes.blend instead of --factory-startup.
@@ -52,29 +52,9 @@ def lathe(name, rings, color):
     return mesh(name, vertices, faces, color)
 
 
-def rocket():
-    blue = paint("Cobalt enamel", (0.008, 0.09, 0.87), 0.38, 0.3)
-    navy = paint("Fin edges", (0.008, 0.016, 0.2), 0.6)
-    silver = paint("Polished bands", (0.67, 0.84, 1), 0.55, 0.24)
+def nitro_trail():
+    silver = paint("White core", (0.67, 0.84, 1), 0.55, 0.24)
     ice = paint("Ice", (0.06, 0.85, 1), 0, 2)
-    lathe("Fairing", [(-3.6, 0), (-3.19, 0.34), (-2.6, 0.58), (-2, 0.66),
-                      (-0.86, 0.62), (-0.42, 0.43), (-0.42, 0)], blue)
-    lathe("Racing stripe", [(-2.63, 0.58), (-2.42, 0.63)], silver)
-    lathe("Belt", [(-0.95, 0.64), (-0.79, 0.61)], silver)
-    lathe("Engine bell", [(-0.55, 0.31), (-0.05, 0.51), (-0.05, 0)], navy)
-    lathe("Engine rim", [(-0.2, 0.5), (-0.01, 0.54)], silver)
-    for j in range(4):
-        fin = mesh("Swept fin", [(-1.87, 0, 0.48), (-0.7, 0, 1.08),
-                                 (-0.1, 0, 1.14), (-0.56, 0, 0.36)], [(0, 1, 2, 3)], blue)
-        fin.rotation_euler.x = j * pi / 2
-        fin.modifiers.new("Thickness", "SOLIDIFY").thickness = 0.14
-        fin.modifiers.new("Round edge", "BEVEL").width = 0.065
-    for r, y, color in [(0.35, -0.58, navy), (0.275, -0.66, silver), (0.185, -0.74, ice)]:
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=r, location=(-1.86, y, 0.08))
-        window = bpy.context.object
-        window.name = "Porthole"
-        window.scale.y = 0.39
-        window.data.materials.append(color)
     flame = paint("Jet blue", (0.008, 0.11, 1), 0, 1.8)
     for j, (y, r, length, color) in enumerate([(0, 0.53, 3.37, flame),
                                                 (-0.27, 0.32, 2.81, ice),
@@ -139,7 +119,7 @@ def build():
     scene.frame_end = 8
     scene.render.fps = 16
     scene.view_settings.view_transform = "Standard"
-    for name, x, z, tilt, scale in [("nitro", 0, 0, 0.13, 8), ("banana", 14, 0.92, 0.55, 4.66),
+    for name, x, z, tilt, scale in [("nitro", 1.9, 0, 0.13, 4.2), ("banana", 14, 0.92, 0.55, 4.66),
                                     ("shock", 28, 0, 1.51, 4.7)]:
         focus = Vector((x, 0, z))
         bpy.ops.object.camera_add(location=focus + Vector((0, -12*cos(tilt), 12*sin(tilt))))
@@ -154,7 +134,7 @@ def build():
             lamp.data.energy = energy
             lamp.data.size = 4
             lamp.rotation_euler = (focus - lamp.location).to_track_quat("-Z", "Y").to_euler()
-    rocket()
+    nitro_trail()
     banana()
     shockwave()
     scene.camera = bpy.data.objects["nitro"]
