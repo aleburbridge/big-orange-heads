@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Gamepad2, House, RotateCcw } from 'lucide-react'
 import { Arena } from '../Arena'
+import { CountdownDisplay } from '../RoundPanel'
 import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
 import { MaskPicker } from '../MaskPicker'
@@ -30,7 +31,19 @@ function initialDemo(settings: Options) {
   return scenario(settings, 'horseRace')
 }
 
+function CountdownNumber({ count }: { count: number }) {
+  return <strong className="demo-count">{count}</strong>
+}
+
 export default function Demo() {
+  return (
+    <CountdownDisplay value={CountdownNumber}>
+      <DemoRoom />
+    </CountdownDisplay>
+  )
+}
+
+function DemoRoom() {
   const screen = useRef<HTMLDivElement>(null)
   const [body, setBody] = useState<HTMLElement>()
   const [options, setOptions] = useState<Options>()

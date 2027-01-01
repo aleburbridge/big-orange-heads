@@ -24,8 +24,13 @@ export async function checkDemo(host, shot) {
   const play = async () => {
     await Promise.all([
       demo.locator('[data-flight="enter"]').waitFor(),
-      demo.locator('.cue-countdown canvas.round-count').waitFor(),
-      pad.locator('.cue-countdown canvas.round-count').waitFor(),
+      ...[demo, pad].map(async (screen) => {
+        await screen
+          .locator('.cue-countdown .demo-count')
+          .filter({ hasText: /^[1-5]$/ })
+          .waitFor()
+        assert.equal(await screen.locator('.cue-countdown canvas').count(), 0)
+      }),
       pad.locator('.phone-root[inert]').waitFor({ state: 'attached' }),
       ready.click(),
     ])

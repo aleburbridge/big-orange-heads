@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react'
 import { Gem } from 'lucide-react'
 import { countdownBeep } from './hostAudio'
 import { HashBrown } from './HashBrown'
@@ -59,6 +59,10 @@ function CountingHand({ count, mask = defaultMask }: { count: number; mask?: Mas
   )
 }
 
+// Change the artwork across both screens, including a controller in a portal,
+// without changing the shared clock, audio or round messages.
+export const CountdownDisplay = createContext(CountingHand)
+
 export function RoundPanel({
   cue,
   mask,
@@ -70,6 +74,7 @@ export function RoundPanel({
   phone?: boolean
   ball?: number
 }) {
+  const Count = useContext(CountdownDisplay)
   const count = cue.kind === 'countdown' ? cue.count : 0
   useEffect(() => {
     if (!phone && count) countdownBeep(count)
@@ -79,7 +84,7 @@ export function RoundPanel({
     <div className={'round-panel cue-' + cue.kind} role="status">
       {cue.kind === 'countdown' && ball && <strong className="ball-number">You're ball {ball}</strong>}
       {cue.kind === 'countdown' ? (
-        <CountingHand count={cue.count} mask={mask} />
+        <Count count={cue.count} mask={mask} />
       ) : (
         <div className="round-banner">
           {'winner' in cue && (cue.side === 'humans' ? <HashBrown /> : <Gem aria-hidden="true" />)}

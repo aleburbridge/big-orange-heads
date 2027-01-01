@@ -61,7 +61,7 @@ Open the requested [solo preset](../README.md#solo-demo) in a separate tab on th
 
 ### Playtest Playing the Ponies
 
-Open `/?demo`. Check that the Genie rides Ganondorf’s Horse on the TV and Genie phone. Pick a regular horse as a human and #2 as the Genie. The field should run automatically. Listen for a bonk on each miss and look for a one-second slowdown with a flashing sprite. Each Genie impact should throw wood and a fireball with a crack and explosion. Check the stationary blast and steady dimming with reduced motion.
+Open `/?demo`. Check that both demo screens count down with numerals. Check that the Genie rides Ganondorf’s Horse on the TV and Genie phone. Pick a regular horse as a human and #2 as the Genie. The field should run automatically. Listen for a bonk on each miss and look for a one-second slowdown with a flashing sprite. Each Genie impact should throw wood and a fireball with a crack and explosion. Check the stationary blast and steady dimming with reduced motion.
 
 Open `/?demo=midgame` to test the personal buttons. As Grant, spend one of two nitro charges and aim a peel at an unfinished horse. Olive can throw a peel at her own horse to trigger Banana Boost. As Pip, watch for a shockwave at each rail. Compare the direction arrows and distances as horses fall out of view. The zoom should stay fixed.
 
