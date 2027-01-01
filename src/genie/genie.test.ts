@@ -24,6 +24,7 @@ test('other Genie models stay within five percent of Polygon Captain Falcon', as
     pinch: props.pinch.mesh,
     palm: props.palm.mesh,
     grip: props.grip.mesh,
+    spell: props.spell.mesh,
     count: props.count.mesh,
     drama: drama(0),
     tragedy: drama(1),
@@ -86,7 +87,7 @@ test('each mask colors both hands without recoloring the trim or other players',
   const colors = new Set()
   for (const id of Object.keys(masks) as Mask[]) {
     const shades = new Set()
-    for (const part of ['point', 'pinch', 'palm', 'grip', 'count'] as const) {
+    for (const part of ['point', 'pinch', 'palm', 'grip', 'spell', 'count'] as const) {
       const mesh = handMesh(part, id)
       const shell = props[part].mesh.findIndex((f) => f.surface === 'shell')
       const color = mesh[shell].surface
@@ -130,6 +131,22 @@ function covered(mesh: Facet[], x: number, y: number) {
     return sides.every((s) => s >= 0) || sides.every((s) => s <= 0)
   })
 }
+
+test('the spell curls two fingertips down over the zap and keeps the thumb clear', () => {
+  const { mesh } = props.spell
+  for (const [x, y] of [
+    [378, 190],
+    [411, 154],
+    [273, 209],
+  ])
+    expect(covered(mesh, x, y)).toBe(true)
+  for (const [x, y] of [
+    [378, 204],
+    [411, 170],
+    [335, 195],
+  ])
+    expect(covered(mesh, x, y)).toBe(false)
+})
 
 test('the five countdown poses and closed fist show exactly the expected fingers', () => {
   const tips = [

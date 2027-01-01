@@ -11,6 +11,7 @@ export const props = {
   lamp: { width: 600, height: 340, mesh: facets(lamp) },
   pinch: { width: 420, height: 420, mesh: facets(pinch) },
   point: { width: 510, height: 190, mesh: facets(point) },
+  spell: { width: 460, height: 280, mesh: facets(palm, [palm.spell, 1]) },
   grip: { width: 460, height: 256, mesh: facets(palm, [palm.grip, 1]) },
   palm: { width: 460, height: 256, mesh: facets(palm) },
 }

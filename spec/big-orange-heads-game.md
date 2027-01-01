@@ -33,7 +33,7 @@ Wish text scrambles one character at a time. Above 70 IQ everything is readable.
 
 A human can recover from zero during play. The game checks IQ when dealing wishes, after the result. At zero, every slot for a human without a head becomes **BIG ORANGE HEAD!!!** Choosing it gives you the head instead of a wish. If this is the last missing head, the Genie wins immediately. The Genie never gets a forced head.
 
-When wishes resolve, the TV gives every newly transformed human a five-second full-screen reveal before the wish summary or victory screen. Show their names as the Genie’s pointing hand zaps each Steeplechase face with the same curling trail that connects the hands to the lamp. Smoke billows over each face and clears to reveal a growing orange head. Show simultaneous awards together. Reduced motion shows the final portraits immediately. Keep the orange face on their roster tickets, phones and game pieces for the rest of the reign.
+When wishes resolve, the TV gives every newly transformed human a five-second full-screen reveal before the wish summary or victory screen. Show their names as the Genie’s hand sweeps in from the left and curls over each Steeplechase face. The same trails that connect the hands to the lamp shoot down from the fingertips. Smoke billows out, glows orange and opens from the center to reveal the orange head. Show simultaneous awards together. Reduced motion shows the final portraits immediately. Keep the orange face on their roster tickets, phones and game pieces for the rest of the reign.
 
 A head locks your IQ at zero for the rest of the reign. Future offers contain ordinary wishes entirely in Wingdings. You get two picks and can still win the next showdown.
 
