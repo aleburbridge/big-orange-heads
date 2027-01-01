@@ -173,7 +173,7 @@ export async function checkDemo(host, shot) {
     await ready.waitFor()
     assert.equal(await demo.locator('.demo-phone select option').count(), 3)
     await demo.locator('.stage-ready .perk').filter({ hasText: 'Bombs Away' }).waitFor()
-    await demo.locator('.advantage').filter({ hasText: '5 berries · Workers respawn in 7s' }).waitFor()
+    await demo.locator('.advantage').filter({ hasText: '5 berries · Workers respawn in 5s' }).waitFor()
     for (const screen of [demo, pad]) {
       const face = await screen
         .locator('.sticker-geen .prop')
