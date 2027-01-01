@@ -105,7 +105,7 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](.
 
 ### The Cloud Palace Genie
 
-Each phone previews the mask reserved for its seat. The shared lobby Genie always wears Stephane, even when players wave. During play, show the [current Genie’s mask](../src/genie/selection.ts) on the shared screen and every phone, including while players wait and when wishes are granted.
+Each phone previews Stephane until the player chooses a mask, then previews that choice. The shared lobby Genie always wears Stephane, even when players wave. During play, show the [current Genie’s mask](../src/genie/selection.ts) on the shared screen and every phone, including while players wait and when wishes are granted.
 
 At handoff, restore the outgoing player’s human art. The winner’s current portrait moves into position, holds still for one second and turns edge-on. The chosen mask turns into view as the lamp and smoke appear. With reduced motion, show the mask immediately.
 

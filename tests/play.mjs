@@ -177,18 +177,23 @@ try {
     )
   assert.equal(await status.innerText(), '2 more players needed')
   assert.equal(await human.locator('audio').count(), 0)
-  await join('Olive')
+  const olive = await join('Olive')
+  const pickMask = async (phone, name) => {
+    await phone.getByRole('button', { name, exact: true }).click()
+    await phone.getByRole('button', { name, exact: true, pressed: true }).waitFor()
+  }
   const startLabelOpacity = () =>
     host.locator('.start > span').evaluate((label) => Number(getComputedStyle(label).opacity))
   assert(await host.locator('.start').isDisabled())
   assert((await startLabelOpacity()) < 1, 'Mute the cutout letters while the lobby waits for players')
   assert.equal(await status.innerText(), '1 more player needed')
   const genie = await join('Grant')
-  await host.waitForSelector('.start:enabled')
-  assert.equal(await status.innerText(), '')
-  assert.equal(await startLabelOpacity(), 1)
+  await status.filter({ hasText: 'Waiting for 3 players to choose a Genie mask' }).waitFor()
+  assert(await host.locator('.start').isDisabled())
   assert.equal(await genie.getByRole('button', { name: 'Start game' }).count(), 0)
-  await human.getByRole('button', { name: 'Start game' }).waitFor()
+  const phoneStart = human.getByRole('button', { name: 'Start game' })
+  assert(await phoneStart.isDisabled())
+  assert.equal(await human.locator('.mask-picker [aria-pressed="true"]').count(), 0)
   await genie.locator('.mask-picker').waitFor()
   assert.equal(await genie.locator('.mask-picker button').count(), 8)
   const glow = (canvas) => canvas.evaluate((node) => getComputedStyle(node).color)
@@ -208,7 +213,18 @@ try {
   await genie.getByRole('button', { name: 'Drama', exact: true, pressed: true }).waitFor()
   await checkMask(genie.locator('.buzz .genie-face[data-mask="drama"]'))
   await shot(genie, 'mask-picker')
-  await join('Pip')
+  await pickMask(human, 'Stephane')
+  await status.filter({ hasText: 'Waiting for 1 player to choose a Genie mask' }).waitFor()
+  assert(await host.locator('.start').isDisabled())
+  assert(await phoneStart.isDisabled())
+  await pickMask(olive, 'Tiki')
+  await phoneStart.and(human.locator(':enabled')).waitFor()
+  await host.waitForSelector('.start:enabled')
+  assert.equal(await status.innerText(), '')
+  const pip = await join('Pip')
+  await host.waitForSelector('.start:disabled')
+  await pickMask(pip, 'Japanese Oni')
+  await host.waitForSelector('.start:enabled')
   await host.getByLabel('Connections').click()
   const peers = host.locator('.network-row')
   await peers.filter({ hasText: /Peaches.*1 wave\b/s }).waitFor()
@@ -367,7 +383,14 @@ try {
   })
   await checkPenguins(host, [human, genie], shot)
   await toLobby()
-  for (const name of ['Player 5', 'Player 6', 'Twenty-four letters long', 'Player 8']) await join(name)
+  for (const [name, mask] of [
+    ['Player 5', 'Cat'],
+    ['Player 6', 'Plague Doctor'],
+    ['Twenty-four letters long', 'Majora’s Mask'],
+    ['Player 8', 'Batman'],
+  ]) {
+    await pickMask(await join(name), mask)
+  }
   await host.evaluate(() => (window.roll = 0.99))
   await host.locator('.start').click()
   await chooseRace(phones.at(-1))

@@ -11,7 +11,7 @@ import { games, readOptions } from './catalog'
 import { Session } from './session'
 import { isLive, isShowdown, record } from './messages'
 import { validSize, createGame, maxPlayers, minPlayers } from './gameState'
-import { applyRoster, hosted, lobbyStatus, type LobbySeat } from './lobby'
+import { applyRoster, canStartLobby, hosted, lobbyStatus, type LobbySeat } from './lobby'
 import type { MatchView } from './views'
 import { Mascot, Modal, Star } from './common'
 import { Arena } from './Arena'
@@ -38,10 +38,11 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const session = useRef<Session | undefined>(undefined)
   const screen = useRef<HTMLDivElement>(null)
   const seats = peers.current
-  const canStart = validSize(seats.length) && seats.every((p) => p.connected) && !starting
+  const canStart = !starting && canStartLobby(seats)
 
   function lobbyUpdate() {
     const current = peers.current
+    const ready = !pendingStart.current && canStartLobby(current)
     current.forEach(({ id, connected, mask }, index) => {
       if (connected)
         net.current?.send(id, {
@@ -49,12 +50,8 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           index,
           count: current.length,
           mask,
-          taken: current.filter((s) => s.id !== id).map((s) => s.mask),
-          canStart:
-            index === 0 &&
-            !pendingStart.current &&
-            validSize(current.length) &&
-            current.every((s) => s.connected),
+          taken: current.flatMap((s) => (s.id !== id && s.mask ? [s.mask] : [])),
+          canStart: index === 0 && ready,
         })
     })
   }
@@ -124,12 +121,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     }
   }, [])
   async function start() {
-    const rosterNow = peers.current
-    if (
-      pendingStart.current ||
-      (!session.current && (!validSize(rosterNow.length) || rosterNow.some((s) => !s.connected)))
-    )
-      return
+    if (pendingStart.current || (!session.current && !canStartLobby(peers.current))) return
     pendingStart.current = true
     if (!session.current) lobbyUpdate()
     const attempt = ++generation.current
@@ -140,8 +132,8 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
       const options = await readOptions()
       if (attempt !== generation.current) return
       const roster = peers.current
-      if (!validSize(roster.length) || (!session.current && roster.some((p) => !p.connected)))
-        throw Error('Waiting for all phones to connect.')
+      if (!session.current && !canStartLobby(roster)) return
+      if (!validSize(roster.length)) throw Error('Waiting for all phones to connect.')
       const state = createGame(roster, options, { games })
       state.disconnected = roster.filter((seat) => !seat.connected).map((seat) => seat.id)
       const game = new Session(state, {
@@ -302,7 +294,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                       )}
                       <span className="seat-no">{i + 1}</span>
                       <b>{seat.name}</b>
-                      {!seat.connected && <small>Away</small>}
+                      {!seat.connected ? <small>Away</small> : !seat.mask && <small>Pick mask</small>}
                       <button
                         aria-label={'Remove ' + seat.name}
                         title="Remove player"

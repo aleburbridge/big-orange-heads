@@ -4,7 +4,7 @@ One shared screen, 3–8 players and a phone per person. One player is the Genie
 
 ## Joining and playing
 
-Open the game on the shared screen. Each player scans the code, picks a name and a Genie mask, and waves to check their seat. Each phone previews its own selection. The shared lobby Genie keeps Stephane. During play, the Genie always wears their chosen mask, including on Wishes Granted. The host or the first player can start.
+Open the game on the shared screen. Each player scans the code, picks a name and a Genie mask, and waves to check their seat. Each phone previews its own selection. The shared lobby Genie keeps Stephane. Once all players are connected and each has chosen a different mask, the host or the first player can start. During play, the Genie always wears their chosen mask, including on Wishes Granted.
 
 ## A reign
 

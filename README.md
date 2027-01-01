@@ -6,7 +6,7 @@ A party game for one shared screen and **3–8 phones on the same Wi-Fi**. One p
 
 ## Play online
 
-Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 3–8 players scan the QR code or open the copied join link on their phones. Enter a name, allow motion and pick an available mask. Each seat reserves its own mask until you switch designs or the host removes the seat. Tap **Tap to wave** to identify yourself on the shared screen. Your phone previews your choice. The shared lobby Genie always wears Stephane. Once everyone is connected, the host or the first player to join can press **Start game**. Keep the shared screen open. Refreshing it ends the room.
+Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 3–8 players scan the QR code or open the copied join link on their phones. Enter a name, allow motion and pick an available mask. Each seat reserves its own mask until you switch designs or the host removes the seat. Tap **Tap to wave** to identify yourself on the shared screen. Your phone previews your choice. The shared lobby Genie always wears Stephane. Once everyone is connected and has picked a mask, the host or the first player to join can press **Start game**. Keep the shared screen open. Refreshing it ends the room.
 
 During play, only the current Genie wears a mask. When the role changes hands, the new Genie wears their own choice. Drama reacts to round results during play.
 

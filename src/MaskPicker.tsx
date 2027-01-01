@@ -5,7 +5,7 @@ import './mask-picker.css'
 
 export function MaskPicker({
   label,
-  selected = defaultMask,
+  selected,
   choose,
   taken = [],
   preview = false,
@@ -17,7 +17,7 @@ export function MaskPicker({
   preview?: boolean
 }) {
   const [candidate, setCandidate] = useState<Mask>()
-  const shown = candidate ?? selected
+  const shown = candidate ?? selected ?? defaultMask
   return (
     <fieldset className="mask-picker">
       <legend>{label}</legend>
