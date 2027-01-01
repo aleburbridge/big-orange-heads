@@ -560,7 +560,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     p.hp -= amount * (p.guard + (1 - p.guard) * pierce)
     if (p.hp < 1e-8) p.hp = 0
   }
-  function hurt(r: Runner, damage: number, pierce = 0) {
+  function hurt(r: Runner, damage: number, pierce = 0, iqLoss = 0) {
     damageSeat(r, damage * boss.power, pierce)
     if (has(r, 'emergency') && r.hp) {
       if (r.reload) finishReload(r)
@@ -569,6 +569,9 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         r.chamber = false
       }
     }
+    const before = r.iq
+    if (iqLoss) changeIq(r, -iqLoss)
+    volley(r, (r.iq < before ? 30 : 10) * count(r, 'brain'))
 
     r.hit = s.tick
     s.sounds.add(r.hp ? 'hit' : 'out')
@@ -602,8 +605,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       for (const r of runners) {
         const distance = Math.abs((r.x - width / 2) * dy - (r.y - 49 - mouthY) * dx) / len
         if (r.hp && distance <= c.blastWidth / 2 + runnerRadius) {
-          hurt(r, c.blastDamage)
-          if (boss.bonus) changeIq(r, -boss.bonus)
+          hurt(r, c.blastDamage, 0, boss.bonus)
         }
       }
       if (heat) s.heatedUntil = s.tick + ticks(c.heatedSeconds)

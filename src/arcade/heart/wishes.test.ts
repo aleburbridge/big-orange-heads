@@ -332,3 +332,13 @@ it('Goo Enjoyer', () => {
     expect(r.charge).toBe(0)
   }
 })
+
+it('Brain Damage', () => {
+  const { r, s, hit, laser } = fight(['brain'], [], 100, {}, ['beam'])
+  hit()
+  expect(s.shots.reduce((n, b) => n + b.damage, 0)).toBe(10)
+  s.shots = []
+  laser()
+  expect(r.iq).toBe(95)
+  expect(s.shots.reduce((n, b) => n + b.damage, 0)).toBe(30)
+})

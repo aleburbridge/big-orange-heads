@@ -214,6 +214,11 @@ export const heartAttack: Game = {
             'Goo Enjoyer',
             'Stand still to charge a cannon. Move to fire. Goo charges it five times faster.',
           ),
+          pick(
+            'brain',
+            'Brain Damage',
+            'When hurt, fire 10 bullets. Fire 30 instead if the hit also costs IQ.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
