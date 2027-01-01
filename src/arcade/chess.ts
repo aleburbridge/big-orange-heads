@@ -3,7 +3,7 @@ import type { Game, Round, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record } from './shared'
 
 type Square = { piece: string; opening?: boolean }
-type MoveRules = { straight?: boolean }
+type MoveRules = { straight?: boolean; wrap?: boolean }
 type Board = (Square | null)[]
 export type ChessState = {
   board: Board
@@ -88,35 +88,47 @@ export function legal(board: Board, from: number, to: number, moves: MoveRules =
   const dx = (to % 8) - (from % 8),
     row = Math.floor(from / 8)
   const dy = Math.floor(to / 8) - row
-  const x = Math.abs(dx),
-    y = Math.abs(dy)
   const forward = owner(unit) === 'humans' ? 1 : -1
   const kind = unit.piece.toUpperCase()
-  switch (kind) {
-    case 'P': {
-      if (target) return dy === forward && (x === 1 || (x === 0 && forward === 1 && !!moves.straight))
-      return !dx && (dy === forward || (dy === 2 * forward && !!unit.opening && !board[from + 8 * forward]))
+  const y = Math.abs(dy)
+  if (path(dx)) return true
+  if (!moves.wrap || forward !== 1) return false
+  // Sliding diagonals on tall boards can cross more than one seam.
+  for (let shift = 8; shift <= Math.max(7, y) + Math.abs(dx); shift += 8) {
+    if (path(dx + shift) || path(dx - shift)) return true
+  }
+  return false
+  function path(dx: number): boolean {
+    const x = Math.abs(dx)
+    switch (kind) {
+      case 'P': {
+        if (target) return dy === forward && (x === 1 || (x === 0 && forward === 1 && !!moves.straight))
+        return !dx && (dy === forward || (dy === 2 * forward && !!unit.opening && !board[from + 8 * forward]))
+      }
+      case 'S':
+        return (x === 1 && y === 1) || (!dx && dy === forward)
+      case 'G':
+        return Math.max(x, y) === 1 && !(dy === -forward && x === 1)
+      case 'K':
+        return Math.max(x, y) === 1
+      case 'N':
+        return x * y === 2
+      case 'Q':
+      case 'B':
+      case 'R': {
+        if (kind === 'B' && x !== y) return false
+        if (kind === 'R' && x && y) return false
+        if (x && y && x !== y) return false
+        if (!y && x >= 8) return false
+        for (let n = 1; n < Math.max(x, y); n++) {
+          const file = (from + board.length + n * Math.sign(dx)) % 8
+          if (board[(row + n * Math.sign(dy)) * 8 + file]) return false
+        }
+        return true
+      }
+      default:
+        return false
     }
-    case 'S':
-      return (x === 1 && y === 1) || (!dx && dy === forward)
-    case 'G':
-      return Math.max(x, y) === 1 && !(dy === -forward && x === 1)
-    case 'K':
-      return Math.max(x, y) === 1
-    case 'N':
-      return x * y === 2
-    case 'Q':
-    case 'B':
-    case 'R': {
-      if (kind === 'B' && x !== y) return false
-      if (kind === 'R' && x && y) return false
-      if (x && y && x !== y) return false
-      const step = Math.sign(dx) + 8 * Math.sign(dy)
-      for (let i = from + step; i !== to; i += step) if (board[i]) return false
-      return true
-    }
-    default:
-      return false
   }
 }
 
@@ -181,7 +193,10 @@ function start(r: Round) {
   const mitosis = holders('mitosis')
   const iq = new Map(r.players.map((p) => [p.id, p.iq]))
   function movesFor(p: Round['players'][number]): MoveRules {
-    return { straight: p.wishIds.includes('reckless') && iq.get(p.id)! < 40 }
+    return {
+      wrap: p.wishIds.includes('flat'),
+      straight: p.wishIds.includes('reckless') && iq.get(p.id)! < 40,
+    }
   }
   const assists = new WeakMap<Square, string>()
   const contributors = new WeakMap<Square, Set<string>>()
@@ -434,6 +449,7 @@ export const asyncChess: Game = {
       ? [penaltyWish('gambit', 'Gambit', '5% shorter waits.')]
       : [
           pick('study', 'Field Study', 'Earn 5 IQ each time you capture a piece.'),
+          once('flat', 'Flat Earth', 'Your pieces can cross between the left and right edges.'),
           once('reckless', 'Too Dumb to Know Better', 'Below 40 IQ, your pawns can capture straight ahead.'),
           once('alley', 'Alley-Oop', 'Your wait ends if a teammate captures with a piece you just moved.'),
           {

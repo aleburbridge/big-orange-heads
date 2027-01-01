@@ -426,6 +426,29 @@ describe('Async Chess', () => {
     expect(canMoveBlack(blocked, { straight: true })).toBe(true)
     game.stop!()
   })
+  it('wraps only across files and checks blockers along both routes', () => {
+    const board = setup(7).fill(null)
+    const wrap = { wrap: true }
+    board[8] = { piece: 'p' }
+    board[23] = { piece: 'R' }
+    expect(legal(board, 8, 23)).toBe(false)
+    expect(legal(board, 8, 23, wrap)).toBe(true)
+    board[8] = { piece: 'n' }
+    expect(legal(board, 8, 30, wrap)).toBe(false)
+    expect(legal(board, 8, 31, wrap)).toBe(true)
+    board[8] = { piece: 'r' }
+    board[9] = { piece: 'p' }
+    expect(legal(board, 8, 14, wrap)).toBe(true)
+    board[15] = { piece: 'p' }
+    expect(legal(board, 8, 14, wrap)).toBe(false)
+    board.fill(null)
+    board[7] = { piece: 'b' }
+    expect(legal(board, 7, 81, wrap)).toBe(true)
+    board[8] = { piece: 'p' }
+    expect(legal(board, 7, 81, wrap)).toBe(false)
+    board[80] = { piece: 'p' }
+    expect(legal(board, 80, 0, wrap)).toBe(false)
+  })
   it('holds on timeout and ignores paused inputs', () => {
     const { r, states, advance, winners } = fixture(2)
     const game = asyncChess.start(r)

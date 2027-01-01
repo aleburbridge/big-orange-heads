@@ -65,6 +65,8 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 - **Too Dumb to Know Better** allows a pawn to capture one square straight ahead while your IQ is below 40. Field Study can take you back over the threshold during play.
 
+- **Flat Earth** connects the left and right edges for the owner’s moves. Sliding pieces can take either clear route, including long diagonals on taller boards. The top and bottom never connect.
+
 ### Omega Genie wishes
 
 Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
