@@ -24,13 +24,7 @@ const jewels = new Map(
 )
 
 // Flat shading with a moving reflection band, like a small environment map.
-function lacquer(
-  { points, surface, shade = 0 }: Facet,
-  amber: boolean,
-  phase: number,
-  bejeweled: boolean,
-  twoSided = false,
-) {
+function lacquer({ points, surface, shade = 0 }: Facet, amber: boolean, phase: number, bejeweled: boolean) {
   let x = 0,
     y = 0,
     z = 0
@@ -40,8 +34,8 @@ function lacquer(
     y += (a[2] - b[2]) * (a[0] + b[0])
     z += (a[0] - b[0]) * (a[1] + b[1])
   }
-  if (z === 0 || (z < 0 && !twoSided)) return
-  const k = Math.sign(z) / (Math.hypot(x, y, z) || 1)
+  if (z <= 0) return
+  const k = 1 / (Math.hypot(x, y, z) || 1)
   x *= k
   y *= k
   z *= k
@@ -202,7 +196,6 @@ function drawMesh(
   phase: number,
   edges: { width: number; color?: string },
   bejeweled = false,
-  twoSided = false,
 ) {
   const facets = model.map(({ points, surface, trim, shade }) => {
     const vertices = points.map(project)
@@ -216,7 +209,7 @@ function drawMesh(
 
   ctx.lineJoin = 'round'
   for (const facet of facets) {
-    const color = lacquer(facet, amber, phase, bejeweled, twoSided)
+    const color = lacquer(facet, amber, phase, bejeweled)
     if (!color) continue
     ctx.beginPath()
     for (const [x, y] of facet.points) ctx.lineTo(x, y)
@@ -259,7 +252,7 @@ export function paintProp(
   panels?: Facet[],
 ) {
   const { mesh, width, height } = props[prop]
-  const idle = prop !== 'lamp' && prop !== 'flinch'
+  const idle = prop === 'point' || prop === 'palm'
   const turn = idle ? sway(seconds, 8) : 0
   const phase = Math.PI * turn
   const yaw = 0.1 * turn
@@ -287,6 +280,5 @@ export function paintProp(
       ? { width: 1.5, color: '#fff2bd85' }
       : { width: 0.85, color: finish === 'amber' ? '#ffd98359' : '#fff3ff59' },
     hand && id === defaultMask,
-    prop === 'count',
   )
 }

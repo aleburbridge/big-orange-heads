@@ -148,8 +148,8 @@
   rotate: 20deg;
   --delay: -1.8s;
 }
-:is(.butterfly, .orbit-butterfly)::before,
-:is(.butterfly, .orbit-butterfly)::after {
+:is(.butterfly, .orbit-butterfly, .head-butterfly)::before,
+:is(.butterfly, .orbit-butterfly, .head-butterfly)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -159,7 +159,7 @@
   --fold: 1;
   transform: rotateY(18deg);
 }
-:is(.butterfly, .orbit-butterfly)::after {
+:is(.butterfly, .orbit-butterfly, .head-butterfly)::after {
   --fold: -1;
   left: 50%;
   background-position: right center;

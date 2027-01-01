@@ -149,7 +149,7 @@ export function Arena({
       style={{ '--iq-slam': slamMs + 'ms', '--iq-hover': hoverMs + 'ms' } as CSSProperties}
     >
       {game?.newHeads ? (
-        <HeadReveal key={game.id} players={game.newHeads} paused={game.paused} />
+        <HeadReveal key={game.id} players={game.newHeads} mask={game.genieMask} paused={game.paused} />
       ) : game?.phase === 'victory' ? (
         <CloudPalace movable={false}>
           <div className="victory">

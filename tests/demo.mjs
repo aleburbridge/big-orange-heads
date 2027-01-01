@@ -65,18 +65,35 @@ export async function checkDemo(browser, origin, options) {
     const portrait = '.scrap-human[style*="human-orange.webp"]'
     await pad.locator('.phone-bar ' + portrait).waitFor()
     assert.equal(await pad.locator('.head-reveal').count(), 0)
-    const [front, edge, back] = await demo.locator('.head-flip').evaluate((head) => {
-      const [flip] = head.getAnimations()
-      flip.pause()
-      return [900, 1410, 2500].map((time) => {
-        flip.currentTime = time
-        const { width, bottom } = head.getBoundingClientRect()
-        return { width, bottom, facing: new DOMMatrix(getComputedStyle(head).transform).m11 }
-      })
+    const portraitArea = demo.locator('.head-portrait')
+    await portraitArea.locator('.head-hand').waitFor()
+    // Scrub the CSS timeline separately from the five-second round clock.
+    const showFrame = async (time) => {
+      await portraitArea.evaluate((head, ms) => {
+        for (const animation of head.getAnimations({ subtree: true })) {
+          animation.pause()
+          animation.currentTime = ms
+        }
+      }, time)
+      await demo.clock.runFor(80)
+    }
+    await showFrame(1050)
+    const cast = await portraitArea.evaluate((head) => {
+      const painted = (selector) => {
+        const canvas = head.querySelector(selector)
+        return (
+          Number(getComputedStyle(canvas).opacity) > 0.9 &&
+          canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean)
+        )
+      }
+      return [painted('.head-hand'), painted('.head-zap')]
     })
-    assert.ok(front.facing > 0 && back.facing < 0)
-    assert.ok(edge.width < front.width * 0.15 && back.width > front.width)
-    assert.ok(Math.abs(front.bottom - back.bottom) < 1)
+    assert.deepEqual(cast, [true, true])
+    await showFrame(3900)
+    assert.equal(
+      await portraitArea.locator('.scrap-orange').evaluate((el) => getComputedStyle(el).opacity),
+      '1',
+    )
     await demo.screenshot({ path: 'test-results/big-orange-head.png', animations: 'disabled' })
     await demo.clock.fastForward(5100)
     await demo.locator('.stage-reveal').waitFor()

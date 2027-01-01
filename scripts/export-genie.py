@@ -6,7 +6,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1] / "src" / "genie"
 MASKS = ("tiki", "oni", "plague", "cat", "majora", "bat")
-PIECES = ("bejeweled", "drama", "point", "palm", "count", "lamp")
+PIECES = ("bejeweled", "drama", "lamp")
 
 
 def export(obj):
@@ -41,12 +41,6 @@ def export(obj):
             result[key.name] = changes
     return result
 
-
-# Load the separate chess pose without changing the gallery.
-with bpy.data.libraries.load(str(ROOT.parents[1] / "assets" / "pinch.blend"), link=True) as (_, pieces):
-    pieces.objects = ["pinch"]
-pinch = export(pieces.objects[0])
-(ROOT / "pieces" / "pinch.json").write_text(json.dumps(pinch, separators=(",", ":"), allow_nan=False) + "\n")
 
 for name in MASKS + PIECES:
     data = export(bpy.context.scene.objects[name])

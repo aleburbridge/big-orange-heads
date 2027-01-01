@@ -248,17 +248,17 @@
   left: calc(100% + 0.24em);
   top: 38%;
   width: 5.4em;
-  aspect-ratio: 510/184;
-  translate: 0 -37%;
-  transform-origin: 0 37%;
+  aspect-ratio: 510/252;
+  translate: 0 -34.5%;
+  transform-origin: 0 34.5%;
   rotate: -6deg;
 }
 .pointer-hand .genie-point {
-  transform-origin: 94% 55%;
+  transform-origin: 87% 46%;
 }
 .pointer-hand .cuff {
-  left: 91%;
-  top: 50%;
+  left: 87%;
+  top: 46%;
 }
 .palm-hand {
   right: calc(100% - 4.8em);
@@ -269,11 +269,11 @@
   rotate: 2deg;
 }
 .palm-hand .genie-palm {
-  transform-origin: 10% 73%;
+  transform-origin: 13% 64%;
 }
 .palm-hand .cuff {
-  left: 10%;
-  top: 73%;
+  left: 13%;
+  top: 64%;
 }
 @media (prefers-reduced-motion: no-preference) {
   .hero .composition :is(.genie-lamp, .genie-smoke) {

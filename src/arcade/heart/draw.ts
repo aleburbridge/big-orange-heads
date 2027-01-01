@@ -44,7 +44,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     ...portraits,
     'humanGlove',
     'orange',
-    'palm',
+    'slam',
     'binding',
     'cream',
     'ruby',
@@ -60,8 +60,8 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     img.src =
       k === 'genie'
         ? portrait(mask)
-        : k === 'palm'
-          ? portrait(mask, 'hand')
+        : k === 'slam'
+          ? portrait(mask, 'slam')
           : import.meta.env.BASE_URL +
             'art/' +
             (prints.includes(k) ? 'omega/' : '') +
@@ -248,7 +248,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
         label('×' + s.c.weakSpotMultiplier, x, 413, 33, paper)
       }
       // The glove is mounted in front of the cable. A wind-up pulls both off the floor.
-      cut('palm', fistX, fistY - 133, 288, 157, side * 1.4, side, 9)
+      cut('slam', fistX, fistY - 133, 288, 160, side * 1.4, -side, 9)
       cut('coil', fistX, fistY - 64, 205, 227, side * (0.72 + wind - 0.12 * jaw), side, 13)
       for (let j = -1; j <= 1; j++) {
         const angle = side * 0.15 + j * 0.32
