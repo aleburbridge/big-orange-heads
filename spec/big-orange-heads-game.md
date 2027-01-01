@@ -237,7 +237,7 @@ Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn 
 
 ### Playing the Ponies
 
-The TV plays Baiana softly in the lobby and on Ready. When horse selection opens, the song comes through clearly from its current position. It pauses with the game and stops for the winner banner.
+The TV plays a quiet, muffled version of Baiana in the lobby and on Ready. When horse selection opens, the song comes through clearly from its current position. It pauses with the game and stops for the winner banner.
 
 Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie rides #2 Epona and privately predicts which of the other three will be last. There’s no countdown or time limit. The race starts as soon as everyone has picked.
 

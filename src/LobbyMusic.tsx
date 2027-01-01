@@ -1,41 +1,24 @@
 import { Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { lobbyMuted, muteOnLaunch, roundAudioContext, setLobbyMuted } from './hostAudio'
+import { lobbyMuted, muteOnLaunch, setLobbyMuted } from './hostAudio'
+import { createGameMusic, gameMusicMode } from './gameMusic'
 import type { MatchView } from './views'
-
-function connectTrack(track: HTMLAudioElement, ctx: AudioContext) {
-  const filter = ctx.createBiquadFilter()
-  const gain = ctx.createGain()
-  filter.frequency.value = 900
-  gain.gain.value = 0.32
-  ctx.createMediaElementSource(track).connect(filter).connect(gain).connect(ctx.destination)
-  return { filter, gain }
-}
 
 export function LobbyMusic({ game, demoPhone }: { game?: MatchView; demoPhone?: Document }) {
   const audio = useRef<HTMLAudioElement>(null)
-  const mix = useRef<ReturnType<typeof connectTrack> | undefined>(undefined)
+  const mix = useRef<ReturnType<typeof createGameMusic> | undefined>(undefined)
   const [muted, setMuted] = useState(() => (!demoPhone || muteOnLaunch) && lobbyMuted())
   const [blocked, setBlocked] = useState(false)
 
   const lobby = !game && !demoPhone
-  const ponies = game?.game === 'horseRace' && ['twist', 'ready', 'playing'].includes(game.phase)
-  const playing = ponies && game.phase === 'playing' && !game.cue
-  const enabled = !muted && !game?.paused && (lobby || game?.phase === 'game' || ponies)
+  const mode = gameMusicMode(game, !!demoPhone)
+  const enabled = !muted && mode !== 'off'
 
-  // Keep the same media element and playback position across the entrance.
   useEffect(() => {
     if (!enabled) return
-    const track = audio.current!
-    const ctx = roundAudioContext()
-    if (!ctx) {
-      track.volume = playing ? 1 : 0.32
-      return
-    }
-    const { filter, gain } = (mix.current ??= connectTrack(track, ctx))
-    filter.frequency.setTargetAtTime(playing ? ctx.sampleRate / 2 : 900, ctx.currentTime, 0.06)
-    gain.gain.setTargetAtTime(playing ? 1 : 0.32, ctx.currentTime, 0.06)
-  }, [enabled, playing])
+    const setMix = (mix.current ??= createGameMusic(audio.current!))
+    setMix(mode === 'playing')
+  }, [enabled, mode])
 
   useEffect(() => {
     const track = audio.current!
