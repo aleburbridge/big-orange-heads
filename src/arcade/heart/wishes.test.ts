@@ -490,3 +490,13 @@ it('Cover Me!', () => {
   hit()
   expect(r.hp).toBe(95)
 })
+
+it('Leapfrog', () => {
+  const { s, r, a, run, step } = fight(['leap'])
+  a.x = r.x
+  run(false, true)
+  step(22)
+  expect(r.y).toBeLessThan(floor - s.c.jumpHeight)
+  expect(s.copies[0].y).toBe(floor)
+  expect(s.copies[0].left).toBe(16)
+})

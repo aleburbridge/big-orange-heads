@@ -70,6 +70,7 @@ export type Runner = Seat & {
   brave: number
   ray: number
   linked: boolean
+  leaping: boolean
 }
 type Shot = {
   x: number
@@ -168,6 +169,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         brave: 0,
         ray: 0,
         linked: false,
+        leaping: false,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -449,6 +451,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       }
     if (has(r, 'lava')) r.jumps++
     if (has(r, 'diving')) r.dive = r.move
+    r.leaping = has(r, 'leap') && runners.some((p) => touching(r, p))
+    if (r.leaping) copyGun(r, Math.ceil(2 * c.shotsPerSecond * r.haste), 1)
 
     s.sounds.add('jump')
   }
@@ -515,7 +519,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         r.hover--
       }
       const t = Math.min(1, (s.tick - r.jumping) / ticks(c.jumpSeconds))
-      r.y = Math.max(targetY + 125, floor - (floor - r.takeoff) * (1 - t) - 4 * t * (1 - t) * r.jumpHeight)
+      r.y = Math.max(
+        targetY + 125,
+        floor - (floor - r.takeoff) * (1 - t) - 4 * t * (1 - t) * r.jumpHeight * (r.leaping ? 1.5 : 1),
+      )
       if (t === 1) {
         r.jumping = -1
         r.doubleUsed = false

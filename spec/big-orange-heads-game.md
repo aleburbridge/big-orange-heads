@@ -98,6 +98,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Seismic Activity | Land to send a shockwave in each direction. Each wall hit deals 6 damage. | Yes |
 | Firing Squad | Overlap another firing human to turn your gun into a continuous double-damage laser. | No |
 | Cover Me! | Beside a reloading teammate, fire a second stream and reflect machine gun fire. | Yes |
+| Leapfrog | Jump off another human for 50% extra height and leave a copy shooting for 2 seconds. | No |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

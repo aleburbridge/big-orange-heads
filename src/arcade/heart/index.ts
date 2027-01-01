@@ -270,6 +270,11 @@ export const heartAttack: Game = {
             'Cover Me!',
             'Beside a reloading teammate, fire a second stream and reflect machine gun fire.',
           ),
+          once(
+            'leap',
+            'Leapfrog',
+            'Jump off another human for 50% extra height and leave a copy shooting for 2 seconds.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
