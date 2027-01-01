@@ -4,13 +4,14 @@ import { copies, penaltyWish, pick } from '../wishes'
 import type { Game, Round, RoundPlayer, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record } from './shared'
 
-type Square = { piece: string; opening?: boolean }
+type Square = { piece: string; opening?: boolean; readyAt?: number }
 type MoveRules = { straight?: boolean; wrap?: boolean; trade?: boolean }
 type Board = (Square | null)[]
 export type ChessState = {
   board: Board
   side: Side
   until: number
+  pieceCooldown: number
   deadline: number
   last: number[]
   now: number
@@ -56,6 +57,10 @@ function coord(i: number, board: Board) {
 }
 export function owner(s: Square) {
   return s.piece === s.piece.toLowerCase() ? 'humans' : 'genie'
+}
+
+export function cooling(square: Square | null, now: number) {
+  return (square?.readyAt ?? 0) > now
 }
 
 function shuffledRank(random: () => number) {
@@ -156,6 +161,7 @@ export function canTrade(board: Board, from: number, to: number, moves?: MoveRul
 }
 
 export function canMoveBlack(board: Board, moves: MoveRules = {}) {
+  // Temporary waits never count as a blocked position.
   return board.some(
     (s, from) =>
       s &&
@@ -227,6 +233,7 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
   const board = element(parent, 'div', 'ar-board')
   const black = teamRow(parent, 'human', 'Humans')
   const cells: { cell: HTMLElement; piece: HTMLElement }[] = []
+  const rings = new Map<HTMLElement, number>()
   let previousMove: number[] | undefined
   function add(i: number, squares: Board, flipped: boolean) {
     const cell = element(board, tap ? 'button' : 'div', 'ar-square')
@@ -240,8 +247,23 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
     if (tap) cell.onclick = () => tap(i)
     cells.push({ cell, piece })
   }
+  function updateRings(now: number, duration: number) {
+    let expired = false
+    for (const [cell, end] of rings) {
+      if (now >= end) {
+        rings.delete(cell)
+        cell.classList.toggle('ar-cooling', false)
+        cell.ariaDescription = null
+        expired = true
+      } else {
+        cell.style.setProperty('--cooldown-left', Math.min(1, (end - now) / duration) + 'turn')
+      }
+    }
+    return expired
+  }
   function draw(
-    state: Pick<ChessState, 'board' | 'last' | 'moves' | 'guard' | 'side'>,
+    state: Pick<ChessState, 'board' | 'last' | 'moves' | 'guard' | 'side' | 'pieceCooldown'>,
+    now: number,
     selected = -1,
     ready = true,
     trading = false,
@@ -253,8 +275,15 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       while (cells.length < state.board.length) add(cells.length, state.board, flipped)
     }
     const [from, to] = state.last
+    const showMoves = ready && selected >= 0 && !cooling(state.board[selected], now)
+    rings.clear()
     for (const [i, { cell, piece }] of cells.entries()) {
       const square = state.board[i]
+      const end = square?.readyAt ?? 0
+      const waiting = end > now
+      if (waiting) rings.set(cell, end)
+      cell.classList.toggle('ar-cooling', waiting)
+      cell.ariaDescription = waiting ? 'Piece cooling down' : null
       const code = square?.piece ?? ''
       const label = coord(i, state.board) + ' ' + (pieces[code] ?? 'empty')
       if (cell.ariaLabel !== label) {
@@ -281,12 +310,20 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
       if (tap) cell.ariaPressed = String(i === selected)
       cell.classList.toggle(
         'ar-legal',
-        ready && selected >= 0 && (trading ? canTrade : legal)(state.board, selected, i, state.moves),
+        showMoves &&
+          !(trading && waiting) &&
+          (trading ? canTrade : legal)(state.board, selected, i, state.moves),
       )
     }
     previousMove = state.last
+    updateRings(now, state.pieceCooldown)
   }
   function result(winner: Side, squares: Board, to: number) {
+    for (const cell of rings.keys()) {
+      cell.classList.toggle('ar-cooling', false)
+      cell.ariaDescription = null
+    }
+    rings.clear()
     parent.classList.toggle('ar-finished', true)
     const genieWon = winner === 'genie'
     badge(white.avatar, genieWon)
@@ -307,7 +344,7 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
     element(captures, 'span', 'ar-glyph', figurines[taken.piece] ?? taken.piece).ariaLabel =
       pieces[taken.piece]
   }
-  return { draw, time, result, capture }
+  return { draw, time, result, capture, updateRings }
 }
 
 function badge(parent: HTMLElement, won: boolean) {
@@ -462,6 +499,8 @@ function start(r: Round) {
     Math.max(c.durationSeconds / 2, c.durationSeconds - c.genieSecondsPerExtraHuman * (humans.length - 1))
   const turns = new Map<string, number>()
   const waits = new Map<string, number>()
+  const delay = c.moveCooldownSeconds * (r.twist === 'bullet' ? 500 : 1000)
+  const pieceCooldown = delay / 2
   let last: number[] = [],
     paused = false,
     ended = false,
@@ -482,7 +521,7 @@ function start(r: Round) {
   element(remove, 'b', '', 'Remove Ads')
 
   function paint() {
-    view.draw({ board, last, guard: guard(), side: 'humans' })
+    view.draw({ board, last, guard: guard(), side: 'humans', pieceCooldown }, r.now())
     for (const p of r.players) sync(p.id)
   }
   function sync(id: string, rejected?: ChessState['rejected']) {
@@ -494,6 +533,7 @@ function start(r: Round) {
         moves: movesFor(player),
         guard: guard(),
         until: waits.get(id) ?? 0,
+        pieceCooldown,
         deadline,
         last,
         now: r.now(),
@@ -523,6 +563,7 @@ function start(r: Round) {
       const now = r.now()
       if (timeout(now)) return
       view.time(deadline - now)
+      view.updateRings(now, pieceCooldown)
     }
     frame = requestAnimationFrame(tick)
   }
@@ -551,7 +592,8 @@ function start(r: Round) {
       const valid = trading ? canTrade : legal
       if (!unit || owner(unit) !== side(r, player) || !valid(board, from, target, movesFor(player)))
         return sync(id, 'changed')
-      if ((waits.get(id) ?? 0) > now) return sync(id, 'wait')
+      if ((waits.get(id) ?? 0) > now || cooling(unit, now) || (trading && cooling(board[target], now)))
+        return sync(id, 'wait')
 
       const sacrifice = board[target]?.piece === 'K' ? guard() : undefined
       if (sacrifice !== undefined) protectedKing = false
@@ -566,11 +608,11 @@ function start(r: Round) {
         (turn <= 2 ? 0.6 ** count('opening') : 1) *
         (captured ? 0.7 ** count('capture') : 1) *
         (!trading && unit.piece.toLowerCase() === 'p' ? 0.85 ** count('march') : 1)
-      const delay = c.moveCooldownSeconds * (r.twist === 'bullet' ? 500 : 1000)
       waits.set(id, now + delay * speed)
       if (trading) {
         board[from] = board[to]
         board[to] = unit
+        board[from]!.readyAt = now + pieceCooldown
         lastMover.set(board[from]!, player)
       } else {
         if (captured) {
@@ -594,6 +636,7 @@ function start(r: Round) {
         if (count('alley')) assists.set(board[to], id)
         if (piece === 'p') contributors.set(board[to], (contributors.get(unit) ?? new Set<string>()).add(id))
       }
+      if (owner(unit) === 'humans') board[to]!.readyAt = now + pieceCooldown
       lastMover.set(board[to]!, player)
       last = [from, to]
       const origin = coord(from, board)
@@ -661,12 +704,12 @@ function controller(phone: Phone) {
     view.time(state.deadline - now)
     const waiting = state.until > now
     const text = hint(state, now)
-    if (!force && note.textContent === text) return
+    if (!force && note.textContent === text && !view.updateRings(now, state.pieceCooldown)) return
     trade.hidden = !state.moves?.trade
     trade.ariaPressed = String(trading)
     trade.textContent = trading ? 'Cancel trade' : 'Trade places'
     note.textContent = text
-    view.draw(state, selected, !waiting && !pending, trading)
+    view.draw(state, now, selected, !waiting && !pending, trading)
   }
   function hint(s: ChessState, now: number) {
     if (pending) return 'Checking move…'

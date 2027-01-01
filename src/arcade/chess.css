@@ -93,6 +93,20 @@
   color: white;
   -webkit-text-stroke: 0.5cqw var(--ink);
 }
+.ar-cooling .ar-piece {
+  background-size: 76% 76%;
+  font-size: 7cqw;
+}
+.ar-cooling .ar-piece::after {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #262421 83%, transparent 85% 95%, #262421 97%),
+    conic-gradient(#a5d260 var(--cooldown-left), #413e3bcc 0);
+  mask: radial-gradient(closest-side, transparent 79%, #000 81%);
+}
 @media (prefers-reduced-motion: no-preference) {
   .ar-arrived {
     animation: ar-slide 180ms ease-out;
