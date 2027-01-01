@@ -98,6 +98,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     c.blastCost /= 2
     c.blastDamage /= 2
   }
+  const capacity = (ids: readonly string[]) => (ids.includes('saw') ? 10 : c.magazine)
   const runners: Runner[] = seats
     .filter((p) => p !== boss)
     .map((p, i, all) => {
@@ -106,7 +107,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         ...p,
         iq,
         cards: [...wishIds],
-        capacity: c.magazine,
+        capacity: capacity(wishIds),
         chamber: false,
 
         dash: wishIds.includes('dash'),
@@ -127,7 +128,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         move: 0,
         fire: false,
         jumping: -1,
-        ammo: c.magazine,
+        ammo: capacity(wishIds),
         reload: 0,
         nextShot: 0,
         hit: -100,
@@ -362,6 +363,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (last) shot.giant = true
 
     s.shots.push(shot)
+    if (has(r, 'saw'))
+      for (const side of [-1, 1]) s.shots.push({ ...shot, vx: side * c.bulletSpeed * 0.18, extra: true })
 
     r.muzzle = s.tick
     s.sounds.add('shot')

@@ -137,6 +137,7 @@ export const heartAttack: Game = {
             'One in the Chamber',
             'Jump with 1–9 rounds left to double damage for the rest of that magazine.',
           ),
+          once('saw', 'Sawed Off', 'Carry 10 rounds per magazine. Fire three bullets in a spread per round.'),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

@@ -84,3 +84,16 @@ it('One in the Chamber', () => {
   step(3 * hz)
   expect(r.chamber).toBe(false)
 })
+
+it('Sawed Off', () => {
+  const { s, r, step, run } = fight(['saw'])
+  expect(r.ammo).toBe(10)
+  run(true)
+  step()
+  expect(s.shots.map((b) => Math.sign(b.vx))).toEqual([0, -1, 1])
+  step(54)
+  expect(r.ammo).toBe(0)
+  run()
+  step(180)
+  expect(r.ammo).toBe(10)
+})
