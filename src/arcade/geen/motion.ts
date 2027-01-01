@@ -75,7 +75,7 @@ export function accept({ p, stick, glance, canFly }: Actor, data: unknown) {
   if (action === 'jump' && !p.dash && !stick.dash) stick.jump = 3
   if (action === 'throw' && p.carrying && !p.cooldown)
     stick.throw = Math.abs(x) > 0.1 ? Math.sign(x) : p.facing
-  if (action === 'dash' && !p.dash && !p.cooldown && !stick.dash) {
+  if (action === 'dash' && p.charges && !stick.dash) {
     const vertical = canFly ? y : 0
     const length = Math.hypot(x, vertical)
     stick.dash = p.grounded || length <= 0.1 ? { x: p.facing, y: 0 } : { x: x / length, y: vertical / length }
@@ -120,6 +120,9 @@ export function run(a: Actor, scale: number, emit?: Emit) {
     else if (a.released < 0.15 && a.released >= 0.06)
       gravity -= 20 * (1 - Math.sin((Math.min(1, (t - a.released) / 0.03) * Math.PI) / 2))
   }
+  // Scale the ascent, including the jump cut, so the height follows the
+  // wish directly. A faster takeoff alone would increase height quadratically.
+  if (p.vy < 0 && a.jumping >= 0) gravity *= perks.jump
   p.vy = Math.max(-takeoff, Math.min(11.3, p.vy + gravity / hz))
 }
 
@@ -158,12 +161,13 @@ export function flyWorker(a: Actor, scale: number, emit?: Emit) {
   const force = a.glance ? 0 : 60 * flaps.length
   const fall = p.vy >= 0 && !up ? perks.fall : 1
   a.lift = launch + force - gravity * fall
-  p.vy = Math.max(-10 * perks.airspeed, Math.min(10, p.vy - a.lift / hz))
+  p.vy = Math.max(-10 * perks.airspeed, Math.min(10 * perks.fall, p.vy - a.lift / hz))
 }
 
 export function moveQueen(a: Actor, scale: number, duration: number, emit?: Emit) {
   const { p, stick, perks } = a
-  if (stick.dash) {
+  if (stick.dash && !p.dash) {
+    p.charges--
     p.dashX = stick.dash.x
     p.dashY = stick.dash.y
     stick.dash = undefined

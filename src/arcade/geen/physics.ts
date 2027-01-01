@@ -29,12 +29,22 @@ export function across(dx: number, width: number) {
   return dx - Math.round(dx / width) * width
 }
 
+export function pull(a: Arena, queen: Point, body: Body, range: number) {
+  const dx = across(queen.x - body.x, a.width)
+  const dy = queen.y - body.y
+  const distance = Math.hypot(dx, dy)
+  if (!distance || distance >= range) return
+  const impulse = (8 * Math.exp((-3 * distance) / range)) / (hz * distance)
+  body.vx += dx * impulse
+  body.vy += dy * impulse
+}
+
 export function halfWidth(p: Character) {
-  return p.genie ? queenWidth / 2 : ((p.winged ? warriorWidth : workerWidth) * p.size) / 2
+  return ((p.genie ? queenWidth : p.winged ? warriorWidth : workerWidth) * p.size) / 2
 }
 
 export function halfHeight(p: Character) {
-  return p.genie ? queenHeight / 2 : ((p.winged ? warriorHeight : workerHeight) * p.size) / 2
+  return ((p.genie ? queenHeight : p.winged ? warriorHeight : workerHeight) * p.size) / 2
 }
 
 export function touches(a: Arena, p: Point, rx: number, ry: number, r: Rect) {

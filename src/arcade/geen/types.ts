@@ -31,6 +31,9 @@ export type Build = {
   distance: number
   bombs: number
   resistance: number
+  charges: number
+  orbit: number
+  fireball: boolean
 }
 export type Action = 'jump' | 'throw' | 'dash'
 export type Control = Point & { epoch: number; seq: number; action?: Action; jumpHeld?: boolean }
@@ -53,6 +56,8 @@ export type Character = Body & {
   dashX: number
   dashY: number
   dash: number // remaining ticks
+  charges: number
+  capacity: number
   cooldown: number // remaining ticks
   winged: boolean
   flight: number // winged Worker's remaining flight fraction 0..1
@@ -66,8 +71,8 @@ export type Field = {
   readonly score: number
   winner?: Side
   players: Character[]
-  berries: (Body & { carrier?: string })[]
-  bombs: (Body & { fuse: number })[]
+  berries: (Body & { carrier?: string; burning?: boolean })[]
+  bombs: (Body & { fuse: number; large?: boolean })[]
   blasts: (Point & { age: number })[]
 }
 export type Frame = {
@@ -81,7 +86,7 @@ export type Frame = {
   filled: number[]
   winner?: Side
   players: Omit<Character, 'id' | 'index' | 'epoch' | 'mask' | 'name'>[]
-  berries: Body[]
+  berries: (Body & { burning?: boolean })[]
   bombs: Field['bombs']
   blasts: Field['blasts']
 }

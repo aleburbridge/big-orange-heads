@@ -5,7 +5,8 @@ import type { Emit } from './events'
 import { findSlot, hiveSlots } from './hive'
 import { berryRadius, bombRadius, clear, clearBall, halfHeight, halfWidth } from './physics'
 import type { Character, Control } from './types'
-import { respawnTicks } from './wishes'
+import { canTake } from '../../wishes'
+import { build, respawnTicks, wishes } from './wishes'
 
 function match(count = 3, queen: string[] = [], worker: string[] = [], twist = 'classic', emit?: Emit) {
   const adjustIq = vi.fn()
@@ -225,7 +226,7 @@ it('keeps berries and players clear of solids and conserves fruit through stacke
     const { state, send, step, q } = match(
       8,
       ['mines', 'reach', 'swift'],
-      ['rush', 'sprint', 'small', 'small', 'spring'],
+      ['rush', 'sprint', 'small', 'spring'],
       twist,
     )
     const count = state.berries.length
@@ -305,10 +306,10 @@ it('uses Worker jump hold and gravity without flight, air jumps or vertical stee
   expect(rise(true)).toBeGreaterThan(rise(false))
 })
 
-it('exhausts flight after exactly three seconds plus 750 ms per Endurance copy', () => {
-  for (const copies of [0, 1, 2]) {
+it('exhausts flight after exactly three seconds plus 500 ms per Endurance copy', () => {
+  for (const copies of [0, 1, 2, 3]) {
     const { w, send, step, advance } = playground([], ['flight', ...Array(copies).fill('stamina')])
-    const duration = 180 + 45 * copies
+    const duration = 180 + 30 * copies
     send(w, { y: -1 })
     advance(duration - 1)
     expect(w.flight).toBeCloseTo(1 / duration)
@@ -318,5 +319,184 @@ it('exhausts flight after exactly three seconds plus 750 ms per Endurance copy',
     expect(w.vy).toBeCloseTo(10)
     for (let i = 0; i < 120 && !w.grounded; i++) step()
     expect([w.grounded, w.flight]).toEqual([true, 1])
+  }
+})
+
+it('scales the Worker upgrades from their base values and offers Fun Size only once', () => {
+  const worker = build(false, [
+    'flight',
+    'tailwind',
+    'tailwind',
+    'plummet',
+    'plummet',
+    'pitch',
+    'pitch',
+    'impact',
+    'impact',
+    'small',
+    'sprint',
+    'sprint',
+    'spring',
+    'spring',
+  ])
+  expect(worker).toMatchObject({
+    speed: 1.5,
+    size: 0.75,
+    jump: 2,
+    throwSpeed: 2,
+    power: 2,
+    airspeed: 2,
+    fall: 2,
+  })
+  const small = wishes('humans').find((wish) => wish.id === 'small')!
+  expect(canTake(small, ['small'], 2)).toBe(false)
+  expect(build(true, ['swift', 'swift', 'armor', 'armor', 'quick', 'quick'])).toMatchObject({
+    speed: 2,
+    resistance: 0.25,
+    cooldown: 0.7 ** 2,
+  })
+})
+
+it('raises the actual jump apex and lets stacked Fastballs exceed the ordinary speed limit', () => {
+  function peak(copies: number) {
+    const { w, send, step } = playground([], Array(copies).fill('spring'))
+    const start = w.y
+    send(w, { action: 'jump', jumpHeld: true })
+    do step()
+    while (w.vy < 0)
+    return start - w.y
+  }
+  expect(peak(1)).toBeCloseTo(1.5 * peak(0), 3)
+  expect(peak(2)).toBeCloseTo(2 * peak(0), 3)
+  const { w, floor, berry, send, step } = playground([], ['pitch', 'pitch', 'pitch'])
+  const b = berry(w.x, floor - berryRadius)
+  step()
+  send(w, { action: 'throw', x: 1 })
+  step()
+  expect(b.vx).toBeCloseTo((11 * 2.5 * Math.cos((13 * Math.PI) / 180) + 0.75 * w.vx) * (1 - 0.8 / hz))
+})
+
+it('charges Brain Dowery on every knockout and keeps the first-death penalty separate', () => {
+  const { w, q, step, advance, send, adjustIq } = playground(['tax', 'tax'], ['rush'])
+  for (let i = 0; i < 2; i++) {
+    Object.assign(q, { x: w.x, y: w.y })
+    send(q, { action: 'dash', x: 1 })
+    step()
+    expect(w.out).toBe(300)
+    advance(440)
+  }
+  expect(adjustIq.mock.calls).toEqual([
+    [w.id, -20, 'Worker down'],
+    [w.id, -10, 'First to die'],
+    [w.id, -20, 'Worker down'],
+  ])
+})
+
+it('applies Heavy Pulp and Royal Jelly to the actual impact on the Queen', () => {
+  function knockback(queen: string[], worker: string[]) {
+    const { q, w, floor, berry, send, step } = playground(queen, worker)
+    berry(w.x, floor - berryRadius)
+    step()
+    Object.assign(q, { x: w.x + 1.5, y: w.y - 0.9 })
+    send(w, { action: 'throw', x: 1 })
+    for (let i = 0; i < 10 && !q.vx; i++) step()
+    return q.vx
+  }
+  const base = knockback([], [])
+  expect(base).toBeGreaterThan(0)
+  expect(knockback([], ['impact'])).toBeCloseTo(1.5 * base)
+  expect(knockback(['armor', 'armor'], ['impact'])).toBeCloseTo(0.375 * base)
+})
+
+it('scales the Queen collider and keeps the larger Queen clear of the hive ledge', () => {
+  for (const twist of ['classic', 'grounded']) {
+    const base = match(3, [], [], twist).q
+    for (let seats = 3; seats <= 8; seats++) {
+      const { q, state } = match(seats, ['size', 'size'], [], twist)
+      expect(q.size).toBe(1.5)
+      expect(halfHeight(q)).toBeCloseTo(halfHeight(base) * 1.5)
+      expect(halfWidth(q)).toBeCloseTo(halfWidth(base) * 1.5)
+      expect(clear(state.arena, q, halfWidth(q), halfHeight(q))).toBe(true)
+      if (twist === 'grounded')
+        expect(q.y + halfHeight(q)).toBeCloseTo(state.arena.hive.y + state.arena.hive.h)
+    }
+  }
+})
+
+it('buffers a second dash, recharges one at a time and keeps the cooldown above zero', () => {
+  const { q, send, step, advance, state } = playground(['charge', 'charge', 'mines'], [], 'bombs')
+  const dash = () => send(q, { action: 'dash', x: 1 })
+  dash()
+  step()
+  expect([q.dash, q.charges]).toEqual([17, 2])
+  dash()
+  advance(18)
+  expect([q.dash, q.charges, q.cooldown]).toEqual([17, 1, 17])
+  dash()
+  advance(17)
+  expect([q.dash, q.charges, q.cooldown]).toEqual([0, 2, 18])
+  step()
+  expect([q.dash, q.charges]).toEqual([17, 1])
+  advance(17)
+  expect([q.charges, q.cooldown]).toEqual([2, 18])
+  expect(state.bombs.map((b) => b.large)).toEqual([true, false, true, false, true, false])
+  advance(18)
+  expect([q.charges, q.cooldown]).toEqual([3, 0])
+  const fast = playground(Array(20).fill('quick'))
+  fast.send(fast.q, { action: 'dash', x: 1 })
+  fast.advance(18)
+  expect([fast.q.charges, fast.q.cooldown]).toEqual([0, 1])
+  fast.step()
+  expect(fast.q.charges).toBe(1)
+})
+
+it('pulls Workers and loose berries across the seam with a weaker pull farther away', () => {
+  function speed(copies: number) {
+    const { state, q, w, berry, step } = playground(Array(copies).fill('orbit'))
+    q.x = 1
+    Object.assign(w, { x: state.arena.width - 1, y: q.y })
+    const near = berry(q.x + 2, q.y)
+    const far = berry(q.x + 6, q.y)
+    step()
+    return [w.vx, -near.vx, -far.vx]
+  }
+  const [worker, near, far] = speed(1)
+  expect(worker).toBeGreaterThan(0)
+  expect(near).toBeGreaterThan(0)
+  expect(Math.abs(far)).toBe(0)
+  const [, extendedNear, extendedFar] = speed(2)
+  expect(extendedFar).toBeGreaterThan(0)
+  expect(extendedFar).toBeLessThan(extendedNear)
+})
+
+it('launches a burning berry along a dash, passes shields and knocks out only the first exposed Worker', () => {
+  const { state, q, w, other, send, step, advance, berry, adjustIq } = playground(['fireball', 'tax'])
+  const b = berry(q.x + 0.4, q.y)
+  Object.assign(w, { x: q.x + 2, y: q.y, protection: 60 })
+  Object.assign(other, { x: q.x + 7, y: q.y - 0.9 })
+  send(q, { action: 'dash', x: 1 })
+  step()
+  expect(b.vx).toBeGreaterThan(30)
+  expect(state.berries[0].burning).toBe(true)
+  advance(14)
+  expect(w.out).toBe(0)
+  expect(other.out).toBeGreaterThan(0)
+  expect(state.berries[0].burning).toBeUndefined()
+  expect(adjustIq.mock.calls).toEqual([
+    [other.id, -10, 'Worker down'],
+    [other.id, -10, 'First to die'],
+  ])
+})
+
+it('extinguishes a Fireball after a slow rebound and preserves ordinary kicks without the wish', () => {
+  for (const fireball of [true, false]) {
+    const { state, q, send, step, advance, berry } = playground(fireball ? ['fireball'] : [])
+    state.arena.platforms.push({ x: q.x + 3, y: 2, w: 1, h: 6 })
+    berry(q.x + 0.4, q.y)
+    send(q, { action: 'dash', x: 1 })
+    step()
+    expect(!!state.berries[0].burning).toBe(fireball)
+    advance(6)
+    expect(state.berries[0].burning).toBeUndefined()
   }
 })

@@ -38,13 +38,15 @@ export function phoneFrames(field: Field, twist = 'classic') {
       dash: p.dash,
       dashX: p.dashX,
       dashY: p.dashY,
+      charges: p.charges,
+      capacity: p.capacity,
       cooldown: p.cooldown,
       winged: p.winged,
       flight: p.flight,
     })),
-    bombs: field.bombs.map((b) => ({ ...body(b), fuse: b.fuse })),
+    bombs: field.bombs.map((b) => ({ ...body(b), fuse: b.fuse, large: b.large })),
     blasts: field.blasts.map((b) => ({ ...b })),
-    berries: berries.filter((b) => b.carrier === undefined).map(body),
+    berries: berries.filter((b) => b.carrier === undefined).map((b) => ({ ...body(b), burning: b.burning })),
   }
   return (seat: Character): Frame => ({ ...arena, self: seat.index, epoch: seat.epoch })
 }

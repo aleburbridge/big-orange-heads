@@ -21,6 +21,8 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
       carrying: !genie,
       flight: winged ? 0.6 : 0,
       dash: 0,
+      charges: genie ? 1 : 0,
+      capacity: genie ? 1 : 0,
       cooldown: 0,
       out: 0,
       protection: 0,
@@ -182,5 +184,14 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
     assert.equal(last.x, 0)
     assert.equal(last.action, primary.toLowerCase())
     assert.ok(data().every((c, i, list) => !i || c.seq > list[i - 1].seq))
+    if (genie) {
+      update(13, 5, { capacity: 2, charges: 1, dash: 5, cooldown: 15 })
+      await pad.getByRole('button', { name: 'Dash, 1 of 2 charges' }).waitFor()
+      assert.equal(await act.locator('.geen-disc').textContent(), 'Dash 1')
+      assert.doesNotMatch(await act.getAttribute('class'), /waiting/)
+      update(16, 5, { capacity: 2, charges: 0, cooldown: 12 })
+      await pad.locator('.geen-dash.waiting').waitFor()
+      assert.equal(await act.locator('.geen-disc').textContent(), 'Dash 0')
+    }
   }
 }

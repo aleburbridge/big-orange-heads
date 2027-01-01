@@ -48,7 +48,7 @@ Only humans gain or lose IQ. The following changes apply during play, in additio
 | Omega Genie | Lose 5 per laser hit, 20 per direct fist hit and 10 for dying first. A shockwave alone costs no IQ. Earn 5 for the shot that kills the boss if it hits an active eye or heart. Opening the heart earns nothing. |
 | Playing the Ponies | Each backer loses 2 per missed fence, 5 per banana slip and 5 if their horse loses, even when another human wins. Banana Boost prevents the slip. |
 | Async Chess | Earn 1 per capture. Lose 1 if White takes a piece you moved last. A trade moves both pieces. Untouched pieces cost nobody IQ. |
-| Killer Geen Black | Lose 5 per death and 10 more for dying first. Each hive deposit earns 2 for the last Worker to carry, throw or kick that berry. |
+| Killer Geen Black | Lose 5 per death and 10 more for dying first. Each copy of Brain Dowery the Queen owns adds 5 to the loss per death. Each hive deposit earns 2 for the last Worker to carry, throw or kick that berry. |
 | Penguin’s Arena | Lose 5 for falling off the ice. |
 
 In the first reign, five losses with only the base penalty take IQ from 100 to 80, 60, 40, 20 and finally zero. Individual gains, losses and wishes can change when each human reaches zero. IQ has no upper limit. A task can take you from 100 to 105 IQ. A first-reign loss with no extra penalties then leaves you with 85. There is no passive protection against that loss.
@@ -68,7 +68,7 @@ The TV plays the success effect only on the final Genie win screen, when the Gen
 | Async Chess | The Genie controls White. Humans share Black’s pieces and must capture the white king. The Genie wins when Black has no legal move or time runs out. Each player has a separate move cooldown. | Classic, Bullet Time for half the round duration and shorter waits where the Genie minimum allows, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 extra IQ per capture. |
 | Omega Genie | The Genie controls the boss. Runners shoot the eyes and dodge attacks. Each slam costs 20 energy. Move out from under a raised fist before it lands, then jump the shockwave. When the heart opens, the eyes close and only the heart takes bonus damage. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupifying Laser drains 5 extra IQ from each runner hit by the laser. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
 | Playing the Ponies | The first horse backed by the Genie or a human wins for its side. | Classic or Sprint, which doubles stride distance. |
-| Killer Geen Black | Fill the hive with berries, or dash through every Worker before anyone respawns. | Classic, Pinball, Heavy Air, Bombs Away, Overdrive or Grounded. Bullseye rewards hitting the Queen with a berry. |
+| Killer Geen Black | Fill the hive with berries, or knock out every Worker before anyone respawns. | Classic, Pinball, Heavy Air, Bombs Away, Overdrive or Grounded. Bullseye rewards hitting the Queen with a berry. |
 | Penguin’s Arena | Steer, aim and throw snowballs to push the other side off the ice. Pick up weapons for special throws. | Classic, Blizzard for twice as fast reloads or Thin Ice for double push. Ice Fishing grants 5 IQ per pickup. |
 
 In Penguin’s Arena, the TV plays a muffled version of Metallic Madness during Ready and the countdown. The music comes through clearly as play begins, continuing from the same position.
@@ -79,7 +79,7 @@ The Genie is the Queen. All other players are Workers. **Workers win as soon as 
 
 The hive fills as berries arrive. Only phones show the berry and surviving Worker counts. Your phone shows the full arena in both orientations. A small triangle points to your character, blue for a Worker and gold for the Queen. Drag anywhere on the left half to steer. The stick appears under your thumb and follows long drags. The action labels fade when you move under them.
 
-- **Queen.** In every twist except Grounded, fly in any direction for as long as you like. Tap anywhere on the right half to dash. On the ground, you dash horizontally in the direction you face. In the air, aim with the stick or centre it to dash forward. A dash lasts 0.3 seconds and takes 0.3 seconds to recharge. A solid wall stops it. Only dashes can kill. Ordinary contact bumps players apart.
+- **Queen.** In every twist except Grounded, fly in any direction for as long as you like. Tap anywhere on the right half to dash. On the ground, you dash horizontally in the direction you face. In the air, aim with the stick or centre it to dash forward. A dash lasts 0.3 seconds and takes 0.3 seconds to recharge. A solid wall stops it. A dash or a Fireball can knock out a Worker. Ordinary contact bumps players apart.
 - **Workers.** Drag left or right to run. Tap the right half for a short hop or hold it to reach higher ledges. Touch a loose berry to pick it up. Carry it into the hive or press Throw in the bottom right to launch it in the direction you face. Run or jump first to add momentum. An empty-handed teammate can catch a pass.
 - **Worker Wings.** This wish works in every twist, including Grounded. Drag up on the left to take off and keep flapping. Release to fall as the last flaps wear off. The flight meter lasts three seconds in the air and refills on landing or respawn. Tap anywhere on the right half to throw a berry. You can still pick up, carry, kick and score berries. Only the Queen can dash.
 - **Loose berries.** The Queen and Workers already holding a berry kick other berries. A berry kicked or thrown by a Worker can knock the Queen back and interrupt a dash. Only throws earn Bullseye IQ. Berries bounce off the scenery, each other and bombs. A knockout drops the carried berry. Aim throws at an empty hole. A loose berry snaps into that hole when its centre passes close enough to the centre of the opening, even after a ricochet. A miss keeps moving. Carrying a berry into the hive fills the nearest empty hole. Each hole holds one berry.
@@ -96,35 +96,39 @@ The hive fills as berries arrive. Only phones show the berry and surviving Worke
 
 **Twists.** Classic uses the regular rules. Pinball doubles the rebound speed of loose berries off scenery. Heavy Air increases gravity by 12%. Bombs Away drops an extra bomb on every dash. Overdrive shortens throw and dash cooldowns by one third. Bombs bounce and explode after one second, scattering nearby loose berries. Players and carried berries are safe.
 
-**Grounded.** The Queen starts on the hive ledge and cannot fly. Use the same run and jump controls as a Worker. Dash replaces Throw in the corner. She runs at twice her usual speed and jumps with twice a Worker’s takeoff speed. Hold Jump to go higher. Dashes are horizontal, including in midair. Only dashes can knock out Workers.
+**Grounded.** The Queen starts on the hive ledge and cannot fly. Use the same run and jump controls as a Worker. Dash replaces Throw in the corner. She runs at twice her usual speed and jumps with twice a Worker’s base takeoff speed. Hold Jump to go higher. Dashes are horizontal, including in midair.
 
-**Wishes.** Each copy adds the listed effect to its owner. Knockback resistance and cooldown reductions apply to the remaining value. Double Dash and Worker Wings are each available once. Worker Wings unlocks Tailwind, Fast Fall and Endurance.
+**Wishes.** Each copy adds the listed effect to its owner. Knockback resistance and cooldown reductions apply to the remaining value. Double Dash, Fireball, Fun Size and Worker Wings are each available once. Worker Wings unlocks Tailwind, Fast Fall and Endurance.
 
 | Worker wish | Effect |
 | --- | --- |
 | Worker Wings | Fly for three seconds between landings. |
-| Tailwind | Increase horizontal flight speed and maximum climb speed by 25%. |
-| Fast Fall | Increase gravity by 25% when falling without flapping. |
-| Endurance | Extend flight time by 25% of the original three seconds. |
-| Fastball | Throw 25% faster. |
-| Heavy Pulp | Knock the Queen back 40% harder with a throw. |
+| Tailwind | Fly 50% faster. |
+| Fast Fall | Fall 50% faster. |
+| Endurance | Fly 0.5 seconds longer between landings. Three copies give 4.5 seconds of flight. |
+| Fastball | Throw 50% faster. |
+| Heavy Pulp | Knock the Queen back 50% farther with a throw. |
 | Bullseye | Gain 5 IQ for hitting the Queen, at most once per throw. |
 | Power Punt | Kick berries 100% faster while carrying a berry. |
 | Heavy Boots | Kicked berries knock the Queen back 50% harder. |
 | Rubber Soles | Kicked berries rebound 100% faster off scenery. |
-| Running Start | Run 15% faster. |
-| Spring Legs | Jump with 12% more upward speed. |
+| Running Start | Run 25% faster. |
+| Spring Legs | Jump 50% higher. |
 | Sugar Rush | Run 50% faster and lose 5 extra IQ each time you die. |
-| Fun Size | Shrink by 25% of your starting size, down to half. Each copy also adds 5% running speed. |
+| Fun Size | Shrink by 25%. |
 
 | Queen wish | Effect |
 | --- | --- |
-| Royal Express | Move 15% faster on foot and in flight. |
-| Quick Draw | Reduce dash cooldown by 20%. |
-| Bomb Run | Drop one more bomb along each dash. |
+| Royal Express | Move +50% faster. |
+| Quick Draw | Reduce dash cooldown by 30%. |
+| Bomb Run | Drop one more bomb along each dash. These bombs are 50% larger and have the usual blast radius. |
 | Double Dash | Travel twice as far on a clear dash. |
-| Royal Jelly | Take 25% less knockback from berries. |
-| Honey Tax | Move 5% faster. Humans lose 5 more IQ when the Queen wins. |
+| Royal Jelly | Take 50% less knockback from berries. |
+| Brain Dowery | Each Worker loses 5 extra IQ every time they die. |
+| Queen Size | Grow 25% larger. |
+| Black Hole | Pull Workers and loose berries toward the Queen within 5 arena units. Each extra copy extends the range by 2 units. |
+| Fireball | Dash through a loose berry to launch it in the dash direction. The first unshielded Worker hit is knocked out. The fire goes out on impact or when the berry slows to normal speed. |
+| Extra Dash | Gain one extra dash charge. Tap during a dash to queue the next one. Charges refill one at a time. |
 
 ### Async Chess promotions
 

@@ -38,6 +38,7 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 | `/?demo=penguins` | Move and aim with separate thumbs. Pick up a weapon and use it. |
 | `/?demo=geen` | Play [Killer Geen Black](spec/big-orange-heads-game.md#killer-geen-black). Fly freely as the Queen and aim your dash with the stick. On the ground, dash in the direction you face. Switch seats to collect berries, jump and throw. On a keyboard, use WASD or arrows to move, Space to dash or jump, and F to throw. |
 | `/?demo=geen&builds` | Choose Peaches for Worker Wings and all three flight upgrades. Drag up to fly and tap the right half to throw. Choose Olive for the three kick wishes. Carry a berry and run into a second one. |
+| `/?demo=geen&builds&seats=3&twist=grounded` | As Grant, hold Right and tap Space twice in quick succession. The second dash launches a Fireball from the next ledge. |
 | `/?demo=geen&seats=8&twist=bombs` | Try the largest map with bombs. Choose 3–8 seats and a twist from `classic`, `pinball`, `heavy`, `bombs`, `overdrive` or `grounded`. |
 | `/?demo=geen&twist=grounded` | Run and jump at double speed as the flightless Queen. Press W or ↑ to jump and Space to dash horizontally. |
 | `/?demo=temple` | Drop an anvil as the outgoing Genie or switch to a human and roll to dodge. |

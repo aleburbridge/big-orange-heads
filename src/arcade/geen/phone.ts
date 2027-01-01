@@ -217,8 +217,11 @@ export function controller(phone: Phone) {
       panel.classList.toggle('out', !!me.out)
       stick.disabled = !!(me.out || f.winner)
       for (const [action, b] of actions) {
-        const waiting =
-          action === 'throw' ? !me.carrying || !!me.cooldown : action === 'dash' && !!(me.dash || me.cooldown)
+        const waiting = action === 'throw' ? !me.carrying || !!me.cooldown : action === 'dash' && !me.charges
+        if (action === 'dash' && me.capacity > 1) {
+          setText(b.firstElementChild as HTMLElement, 'Dash ' + me.charges)
+          b.setAttribute('aria-label', 'Dash, ' + me.charges + ' of ' + me.capacity + ' charges')
+        }
         b.disabled = stick.disabled
         b.classList.toggle('waiting', waiting)
       }
@@ -250,7 +253,7 @@ function feedback(f: Frame, me: Frame['players'][number]) {
   if (me.out) return 'Back in ' + Math.ceil(me.out / hz) + 's'
   if (me.genie) {
     if (me.dash) return 'Dashing'
-    if (me.cooldown) return 'Recovering'
+    if (!me.charges) return 'Recovering'
     return ''
   }
   if (me.winged && me.flight <= 0) return 'Land to recharge'

@@ -141,7 +141,7 @@ it('keeps private controls, paused movement and once-only scoring across twists'
   }
 })
 
-it('charges Sugar Rush on death and Honey Tax on the wipe, each once', () => {
+it('charges Sugar Rush and Brain Dowery per death, with the normal team loss on a wipe', () => {
   const { session, frames, ids, input, tick, views } = room(3)
   const [genie, runner, worker] = ids
   const [queen, ...workers] = live.players
@@ -164,9 +164,10 @@ it('charges Sugar Rush on death and Honey Tax on the wipe, each once', () => {
   session.dispose()
 })
 
-it('isolates the flight and kick demo builds from fresh games', () => {
+it('isolates the Queen, flight and kick demo builds from fresh games', () => {
   const demo = geenScenario(defaults, new URLSearchParams('seats=3&twist=grounded&builds'))
   expect(() => validateProgression(demo, games)).not.toThrow()
+  expect(demo.players[0].wishIds).toEqual(['size', 'orbit', 'fireball', 'charge', 'mines'])
   expect(demo.players[1].wishIds).toEqual(['flight', 'tailwind', 'plummet', 'stamina'])
   expect(demo.players[2].wishIds).toEqual(['punt', 'boot', 'rubber'])
   expect(geenScenario(defaults, new URLSearchParams()).players.every((p) => !p.wishIds.length)).toBe(true)

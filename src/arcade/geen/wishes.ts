@@ -1,5 +1,5 @@
 import type { Side, Wish } from '../../types'
-import { copies, once, penaltyWish, pick, wish } from '../../wishes'
+import { copies, once, pick, wish } from '../../wishes'
 import type { Build } from './types'
 
 export const twists = [
@@ -44,32 +44,46 @@ const worker: Wish[] = [
     'Worker Wings',
     'Drag up to fly for 3 seconds. Land to refill. Tap the right half to throw.',
   ),
-  flightUpgrade('tailwind', 'Tailwind', 'Fly 25% faster.'),
-  flightUpgrade('plummet', 'Fast Fall', 'Gain 25% more gravity while falling.'),
-  flightUpgrade('stamina', 'Endurance', 'Fly 25% longer between landings.'),
+  flightUpgrade('tailwind', 'Tailwind', 'Fly 50% faster.'),
+  flightUpgrade('plummet', 'Fast Fall', 'Fall 50% faster.'),
+  flightUpgrade('stamina', 'Endurance', 'Fly 0.5 seconds longer. Three copies give +50% flight time.'),
   wish('common', 'bullseye', 'Bullseye', 'Gain 5 IQ when your thrown berry hits the Queen.'),
-  wish('common', 'pitch', 'Fastball', 'Throw berries 25% faster.'),
-  wish('rare', 'impact', 'Heavy Pulp', 'Your throws knock the Queen back 40% harder.'),
+  wish('common', 'pitch', 'Fastball', 'Throw berries 50% faster.'),
+  wish('rare', 'impact', 'Heavy Pulp', 'Your throws knock the Queen back 50% farther.'),
   wish('rare', 'punt', 'Power Punt', 'Kick loose berries 100% faster while carrying a berry.'),
   wish('common', 'boot', 'Heavy Boots', 'Your kicked berries knock the Queen back 50% harder.'),
   wish('common', 'rubber', 'Rubber Soles', 'Your kicked berries bounce 100% harder off the scenery.'),
-  wish('common', 'sprint', 'Running Start', 'Run 15% faster, even with a berry.'),
-  wish('common', 'spring', 'Spring Legs', 'Take off 12% faster when you jump. Hold Jump to climb higher.'),
+  wish('common', 'sprint', 'Running Start', 'Run 25% faster.'),
+  wish('common', 'spring', 'Spring Legs', 'Jump 50% higher.'),
   wish('legendary', 'rush', 'Sugar Rush', 'Run 50% faster. Lose 5 extra IQ each time you die.'),
-  wish('rare', 'small', 'Fun Size', 'Shrink by 25% of your original size, down to half. Run 5% faster.'),
+  once('rare', 'small', 'Fun Size', 'Shrink by 25%.'),
 ]
 const queen: Wish[] = [
-  wish('common', 'swift', 'Royal Express', 'Move 15% faster on foot and in the air.'),
-  wish('common', 'quick', 'Quick Draw', 'Shorten your dash cooldown by 20%.'),
+  wish('common', 'swift', 'Royal Express', 'Move +50% faster.'),
+  wish('common', 'quick', 'Quick Draw', 'Shorten your dash cooldown by 30%.'),
   wish(
     'rare',
     'mines',
     'Bomb Run',
-    'Drop a bomb on each dash. Each copy adds another bomb that blasts berries away.',
+    'Drop a large bomb on each dash. Each copy adds another bomb that blasts berries away.',
   ),
   once('legendary', 'reach', 'Double Dash', 'Dash twice as far with each strike.'),
-  wish('common', 'armor', 'Royal Jelly', 'Take 25% less knockback from berries.'),
-  penaltyWish('rare', 'tax', 'Honey Tax', 'Move 5% faster.'),
+  wish('common', 'armor', 'Royal Jelly', 'Take 50% less knockback from berries.'),
+  wish('rare', 'tax', 'Brain Dowery', 'Workers lose 5 extra IQ each time they die.'),
+  wish('rare', 'size', 'Queen Size', 'Grow 25% larger.'),
+  wish(
+    'rare',
+    'orbit',
+    'Black Hole',
+    'Pull nearby Workers and berries toward you. Each copy extends the range.',
+  ),
+  once(
+    'legendary',
+    'fireball',
+    'Fireball',
+    'Dash through a loose berry to launch it. It knocks out the first unshielded Worker it hits.',
+  ),
+  wish('rare', 'charge', 'Extra Dash', 'Gain 1 extra dash charge. Charges refill one at a time.'),
 ]
 
 export function wishes(side: Side) {
@@ -80,24 +94,25 @@ export function build(genie: boolean, ids: readonly string[]): Build {
   const n = (id: string) => copies(ids, id)
   const winged = !genie && ids.includes('flight')
   return {
-    speed: genie
-      ? 1 + 0.15 * n('swift') + 0.05 * n('tax')
-      : 1 + 0.15 * n('sprint') + 0.5 * n('rush') + 0.05 * n('small'),
-    jump: genie ? 1 : 1 + 0.12 * n('spring'),
-    size: genie ? 1 : Math.max(0.5, 1 - 0.25 * n('small')),
+    speed: genie ? 1 + 0.5 * n('swift') : 1 + 0.25 * n('sprint') + 0.5 * n('rush'),
+    jump: genie ? 1 : 1 + 0.5 * n('spring'),
+    size: genie ? 1 + 0.25 * n('size') : ids.includes('small') ? 0.75 : 1,
     kickSpeed: genie ? 1 : 1 + n('punt'),
     kickPower: genie ? 1 : 1 + 0.5 * n('boot'),
     kickBounce: genie ? 1 : 1 + n('rubber'),
-    throwSpeed: genie ? 1 : 1 + 0.25 * n('pitch'),
-    power: genie ? 1 : 1 + 0.4 * n('impact'),
-    deathCost: genie ? 0 : 5 * n('rush'),
+    throwSpeed: genie ? 1 : 1 + 0.5 * n('pitch'),
+    power: genie ? 1 : 1 + 0.5 * n('impact'),
+    deathCost: 5 * n(genie ? 'tax' : 'rush'),
     hitIq: genie ? 0 : 5 * n('bullseye'),
-    flight: winged ? 1 + 0.25 * n('stamina') : 0,
-    airspeed: winged ? 1 + 0.25 * n('tailwind') : 1,
-    fall: winged ? 1 + 0.25 * n('plummet') : 1,
-    cooldown: genie ? 0.8 ** n('quick') : 1,
+    flight: winged ? 1 + n('stamina') / 6 : 0,
+    airspeed: winged ? 1 + 0.5 * n('tailwind') : 1,
+    fall: winged ? 1 + 0.5 * n('plummet') : 1,
+    cooldown: genie ? 0.7 ** n('quick') : 1,
     distance: genie && n('reach') ? 2 : 1,
     bombs: genie ? n('mines') : 0,
-    resistance: genie ? 0.75 ** n('armor') : 1,
+    resistance: genie ? 0.5 ** n('armor') : 1,
+    charges: genie ? 1 + n('charge') : 0,
+    orbit: genie && n('orbit') ? 3 + 2 * n('orbit') : 0,
+    fireball: genie && ids.includes('fireball'),
   }
 }

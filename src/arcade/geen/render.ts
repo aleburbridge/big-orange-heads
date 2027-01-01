@@ -155,6 +155,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
 
   // These anchors follow the head in the source's 96 × 56 animation cells.
   function queen(p: Sprite, tick: number) {
+    ctx.scale(p.size, p.size)
     const mask = image('genie', portrait(p.mask))
     function face(x: number, y: number) {
       if (!mask) return
@@ -191,6 +192,28 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
     }
   }
 
+  // Pixel embers trail the velocity, including after a ricochet. The reduced
+  // motion pose keeps the same warning colors with a stationary flame.
+  function fire(b: Field['berries'][number], tick: number) {
+    ctx.save()
+    ctx.rotate(Math.atan2(b.vy, b.vx))
+    const phase = reduced ? 0 : Math.floor(tick / 3)
+    for (let i = 0; i < 6; i++) {
+      const x = -8 - 3 * i
+      const y = (((phase + i * 2) % 3) - 1) * 2
+      const h = 9 - i
+      ctx.fillStyle = '#f33222'
+      ctx.fillRect(x, y - h, 4, h * 2)
+      ctx.fillStyle = '#ff8918'
+      ctx.fillRect(x, y - h + 2, 4, h * 2 - 4)
+      ctx.fillStyle = '#ffef77'
+      ctx.fillRect(x, y - 2, 4, 4)
+    }
+    ctx.fillStyle = '#ffbd29'
+    ctx.fillRect(-27 - (phase % 3) * 2, (phase % 2 ? 1 : -1) * 6, 3, 3)
+    ctx.restore()
+  }
+
   function draw(field: Scene) {
     latest = field
     const { arena, tick, players } = field
@@ -202,9 +225,10 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
     scenery(field, u)
     nest(field, u)
     const genie = players.find((p) => p.genie)!
-    if (self === undefined && (genie.dash || genie.cooldown)) {
+    if (self === undefined && (genie.dash || !genie.charges || genie.capacity > 1)) {
       ctx.textAlign = 'left'
-      text(genie.dash ? 'DASHING' : 'RECOVERING', 24, 33, 23)
+      if (genie.capacity > 1) text('DASH ' + genie.charges + '/' + genie.capacity, 250, 33, 23, gold)
+      if (genie.dash || !genie.charges) text(genie.dash ? 'DASHING' : 'RECOVERING', 24, 33, 23)
       ctx.textAlign = 'center'
     }
     // The side exits are connected. Draw a second copy while any part of
@@ -224,11 +248,17 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
       }
       ctx.restore()
     }
-    for (const b of field.berries) if (!b.carrier) at(b, 0.3, () => put('berry', -6, -6, 13, 12))
+    for (const b of field.berries)
+      if (!b.carrier)
+        at(b, b.burning ? 1.5 : 0.3, () => {
+          if (b.burning) fire(b, tick)
+          put('berry', -6, -6, 13, 12)
+        })
     for (const b of field.bombs)
-      at(b, 0.45, () => {
+      at(b, b.large ? 0.75 : 0.5, () => {
         const i = reduced ? 4 : Math.floor((bombFuse - b.fuse) / 3) % 10
-        cell('bombs', i, 0, 32, 32, -11, -11, 22, 22)
+        const size = b.large ? 33 : 22
+        cell('bombs', i, 0, 32, 32, -size / 2, -size / 2, size, size)
       })
     for (const b of field.blasts)
       at(b, blastRadius, () => {
@@ -250,21 +280,21 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
         at(p, p.winged ? 1.2 : 1, () => worker(p, index % 5, tick + index * 7))
       }
     }
-    at(genie, 2.5, () => queen(genie, tick))
+    at(genie, 2.5 * genie.size, () => queen(genie, tick))
     if (self === undefined) names(genie, workers, arena, u)
     else {
       const me = players[self]
       if (me.out) return
       // Keep a single pointer visible even as its character wraps around.
       const x = Math.min(width - 53, Math.max(0, Math.round(me.x * u - 26.5)))
-      const head = me.genie ? 1.5 : (me.carrying ? 1.32 : 0.95) * me.size
+      const head = (me.genie ? 1.5 : me.carrying ? 1.32 : 0.95) * me.size
       const y = Math.round((me.y - head) * u) - 50
       const arrow = me.genie ? 'arrow-gold' : 'arrow-blue'
       if (y >= 0) put(arrow, x, y, 53, 46)
       else {
         // At the ceiling, point up from below instead of covering the face.
         ctx.save()
-        ctx.translate(x, Math.round((me.y + (me.genie ? 1.3 : 0.9 * me.size)) * u) + 50)
+        ctx.translate(x, Math.round((me.y + (me.genie ? 1.3 : 0.9) * me.size) * u) + 50)
         ctx.scale(1, -1)
         put(arrow, 0, 0, 53, 46)
         ctx.restore()
@@ -283,7 +313,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
         rx: (hive.w * u) / 2,
         ry: (hive.h * u) / 2,
       },
-      { x: 120, y: 30, rx: 120, ry: 30 },
+      { x: 120, y: 30, rx: genie.capacity > 1 ? 265 : 120, ry: 30 },
     ]
     const cast = [genie, ...workers]
     for (const p of cast) {
@@ -302,8 +332,8 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
       const rx = Math.min(80, ctx.measureText(label).width / 2) + 6
       const x = Math.min(width - rx, Math.max(rx, pos.x * u))
       const center = pos.y * u
-      const above = center - (p.genie ? 1.36 : (0.9 + Number(p.carrying) * 0.34) * p.size) * u - 16
-      const below = center + (p.genie ? 1.4 : 0.85 * p.size) * u + 16
+      const above = center - (p.genie ? 1.36 : 0.9 + Number(p.carrying) * 0.34) * p.size * u - 16
+      const below = center + (p.genie ? 1.4 : 0.85) * p.size * u + 16
       let y = above
       for (let n = 0; n < 20; n++) {
         const offset = Math.floor(n / 2) * 36

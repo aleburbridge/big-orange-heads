@@ -47,10 +47,14 @@ function stage(loaded = true, self?: number, twist = 'classic', reduced = true) 
   const art: string[] = [],
     labels: string[] = []
   const berries: number[][] = []
+  const flames: number[][] = []
+  const bombs: number[] = []
   const ctx = {
+    fillStyle: '',
     drawImage(img: HTMLImageElement, ...bounds: number[]) {
       art.push(img.src)
       if (img.src.endsWith('/berry.png')) berries.push(bounds)
+      if (img.src.endsWith('/bombs.png')) bombs.push(bounds.at(-1)!)
     },
     fillText(name: string) {
       labels.push(name)
@@ -59,7 +63,9 @@ function stage(loaded = true, self?: number, twist = 'classic', reduced = true) 
       return { width: name.length * 16 }
     },
     strokeText() {},
-    fillRect() {},
+    fillRect(...bounds: number[]) {
+      if (this.fillStyle === '#ffef77') flames.push(bounds)
+    },
     translate() {},
     rotate() {},
     scale() {},
@@ -70,14 +76,49 @@ function stage(loaded = true, self?: number, twist = 'classic', reduced = true) 
   return {
     paint(field: Scene) {
       art.length = labels.length = berries.length = 0
+      flames.length = bombs.length = 0
       displayView.draw(field)
     },
     count: (suffix: string) => art.filter((src) => src.endsWith(suffix)).length,
     art,
     berries,
+    flames,
+    bombs,
     labels,
   }
 }
+
+it('shows large Bomb Run bombs, charge counts and a fire trail on the TV and phone', () => {
+  const { state } = match(3, 0, 'classic')
+  const [queen, worker] = state.players
+  Object.assign(queen, { capacity: 2, charges: 1, size: 1.25 })
+  Object.assign(state.berries[0], { burning: true, vx: 36 })
+  const bomb = { x: 5, y: 6, vx: 0, vy: 0, fuse: 40 }
+  state.bombs.push(bomb, { ...bomb, large: true })
+  const tv = stage(true, undefined, 'classic', false)
+  const phone = stage(true, 1, 'classic', false)
+  const still = stage()
+  const draw = () => {
+    tv.paint(state)
+    still.paint(state)
+    phone.paint(between(state.arena, frame(state, worker), undefined, 1))
+  }
+  draw()
+  expect(tv.labels).toContain('DASH 1/2')
+  expect(tv.bombs).toEqual([22, 33])
+  expect(phone.bombs).toEqual(tv.bombs)
+  expect(tv.flames.length).toBeGreaterThan(0)
+  expect(phone.flames).toEqual(tv.flames)
+  const first = tv.flames.slice()
+  state.tick += 3
+  draw()
+  expect(tv.flames).not.toEqual(first)
+  expect(still.flames).toEqual(first)
+  delete state.berries[0].burning
+  draw()
+  expect(tv.flames).toHaveLength(0)
+  expect(phone.flames).toHaveLength(0)
+})
 
 it('sleeps between Geen updates and wakes for the next snapshot without stacking draws', () => {
   const { state } = match(3, 0, 'classic')
@@ -151,6 +192,7 @@ it('shows Grounded Queen dash states and hides Warrior wings on knockout', () =>
   tv.paint(state)
   expect(tv.labels).toContain('DASHING')
   queen.dash = 0
+  queen.charges = 0
   queen.cooldown = 1
   tv.paint(state)
   expect(tv.labels).toContain('RECOVERING')

@@ -62,6 +62,7 @@ export function geenScenario(options: Options, params: URLSearchParams) {
   const twist = games.geen.twists.find((t) => t.id === params.get('twist'))
   if (twist) state.twist = twist.id
   if (params.has('builds')) {
+    state.players[0].wishIds = ['size', 'orbit', 'fireball', 'charge', 'mines']
     state.players[1].wishIds = ['flight', 'tailwind', 'plummet', 'stamina']
     state.players[2].wishIds = ['punt', 'boot', 'rubber']
   }

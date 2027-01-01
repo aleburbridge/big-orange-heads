@@ -115,7 +115,7 @@ function hunt(a: Arena, f: Frame, queen: Player, random: () => number): Omit<Con
     x += target.vx * lead
     y += target.vy * lead * 0.6
     const canAim = !queen.grounded || (x * queen.facing > 0 && Math.abs(y) < 1.15)
-    if (canAim && !queen.cooldown && !queen.dash && distance < 4.6) action = 'dash'
+    if (canAim && queen.charges && !queen.dash && distance < 4.6) action = 'dash'
   } else {
     // Round the end of the nearest intervening shelf.
     const block = a.platforms
@@ -186,7 +186,7 @@ export function geenBot(random = Math.random) {
       }
       const here = support(arena, {
         x: me.x,
-        y: me.y + (me.genie ? queenHeight : me.size * (me.winged ? warriorHeight : workerHeight)) / 2 - 0.05,
+        y: me.y + (me.size * (me.genie ? queenHeight : me.winged ? warriorHeight : workerHeight)) / 2 - 0.05,
       })
       const options = paths.get(support(arena, goal))?.get(here)
       if (!options?.length || !me.grounded) return walk(dx(goal))
@@ -208,8 +208,8 @@ export function geenBot(random = Math.random) {
       const cost = (p: Player) => Math.abs(dx(p)) + 1.5 * Math.abs(p.y - me.y) - (p.carrying ? 2 : 0)
       live.sort((a, b) => cost(a) - cost(b))
       if (!live.length) return walk(0)
-      if (!me.dash && !me.cooldown) {
-        const y = me.y + queenHeight / 2 - 0.01
+      if (!me.dash && me.charges) {
+        const y = me.y + (queenHeight * me.size) / 2 - 0.01
         const strike = live.find(
           (p) =>
             Math.abs(p.y - me.y) < 1.15 &&
@@ -261,7 +261,7 @@ export function geenBot(random = Math.random) {
     const queen = f.players.find((p) => p.genie)!
     if (
       !me.protection &&
-      !queen.cooldown &&
+      queen.charges &&
       Math.hypot(dx(queen), queen.y - me.y) < 5 &&
       visible(arena, me, queen)
     ) {

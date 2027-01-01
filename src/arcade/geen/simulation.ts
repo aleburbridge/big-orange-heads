@@ -8,6 +8,7 @@ import {
   halfHeight,
   halfWidth,
   hz,
+  pull,
   queenHeight,
   visible,
   warriorHeight,
@@ -34,8 +35,6 @@ export function createMatch(round: Setup, audio?: Emit) {
   const arena = arenaFor(count)
   const rules = twistRules(round.twist)
   const downTime = respawnTicks(count, hz)
-  // Start on the hive ledge so the non-flying Queen can jump on the first tick.
-  if (rules.grounded) arena.queen.y = arena.hive.y + arena.hive.h - queenHeight / 2
   let worker = 0
   const actors = round.players.map(({ id, name, wishIds, mask }, index) => {
     const genie = id === round.genieId
@@ -43,7 +42,11 @@ export function createMatch(round: Setup, audio?: Emit) {
     const winged = perks.flight > 0
     const canFly = genie ? !rules.grounded : winged
     const spawn = { ...(genie ? arena.queen : arena.workers[worker++]) }
-    if (!genie) {
+    if (genie) {
+      // Leave room for the enlarged body above the hive ledge.
+      const ledge = arena.hive.y + arena.hive.h - (queenHeight * perks.size) / 2
+      spawn.y = rules.grounded ? ledge : Math.min(spawn.y, ledge)
+    } else {
       // Keep both body sizes and Fun Size variants standing on the ledge.
       spawn.y += (workerHeight - (winged ? warriorHeight : workerHeight) * perks.size) / 2
     }
@@ -66,6 +69,8 @@ export function createMatch(round: Setup, audio?: Emit) {
         dash: 0,
         dashX: 0,
         dashY: 0,
+        capacity: perks.charges,
+        charges: perks.charges,
         cooldown: 0,
         winged,
         flight: winged ? 1 : 0,
@@ -96,7 +101,7 @@ export function createMatch(round: Setup, audio?: Emit) {
     bombs: [],
     blasts: [],
   }
-  const berries = berryPhysics(state, actors, round, rules, emit)
+  const berries = berryPhysics(state, actors, queen, round, rules, emit)
 
   function input(id: string, data: unknown) {
     const actor = actors.find((a) => a.p.id === id)
@@ -115,7 +120,7 @@ export function createMatch(round: Setup, audio?: Emit) {
     p.vx = p.vy = p.cooldown = a.glance = a.coyote = 0
     a.jumping = -1
     resetInput(a)
-    round.adjustIq(p.id, -5 - perks.deathCost, 'Worker down')
+    round.adjustIq(p.id, -5 - perks.deathCost - queen.perks.deathCost, 'Worker down')
     firstDeaths?.push(p.id)
     emit?.('death')
   }
@@ -131,8 +136,8 @@ export function createMatch(round: Setup, audio?: Emit) {
     const overlapY = halfHeight(q) + ry - Math.abs(dy)
     const body = overlapX >= 0 && overlapY >= 0
     if (q.dash) {
-      const tip = { x: q.x + 0.6 * q.dashX, y: q.y + 0.6 * q.dashY }
-      if ((body || contact(arena, tip, 0.34, p, rx, ry)) && visible(arena, q, p)) die(a)
+      const tip = { x: q.x + 0.6 * q.size * q.dashX, y: q.y + 0.6 * q.size * q.dashY }
+      if ((body || contact(arena, tip, 0.34 * q.size, p, rx, ry)) && visible(arena, q, p)) die(a)
     } else if (body && !a.glance && !queen.glance && visible(arena, q, p)) {
       // Ordinary contact only bumps opponents. Separate side hits and
       // exchange vertical speed on head bounces.
@@ -152,7 +157,7 @@ export function createMatch(round: Setup, audio?: Emit) {
 
   function dropBombs(elapsed: number) {
     while (dropped < bombCount && Math.floor((dropped * dashTime) / bombCount) <= elapsed) {
-      berries.bomb(q)
+      berries.bomb(q, dropped < queen.perks.bombs)
       dropped++
     }
   }
@@ -163,7 +168,8 @@ export function createMatch(round: Setup, audio?: Emit) {
     dropped = 0
     if (!queen.glance) q.vx = q.vy = 0
     q.dash = q.dashX = q.dashY = 0
-    q.cooldown = dashCooldown
+    if (!q.cooldown) q.cooldown = dashCooldown
+    berries.endDash()
   }
 
   function step() {
@@ -180,12 +186,17 @@ export function createMatch(round: Setup, audio?: Emit) {
         resetInput(a)
         emit?.('respawn')
       } else if (p.protection) p.protection--
-      if (p.cooldown) p.cooldown--
+      if (p.cooldown && --p.cooldown === 0 && p.genie) {
+        // The active dash starts its own recovery only when it ends.
+        p.charges++
+        if (p.charges + Number(!!p.dash) < p.capacity) p.cooldown = dashCooldown
+      }
       if (a.glance) a.glance--
       if (p.genie) moveQueen(a, rules.gravity, dashTime, emit)
       else {
         if (p.winged) flyWorker(a, rules.gravity, emit)
         else run(a, rules.gravity, emit)
+        if (queen.perks.orbit) pull(arena, q, p, queen.perks.orbit)
         if (a.stick.throw) {
           berries.release(a, a.stick.throw)
           a.stick.throw = 0
@@ -211,13 +222,14 @@ export function createMatch(round: Setup, audio?: Emit) {
           const hit = travel(a, arena, 1 / (hz * parts))
           if (a.p.genie && (hit.wall || hit.vertical)) stopped = true
         }
-      berries.advance(1 / (hz * parts))
+      const hits = berries.advance(1 / (hz * parts))
       // All hive contacts in this slice resolve before sword contacts.
       if (state.score >= state.goal) {
         state.winner = 'humans'
         return
       }
       if (q.dash && queen.glance) endDash()
+      for (const a of hits) die(a)
       for (const a of workers) confront(a)
       if (firstDeaths?.length) {
         const index = firstDeaths.length === 1 ? 0 : Math.floor(round.random() * firstDeaths.length)
