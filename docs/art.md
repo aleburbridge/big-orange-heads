@@ -4,6 +4,10 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 The shared screen uses the supplied [highlight-1.wav](../assets/sound/highlight-1.wav) for the pause sound.
 
+## Handwritten icons
+
+The seven drawings in the supplied `IMG_5840.jpg` were isolated with ImageGen and traced into both Orange Hand weights. The [icon component](../src/HandIcon.tsx) uses private-use glyphs U+E000 through U+E006. The wider house and heavier arrow mark Lobby and Restart in the header. The narrow house marks Lobby on the win screen. The thinner arrow appears on Spin and the phone rotation hint. The shaded gem marks the active Genie and the outline marks the incoming Genie. The gamepad marks the demo.
+
 ## Button sounds
 
 The supplied `new-audio` recordings provide all [selection sounds](../src/selectionSounds.ts). The mask recordings follow picker order from 1 through 8 (Tiki, Drama, Japanese Oni, Stephane, Plague Doctor, Cat, Majora’s Mask and Batman). The selection files are stereo 48 kHz PCM WAVs with quiet tails trimmed for phone downloads.

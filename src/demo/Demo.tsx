@@ -2,7 +2,7 @@ import { maskStyle, moodOf, portrait } from '../genie/selection'
 import { showdownTitle } from '../showdown'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Gamepad2, House, RotateCcw } from 'lucide-react'
+import { HandIcon } from '../HandIcon'
 import { Arena } from '../Arena'
 import { LobbyMusic } from '../LobbyMusic'
 import { installButtonSounds, prepareCountdown, unlockRoundAudio } from '../hostAudio'
@@ -74,7 +74,7 @@ export default function Demo() {
       {body && <LobbyMusic game={game} demoPhone={body.ownerDocument} />}
       <header className="topline">
         <div className="room-mark">
-          <Gamepad2 /> Demo
+          <HandIcon name="gamepad" /> Demo
           {game && (
             <small>
               Reign {game.reign} · {isShowdown(game.phase) ? showdownLabel : 'Round ' + game.number}
@@ -91,10 +91,10 @@ export default function Demo() {
             <span>Genie mask</span>
           </button>
           <button disabled={!game} onClick={() => setPicker('games')}>
-            <RotateCcw /> <span>New demo</span>
+            <HandIcon name="restart" /> <span>New demo</span>
           </button>
           <button onClick={lobby}>
-            <House /> <span>Lobby</span>
+            <HandIcon name="house" /> <span>Lobby</span>
           </button>
         </nav>
       </header>

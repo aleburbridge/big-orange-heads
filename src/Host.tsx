@@ -4,7 +4,8 @@ import { GenieArt } from './GenieArt'
 import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
 import { useEffect, useEffectEvent, useReducer, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Maximize, Minimize, RotateCcw, House, Wifi, X } from 'lucide-react'
+import { ArrowRight, Maximize, Minimize, Wifi, X } from 'lucide-react'
+import { HandIcon } from './HandIcon'
 import { Connections, Invitation } from './RoomInfo'
 import { createHost, type Seat, type HostLink } from './net'
 import { games, readOptions } from './catalog'
@@ -213,10 +214,10 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           {active && active.phase !== 'victory' && (
             <>
               <button onClick={() => setPanel('restart')}>
-                <RotateCcw /> <span>Restart</span>
+                <HandIcon name="restart" /> <span>Restart</span>
               </button>
               <button onClick={() => setPanel('lobby')}>
-                <House /> <span>Lobby</span>
+                <HandIcon name="house" /> <span>Lobby</span>
               </button>
             </>
           )}
