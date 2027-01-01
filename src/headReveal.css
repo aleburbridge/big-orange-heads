@@ -206,7 +206,7 @@
     animation: head-zap 1.3s calc(var(--delay) + 0.65s) var(--genie-spring) both;
   }
   .head-smoke {
-    animation: head-smoke 2s calc(var(--delay) + 1.72s) var(--genie-spring) both;
+    animation: head-smoke 2s calc(var(--delay) + 1.72s) linear both;
   }
   .head-portrait .scrap-orange {
     animation: head-orange 1.1s calc(var(--delay) + 2.68s) var(--head-pop) both;
@@ -282,12 +282,21 @@
   from {
     transform: scale(0.08);
   }
-  52% {
+  10% {
+    transform: scale(0.63, 0.54);
+    opacity: 1;
+  }
+  25% {
+    transform: scale(0.9, 0.76);
+    opacity: 1;
+  }
+  54% {
     transform: translateY(-3%) scale(1, 0.8);
     opacity: 1;
   }
   78% {
-    opacity: 0.95;
+    transform: translateY(calc(var(--smoke-rise, -16%) / 2)) scale(1.06, 0.85);
+    opacity: 0.83;
   }
   to {
     transform: translateY(var(--smoke-rise, -16%)) scale(1.13, 0.9);

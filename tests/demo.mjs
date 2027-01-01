@@ -180,6 +180,7 @@ export async function checkDemo(host, shot) {
       const butterfly = reveal.querySelector('.head-butterfly')
       const wings = butterfly.getAnimations({ subtree: true }).filter((a) => a.effect.pseudoElement)
       return {
+        smoke: getComputedStyle(reveal.querySelector('.head-smoke')).animationTimingFunction,
         spring: ['.head-hand', '.scrap-orange', 'h1', '.head-star', '.head-butterfly'].every((part) =>
           getComputedStyle(reveal.querySelector(part)).animationTimingFunction.startsWith('linear('),
         ),
@@ -195,7 +196,7 @@ export async function checkDemo(host, shot) {
         }),
       }
     })
-    assert.deepEqual(motion, { spring: true, wings: [true, true] })
+    assert.deepEqual(motion, { smoke: 'linear', spring: true, wings: [true, true] })
     const frames = await demo.locator('.head-portrait').evaluate((head) => {
       const hand = head.querySelector('.head-hand')
       const zap = head.querySelector('.head-zap')
