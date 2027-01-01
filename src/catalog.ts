@@ -2,15 +2,19 @@ import type { Game, Options } from './types'
 import { asyncChess, horseRace } from './arcade'
 import { phoneThrow, punching, dontSpill } from './motion'
 import { validateSettings } from './options'
+import { templeRun } from './arcade/temple'
 import { thingThing } from './arcade/thing'
+import { penguins } from './arcade/penguins'
 
 const catalog = {
   asyncChess,
   phoneThrow,
   thingThing,
+  penguins,
   horseRace,
   dontSpill,
   punching,
+  templeRun,
 }
 export type GameId = keyof typeof catalog
 export const games: Record<string, Game> = catalog

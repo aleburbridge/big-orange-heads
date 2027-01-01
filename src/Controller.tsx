@@ -1,12 +1,15 @@
+import { maskStyle, moodOf } from './genie/selection'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Backpack, Check, Crown } from 'lucide-react'
+import { ArrowRight, Backpack, Check, Gem, RotateCcw, Smartphone } from 'lucide-react'
 import { createPhone, savedName, type PhoneLink } from './net'
 import { games } from './catalog'
 import { BonusPanel } from './extras'
 import type { Game, Options } from './types'
+import { MaskPicker } from './MaskPicker'
 import { GenieName } from './GenieName'
+import { DepthScene, useDepthTilt } from './DepthScene'
+import { Orrery } from './sky/Orrery'
 import { StatIcon } from './StatIcon'
-import { DepthScene } from './DepthScene'
 import { RoundPanel } from './RoundPanel'
 import { showdownController, showdownTitle, instructions } from './showdown'
 import { isLive, isReady, isShowdown, type HostPacket, type Snapshot } from './messages'
@@ -15,7 +18,7 @@ import { Masthead, CutType } from './Lettering'
 import './phone.css'
 import './choices.css'
 
-type Lobby = { type: 'lobby'; count: number; index: number }
+type Lobby = Extract<HostPacket, { type: 'lobby' }>
 type Active = { id: string; handle: ReturnType<Game['controller']>; paused: boolean }
 type ControllerProps =
   | { room: string; connect?: never }
@@ -186,27 +189,41 @@ export function Controller({ room, connect }: ControllerProps) {
     }
   }, [view?.session, view?.phase === 'victory'])
   const isGenie = view && view.genie === view.player.id
+  const landscape =
+    view &&
+    (isShowdown(view.phase)
+      ? !isGenie
+      : view.game === 'thingThing' || view.game === 'horseRace' || view.game === 'penguins')
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
+  const phone = useDepthTilt<HTMLElement>(
+    !bag && !view?.paused && (!view || isReady(view.phase) || view.phase === 'spin'),
+  )
   const sendBonus = useCallback(
     (data: unknown) => link.current?.send({ type: 'bonus', session: snapshot.current?.session, data }),
     [],
   )
   return (
     <main
+      ref={phone}
       className="phone"
+      style={maskStyle(view?.genieMask, moodOf(view))}
       data-genie={isGenie || undefined}
+      data-game={view?.game}
       data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}
     >
+      <Orrery />
       {room && !view && !lobby && (
         <div className="phone-join">
           <div className="cover">
-            <DepthScene movable>
+            <DepthScene>
               <Mascot kind="palace" />
             </DepthScene>
             <Masthead />
           </div>
           {status ? (
-            <div className="paper stamp">{status}…</div>
+            <div className="paper stamp" role="status">
+              {status}…
+            </div>
           ) : (
             <form
               className="paper stamp"
@@ -217,15 +234,17 @@ export function Controller({ room, connect }: ControllerProps) {
             >
               {resumeName && (
                 <button type="button" className="action secondary" onClick={() => join(resumeName, true)}>
-                  Rejoin as {resumeName}
+                  <span>Rejoin as {resumeName}</span>
                 </button>
               )}
-              <label htmlFor="name">Your name</label>
+              <div className="name-line">
+                <label htmlFor="name">Your name</label>
+                <span className="eyebrow">Room {room.slice(0, 8)}</span>
+              </div>
               <input
                 id="name"
                 autoComplete="nickname"
                 maxLength={24}
-
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
@@ -234,7 +253,6 @@ export function Controller({ room, connect }: ControllerProps) {
               </button>
             </form>
           )}
-          <span className="eyebrow">Room {room.slice(0, 8)}</span>
         </div>
       )}
       {error && (
@@ -245,23 +263,26 @@ export function Controller({ room, connect }: ControllerProps) {
       {lobby && !view && (
         <div className="phone-join">
           <h1>
-            {name}, <CutType stock="sky">you’re in!</CutType>
+            <span>{name},</span> <CutType stock="sky">you’re in!</CutType>
           </h1>
           <button
-            key={test}
             className="buzz"
             aria-label="Tap to wave"
-
             onClick={() => {
               link.current?.send({ type: 'buzz' })
               setTest((t) => t + 1)
             }}
           >
-            <Mascot kind="tiger" />
+            <Mascot key={test} kind="palace" mask={lobby.mask} />
             <span className="wave-label">
               <CutType>Tap to wave</CutType>
             </span>
           </button>
+          <MaskPicker
+            label="Choose your Genie mask"
+            selected={lobby.mask}
+            choose={(mask) => link.current?.send({ type: 'mask', mask })}
+          />
           <span className="admission">
             Seat {lobby.index + 1} · {lobby.count}/8
           </span>
@@ -270,12 +291,12 @@ export function Controller({ room, connect }: ControllerProps) {
       {view && (
         <>
           <header className="phone-bar">
-            <Scrap kind={isGenie ? 'genie' : view.player.hasOrangeHead ? 'orange' : 'slice'} />
+            <Scrap kind={isGenie ? 'genie' : 'human'} />
             <strong>{view.player.name}</strong>
             <span className="role">
               {isGenie ? (
                 <>
-                  <Crown size={17} /> Genie
+                  <Gem size={17} /> Genie
                 </>
               ) : view.player.hasOrangeHead ? (
                 'Orange head'
@@ -315,9 +336,9 @@ export function Controller({ room, connect }: ControllerProps) {
           )}
           {isReady(view.phase) && (
             <div className="phone-title">
-              <DepthScene movable={!view.paused}>
+              <DepthScene>
                 {isShowdown(view.phase) ? (
-                  <Mascot kind={isGenie ? 'palace' : 'tiger'} />
+                  <Mascot mask={view.genieMask} mood={moodOf(view)} kind={isGenie ? 'palace' : 'tiger'} />
                 ) : (
                   <Sticker game={view.game} />
                 )}
@@ -329,8 +350,21 @@ export function Controller({ room, connect }: ControllerProps) {
               </h2>
               {isShowdown(view.phase) ? (
                 <p>{instructions(!!isGenie, view.humanity)}</p>
+              ) : view.game === 'thingThing' ? (
+                <p>{isGenie ? 'Find the keycard and escape.' : 'Touch the Genie to attack.'}</p>
+              ) : view.game === 'phoneThrow' ? (
+                <p>Hold on to your phone. Tap Start, then swipe up or lift gently.</p>
               ) : (
                 games[view.game].instructions && <p>{games[view.game].instructions}</p>
+              )}
+              {landscape && !view.ready && (
+                <div className="rotate-phone">
+                  <span aria-hidden>
+                    <RotateCcw />
+                    <Smartphone />
+                  </span>
+                  Hold your phone sideways
+                </div>
               )}
               {view.modifier && (
                 <div className="perk">
@@ -348,7 +382,10 @@ export function Controller({ room, connect }: ControllerProps) {
             <button
               className="action ready-cta"
               disabled={!setup || view.ready || view.paused}
-              onClick={() => link.current?.send({ type: 'ready', roundId: view.roundId })}
+              onClick={() => {
+                active.current?.handle.onReadyPress?.()
+                link.current?.send({ type: 'ready', roundId: view.roundId })
+              }}
             >
               {view.ready ? (
                 <>
@@ -399,7 +436,10 @@ export function Controller({ room, connect }: ControllerProps) {
                   <dd>{view.genieousness}/100</dd>
                 </div>
               </dl>
-              <h3>Wishes</h3>
+              <h3>
+                <Scrap kind="lamp" />
+                Wishes
+              </h3>
               {!view.wishes.length && <p>Win a round to pick a wish.</p>}
               {view.wishes.map((w) => (
                 <div className={view.player.hasOrangeHead ? 'entry cipher' : 'entry'} key={w.id}>
@@ -411,7 +451,10 @@ export function Controller({ room, connect }: ControllerProps) {
                   {w.rarity === 'legendary' && <small> · Legendary · One per match</small>}
                 </div>
               ))}
-              <h3>Relics</h3>
+              <h3>
+                <Scrap kind="coin" />
+                Relics
+              </h3>
               {!view.relics.length && <p>Win a set to collect a relic.</p>}
               {view.relics.map((r) => (
                 <p className="entry" key={r.id}>
@@ -424,7 +467,8 @@ export function Controller({ room, connect }: ControllerProps) {
           )}
           {view.paused && (
             <div className="paused">
-              <div className="paper stamp">
+              <div className="paper stamp" role="status">
+                <Scrap kind="saturn" />
                 <h2>
                   <CutType>Game paused</CutType>
                 </h2>
@@ -454,11 +498,16 @@ function Idle({ view: v }: { view: Snapshot }) {
     ready: '',
   }[v.phase]
   return (
-    <div className="idle">
-      <DepthScene movable={!v.paused && v.phase === 'spin'}>
+    <div className="idle" role="status">
+      <DepthScene>
         <Mascot
+          mask={v.genieMask}
+          mood={moodOf(v)}
           kind={
-            v.phase === 'victory' || v.phase === 'handoff'
+            v.genie === v.player.id ||
+            v.genieMask === 'drama' ||
+            v.phase === 'victory' ||
+            v.phase === 'handoff'
               ? 'palace'
               : v.phase === 'vote'
                 ? 'tiger'
@@ -485,7 +534,7 @@ function SlipMark({ index, rarity, phase }: { index: number; rarity?: string; ph
   if (phase === 'partner') return <Scrap kind="hand" />
   if (phase === 'relic') return <Scrap kind="coin" />
   if (rarity === 'head') return <Scrap kind="orange" />
-  const stamps = ['slice', 'planet', 'eye', 'coin', 'saturn'] as const
+  const stamps = ['human', 'planet', 'eye', 'coin', 'saturn'] as const
   return <Scrap kind={rarity === 'legendary' ? 'lamp' : stamps[index % stamps.length]} />
 }
 
@@ -524,8 +573,13 @@ function Choose({
   const numbered = wish && !head
   if (p.locked)
     return (
-      <div className="idle">
-        <Mascot kind={wish ? 'oracle' : 'tiger'} />
+      <div className="idle locked">
+        <Check aria-hidden />
+        <Mascot
+          mask={v.genieMask}
+          mood={moodOf(v)}
+          kind={v.genie === v.player.id || v.genieMask === 'drama' ? 'palace' : wish ? 'oracle' : 'tiger'}
+        />
         <h2>
           <CutType stock="sky">Locked in!</CutType>
         </h2>
@@ -547,7 +601,11 @@ function Choose({
     <section className="choices" aria-labelledby="choice-title">
       <header>
         {wish || partner ? (
-          <Mascot kind={partner ? 'tiger' : 'oracle'} />
+          <Mascot
+            mask={v.genieMask}
+            mood={moodOf(v)}
+            kind={v.genie === v.player.id ? 'palace' : partner ? 'tiger' : 'oracle'}
+          />
         ) : relic ? (
           <Scrap kind="coin" />
         ) : (
@@ -589,17 +647,19 @@ function Choose({
         ))}
       </div>
       <button className="action" disabled={slots.length !== p.picks} onClick={() => send(slots, true)}>
-        {wish
-          ? p.picks === 2
-            ? 'Take both wishes'
-            : 'Take this wish'
-          : relic
-            ? 'Take this relic'
-            : partner
-              ? 'Confirm partner'
-              : v.genie === v.player.id
-                ? 'Take this perk'
-                : 'Cast vote'}
+        <CutType>
+          {wish
+            ? p.picks === 2
+              ? 'Take both wishes'
+              : 'Take this wish'
+            : relic
+              ? 'Take this relic'
+              : partner
+                ? 'Confirm partner'
+                : v.genie === v.player.id
+                  ? 'Take this perk'
+                  : 'Cast vote'}
+        </CutType>
       </button>
     </section>
   )

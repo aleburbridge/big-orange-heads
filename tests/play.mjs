@@ -1,8 +1,10 @@
 // Integrated browser checks against the real Rust server, HTTPS and WebRTC.
 // The only test overrides are the host's RNG and its fetched playtest settings.
 import { chromium } from 'playwright'
-import { checkEgg } from './genie.mjs'
+import { checkMask, checkMaskMotion } from './genie.mjs'
 import { checkDemo, waitForIsland } from './demo.mjs'
+import { checkPenguins } from './penguins.mjs'
+import { checkTemple } from './temple.mjs'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 import { strict as assert } from 'node:assert'
@@ -108,6 +110,24 @@ try {
   assert.ok((await moon.boundingBox()).x > before.x)
   assert.deepEqual(await qr.boundingBox(), atRest)
   assert.equal(await jumbotron.count(), 0)
+  await checkMaskMotion(host)
+  const music = host.locator('audio[loop]')
+  const playing = () =>
+    host.waitForFunction(() => {
+      const track = document.querySelector('audio')
+      return track && !track.paused && track.currentTime > 0
+    })
+  await host.locator('.room-mark').click()
+  await playing()
+  await host.getByRole('button', { name: 'Mute lobby music', exact: true }).click()
+  assert.ok(await music.evaluate((track) => track.paused))
+  await host.reload()
+  await host.getByRole('button', { name: 'Unmute lobby music' }).waitFor()
+  await qr.waitFor()
+  await host.locator('.room-mark').click()
+  assert.ok(await music.evaluate((track) => track.paused))
+  await host.getByRole('button', { name: 'Unmute lobby music' }).click()
+  await playing()
   await shot(host, 'lobby')
   await checkDemo(host, shot)
   // Readers should announce each cutout headline once as complete words.
@@ -130,13 +150,36 @@ try {
     return p
   }
   const human = await join('Peaches')
+  assert.equal(await human.locator('audio').count(), 0)
   await join('Olive')
   const genie = await join('Grant')
+  assert.equal(await genie.locator('.mask-picker button').count(), 8)
+  const glow = (canvas) => canvas.evaluate((node) => getComputedStyle(node).color)
+  const trails = host.locator('.genie-trails')
+  const opal = await glow(trails)
+  await genie.getByRole('button', { name: 'Drama', exact: true }).click()
+  await host.locator('.hero .genie-face[data-mask="drama"]').waitFor()
+  const drama = await glow(trails)
+  assert.notEqual(drama, opal)
+  assert.equal(await glow(host.locator('.hero .genie-smoke')), drama)
+  await genie.locator('.buzz .genie-face[data-mask="drama"]').waitFor()
+  assert.equal(await glow(genie.locator('.buzz .genie-smoke')), drama)
+  await genie.reload()
+  await genie.getByRole('button', { name: 'Drama', exact: true, pressed: true }).waitFor()
+  await shot(genie, 'mask-picker')
+  const startLabelOpacity = () =>
+    host.locator('.start > span').evaluate((label) => Number(getComputedStyle(label).opacity))
   assert(await host.locator('.start').isDisabled())
+  assert((await startLabelOpacity()) < 1, 'Mute the cutout letters while the lobby waits for players')
   await join('Pip')
   const humans = phones.filter((p) => p !== genie)
   assert(await host.locator('.start').isEnabled())
+  assert.equal(await startLabelOpacity(), 1)
+  const lobbyTrack = await music.elementHandle()
   await host.locator('.start').click()
+  await music.waitFor({ state: 'detached' })
+  assert.ok(await lobbyTrack.evaluate((track) => track.paused))
+  await lobbyTrack.dispose()
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
   async function checkField() {
     assert.equal(await host.locator('.scores, .statblock, .cloud-palace').count(), 0)
@@ -146,7 +189,10 @@ try {
     await waitReady()
     await checkScoreboard()
     await Promise.all(phones.map((p) => p.locator('.ready-cta').click()))
-    await host.waitForSelector('.match:not(:has([data-flight], .round-panel)) > .game-screen:not([hidden])')
+    // Allow for the entrance and countdown while all five views initialize 3D on one machine.
+    await host.waitForSelector('.match:not(:has([data-flight], .round-panel)) > .game-screen:not([hidden])', {
+      timeout: 25000,
+    })
     await checkField()
   }
   const choose = async (p, index = 0) => {
@@ -155,17 +201,28 @@ try {
   }
   await play()
   await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
-  assert.equal(await host.locator('.ar-steed.scrap-horse').count(), 4)
+  const race = host.locator('.ar-broadcast')
+  assert.equal((await race.getAttribute('aria-label')).split('/6').length - 1, 4)
+  await host.waitForFunction(() => {
+    const screen = document.querySelector('.ar-broadcast')
+    return screen?.getContext('2d').getImageData(480, 160, 1, 1).data[3] === 255
+  })
+  const gate = await race.evaluate((el) => el.getContext('2d').getImageData(480, 160, 1, 1).data[2])
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
-  assert.match(await background(host.locator('.ar-genie .ar-steed')), /genieHorse\.webp/)
-  assert.match(await background(genie.locator('.ar-steed')), /genieHorse\.webp/)
-  assert.match(await background(human.locator('.ar-steed')), /horse\.webp/)
+  assert.match(await background(genie.locator('.phone-bar .scrap-genie')), /masks\/drama\/genie\.webp/)
+  assert.match(await background(human.locator('.phone-bar .scrap-human')), /human\.webp/)
+  assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
+  assert.match(await background(human.locator('.ar-steed')), /race\/runners\.png/)
   await shot(human, 'mobile-horse')
   await human.setViewportSize({ width: 568, height: 320 })
   await shot(human, 'short-horse')
   await human.setViewportSize({ width: 390, height: 844 })
   await human.locator('.ar-hoof').first().click()
   await human.waitForSelector('.ar-tag:text("1 / 6")')
+  await host.waitForFunction((blue) => {
+    const tv = document.querySelector('.ar-broadcast')
+    return tv.getContext('2d').getImageData(480, 160, 1, 1).data[2] !== blue
+  }, gate)
   await human.reload()
   await human.waitForSelector('.ar-tag:text("1 / 6")')
   assert.equal(
@@ -180,7 +237,13 @@ try {
       .locator('.ar-hoof')
       .nth(i % 2)
       .click()
+  const resultBoard = host.locator('.ar-result-board')
+  await resultBoard.waitFor()
+  assert.match(await resultBoard.getAttribute('aria-label'), /^Peaches won in .*s\. #1 Peaches 6\/6/)
+  await shot(host, 'horse-results')
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
+  await host.locator('.stage-wish [data-mood="tragedy"]').waitFor()
+  await genie.locator('.idle [data-mood="tragedy"]').waitFor()
   await checkScoreboard()
   assert.equal(
     await host.locator('.score-message .dot-type').last().textContent(),
@@ -204,8 +267,8 @@ try {
   await host.waitForSelector('.victory')
   assert.match(await host.locator('.victory h1').innerText(), /grant\s+wins/i)
   for (const page of [host, human, genie]) {
-    await checkEgg(page.locator('.genie-face'))
-    assert.equal(await page.locator('.genie-face .eyelid').count(), 2)
+    await checkMask(page.locator('.genie-face[data-mask="drama"][data-mood="comedy"]'))
+    assert.equal(await glow(page.locator('.genie-smoke')), drama)
   }
   await shot(genie, 'winner-phone')
   await palace.waitFor()
@@ -253,16 +316,22 @@ try {
     await host.waitForSelector('.start')
   }
   await toLobby()
+  await playing()
   for (const [name, roll] of [
     ['chess', 0.11],
-    ['throw', 0.32],
-    ['arena', 0.4],
-    ['liquid', 0.74],
-    ['punch', 0.94],
+    ['throw', 0.21],
+    ['arena', 0.34],
+    ['penguins', 0.41],
+    ['liquid', 0.65],
+    ['punch', 0.81],
   ]) {
     await host.evaluate((n) => {
       window.roll = n
     }, roll)
+    if (name === 'punch') {
+      await phones[3].getByRole('button', { name: 'Japanese Oni', exact: true }).click()
+      await phones[3].getByRole('button', { name: 'Japanese Oni', exact: true, pressed: true }).waitFor()
+    }
     await host.locator('.start').click()
     if (name === 'throw') {
       await human.setViewportSize({ width: 320, height: 568 })
@@ -273,8 +342,22 @@ try {
       await shot(human, 'small-ready')
       await human.setViewportSize({ width: 390, height: 844 })
     }
+    if (name === 'arena') {
+      // Observe the real Web Audio source through the countdown, reconnect and result.
+      await host.evaluate(() => {
+        const start = AudioBufferSourceNode.prototype.start
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          start.apply(this, args)
+          if (!this.loop) return
+          AudioBufferSourceNode.prototype.start = start
+          window.arenaMusic = { source: this, early: !!document.querySelector('.cue-countdown') }
+          this.addEventListener('ended', () => (window.arenaMusic.ended = true))
+        }
+      })
+    }
     await play()
     if (name === 'chess') {
+      assert.match(await background(host.locator('.ar-chess .ar-cutout')), /\/chess\.webp/)
       await human.locator('.ar-square').nth(8).click()
       await human.locator('.ar-square').nth(16).click()
     } else if (name === 'throw') {
@@ -289,6 +372,8 @@ try {
       }
     } else if (name === 'arena') {
       await host.locator('.thing-canvas').waitFor()
+      await host.waitForFunction(() => window.arenaMusic?.source.context.state === 'running')
+      assert.equal(await host.evaluate(() => window.arenaMusic.early), false)
       const shooter = phones[1]
       await shooter.locator('.tt-base').nth(1).waitFor()
       await shooter.locator('.tt-health').filter({ hasText: 'Health: 100/100' }).waitFor()
@@ -298,12 +383,34 @@ try {
       await shot(shooter, 'mobile-arena-genie')
       await human.reload()
       await human.locator('.tt-status').filter({ hasText: 'Zombie' }).waitFor()
+      assert.ok(await host.evaluate(() => !window.arenaMusic.ended))
       await shooter.keyboard.down('a')
       await shooter.locator('.tt-status').filter({ hasText: 'SMG' }).waitFor()
       await shooter.keyboard.up('a')
+    } else if (name === 'penguins') {
+      await checkPenguins(host, phones, shot)
     } else if (name === 'liquid') {
+      const glass = await background(host.locator('.mo-genie .mo-cup'))
+      assert.match(glass, /\/glass\.webp/)
+      for (const phone of phones) {
+        assert.equal(await background(phone.locator('.mo-balance .mo-cup')), glass)
+        assert.equal(await background(phone.locator('.mo-balance .mo-dot')), 'none')
+      }
       await human.locator('.mo-balance').click()
     } else {
+      // This roll makes Pip the Genie. Grant still has Drama saved as a human.
+      assert.match(await background(host.locator('.mo-genie .mo-target')), /masks\/oni\/boxer\.webp/)
+      assert.match(await background(host.locator('.mo-genie .mo-portrait')), /masks\/oni\/genie\.webp/)
+      const portraits = host.locator('.mo-lane:not(.mo-genie) .mo-portrait')
+      assert.equal(await portraits.count(), phones.length - 1)
+      for (const face of await portraits.all()) assert.match(await background(face), /human\.webp/)
+      const targets = host.locator('.mo-lane:not(.mo-genie) .mo-target')
+      assert.equal(await targets.count(), phones.length - 1)
+      for (const target of await targets.all()) assert.match(await background(target), /humanBoxer\.webp/)
+      for (const phone of phones) {
+        const image = await background(phone.locator('.mo-punchpad .mo-target'))
+        assert.match(image, phone === phones[3] ? /masks\/oni\/boxer\.webp/ : /humanBoxer\.webp/)
+      }
       await human.locator('.mo-punchpad').click()
     }
     await shot(host, 'game-' + name)
@@ -315,6 +422,7 @@ try {
         assert.equal(await phone.locator('.tt-sticks').isVisible(), false)
       }
       await host.locator('.thing-canvas').waitFor()
+      await host.waitForFunction(() => window.arenaMusic.ended)
     }
     await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish', { timeout: 23000 })
     if (name === 'chess') {
@@ -351,9 +459,10 @@ try {
     )
     await host.waitForSelector('.stage-reveal')
   }
-  // Session already captured the fixed roll. Three.js needs distinct random
-  // IDs for the materials and textures it loads during showdown Ready.
+  // The session captured the roll function. Use the token-winning Pachinko
+  // draw independently of the wheel, then give Three.js distinct texture IDs.
   await host.evaluate(() => {
+    window.roll = 0.94
     Math.random = window.browserRandom
   })
   await host.waitForSelector('.stage-showdownReady')
@@ -430,7 +539,20 @@ try {
   await host.emulateMedia({ reducedMotion: 'no-preference' })
   popup = undefined
   console.log('Passed · dragon purchase, four distinct color swatches, challenge payout and bet')
-  for (let i = 5; i <= 8; i++) await join('Player ' + i)
+  for (const name of ['Player 5', 'Player 6', 'Twenty-four letters long', 'Player 8']) await join(name)
+  // Last wheel slice, last seat as Genie.
+  await host.evaluate(() => {
+    window.roll = 0.94
+  })
+  await host.locator('.start').click()
+  await play()
+  await checkTemple(host, phones, shot)
+  await toLobby()
+  // The phones share browser storage. Make Player 8 the most recent seat
+  // again after Peaches reconnected in Temple Run, ready for the rescan below.
+  await phones.at(-1).reload()
+  await phones.at(-1).waitForSelector('.buzz')
+  await host.waitForSelector('.start:enabled')
   await host.evaluate(() => {
     window.roll = 0.57
   })

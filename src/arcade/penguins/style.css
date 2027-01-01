@@ -1,0 +1,144 @@
+.sticker-penguins .prop {
+  inset: 0 25% 9% -7%;
+  background-image: url('/penguins/korora.webp');
+  filter: drop-shadow(0 3px 3px #05204088);
+}
+.sticker-penguins .gesture {
+  inset: 59% -6% 0 29%;
+}
+.sticker-penguins .ball {
+  inset: 40% 24% 33% 49%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 25%, #fff, #ffffff55 42%, #16386091 82%),
+    url('/penguins/snow1.jpg') center / cover;
+  box-shadow: 0 2px 4px #05204088;
+}
+.penguin-field {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Keep the canvas, round panels, tasks and touch controls in one coordinate
+   system. The browser can refuse fullscreen or landscape independently. */
+iframe.penguin-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100dvw;
+  height: 100dvh;
+}
+body:has(iframe.penguin-expanded, .penguin-pad:not([hidden])) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.phone[data-phase='playing']:has(.penguin-pad) {
+  --top: max(8px, env(safe-area-inset-top));
+  --right: max(12px, env(safe-area-inset-right));
+  --bottom: max(10px, env(safe-area-inset-bottom));
+  --left: max(12px, env(safe-area-inset-left));
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  width: 100dvw;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #145a87;
+  container-type: size;
+}
+@media (orientation: portrait) {
+  .phone[data-phase='playing']:has(.penguin-pad) {
+    --top: max(8px, env(safe-area-inset-right));
+    --right: max(12px, env(safe-area-inset-bottom));
+    --bottom: max(10px, env(safe-area-inset-left));
+    --left: max(12px, env(safe-area-inset-top));
+    width: 100dvh;
+    height: 100dvw;
+    transform-origin: top left;
+    transform: translateX(100dvw) rotate(90deg);
+  }
+}
+.phone[data-phase='playing']:has(.penguin-pad) .phone-bar {
+  display: none;
+}
+.phone[data-phase='playing']:has(.penguin-pad) > :is(.round-panel, .paused) {
+  width: 100%;
+}
+.phone[data-phase='playing']:has(.penguin-pad) .phone-bonus:not(:empty) {
+  position: absolute;
+  inset: var(--top) var(--right) auto var(--left);
+  width: min(64%, 480px);
+  margin-inline: auto;
+  height: auto;
+  padding: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.phone:has(.penguin-pad) .extra-task {
+  pointer-events: auto;
+}
+.phone .phone-root:has(.penguin-pad:not([hidden])),
+.penguin-pad,
+.penguin-eyes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.penguin-eyes {
+  display: block;
+}
+.penguin-controls {
+  position: absolute;
+  inset: auto var(--right) var(--bottom) var(--left);
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.penguin-stick {
+  pointer-events: auto;
+  position: relative;
+  width: clamp(64px, min(22cqw, 34cqh), 184px);
+  aspect-ratio: 1;
+  background: none;
+  border: 0;
+  padding: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.penguin-ice,
+.penguin-grip {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: #b0e6ff url('/penguins/glace02.jpg') center/cover;
+  border: 3px solid #e3f9ff;
+  opacity: 0.78;
+  box-shadow:
+    inset 0 6px 12px #094c8e99,
+    0 4px 0 #33729f;
+}
+.penguin-grip {
+  opacity: 1;
+  inset: 30%;
+  background: #fff url('/penguins/neige.jpg') center/cover;
+  box-shadow:
+    inset 0 -6px 7px #417db677,
+    0 4px 6px #003d7aac;
+}
+.penguin-stick:last-child .penguin-grip::after {
+  content: '';
+  position: absolute;
+  inset: 2%;
+  background: url('/penguins/crossHair.png') center/contain no-repeat;
+  filter: brightness(0.45);
+}
+.penguin-stick:focus-visible {
+  outline: 3px solid #ffc439;
+}

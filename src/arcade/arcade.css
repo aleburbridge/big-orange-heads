@@ -63,8 +63,7 @@
 }
 .ar-heading > b,
 .ar-tag,
-.ar-countdown,
-.ar-distance {
+.ar-countdown {
   font-family: var(--display);
   text-transform: uppercase;
   font-weight: 400;
@@ -109,269 +108,8 @@
   font-size: clamp(16px, 5.5cqw, 24px);
 }
 
-/* Horse Race */
-.ar-track {
-  display: grid;
-  grid-auto-rows: minmax(0, 1fr);
-  position: relative;
-  background: url('/art/meteor.webp') center/cover;
-  color: var(--ink);
-  isolation: isolate;
-}
-.ar-lane {
-  display: grid;
-  grid-template-columns: 20% 1fr 9%;
-  align-items: center;
-  min-height: 0;
-  position: relative;
-  isolation: isolate;
-}
-.ar-lane + .ar-lane {
-  border-top: 2px dashed #f8ecd1a1;
-}
-
-.ar-lane-id {
-  display: flex;
-  align-items: center;
-  gap: 0.55em;
-  font-size: clamp(12px, min(1.8cqw, 3.3cqh), 25px);
-  background: var(--grain), var(--paper);
-  clip-path: var(--rag);
-  padding: 0.45em 0.5em;
-  margin-left: 0.5em;
-  rotate: -1.6deg;
-  font-weight: 900;
-  min-width: 0;
-}
-.ar-lane:nth-child(odd) .ar-lane-id {
-  rotate: 1.4deg;
-}
-.ar-number {
-  display: grid;
-  place-items: center;
-  width: 1.7em;
-  aspect-ratio: 1;
-  flex-shrink: 0;
-  background: var(--lime);
-  clip-path: var(--rag);
-  rotate: -4deg;
-  border: 0;
-  border-radius: 0;
-  font-family: 'Alfa Slab One', var(--display);
-}
-.ar-genie .ar-number {
-  background: var(--orange);
-}
-.ar-lane-id strong {
-  display: block;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.ar-path {
-  align-self: stretch;
-  position: relative;
-  padding-left: min(23%, 17cqw);
-}
-.ar-line {
-  height: 100%;
-  position: relative;
-  transition: width 120ms cubic-bezier(0.18, 0.69, 0.32, 1);
-}
-.ar-horse {
-  position: absolute;
-  height: min(82%, 13.33cqw);
-  aspect-ratio: 1.75;
-  max-width: 16cqw;
-  translate: 0 50%;
-  right: 0;
-  transform-origin: 90% 100%;
-  transition: transform 75ms linear;
-  z-index: 2;
-  bottom: 50%;
-}
-.ar-horse.ar-rise {
-  transform: translateY(-6%) rotate(4deg);
-}
-.ar-steed {
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 2px 1px #20171b80) drop-shadow(2px 5px 4px #0f121d7a);
-}
-.ar-distance {
-  font-size: clamp(16px, min(4cqw, 7cqh), 48px);
-  text-align: center;
-  position: relative;
-  z-index: 2;
-  background: var(--dark) center/cover;
-  color: var(--paper);
-  padding: 0.16em;
-  margin: 0 12%;
-  clip-path: var(--rag);
-  rotate: 2deg;
-  font-variant-numeric: tabular-nums;
-}
-.ar-finish {
-  position: absolute;
-  z-index: 1;
-  inset: 0 9% 0 auto;
-  width: clamp(10px, 1.4cqw, 28px);
-  background: var(--grain) center/cover;
-  box-shadow: 3px 0 6px #15131870;
-}
-.ar-finish::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--dark) center/cover;
-  mask: conic-gradient(black 25%, transparent 0 50%, black 0 75%, transparent 0) 0 0 / 100%
-    clamp(10px, 1.4cqw, 28px);
-}
-.ar-goal {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  translate: -50%;
-  background: var(--gilt) center/cover;
-  text-transform: uppercase;
-  font: 400 clamp(12px, 1.2cqw, 25px) var(--display);
-  padding: 0.2em 0.65em;
-  clip-path: var(--rag);
-  rotate: 3deg;
-}
-.ar-genie .ar-steed,
-.phone[data-genie] .ar-steed {
-  background-image: url('/art/genieHorse.webp');
-}
-.ar-lane:nth-child(4n + 2):not(.ar-genie) .ar-steed {
-  background-image: url('/art/moonHorse.webp');
-}
-.ar-lane:nth-child(4n + 3):not(.ar-genie) .ar-steed {
-  background-image: url('/art/planetHorse.webp');
-}
-.ar-lane:nth-child(4n):not(.ar-genie) .ar-steed {
-  background-image: url('/art/marsHorse.webp');
-}
-.ar-lane.ar-genie .ar-lane-id {
-  background: var(--gilt) center/cover;
-}
-.ar-crown {
-  width: 1.8em;
-  flex-shrink: 0;
-}
-.ar-meter {
-  width: 100%;
-  height: 7px;
-  border: 0;
-  background: var(--grain);
-  accent-color: var(--sun);
-}
-.ar-meter::-webkit-progress-bar {
-  background: var(--grain);
-}
-.ar-meter::-webkit-progress-value {
-  background: var(--gilt);
-}
-.ar-mount {
-  margin: auto;
-  aspect-ratio: 1;
-  width: min(49cqw, 24dvh);
-  position: relative;
-  border: 4px solid var(--sun);
-  border-radius: 50%;
-  background: url('/art/meteor.webp') center/cover;
-  transition: transform 80ms ease;
-}
-.ar-mount .ar-steed {
-  position: absolute;
-  inset: 0 -23%;
-  width: 146%;
-  height: 100%;
-}
-.ar-mount.ar-rise {
-  transform: translateY(-4%) rotate(-6deg);
-}
-.ar-hooves {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4%;
-  justify-items: center;
-}
-.ar .ar-hoof {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  width: min(100%, 26svh);
-  isolation: isolate;
-  background: none;
-  touch-action: none;
-  --lean: -3deg;
-}
-.ar .ar-hoof + .ar-hoof {
-  --lean: 3deg;
-}
-.ar-hoof::before,
-.ar-hoof::after {
-  content: '';
-  position: absolute;
-  inset: 2%;
-  z-index: -1;
-  clip-path: var(--rag);
-  rotate: var(--lean);
-  background: var(--dark) center/cover;
-}
-.ar-hoof::before {
-  translate: 0 5%;
-  background-image: var(--trim);
-}
-.ar-hoof.ar-next::after {
-  background-image: var(--red);
-}
-.ar-hoof strong {
-  font-size: min(8cqw, 4.5svh);
-  rotate: var(--lean);
-}
-.ar-shoe {
-  position: absolute;
-  width: 25%;
-  aspect-ratio: 1;
-  top: 10%;
-  background: url('/art/star.webp') center/contain no-repeat;
-  visibility: hidden;
-}
-.ar-hoof.ar-next .ar-shoe {
-  visibility: visible;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ar-hoof::after,
-  .ar-hoof strong {
-    transition: translate 140ms cubic-bezier(0.12, 0.86, 0.25, 1.35);
-  }
-  .ar-hoof:not(.ar-next)::after,
-  .ar-hoof:not(.ar-next) strong {
-    translate: 0 4%;
-    transition-duration: 46ms;
-  }
-}
 .ar-pad .ar-note {
   text-align: center;
-}
-@media (max-height: 560px) {
-  .ar-mount {
-    display: none;
-  }
-  .ar .ar-hoof {
-    height: clamp(72px, 26svh, 146px);
-    width: 100%;
-  }
-  .ar-hoof strong {
-    font-size: 24px;
-  }
-  .ar-shoe {
-    width: 24px;
-    top: 1%;
-  }
 }
 @media (max-height: 410px) {
   .ar-pad {
@@ -461,24 +199,9 @@
   justify-content: center;
 }
 .ar-cutout {
-  position: relative;
-  width: 100%;
-  height: 27cqh;
+  height: 19cqh;
   max-height: 21cqw;
-}
-.ar-hand {
-  position: absolute;
-  height: 100%;
-  bottom: 0;
-  left: 0;
-  transform: rotate(-20deg);
-}
-.ar-fruit {
-  position: absolute;
-  height: 80%;
-  bottom: 16%;
-  left: 22%;
-  transform: rotate(8deg);
+  filter: var(--lift);
 }
 .ar-countdown {
   font-size: min(10cqw, 18cqh);
@@ -520,21 +243,6 @@
   .ar-cutout {
     display: none;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ar-line,
-  .ar-horse {
-    transition: none;
-  }
-  .ar-horse.ar-rise,
-  .ar-mount.ar-rise {
-    transform: none;
-  }
-}
-
-.ar-lane-id,
-.ar-goal {
-  color: var(--ink);
 }
 .ar-host {
   color: var(--ivory, var(--paper));
@@ -579,14 +287,12 @@
 .ar .ar-square.ar-source {
   box-shadow: inset 0 0 0 4px var(--ink);
 }
-.ar-host .ar-lane-id {
-  padding: 0.22em 0.32em;
-}
 .ar-pad .ar-board {
+  box-shadow:
+    1px 3px var(--paper),
+    2px 6px #401b30,
+    2px 10px 10px #12091182;
   border-color: var(--sun);
-}
-.ar-chess .ar-cutout {
-  height: 19cqh;
 }
 .ar-legal::after {
   background: var(--sun);
@@ -595,6 +301,9 @@
   background: transparent;
 }
 .ar-pad .ar-heading > b {
+  padding: 0.12em 0.48em;
+  background: var(--dark) center/cover;
+  clip-path: var(--rag);
   font-family: var(--display);
   font-weight: 400;
   letter-spacing: 0.02em;
@@ -602,7 +311,7 @@
 }
 .ar-pad .ar-tag {
   clip-path: var(--rag);
-  background: var(--grain) center/cover;
+  background: var(--gilt) center/cover;
   color: var(--ink);
   rotate: 2deg;
 }

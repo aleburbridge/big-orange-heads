@@ -1,10 +1,24 @@
 # Big Orange Heads · Collage style and sources
 
-The cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV use the same cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
+The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
+
+## Lobby music
+
+[The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
 
 ## Player stats
 
 The [black stat icons](../public/art/stats/) use rounded outlines. [Lucide](https://lucide.dev/icons/) supplies the brain, flexed biceps, heart, handshake and clover from `lucide-react` 1.96.0 with a 2.25-unit stroke. Love pairs the same heart in two sizes, with a 2-unit stroke on the smaller heart. [Phosphor](https://github.com/phosphor-icons/core) supplies the stacked coins and praying hands from its bold set in `@phosphor-icons/core` 2.1.1. The [license notices](../public/art/stats/LICENSE.txt) ship with the artwork.
+
+## Horse Race
+
+The [track and phone artwork](../public/race/) comes from the Horse Race prototype and the user-supplied Japanese *Winning Post 2* cartridge image. The TV rebuilds the 256 × 224 course from `course.png` and `course.bin`. The latter is the prototype’s tile map compressed with gzip. Each sample contains 32 × 28 little-endian 16-bit indices into a sheet of 8 × 8 tiles, taken every fifth video frame starting at frame 550. The camera advances one sample every five original video frames (about 12 samples per second). The leader cues cuts to the bends, back straight and finish. The pack uses five views from `field.png` and their reflections. The phone keeps the side view, wood menu, wallpaper, notebook and paddock. [DotGothic16](../public/race/OFL.txt) supplies its lettering. Both screens use the same eight number discs with the turf-colored fringe removed and a light numeral on the dark second disc.
+
+The supplied `model.glb` provides the 24 poses of `gHorseIngoGallopingAnim`. Three.js rendered them with the model’s textures, flat shading and nearest-neighbor sampling. The [phone strip](../public/race/genie.webp) has 192 × 144 cells. The [TV sheet](../public/race/turns.webp) uses five 192 × 144 views and reflections to cover eight headings. Its side view restores the earlier angled camera. Epona and her polygon shadow use the full 4× canvas resolution above the pixelated course. The stall doors mask the full-size horses as they emerge. Reduced motion holds the camera on the straight and uses still poses.
+
+The [result board](../public/race/results.png) combines the race board, lamps and digits from the prototype window sheet. The TV fills it with live standings, the finish time and the times the leader reached three quarters and halfway. The horse names come from the prototype and its captured race, with エポナ for the Genie. The private screen uses the notebook and paddock for the winning side.
+
+These game assets are for the local adaptation. Check distribution rights before publishing. Neither the original cartridge nor the GLB ships with the build.
 
 ## Bumper Balls 64
 
@@ -16,19 +30,30 @@ The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 
 - The [reference frame](https://mario.wiki.gallery/images/4/40/Bumper_Balls1.png) informed camera pitch, lighting and composition. The phone camera looks down more steeply for aiming. Player names, contact shadows, metal ball throws and impact rings are rendered locally. The clock shows seconds until the platform closes.
 - Format references include PartyPlanner64’s [compression notes](https://github.com/PartyPlanner64/PartyPlanner64/wiki/Compression) and [model and motion formats](https://github.com/PartyPlanner64/PartyPlanner64/tree/master/packages/lib/models).
 
+## Temple Run
+
+The cat, movement sounds and two cutaways come from the supplied vertical cat video. The live race uses the supplied Minecraft 26.2 anvil and oak fence models, block and item textures, projectiles, XP orbs and HUD. The supplied Minecraft assets folder provides the bow, impact, anvil, lava and XP effects. See the [source notes](../assets/temple/README.md), [cat frame list](../assets/temple/cat.md) and [scenery notes](../assets/temple/world.md). Check rights to the supplied material before redistributing it.
+
+## Penguin’s Arena
+
+The Genie uses [Little Blue Penguin / Kororā](https://sketchfab.com/3d-models/little-blue-penguin-korora-8a58020139cf43bc821bfdfa01e13208) by Auckland Museum, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We simplified and rigged the supplied scan, animated it with stepped poses and rendered the [Ready cutout](../public/penguins/korora.webp) from its victory dance. See the [conversion notes](../assets/penguins/korora/README.md).
+
+The supplied Penguins Arena installation provides the remaining assets. Its rights are separate from the museum scan and public-domain collage. Check permission before distributing them. [penguin.glb](../public/penguins/penguin.glb) packages the original Torque player mesh, skin weights, idle, run, fire, hit, fall and dance clips, the snowball and four glaciers. The [forehead jewel](../public/penguins/jewel.glb) uses the Genie mask’s faceted stone and gold setting. It follows the kororā’s head through every pose. Human skins and expressions come from `data/shapes/player2` through `player4`. The HUD portraits and crosshair come from `client/ui`. The host uses the supplied `fire_bdn`, `impact_bdn` and `GuiPenguinDeath` effects. See [the asset notes](../assets/penguins/README.md) for the Flow of Ice terrain, glacier shelf and spawn points.
+
 ## Thing-Thing Arena Classic
 
 Thing-Thing Arena Classic uses the supplied game artwork for its arena, character animations, pickups and zombie sticker. See the [source asset notes](../assets/thing/README.md) for provenance, conversion details and distribution considerations.
 
 ## Collage and animation principles
 
-Aim for a vintage paper collage that feels playful and a little uncanny. The Genie gets much of that character from a halftone eye, a color eye and a toothy grin cut from an advertisement.
+Aim for a vintage paper collage that feels playful and a little uncanny. The animated Genie pairs a low-poly mask, hands, lamp and smoke with cut-paper butterflies.
 
 ### Artwork and construction
 
 Use the same rules in studies, placeholders and shipped screens.
 
-- **Illustration.** Build characters, scenery, decorative marks and cut lettering from public-domain fragments. Keep the original scans and colors. Record the creator, source URL, rights basis and cuts. If no suitable fragment exists, recompose or use readable type. Avoid generated illustrations, synthetic imitations of paper, arbitrary tints and complete pictures used as backdrops.
+- **3D models.** Use the [Blender CLI](#editing-the-genie-in-blender) for all model creation and updates. [Adapt a publicly available mesh first](ui-design.html#models). Check the license for modification and redistribution. Keep the source, creator, terms, attribution and changes here. Model from scratch only when a suitable mesh is unavailable.
+- **Illustration.** Use the [3D models](ui-design.html#genie) for the Genie, hands and lamp. Build the other characters, scenery, decorative marks and cut lettering from public-domain fragments. Keep the original scans and colors. Record the creator, source URL, rights basis and cuts. If no suitable fragment exists, recompose or use readable type. Avoid generated illustrations, synthetic imitations of paper, arbitrary tints and complete pictures used as backdrops.
 - **Construction.** Draw the shapes needed to hold, join, mask or operate the pieces. Authored vector paths can form a cabinet, rim, rope or indicator. Code can arrange sourced fragments, repeat a motif, clip a sheet and drive a mechanical display. Keep one accessible reading of repeated information.
 - **Finish.** Shade contact surfaces, dim a receding plane or use grayscale on a deliberately monochrome material. Keep the treatment local and reversible. Record the affected piece, purpose and method. Keep the original color outside that material. When sampling a printed color, record the source pixel and value as for the Genie's grin.
 
@@ -55,15 +80,73 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](.
 
 ### The Cloud Palace Genie
 
-The lobby, shared screen and phone use the same [face layers](../src/GenieFace.tsx) and [animation timing](../src/genieFace.css). The jeweled turban and color eye come from `palace.webp`. Both mouth poses use `grin.webp` so the lower lip moves without bringing the orange peel along. The brown egg identifies the Genie. Humans who receive an orange head keep the orange marker.
+Players can preview any mask in the lobby. During play, only the [current Genie](../src/genie/selection.ts) wears a mask on the shared screen and phones. At handoff, switch to the incoming Genie’s selection and restore the outgoing player’s human art. The default is [Bejeweled](../src/genie/mask.ts), an open-backed 3D mask. The supplied image guided the silhouette, facial planes, glowing eyes and forehead jewel. The mesh is original and uses no pixels from the reference. The [renderer](../src/genie/render.ts) projects the facets onto a transparent canvas, with a moving reflection and light from the lamp.
 
-| Feature | Poses and timing |
-| --- | --- |
-| Eyes | Open → half-closed → closed → half-closed → open every 5 seconds. The color eye follows the halftone eye by 45 ms. |
-| Mouth | Hold the original grin for 500 ms and the open mouth for 500 ms. The shadow is `#2D1307`, sampled at pixel `(326, 379)` in `palace.webp`. |
-| Reduced motion | Hold the open eyes and original grin. |
+The [hands and glove](#genie-hands-and-glove) use the mask’s lacquer, with gold trim and a cut stone on each cuff. The [lamp](../src/genie/pieces/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. [Smoke](../src/genie/smoke.ts) rises from the lamp opening behind the mask. The smoke and its glow match the mask’s hand color, including both Bejeweled finishes. In the lobby, [two more trails](../src/genie/GenieTrails.tsx) connect the mask to the cuffs. The curves follow the palm as it moves down the player list. Reduced motion holds the smoke still and updates its shape when the layout or player count changes.
 
-Check each pose at phone and TV sizes. Watch the loop for stray corners, gaps and shifting paper edges. With reduced motion enabled, the expression should still read clearly. Keep controls still and every score legible throughout.
+Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. On the host homepage, both finishes follow the mouse across the window. The face turns and nods toward the cursor, then centers when the mouse leaves or the window loses focus. It blinks in place between movements. The phone and in-game faces keep their eight-second turn. The Genie animates at 20 frames per second, including mouse tracking, hands and smoke. The brass lamp stays still. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
+
+### Editing the Genie in Blender
+
+Use the Blender CLI for model creation and updates throughout the project. The [editable Genie scene](../assets/genie.blend) contains the eight masks, hands, glove, lamp and crystals. Use a background Python script to edit the scene and save the source. Run these commands from the repository root after saving changes. The export was tested with Blender 4.5.3 LTS. On macOS, substitute `/Applications/Blender.app/Contents/MacOS/Blender` for `blender` if needed.
+
+```sh
+blender --background --factory-startup assets/genie.blend --python-exit-code 1 --python scripts/export-genie.py
+npm test -- src/genie
+node scripts/print-genie.mjs
+```
+
+The [exporter](../scripts/export-genie.py) reads the local mesh of each named object. Apply modifiers, rotation and scale in Blender. Object locations only arrange the gallery. Keep each object's `origin` property for placement on the canvas. One Blender unit spans 100 canvas units. The face points toward Blender’s negative Y axis. The exporter flips the winding for downward screen Y and stores the depth toward the viewer as Z.
+
+Material names are either `#RRGGBB` colors or [renderer surface names](../src/genie/mask.ts). Preserve the relative shape keys `blink` and `smile` on Bejeweled and `sorrow` on Drama. The game blends their vertex offsets at runtime. Check the still pose, both turns, both Drama expressions and the [small portraits](#small-portraits-and-minigames). Commit the scene, [on-demand masks](../src/genie/models/), [shared pieces](../src/genie/pieces/) and regenerated prints together. Playing and building the game require no Blender installation.
+
+### Genie masks
+
+Use **Bejeweled, Batman and Japanese Oni** as the style references. Check the silhouette from straight ahead and on both turns before adding fine features.
+
+- **Follow the contours.** Build broad, roughly square quads in rows across the brow, cheeks and jaw. Turn the rows around eyes and curved openings. Give each panel one reflection and one fine outline. Preserve those edges in the canvas export so the renderer skips internal diagonals.
+- **Use points deliberately.** Taper a row into a triangle at a horn, fang, ear or beak. Leave clear space around the eyes and mouth. Check that adjacent panels share edges and hold their shape in every expression.
+- **Fit the jewel.** Keep Bejeweled’s original stone and bezel. On each alternate mask, parent a copy named `<mask>-gem` to the shell with its origin at the center of the stone’s front face. Tilt it with the forehead, scale uniformly and fit the back edge of the gold setting to the surface. The [exporter](../scripts/export-genie.py) bakes the mounts into [gems.json](../src/genie/pieces/gems.json). Check that the glint follows the gem through turns and nods.
+- **Carry the color through the pose.** Set the [hand palette](../src/genie/props.ts) from the main lacquer or a distinctive accent. Match both lobby hands, the wheel pointer, the offering hand and the Genie’s boxing gloves. Shade the cuff darker and preserve its gold trim and stone. Oni uses red. Human boxers keep their own gloves.
+
+| Mask | Four-sided shell panels | Hand and glove color |
+| --- | ---: | --- |
+| Bejeweled | 124 including the setting | Violet or Amber |
+| Batman | 86 | Slate |
+| Japanese Oni | 54 | Vermilion |
+| Tiki | 74 | Chestnut |
+| Drama | 68 | Porcelain |
+| Plague Doctor | 76 | Plum |
+| Cat | 88 | Rose |
+| Majora’s Mask | 72 | Violet |
+
+The supplied `captainfalcon.glb` shows Polygon Captain Falcon. Its spherical and linear texture mapping meshes have 180 and 12 triangles respectively. Use their combined **192 triangles** as the target for each alternate shell, each hand, the glove and the lamp. Each alternate shell has a separate 58-triangle jewel and setting, giving 250 triangles when assembled. Preserve the original Bejeweled mask with its 162 panels (294 triangles), violet Opal finish, fine outlines and glowing eyes. Draw the same fine lines along every visible facet on all eight masks, including both Drama expressions. The canvas renderer applies pale lines in Opal and warm gold lines in Amber. The [model tests](../src/genie/genie.test.ts) allow a 5% difference. The reference’s 32 × 32 texture informed the stepped reflection, pale pink highlights and plum shadows. The game calculates its own colors from the turning facets and retains each mask’s identifying accents. No Captain Falcon mesh, pixels or animation clips ship with the game.
+
+Cat draws on a [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) model from Mint. The other alternate masks use the supplied references below.
+
+- **Tiki** adapts the supplied `Aku Aku.fbx` from `aku-aku.zip`. The Blender model follows the four feather outlines and the tapered wooden face. Keep the raised orange brows above green-rimmed yellow eyes, the ochre nose, red lips and leaf beard. Fit the jewel below the feather roots. Match the hands and gloves to the chestnut wood. The archive includes no author or license file.
+- **Drama** adapts Bejeweled’s open shell construction to the supplied theater mask image. Its [porcelain face](../src/genie/drama.ts) shares one mesh across comedy and tragedy. The brow, cheeks and mouth move with the round result. Keep both eyes and the mouth open through the mesh in both expressions.
+- **Japanese Oni** adapts the supplied `onimask.obj` from `oni-mask.zip`. The 192-triangle shell follows the sculpt’s curved horns, brow, flared nose, cheekbones and sweeping tusks. Keep the eyes and mouth open. Use red lacquer, gold horns and ivory teeth. The archive contains no credit or license file.
+- **Plague Doctor** adapts `mask_with_glasses_final.obj` from the supplied `plague-mask-sculpting.zip`. The hooked beak follows cross-sections of the sculpt, shortened in depth to fit the canvas on turns. A copper strip follows the stitched seam. Keep the raised goggles, brass rims, teal lenses and plum shell. Omit the rear straps and individual rivets. The archive contains no author credit or license file.
+- **Cat** uses rose cheek stripes, raised ear folds and open eye slits inspired by the [kitsune mask](https://mint.gg/free-3d-models/kitsune-fox-mask).
+- **Majora’s Mask** adapts the supplied `model.glb`. The 90-triangle file included a flat back. The rebuilt heart-shaped shell follows the original silhouette, with concentric octagonal eye rings and ten tapered spikes. The supplied model is separate from the CC0 collection.
+- **Batman** adapts the supplied [The Dark Knight Rises Batman Cowl](https://www.thingiverse.com/thing:2479517) by Killonious ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). The mask follows the printed cowl’s surface with a new 192-triangle front shell, slate facets, white eyes and an open jaw.
+
+### Genie hands and glove
+
+The three open-backed meshes in [genie.blend](../assets/genie.blend) adapt poses from Mint’s [Pointing Hand](https://mint.gg/free-3d-models/pointing-hand), [Open Palm Hand](https://mint.gg/free-3d-models/open-palm-hand) and [Boxing Glove](https://mint.gg/free-3d-models/boxing-glove). All three references are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required. The front and side views guided the bends of the fingers and the volume of the padded glove. The [earlier engravings](#lobby-background-and-hands) guided the direction of each gesture.
+
+- [Point](../src/genie/pieces/point.json) has 91 quads and 10 triangles. Extend the index finger toward the wheel and curl three knuckles under the thumb.
+- [Palm](../src/genie/pieces/palm.json) has 87 quads and 18 triangles. Cup the palm and lift the fingertips. Leave space between them so the gesture reads when mirrored for a choice.
+- [Glove](../src/genie/pieces/glove.json) has 96 quads. Wrap the rows over the padding and tuck the raised thumb toward the face. Both teams use this shape. Only the Genie’s gloves follow the mask color.
+
+Each count includes the flared cuff and its gold-set stone, for 192 triangles per pose after triangulation. Keep the panels facing the viewer throughout the turn. Check that the [smoke trails](../src/genie/GenieTrails.tsx) still meet the cuffs in the lobby.
+
+### Golden Genie Lamp
+
+[Golden Genie Lamp by Mint](https://mint.gg/free-3d-models/golden-genie-lamp) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [source GLB](https://cdn.mint.gg/owned-artifacts/b77674068fc2aa22917738d3b0d9870624e7aa9830046ac29796fe20b532215b). No attribution required.
+
+The lamp follows the left-facing silhouette of the Mint model. Its open-backed shell uses 93 four-sided panels and 6 triangles (192 triangles when triangulated). Run the panel rows around the domed lid, bowl and flared foot. Follow the bend of the spout and the curl of the handle with a raised ridge. Keep the dark opening in the flared lip under the smoke and the handle open through the full turn. Leave the brass bowl free of jewels and settings.
 
 ## Cloud Palace
 
@@ -71,30 +154,38 @@ The host uses [Cloud Palace, cut 1](backgrounds.html#clouds-1) in the lobby, bet
 
 The [Forum scoreboard](../src/Jumbotron.tsx) uses flat SVG layers on two angled faces. Both use the same live score. The narrower nameplate sits behind the cabinet. The board hangs from a [single rope](../src/forum-rope.svg) and sways gently unless reduced motion is enabled.
 
-The four WebP files in [src/sky](../src/sky/) come from the [paper sky study](backdrops.js). To reprint them after changing the study, run `node scripts/print-cloud-palace.mjs` with Playwright Chromium installed. The script uses the local clippings and keeps the extra paper around the edges for tilt. The regular build uses the checked-in prints.
+The four Cloud Palace prints in [src/sky](../src/sky/) come from the [paper sky study](backdrops.js). To reprint them after changing the study, run `node scripts/print-cloud-palace.mjs` with Playwright Chromium installed. The script uses the local clippings and keeps the extra paper around the edges for tilt. The regular build uses the checked-in prints.
 
 Inspect the [Forum layers](host.html#forum) and [Cloud Palace planes](host.html#palace) in the [Ready composition](host.html). The study uses the game’s stylesheets and artwork with a fixed public scene. [Refresh the study](development.md#ui-studies) when the scene changes.
 
+## Orrery
+
+The phone uses [Orrery, cut 4](backgrounds.html#orrery-4). Run `node scripts/print-cloud-palace.mjs --orrery` to print the meteor field, atlas and orbit rings at 1080 × 1920 with the same bleed. The [phone layout](../src/sky/orrery.css) places the original Jupiter and Saturn clippings separately so the rings stay circular when the phone turns. At Ready on a short landscape screen, Saturn moves to the left of the instructions.
+
+The sky and foreground share the phone’s tilt. Grain stays on the glass behind the artwork and controls. During play and private choices, the camera holds still and only the meteor field and faint orbits remain.
+
 ### Small portraits and minigames
 
-The still portrait in `genie.webp` uses the reduced-motion pose. Take the rectangle at (214, 0), 352 × 464, from the 780 × 688 face. Keep the background transparent. The roster, phone seat mark and motion game scores use this cut at small sizes.
+Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh the transparent renders in `public/art/` and `public/art/masks/`. The [printer](../scripts/print-genie.mjs) uses the game meshes at fixed poses. The normal build uses the checked-in prints.
 
-For the two action poses, center the same portrait on the coordinates below. The body and wings use the original clippings in the register. The masks trim the old heads from the assembled figures in [the previous artwork](https://github.com/aleburbridge/big-orange-heads/tree/2b6faeb69dc88e17cd94b2fc8a211b8d785c6a05/public/art).
-
-| Figure | Base and retained area in pixels | Portrait center, scale and clockwise rotation |
-| --- | --- | --- |
-| Punching | `boxer.webp` · `M0 165 L91 165 110 172 126 182 155 195 185 195 206 185 221 174 236 166 250 162 420 150 V435 H0 Z` | (164, 103), 42.8%, −6° |
-| Genie rider | `horse.webp` · `M0 0 H172 L176 80 185 109 210 133 240 138 275 118 289 90 291 0 H456 V270 H0 Z` | (231, 81), 34.2%, 7° |
+- `genie.webp` shows the front of the mask on the roster, phone, motion scores and Thing-Thing player.
+- `genieHorse.webp` turns the mask towards the finish line over the same wings and saddle as the Steeplechase rider in `horse.webp`. The Genie waves a [1920s Stetson](https://commons.wikimedia.org/wiki/File:Stetson_cowboy_hat_1920s_renovated_6.JPG) from a public-domain photograph by -oo0(GoldTrader)0oo-. The printer clips the [640-pixel copy](../assets/portraits/stetson.jpg), tilts the crown and places the tip of the curled brim between the Genie’s thumb and finger in `hat.webp`. The cuff pivots with the rider on the wheel and Ready screens. Reduced motion holds the hat aloft.
+- `boxer.webp` pairs the active Genie’s mask with two raised gloves in their Punching lane and on their phone. The Genie’s score badge uses the same mask.
+- `chess.webp` uses the [pinch pose](../assets/pinch.blend) adapted from the Genie’s pointing hand in Blender. The supplied photo guided the grip. The [printer](../scripts/print-genie.mjs) mirrors the [supplied white knight](../assets/chess/knight.png) to face left and places it behind the thumb and in front of the index finger. The wheel and Ready stickers lift and set down the piece. The host keeps it still beside the live board. Both boards use the original orientation with a shadow on the light squares.
+- `humanBoxer.webp` pairs the Steeplechase Face with the gloves for human lanes and controls. The Punching sticker keeps the face and two copies of `glove.webp` separate so one glove can jab. On the wheel and host, the Genie rides and boxes. On phones, each player sees their own role.
+- The Genie’s palm tosses the winged telephone, supports the human rider’s galloping horse and launches the Temple Run cat. In Penguin’s Arena it bounces a snowball cut from the [game’s snow texture](../public/penguins/snow1.jpg) beside the kororā. In the host showdown it presents two Steeplechase marbles from the overhead view.
+- `keycard.webp` uses the same grip as the knight to lift the card away from the zombie. The card is pickup 21 in [Thing-Thing’s sprite sheet](../public/thing/objects.webp), cropped at (249, 696) to 37 × 48 pixels.
+- Each mask’s `point.webp` points at the wheel. Its mirrored `hand.webp` presents a game or partner choice. The studies use the same lamp and hand poses as the lobby.
 
 ## How to trace a cut
 
-The [clipping register](clippings.json) maps each WebP in `public/art/` to a list of zero-based indices into `clippings`. Each clipping records the scan filename, the bounding rectangle in percentages of that scan (left, top, width, height), and a CSS clipping path or `null` for a rectangular cut. Paths are relative to the crop except on the individually clipped `title-` scans, whose paths use the original scan. Coordinates are rounded to four decimal places. The finished WebP files preserve the assembled layouts, including repeated, mirrored and rotated fragments.
+The [clipping register](clippings.json) maps the scanned components of each WebP in `public/art/` to a list of zero-based indices into `clippings`. An empty list marks a pure 3D render. Each clipping records the scan filename, the bounding rectangle in percentages of that scan (left, top, width, height), and a CSS clipping path or `null` for a rectangular cut. Paths are relative to the crop except on the individually clipped `title-` scans, whose paths use the original scan. Coordinates are rounded to four decimal places. The finished WebP files preserve the assembled layouts, including repeated, mirrored and rotated fragments.
 
 The scan names below identify sources. The game downloads no assets at runtime from these institutions. The public-domain statements describe the source register’s U.S. basis. Some credits link to the original scan as well as the holding institution.
 
 ## Lobby background and hands
 
-The original star chart crop remains in `hercules.webp`. Both hand engravings are cut out against the same cream paper as the lobby cards. The smoke trails use the painted sky from `clouds.webp`.
+The original star chart crop remains in `hercules.webp`. The earlier hand engravings guided the poses of the 3D hands. The cuff jewels stay on the hands. The offline studies use a still frame of the smoke in `smoke.webp`.
 
 - `stars.jpg` · [Star Cluster in Hercules, plate XIV, Étienne Léopold Trouvelot, 1882](https://commons.wikimedia.org/wiki/File:Trouvelot_-_Star_Cluster_in_Hercules.jpg). Public domain. [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Trouvelot_-_Star_Cluster_in_Hercules.jpg/1280px-Trouvelot_-_Star_Cluster_in_Hercules.jpg)
 - `index.svg` · [Index 435, John Polhemus Printing Co., 1895](https://commons.wikimedia.org/wiki/File:Polhemus_Index_435.svg). Public domain. [Printer’s pointing hand](https://upload.wikimedia.org/wikipedia/commons/4/42/Polhemus_Index_435.svg)
@@ -108,7 +199,7 @@ Garitzko released the photograph into the public domain worldwide. The silhouett
 
 ## [Genie Lamps 1, Vicki Nunn](https://commons.wikimedia.org/wiki/File:Genie_Lamps_1.JPG)
 
-Public domain. Vicki Nunn, the copyright holder, released the photograph into the public domain worldwide.
+The earlier collage used this lamp photograph. Vicki Nunn, the copyright holder, released the photograph into the public domain worldwide.
 
 - `genie-lamp.jpg` · [Scan](https://upload.wikimedia.org/wikipedia/commons/4/43/Genie_Lamps_1.JPG)
 
@@ -118,11 +209,11 @@ Public domain, U.S. government photograph and worldwide public domain release by
 
 - `cut-orangeB.jpg`
 
-## [Mediterranean Sweet, USDA Pomological Watercolor Collection, March 12, 1919](https://commons.wikimedia.org/wiki/File:Pomological_Watercolor_POM00006462.jpg)
+## Steeplechase Face
 
-Public domain in the United States, U.S. Department of Agriculture.
+The [supplied Coney Island print](../assets/portraits/steeplechase.png) provides the human portrait. The printer clips the face at the hairline, ears and chin, retaining the original color and halftone. The scan came without licensing information. Check its rights before redistributing the artwork.
 
-- `cut-orange.jpg`
+The human portrait appears on the phone and roster, motion scores and fallback showdown balls. A whole orange remains a separate status marker. The [riderless horse](../assets/portraits/horse.png) and [Oracle hands and stars](../assets/portraits/surround.webp) preserve the original collage layers. The Oracle’s blinking eye rides on Saturn.
 
 ## [Stars and Constellations, chart of the North and South Poles, 19th century](https://commons.wikimedia.org/wiki/File:STARS_and_CONSTELLATIONS_Chart_North_and_South_Pole_Star_Map.jpg)
 
@@ -170,7 +261,9 @@ Public domain in the United States, published in 1897. Library of Congress, LC-D
 
 Public domain in the United States, published before 1920. Library of Congress, LC-DIG-ppmsca-78899.
 
-- `prop-glass.jpg`
+- `prop-glass.jpg` · [Library of Congress scan](https://tile.loc.gov/storage-services/service/pnp/ppmsca/78800/78899v.jpg)
+
+The [glass crop](../assets/spill/glass.png) starts at (75, 43) in the 441 × 1024 scan. The printer cuts out the bowl and mirrors the visible half of the foot. Each mask’s `glass.webp` balances it on the Genie’s open hand. The hand and glass tilt together on the host and phones. A gold dot marks the phone’s tilt inside the target ring.
 
 ## [Desk Stand for Two-Wire System, figure 400 from Cyclopedia of Telephony and Telegraphy, volume 2, American School of Correspondence, Chicago, 1919](https://www.gutenberg.org/files/33437/33437-h/33437-h.htm#Page_204)
 
@@ -421,7 +514,6 @@ Public domain. New York, Charles Scribner’s Sons, 1882. Artist died 1895. Scan
 
 Public domain in the United States, published before 1931. Library of Congress Prints & Photographs Division. No known restrictions on publication.
 
-- `seance-midnight.jpg` · [Scan](https://cdn.loc.gov/master/pnp/cph/3g10000/3g13000/3g13400/3g13437u.tif)
 - `seance-glance.jpg` · [Scan](https://cdn.loc.gov/master/pnp/cph/3g10000/3g13000/3g13400/3g13437u.tif)
 
 ## [Modern Magic. A practical treatise on the art of conjuring, p. 149. Professor Hoffmann, G. Routledge and Sons, 1885.](https://archive.org/details/modernmagicpract00hoff_0/page/149/mode/1up)

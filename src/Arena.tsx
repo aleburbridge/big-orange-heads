@@ -1,12 +1,14 @@
+import { moodOf } from './genie/selection'
+import { GenieArt } from './GenieArt'
 import { prepareShowdown, showdownTitle } from './showdown'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { RoundPanel } from './RoundPanel'
 import { CloudPalace } from './sky/CloudPalace'
 import { GenieName } from './GenieName'
 import { Scoreboard } from './Scoreboard'
-import { Crown, Flame, RotateCcw, House } from 'lucide-react'
+import { Gem, Flame, RotateCcw, House } from 'lucide-react'
 import { CutType } from './Lettering'
-import { Scrap, Sticker, Mascot, Countdown, sideName } from './common'
+import { Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
 import { flightMs, isLive, isShowdown, isReady } from './messages'
 import { games } from './catalog'
@@ -76,9 +78,9 @@ function Stage({ game: g }: { game: MatchView }) {
       {g.phase === 'spin' && (
         <div className="draw">
           <div className="barker">
-            <Mascot kind="palace" />
+            <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
             <p>
-              <Crown /> {person} is Genie
+              <Gem /> {person} is Genie
             </p>
           </div>
           <Wheel game={g} />
@@ -87,15 +89,7 @@ function Stage({ game: g }: { game: MatchView }) {
       {isReady(g.phase) && (
         <>
           <div className="playbill" aria-hidden="true">
-            {isShowdown(g.phase) ? (
-              <>
-                <Scrap kind="planet" />
-                <Scrap kind="saturn" />
-              </>
-            ) : (
-              <Sticker game={g.game} />
-            )}
-            <Scrap kind="hand" />
+            <Sticker game={isShowdown(g.phase) ? 'showdown' : g.game} />
           </div>
           <div className="announcement">
             <h1>
@@ -108,12 +102,12 @@ function Stage({ game: g }: { game: MatchView }) {
             )}
             {isShowdown(g.phase) ? (
               <div className="advantage">
-                <Crown /> {person} can throw metal balls.
+                <Gem /> {person} can throw metal balls.
               </div>
             ) : (
               g.readyCue && (
                 <div className="advantage">
-                  <Crown /> {g.readyCue}
+                  <Gem /> {g.readyCue}
                 </div>
               )
             )}
@@ -128,7 +122,21 @@ function Stage({ game: g }: { game: MatchView }) {
       )}
       {choice && (
         <>
-          <Mascot kind={g.phase === 'vote' ? 'tiger' : g.phase === 'wish' ? 'oracle' : 'palace'} />
+          <Mascot
+            mask={g.genieMask}
+            mood={moodOf(g)}
+            kind={
+              g.genieMask === 'drama' ||
+              (g.phase === 'wish' && g.winner === 'genie') ||
+              (g.phase === 'vote' && g.losingSide === 'genie')
+                ? 'palace'
+                : g.phase === 'vote'
+                  ? 'tiger'
+                  : g.phase === 'wish'
+                    ? 'oracle'
+                    : 'palace'
+            }
+          />
           <div className="announcement">
             <div className="timed-head">
               <span className="tag">
@@ -161,8 +169,8 @@ function Stage({ game: g }: { game: MatchView }) {
       {g.phase === 'reveal' && (
         <>
           <div className="wishing-lamp" aria-hidden="true">
-            <div className="genie-mist" />
-            <div className="genie-lamp" />
+            <GenieArt part="smoke" mask={g.genieMask} />
+            <GenieArt part="lamp" />
           </div>
           <div className="announcement">
             <h1>
@@ -181,10 +189,10 @@ function Stage({ game: g }: { game: MatchView }) {
       )}
       {g.phase === 'handoff' && (
         <>
-          <Mascot kind="palace" />
+          <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
           <div className="announcement">
             <span className="tag">
-              <Crown /> New Genie
+              <Gem /> New Genie
             </span>
             <h1>
               <GenieName>{person}</GenieName>
@@ -211,7 +219,7 @@ export function Arena({
     return (
       <CloudPalace movable={false}>
         <div className="victory">
-          <Mascot kind="palace" />
+          <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
           <div>
             <h1>
               {g.genieName} <CutType stock="sky">wins!</CutType>
@@ -219,10 +227,10 @@ export function Arena({
 
             <div className="replay">
               <button className="action" disabled={!canStart} onClick={start}>
-                <RotateCcw /> Rematch
+                <RotateCcw /> <span>Rematch</span>
               </button>
               <button className="action secondary" onClick={lobby}>
-                <House /> Lobby
+                <House /> <span>Lobby</span>
               </button>
             </div>
           </div>

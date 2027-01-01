@@ -70,16 +70,13 @@ export function scoreboard(r: Round, kind: 'throw' | 'spill' | 'punch', label: s
   const count = r.players.length
   lanes.style.gridTemplateColumns =
     'repeat(' + (count <= 4 ? count : Math.ceil(count / 2)) + ', minmax(0, 1fr))'
-  const columns = r.players.map((p, index) => {
+  const columns = r.players.map((p) => {
     const lane = el(lanes, 'div', 'lane' + (p.id === r.genieId ? ' mo-genie' : ''))
     const number = el(lane, 'span', 'number')
     const scene = el(lane, 'div', 'scene')
     const status = el(lane, 'span', 'status', p.id === r.genieId ? 'Genie' : 'Human')
     const tag = el(lane, 'div', 'tag')
-    const portrait = el(tag, 'i', 'portrait')
-    const icons = ['slice', 'moon', 'planet', 'mars', 'saturn', 'eye', 'orange', 'lamp']
-    const icon = p.id === r.genieId ? 'genie' : icons[index]
-    portrait.style.backgroundImage = `url(${import.meta.env.BASE_URL}art/${icon}.webp)`
+    el(tag, 'i', 'portrait')
     const name = el(tag, 'span', 'name')
     if (p.name.length <= 10 && /^[A-Za-z0-9 ]+$/.test(p.name)) {
       letter(name, p.name)
@@ -121,7 +118,8 @@ export function controls(phone: Phone, sensor: Sensor) {
   const pad = el(root, 'button', 'pad')
   pad.type = 'button'
   const help = el(root, 'div', 'help')
-  const mode = el(root, 'button', 'mode', 'Enable motion')
+  const mode = el(root, 'button', 'mode')
+  const modeLabel = el(mode, 'span', 'mode-label', 'Enable motion')
   mode.type = 'button'
   const note = el(root, 'span', 'note', '')
   let wanted = false,
@@ -137,14 +135,14 @@ export function controls(phone: Phone, sensor: Sensor) {
     clearTimeout(watchdog)
     if (sensor.type === 'tilt') window.removeEventListener('deviceorientation', orient)
     else window.removeEventListener('devicemotion', motion)
-    mode.textContent = 'Enable motion'
+    modeLabel.textContent = 'Enable motion'
     note.textContent = status
   }
   function reading() {
     if (!wanted || disposed) return
     if (!live) {
       live = true
-      mode.textContent = 'Use touch'
+      modeLabel.textContent = 'Use touch'
       note.textContent = 'Motion active'
     }
     clearTimeout(watchdog)
@@ -161,7 +159,7 @@ export function controls(phone: Phone, sensor: Sensor) {
     if (!window.isSecureContext || !api) return touch('Motion unavailable · touch active')
     const token = ++request
     wanted = true
-    mode.textContent = 'Use touch'
+    modeLabel.textContent = 'Use touch'
     note.textContent = 'Checking motion…'
     try {
       const permission = api.requestPermission ? await api.requestPermission() : 'granted'

@@ -117,8 +117,7 @@
   rotate: 15deg;
 }
 .mo-spill .mo-scene::before {
-  background-image: url('/art/planet.webp');
-  inset: 5% 2% 14%;
+  content: none;
 }
 .mo-lane:nth-child(even)::after {
   transform: scaleX(-1);
@@ -185,7 +184,10 @@
   flex: none;
   width: min(18cqw, 12cqh);
   aspect-ratio: 1;
-  background: center / contain no-repeat;
+  background: url('/art/human.webp') center / contain no-repeat;
+}
+.mo-genie .mo-portrait {
+  background-image: var(--genie-icon, url('/art/genie.webp'));
 }
 .mo-scene {
   position: relative;
@@ -215,19 +217,23 @@
   background: center / contain no-repeat;
 }
 .mo-target {
-  background-image: url('/art/boxer.webp');
+  background-image: url('/art/humanBoxer.webp');
   transform-origin: 50% 95%;
+}
+.mo-genie .mo-target,
+.phone[data-genie] .mo-target {
+  background-image: var(--genie-boxer, url('/art/boxer.webp'));
 }
 .mo-handset {
   background-image: url('/art/phone.webp');
   transform-origin: 50% 75%;
 }
 .mo-cup {
-  background-image: url('/art/glass.webp');
+  background-image: var(--genie-glass, url('/art/glass.webp'));
   transform-origin: 50% 74%;
 }
 .mo-scene .mo-target {
-  inset: -3% -10% 0 -12%;
+  inset: 0;
 }
 .mo-scene .mo-handset {
   top: auto;
@@ -275,6 +281,13 @@
   white-space: nowrap;
   font-size: min(8.6vw, 4.8dvh, 42px);
 }
+.mo-header .mo-value,
+.mo-header .mo-time {
+  padding-inline: 0.25em;
+  background: var(--dark) center/cover;
+  clip-path: var(--rag);
+  width: 100%;
+}
 .mo-header .mo-time {
   font-size: 0.85em;
 }
@@ -312,6 +325,9 @@
   height: min(76cqh, 81cqw);
   background: url('/art/eclipse.webp') center / cover;
   z-index: -1;
+}
+.mo-pad :is(.mo-target, .mo-handset, .mo-call, .mo-cup, .mo-dot) {
+  filter: var(--lift);
 }
 .mo-pad .mo-target {
   inset: -6% 0 13%;
@@ -351,6 +367,7 @@
   height: min(63cqh, 70cqw);
 }
 .mo-pad.mo-balance::after {
+  background: var(--dark) center / cover;
   height: min(60cqh, 67cqw);
 }
 .mo-pad.mo-danger::before,
@@ -358,7 +375,7 @@
   background: var(--red);
 }
 .mo-pad .mo-cup {
-  inset: -9% 17% 32%;
+  inset: 0 17% 32%;
 }
 .mo-pad .mo-gauge {
   bottom: 22%;
@@ -383,13 +400,15 @@
 }
 .mo-dot {
   width: min(10cqw, 10cqh);
-  background: url('/art/planet.webp') center / contain no-repeat;
+  background: var(--sun);
   outline: 2px solid var(--paper);
 }
 .mo-danger .mo-ring {
   border-color: var(--sun);
 }
 .mo-controls .mo-mode {
+  --stock: var(--gilt);
+  --edge: var(--deckle);
   font: 800 14px/1.1 var(--hand);
   min-height: 44px;
   color: var(--ink);
@@ -408,6 +427,9 @@
   text-wrap: balance;
 }
 .mo-help {
+  background: var(--dark) center/cover;
+  clip-path: var(--rag);
+  padding-inline: 10px;
   font-size: clamp(14px, 1.8dvh, 18px);
   min-height: 2.65em;
 }

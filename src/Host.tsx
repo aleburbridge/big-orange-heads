@@ -1,3 +1,7 @@
+import { isMask, maskStyle, moodOf, defaultMask, type Mask } from './genie/selection'
+import { GenieArt } from './GenieArt'
+import { stepGenieMotion } from './genie/timing'
+import { GenieTrails } from './genie/GenieTrails'
 import { showdownTitle } from './showdown'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -21,16 +25,16 @@ import { isLive, isShowdown } from './messages'
 import { validSize, createGame } from './gameState'
 import { games } from './catalog'
 import { Mascot, Modal, Star } from './common'
-import { LobbySmoke } from './LobbySmoke'
 import { Arena } from './Arena'
 import { CloudPalace } from './sky/CloudPalace'
 import { Masthead, CutType } from './Lettering'
+import { LobbyMusic } from './LobbyMusic'
 import './host.css'
 
 type Panel = Seat | 'rules' | 'network' | 'restart' | 'lobby'
 type Signal = { hits: number; time: number; tilt?: number; seq?: number }
 const hosted = import.meta.env.MODE === 'pages'
-function QR({ link, point }: { link: string; point?: boolean }) {
+function QR({ link, point, mask }: { link: string; point?: boolean; mask?: Mask }) {
   const [src, setSrc] = useState('')
   const [copied, setCopied] = useState(false)
   useEffect(() => {
@@ -48,7 +52,8 @@ function QR({ link, point }: { link: string; point?: boolean }) {
         <CutType stock="book">Scan to join</CutType>
         {point && (
           <span aria-hidden="true" className="lobby-hand pointer-hand">
-            <i />
+            <GenieArt part="point" mask={mask} />
+            <span className="cuff" />
           </span>
         )}
       </h2>
@@ -97,18 +102,28 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const [starting, setStarting] = useState(false)
   const [full, setFull] = useState(false)
   const peers = useRef<Seat[]>([])
+  // Seats survive a dropped phone connection. Forget a choice only when its seat leaves.
+  const choices = useRef(new Map<string, Mask>())
+  const [preview, setPreview] = useState<string>()
   const signals = useRef(new Map<string, Signal>())
   const net = useRef<HostLink | undefined>(undefined)
   const session = useRef<Session | undefined>(undefined)
   const screen = useRef<HTMLDivElement>(null)
   const active = session.current?.view()
+  const previewMask = preview ? choices.current.get(preview) : undefined
   const seats = peers.current
   const canStart = validSize(seats.length) && seats.every((p) => p.connected) && !starting
 
   function lobbyUpdate() {
     const current = peers.current
     current.forEach(({ id, connected }, index) => {
-      if (connected) net.current?.send(id, { type: 'lobby', index, count: current.length })
+      if (connected)
+        net.current?.send(id, {
+          type: 'lobby',
+          index,
+          count: current.length,
+          mask: choices.current.get(id) ?? defaultMask,
+        })
     })
   }
   useEffect(() => {
@@ -125,6 +140,8 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         const changed =
           was.length !== next.length ||
           next.some((seat, i) => seat.id !== was[i]?.id || seat.connected !== was[i]?.connected)
+        for (const id of choices.current.keys())
+          if (!next.some((p) => p.id === id)) choices.current.delete(id)
         peers.current = next
         if (changed) {
           next.forEach((p) => {
@@ -142,8 +159,17 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           return
         }
         if (!record(msg)) return
+        if (msg.type === 'mask' && delivery === 'reliable' && isMask(msg.mask)) {
+          if (!peers.current.some((p) => p.id === id && p.connected)) return
+          choices.current.set(id, msg.mask)
+          setPreview(id)
+          lobbyUpdate()
+          update()
+          return
+        }
         const signal = signals.current.get(id) ?? { hits: 0, time: 0 }
         if (msg.type === 'buzz' && delivery === 'reliable') {
+          setPreview(id)
           signal.hits++
           signal.time = performance.now()
           update()
@@ -182,7 +208,12 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     try {
       const options = await readOptions()
       if (attempt !== generation.current) return
-      const roster = peers.current
+      const roster = peers.current.map(({ id, name, connected }) => ({
+        id,
+        name,
+        connected,
+        mask: choices.current.get(id) ?? defaultMask,
+      }))
       if (!validSize(roster.length) || (!active && roster.some((p) => !p.connected)))
         throw Error('Waiting for all phones to connect.')
       const game = new Session(createGame(roster, options, { games }), {
@@ -218,6 +249,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const actions = { restart: () => setPanel('restart'), lobby: () => setPanel('lobby') }
   return (
     <main
+      style={maskStyle(active?.genieMask, moodOf(active))}
       className={
         'host ' + (!active ? 'lobby-show' : isLive(active.phase) || active.cue ? 'live on-air' : 'live')
       }
@@ -241,18 +273,19 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           {!active && lobbyActions}
           {active?.phase === 'victory' ? null : !active ? (
             <button onClick={() => setPanel('rules')}>
-              <CircleHelp /> How to play
+              <CircleHelp /> <span>How to play</span>
             </button>
           ) : (
             <>
               <button onClick={actions.restart}>
-                <RotateCcw /> Restart
+                <RotateCcw /> <span>Restart</span>
               </button>
               <button onClick={actions.lobby}>
-                <House /> Lobby
+                <House /> <span>Lobby</span>
               </button>
             </>
           )}
+          {!active && <LobbyMusic />}
           <button
             className="icon"
             aria-label="Connections"
@@ -289,10 +322,10 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         <CloudPalace movable>
           <Masthead />
           <div className="hero">
-            <LobbySmoke players={seats.length} />
-            <QR link={link} point />
+            <GenieTrails seats={seats.length} mask={previewMask} />
+            <QR link={link} point mask={previewMask} />
             <div className="composition">
-              <Mascot kind="palace" />
+              <Mascot kind="palace" followMouse mask={previewMask} />
               <Star className="s1" />
               <Star className="s2" />
               <Star className="s3" />
@@ -306,9 +339,11 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                 <span
                   aria-hidden="true"
                   className="lobby-hand palm-hand"
+                  onTransitionStart={stepGenieMotion}
                   style={{ top: `calc(var(--seat-height) * ${seats.length})` }}
                 >
-                  <i />
+                  <GenieArt part="palm" mask={previewMask} />
+                  <span className="cuff" />
                 </span>
                 {Array.from({ length: 8 }, (_, i) => {
                   const seat = seats[i]
@@ -397,7 +432,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   setPanel(undefined)
                 }}
               >
-                Remove seat
+                <span>Remove seat</span>
               </button>
             </>
           ) : panel === 'rules' ? (
@@ -419,7 +454,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               </p>
               <p>Keep hold of your phone. Every throw is virtual.</p>
               <button className="action" onClick={() => setPanel(undefined)}>
-                Got it <Check />
+                <span>Got it</span> <Check />
               </button>
             </div>
           ) : panel === 'network' ? (
@@ -465,7 +500,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                 onClick={panel === 'restart' ? start : lobby}
                 disabled={panel === 'restart' && starting}
               >
-                {panel === 'restart' ? 'Restart game' : 'Return to lobby'}
+                <span>{panel === 'restart' ? 'Restart game' : 'Return to lobby'}</span>
               </button>
             </>
           )}

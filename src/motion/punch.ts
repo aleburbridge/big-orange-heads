@@ -153,7 +153,7 @@ export const punching: Game = {
     letter(ui.value, '0 hits')
     letter(ui.time, clock(c.durationSeconds))
     ui.pad.disabled = true
-    ui.help.textContent = 'Tap fast or enable motion and jab gently. Keep a firm grip.'
+    ui.help.textContent = 'Tap fast or jab gently with motion. Keep a firm grip.'
     function score() {
       count++
       letter(ui.value, count === 1 ? '1 hit' : count + ' hits')

@@ -12,7 +12,7 @@ function start(round: Round) {
   const { state: s } = arena
   const canvas = element(round.screen, 'canvas', 'thing-canvas')
   canvas.setAttribute('aria-label', 'The Boiler · Find the keycard and escape')
-  const draw = renderer(canvas)
+  const draw = renderer(canvas, round.players.find((p) => p.id === round.genieId)?.mask)
   const audio = soundBank()
   let stopped = false,
     paused = false,
@@ -24,11 +24,15 @@ function start(round: Round) {
   function advance() {
     if (stopped || paused) return
     const until = Math.floor((round.now() * 60) / 1000)
+    if (s.tick === 0 && until > 0) audio?.startMusic()
     const playing = !s.winner
     while (s.tick + s.ending < until && s.ending < endingTicks) arena.step()
     for (const id of s.effects.sounds) audio?.play(id)
     s.effects.sounds.length = 0
-    if (playing && s.winner) for (const p of s.seats) send(p)
+    if (playing && s.winner) {
+      audio?.fadeMusic()
+      for (const p of s.seats) send(p)
+    }
   }
   function loop() {
     advance()

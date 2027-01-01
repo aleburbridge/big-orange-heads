@@ -4,9 +4,9 @@ Big Orange Heads is a party game for 4–8 people. The first Genie is chosen at 
 
 **Only the current Genie can win the game.** The Genie wins immediately when every human currently has a big orange head. A head that came off no longer counts. Humans can win minigames and sets, but to win the whole game, a human must first become the Genie.
 
-**Spin → Play → Wish → Rematch or finish the set.** Win together as humans, then compete for the crown. The Genie can throw a round to force a human at 0 IQ to take a head. Humans can spot the trap and try to lose first. Keep that choice possible, even when losing a round would cost the set.
+**Spin → Play → Wish → Rematch or finish the set.** Win together as humans, then compete for the Genie’s jewel. The Genie can throw a round to force a human at 0 IQ to take a head. Humans can spot the trap and try to lose first. Keep that choice possible, even when losing a round would cost the set.
 
-**Playtest baseline.** Six regular minigames, one Genie Showdown, eleven active wishes, two recurring relics and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
+**Playtest baseline.** Eight regular minigames, one Genie Showdown, eleven active wishes, two recurring relics and five random popups. The rules below give the next table one way to play where the prototypes differed. Tune numbers in `big-orange-heads-options.json` between games.
 
 ## Art direction
 
@@ -22,6 +22,8 @@ Mix letters from different printed alphabets across the app, including within a 
 
 Connect the shared screen and phones to the same Wi-Fi. Open the game on the host, scan the room QR code, enter a name and tap to test the connection. Each tap should identify the right seat on the shared screen. Start with 4–8 players. Only returning players can join after that.
 
+Choose a mask in the lobby and wave to preview it. During play, only the current Genie’s character wears a mask. At handoff the previous Genie returns to human artwork and the new Genie wears their chosen mask. Keep everyone’s selection for future turns.
+
 **Touch works for the entire game.** Motion and microphone controls are optional. Use trusted HTTPS for sensors. If a permission is denied or a reading stops, switch to touch and keep your progress. Keep hold of the phone throughout play.
 
 The shared screen shows the current Genie, teams, set score and player stats. Before each game, explain how to win, the Genie’s advantage and the modifier in one short cue. Each phone shows its owner’s controls, wishes and relics. Play starts when every phone is ready. Afterward, show the decisive score or move and the IQ change before players pick wishes.
@@ -30,7 +32,7 @@ A disconnected phone pauses play for everyone. Reopen the room in the same brows
 
 ## How a set works
 
-Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
+Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill, Temple Run, Penguin’s Arena and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
 
 1. **Play the selected minigame.** Each minigame gives the Genie cheats and adjusts them to the number of players. Apply the minigame’s IQ change before offering wishes.
 2. **The winners choose wishes.** Each winning human draws three cards from the deck. A winning Genie gets five eligible options from the catalog. Repeatable picks also enter the deck. Choose one card, or two different cards if you already had a big orange head when the offer appeared. There’s no need to rank your picks. Two separate copies of the same wish are valid picks. Once all winners confirm or time out, resolve their picks. If a wish needs a partner, its owner chooses privately before the shared reveal.
@@ -55,6 +57,8 @@ For the first playtest, add 10% of the starting penalty for each round after the
 | --- | --- | --- |
 | Async Chess | +1 | +1 |
 | Don’t Spill the Liquid | −3 | −6 |
+| Temple Run | −4 | −8 |
+| Penguin’s Arena | −4 | −8 |
 | Thing-Thing Arena Classic | −4 | −8 |
 | Horse Race | −5 | −10 |
 | Punching | −6 | −12 |
@@ -64,7 +68,21 @@ For the first playtest, add 10% of the starting penalty for each round after the
 
 The best human result represents the team in Throw and Liquid. Punching uses the team average. In all three, an exact tie between sides gives each side a 50% chance, even if several humans tied the Genie. Chess and Horse Race use the first decisive action the host accepts.
 
-Strength and the Genie’s advantage take effect at the start of each minigame. The Genie gets more help against a larger team. Show the advantage before play so everyone knows what the Genie can get away with.
+Strength and the Genie’s advantage take effect at the start of each minigame. The Genie gets more help against a larger team except in Penguin’s Arena, where the reload bonus is fixed. Show the advantage before play so everyone knows what the Genie can get away with.
+
+### Temple Run
+
+**One-off.** The first cat to reach the fish wins for its side. Everyone races the same three-lane course, with slightly different bends, gaps and arrow positions each round. A typical race takes about 45 seconds. The host shows each runner’s level, XP bar and progress toward the fish.
+
+Follow the XP trail when the center of the bridge drops away. Swipe sideways onto the surviving blocks and out of growing shadows. Falling anvils shatter on impact and hit anyone in their lane, even mid-jump or mid-roll. Swipe up over gaps and lava streams. Swipe down under arrows. Only a roll clears the volley. Each glowing orb gives one XP. Fill the green bar to gain a level and run faster for the rest of the race. The first level takes seven orbs. Each new level takes two more orbs than the last. The Genie starts faster. Strength gives you more room to collect XP during a lane change. You still need to move into the orb’s lane.
+
+The cat turns red and tumbles when hit. Arrows and anvils cost 0.7 seconds. After a fall or a missed lava jump, you regain control in two seconds. A small cat portrait above your landing lane grows as you return to view. You keep your XP and miss any orbs you skipped. The first finish locks the result before the cat eats the fish and the floor collapses. If both sides arrive at exactly the same time, each side has an equal chance to win.
+
+### Penguin’s Arena
+
+**One-off.** Play on a smaller version of Flow of Ice. The Genie wins by knocking every human off the ice. Humans win when the Genie falls. Falling ends your turn and switches your phone to the overhead view. Snowballs pass through teammates. If both sides fall together or both survive 90 seconds, a coin toss decides the round. Falls on the last tick count before the coin toss.
+
+Watch the ice from above on the host. Hold your phone sideways for a fullscreen first-person view. Move with the left thumb. Hold the right stick to throw repeatedly and drag it sideways to turn. The Genie’s hit radius is four times a human’s. With two humans, each human snowball has 70% of the Genie’s base knockback. Subtract 10 percentage points for each additional human, down to 20% with seven. Falls do not change this percentage. Each point of starting Strength adds 1% to your snowballs’ knockback. The Genie reloads in 0.6 seconds, twice as fast as a human, at every team size. Knockback rises continuously to 2× at 15 seconds, 3× at 30 seconds and 11× at 60 seconds. It stays at 11× for the rest of the round.
 
 ### Thing-Thing Arena Classic
 
@@ -92,6 +110,8 @@ Humans win by taking the white king or reaching the far edge. White wins by capt
 
 ### Punch as Many Times as Possible in 15 Seconds
 
+Show one masked boxer in the active Genie’s lane and on that player’s phone. Give each human the Steeplechase Face boxer on both screens.
+
 Tap or make gentle forward jabs for 15 seconds. A return movement never scores. Strength and the Genie bonus shorten recovery and make jabs easier to detect.
 
 **The higher average wins.** Include humans who scored zero and compare without rounding. Three humans with 14, 10 and 6 average 10 and lose to a Genie with 12. Scores of 13, 13 and 13 average 13 and beat that same Genie.
@@ -116,7 +136,7 @@ The humans share one Genieousness meter. The current Genie builds Humanity. Both
 
 ### Bumper Balls 64
 
-All 3–7 humans, including those with heads, compete for the crown. Touch anywhere on the phone arena and drag to steer. Lift to coast and touch again to recenter. Knock other players off the platform as it shrinks. Strength adds mass and helps resist knockback with diminishing returns. The last player on the platform becomes Genie. If all finalists fall together, pick uniformly among just those finalists.
+All 3–7 humans, including those with heads, compete for the Genie’s jewel. Touch anywhere on the phone arena and drag to steer. Lift to coast and touch again to recenter. Knock other players off the platform as it shrinks. Strength adds mass and helps resist knockback with diminishing returns. The last player on the platform becomes Genie. If all finalists fall together, pick uniformly among just those finalists.
 
 Only the outgoing Genie plays Pachinko with **10 free balls plus 3 per Humanity**. Four Genie set wins earn 12 Humanity for 46 balls. Tap the gold strip to drop one ball at that position. With a keyboard, focus the strip, aim with the left and right arrows or Home and End, then press Enter or Space to drop. Holding and dragging never release extra balls. The eleven pockets from left to right are +25 gold, +1 strength, ✦, +10 love, +1 IQ, ✦, +1 luck, +10 respect, ✦, +100 piousness and +25 gold.
 
@@ -255,7 +275,7 @@ A bet costs its stake immediately. A win pays the displayed total including the 
 Play a four-person game before adding more minigames. Record the first laugh, the first deliberate loss and the first lull. Ask each player what they were trying to achieve at those moments.
 
 * **Pacing.** Track minutes, rounds, sets, IQ by player, first and last heads, and how often heads arrive together. If everyone hits zero together, test ways for individual choices to change IQ. If nobody builds a combination, slow the penalties. If the ending drags, check how often Chess and relics restore IQ.
-* **Rivalry.** Note how the team earned its showdown, when the crown changed and whether the new Genie understood why. Compare Genie win rates by game and team size before changing individual advantages.
+* **Rivalry.** Note how the team earned its showdown, when the jewel changed hands and whether the new Genie understood why. Compare Genie win rates by game and team size before changing individual advantages.
 * **Replay.** Prioritize wishes that interact across games and force a choice between helping a teammate and protecting yourself. Keep the round loop short.
 
 ### Still open

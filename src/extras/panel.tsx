@@ -239,6 +239,14 @@ function Popup({
   const challenge = 'challenge' in offer ? offer.challenge : undefined
   const [open, setOpen] = useState(false)
   const title = titles[kind]
+  const stamp = {
+    dragon: 'dragon',
+    betNow: 'coin',
+    simonSays: 'eye',
+    bopIt: 'hand',
+    confusingColorTap: 'human',
+    popAllTheBubbles: 'planet',
+  } as const
   const play: Play = (op, value, step) => {
     if (!paused) send({ op, value, step, id: offer.id })
   }
@@ -261,7 +269,8 @@ function Popup({
           className="extra-invite"
           onClick={() => (payout ? play('start') : setOpen(true))}
         >
-          <span>
+          <Scrap kind={stamp[kind]} />
+          <span className="extra-summary">
             <b>{title}</b>
             <small>{blurb(offer, options)}</small>
           </span>
@@ -281,14 +290,14 @@ function Popup({
       <div className="extra-card">
         <header>
           <span>{payout ? '+' + payout + ' to one stat' : view.gold.toLocaleString() + ' gold'}</span>
-          <strong>{seconds(until - time)}</strong>
+          <strong className={until - time <= 5000 ? 'urgent' : ''}>{seconds(until - time)}</strong>
           {dismiss}
         </header>
         <div className="extra-clock">
           <i style={{ transform: 'scaleX(' + Math.max(0, Math.min(1, (until - time) / duration)) + ')' }} />
         </div>
         <h2>
-          <CutType>{title}</CutType>
+          <CutType stock="sky">{title}</CutType>
         </h2>
         {challenge && (
           <ChallengeBoard key={String(paused)} game={challenge} time={time} o={options.popups} play={play} />
@@ -310,7 +319,7 @@ function Popup({
               onClick={() => play('buy')}
               disabled={view.gold < options.balance.dragonPriceGold}
             >
-              Buy for {options.balance.dragonPriceGold.toLocaleString()} gold
+              <span>Buy for {options.balance.dragonPriceGold.toLocaleString()} gold</span>
             </button>
           </>
         )}
@@ -358,7 +367,7 @@ function Bet({
         {offer.prediction.multiplier}× includes your stake. A loss costs {amount} gold.
       </p>
       <button className="extra-action" onClick={() => play('bet', amount)} disabled={!amount}>
-        {amount ? 'Wager ' + amount + ' gold' : 'Not enough gold'}
+        <span>{amount ? 'Wager ' + amount + ' gold' : 'Not enough gold'}</span>
       </button>
     </>
   )
@@ -431,7 +440,7 @@ function GesturePad({
         }
       }}
     >
-      <Icon size={60} />
+      <Icon size={60} aria-hidden />
       <b>{text}</b>
     </button>
   )
@@ -534,7 +543,7 @@ function ChallengeBoard({
             disabled={watching}
             onClick={() => choose(i)}
           >
-            {name}
+            <span>{name}</span>
           </button>
         ))}
       </div>

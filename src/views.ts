@@ -25,6 +25,7 @@ export function controllerView(
     modifier: match.modifier,
     genie: match.genie,
     genieName: match.leader.name,
+    genieMask: match.leader.mask,
     genieousness: match.genieousness,
     humanity: match.humanity,
     winner: match.winner,
@@ -57,6 +58,7 @@ export type MatchView = Readonly<{
   set: number
   genie: string
   genieName: string
+  genieMask?: Snapshot['genieMask']
   humanity: number
   genieousness: number
   previousGenie: string
@@ -100,6 +102,7 @@ export function matchView(
     set: m.set,
     genie: m.genie,
     genieName: m.leader.name,
+    genieMask: m.leader.mask,
     humanity: m.humanity,
     genieousness: m.genieousness,
     previousGenie: m.previousGenie,
@@ -111,7 +114,7 @@ export function matchView(
     modifier: m.modifier && { ...m.modifier },
     summary: m.summary,
     reveal: structuredClone(m.reveal),
-    players: roundRoster(m.players),
+    players: roundRoster(m.players, m.genie),
     popupOwner: m.bonus.popupOwner(),
     ready: new Set(m.ready),
     locks: new Map(Array.from(m.prompts, ([id, prompt]) => [id, prompt.locked])),

@@ -1,4 +1,5 @@
 import type { Emit, Options, Player, PlayerState, Stat } from './types'
+import { isMask, type Mask } from './genie/selection'
 import { check } from './checkpoint'
 
 const personalStats: readonly Stat[] = ['iq', 'strength', 'piousness', 'love', 'respect', 'luck', 'gold']
@@ -19,6 +20,7 @@ export function validatePlayer(player: PlayerState) {
     typeof player.id === 'string' && player.id.length && typeof player.name === 'string',
     'player identity',
   )
+  check(player.mask === undefined || isMask(player.mask), 'player mask')
   check(
     personalStats.length === Object.keys(player.stats).length &&
       personalStats.every((stat) => Number.isFinite(player.stats[stat])),
@@ -50,17 +52,19 @@ export function adjustStat(player: Player, emit: Emit, stat: Stat, amount: numbe
   return actual
 }
 
-export function createPlayer(id: string, name: string, stats: Options['startingStats']): Player {
+export function createPlayer(id: string, name: string, stats: Options['startingStats'], mask?: Mask): Player {
   let iq = Math.max(0, stats.iq)
   let gold = Math.max(0, stats.gold)
   let head = false
   return {
     id,
     name,
+    mask,
     checkpoint() {
       return {
         id,
         name: this.name,
+        ...(mask && { mask }),
         stats: { ...this.stats },
         hasOrangeHead: head,
         wishIds: [...this.wishIds],
@@ -95,7 +99,7 @@ export function createPlayer(id: string, name: string, stats: Options['startingS
 }
 
 export function restorePlayer(saved: PlayerState): Player {
-  const player = createPlayer(saved.id, saved.name, saved.stats)
+  const player = createPlayer(saved.id, saved.name, saved.stats, saved.mask)
   player.hasOrangeHead = saved.hasOrangeHead
   player.wishIds = [...saved.wishIds]
   player.relicIds = [...saved.relicIds]

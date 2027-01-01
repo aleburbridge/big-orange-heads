@@ -43,6 +43,12 @@ Follow these steps for a regular wheel game.
 
 For a showdown, use the [showdown contract](../src/showdown/types.ts). Bumper Balls 64 starts from `showdownReady` and returns one human winner and ordered stat prizes. Keep it out of wheel selection and set scoring.
 
+## Match character art to the active role
+
+Use `player.id === round.genieId` for the Genie’s character and the phone’s existing `.phone[data-genie]` selector for its controls. A saved mask is a preference for a future Genie turn. Only the active Genie wears one. Keep human art as the default and use the [Genie renders](art.md#small-portraits-and-minigames) for that role, including score icons.
+
+In Punching, verify one masked boxer on the shared board and the same boxer on the Genie’s phone. Every human gets the Steeplechase Face boxer, including anyone who was Genie earlier. Test a handoff and reconnect with different saved masks. Check that each phone matches its lane.
+
 ## Make input survive real phones
 
 The host owns outcomes. Use the sender ID supplied to `input`, check the role and current state, and reject malformed, stale or out-of-range values. Send each seat only what its controller needs.

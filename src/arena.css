@@ -72,6 +72,9 @@
 .stage .genie-orbit {
   translate: 0 0 6cqw;
 }
+.stage .genie-smoke {
+  translate: -50% -93.333% 2cqw;
+}
 .stage .genie-lamp {
   translate: 0 0 4cqw;
   filter: drop-shadow(0.3cqw 0.8cqw 0.72cqw #100a2261);
@@ -85,7 +88,7 @@
 .game-screen {
   isolation: isolate;
   color: var(--ivory);
-  background: var(--midnight) var(--night) center/cover;
+  background: var(--ocean);
 }
 .stage {
   position: relative;
@@ -197,31 +200,6 @@
   transform: translateZ(4.5cqw);
   filter: drop-shadow(0.15cqw 0.65cqw 0.6cqw #110e1b6b);
 }
-.playbill .sticker-horseRace {
-  scale: 1.16;
-}
-.playbill .scrap-hand {
-  position: absolute;
-  width: 72%;
-  right: -11%;
-  bottom: -21%;
-  transform: translateZ(6cqw) rotate(9deg);
-  filter: drop-shadow(0 0.55cqw 0.64cqw #15131866);
-}
-.playbill .scrap-planet {
-  width: 64%;
-  position: absolute;
-  left: 18%;
-  top: 9%;
-  transform: translateZ(3cqw);
-}
-.playbill .scrap-saturn {
-  width: 60%;
-  position: absolute;
-  left: -6%;
-  bottom: 1%;
-  transform: translateZ(5cqw);
-}
 .timed-head {
   display: flex;
   align-items: center;
@@ -302,7 +280,7 @@
   left: 40%;
   width: 20%;
   height: 17%;
-  background: url('/art/hand.webp') center/contain no-repeat;
+  background: var(--genie-point, url('/art/point.webp')) center/contain no-repeat;
   transform: translateZ(45px) rotate(-90deg);
   filter: drop-shadow(-2px 6px 3px #151318aa);
 }
@@ -336,18 +314,22 @@
 }
 .wedge b {
   position: absolute;
-  top: 13%;
+  top: 11%;
   left: 50%;
   translate: -50% 0;
-  width: 40%;
-  font-size: 4.5cqw;
+  width: max-content;
+  white-space: nowrap;
+  font-size: 4.35cqw;
   font-weight: normal;
+}
+.wedge b:has(.cut-word + .cut-word) {
+  font-size: 3.6cqw;
 }
 .wedge .sticker {
   width: 17%;
   position: absolute;
   left: 41.5%;
-  top: 32%;
+  top: 29%;
 }
 .wheel-eye {
   transform: translateZ(20px);
@@ -361,7 +343,7 @@
     var(--dark) center/cover;
 }
 
-.crown-arena {
+.showdown-arena {
   display: block;
   width: 100%;
   height: 100%;
@@ -408,7 +390,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .victory .genie-scene,
   .stage-handoff .genie-scene {
-    animation: rise-from-chart 0.68s cubic-bezier(0.16, 0.8, 0.25, 1.12) both;
+    animation: rise-from-chart 0.59s var(--genie-spring) both;
   }
   @keyframes rise-from-chart {
     from {
@@ -440,17 +422,17 @@
 .wishing-lamp .genie-lamp {
   position: absolute;
   inset: 12% 4% 0;
-  background: url('/art/lamp.webp') center/contain no-repeat;
+  width: 92%;
+  height: 88%;
+  object-fit: contain;
   rotate: -4deg;
 }
-.wishing-lamp .genie-mist {
+.wishing-lamp .genie-smoke {
   position: absolute;
-  width: 220%;
-  aspect-ratio: 390/344;
-  /* Anchor the swirl at the lamp spout, 78.45% down the full mist clipping. */
-  top: -204%;
-  left: -61%;
-  background-size: contain;
+  width: 64%;
+  top: 39%;
+  left: 8%;
+  translate: -50% -93.333%;
 }
 
 .stage-reveal .announcement {
@@ -529,9 +511,15 @@
     display: none;
   }
 }
-@container stage (width < 620px) or (height < 235px) {
+/* Keep the animation timeline alive while the stage rechecks its layout. */
+@container stage (height < 235px) or ((width < 620px) and (height <= 300px)) {
   .stage > .mascot,
-  .playbill,
+  .playbill {
+    visibility: hidden;
+    position: absolute;
+  }
+}
+@container stage (width < 620px) or (height < 235px) {
   .wishing-lamp {
     display: none;
   }
@@ -561,7 +549,6 @@
 @container stage (width < 620px) and (height > 300px) {
   .playbill,
   .stage > .mascot {
-    display: block;
     position: absolute;
     width: min(45cqw, 40cqh);
     top: 5cqh;
@@ -600,7 +587,7 @@
   }
   .playbill,
   .stage:not(.stage-wish, .stage-handoff) > .mascot {
-    animation: swing-in 0.7s cubic-bezier(0.2, 0.88, 0.22, 1.12) both;
+    animation: swing-in 0.59s var(--genie-spring) both;
     transform-origin: 50% 95%;
   }
   .reveal div {

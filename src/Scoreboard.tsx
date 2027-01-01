@@ -46,9 +46,12 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
                   <span className="royal">
                     <Scrap kind="genie" /> Genie
                   </span>
-                ) : p.hasOrangeHead ? (
-                  <Scrap kind="orange" label="Orange head" />
-                ) : null}
+                ) : (
+                  <>
+                    <Scrap kind="human" label="Human" />
+                    {p.hasOrangeHead && <Scrap kind="orange" label="Orange head" />}
+                  </>
+                )}
                 {ready ? <Check className="check" /> : ready === false && <Clock3 />}
               </div>
               <div className="stats">

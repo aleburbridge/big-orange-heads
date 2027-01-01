@@ -1,4 +1,6 @@
 .phone {
+  --plum: url('/art/plum.webp');
+  --lift: drop-shadow(1px 2px 1px #10081280) drop-shadow(3px 7px 6px #0f091748);
   --ivory: #faefd9;
   display: flex;
   flex-direction: column;
@@ -11,13 +13,13 @@
   isolation: isolate;
   overflow-wrap: anywhere;
   color: var(--ivory);
-  background: #173a45 url('./sky/stars.webp') center/cover;
+  background: #252a28;
   -webkit-tap-highlight-color: transparent;
 }
 .phone [hidden] {
   display: none;
 }
-.phone > :not(.read-title) {
+.phone > :not(.read-title, .orrery) {
   width: min(100%, 560px);
 }
 .phone .paused {
@@ -28,28 +30,29 @@
 .phone .perk {
   color: var(--ink);
 }
+.phone :is(.icon, .action, .extra-action, .extra-x, .extra-skip, .mo-mode):enabled {
+  filter: var(--lift);
+}
+.phone :is(.action, .extra-action):enabled::after {
+  content: '';
+  position: absolute;
+  inset: 5px 1px -2px 2px;
+  background: var(--trim) bottom/auto 8px repeat-x;
+  clip-path: var(--ribbon);
+  rotate: var(--slant);
+  z-index: -2;
+  pointer-events: none;
+}
+.phone :is(button, input):focus-visible {
+  outline: 3px solid var(--ivory);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px var(--ink);
+}
 .phone .sheet h2 {
   font-size: clamp(17px, 4.7vw, 24px);
 }
 .phone .action .cut-type {
   font-size: clamp(18px, 5.7vw, 26px);
-}
-/* Leave the centre of the print quiet for instructions and moving targets. */
-.phone:not([data-phase='playing'], [data-phase='showdown'])::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    url('./sky/near.webp') bottom/auto 49% no-repeat,
-    url('./sky/far.webp') bottom/100% 42% no-repeat;
-}
-.phone[data-phase='join']::before,
-.phone[data-phase='lobby']::before {
-  background-size:
-    100% 42%,
-    100% 52%;
 }
 .phone-join,
 .idle {
@@ -66,6 +69,18 @@
   font-size: clamp(25px, 7.2vw, 42px);
   text-wrap: balance;
   text-transform: none;
+}
+.phone[data-phase='lobby'] h1 > span:first-child {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 0.32em;
+  padding: 0.25em 0.9em;
+  font: bold 0.76em var(--typewriter);
+  background: var(--grain) center/cover;
+  clip-path: var(--rag);
+  color: var(--ink);
+  rotate: 2deg;
 }
 .phone-join .cover {
   width: min(100%, 51dvh);
@@ -91,7 +106,25 @@
 .phone-join .stamp::before {
   rotate: 1deg;
 }
-.phone-join label {
+.phone-join .stamp::after,
+.phone .paused .stamp::after {
+  content: '';
+  position: absolute;
+  inset: 6px -3px -5px;
+  clip-path: var(--deckle);
+  background: var(--plum) center/cover;
+  rotate: -2deg;
+  z-index: -2;
+}
+.phone-join .stamp[role] {
+  text-align: center;
+  font-family: var(--typewriter);
+}
+.phone-join .name-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   font:
     bold 1.2rem Georgia,
     serif;
@@ -104,11 +137,13 @@
   padding: 7px;
   color: var(--ink);
   font: 22px var(--typewriter);
-  background: transparent;
+  background: #fff7e660;
+  min-height: 46px;
+  box-shadow: inset 1px 2px 4px #6022112b;
   caret-color: #872314;
 }
-.phone-join input:focus-visible {
-  outline: none;
+.phone .phone-join input:focus-visible {
+  outline: 2px solid #872314;
   border-color: #872314;
   background: #fff6de5e;
 }
@@ -121,7 +156,13 @@
   padding: 0.52em 1.25em;
   font: 16px var(--typewriter);
 }
+.phone-join .eyebrow {
+  padding: 0.45em 0.8em;
+  font-size: 13px;
+  background-image: var(--plum);
+}
 .buzz {
+  filter: var(--lift);
   width: min(100%, 48dvh);
   user-select: none;
   -webkit-user-select: none;
@@ -142,7 +183,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .buzz .mascot {
-    animation: wave 0.58s cubic-bezier(0.2, 0.88, 0.23, 1.24);
+    animation: wave 0.59s var(--genie-spring);
   }
   @keyframes wave {
     from {
@@ -165,6 +206,7 @@
   position: relative;
   isolation: isolate;
   padding-left: 10px;
+  filter: var(--lift);
   min-width: 0;
   color: var(--ink);
 }
@@ -173,9 +215,15 @@
   position: absolute;
   inset: 2px 50px 2px 0;
   z-index: -1;
-  background: var(--grain) center/cover;
+  background:
+    var(--trim) bottom/auto 5px repeat-x,
+    var(--grain) center/cover;
   clip-path: var(--rag);
   rotate: -0.65deg;
+}
+.phone-bar .role {
+  padding-inline: 8px;
+  border-inline-start: 1px dashed #6c352da3;
 }
 .phone-bar strong {
   font-size: 17px;
@@ -191,7 +239,9 @@
   white-space: nowrap;
 }
 .phone-bar .scrap {
-  width: 27px;
+  width: 32px;
+  rotate: -10deg;
+  filter: drop-shadow(1px 2px 1px #35181b67);
   flex: none;
 }
 .phone-bar .icon {
@@ -234,6 +284,39 @@
     height: 110px;
   }
 }
+/* Bound ledger with a close tab that stays within reach. */
+.phone > dialog {
+  width: min(94%, 490px);
+  margin: auto;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.phone .sheet {
+  padding: 0 21px 28px 31px;
+  gap: 13px;
+}
+.phone .sheet::before {
+  background:
+    var(--trim) left/15px auto repeat-y,
+    var(--grain) center/cover;
+}
+.phone .sheet header {
+  isolation: isolate;
+  position: sticky;
+  top: 0;
+  padding: 10px 9px 8px 12px;
+  margin: 0 -12px;
+  z-index: 1;
+}
+.phone .sheet header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--plum) center/cover;
+  clip-path: var(--rag);
+}
 .balances {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -242,7 +325,8 @@
 }
 .balances div {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  padding-block: 4px;
   justify-content: space-between;
   gap: 6px;
   border-bottom: 1px dotted #37121c65;
@@ -253,12 +337,23 @@
   font: 700 1.12em var(--typewriter);
 }
 .phone .sheet h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: 400 19px var(--display);
+  text-transform: uppercase;
   background: var(--dark) center/cover;
   color: var(--ivory);
   clip-path: var(--rag);
   padding: 6px 13px;
   align-self: flex-start;
   rotate: -2deg;
+}
+.phone .sheet h3 .scrap {
+  width: 34px;
+}
+.phone .sheet h3:nth-of-type(2) {
+  rotate: 1deg;
 }
 .entry {
   line-height: 1.35;
@@ -300,6 +395,9 @@
 .phone .genie-orbit {
   translate: 0 0 7cqw;
 }
+.phone .genie-smoke {
+  translate: -50% -93.333% 3cqw;
+}
 .phone .genie-lamp {
   translate: 0 0 6cqw;
 }
@@ -311,22 +409,68 @@
   width: 13%;
   left: 84%;
 }
-.phone .butterfly:nth-of-type(2) {
-  width: 11%;
-  left: 4%;
+/* Keep Jupiter's orbit clear on the left. */
+.phone .phone-title .butterfly,
+.phone .butterfly:not(:first-of-type) {
+  display: none;
 }
-.phone .butterfly:nth-of-type(3) {
+/* The join portrait already carries a pair of butterflies. */
+.phone-join .butterfly {
   display: none;
 }
 .phone .night-sky i {
   min-width: 7px;
+}
+.phone .paused .stamp {
+  justify-items: center;
+  filter: var(--lift);
+  font-weight: 700;
+}
+.phone .paused .scrap {
+  aspect-ratio: 421 / 160;
+  width: min(150px, 32dvh);
+  margin-top: max(-10dvh, -45px);
+  filter: var(--lift);
+  rotate: -9deg;
+}
+.idle h2,
+.phone-title h2 {
+  position: relative;
+  isolation: isolate;
+  padding: 0.38em 0.6em;
+  filter: var(--lift);
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.idle h2::before,
+.phone-title h2::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--rag);
+  background: var(--dark) center/cover;
+  rotate: -1.3deg;
+}
+.phone[data-phase='victory'] .idle h2::before {
+  background-image: var(--plum);
+}
+.idle.locked > svg {
+  background: var(--gilt) center/cover;
+  clip-path: var(--rag);
+  color: var(--ink);
+  rotate: 7deg;
+  width: 52px;
+  height: 52px;
+  padding: 6px;
 }
 .phone-title {
   text-align: center;
   margin: auto 0;
 }
 .phone-title h2 {
-  margin: 6px 0 10px;
+  margin: 6px auto 10px;
   font-size: clamp(22px, 7.5vw, 36px);
   rotate: -1deg;
 }
@@ -334,8 +478,54 @@
   font-size: clamp(15px, 2dvh, 19px);
   font-weight: 680;
   text-wrap: balance;
-  max-width: 32ch;
+  background: var(--grain) center/cover;
+  color: var(--ink);
+  clip-path: var(--rag);
+  padding: 0.68em 1.15em;
+  line-height: 1.3;
+  max-width: 35ch;
   margin: auto;
+}
+.rotate-phone {
+  display: none;
+}
+@media (orientation: portrait) {
+  .rotate-phone {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: fit-content;
+    max-width: 29ch;
+    padding: 9px 18px;
+    margin: 12px auto 0;
+    background: var(--gilt) center/cover;
+    clip-path: var(--rag);
+    color: var(--ink);
+    font-weight: 850;
+    line-height: 1.2;
+    text-align: left;
+    text-wrap: balance;
+  }
+  .rotate-phone span {
+    flex: none;
+    position: relative;
+    width: 50px;
+    height: 36px;
+  }
+  .rotate-phone svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 19px;
+    height: 19px;
+  }
+  .rotate-phone svg + svg {
+    top: 3px;
+    left: 16px;
+    width: 34px;
+    height: 34px;
+    rotate: -90deg;
+  }
 }
 .phone-title .perk {
   font-size: 14px;
@@ -343,7 +533,7 @@
   margin-top: 10px;
 }
 .phone-title .sticker {
-  width: min(62%, 29dvh);
+  width: min(69%, 33dvh);
   margin-block: 2dvh;
   transform: rotateY(9deg) rotateZ(-5deg);
 }
@@ -351,15 +541,15 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url('/art/chart.webp') center/contain no-repeat;
+  background:
+    url('/art/chart.webp') center/94% no-repeat,
+    var(--gilt) center/cover;
+  border-radius: 50%;
   filter: drop-shadow(0 6px 8px #060d1d66);
 }
-.phone-title .sticker .prop {
+.phone-title .sticker > span {
   translate: 0 0 8cqw;
   filter: drop-shadow(0 5px 6px #15131872);
-}
-.phone-title .sticker-horseRace .prop {
-  inset: -10%;
 }
 .phone .ready-cta {
   flex: none;
@@ -392,6 +582,9 @@
     font-size: 23px;
     margin: 4px auto;
   }
+  .phone-join:has(.secondary) .cover {
+    width: min(85%, 34dvh);
+  }
   .phone .action {
     min-height: 48px;
   }
@@ -423,21 +616,51 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .phone-join {
     display: grid;
-    grid-template-columns: 36% 1fr;
+    grid-template-columns: 36% minmax(0, 1fr);
     max-width: 630px;
     align-content: center;
   }
   .phone-join .cover,
+  .phone-join:has(.secondary) .cover,
   .phone-join .buzz {
     width: 100%;
     grid-row: 1/4;
     grid-column: 1;
+  }
+  .phone-join:has(.buzz) {
+    grid-template-rows: 1fr 1fr;
+    justify-items: center;
+  }
+  .phone-join .buzz {
+    grid-row: 1 / 3;
+  }
+  .phone-join:has(.buzz) h1 {
+    align-self: end;
+  }
+  .phone-join .admission {
+    align-self: start;
   }
   .phone-join .buzz .wave-label {
     font-size: 14px;
   }
   .phone-title .depth-scene {
     display: none;
+  }
+  .idle {
+    max-width: 660px;
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
+    justify-items: center;
+  }
+  .idle .depth-scene .mascot,
+  .idle > .mascot {
+    width: min(100%, 50dvh);
+  }
+  .idle.locked .mascot {
+    grid-area: 1 / 1 / 4;
+  }
+  .phone-join h1 {
+    font-size: 24px;
   }
   .phone-title h2 {
     font-size: 20px;
@@ -507,6 +730,8 @@
   }
   .phone:has(.choices, .ready-cta) .role {
     align-self: start;
+    padding: 0;
+    border: none;
     font-size: 12px;
   }
   .phone:has(.choices, .ready-cta) .phone-bar .scrap {
@@ -542,6 +767,18 @@
     grid-area: 1 / 2 / 3 / 3;
     overflow: auto;
   }
+  .phone-bonus:empty ~ .phone-title .depth-scene {
+    display: block;
+    position: absolute;
+    left: 22%;
+    top: 56%;
+    width: min(30%, 50dvh);
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+  .phone-bonus:empty ~ .phone-title .depth-scene :is(.sticker, .mascot) {
+    width: 90%;
+  }
   .phone:has(.ready-cta) .phone-root {
     grid-area: 3 / 2;
   }
@@ -549,14 +786,15 @@
     grid-area: 4 / 2;
   }
 }
-.crown-pad:not([hidden]) {
+.showdown-pad:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 12px;
   text-align: center;
 }
-.crown-pad strong {
+.showdown-pad strong {
+  border-bottom: 4px solid var(--sun);
   background: var(--dark) center/cover;
   padding: 0.32em 0.82em;
   clip-path: var(--rag);
@@ -564,7 +802,7 @@
   color: var(--sun);
   font: 400 clamp(20px, 4dvh, 32px)/1 var(--display);
 }
-.crown-field {
+.showdown-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
@@ -573,18 +811,20 @@
   aspect-ratio: 1;
   filter: drop-shadow(0 5px 5px #10122282);
 }
-.crown-field canvas {
+.showdown-field canvas {
   display: block;
   width: 100%;
   touch-action: none;
   user-select: none;
   cursor: crosshair;
 }
-.crown-pad:has(.action:not([hidden])) .crown-field {
-  outline: 2px solid var(--sun);
-  outline-offset: 2px;
+.showdown-pad:has(.action:not([hidden])) .showdown-field {
+  background: var(--trim) center/30px;
+  box-shadow:
+    0 0 0 3px var(--sun),
+    2px 6px 8px #130918ad;
 }
-.crown-drop {
+.showdown-drop {
   position: relative;
   isolation: isolate;
   cursor: crosshair;
@@ -594,7 +834,7 @@
   font: 400 18px/1 var(--display);
   text-transform: uppercase;
 }
-.crown-drop::before {
+.showdown-drop::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -602,7 +842,7 @@
   background: var(--sun) var(--gilt) center/cover;
   clip-path: var(--rag);
 }
-.crown-drop:enabled::after {
+.showdown-drop:enabled::after {
   content: '';
   position: absolute;
   bottom: 1px;
@@ -611,36 +851,57 @@
   border-width: 9px 7px 0;
   border-top-color: currentColor;
 }
-.crown-drop:disabled {
+.showdown-drop:disabled {
   color: var(--ivory);
   cursor: default;
 }
-.crown-drop:disabled::before {
+.showdown-drop:disabled::before {
   background-image: var(--dark);
 }
-.crown-drop:not([hidden]) + canvas {
+.showdown-drop:not([hidden]) + canvas {
   cursor: default;
 }
-.crown-pad p {
+.showdown-pad p {
+  background: var(--grain) center/cover;
+  color: var(--ink);
+  padding: 5px 16px;
+  clip-path: var(--rag);
   font-weight: 700;
   font-size: 15px;
 }
-.crown-pad .action {
+.showdown-pad .action {
   width: 100%;
   font-size: 18px;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .crown-pad:not([hidden]) {
+  .showdown-pad:not([hidden]) {
     grid-template-columns: 1fr 1fr;
     align-items: center;
     gap: 6px 15px;
   }
-  .crown-field {
+  .showdown-field {
     grid-area: 1/1/4/2;
     width: min(100%, 100dvh - 85px);
   }
-  .crown-pad .action {
+  .showdown-pad .action {
     font-size: 16px;
+  }
+}
+
+.phone[data-phase='lobby'] .buzz {
+  width: min(100%, 36dvh);
+}
+.phone[data-phase='lobby'] .buzz .mascot {
+  width: min(100%, 29dvh);
+}
+.phone[data-phase='lobby'] .wave-label {
+  font-size: clamp(14px, 4.5vw, 20px);
+  padding: 0.5em 0.9em;
+  white-space: nowrap;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .phone[data-phase='lobby'] .buzz {
+    width: 100%;
   }
 }

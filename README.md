@@ -1,12 +1,14 @@
 # Big Orange Heads
 
-A party game for one shared screen and **4–8 phones on the same Wi-Fi**. One player is the Genie. Everyone else works together until it’s time to decide who gets the crown.
+A party game for one shared screen and **4–8 phones on the same Wi-Fi**. One player is the Genie. Everyone else works together until it’s time to decide who gets the Genie’s jewel.
 
 **Only the current Genie can win.** When every human has an orange head, the Genie wins immediately. Humans at zero IQ get a head the next time they make a wish. Sometimes the Genie’s best move is to lose on purpose.
 
 ## Play online
 
-Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 4–8 players scan the QR code or open the copied join link on their phones. Enter a name and tap **Tap to wave** to check each seat, then press **Start game** on the shared screen. Keep that tab open. Refreshing it ends the room.
+Open [Big Orange Heads](https://stuffbyalex.net/big-orange-heads/) on the shared screen. Have 4–8 players scan the QR code or open the copied join link on their phones. Enter a name, join the lobby and choose a Genie mask. Tap **Tap to wave** to preview it on the shared screen. Players can share a design and change it until the host presses **Start game**. Only the current Genie wears a mask during play. When the role changes hands, the new Genie wears their own choice. In Punching, human boxers wear the Steeplechase Face on the shared screen and their phones. Drama previews both expressions in the lobby and reacts to round results during play. Keep that tab open. Refreshing it ends the room.
+
+The shared screen plays music in the lobby. If your browser blocks autoplay, click anywhere in the lobby to start it. Use the speaker button beside **Connections** to mute or unmute the music. The browser remembers your choice. Music pauses when you switch tabs and stops when the game starts.
 
 Use the same Wi-Fi for the fastest controls. The website uses Firebase for pairing and as a fallback if direct WebRTC fails. Everyone needs internet access. For single-player, choose **Play demo** or open [the solo demo](https://stuffbyalex.net/big-orange-heads/?demo).
 
@@ -17,8 +19,13 @@ You can ask a coding agent working in this checkout to “Launch the solo demo a
 With the server running, click **Play demo** in the lobby or open `/?demo` on the host. The demo opens separately and leaves the original room running. It uses four temporary players and never stores credentials or joins a multiplayer room.
 
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
-2. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right. No phone is needed.
-3. Use **New demo** to reset the players and start with any of the six regular games or Bumper Balls 64. The default opener is a 24-step Horse Race. The demo shortens spins, races and timed games. Later rounds use the regular wheel, scoring and wishes.
+2. At Ready, open **Genie mask** and pick one of eight portraits for the current Genie. Hover over a portrait or focus it with the keyboard to preview the mask. You can try several masks without changing seats or resetting the round.
+3. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right. No phone is needed.
+4. Use **New demo** to reset the players and choose any of the eight regular games or Bumper Balls 64. The default is Horse Race. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins and some timed games.
+
+Try **Temple Run** at `/?demo=temple`. Grant starts as the Genie. After the cat lands, follow the glowing XP trail. Swipe sideways onto narrow bridges and away from growing anvil shadows, up over gaps and lava streams, and down under arrows. Each time the green bar fills, your level and speed increase. A mouse drag works too. For keyboard play, click inside the controller and use the arrow keys. The first cat to reach the fish wins for its side.
+
+Play **Penguin’s Arena** on a smaller Flow of Ice at `/?demo=penguins`. Grant is the giant kororā with a forehead jewel. The fewer humans start the round, the harder their snowballs hit. Choose another seat to team up against him. Turn your phone sideways and tap **I’m ready** for fullscreen play. If your browser stays in portrait, hold the top of your phone to the left. Move with the left stick. Hold the right stick to throw snowballs and slide it left or right to turn. On desktop, focus the controller and use WASD to move, the left and right arrows to turn and Space to throw. The crosshair dims while you reload. Stay on the ice!
 
 Try **Thing-Thing Arena Classic** at `/?demo=thing`. Grant starts as the Genie. Drag the left stick sideways to run or up to jump. Hold the right stick in the direction you want to fire. On desktop, click inside the controller, then use A/D to run and W to jump while aiming with the mouse on the right stick. Choose another seat to play a zombie and deal damage by touching the Genie.
 
@@ -34,7 +41,7 @@ Close the demo tab to return to your original room. **Lobby** opens a fresh mult
 
 1. Download your platform’s ZIP from a successful [Build Big Orange Heads run](https://github.com/aleburbridge/big-orange-heads/actions/workflows/server.yml). Extract the full game folder. The packaged Rust server and all assets run locally.
 2. Open **Play Big Orange Heads.command** on macOS, **Play Big Orange Heads.cmd** on Windows or **./play.sh** on Linux. Keep the launcher and shared browser tab open.
-3. Have each player scan the QR code, enter a name and tap **Tap to wave**. Check that the right seat responds. Start when everyone is connected.
+3. Have each player scan the QR code, enter a name, pick a mask and tap **Tap to wave**. Check that the right seat responds. Start when everyone is connected.
 4. Read the objective, choose controls and tap **I’m ready** on each phone. Keep hold of your phone even during Phone Throw. Only the on-screen phone flies.
 
 Touch works in every game. The default launcher uses unencrypted HTTP on a trusted private network. For motion and microphone input use [trusted HTTPS](docs/network.md). Avoid guest networks that isolate devices. The phones can switch to touch when permissions or readings fail.
@@ -43,11 +50,11 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 
 ## How a set works
 
-- **Play.** Race horses, share a pawn army, throw a virtual phone, balance a drink, count punches or escape a zombie ambush. The Genie gets different advantages as the team grows.
+- **Play.** Race horses, share a pawn army, throw a virtual phone, balance a drink, count punches, throw snowballs on an ice floe, chase a fish over lava or escape a zombie ambush. The Genie gets different advantages as the team grows.
 - **Wish.** Winners choose in private. Humans pick from three cards each. The Genie picks from five and adds a copy of any repeatable pick to the deck. Lower IQ makes text harder to read. A head locks IQ at zero and grants two picks on future offers.
 - **Rematch.** One wheel spin picks a game for the entire set. Chess and Horse Race are best of three. If another round remains, the losing Genie picks a perk or the losing humans vote and one ballot is drawn at random. The perk lasts one round.
-- **Set rewards.** Winners of a multi-round set pick an unowned relic if available. Phone Throw, Punching, Don’t Spill and Thing-Thing Arena Classic are one-offs with no relic. Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.
-- **Genie Showdown.** At 100 shared Genieousness, finish the set and its rewards. All humans steer balls on a shrinking platform. Last one standing takes the crown, loses any orange head and unlocks IQ. The outgoing Genie plays Pachinko with 10 balls plus 3 per Humanity. Keep stat prizes and spend tokens to throw metal balls onto the island. Both meters reset after the showdown.
+- **Set rewards.** Winners of a multi-round set pick an unowned relic if available. Phone Throw, Punching, Don’t Spill, Temple Run, Penguin’s Arena and Thing-Thing Arena Classic are one-offs with no relic. Any human set win gives the team 25 Genieousness. A Genie win earns 3 Humanity.
+- **Genie Showdown.** At 100 shared Genieousness, finish the set and its rewards. All humans steer balls on a shrinking platform. Last one standing takes the jewel, loses any orange head and unlocks IQ. The outgoing Genie plays Pachinko with 10 balls plus 3 per Humanity. Keep stat prizes and spend tokens to throw metal balls onto the island. Both meters reset after the showdown.
 
 Use the backpack to inspect stacked wishes and recurring relics. Pick the same Common, Uncommon or Rare wish again to stack its effect. Each Legendary wish can be claimed once across the entire match. Bets, challenges and a dragon offer can appear between games. Keep an eye on the timer. Required choices fill missing picks at expiry. Bets and dragon purchases need confirmation.
 
@@ -80,7 +87,7 @@ npm run check
 
 The Rust process uses Axum and Tokio to serve static files, isolate rooms and negotiate a private WebRTC connection for each seat. If negotiation fails, it relays messages over local WebSockets. The shared browser runs the TypeScript match. Phones supply inputs and local sensor results. The microphone stays on the device. This local build runs independently of Firebase.
 
-- [Gameplay](spec/big-orange-heads-game.md) covers the six regular games, Bumper Balls 64, eleven active wishes, modifiers, relics and scoring.
+- [Gameplay](spec/big-orange-heads-game.md) covers the eight regular games, Bumper Balls 64, eleven active wishes, modifiers, relics and scoring.
 - [Playtest settings](spec/big-orange-heads-options.json) apply to the next game. Rejoining keeps the running game’s original values.
 - [Technical specification](spec/big-orange-heads-technical.md) explains game modules, event ordering, restore behavior and the physical playtest checklist.
 - [UI design guidebook](docs/ui-design.html) includes the [Forum scoreboard](docs/host.html#forum), [Cloud Palace](docs/host.html#palace), [Wish Book](docs/wish-book.html) and [motion curves](docs/motion.html). Open the HTML files locally to turn the scene, separate its layers and compare motion with still poses.

@@ -8,7 +8,7 @@ export function DemoLink() {
       title="Play with three bots in a new tab"
       onClick={() => window.open(import.meta.env.BASE_URL + '?demo', '_blank', 'noopener')}
     >
-      <Gamepad2 /> Play demo
+      <Gamepad2 /> <span>Play demo</span>
     </button>
   )
 }

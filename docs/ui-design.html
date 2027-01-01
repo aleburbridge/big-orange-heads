@@ -10,7 +10,7 @@
       }
       body {
         margin: 0;
-        background: #0b2947 url(../public/art/midnight.webp) center/670px;
+        background: #00315b;
         color: #26161e;
         font:
           clamp(16px, 1.55vw, 19px)/1.56 system-ui,
@@ -501,12 +501,64 @@
       <h3>Depth in the book study</h3>
       <p>
         <strong>Use depth sparingly.</strong> In the book study one unit is a hundredth of the wide book's
-        width. The page block is 2.8 units thick. Smoke sits 4 units above the page, the Oracle 6 and its
+        width. The page block is 2.8 units thick. Crystals sit 4 units above the page, the Oracle 6 and its
         orbiting scraps 9. Tilt the assembly with one perspective camera. Keep the shadow tight where the
         paper touches the page and softer under the lifted edge. Light everything from the same upper corner.
         Use the way the player first holds the phone as level. Limit the tilt to 2.5° per axis, hold the book
         still under a finger and reset the resting angle on rotation. Reserve steep angles for inspection.
         During a timed choice, lock the camera.
+      </p>
+      <h3 id="models">Adapt existing 3D models first</h3>
+      <p>
+        Use the <a href="art.md#editing-the-genie-in-blender">Blender CLI</a> to create and update all 3D
+        models. Look for a publicly available model before building from scratch. Prefer a close silhouette
+        with a license that allows modification and distribution with the game. Check the source and record
+        the creator, link, license, required credits and edits in
+        <a href="art.md#artwork-and-construction">the art notes</a>. Simplify the mesh, adjust the pose and
+        proportions, and relight it for the scene. Build a new mesh only when no suitable model is available.
+      </p>
+      <h3 id="genie">Model the Genie in low-poly 3D</h3>
+      <p>
+        Give the Genie the look of a late ’90s or early 2000s console character. For Bejeweled, use an
+        open-backed mask with a sloping forehead, recessed eyes, a projecting nose and a tapered chin. Keep
+        the planes broad and flat. A turn should reveal the depth of the cheeks and the thin edge of the mask.
+        Light the eyes and set a faceted jewel into the forehead.
+      </p>
+      <p>
+        Model the hands, cuffs, gloves and every wish lamp in the same style. Match the hands to the face. Use
+        jeweled gold cuffs and a brass lamp with a long spout and curled handle. Match the smoke and its glow
+        to the mask’s hand color. Let the smoke curl from the spout behind the mask. In the lobby, connect
+        each cuff to the mask with a curling trail of the same smoke. Keep both ends anchored and leave the QR
+        code, names and controls clear.
+      </p>
+      <p>
+        On the homepage, turn the mask toward the mouse and hold its position when the cursor stops. Center it
+        on pointer exit or loss of focus. Keep the eyes blinking and the mask anchored above the lamp. Let
+        players choose a mask in the phone lobby. Show their choice on the shared screen when they wave. Only
+        the current Genie wears a mask during play. At handoff, restore the previous Genie’s human art and use
+        the new Genie’s own choice. In Punching, show one masked boxer on the shared board and match each
+        phone to its lane. Human boxers wear the Steeplechase Face and gloves. For small icons and action
+        poses, use
+        <a href="art.md#small-portraits-and-minigames">renders of the same meshes</a>. Check the silhouette at
+        score size. With reduced motion on, hold each mask in its resting pose and keep the hands and
+        reflections still.
+      </p>
+      <p>
+        Study the <a href="art.md#genie-masks">Bejeweled, Batman and Japanese Oni masks</a>. Run broad,
+        roughly square quads along the forehead, cheeks and jaw. Wrap the panels around eye openings. Use
+        triangles at sharp tips and where rows meet. Keep the panels intact so each gets one reflection. Fit
+        Bejeweled’s faceted stone and gold bezel to every forehead. Match the pointing hand, open palm and
+        boxing gloves to the mask’s dominant color. Keep the gold trim and cuff stones.
+      </p>
+      <p>
+        Outline every visible facet on all eight masks with the same fine lines as Bejeweled. Keep Bejeweled’s
+        original 294 triangles and pale violet finish. For the other shells, hands and lamp, use the supplied
+        Polygon Captain Falcon as the reference. Aim for 192 triangles each within 5%. The 58-triangle jewel
+        brings each assembled alternate mask to 250 triangles. Use flat facets, plum shadows and bright pink
+        reflections. Preserve broad planes, clean silhouettes and readable eyes. On Drama, move the brows,
+        cheeks and mouth on one porcelain shell. Preview both expressions in the lobby. Show tragedy after a
+        human win and during a showdown. Smile for a Genie win, a fresh round or a handoff. Keep the shared
+        screen and phone in sync.
       </p>
       <h3>Choose the subject and the cuts</h3>
       <p>
@@ -516,9 +568,9 @@
         circus reveal without adding a circus set.
       </p>
       <p>
-        <strong>Source the illustration. Build the mechanism.</strong> Cut characters, scenery and decorative
-        lettering from documented public-domain prints. Preserve the original marks and color. Draw the
-        supporting geometry, masks, rope and fixtures as needed. Code may assemble the cuts, drive a lamp
+        <strong>Source the illustration. Build the mechanism.</strong> Cut the other characters, scenery and
+        decorative lettering from documented public-domain prints. Preserve the original marks and color. Draw
+        the supporting geometry, masks, rope and fixtures as needed. Code may assemble the cuts, drive a lamp
         matrix and shade materials. A monochrome ticket can quiet the score area while leaving the original
         scan intact. Record the reason for the treatment in
         <a href="art.md#artwork-and-construction">the art notes</a>. Avoid generated illustrations, arbitrary
@@ -631,7 +683,7 @@
       <h3>Choose a curve by the landing</h3>
       <p>
         Pick a curve by asking what stops the piece. A hoof hits the ground. Paper flexes past its resting
-        place. Smoke runs out of pressure. Use the following timings as playtest starting points. The grant
+        place. The Genie settles on a spring. Use the following timings as playtest starting points. The grant
         and wheel keep the game's existing curves.
       </p>
       <p>Choose a <a href="motion.html">movement</a>. Drag the time slider to see where it gathers speed.</p>
@@ -642,16 +694,18 @@
         <strong>100 ms</strong>, then give a shallower blink in <strong>52 ms</strong> and reopen in
         <strong>124 ms</strong>. The second blink travels 76% as far. Close with
         <code>cubic-bezier(.65,0,.91,.44)</code> and open with <code>cubic-bezier(.1,.75,.27,1)</code>.
-        Compress only the eye clipping. Leave Saturn, the orange and the hands still. Play it once when the
+        Compress only the eye clipping. Leave Saturn, the portrait and the hands still. Play it once when the
         wish lands.
       </p>
-      <h3>Smoke leaves the lamp</h3>
+      <h3>Use a spring for every Genie movement</h3>
       <p>
-        Anchor the plume at the spout, <strong>32.95% across and 78.45% down</strong> the existing mist cut.
-        Extend for <strong>1,560 ms</strong> with <code>cubic-bezier(.18,.05,.32,1)</code>. Let it drain back
-        over <strong>2,640 ms</strong> with <code>cubic-bezier(.56,0,.85,.7)</code>. Skew from +6° to −8° as
-        the plume rises. Move the lamp and its attachment point together. In this study the plume gets the
-        idle movement. Let the other pieces rest.
+        Run all Genie animations at <strong>20 fps</strong> on the host and phones. Use the
+        <a href="../src/genie/timing.ts">shared timing helpers</a> for canvas and CSS, including mouse
+        tracking. Use the same <a href="../src/genie/spring.ts">spring response</a> for the entrance, turn,
+        nod, expression, blink, reflections, hands and cuffs. Start at rest, ease just past the target and
+        settle. Allow <strong>590 ms</strong> for a reaction. Stretch the same curve for idle poses and
+        shorten it for a blink. Keep the lamp still. Anchor the moving smoke at the spout, 32% across and
+        79.5% down the portrait. Reduced motion goes straight to the final pose.
       </p>
       <h3>A hoof strikes</h3>
       <p>
@@ -900,9 +954,9 @@
           pointer. Play a round and check that the entire field is clear.
         </li>
         <li>
-          Replay at quarter speed. Look for sliding hinges, detached smoke, shadows on the wrong side and
-          controls that travel under the finger. Repeat with motion reduced and the sound off. Every decision
-          must still be possible.
+          Replay at quarter speed. Look for sliding hinges, detached smoke trails, shadows on the wrong side
+          and controls that travel under the finger. Repeat with motion reduced and the sound off. Every
+          decision must still be possible.
         </li>
       </ol>
       <h2 id="references">References</h2>

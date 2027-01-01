@@ -1,3 +1,4 @@
+import { maskStyle, moodOf, portrait } from '../genie/selection'
 import { showdownTitle } from '../showdown'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -5,6 +6,7 @@ import { Gamepad2, House, RotateCcw } from 'lucide-react'
 import { Arena } from '../Arena'
 import { Controller } from '../Controller'
 import { games, readOptions } from '../catalog'
+import { MaskPicker } from '../MaskPicker'
 import { Modal } from '../common'
 import { DemoTable } from './table'
 import { isReady, isLive, isShowdown } from '../messages'
@@ -16,43 +18,50 @@ import './demo.css'
 
 const lobby = () => location.assign(import.meta.env.BASE_URL)
 
+function initialDemo(settings: Options) {
+  const preset = new URLSearchParams(location.search).get('demo')
+  if (preset === 'showdown') return showdownScenario(settings)
+  if (preset === 'nakama') return nakamaScenario(settings)
+  if (preset === 'midgame') return midgame(settings)
+  if (preset === 'penguins') return scenario(settings, 'penguins')
+  if (preset === 'thing') return scenario(settings, 'thingThing')
+  if (preset === 'temple') return scenario(settings, 'templeRun')
+  return scenario(settings, 'horseRace')
+}
+
 export default function Demo() {
   const screen = useRef<HTMLDivElement>(null)
   const [body, setBody] = useState<HTMLElement>()
   const [options, setOptions] = useState<Options>()
   const [table, setTable] = useState<DemoTable>()
   const [error, setError] = useState('')
-  const [picker, setPicker] = useState(false)
+  const [picker, setPicker] = useState<'games' | 'masks'>()
   const [, render] = useState(0)
   const game = table?.game
 
   function start(state: GameState) {
     if (!screen.current) return
-    setPicker(false)
+    setPicker(undefined)
     setTable(new DemoTable(screen.current, state, () => render((n) => n + 1)))
   }
+
+  // A standalone showdown has a placeholder wheel game. Replay the preset after the handoff.
+  useEffect(() => {
+    if (options && table?.standaloneShowdown && game?.phase === 'spin') start(showdownScenario(options))
+  }, [options, table, game?.phase])
 
   useEffect(() => {
     document.title = 'Demo · Big Orange Heads'
     void readOptions()
       .then((settings) => {
         setOptions(settings)
-        const preset = new URLSearchParams(location.search).get('demo')
-        start(
-          preset === 'showdown'
-            ? showdownScenario(settings)
-            : preset === 'nakama'
-              ? nakamaScenario(settings)
-              : preset === 'midgame'
-                ? midgame(settings)
-                : scenario(settings, preset === 'thing' ? 'thingThing' : 'horseRace'),
-        )
+        start(initialDemo(settings))
       })
       .catch((e) => setError(String(e)))
   }, [])
 
   return (
-    <main className="host live demo">
+    <main className="host live demo" style={maskStyle(game?.genieMask, moodOf(game))}>
       <header className="topline">
         <div className="room-mark">
           <Gamepad2 /> Demo
@@ -63,11 +72,19 @@ export default function Demo() {
           )}
         </div>
         <nav>
-          <button disabled={!game} onClick={() => setPicker(true)}>
-            <RotateCcw /> New demo
+          <button
+            disabled={!isReady(game?.phase) || !!game?.cue}
+            onClick={() => setPicker('masks')}
+            aria-haspopup="dialog"
+          >
+            <img src={portrait(game?.genieMask)} alt="" />
+            <span>Genie mask</span>
+          </button>
+          <button disabled={!game} onClick={() => setPicker('games')}>
+            <RotateCcw /> <span>New demo</span>
           </button>
           <button onClick={lobby}>
-            <House /> Lobby
+            <House /> <span>Lobby</span>
           </button>
         </nav>
       </header>
@@ -111,6 +128,7 @@ export default function Demo() {
 
           <iframe
             title="Demo controller"
+            allowFullScreen
             srcDoc="<!doctype html><html lang='en'><head></head><body></body></html>"
             onLoad={(e) => {
               // Keep the real controller's phone viewport, breakpoints and scrolling.
@@ -124,16 +142,29 @@ export default function Demo() {
           {table && game && body && createPortal(<Controller key={game.id} connect={table.connect} />, body)}
         </aside>
       </div>
-      {picker && options && (
-        <Modal title="New demo" close={() => setPicker(false)}>
+      {picker === 'masks' && table && game && (
+        <Modal title="Genie mask" close={() => setPicker(undefined)}>
+          <MaskPicker
+            preview
+            label={`Choose a mask for ${game.genieName}`}
+            selected={game.genieMask}
+            choose={(mask) => {
+              setTable(table.withGenieMask(mask))
+              setPicker(undefined)
+            }}
+          />
+        </Modal>
+      )}
+      {picker === 'games' && options && (
+        <Modal title="New demo" close={() => setPicker(undefined)}>
           <p>Choose a game to reset all four seats.</p>
           <div className="demo-games">
             <button className="action" onClick={() => start(showdownScenario(options))}>
-              {showdownTitle}
+              <span>{showdownTitle}</span>
             </button>
             {Object.entries(games).map(([id, game]) => (
               <button className="action" key={id} onClick={() => start(scenario(options, id))}>
-                {game.title}
+                <span>{game.title}</span>
               </button>
             ))}
           </div>

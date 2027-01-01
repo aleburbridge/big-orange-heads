@@ -78,15 +78,10 @@ export function drawArena(c: Pen, a: ArenaView, time: number, self?: string) {
     const x = p.x * scale,
       y = p.y * scale
     if (p.id === self) circle(c, x, y, 49, 'transparent', white, 6)
-    marble(
-      c,
-      x,
-      y,
-      p.r * scale,
-      ['slice', 'planet', 'mars', 'coin', 'iris', 'moon', 'eclipse', 'orange'][p.seat - 1],
-    )
-    circle(c, x, y, 22, colors[p.seat - 1], ink, 2)
-    label(c, String(p.seat), x, y + 2, 40, ink)
+    marble(c, x, y, p.r * scale, 'human')
+    // Keep the seat badge clear of the face.
+    circle(c, x + 25, y + 22, 17, colors[p.seat - 1], ink, 2)
+    label(c, String(p.seat), x + 25, y + 23, 30, ink)
     if (time >= nameLabelSeconds) continue
     const tx = Math.min(407, Math.max(-407, x))
 

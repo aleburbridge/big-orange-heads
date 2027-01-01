@@ -1,6 +1,12 @@
 .sticker-thingThing .prop {
+  inset: 18% 47% 0 0;
   background-image: url('/thing/zombie.webp');
   filter: drop-shadow(0 0 3px #f9eccb);
+}
+.sticker-thingThing .gesture {
+  rotate: none;
+  inset: 0 -4% 30% 34%;
+  background-image: var(--genie-keycard, url('/art/keycard.webp'));
 }
 .thing-canvas {
   display: block;
@@ -13,39 +19,42 @@
   font-display: swap;
 }
 .phone:has(.tt-pad:not([hidden])) {
-  background:
-    linear-gradient(#0004, #000a),
-    url('/thing/steel.webp') center top/auto 160px repeat;
   color: white;
   gap: clamp(6px, 2vh, 20px);
 }
-.phone:has(.tt-pad:not([hidden])) .phone-bar {
-  border-bottom: 2px solid #777;
+.tt-stick b,
+.tt-hint {
+  background: var(--dark) center/cover;
+  clip-path: var(--rag);
+  padding: 4px 10px;
 }
-.stage-ready:has(.sticker-thingThing) .announcement h1,
-.phone .phone-title.thingThing h2 {
+.tt-stick b {
+  display: inline-block;
+}
+.tt-hint {
+  width: fit-content;
+  margin: auto;
+}
+.tt-sticks {
+  filter: var(--lift);
+}
+.stage-ready:has(.sticker-thingThing) .announcement h1 {
   position: relative;
   width: 100%;
   margin-inline: 0;
   background: url('/thing/classic.webp') center/contain no-repeat;
-  height: clamp(45px, 10vh, 95px);
   filter: drop-shadow(1px 3px 1px black);
-}
-.stage-ready:has(.sticker-thingThing) .announcement h1 {
   height: min(22cqh, 11cqw);
   background-position: left center;
 }
-.stage-ready:has(.sticker-thingThing) .announcement h1 > *,
-.phone .phone-title.thingThing h2 > * {
+.stage-ready:has(.sticker-thingThing) .announcement h1 > * {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
 }
-.phone:has(.tt-pad:not([hidden])) .phone-title .eyebrow {
-  display: none;
-}
+
 .phone-root:has(.tt-pad) {
   width: 100%;
   margin: auto 0;
@@ -67,7 +76,8 @@
 .tt-meters {
   max-width: 430px;
   margin: auto;
-  border-block: 2px solid #111;
+  border-block: 2px solid var(--sun);
+  box-shadow: 1px 4px 6px #140a18a1;
   background: #171717 url('/thing/steel.webp') center/cover;
   padding: 6px 0;
   display: grid;
@@ -163,9 +173,6 @@
   margin-top: 16px;
 }
 @media (max-height: 560px) {
-  .phone:has(.tt-pad:not([hidden])) .phone-title {
-    display: none;
-  }
   .tt-sticks {
     margin: 8px auto;
   }
@@ -173,7 +180,7 @@
     max-width: 32vh;
   }
   .tt-base {
-    margin-bottom: 5px;
+    margin-bottom: 4px;
   }
   .tt-meters {
     gap: 2px;
@@ -183,9 +190,44 @@
     padding: 3px 6px;
   }
 }
-@media (max-height: 460px) {
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Thumbs at opposite edges leave the sights and ammunition visible. */
+  .phone .phone-root:has(.tt-pad) {
+    width: min(100%, 850px);
+  }
+  .tt-pad:not(.tt-result) {
+    display: grid;
+    grid-template-columns: 1fr minmax(160px, 33%) 1fr;
+    align-items: center;
+    gap: 6px;
+  }
+  .tt-pad:not(.tt-result) .tt-meters {
+    grid-area: 1 / 2;
+    width: 100%;
+  }
   .tt-pad:not(.tt-result) .tt-hint {
-    display: none;
+    grid-area: 2 / 2;
+    font-size: 13px;
+  }
+  .tt-sticks {
+    display: contents;
+  }
+  .tt-sticks .tt-stick {
+    grid-area: 1 / 1 / 3;
+    justify-self: center;
+    width: min(100%, 49dvh);
+    max-width: none;
+    opacity: inherit;
+  }
+  .tt-stick b {
+    padding: 3px 4px;
+    white-space: nowrap;
+  }
+  .tt-sticks .tt-stick + .tt-stick {
+    grid-column: 3;
+  }
+  .phone-bonus[data-relics] ~ .phone-root .tt-stick {
+    width: min(100%, max(84px, 100dvh - 198px));
   }
   .tt-pad {
     font-size: 15px;
@@ -194,7 +236,7 @@
     font-size: 13px;
   }
   .phone:has(.tt-pad:not([hidden])) {
-    padding-block: 6px;
+    padding-block: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom));
     gap: 4px;
   }
 }

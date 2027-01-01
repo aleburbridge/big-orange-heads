@@ -16,7 +16,7 @@ export const showdownController: Game['controller'] = (phone) => {
   const { root } = phone
   const doc = root.ownerDocument
   const panel = doc.createElement('div')
-  panel.className = 'crown-pad'
+  panel.className = 'showdown-pad'
   panel.hidden = true
   root.append(panel)
   const status = doc.createElement('strong'),
@@ -24,12 +24,14 @@ export const showdownController: Game['controller'] = (phone) => {
     drop = doc.createElement('button'),
     canvas = doc.createElement('canvas'),
     hint = doc.createElement('p')
-  field.className = 'crown-field'
-  drop.className = 'crown-drop'
+  field.className = 'showdown-field'
+  drop.className = 'showdown-drop'
   drop.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight Home End Enter Space')
   field.append(drop, canvas)
   const toggle = doc.createElement('button')
   toggle.className = 'action'
+  const toggleLabel = doc.createElement('span')
+  toggle.append(toggleLabel)
   const pen = canvas.getContext('2d')!
   const display = arenaDisplay(pen, phone.playerId)
   panel.append(status, field, toggle, hint)
@@ -58,7 +60,7 @@ export const showdownController: Game['controller'] = (phone) => {
       const label = board.closed ? 'Drops closed' : board.remaining ? 'Drop a ball' : 'No balls left'
       if (drop.textContent !== label) drop.textContent = label
       status.textContent = board.remaining + ' balls' + (targeting ? '  ·  ' + board.tokens + ' tokens' : '')
-      toggle.textContent = targeting ? 'Back to Pachinko' : 'Terrorize the Game  ·  ' + board.tokens
+      toggleLabel.textContent = targeting ? 'Back to Pachinko' : 'Terrorize the Game  ·  ' + board.tokens
       hint.textContent = targeting
         ? board.tokens
           ? 'Tap to throw · 1 token'

@@ -120,7 +120,7 @@ export class Session {
       const open = () => this.running && this.match.phase === 'showdown' && this.match.roundId === roundId
       this.current = startShowdown({
         screen: this.io.screen,
-        players: roundRoster(m.players),
+        players: roundRoster(m.players, m.genie),
         genieId: m.genie,
         humanity: m.humanity,
         random: this.random,
@@ -148,7 +148,7 @@ export class Session {
       roundNumber: m.number,
       now: () => Math.max(0, this.now() - roundStart),
       random: this.random,
-      players: roundRoster(m.players),
+      players: roundRoster(m.players, m.genie),
       genieId: m.genie,
       modifier: m.modifier && { ...m.modifier },
       emit: (name, data) => {

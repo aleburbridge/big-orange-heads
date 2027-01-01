@@ -220,8 +220,8 @@ export const phoneThrow: Game = {
       ui.help.textContent = done
         ? 'Best simulated height'
         : armed
-          ? 'Keep hold of your phone. Swipe up or lift gently.'
-          : 'Keep hold of your phone. Try ' +
+          ? 'Hold on to your phone. Swipe up or lift gently.'
+          : 'Hold on to your phone. Try ' +
             (used + 1) +
             ' of ' +
             attempts +

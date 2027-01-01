@@ -2,6 +2,8 @@
 
 Work from the repository root containing `package.json` and `server/Cargo.toml`. Check `git status --short --branch` first and preserve unrelated edits. Use [README.md](README.md) for player instructions and [development workflows](docs/development.md) for setup, checks and troubleshooting.
 
+At the start of every new chat, after checking status, run `git pull --ff-only origin main` on `main` before starting the task. On another branch, stay on it and run `git pull --ff-only` against its configured upstream. If a safe fast-forward is unavailable, report the blocker and preserve local work. Do not stash, reset, rebase or create a merge commit to complete the startup pull.
+
 ## Core design principle
 
 **Hide complex behavior behind simple, stable interfaces.** A reader should be able to explain how the application works by describing what each module owns, what it promises and how the modules interact, without reading their implementations.
@@ -13,9 +15,23 @@ Work from the repository root containing `package.json` and `server/Cargo.toml`.
 
 ## Interface design
 
+**Use only the supplied [Steeplechase Face](assets/portraits/steeplechase.png) for human player portraits.** Keep the same face on human riders, boxers, badges and fallback art. Use the selected mask for the Genie. Do not generate or propose alternate human faces.
+
+**Do not generate drawings.** Use drawings the user supplies or find existing artwork from a credited source. Prefer public-domain scans that fit the collage style. Verify reuse terms, show the original artwork with source links when offering options, and record the source and any crops in [art credits](docs/art.md) and the [clipping register](docs/clippings.json) when adding it to the game.
+
 Use the [UI design guidebook](docs/ui-design.html) for game screens and mockups. Give every visible control a physical form. Cut irregular paper edges and keep the invisible touch targets stable. Limit on-screen instructions to the next action. Retain read-only information only when players need it to act, understand a consequence or stay oriented. Keep the artwork accessible and test reduced motion.
 
 Sketch the main action, supporting objects and background at the intended viewing distance. Keep the host field clear during play. Compare the [Forum board](docs/host.html#forum) and [Cloud Palace](docs/host.html#palace) with the [phone study](docs/wish-book.html) and [motion curves](docs/motion.html). Use a reference for its construction and movement. Give each new screen its own composition. When the Ready scene markup changes, [refresh and check the studies](docs/development.md#ui-studies) with the same change.
+
+Keep all Genie animations at **20 fps** on the host and phones, including mouse tracking, hands, jewels and trails. Keep the lamp still while smoke curls from its spout. Use [the shared timing helpers](src/genie/timing.ts) for canvas and CSS motion. Respect reduced motion and leave gameplay timing independent.
+
+## 3D models
+
+Use the **Blender CLI** for all model creation and updates, including mesh edits, simplification, materials, shape keys and export. Keep editable sources with the project. For the Genie, follow the [Blender workflow](docs/art.md#editing-the-genie-in-blender) and use the supplied Polygon Captain Falcon as the style and triangle reference. Regenerate the game portraits and check the animated and still views.
+
+Follow the [mask style guide](docs/art.md#genie-masks). Use Bejeweled, Batman and Japanese Oni as references for broad four-sided panels and sharp silhouettes. Fit a faceted forehead jewel to every mask. Match the hands and gloves to the mask across the lobby, wheel, choices and Punching.
+
+Apply masks only to the active Genie’s character. Check each lane and phone after a handoff. In Punching, show one masked boxer on the board and use the human boxer for every other seat.
 
 ## When to clarify game design
 
@@ -83,6 +99,7 @@ For a group using real phones, use [multiplayer setup](docs/network.md). The nor
 
 ## Working agreements
 
+- Work on `main` by default. Do not create a branch for a new chat. When asked to push, push directly to `main` without opening a pull request unless the user requests a different workflow. Leave the branch unchanged for read-only requests.
 - **Commit changes locally as you work.** Group each change by purpose, keeping its implementation, tests and documentation together. Split independent changes when they can be reviewed or reverted separately. A small, focused task needs only one commit.
 - Before each commit, run the relevant checks and review the staged diff. Include only your work on the task and preserve unrelated edits, including anything already staged. Use a concise message that describes the change. Push only when the user asks.
 - Follow the existing strict TypeScript, React and Rust patterns. Keep per-frame work inside the game modules. Use [Prettier settings](.prettierrc) on touched web files and Rust formatting for Rust changes.

@@ -1,3 +1,4 @@
+import { portrait, type Mask } from '../../genie/selection'
 import { hud } from './hud'
 import map from './boiler.json'
 import { exit, solid, viewHeight, viewWidth, type Point } from './world'
@@ -5,7 +6,7 @@ import { endingTicks, guns, outcome, type Arena } from './match'
 import { colors } from '../../colors'
 
 export const asset = (name: string) => import.meta.env.BASE_URL + 'thing/' + name
-export function renderer(canvas: HTMLCanvasElement) {
+export function renderer(canvas: HTMLCanvasElement, genieMask?: Mask) {
   const ctx = canvas.getContext('2d')!
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   function image(name: string) {
@@ -13,6 +14,8 @@ export function renderer(canvas: HTMLCanvasElement) {
     img.src = asset(name + '.webp')
     return img
   }
+  const mask = new Image()
+  mask.src = portrait(genieMask)
   const actors = image('actors'),
     tiles = image('tiles'),
     effects = image('effects'),
@@ -202,7 +205,26 @@ export function renderer(canvas: HTMLCanvasElement) {
       }
       ctx.scale(dir, 1)
       if (p.hurt > t + s.ending && !reduced) ctx.filter = 'brightness(2.2)'
-      if (actors.naturalWidth) ctx.drawImage(actors, col * 128, row * 128, 128, 128, -64, -110, 128, 128)
+      if (actors.naturalWidth) {
+        // Keep the original gait and place the mask at the neck in each pose.
+        if (p.genie && mask.naturalWidth) {
+          const neck = row === 2 ? 54 : 57
+          ctx.drawImage(
+            actors,
+            col * 128,
+            row * 128 + neck,
+            128,
+            128 - neck,
+            -64,
+            neck - 110,
+            128,
+            128 - neck,
+          )
+          const offset = row === 0 ? -7 : row === 1 ? 0 : 4
+          const width = (48 * mask.naturalWidth) / mask.naturalHeight
+          ctx.drawImage(mask, offset - width / 2, neck - 153, width, 48)
+        } else ctx.drawImage(actors, col * 128, row * 128, 128, 128, -64, -110, 128, 128)
+      }
       if (p.genie) {
         ctx.translate(0, -44)
         if (aiming) ctx.rotate(Math.atan2(ay, ax * dir))

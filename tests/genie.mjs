@@ -1,8 +1,146 @@
-// SVG image elements don't support decode() in every browser.
-export async function checkEgg(face) {
-  await face.locator('image[href$="/egg.webp"]').evaluate(async (egg) => {
-    const image = new Image()
-    image.src = new URL(egg.href.baseVal, document.baseURI).href
-    await image.decode()
+import assert from 'node:assert/strict'
+
+export async function checkMask(face) {
+  await face.waitFor()
+  await face.page().waitForFunction(
+    (canvas) => {
+      const { width, height } = canvas
+      return canvas.getContext('2d').getImageData(width / 2, height / 2, 1, 1).data[3] === 255
+    },
+    await face.elementHandle(),
+  )
+}
+
+export async function checkGenieTiming(parts, count) {
+  const rates = await parts.evaluateAll(async (elements) => {
+    // An embedded phone can deliver animationstart later than the second frame.
+    const deadline = performance.now() + 2000
+    while (
+      performance.now() < deadline &&
+      elements.some((element) => !element.getAnimations()[0]?.effect.getTiming().easing.startsWith('steps('))
+    ) {
+      await new Promise(requestAnimationFrame)
+    }
+    return elements.map((element) => {
+      const { duration, easing } = element.getAnimations()[0].effect.getTiming()
+      const steps = Number(easing.match(/^steps\((\d+)/)?.[1])
+      return (steps * 1000) / duration
+    })
   })
+  assert.deepEqual(rates, Array(count).fill(20), 'Genie animations should run at 20 fps')
+}
+
+export async function checkMaskMotion(page) {
+  const face = page.locator('.hero .genie-face')
+  await checkMask(face)
+  const lamp = page.locator('.hero canvas.genie-lamp')
+  const parts = page.locator('.hero canvas:not(.genie-lamp)')
+  assert.equal(await parts.count(), 5)
+  const poses = () =>
+    parts.evaluateAll((canvases) =>
+      canvases.map((canvas) => {
+        const sample = document.createElement('canvas')
+        sample.width = 96
+        sample.height = 96
+        sample.getContext('2d').drawImage(canvas, 0, 0, 96, 96)
+        return sample.toDataURL()
+      }),
+    )
+  // The forehead jewel moves with the actual 3D pose, even during a blink.
+  const jewel = () =>
+    face.evaluate((canvas) => {
+      const { width, height } = canvas
+      const { data } = canvas.getContext('2d').getImageData(0, 0, width, Math.floor(height / 3))
+      let x = 0,
+        y = 0,
+        count = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] > 245 && data[i + 1] > 245 && data[i + 2] > 220 && data[i + 3] === 255) {
+          x += (i / 4) % width
+          y += Math.floor(i / 4 / width)
+          count++
+        }
+      }
+      return [x / count / width, y / count / height]
+    })
+  const { width, height } = page.viewportSize()
+  const box = await face.boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.waitForTimeout(400)
+  const [centerX, centerY] = await jewel()
+  await page.mouse.move(10, 10)
+  await page.waitForTimeout(400)
+  const [left, up] = await jewel()
+  const lampPose = () => lamp.evaluate((canvas) => canvas.toDataURL())
+  await checkMask(lamp)
+  const brass = await lampPose()
+  const initial = await poses()
+  await page.mouse.move(width - 10, height - 10)
+  await page.waitForTimeout(350)
+  const moving = await poses()
+  assert.equal(await lampPose(), brass, 'The brass lamp should stay still')
+  assert.ok(
+    moving.every((frame, i) => frame !== initial[i]),
+    'The mask, hands and smoke should all move',
+  )
+  await checkGenieTiming(page.locator('.hero :is(.genie-point, .genie-palm, .genie-orbit)'), 3)
+  const [right, down] = await jewel()
+  assert.ok(right > left + 0.05 && down > up + 0.02, 'The mask should turn toward the mouse')
+  await page.mouse.move(-1, -1)
+  await page.waitForTimeout(400)
+  const [x, y] = await jewel()
+  assert.ok(
+    Math.hypot(x - centerX, y - centerY) < 0.01,
+    'The mask should face forward after the mouse leaves',
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  // Let the media-query change and the resulting resize reach every canvas before sampling.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  )
+  // At desktop size, both arms run horizontally from the cuffs into the mask.
+  // Check successive strips across each reach so a short spray cannot pass.
+  const covered = await page.locator('.genie-trails').evaluate((canvas) => {
+    const box = canvas.getBoundingClientRect()
+    const mask = document.querySelector('.hero .genie-face').getBoundingClientRect()
+    const ctx = canvas.getContext('2d')
+    const scale = canvas.width / box.width
+    return Array.from(document.querySelectorAll('.hero .cuff'), (cuff) => {
+      const start = cuff.getBoundingClientRect().left
+      const side = Math.sign(start - mask.left - mask.width / 2)
+      const end = mask.left + mask.width * (0.5 + side * 0.16)
+      const step = (end - start) / 8
+      for (let i = 0; i < 8; i++) {
+        const x = (start + step * i - box.left) * scale
+        const strip = ctx.getImageData(x, 0, step * scale, canvas.height)
+        if (!strip.data.some((value, index) => index % 4 === 3 && value > 128)) return false
+      }
+      return true
+    })
+  })
+  assert.deepEqual(covered, [true, true], 'Smoke should span both arms from cuff to mask')
+  const plume = page.locator('.hero .genie-smoke')
+  await plume.waitFor()
+  assert.ok(
+    await plume.evaluate((canvas) => {
+      const { width, height } = canvas
+      const ctx = canvas.getContext('2d')
+      // Follow the smoke from the lamp opening up behind the mask.
+      for (let row = 0.92; row > 0.5; row -= 0.04) {
+        const strip = ctx.getImageData(0, row * height, width, 1)
+        if (!strip.data.some((value, i) => i % 4 === 3 && value > 64)) return false
+      }
+      return true
+    }),
+    'Smoke should reach the Genie from the spout',
+  )
+  const still = await poses()
+  await page.mouse.move(20, 20)
+  await page.waitForTimeout(300)
+  const after = await poses()
+  assert.ok(
+    still.every((frame, i) => frame === after[i]),
+    'Reduced motion should hold every pose',
+  )
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
 }

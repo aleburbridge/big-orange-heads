@@ -72,7 +72,7 @@
 .genie-scene > div,
 .genie-portrait i,
 .cut-star,
-.sticker .prop {
+.sticker > span {
   position: absolute;
   background-size: contain;
   background-repeat: no-repeat;
@@ -97,62 +97,156 @@
   background-image: url('/art/oracleOrbit.webp');
 }
 .spirit-oracle .genie-portrait i {
-  inset: 24.13% 31.8% 52.61% 32.05%;
+  inset: 7% 41% 81% 41%;
   background-image: url('/art/eye.webp');
 }
 .genie-scene .genie-lamp {
   inset: 70.35% 28.7% 3% 30%;
-  background-image: url('/art/lamp.webp');
+  position: absolute;
+  width: 41.3%;
+  height: 26.65%;
+  object-fit: contain;
   rotate: -4deg;
 }
-.genie-mist {
-  background-image: url('/art/mist.webp');
-  transform-origin: 32.95% 78.45%;
+.genie-smoke,
+.genie-trails {
+  opacity: 0.92;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.genie-scene .genie-smoke {
+  position: absolute;
+  left: 32%;
+  top: 79.5%;
+  width: 60%;
+  translate: -50% -93.333%;
 }
 .cut-star {
   aspect-ratio: 1;
   width: 13%;
   background-image: url('/art/star.webp');
 }
-.sticker .cut-star {
-  left: 1%;
-  top: 8%;
-  rotate: -20deg;
-}
-.sticker .cut-star + .cut-star {
-  left: 83%;
-  top: 70%;
-  rotate: 12deg;
-}
-.sticker .prop {
+.sticker > :where(span) {
   inset: 0;
 }
+.sticker > :where(.gesture) {
+  inset: 57% 0 -2% 7%;
+  background-image: var(--genie-hand, url('/art/hand.webp'));
+  rotate: -22deg;
+}
 .sticker-horseRace .prop {
+  inset: 34% -4% 3% -4%;
+  background-image: var(--genie-rider, url('/art/genieHorse.webp'));
+}
+.sticker-horseRace .hat {
+  position: absolute;
+  width: 53%;
+  aspect-ratio: 1;
+  left: 10%;
+  bottom: 63%;
+  transform-origin: 48% 81%;
+  background: var(--genie-hat, url('/art/hat.webp')) center / contain no-repeat;
+}
+.sticker-horseRace .gesture,
+.phone:not([data-genie]) .sticker-horseRace .hat {
+  display: none;
+}
+.phone:not([data-genie]) .sticker-horseRace .gesture {
+  display: block;
+}
+.phone:not([data-genie]) .sticker-horseRace .prop {
+  inset: 8% -2% 29% -6%;
   background-image: url('/art/horse.webp');
 }
 .sticker-asyncChess .prop {
-  background-image: url('/art/knight.webp');
-  rotate: 10deg;
+  background-image: var(--genie-chess, url('/art/chess.webp'));
 }
 .sticker-phoneThrow .prop {
+  inset: 0 20% 35% 10%;
+  rotate: -14deg;
   background-image: url('/art/phone.webp');
 }
 .sticker-dontSpill .prop {
-  background-image: url('/art/glass.webp');
+  background-image: var(--genie-glass, url('/art/glass.webp'));
+  transform-origin: 45% 64%;
 }
 .sticker-punching .prop {
-  background-image: url('/art/boxer.webp');
+  inset: 0 10% 21%;
+  background-image: var(--genie-icon, url('/art/genie.webp'));
+}
+.phone:not([data-genie]) .sticker-punching .prop {
+  background-image: url('/art/human.webp');
+}
+.sticker-punching :is(.guard, .jab) {
+  background-image: var(--genie-glove, url('/art/glove.webp'));
+}
+.sticker-punching .guard {
+  inset: 48% 58% 0 2%;
+  rotate: 12deg;
+}
+.sticker-punching .jab {
+  inset: 38% 0 6% 52%;
+  scale: -1 1;
+  rotate: -15deg;
+}
+.sticker-showdown :is(.prop, .ball) {
+  z-index: 1;
+  border-radius: 50%;
+  background:
+    url('/art/human.webp') center / contain no-repeat,
+    var(--dark) center / cover;
+  box-shadow: inset 0 0 0 2px var(--ivory);
+}
+.sticker-showdown .prop {
+  inset: 20% 50% 30% 0;
+  rotate: -18deg;
+}
+.sticker-showdown .ball {
+  inset: 2% 1% 48% 49%;
+  rotate: 18deg;
 }
 @media (prefers-reduced-motion: no-preference) {
   .genie-portrait,
   .sticker .prop {
     animation: float-spirit 2.4s ease-in-out infinite alternate;
   }
-  .genie-orbit {
-    animation: float-spirit 1.7s -0.6s ease-in-out infinite alternate-reverse;
+  .sticker-asyncChess .prop {
+    animation: move-knight 2.4s ease-in-out infinite alternate;
   }
-  .genie-mist {
-    animation: spout 2.4s ease-in-out infinite alternate;
+  .sticker-phoneThrow .prop {
+    animation: toss 2.4s ease-in-out infinite;
+  }
+  .sticker-phoneThrow .gesture {
+    animation: lift-palm 2.4s ease-in-out infinite;
+  }
+  .sticker-templeRun .prop,
+  .sticker-horseRace .prop {
+    animation: leap 1.6s ease-in-out infinite;
+  }
+  .sticker-horseRace .prop {
+    animation-duration: 1s;
+  }
+  .sticker-horseRace .hat {
+    animation: wave-hat 1s ease-in-out infinite alternate;
+  }
+  .sticker-thingThing .gesture {
+    animation: snatch 2s ease-in-out infinite;
+  }
+  .sticker-penguins .ball,
+  .sticker-showdown .ball {
+    animation: bounce 1.6s ease-in-out infinite;
+  }
+  .sticker-punching .jab {
+    animation: jab 1.8s ease-out infinite;
+  }
+  .sticker-dontSpill .prop {
+    animation: balance-glass 1.8s ease-in-out infinite alternate;
+  }
+  .spirit-palace .genie-portrait,
+  .sticker-punching .prop {
+    animation-timing-function: var(--genie-spring);
+  }
+  .genie-orbit {
+    animation: float-spirit 1.7s -0.6s var(--genie-spring) infinite alternate-reverse;
   }
   .genie-portrait i {
     animation: blink-spirit 5.3s 0.9s ease-in-out infinite;
@@ -164,20 +258,103 @@
     animation: arrive 0.38s cubic-bezier(0.2, 1.5, 0.4, 1) both;
   }
 }
+@keyframes toss {
+  0%,
+  90%,
+  100% {
+    transform: translateY(7%) rotate(14deg);
+  }
+  46% {
+    transform: translate(-9%, -16%) rotate(-14deg);
+  }
+}
+@keyframes lift-palm {
+  0%,
+  90%,
+  100% {
+    transform: translateY(5%);
+  }
+  24% {
+    transform: translateY(-12%) rotate(8deg);
+  }
+}
+@keyframes wave-hat {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+@keyframes leap {
+  0%,
+  85%,
+  100% {
+    transform: translate(-4%, 2%) rotate(-3deg);
+  }
+  40% {
+    transform: translate(4%, -12%) rotate(5deg);
+  }
+}
+@keyframes snatch {
+  0%,
+  90%,
+  100% {
+    transform: translate(-6%, 10%);
+  }
+  40%,
+  65% {
+    transform: translate(5%, -6%) rotate(8deg);
+  }
+}
+@keyframes bounce {
+  0%,
+  90%,
+  100% {
+    transform: translateY(6%);
+  }
+  45% {
+    transform: translate(8%, -40%) rotate(20deg);
+  }
+}
+@keyframes jab {
+  0%,
+  22%,
+  60%,
+  100% {
+    transform: none;
+  }
+  34% {
+    transform: translate(22%, -16%) scale(1.35);
+  }
+}
+@keyframes balance-glass {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+@keyframes move-knight {
+  0%,
+  16% {
+    transform: translate(-8%, 3%) rotate(5deg);
+  }
+  48% {
+    transform: translate(-2%, -8%) rotate(-4deg);
+  }
+  84%,
+  100% {
+    transform: translate(8%, 2%) rotate(5deg);
+  }
+}
 @keyframes float-spirit {
   from {
     transform: translateY(-1.6%) rotate(-2deg);
   }
   to {
     transform: translateY(1.9%) rotate(2deg);
-  }
-}
-@keyframes spout {
-  from {
-    transform: scale(0.92, 0.91) skewX(6deg);
-  }
-  to {
-    transform: scale(1.04, 1.1) skewX(-8deg);
   }
 }
 @keyframes blink-spirit {
