@@ -82,6 +82,7 @@ export type Runner = Seat & {
   dealt: number
   crash: number
   safe: number
+  reserve: number
 }
 type Shot = {
   x: number
@@ -189,6 +190,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         dealt: 0,
         crash: -100,
         safe: 0,
+        reserve: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -635,6 +637,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (runners.some((p) => p.hp && has(p, 'recycle')))
       s.drops.push({ x: r.x + (r.x < width / 2 ? 85 : -85), until: s.tick + 6 * hz })
     if (has(r, 'reverse')) volley(r, 5 * count(r, 'reverse'), nearest(r.x))
+    if (r.reserve) {
+      volley(r, r.reserve)
+      r.reserve = 0
+    }
   }
   function bullet(r: Runner, damage: number, x = r.x, y = r.y - 119, vx = 0): Shot {
     return { x, y, vx, vy: -c.bulletSpeed, damage, human: true, owner: r }
@@ -690,6 +696,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         break
       }
     }
+    if (spot !== undefined) r.reserve += count(r, 'glass')
   }
   function spread(r: Runner, n: number) {
     for (let i = -2; i <= 2; i++)
@@ -777,6 +784,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         if (p !== r && p.hp && Math.hypot(r.x - p.x, r.y - p.y) < 250) p.safe = s.tick + hz
       volley(r, 5 * count(r, 'martyr'), nearest(r.x))
     }
+    r.reserve = 0
 
     r.hit = s.tick
     if (!r.hp) die(r)
@@ -1078,6 +1086,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       spending: r && !r.ammo && !r.reload && overdraw(r),
       hover: r?.hover,
       cannon: r && r.charge >= ticks(tuning.gooChargeSeconds),
+      bank: r?.reserve,
       ammo: r?.ammo,
       capacity: r?.capacity,
       iq: r?.iq,

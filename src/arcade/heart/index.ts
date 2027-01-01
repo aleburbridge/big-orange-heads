@@ -311,6 +311,11 @@ export const heartAttack: Game = {
             'Martyr Complex',
             'When hurt, fire 5 homing rounds and protect teammates within 250 pixels for 1 second.',
           ),
+          pick(
+            'glass',
+            'Glass Cannon',
+            'Bank a bullet per weak spot hit. Start reloading to fire the reserve. Taking damage destroys it.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

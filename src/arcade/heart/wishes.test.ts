@@ -611,3 +611,19 @@ it('Martyr Complex', () => {
   hit(10, a)
   expect(a.hp).toBe(90)
 })
+
+it('Glass Cannon', () => {
+  const { s, r, step, run, hit } = fight(['glass'])
+  r.x = eyes[0]
+  run(true)
+  step(28)
+  expect(r.reserve).toBe(3)
+  hit()
+  expect(r.reserve).toBe(0)
+  step(30)
+  expect(r.reserve).toBe(5)
+  r.ammo = 1
+  step(2)
+  expect(r.reserve).toBe(0)
+  expect(s.shots.filter((b) => b.extra)).toHaveLength(5)
+})
