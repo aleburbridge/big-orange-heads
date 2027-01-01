@@ -1,3 +1,4 @@
+import highlight from '../assets/sound/highlight-1.wav'
 import trumpet1 from '../assets/sound/instruments/trumpet-1.wav'
 import trumpet2 from '../assets/sound/instruments/trumpet-2.wav'
 import trumpet3 from '../assets/sound/instruments/trumpet-3.wav'
@@ -32,6 +33,13 @@ export function setLobbyMuted(value: boolean) {
 export function hostAudioContext(options?: AudioContextOptions) {
   if (sessionMuted || !window.AudioContext) return
   return new AudioContext(options)
+}
+
+export function playPauseSound() {
+  if (sessionMuted) return
+  const clip = new Audio(highlight)
+  void clip.play().catch(() => {})
+  return () => clip.pause()
 }
 
 export function lobbyJoinSound() {

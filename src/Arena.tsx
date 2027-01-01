@@ -3,6 +3,7 @@ import { IqMeters } from './IqMeters'
 import { hoverMs, slamMs } from './iqRecap'
 import { HeartLoss, prepareHeartLoss } from './HeartLoss'
 import { HeadReveal } from './HeadReveal'
+import { playPauseSound } from './hostAudio'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
 import { prepareShowdown, showdownTitle } from './showdown'
@@ -148,6 +149,11 @@ export function Arena({
   rematch?: () => void
   lobby: () => void
 }) {
+  const paused = game?.paused
+  useEffect(() => {
+    if (paused) return playPauseSound()
+  }, [paused])
+
   return (
     <div
       hidden={!game}

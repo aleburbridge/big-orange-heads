@@ -2,6 +2,8 @@
 
 The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The Steeplechase Face identifies human players until they receive a Big Orange Head. The winged tiger appears on human phones before Bumper Balls. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
+The shared screen uses the supplied [highlight-1.wav](../assets/sound/highlight-1.wav) for the pause sound.
+
 ## Genie heart loss
 
 The [editable heart](../assets/heart.blend) keeps both textured meshes from `source/HeartExportFriendly.blend` in the supplied `lowpoly-human-heart.zip`. Reference planes and the original lighting rig were removed. No license information accompanied the archive. Check distribution rights before publishing.

@@ -13,7 +13,7 @@ Open the game on the shared screen. Each player scans the code, picks a name and
 3. If the humans win, the Genie loses one heart. The second loss sends the humans to a showdown after Results, skipping wishes. A Genie win costs every human 30 IQ plus 5 for each copy of a penalty wish the Genie owns.
 4. After any other round, each player chooses personal wishes. The TV reveals the results. Play the same game again with those wishes active.
 
-If a phone disconnects, the game pauses. Rejoin in the same browser and ready up again during a live round. Refreshing the shared screen ends the room.
+If a phone disconnects, the game pauses. The shared screen plays `highlight-1` once at the start of each pause and stops it when play resumes. Rejoin in the same browser and ready up again during a live round. Refreshing the shared screen ends the room.
 
 ## Wishes
 
