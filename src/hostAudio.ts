@@ -119,7 +119,7 @@ export function prepareVictory() {
   if (!ctx) return
   // Decode during the match so the first cue can start as the winner appears.
   return (victoryClips ??= Promise.all(
-    ['success.webm', 'invincibility.mp3'].map((file) =>
+    ['success.webm', 'invincibility.webm'].map((file) =>
       loadMusic(ctx, import.meta.env.BASE_URL + 'music/' + file),
     ),
   ).catch(() => {

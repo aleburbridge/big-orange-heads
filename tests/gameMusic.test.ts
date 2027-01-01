@@ -96,7 +96,7 @@ it('loads each game once, changes the mix in place and fades the loop on results
   next.setMode('waiting')
   await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(3))
   expect(fetch).toHaveBeenCalledTimes(2)
-  expect(fetch).toHaveBeenLastCalledWith(import.meta.env.BASE_URL + 'music/lasvegas.mp3')
+  expect(fetch).toHaveBeenLastCalledWith(import.meta.env.BASE_URL + 'music/lasvegas.webm')
   expect(ctx.createWaveShaper).toHaveBeenCalledTimes(2)
   expect(ctx.createConvolver).toHaveBeenCalledOnce()
   next.dispose()

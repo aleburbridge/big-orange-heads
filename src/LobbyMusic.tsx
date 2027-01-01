@@ -68,7 +68,7 @@ export function LobbyMusic({ game, demoPhone }: { game?: MatchView; demoPhone?: 
         <audio
           key={song}
           ref={ref}
-          src={import.meta.env.BASE_URL + 'music/' + song + '.mp3'}
+          src={import.meta.env.BASE_URL + 'music/' + song + '.webm'}
           loop
           preload="none"
           onPlaying={() => setBlocked(false)}

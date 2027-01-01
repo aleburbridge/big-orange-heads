@@ -154,10 +154,10 @@ export function waitForIsland(page) {
 async function checkPenguinMusic(demo, origin, ready) {
   await demo.goto(new URL('?demo=penguins', origin).href)
   await ready.waitFor()
-  const music = demo.locator('audio[src$="metallic-madness.mp3"]')
+  const music = demo.locator('audio[src$="metallic-madness.webm"]')
   await demo.locator('.room-mark').click()
   await demo.waitForFunction(() => {
-    const track = document.querySelector('audio[src$="metallic-madness.mp3"]')
+    const track = document.querySelector('audio[src$="metallic-madness.webm"]')
     return track && !track.paused && track.currentTime > 0
   })
   const start = await music.evaluate((track) => {
@@ -338,7 +338,7 @@ async function checkDeductions(demo, origin, pad, ready) {
   assert.equal(await overflow.evaluate((path) => path.getAttribute('d').split('M').length - 1), 5)
   await ready.click()
   await demo.waitForFunction(() => {
-    const track = document.querySelector('audio[src$="baiana.mp3"]')
+    const track = document.querySelector('audio[src$="baiana.webm"]')
     return track && !track.paused && track.currentTime > 0
   })
   await demo.locator('[data-flight="enter"]').waitFor()
@@ -369,7 +369,7 @@ async function checkDeductions(demo, origin, pad, ready) {
   const cues = await demo.evaluate(() => window.winCues)
   assert.equal(cues.length, 1)
   assert.ok(cues[0].duration > 41)
-  assert.ok(await demo.locator('audio[src$="baiana.mp3"]').evaluate((track) => track.paused))
+  assert.ok(await demo.locator('audio[src$="baiana.webm"]').evaluate((track) => track.paused))
   // Freeze during the winner banner so rendering delays cannot skip a signed readout.
   await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 1000)))
   await demo.clock.fastForward(5200)

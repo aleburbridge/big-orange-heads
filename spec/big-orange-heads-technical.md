@@ -50,7 +50,7 @@ Play [button sounds](../docs/art.md#button-sounds) on the device that received t
 
 The [host player](../src/gameMusic.ts) starts the selected game's loop at Ready. Keep the same playback position across the entrance, countdown and gameplay. Resume from the paused position after a disconnect. Fade out when the result banner appears and wait for the next Ready screen to start a new loop.
 
-Bumper Balls plays `lasvegas.mp3` at 22% volume through a five-bit quantizer and 1,400 Hz low-pass filter until gameplay. Temple Run plays [Running Music](../assets/sound/temple-run/running.webm) with a two-second stereo reverb and an equal-power mix.
+Bumper Balls plays `lasvegas.webm` at 22% volume through a five-bit quantizer and 1,400 Hz low-pass filter until gameplay. Temple Run plays [Running Music](../assets/sound/temple-run/running.webm) with a two-second stereo reverb and an equal-power mix.
 
 | Temple Run state | Volume | Low-pass cutoff | Reverb |
 | --- | --- | --- | --- |

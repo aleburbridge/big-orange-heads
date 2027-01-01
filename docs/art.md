@@ -56,15 +56,17 @@ The host countdown plays the supplied BOH_Audio recordings [foil-5](../assets/so
 
 ## Music and victory cues
 
-The [success effect](../public/music/success.webm) and [invincibility music](../public/music/invincibility.mp3) come from the supplied `success.m4a` and `invicbility.m4a`, encoded as stereo Opus in WebM and stereo MP3 respectively.
+The music files in `public/music` use stereo Opus in WebM at 48 kHz.
 
-The TV plays [Sacred Springs](../public/music/sacred-springs.mp3) by Akira Ifukube during wish selection and [Metallic Madness (Bad Future, JP, Look-A-Like Mix)](../public/music/metallic-madness.mp3) during Penguin’s Arena. Both tracks come from the supplied M4A files, converted to stereo MP3.
+The [success effect](../public/music/success.webm) and [invincibility music](../public/music/invincibility.webm) come from the supplied `success.m4a` and `invicbility.m4a` respectively.
+
+The TV plays [Sacred Springs](../public/music/sacred-springs.webm) by Akira Ifukube during wish selection and [Metallic Madness (Bad Future, JP, Look-A-Like Mix)](../public/music/metallic-madness.webm) during Penguin’s Arena. Both tracks come from the supplied M4A files.
 
 ## Lobby and Playing the Ponies music
 
-[Baiana](../public/music/baiana.mp3) by Barbatuques comes from the supplied M4A, converted to stereo MP3. The TV lowers the volume and filters out high frequencies in the lobby, then brings the same recording up to full volume for horse selection.
+[Baiana](../public/music/baiana.webm) by Barbatuques comes from the supplied M4A. The TV lowers the volume and filters out high frequencies in the lobby, then brings the same recording up to full volume for horse selection.
 
-[The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
+[The lobby track](../public/music/lobby.webm) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
 
 ## Killer Geen Black
 

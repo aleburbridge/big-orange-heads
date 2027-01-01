@@ -7,7 +7,7 @@ import type { MatchView } from './views'
 const bumperWaiting = { volume: 0.22, cutoff: 1400, reverb: 0 }
 const tracks = {
   bumperBalls: {
-    url: import.meta.env.BASE_URL + 'music/lasvegas.mp3',
+    url: import.meta.env.BASE_URL + 'music/lasvegas.webm',
     digital: true,
     waiting: bumperWaiting,
     countdown: bumperWaiting,

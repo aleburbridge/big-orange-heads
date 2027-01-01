@@ -115,7 +115,7 @@ try {
   assert.notEqual(await qr.evaluate((img) => getComputedStyle(img).clipPath), 'none')
   assert.equal(await jumbotron.count(), 0)
   await checkMask(host.locator('.hero .genie-face'))
-  const music = host.locator('audio[src$="baiana.mp3"]')
+  const music = host.locator('audio[src$="baiana.webm"]')
   const playing = () =>
     host.waitForFunction(() => {
       const track = document.querySelector('audio')
@@ -236,7 +236,7 @@ try {
     return track.currentTime
   })
   assert.ok(lobbyTime > 0)
-  assert.match(await lobbyTrack.getAttribute('src'), /music\/baiana\.mp3$/)
+  assert.match(await lobbyTrack.getAttribute('src'), /music\/baiana\.webm$/)
   await host.locator('.start').click()
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
   async function checkField() {
@@ -419,9 +419,9 @@ try {
   assert.equal(await loss.evaluate((el) => getComputedStyle(el).opacity), '1')
   await ctx.clock.fastForward(1900)
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
-  const wishes = host.locator('audio[src$="sacred-springs.mp3"]')
+  const wishes = host.locator('audio[src$="sacred-springs.webm"]')
   await host.waitForFunction(() => {
-    const track = document.querySelector('audio[src$="sacred-springs.mp3"]')
+    const track = document.querySelector('audio[src$="sacred-springs.webm"]')
     return track && !track.paused && track.currentTime > 0
   })
   assert.ok(await music.evaluate((track) => track.paused))

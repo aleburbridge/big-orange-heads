@@ -23,7 +23,10 @@ it('plays Success only on the final win and starts confetti with the music', asy
     return ctx
   })
   vi.stubGlobal('window', globalThis)
-  vi.stubGlobal('fetch', async (url: string) => ({ arrayBuffer: async () => url }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => ({ arrayBuffer: async () => url })),
+  )
   vi.stubGlobal('requestAnimationFrame', vi.fn())
   vi.stubGlobal('cancelAnimationFrame', vi.fn())
   try {
@@ -31,6 +34,7 @@ it('plays Success only on the final win and starts confetti with the music', asy
     const confetti = vi.fn()
     const endRound = playVictory({ current: 0 }, false, confetti)
     await clips
+    expect(fetch).toHaveBeenCalledWith(import.meta.env.BASE_URL + 'music/invincibility.webm')
     expect(starts).toEqual([[music, 11]])
     expect(confetti).not.toHaveBeenCalled()
     ctx.currentTime = 11
