@@ -1,4 +1,4 @@
-"""Print the supplied Gallop action for Ready, phones and the five track views.
+"""Print the supplied Gallop action for Ready, phones and the track views.
 
 blender -b assets/race/ganondorf-horse.blend --python-exit-code 1 -P scripts/print-ganondorf-horse.py
 """
@@ -27,16 +27,15 @@ scene.view_settings.view_transform = "Standard"
 bpy.ops.object.camera_add()
 camera = scene.camera = bpy.context.object
 camera.data.type = "ORTHO"
-# Side, receding, rear, approaching and head on. The track mirrors the
-# first two views on the return straight and the fourth on the far bend.
-views = [
-    (-6, 0.15, 20.4),
-    (45, 0.68, 22.5),
-    (90, 1, 25),
-    (-45, 0.68, 22.5),
-    (-90, 1, 25),
-]
-sheet = np.empty((5, 144, 24, 192, 4), dtype=np.float32)
+# Print the left-facing half of the turn in 11.25-degree steps. The other
+# half is reflected on the track. Keep the original side camera for Ready.
+views = [(-6, 0.15, 20.4)]
+for direction in [1, -1]:
+    for step in range(1, 9):
+        t = step / 8
+        yaw = -6 + (90 * direction + 6) * t
+        views.append((yaw, 0.15 + 0.85 * sin(t * radians(90)), 20.4 + 4.6 * t))
+sheet = np.empty((len(views), 144, 24, 192, 4), dtype=np.float32)
 with TemporaryDirectory() as folder:
     for frame in range(24):
         scene.frame_set(frame)
@@ -59,7 +58,7 @@ with TemporaryDirectory() as folder:
             image.pixels.foreach_get(pixels.ravel())
             if pixels[[0, -1], :, 3].any() or pixels[:, [0, -1], 3].any():
                 raise ValueError(f"Clipped pose {row}, {frame}")
-            sheet[4 - row, :, frame] = pixels
+            sheet[-1 - row, :, frame] = pixels
             bpy.data.images.remove(image)
 
 # The byte PNG buffers already contain display-referred colors.
@@ -67,7 +66,7 @@ scene.view_settings.view_transform = "Raw"
 scene.render.image_settings.file_format = "WEBP"
 scene.render.image_settings.quality = 95
 scene.render.image_settings.color_mode = "RGBA"
-for name, rows in [("ganondorf-turns", 5), ("ganondorf", 1)]:
+for name, rows in [("ganondorf-turns", len(views)), ("ganondorf", 1)]:
     atlas = bpy.data.images.new(
         name, width=24 * 192, height=rows * 144, alpha=True, float_buffer=True
     )

@@ -3,7 +3,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Game, Options, Player, Round, Side } from '../types'
 import defaults from '../../spec/big-orange-heads-options.json'
 import { asyncChess, horseRace } from './index'
-import { raceCamera, raceView } from './raceBroadcast'
+import {
+  lanes,
+  lap,
+  progressAt,
+  radius,
+  raceCamera,
+  raceView,
+  straightX,
+  straightY,
+  trackPoint,
+} from './raceTrack'
 import { heat, standings } from './raceField'
 import { fences, hurdle } from './raceHurdles'
 import { legal, setup } from './chess'
@@ -129,21 +139,48 @@ describe('Async Chess', () => {
 })
 
 describe('Playing the Ponies', () => {
-  it('paces shots by the match clock and uses strides only to cue cuts', () => {
-    const camera = raceCamera()
-    expect(camera(0, 30)).toBe(640)
-    expect(camera(0.01, 42)).toBe(640)
-    expect(camera(0.2, 54)).toBe(700)
-    expect(camera(0.24, 54)).toBe(700)
-    expect(camera(0.25, 55)).toBe(2130)
-    expect(camera(0.3, 67)).toBe(2190)
-    expect(camera(0.9, 80)).toBe(6840)
-    expect(camera(0.99, 800)).toBeLessThan(6980)
-    expect(camera(1, 801)).toBe(6980)
+  it('travels a continuous lap in every lane, including all four bends and the finish', () => {
+    for (const side of lanes) {
+      const start = trackPoint(0, side)
+      let previous = start
+      let length = 0
+      let largestStep = 0
+      let largestTurn = 0
+      for (let i = 1; i <= 2000; i++) {
+        const point = trackPoint(i / 2000, side)
+        const step = Math.hypot(point.x - previous.x, point.y - previous.y)
+        length += step
+        largestStep = Math.max(largestStep, step)
+        largestTurn = Math.max(largestTurn, Math.abs(point.angle - previous.angle))
+        previous = point
+      }
+      expect(previous.x).toBeCloseTo(start.x)
+      expect(previous.y).toBeCloseTo(start.y)
+      expect(previous.angle).toBeCloseTo(2 * Math.PI)
+      expect(largestTurn).toBeLessThan(0.007)
+      expect(largestStep).toBeLessThan(1.35)
+      expect(length).toBeCloseTo(lap + 2 * Math.PI * side, 2)
+    }
   })
-  it('matches the recorded horse view before and after every sampled turn and camera cut', () => {
-    const cuts = [2125, 2585, 3095, 3510, 4450, 4860, 5570, 6160]
-    const views = [
+  it('aligns the field with the rails and puts one continuous hurdle on each diagonal', () => {
+    for (const [i, fence] of fences.entries()) {
+      const inner = trackPoint(fence, -54)
+      const outer = trackPoint(fence, 54)
+      expect(inner.angle).toBeCloseTo(((2 * i + 1) * Math.PI) / 4)
+      expect(outer.angle).toBe(inner.angle)
+      expect(Math.hypot(outer.x - inner.x, outer.y - inner.y)).toBeCloseTo(108)
+      for (const [point, side] of [
+        [inner, -54],
+        [outer, 54],
+      ] as const) {
+        expect(Math.hypot(Math.abs(point.x) - straightX, Math.abs(point.y) - straightY)).toBeCloseTo(
+          radius + side,
+        )
+      }
+    }
+  })
+  it('turns the sprites in the direction of travel on both halves of the oval', () => {
+    const views: [number, boolean][] = [
       [0, false],
       [1, false],
       [2, false],
@@ -154,19 +191,66 @@ describe('Playing the Ponies', () => {
       [3, false],
       [0, false],
     ]
-    function expectView(frame: number, index: number) {
-      const { row, mirror } = raceView(frame)
-      expect([row, mirror]).toEqual(views[index])
+    for (const [i, [row, mirror]] of views.entries()) {
+      const angle = (i * Math.PI) / 4
+      expect(raceView(angle, 2)).toEqual({ row, mirror })
+      expect(raceView(angle, 8)).toEqual({ row: row * 4, mirror })
     }
-    cuts.forEach((frame, i) => {
-      expectView(frame - 5, i)
-      expectView(frame, i + 1)
-    })
-    const camera = raceCamera()
-    expectView(camera(0.25, 30), 1)
-    expectView(camera(0.5, 55), 3)
-    expectView(camera(0.7, 78), 4)
-    expectView(camera(0.875, 99), 8)
+    const poses = new Set(
+      Array.from({ length: 32 }, (_, i) => JSON.stringify(raceView((i * Math.PI) / 16, 8))),
+    )
+    expect(poses.size).toBe(32)
+  })
+  it('holds the reduced-motion camera fixed for the entire lap', () => {
+    const camera = (progress: number) =>
+      raceCamera(
+        lanes.map((side) => trackPoint(progress, side)),
+        true,
+      )
+    for (const p of [...fences, 1]) expect(camera(p)).toEqual(camera(0))
+  })
+  it('keeps a spread-out field in view without cuts when the leader changes or Gallop doubles a stride', () => {
+    const { r } = fixture()
+    r.modifier = { side: 'humans', id: 'gallop' }
+    const race = heat(
+      r,
+      new Map([
+        ['0', 2],
+        ['1', 1],
+        ['2', 3],
+      ]),
+    )
+    const total = r.options.minigames.horseRace.trackUnits
+    function screen(t: number) {
+      race.advance(t)
+      const pack = race.field.map((h, i) => trackPoint(progressAt(h, t, total), lanes[i]))
+      const camera = raceCamera(pack)
+      return pack.map((p) => ({
+        x: camera.x + p.x * camera.scale,
+        y: camera.y + p.y * camera.scale,
+        scale: camera.scale,
+      }))
+    }
+    let last = screen(0)
+    let largestStep = 0
+    let margin = Infinity
+    for (let t = 10; t <= 15000; t += 10) {
+      const current = screen(t)
+      for (const [i, { x, y, scale }] of current.entries()) {
+        largestStep = Math.max(largestStep, Math.hypot(x - last[i].x, y - last[i].y))
+        // Check the whole scaled sprite, including jump height and shadow.
+        margin = Math.min(
+          margin,
+          x - 36 * scale,
+          256 - x - 36 * scale,
+          y - 21 - 61 * scale,
+          224 - y - 20 * scale,
+        )
+      }
+      last = current
+    }
+    expect(largestStep).toBeLessThan(6)
+    expect(margin).toBeGreaterThan(0)
   })
   it('accepts one legal pick per phone and restores private picks after a handoff', () => {
     const { r, states, advance, winners } = fixture(8)
@@ -304,15 +388,15 @@ describe('Playing the Ponies', () => {
   it('spaces the four hurdles so a horse can land before jumping again', () => {
     expect(fences).toHaveLength(4)
     for (const [i, fence] of fences.entries()) {
-      expect(fence).toBeGreaterThan((fences[i - 1] ?? 0) + 0.084)
-      expect(fence).toBeLessThan(0.958)
+      expect(fence).toBeGreaterThan((fences[i - 1] ?? 0) + 84 / lap)
+      expect(fence).toBeLessThan(1 - 42 / lap)
     }
     expect(hurdle(0, false)).toMatchObject({ jump: 25, impact: 0 })
     expect(hurdle(0, true).jump).toBe(0)
     expect(hurdle(0, true).impact).toBeGreaterThan(0)
-    expect(hurdle(-0.05, true).impact).toBe(0)
-    expect(hurdle(0.05, true).impact).toBe(1)
-    expect(hurdle(0.05, false).jump).toBe(0)
+    expect(hurdle(-50, true).impact).toBe(0)
+    expect(hurdle(50, true).impact).toBe(1)
+    expect(hurdle(50, false).jump).toBe(0)
   })
 })
 

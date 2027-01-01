@@ -1,12 +1,16 @@
-// Fractions of the course. Rendering is a pure function of race distance,
-// so reconnects and dropped frames cannot repeat impacts or change pace.
-export const fences = [0.21, 0.42, 0.63, 0.81]
+import { lap, radius, straightX } from './raceTrack'
 
+// One on each diagonal, with the face of each hurdle visible from above.
+const first = (straightX + (radius * Math.PI) / 4) / lap
+export const fences = [first, 0.5 - first, 0.5 + first, 1 - first]
+
+// Offset in centerline pixels. The same distance always gives the same pose,
+// even when a frame is missed or a player reconnects.
 export function hurdle(offset: number, genie: boolean) {
-  const jump = genie ? 0 : 25 * Math.max(0, 1 - (offset / 0.042) ** 2)
+  const jump = genie ? 0 : 25 * Math.max(0, 1 - (offset / 42) ** 2)
   // The nose reaches the rail before the center of the sprite.
-  const impact = genie ? Math.max(0, Math.min(1, (offset + 0.021) / 0.054)) : 0
-  return { offset, jump, impact }
+  const impact = genie ? Math.max(0, Math.min(1, (offset + 18) / 44)) : 0
+  return { jump, impact }
 }
 
 // Timber cut from the race's wooden frame. Split only the Genie's section.
