@@ -41,14 +41,8 @@ const state = {
   player,
   wishes: [],
 }
-// Layout changes can move a new button under the mouse between taps.
 function takeClicks(page) {
-  return page.evaluate(() =>
-    window.buttonSounds
-      .splice(0)
-      .filter((name) => !name.startsWith('hover-'))
-      .join(),
-  )
+  return page.evaluate(() => window.buttonSounds.splice(0).join())
 }
 
 async function connect(page, origin) {
@@ -107,7 +101,7 @@ async function connect(page, origin) {
   await join.hover()
   await join.locator('svg').hover()
   await join.tap()
-  assert.deepEqual(await page.evaluate(() => window.buttonSounds.splice(0)), ['hover-2', 'click-1'])
+  assert.deepEqual(await page.evaluate(() => window.buttonSounds.splice(0)), [])
   const masks = page.locator('.mask-picker button')
   await masks.first().waitFor()
   for (const button of await masks.all()) await button.tap()
@@ -588,7 +582,7 @@ async function checkChoiceChanges(page, { send, inputs }) {
   // Restoring the rare draft is silent. Only picking it again plays its chime.
   await page.locator('.pick.rare').tap()
   await page.locator('.pick.rare').tap()
-  assert.match(await takeClicks(page), /^wish-select-[1-5],click-1,wish-select-rare$/)
+  assert.match(await takeClicks(page), /^wish-select-[1-5],wish-select-rare$/)
   // A new prompt starts from its own draft even if the previous offer still had local taps.
   const prompt = { ...wish.prompt, id: 'single', picks: 1, draft: [1] }
   send({ ...wish, prompt, player })
@@ -612,7 +606,7 @@ async function checkChoiceChanges(page, { send, inputs }) {
   await takeClicks(page)
   await page.locator('.pick').last().tap()
   await link.tap()
-  assert.equal(await takeClicks(page), 'click-1,click-1')
+  assert.equal(await takeClicks(page), '')
   await page.evaluate(() => new Promise(requestAnimationFrame))
   assert.deepEqual(inputs.filter((m) => m.type === 'choice').at(-1), {
     type: 'choice',

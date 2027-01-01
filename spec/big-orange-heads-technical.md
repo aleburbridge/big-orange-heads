@@ -25,7 +25,7 @@ My Nakama needs a second private selection. Preserve the locked wish slots in `O
 
 ## Button audio
 
-Play [button sounds](../docs/art.md#button-sounds) on the device that received the input, including the embedded demo controller. Play the hover recording once on pointer entry to an enabled button. Ignore touch entry and movement between children of the same button. On activation, a mask plays its assigned recording and Ready plays one of five random pitches. Selecting a wish plays one of five random brightness variants for common or forced orange head cards, or the dedicated rare or legendary clip. These sounds replace the click. Deselecting, confirming and choosing a teammate keep the normal click. Restoring a draft or updating another seat never triggers a selection sound.
+Play [button sounds](../docs/art.md#button-sounds) on the device that received the input, including the embedded demo controller. Hovering, ordinary button presses, deselecting, confirming and choosing a teammate are silent. On activation, a mask plays its assigned recording and Ready plays one of five random pitches. Selecting a wish plays one of five random brightness variants for common or forced orange head cards, or the dedicated rare or legendary clip. Restoring a draft or updating another seat never triggers a selection sound.
 
 ## Match flow
 
