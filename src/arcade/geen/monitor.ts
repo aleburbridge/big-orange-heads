@@ -40,6 +40,7 @@ export function between(arena: Scene['arena'], f: Frame, from: Frame | undefined
     tick: f.tick,
     goal: f.goal,
     score: f.score,
+    filled: f.filled,
     winner: f.winner,
   }
 }

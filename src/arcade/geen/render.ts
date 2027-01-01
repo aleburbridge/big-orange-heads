@@ -1,4 +1,5 @@
 import { portrait } from '../../genie/selection'
+import { hiveSlots } from './hive'
 import { blastRadius, blastTicks, bombFuse, hz, queenHeight } from './physics'
 import type { Character, Field, Frame, Point } from './types'
 import { respawnTicks, twistRules } from './wishes'
@@ -34,8 +35,6 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
   const throwCooldown = hz * rules.cooldown
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const images = new Map<string, HTMLImageElement>()
-  let lastScore = 0,
-    scored = -hz
   function image(name: string, url = import.meta.env.BASE_URL + 'geen/' + name + '.png') {
     let img = images.get(url)
     if (!img) {
@@ -104,30 +103,22 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
     }
   }
 
-  function nest({ arena: { hive }, tick, score, goal }: Scene, u: number) {
-    if (lastScore !== score) {
-      scored = tick
-      lastScore = score
-    }
+  function nest({ arena: { hive }, filled, goal }: Scene, u: number) {
     const x = (hive.x + hive.w / 2) * u,
       y = hive.y * u,
       w = hive.w * u,
       h = hive.h * u
     put('hive', x - w / 2, y, w, h)
     text('HIVE', x, y + 0.22 * h, Math.round(h * 0.21), white, w * 0.7)
-    const rows = Math.ceil(Math.sqrt(goal * 0.6))
-    const cols = Math.ceil(goal / rows)
-    const step = Math.min((w * 0.78) / cols, (h * 0.56) / rows, u * 0.86)
-    for (let i = 0; i < goal; i++) {
-      const row = Math.floor(i / cols)
-      const count = Math.min(cols, goal - row * cols)
-      const cx = x + ((i % cols) - (count - 1) / 2) * step
-      const cy = y + 0.61 * h + (row - (rows - 1) / 2) * step
-      put('hole', cx - step * 0.48, cy - step * 0.45, step * 0.96, step * 0.9)
-      if (i < score) {
-        const pop = !reduced && i === score - 1 ? Math.max(0, 1 - (tick - scored) / 14) : 0
-        const d = step * (0.8 + pop * 0.8)
+    for (const [i, hole] of hiveSlots(hive, goal).entries()) {
+      const cx = hole.x * u
+      const cy = hole.y * u
+      const step = hole.step * u
+      if (filled.includes(i)) {
+        const d = step * 0.8
         put('berry', cx - d / 2, cy - d * 0.46, d, d * 0.92)
+      } else {
+        put('hole', cx - step * 0.48, cy - step * 0.45, step * 0.96, step * 0.9)
       }
     }
   }

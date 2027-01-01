@@ -32,6 +32,7 @@ export async function checkGeen(page, { send, inputs }, state, sizes) {
         data: {
           self: 0,
           score: 1,
+          filled: [3],
           goal: 5,
           twist: mode === 'grounded' || winged ? 'grounded' : 'bombs',
           genieMask: 'cat',

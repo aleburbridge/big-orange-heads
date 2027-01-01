@@ -87,7 +87,10 @@ export function createMatch(round: Setup, audio?: Emit) {
     arena,
     tick: 0,
     goal: round.options.minigames.geen.berryGoals[count - 3],
-    score: 0,
+    filled: [],
+    get score() {
+      return this.filled.length
+    },
     players: actors.map((a) => a.p),
     berries: arena.berries.map((b) => ({ ...b, vx: 0, vy: 0 })),
     bombs: [],
@@ -190,6 +193,10 @@ export function createMatch(round: Setup, audio?: Emit) {
       }
     }
     berries.begin()
+    if (state.score >= state.goal) {
+      state.winner = 'humans'
+      return
+    }
     if (q.dash) dropBombs(dashTime - q.dash)
     // Split relative motion into short segments for players and projectiles.
     // Acceleration, timers and action edges advance exactly once per host tick.

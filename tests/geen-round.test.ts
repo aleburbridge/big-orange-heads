@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
+import { hiveSlots } from '../src/arcade/geen/hive'
 import { geenScenario } from '../src/demo/scenario'
 import { validateProgression } from '../src/progressionRules'
 import { Session } from '../src/session'
@@ -109,8 +110,9 @@ it('keeps private controls, paused movement and once-only scoring across twists'
     expect(live.players[0].vx).toBe(0)
     expect(live.bombs).toHaveLength(0)
     // Arrange a final delivery through the running game, not the session's finish callback.
-    live.score = live.goal - 1
-    Object.assign(live.berries[0], { x: live.arena.hive.x + 1, y: live.arena.hive.y + 1 })
+    const slots = hiveSlots(live.arena.hive, live.goal)
+    live.filled = slots.slice(1).map((_, i) => i + 1)
+    Object.assign(live.berries[0], { x: slots[0].x, y: slots[0].y })
     tick(100)
     expect(session.view()).toMatchObject({ hearts: 2, winner: 'humans', cue: { kind: 'result' } })
     expect(frames[worker].winner).toBe('humans')

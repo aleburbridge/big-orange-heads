@@ -1,4 +1,5 @@
 import type { Emit } from './events'
+import { findSlot, hiveSlots } from './hive'
 import {
   accelerateBall,
   across,
@@ -22,11 +23,20 @@ import {
 } from './physics'
 import type { Actor } from './motion'
 import type { twistRules } from './wishes'
-import type { Build, Field, Point, Setup } from './types'
+import type { Body, Build, Field, Point, Setup } from './types'
 
 type Berry = Field['berries'][number]
 export const berriesDeposited = 'Berries Deposited'
 const angle = (13 * Math.PI) / 180
+
+export function throwVelocity(p: Body, direction: number, speed: number, jumping: number) {
+  const jumpTime = Math.max(0, jumping - 1) / hz
+  const maxLift = jumping < 0 ? 99 : 9 + 90 * Math.min(1, Math.max(0, (jumpTime - 0.05) / 0.2))
+  return {
+    vx: 11 * speed * Math.cos(angle) * direction + 0.75 * p.vx,
+    vy: Math.max(-maxLift, -11 * speed * Math.sin(angle) + 0.75 * p.vy),
+  }
+}
 
 export function berryPhysics(
   state: Field,
@@ -89,10 +99,7 @@ export function berryPhysics(
         !visible(arena, p, b)
       )
         return
-      const jumpTime = Math.max(0, a.jumping - 1) / hz
-      const maxLift = a.jumping < 0 ? 99 : 9 + 90 * Math.min(1, Math.max(0, (jumpTime - 0.05) / 0.2))
-      b.vx = 11 * perks.throwSpeed * Math.cos(angle) * direction + 0.75 * p.vx
-      b.vy = Math.max(-maxLift, -11 * perks.throwSpeed * Math.sin(angle) + 0.75 * p.vy)
+      Object.assign(b, throwVelocity(p, direction, perks.throwSpeed, a.jumping))
       p.cooldown = hz * rules.cooldown - 1
       throws.set(b, a)
       emit?.('throw')
@@ -105,10 +112,20 @@ export function berryPhysics(
     const { hive } = arena
     const center = { x: hive.x + hive.w / 2, y: hive.y + hive.h / 2 }
     if (!contact(arena, b, radius, center, hive.w / 2, hive.h / 2)) return false
+    // Carrying into the hive fills the nearest vacancy. A free berry must
+    // reach the centre of a specific open hole, even after a kick or bounce.
+    const slot = findSlot(
+      hiveSlots(hive, state.goal),
+      state.filled,
+      b,
+      arena.width,
+      b.carrier === undefined ? undefined : Infinity,
+    )
+    if (slot < 0) return false
     if (b.carrier !== undefined) actors.find((a) => a.p.id === b.carrier)!.p.carrying = false
     const worker = lastWorker.get(b)
     if (worker !== undefined) round.adjustIq(worker, 2, berriesDeposited)
-    state.score++
+    state.filled.push(slot)
     emit?.('score')
     return true
   }
@@ -199,14 +216,21 @@ export function berryPhysics(
       }
     }
     for (const bomb of bombs) accelerateBall(arena, bomb, bombRadius, rules.gravity)
-    for (const b of berries)
-      if (b.carrier === undefined) {
-        if (Math.hypot(b.vx, b.vy) < 5) {
-          throws.delete(b)
-          kicks.delete(b)
-        }
-        accelerateBall(arena, b, radius, rules.gravity, limitFor(kicks.get(b)))
+    // Sample the launch position before the first movement slice. A berry
+    // released inside a hole can otherwise leave it before the next check.
+    for (let i = berries.length - 1; i >= 0 && state.score < state.goal; i--) {
+      const b = berries[i]
+      if (b.carrier !== undefined) continue
+      if (score(b)) {
+        berries.splice(i, 1)
+        continue
       }
+      if (Math.hypot(b.vx, b.vy) < 5) {
+        throws.delete(b)
+        kicks.delete(b)
+      }
+      accelerateBall(arena, b, radius, rules.gravity, limitFor(kicks.get(b)))
+    }
   }
 
   function advance(dt: number) {

@@ -62,7 +62,8 @@ export type Field = {
   arena: Arena
   tick: number
   goal: number
-  score: number
+  filled: number[]
+  readonly score: number
   winner?: Side
   players: Character[]
   berries: (Body & { carrier?: string })[]
@@ -77,6 +78,7 @@ export type Frame = {
   tick: number
   goal: number
   score: number
+  filled: number[]
   winner?: Side
   players: Omit<Character, 'id' | 'index' | 'epoch' | 'mask' | 'name'>[]
   berries: Body[]

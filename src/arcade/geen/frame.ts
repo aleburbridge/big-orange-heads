@@ -17,6 +17,7 @@ export function frame(field: Field, seat: Character, twist = 'classic'): Frame {
     tick,
     winner,
     score,
+    filled: field.filled.slice(),
     goal,
     self: seat.index,
     genieMask: players.find((p) => p.genie)?.mask,

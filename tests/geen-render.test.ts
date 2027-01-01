@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { frame } from '../src/arcade/geen/frame'
+import { hiveSlots } from '../src/arcade/geen/hive'
 import { between } from '../src/arcade/geen/monitor'
 import { display, type Scene } from '../src/arcade/geen/render'
 import { portrait } from '../src/genie/selection'
@@ -7,8 +8,8 @@ import { match } from './geen-play'
 
 afterEach(() => vi.unstubAllGlobals())
 
-function stage(loaded = true, self?: number, twist = 'classic') {
-  vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
+function stage(loaded = true, self?: number, twist = 'classic', reduced = true) {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: reduced }) })
   vi.stubGlobal(
     'Image',
     class {
@@ -19,9 +20,11 @@ function stage(loaded = true, self?: number, twist = 'classic') {
   )
   const art: string[] = [],
     labels: string[] = []
+  const berries: number[][] = []
   const ctx = {
-    drawImage(img: HTMLImageElement) {
+    drawImage(img: HTMLImageElement, ...bounds: number[]) {
       art.push(img.src)
+      if (img.src.endsWith('/berry.png')) berries.push(bounds)
     },
     fillText(name: string) {
       labels.push(name)
@@ -40,11 +43,12 @@ function stage(loaded = true, self?: number, twist = 'classic') {
   const displayView = display({ getContext: () => ctx } as unknown as HTMLCanvasElement, twist, self)
   return {
     paint(field: Scene) {
-      art.length = labels.length = 0
+      art.length = labels.length = berries.length = 0
       displayView.draw(field)
     },
     count: (suffix: string) => art.filter((src) => src.endsWith(suffix)).length,
     art,
+    berries,
     labels,
   }
 }
@@ -107,7 +111,7 @@ it('shows Grounded Queen dash states and hides Warrior wings on knockout', () =>
 it('shows hive progress on TV and readable timers without sprites', () => {
   const { state } = match(3, 0, 'classic')
   const tv = stage()
-  state.score = 1
+  state.filled.push(4)
   state.berries.pop()
   tv.paint(state)
   expect(tv.labels).toContain('FLIGHT')
@@ -116,12 +120,31 @@ it('shows hive progress on TV and readable timers without sprites', () => {
   expect(tv.labels).not.toContain('2 / 2')
   expect(tv.count('/workers.png')).toBe(2)
   expect(tv.count('/berry.png')).toBe(state.berries.length + state.score)
+  expect(tv.count('/hole.png')).toBe(state.goal - state.score)
   const fallback = stage(false)
   state.players[1].out = 1
   fallback.paint(state)
   expect(fallback.art).toHaveLength(0)
   expect(fallback.labels).toContain(state.players[1].name + '  1s')
   expect(fallback.labels).toContain(state.players[2].name)
+})
+
+it('shows the exact filled hole on TV and phone, even after a skipped frame', () => {
+  const { state } = match(3, 0, 'classic')
+  const { arena } = state
+  state.filled.push(4)
+  const f = frame(state, state.players[1])
+  const tv = stage(true, undefined, 'classic', false)
+  tv.paint(state)
+  state.filled.push(2)
+  expect(f.filled).toEqual([4])
+  const phone = stage(true, 1)
+  phone.paint(between(arena, f, undefined, 1))
+  const [x, y, w, h] = tv.berries[0]
+  const slot = hiveSlots(arena.hive, f.goal)[4]
+  expect(x + w / 2).toBeCloseTo((slot.x * 1920) / arena.width)
+  expect(y + h / 2).toBeCloseTo((slot.y * 1920) / arena.width)
+  expect(phone.berries[0]).toEqual(tv.berries[0])
 })
 
 it('interpolates through the horizontal seam without animating a respawn or mutating received frames', () => {

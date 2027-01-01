@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import options from '../../../spec/big-orange-heads-options.json'
 import { createMatch, hz, type Cue } from './simulation'
 import type { Emit } from './events'
+import { findSlot, hiveSlots } from './hive'
 import { berryRadius, bombRadius, clear, clearBall, halfHeight, halfWidth } from './physics'
 import type { Character, Control } from './types'
 import { respawnTicks } from './wishes'
@@ -99,6 +100,55 @@ it('picks up automatically, passes to a teammate and scores only the carried ber
   expect(adjustIq).toHaveBeenCalledExactlyOnceWith(other.id, 2, 'Berries Deposited')
 })
 
+it('snaps a throw into the open hole it reaches and lets misses and repeat shots pass through', () => {
+  for (const offset of [0.17, 0.18]) {
+    const cues: Cue[] = []
+    const { state, w, floor, berry, send, step, advance, adjustIq } = playground([], [], 'classic', (cue) =>
+      cues.push(cue),
+    )
+    // Place the first hole on the lower row just above the apex of a running throw.
+    const { hive } = state.arena
+    Object.assign(hive, { w: 3, h: 3.27 })
+    const hole = hiveSlots(hive, state.goal)[3]
+    hive.x += 5.92 - hole.x
+    hive.y += floor - 1.618 - offset - hole.y
+    const b = berry(w.x, floor - berryRadius)
+    step()
+    send(w, { action: 'throw', x: 1 })
+    step()
+    expect(cues).toContain('throw')
+    advance(12)
+    const hit = offset === 0.17
+    expect(state.filled).toEqual(hit ? [3] : [])
+    expect(state.berries).toEqual(hit ? [] : [b])
+    if (hit) {
+      berry(5.92, floor - 1.618 - offset, 11)
+      step()
+      expect(state.berries).toHaveLength(1)
+      expect(adjustIq).toHaveBeenCalledExactlyOnceWith(w.id, 2, 'Berries Deposited')
+    } else {
+      expect(adjustIq).not.toHaveBeenCalled()
+    }
+    expect(cues.filter((cue) => cue === 'score')).toHaveLength(hit ? 1 : 0)
+  }
+})
+
+it('captures a loose berry already inside the snap radius before it moves away', () => {
+  const { state, berry, step } = playground()
+  const [hole] = hiveSlots(state.arena.hive, state.goal)
+  berry(hole.x - 0.17, hole.y, -20)
+  step()
+  expect(state.filled).toEqual([0])
+  expect(state.berries).toHaveLength(0)
+})
+
+it('uses an inclusive squared centre distance across the horizontal seam', () => {
+  const slots = [{ x: 0, y: 0 }]
+  expect(findSlot(slots, [], { x: Math.sqrt(0.03), y: 0 }, 10)).toBe(0)
+  expect(findSlot(slots, [], { x: 9.9, y: 0.14 }, 10)).toBe(0)
+  expect(findSlot(slots, [], { x: 9.9, y: 0.15 }, 10)).toBe(-1)
+})
+
 it('keeps hive credit on a kicked berry after it slows down, without paying for untouched fruit', () => {
   const cues: Cue[] = []
   const { w, floor, berry, step, send, advance, state, adjustIq } = playground([], [], 'classic', (cue) =>
@@ -112,8 +162,9 @@ it('keeps hive credit on a kicked berry after it slows down, without paying for 
   expect(cues).toContain('kick')
   expect(w.carrying).toBe(true)
   send(w, { x: 0 })
-  Object.assign(kicked, { x: 27.5, y: 9.5, vx: 0, vy: 0 })
-  berry(27.8, 9.5)
+  const slots = hiveSlots(state.arena.hive, state.goal)
+  Object.assign(kicked, { x: slots[0].x, y: slots[0].y, vx: 0, vy: 0 })
+  berry(slots[2].x, slots[2].y)
   advance(3)
   expect(state.score).toBe(2)
   expect(adjustIq).toHaveBeenCalledExactlyOnceWith(w.id, 2, 'Berries Deposited')
@@ -157,7 +208,8 @@ it('resolves the first decisive substep, scoring a simultaneous delivery first, 
     Object.assign(w, { x: q.x + 0.5, y: q.y })
     other.out = 2
     state.goal = 1
-    berry(27 - berryRadius - (simultaneous ? 0.05 : 0.16), 9.5, 18)
+    const [hole] = hiveSlots(state.arena.hive, state.goal)
+    berry(hole.x - Math.sqrt(0.03) - (simultaneous ? 0.05 : 0.16), hole.y, 18)
     send(q, { action: 'dash', x: 1 })
     step()
     expect(state.winner).toBe(simultaneous ? 'humans' : 'genie')

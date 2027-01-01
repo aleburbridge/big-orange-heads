@@ -1,6 +1,19 @@
+import { throwVelocity } from '../arcade/geen/berries'
+import { findSlot, hiveSlots, snapDistanceSquared } from '../arcade/geen/hive'
 import { arenaFor } from '../arcade/geen/maps'
-import { across, queenHeight, visible, workerHeight, warriorHeight } from '../arcade/geen/physics'
+import {
+  accelerateBall,
+  across,
+  berryRadius,
+  hz,
+  moveBall,
+  queenHeight,
+  visible,
+  workerHeight,
+  warriorHeight,
+} from '../arcade/geen/physics'
 import type { Arena, Control, Frame, Point, Rect } from '../arcade/geen/types'
+import { twistRules } from '../arcade/geen/wishes'
 
 type Player = Frame['players'][number]
 type Hop = { from: Rect; to: Rect; launch: number; land: number; jump: boolean }
@@ -61,6 +74,27 @@ function support(a: Arena, p: Point) {
     if (r.y >= p.y && r.y < best.y && p.x >= r.x - 0.28 && p.x <= r.x + r.w + 0.28) best = r
   }
   return best
+}
+
+// Estimate a direct shot from the phone's last sample. Allow some room for
+// movement between the snapshot and release by aiming inside the snap radius.
+function clearShot(arena: Arena, f: Frame, me: Player) {
+  const direction = me.facing
+  const b = {
+    x: me.x + 0.2 * direction * me.size,
+    y: me.y - 0.9 * me.size,
+    ...throwVelocity(me, direction, 1, -1),
+  }
+  const { gravity } = twistRules(f.twist)
+  const holes = hiveSlots(arena.hive, f.goal)
+  const aimDistanceSquared = snapDistanceSquared / 2
+  for (let tick = 0; tick < hz; tick++) {
+    accelerateBall(arena, b, berryRadius, gravity)
+    moveBall(arena, b, berryRadius, 1 / hz)
+    if (b.vx * direction <= 0 || b.y > arena.hive.y + arena.hive.h) break
+    if (findSlot(holes, f.filled, b, arena.width, aimDistanceSquared) >= 0) return true
+  }
+  return false
 }
 
 function hunt(a: Arena, f: Frame, queen: Player, random: () => number): Omit<Control, 'seq' | 'epoch'> {
@@ -191,11 +225,13 @@ export function geenBot(random = Math.random) {
     if (me.carrying) {
       const toward = dx(goal)
       if (
+        !me.cooldown &&
         toward * me.facing > 0 &&
         Math.abs(toward) < 9 &&
         Math.abs(me.y - goal.y - 1) < 1.4 &&
         Math.abs(me.vy) < 4 &&
-        visible(arena, me, goal)
+        visible(arena, me, goal) &&
+        clearShot(arena, f, me)
       )
         return walk(toward, 'throw')
     } else {
