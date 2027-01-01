@@ -119,21 +119,32 @@ test('Blender shape keys move the eyes, mouth and Drama expression independently
   expect(mask(0, 0)).toEqual(rest)
 })
 
+// A point inside a convex panel lies on the same side of each projected edge.
+function covered(mesh: Facet[], x: number, y: number) {
+  return mesh.some(({ points }) => {
+    const sides = points.map(([ax, ay], i) => {
+      const [bx, by] = points[(i + 1) % points.length]
+      return (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+    })
+    return sides.every((s) => s >= 0) || sides.every((s) => s <= 0)
+  })
+}
+
+test('Bejeweled leaves a gap between the lips as the smile widens', () => {
+  for (const smile of [0, 0.5, 1]) {
+    const mesh = mask(0, smile)
+    expect(covered(mesh, 0, 730)).toBe(true)
+    for (const x of [-70, 0, 70]) expect(covered(mesh, x, 751)).toBe(false)
+    expect(covered(mesh, 0, 797)).toBe(true)
+  }
+})
+
 test('Drama leaves both eyes and the mouth open throughout the expression change', () => {
   for (const sorrow of [0, 0.5, 1]) {
     const mesh = drama(sorrow)
-    // A point is inside a projected triangle when it lies on the same side of all three edges.
-    const covered = (x: number, y: number) =>
-      mesh.some(({ points }) => {
-        const sides = points.map(([ax, ay], i) => {
-          const [bx, by] = points[(i + 1) % points.length]
-          return (bx - ax) * (y - ay) - (by - ay) * (x - ax)
-        })
-        return sides.every((s) => s >= 0) || sides.every((s) => s <= 0)
-      })
-    expect(covered(0, 500)).toBe(true)
-    for (const x of [-140, 140]) expect(covered(x, 400 + 16 * sorrow)).toBe(false)
-    expect(covered(0, 725 - 45 * sorrow)).toBe(false)
+    expect(covered(mesh, 0, 500)).toBe(true)
+    for (const x of [-140, 140]) expect(covered(mesh, x, 400 + 16 * sorrow)).toBe(false)
+    expect(covered(mesh, 0, 725 - 45 * sorrow)).toBe(false)
   }
 })
 
