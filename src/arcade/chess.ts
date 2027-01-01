@@ -1,4 +1,4 @@
-import { copies, penaltyWish, pick } from '../wishes'
+import { copies, once, penaltyWish, pick, wish } from '../wishes'
 import type { Game, Round, RoundPlayer, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record } from './shared'
 
@@ -512,8 +512,6 @@ function controller(phone: Phone) {
   }
 }
 
-const once = (id: string, name: string, text: string) => ({ ...pick(id, name, text), unique: true })
-
 export const asyncChess: Game = {
   title: 'Async Chess',
   twists: [
@@ -523,37 +521,54 @@ export const asyncChess: Game = {
     pick('shogi', 'Shogi', 'Gold 金 and Silver 銀 generals replace bishops and knights.'),
   ],
   wishes: (side) => [
-    pick('quick', 'Blitz', '10% shorter waits on every move.'),
-    pick('opening', 'Opening Book', '40% shorter waits on your first two moves.'),
-    pick('capture', 'Take Five', '30% shorter waits after a capture.'),
-    pick('march', 'March', '15% shorter waits on pawn moves.'),
+    wish('common', 'quick', 'Blitz', '10% shorter waits on every move.'),
+    wish('common', 'opening', 'Opening Book', '40% shorter waits on your first two moves.'),
+    wish('rare', 'capture', 'Take Five', '30% shorter waits after a capture.'),
+    wish('common', 'march', 'March', '15% shorter waits on pawn moves.'),
     ...(side === 'genie'
       ? [
-          penaltyWish('gambit', 'Gambit', '5% shorter waits.'),
+          penaltyWish('rare', 'gambit', 'Gambit', '5% shorter waits.'),
           once(
+            'legendary',
             'guard',
             'Royal Bodyguard',
             'Once per round, a neighboring white piece takes a capture for your king.',
           ),
         ]
       : [
-          pick('study', 'Field Study', 'Earn 5 extra IQ each time you capture a piece.'),
-          once('trade', 'Trade Places', 'Swap two neighboring friendly pieces instead of moving.'),
-          once('flat', 'Flat Earth', 'Your pieces can cross between the left and right edges.'),
-          once('reckless', 'Too Dumb to Know Better', 'Below 40 IQ, your pawns can capture straight ahead.'),
-          once('alley', 'Alley-Oop', 'Your wait ends if a teammate captures with a piece you just moved.'),
+          wish('rare', 'study', 'Field Study', 'Earn 5 extra IQ each time you capture a piece.'),
+          once('rare', 'trade', 'Trade Places', 'Swap two neighboring friendly pieces instead of moving.'),
+          once('legendary', 'flat', 'Flat Earth', 'Your pieces can cross between the left and right edges.'),
+          once(
+            'rare',
+            'reckless',
+            'Too Dumb to Know Better',
+            'Below 40 IQ, your pawns can capture straight ahead.',
+          ),
+          once(
+            'rare',
+            'alley',
+            'Alley-Oop',
+            'Your wait ends if a teammate captures with a piece you just moved.',
+          ),
           {
             ...once(
+              'legendary',
               'project',
               'Group Project',
               'Move a pawn handled by three different humans, including you, to make it a queen.',
             ),
             requires: { minHumans: 3 },
           },
-          once('theft', 'Identity Theft', 'Your pawn takes the form of each piece it captures.'),
-          once('mitosis', 'Mitosis', 'Your first pawn capture each round leaves a pawn behind.'),
-          once('rook', 'Fortify', 'The first pawn you move each round becomes a rook.'),
-          once('queen', 'Crowning Glory', 'Your first pawn capture each round turns that pawn into a queen.'),
+          once('legendary', 'theft', 'Identity Theft', 'Your pawn takes the form of each piece it captures.'),
+          once('rare', 'mitosis', 'Mitosis', 'Your first pawn capture each round leaves a pawn behind.'),
+          once('legendary', 'rook', 'Fortify', 'The first pawn you move each round becomes a rook.'),
+          once(
+            'legendary',
+            'queen',
+            'Crowning Glory',
+            'Your first pawn capture each round turns that pawn into a queen.',
+          ),
         ]),
   ],
 

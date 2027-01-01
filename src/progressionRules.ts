@@ -2,7 +2,7 @@ import type { GameState } from './gameState'
 import { check, checkIds, count, time } from './checkpoint'
 import type { Game } from './types'
 import { isReady } from './messages'
-import { canTake, catalogFor, eligibleWishes } from './wishes'
+import { canTake, catalogFor, eligibleWishes, isRarity } from './wishes'
 import { updateDraft } from './prompts'
 
 export const sideOf = (id: string, genie: string) => (id === genie ? 'genie' : 'humans')
@@ -58,7 +58,13 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
   if (phase === 'reveal')
     check(
       s.reveal.length === players.length &&
-        s.reveal.every((e) => e.cards.length && e.cards.every((n) => typeof n === 'string')),
+        s.reveal.every(
+          (e) =>
+            e.cards.length &&
+            e.cards.every(
+              ({ name, rarity }) => typeof name === 'string' && (rarity === 'head' || isRarity(rarity)),
+            ),
+        ),
       'reveal',
     )
   if (!('offers' in s)) return
@@ -86,12 +92,14 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
   )
   for (const { playerId, ids, prompt, wishSlots } of s.offers) {
     const player = players.find((p) => p.id === playerId)!
+    const eligible =
+      phase === 'wish' ? eligibleWishes(games[game], player, genie, players.length - 1, twist) : []
     const pool =
       phase === 'game'
         ? Object.keys(games)
         : phase === 'twist'
           ? games[game].twists.map((t) => t.id)
-          : eligibleWishes(games[game], player, genie, players.length - 1, twist).map((w) => w.id)
+          : eligible.map((w) => w.id)
     const size = phase === 'wish' ? (sideOf(playerId, genie) === winner ? 3 : 5) : pool.length
     const picks = player.hasOrangeHead ? 2 : 1
     check(ids.length === size, 'offer size')
@@ -120,6 +128,15 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
         'forced head',
       )
     else checkIds('offered wishes', ids, pool)
+    if (phase === 'wish' && !wishSlots) {
+      check(
+        ids.every(
+          (id, i) =>
+            prompt.items[i].rarity === (id === 'head' ? 'head' : eligible.find((w) => w.id === id)!.rarity),
+        ),
+        'wish rarity',
+      )
+    }
     check(
       typeof prompt.locked === 'boolean' &&
         updateDraft({ ...prompt, locked: false }, prompt.draft, prompt.locked),

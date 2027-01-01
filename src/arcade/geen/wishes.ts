@@ -1,5 +1,5 @@
 import type { Side, Wish } from '../../types'
-import { copies, penaltyWish, pick } from '../../wishes'
+import { copies, once, penaltyWish, pick, wish } from '../../wishes'
 import type { Build } from './types'
 
 export const twists = [
@@ -34,44 +34,43 @@ export function respawnTicks(totalSeats: number, hz: number) {
 }
 
 function flightUpgrade(id: string, name: string, text: string): Wish {
-  return { ...pick(id, name, text), requires: { wishes: ['flight'] } }
+  return { ...wish('common', id, name, text), requires: { wishes: ['flight'] } }
 }
 
 const worker: Wish[] = [
-  {
-    ...pick(
-      'flight',
-      'Worker Wings',
-      'Drag up to fly for 3 seconds. Land to refill. Tap the right half to throw.',
-    ),
-    unique: true,
-  },
+  once(
+    'legendary',
+    'flight',
+    'Worker Wings',
+    'Drag up to fly for 3 seconds. Land to refill. Tap the right half to throw.',
+  ),
   flightUpgrade('tailwind', 'Tailwind', 'Fly 25% faster.'),
   flightUpgrade('plummet', 'Fast Fall', 'Gain 25% more gravity while falling.'),
   flightUpgrade('stamina', 'Endurance', 'Fly 25% longer between landings.'),
-  pick('bullseye', 'Bullseye', 'Gain 5 IQ when your thrown berry hits the Queen.'),
-  pick('pitch', 'Fastball', 'Throw berries 25% faster.'),
-  pick('impact', 'Heavy Pulp', 'Your throws knock the Queen back 40% harder.'),
-  pick('punt', 'Power Punt', 'Kick loose berries 100% faster while carrying a berry.'),
-  pick('boot', 'Heavy Boots', 'Your kicked berries knock the Queen back 50% harder.'),
-  pick('rubber', 'Rubber Soles', 'Your kicked berries bounce 100% harder off the scenery.'),
-  pick('sprint', 'Running Start', 'Run 15% faster, even with a berry.'),
-  pick('spring', 'Spring Legs', 'Take off 12% faster when you jump. Hold Jump to climb higher.'),
-  pick('rush', 'Sugar Rush', 'Run 50% faster. Lose 5 extra IQ each time you die.'),
-  pick('small', 'Fun Size', 'Shrink by 25% of your original size, down to half. Run 5% faster.'),
+  wish('common', 'bullseye', 'Bullseye', 'Gain 5 IQ when your thrown berry hits the Queen.'),
+  wish('common', 'pitch', 'Fastball', 'Throw berries 25% faster.'),
+  wish('rare', 'impact', 'Heavy Pulp', 'Your throws knock the Queen back 40% harder.'),
+  wish('rare', 'punt', 'Power Punt', 'Kick loose berries 100% faster while carrying a berry.'),
+  wish('common', 'boot', 'Heavy Boots', 'Your kicked berries knock the Queen back 50% harder.'),
+  wish('common', 'rubber', 'Rubber Soles', 'Your kicked berries bounce 100% harder off the scenery.'),
+  wish('common', 'sprint', 'Running Start', 'Run 15% faster, even with a berry.'),
+  wish('common', 'spring', 'Spring Legs', 'Take off 12% faster when you jump. Hold Jump to climb higher.'),
+  wish('legendary', 'rush', 'Sugar Rush', 'Run 50% faster. Lose 5 extra IQ each time you die.'),
+  wish('rare', 'small', 'Fun Size', 'Shrink by 25% of your original size, down to half. Run 5% faster.'),
 ]
 const queen: Wish[] = [
-  pick('swift', 'Royal Express', 'Move 15% faster on foot and in the air.'),
-  pick('wings', 'Long Wings', 'Get 25% more flight time between landings.'),
-  pick('quick', 'Quick Draw', 'Shorten your dash cooldown by 20%.'),
-  pick(
+  wish('common', 'swift', 'Royal Express', 'Move 15% faster on foot and in the air.'),
+  wish('common', 'wings', 'Long Wings', 'Get 25% more flight time between landings.'),
+  wish('common', 'quick', 'Quick Draw', 'Shorten your dash cooldown by 20%.'),
+  wish(
+    'rare',
     'mines',
     'Bomb Run',
     'Drop a bomb on each dash. Each copy adds another bomb that blasts berries away.',
   ),
-  { ...pick('reach', 'Double Dash', 'Dash twice as far with each strike.'), unique: true },
-  pick('armor', 'Royal Jelly', 'Take 25% less knockback from berries.'),
-  penaltyWish('tax', 'Honey Tax', 'Move 5% faster.'),
+  once('legendary', 'reach', 'Double Dash', 'Dash twice as far with each strike.'),
+  wish('common', 'armor', 'Royal Jelly', 'Take 25% less knockback from berries.'),
+  penaltyWish('rare', 'tax', 'Honey Tax', 'Move 5% faster.'),
 ]
 
 export function wishes(side: Side, twist?: string) {

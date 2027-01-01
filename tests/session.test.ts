@@ -102,6 +102,8 @@ it('lets only the selected Genie choose, keeping one game and twist across round
   expect(p.phones.g.player.wishIds).toEqual(['peel', 'peel'])
   expect(p.phones.a.player.wishIds).toEqual(['banana', 'banana'])
   expect(p.phones.a.wishes).toHaveLength(1)
+  expect(p.phones.a.wishes[0].rarity).toBe('common')
+  expect(p.phones.g.wishes[0].rarity).toBe('legendary')
   p.begin()
   p.round.adjustIq('a', 5)
   p.round.finish('genie')
@@ -121,6 +123,7 @@ it('suspends disconnected matches, keeps the clock and private drafts and rekeys
   p.pick('a', [1], false)
   const old = p.phones.a.prompt!
   expect(old.items[0].wingdings).toBe(true)
+  expect(old.items[0].rarity).toBe('common')
   expect(p.phones.b.prompt!.items[0].wingdings).toBe(false)
   expect(p.view()).not.toHaveProperty('offers')
   p.advance(500)
@@ -206,6 +209,9 @@ it('rejects inconsistent checkpoints and does not mutate source data or expose p
   const state = p.save()
   if (state.phase !== 'wish') throw Error()
   expect(state.offers[0].prompt.items).toHaveLength(5)
+  const invalid = structuredClone(state)
+  invalid.offers[0].prompt.items[0].rarity = 'head'
+  expect(() => play(invalid)).toThrow(/wish rarity/)
   state.offers[0].ids[0] = state.offers[0].ids[1]
   expect(() => play(state)).toThrow(/offered/)
   expect(() => play({ ...saved, twist: 'invalid' })).toThrow(/twist/)
@@ -279,6 +285,7 @@ it('shows newly awarded heads only on the host and preserves the entire wish rev
   expect(p.save().players[1].face).toBe(original)
   const restored = play(p.save(), () => 0, true)
   expect(restored.view().newHeads).toBeUndefined()
+  expect(restored.view().reveal[1].cards).toEqual([{ name: 'BIG ORANGE HEAD!!!', rarity: 'head' }])
   expect(restored.phones.a.player.face).toBe('human-orange')
   p.advance(1100)
   p.session.connections(new Set(['g', 'b']))

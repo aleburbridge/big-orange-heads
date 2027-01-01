@@ -1,4 +1,5 @@
 import type { Game, Options } from './types'
+import { isRarity } from './wishes'
 import { validateIq } from './wishes/options'
 import { validateTemple } from './arcade/temple/rules'
 
@@ -27,11 +28,11 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
         if (
           wishes.some((w) => w.id === 'head') ||
           !distinct(wishes) ||
-          wishes.filter((w) => w.rare).length > 1 ||
-          wishes.filter((w) => !w.unique && !w.requires && !w.rare).length < 5
+          wishes.filter((w) => !w.unique && !w.requires).length < 5
         )
           throw Error('Need five repeatable wishes for ' + game.title)
         for (const w of wishes) {
+          if (!isRarity(w.rarity)) throw Error('Invalid rarity for ' + w.id)
           const { minHumans, wishes: required = [] } = w.requires ?? {}
           if (minHumans !== undefined) positive(w.id + '.minHumans', minHumans, true)
           if (required.some((id) => id === w.id || !wishes.some((other) => other.id === id)))

@@ -1,0 +1,56 @@
+/* Tint the same fibrous stock throughout the deal, book and reveal. */
+[data-rarity] {
+  position: relative;
+  isolation: isolate;
+}
+[data-rarity='common'] {
+  --stock: #fff;
+  --stock-filter: grayscale(1) brightness(1.15);
+}
+[data-rarity='rare'] {
+  --stock: #70c6ff;
+}
+[data-rarity='legendary'] {
+  --stock: #ff952a;
+}
+[data-rarity]:not([data-rarity='head'])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--stock) var(--grain) center/cover;
+  background-blend-mode: multiply;
+  clip-path: var(--rag);
+  filter: var(--stock-filter, brightness(1.12) contrast(1.07));
+}
+.sunbeams {
+  position: absolute;
+  z-index: -2;
+  inset: -18px -12px;
+  overflow: clip;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse closest-side, black 74%, transparent);
+}
+.sunbeams::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 145%;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(#ffdf7b 0 5deg, #ff8d2038 5.5deg calc(1turn / 27));
+}
+.grant .sunbeams {
+  inset: -0.55em -0.6em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sunbeams::before {
+    animation: wish-rays 18s linear infinite;
+  }
+}
+@keyframes wish-rays {
+  to {
+    rotate: 1turn;
+  }
+}

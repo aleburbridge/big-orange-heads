@@ -8,6 +8,7 @@ it('requires the room size and every prerequisite before offering an upgrade', (
   const base = games.horseRace.wishes('humans')
   const upgrade = {
     id: 'extra',
+    rarity: 'rare' as const,
     name: 'Extra',
     text: 'Upgrade',
     unique: true,
@@ -66,7 +67,10 @@ it('validates host tuning and game-specific ready cues', () => {
 it('rolls independently for each non-space character even at zero IQ', () => {
   const chance = wingdingsChance(defaults.iq, 0)
   const rolls = [0.49, 0.5, 0.1]
-  expect(displayWish({ id: 'id', name: 'a b', text: 'c' }, chance, () => rolls.shift()!)).toEqual({
+  expect(
+    displayWish({ id: 'id', rarity: 'legendary', name: 'a b', text: 'c' }, chance, () => rolls.shift()!),
+  ).toEqual({
+    rarity: 'legendary',
     name: symbols('a') + ' b',
     text: symbols('c'),
     wingdings: true,

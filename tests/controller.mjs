@@ -409,11 +409,19 @@ async function checkPenguinRecovery(page, { send, inputs }) {
 }
 
 const items = [
-  { name: 'Top Speed', text: 'Raise your horse’s top speed by 15%.' },
-  { name: 'Clear the Rail', text: 'Add 15 percentage points to your horse’s jump chance.' },
-  { name: 'Nitro Boost', text: 'Go 50% faster for 2s with a blue trail. One charge per copy.' },
-  { name: 'Banana Boost', text: 'Peels give 50% more speed for 1s per copy.' },
-  { name: 'Banana Peel', text: 'Slow any horse to half speed for 1s. One throw per copy each race.' },
+  { rarity: 'common', name: 'Top Speed', text: 'Raise your horse’s top speed by 15%.' },
+  { rarity: 'common', name: 'Clear the Rail', text: 'Add 15 percentage points to your horse’s jump chance.' },
+  {
+    rarity: 'rare',
+    name: 'Nitro Boost',
+    text: 'Go 50% faster for 2s with a blue trail. One charge per copy.',
+  },
+  { rarity: 'common', name: 'Banana Boost', text: 'Peels give 50% more speed for 1s per copy.' },
+  {
+    rarity: 'legendary',
+    name: 'Banana Peel',
+    text: 'Slow any horse to half speed for 1s. One throw per copy each race.',
+  },
 ]
 const wish = {
   ...state,
@@ -439,6 +447,13 @@ async function checkCollection(page, { send }) {
   await dialog.getByText('2× Top Speed').waitFor()
   const entries = dialog.locator('.entry')
   assert.equal(await entries.count(), items.length)
+  assert.deepEqual(
+    await entries.locator('small').allTextContents(),
+    items.map((item) => item.rarity),
+  )
+  assert.equal(await dialog.locator('.entry[data-rarity=legendary] .sunbeams').count(), 1)
+  await entries.last().scrollIntoViewIfNeeded()
+  await page.screenshot({ path: 'test-results/wish-book.png' })
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     await dialog.evaluate((el) => (el.scrollTop = 0))
@@ -465,6 +480,23 @@ async function checkWishSlips(page, { send, inputs }) {
   await checkTrails(choices)
   assert.equal(await choices.locator('.scrap-planet, .scrap-saturn, .scrap-human').count(), 0)
   assert.ok(await take.isDisabled())
+  const paper = () =>
+    choices
+      .locator('.ticket')
+      .evaluateAll((tickets) => tickets.map((ticket) => getComputedStyle(ticket, '::before').backgroundColor))
+  const stock = await paper()
+  assert.equal(new Set(stock).size, 3)
+  assert.deepEqual(
+    await choices.locator('.pick small').allTextContents(),
+    items.map((item) => item.rarity),
+  )
+  const rays = choices.locator('.sunbeams')
+  assert.equal(await rays.count(), 1)
+  const animation = () => rays.evaluate((el) => getComputedStyle(el, '::before').animationName)
+  assert.equal(await animation(), 'none')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  assert.equal(await animation(), 'wish-rays')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const slots = [0, 4]
   for (const index of slots) {
     const pick = choices.getByRole('button', { name: new RegExp('Wish ' + (index + 1) + '\\.') })
@@ -487,6 +519,7 @@ async function checkWishSlips(page, { send, inputs }) {
   assert.equal(await choices.locator('[aria-pressed=true]').count(), 2)
   assert.equal(await choices.locator('.selection-note').count(), 0)
   assert.match(await choices.locator('.time').innerText(), /^\d+s$/)
+  assert.deepEqual(await paper(), stock)
   await page.screenshot({ path: 'test-results/selected-wishes.png' })
   await checkChoiceLayout(page, send, take)
   await take.tap()

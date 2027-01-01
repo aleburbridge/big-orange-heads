@@ -1,9 +1,9 @@
-import type { Random } from './types'
+import type { Random, Rarity } from './types'
 
 export type Choice = {
   name: string
   text?: string
-  rarity?: 'head'
+  rarity?: Rarity | 'head'
   wingdings?: boolean
 }
 export type Prompt = {
