@@ -108,6 +108,7 @@ Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
 | Witness Me | On death, crash into the Genie for 30% of your damage this round. | Yes |
 | Martyr Complex | When hurt, fire 5 homing rounds and protect teammates within 250 pixels for 1 second. | Yes |
 | Glass Cannon | Bank a bullet per weak spot hit. Start reloading to fire the reserve. Taking damage destroys it. | Yes |
+| Adrenaline Junkie | Escape a locked laser, slam or wave. Your next shot echoes the attack against the Genie. | Yes |
 | Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
 
 Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.

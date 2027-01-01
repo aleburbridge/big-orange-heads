@@ -13,6 +13,7 @@ function instruction(f: Frame) {
     if (f.hover) return 'Hovering'
     if (f.cannon) return 'Move to fire!'
     if (f.bank) return f.bank + ' rounds banked'
+    if (f.echo) return (f.echo === 'locked' ? 'Laser' : f.echo === 'slam' ? 'Slam' : 'Wave') + ' ready!'
 
     if (f.stuck) return 'Goo! Move to jump'
     if (f.burning) return 'On fire!'

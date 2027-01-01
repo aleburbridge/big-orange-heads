@@ -316,6 +316,11 @@ export const heartAttack: Game = {
             'Glass Cannon',
             'Bank a bullet per weak spot hit. Start reloading to fire the reserve. Taking damage destroys it.',
           ),
+          pick(
+            'adrenaline',
+            'Adrenaline Junkie',
+            'Escape a locked laser, slam or wave. Your next shot echoes the attack against the Genie.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

@@ -627,3 +627,15 @@ it('Glass Cannon', () => {
   expect(r.reserve).toBe(0)
   expect(s.shots.filter((b) => b.extra)).toHaveLength(5)
 })
+
+it('Adrenaline Junkie', () => {
+  const { s, r, run, step, wave } = fight(['adrenaline'])
+  run(false, true)
+  step(12)
+  wave()
+  expect(r.echo).toBe('wave')
+  run(true)
+  step(2)
+  expect(r.echo).toBeUndefined()
+  expect(s.shots.filter((b) => b.echo).map((b) => b.damage)).toEqual([s.c.waveDamage])
+})

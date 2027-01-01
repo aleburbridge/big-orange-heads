@@ -83,6 +83,7 @@ export type Runner = Seat & {
   crash: number
   safe: number
   reserve: number
+  echo?: 'wave' | 'locked' | 'slam'
 }
 type Shot = {
   x: number
@@ -97,6 +98,7 @@ type Shot = {
   giant?: boolean
   seek?: number
   magazine?: boolean
+  echo?: Runner['echo']
 }
 type Wave = { x: number; direction: number; hit: Set<string> }
 type Action = {
@@ -300,6 +302,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       r.ray = s.tick + 10
       r.brave = 0
     }
+    if (has(r, 'adrenaline')) r.echo = kind
   }
   function echo(r: Runner) {
     copyGun(r, Math.ceil(2 * c.shotsPerSecond * r.haste), count(r, 'afterimage'))
@@ -750,6 +753,11 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (r.jumps) volley(r, r.jumps)
     if (covering(r)) volley(r, count(r, 'cover'), undefined, 1, r.x + 24)
     if (r.blood) volley(r, r.blood)
+    if (r.echo) {
+      const damage = r.echo === 'locked' ? c.blastDamage : r.echo === 'slam' ? c.slamDamage : c.waveDamage
+      s.shots.push({ ...bullet(r, damage * count(r, 'adrenaline')), echo: r.echo, extra: true })
+      r.echo = undefined
+    }
 
     r.muzzle = s.tick
     s.sounds.add('shot')
@@ -1087,6 +1095,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       hover: r?.hover,
       cannon: r && r.charge >= ticks(tuning.gooChargeSeconds),
       bank: r?.reserve,
+      echo: r?.echo,
       ammo: r?.ammo,
       capacity: r?.capacity,
       iq: r?.iq,

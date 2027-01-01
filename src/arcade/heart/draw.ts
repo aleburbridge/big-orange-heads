@@ -507,6 +507,11 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
         cut('star', b.x, b.y + 31, 38, 51)
         continue
       }
+      if (b.echo) {
+        if (b.echo === 'locked') strip('ruby', b.x, b.y, b.x, b.y + 132, 25)
+        else cut(b.echo === 'slam' ? 'humanGlove' : 'sun', b.x, b.y, 96, 94)
+        continue
+      }
 
       if (b.human) cut('dart', b.x, b.y, 12, 43)
       else {
