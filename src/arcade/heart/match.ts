@@ -538,7 +538,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         p.mimic = true
         if (r.iq > p.iq) p.primed = true
       }
-    if (has(r, 'lava')) r.jumps++
+    if (has(r, 'lava')) r.jumps = Math.min(tuning.lavaLimit, r.jumps + 1)
     if (has(r, 'diving')) r.dive = r.move
     r.leaping = has(r, 'leap') && runners.some((p) => touching(r, p))
     if (r.leaping) copyGun(r, Math.ceil(2 * c.shotsPerSecond * r.haste), 1)

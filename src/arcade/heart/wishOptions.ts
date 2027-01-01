@@ -4,4 +4,5 @@ export const tuning = {
   satelliteRate: 3,
   runCharge: 0.5,
   gooChargeSeconds: 2,
+  lavaLimit: 2,
 }

@@ -691,3 +691,14 @@ it('My Nakama', () => {
   expect([r.ammo, a.ammo]).toEqual([30, 30])
   expect(s.copies).toHaveLength(2)
 })
+
+it('bounds repeated jumps even when the player never stops bouncing', () => {
+  const { r, run, step } = fight(['lava'])
+  for (let i = 0; i < 12; i++) {
+    run(false, true)
+    step(50)
+  }
+  expect(r.jumps).toBe(2)
+  step(hz)
+  expect(r.jumps).toBe(0)
+})

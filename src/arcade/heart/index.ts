@@ -200,7 +200,7 @@ export const heartAttack: Game = {
           once(
             'lava',
             'The Floor Is Lava',
-            'Each consecutive jump adds a bullet per shot. Stay grounded for one second to reset.',
+            'Each consecutive jump adds a bullet per shot, up to two. Stay grounded for one second to reset.',
           ),
           once('diving', 'Diving Board', 'Jump while moving to leap forward and leave a trail of shots.'),
           once('wall', 'Ricochet', 'Shots from either wall bounce toward the nearest weak spot.'),
