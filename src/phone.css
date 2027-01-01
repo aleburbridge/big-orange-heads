@@ -286,6 +286,9 @@
   margin-left: 10px;
   flex: none;
 }
+.phone-bar .icon .hand-icon {
+  font-size: 27px;
+}
 .iq-shift {
   color: #8d2721;
 }
@@ -465,24 +468,17 @@
   }
   .rotate-phone > span {
     flex: none;
-    position: relative;
-    width: 50px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
     height: 36px;
   }
-  .rotate-phone :is(.hand-icon, svg) {
-    position: absolute;
-  }
-  .rotate-phone .hand-icon {
-    left: 0;
-    top: 0;
+  .rotate-phone .hand-icon:first-child {
+    align-self: flex-start;
     font-size: 20px;
   }
-  .rotate-phone svg {
-    top: 3px;
-    left: 17px;
-    width: 34px;
-    height: 34px;
-    rotate: -90deg;
+  .rotate-phone .hand-icon:last-child {
+    font-size: 34px;
   }
 }
 .phone:has(.ready-cta) {

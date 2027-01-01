@@ -1,7 +1,7 @@
 import { HashBrown } from './HashBrown'
 import { maskStyle, moodOf } from './genie/selection'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ArrowRight, Backpack, Check, Smartphone } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { HandIcon } from './HandIcon'
 import { savedName } from './net'
 import { games } from './catalog'
@@ -166,7 +166,7 @@ export function Controller(props: ControllerProps) {
               )}
             </span>
             <button className="icon" onClick={() => setBag(true)} aria-label="My wishes">
-              <Backpack />
+              <HandIcon name="backpack" />
             </button>
           </header>
           {isLive(view.phase) && <RoundTitle view={view} />}
@@ -257,7 +257,7 @@ function ReadyPrompt({ view, children }: { view: Snapshot; children: ReactNode }
         <div className="rotate-phone">
           <span aria-hidden>
             <HandIcon name="turn" />
-            <Smartphone />
+            <HandIcon name="phone" />
           </span>
           Hold your phone sideways
         </div>
