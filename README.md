@@ -20,7 +20,9 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 
 1. Choose Grant, Peaches, Olive or Pip under **Play as** before each round. The Genie is marked in the list. Three bots take the other seats, play the games and make their own selections.
 2. Press **I’m ready** on the built-in controller. Use clicks or drags for touch controls. In Horse Race, alternate left and right. No phone is needed.
-3. Use **New demo** to reset the players and choose any of the eight regular games or Bumper Balls 64. The default is a 24-step Horse Race. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins, Horse Race and some timed games.
+3. Use **New demo** to reset the players and choose any of the eight regular games or Bumper Balls 64. The default is Horse Race. Each set repeats your chosen game, including after a Genie Showdown. A standalone Bumper Balls 64 demo resets to its starting position after the handoff. The demo shortens spins and some timed games.
+
+For a midgame start, open `/?demo=midgame`. Grant has six wishes in the backpack. Pip is the Genie for Horse Race.
 
 Try **Temple Run** at `/?demo=temple`. Grant starts as the Genie. After the cat lands, follow the glowing XP trail. Swipe sideways onto narrow bridges and away from growing anvil shadows, up over gaps and lava streams, and down under arrows. Each time the green bar fills, your level and speed increase. A mouse drag works too. For keyboard play, click inside the controller and use the arrow keys. The first cat to reach the fish wins for its side.
 
@@ -69,7 +71,7 @@ The command installs missing web dependencies, builds the browser app and Rust b
 
 ## Develop and test
 
-See [development workflows](docs/development.md) for a local-only demo, hot reload, targeted checks and troubleshooting. Agents working from source should start with the repository’s `AGENTS.md`.
+See [development workflows](docs/development.md) for a local-only demo, hot reload, targeted checks and troubleshooting. Agents working from source should start with the [agent guide](AGENTS.md).
 
 ```sh
 npm ci
