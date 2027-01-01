@@ -90,7 +90,7 @@
   .loss-face.grin {
     animation: lose-heart var(--hit) step-end forwards;
   }
-  .loss-face.gasp {
+  .loss-face.scowl {
     animation: heart-appear var(--hit) step-end backwards;
   }
   .loss-hearts .survivor {

@@ -14,7 +14,7 @@ The [heart-loss sound](../public/art/heart-loss.mp3) combines two effects genera
 
 Run `blender -b assets/heart.blend -P scripts/print-heart.py` with Blender 4.5 and FFmpeg to render the [heart](../public/art/genie-heart.webp) and [burst](../public/art/heart-burst.webp). The [printer](../scripts/print-heart.py) groups adjacent faces into spinning fragments and packs 16 frames at 20 fps into a four-by-four sheet.
 
-Run `blender -b assets/genie.blend -P scripts/pose-heart-loss.py` to refresh the [reaction poses](../src/genie/pieces/reactions.json). The [pose script](../scripts/pose-heart-loss.py) shapes the smile and gasp in memory. The two masks without mouth openings use fitted lips. The gallery’s resting expressions stay unchanged.
+Run `blender -b assets/genie.blend -P scripts/pose-heart-loss.py` to refresh the [reaction poses](../src/genie/pieces/reactions.json). The [pose script](../scripts/pose-heart-loss.py) shapes the smile and scowl in memory. Drama uses its existing comedy and tragedy poses. The two masks without mouth openings use fitted lips. The gallery’s resting expressions stay unchanged.
 
 ## Heart Attack
 

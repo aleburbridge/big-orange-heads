@@ -1,10 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { roundAudioContext } from './hostAudio'
 import { CutType } from './Lettering'
-import { facets } from './genie/mask'
-import stephane from './genie/pieces/bejeweled.json'
-import drama from './genie/pieces/drama.json'
-import reactions from './genie/pieces/reactions.json'
+import { heartExpressions } from './genie/reactions'
 import { paint, paintProp } from './genie/render'
 import { props } from './genie/props'
 import { defaultMask, genieFinish, type Mask } from './genie/selection'
@@ -50,23 +47,6 @@ function useHeartSound(paused: boolean) {
   }, [paused])
 }
 
-async function expressions(mask: Mask) {
-  const shell =
-    mask === defaultMask
-      ? stephane
-      : mask === 'drama'
-        ? drama
-        : (await import(`./genie/models/${mask}.json`)).default
-  const poses = reactions[mask]
-  // The two closed shells have a separate mouth fitted over the lacquer.
-  if ('vertices' in poses) {
-    const base = facets(shell)
-    return [base.concat(facets(poses)), base.concat(facets(poses, [poses.gasp, 1]))]
-  }
-  const open = 'cavity' in poses ? { ...shell, faces: [...shell.faces, poses.cavity] } : shell
-  return [facets(shell, [poses.grin, 1]), facets(open, [poses.gasp, 1])]
-}
-
 function Reaction({ mask }: { mask: Mask }) {
   const actor = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -76,12 +56,15 @@ function Reaction({ mask }: { mask: Mask }) {
       paintProp(hand.getContext('2d')!, finish, 0, 'palm', mask)
     }
     let disposed = false
-    void expressions(mask)
-      .catch(() => expressions(defaultMask))
+    void heartExpressions(mask)
+      .catch(() => heartExpressions(defaultMask))
       .then((faces) => {
         if (disposed) return
         node.querySelectorAll<HTMLCanvasElement>('.loss-face').forEach((canvas, i) => {
-          paint(canvas.getContext('2d')!, finish, 0, true, faces[i], mask, 'comedy', { x: 0, y: 0 })
+          paint(canvas.getContext('2d')!, finish, 0, true, faces[i], mask, i === 0 ? 'comedy' : 'tragedy', {
+            x: 0,
+            y: 0,
+          })
         })
       })
     return () => {
@@ -99,7 +82,7 @@ function Reaction({ mask }: { mask: Mask }) {
         />
       ))}
       <canvas className="loss-face grin" width="900" height="1060" />
-      <canvas className="loss-face gasp" width="900" height="1060" />
+      <canvas className="loss-face scowl" width="900" height="1060" />
     </div>
   )
 }
