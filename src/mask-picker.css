@@ -72,3 +72,8 @@
   width: min(160px, 23dvh);
   filter: drop-shadow(0 4px 3px #19133155);
 }
+.mask-picker button:disabled {
+  opacity: 0.45;
+  filter: grayscale(1);
+  text-decoration: line-through;
+}

@@ -53,7 +53,7 @@ export type HostPacket =
   | Snapshot
   | { type: 'init'; session: string; options: Options }
   | { type: 'control'; roundId: string; data: unknown }
-  | { type: 'lobby'; count: number; index: number; mask?: Mask }
+  | { type: 'lobby'; count: number; index: number; mask?: Mask; taken?: Mask[]; canStart?: boolean }
 export function record(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === 'object' && !Array.isArray(v)
 }

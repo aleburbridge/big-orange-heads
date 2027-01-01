@@ -7,10 +7,12 @@ export function MaskPicker({
   label,
   selected = defaultMask,
   choose,
+  taken = [],
   preview = false,
 }: {
   label: string
   selected?: Mask
+  taken?: readonly Mask[]
   choose: (mask: Mask) => void
   preview?: boolean
 }) {
@@ -28,6 +30,8 @@ export function MaskPicker({
       {(Object.keys(masks) as Mask[]).map((id) => (
         <button
           key={id}
+          disabled={taken.includes(id)}
+          title={taken.includes(id) ? 'Already chosen' : undefined}
           aria-label={masks[id]}
           aria-pressed={selected === id}
           onPointerEnter={() => preview && setCandidate(id)}

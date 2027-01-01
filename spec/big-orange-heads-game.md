@@ -22,9 +22,11 @@ Mix letters from different printed alphabets across the app, including within a 
 
 Connect the shared screen and phones to the same Wi-Fi. Open the game on the host, scan the room QR code, enter a name and tap to test the connection. Each tap should identify the right seat on the shared screen. Start with 3–8 players. Only returning players can join after that.
 
-Choose a mask in the lobby and wave to preview it. During play, only the current Genie’s character wears a mask. At handoff the previous Genie returns to human artwork and the new Genie wears their chosen mask. Keep everyone’s selection for future turns.
+Choose an available mask in the lobby. Wave to identify your seat. During play, only the current Genie’s character wears a mask. At handoff the previous Genie returns to human artwork and the new Genie wears their chosen mask. Keep everyone’s selection for future turns.
 
 **Touch works for the entire game.** Motion controls are optional. Use trusted HTTPS for sensors. If a permission is denied or a reading stops, switch to touch and keep your progress. Keep hold of the phone throughout play.
+
+The first seat or the host can start once 3–8 phones are connected. Seats keep their unique masks through reconnects. The lobby Genie always wears Bejeweled.
 
 The shared screen shows the current Genie, teams, set score and player stats. Before each game, explain how to win, the Genie’s advantage and the modifier in one short cue. Each phone shows its owner’s controls and wishes. Play starts when every phone is ready. Afterward, show the decisive score or move and the IQ change before players pick wishes.
 

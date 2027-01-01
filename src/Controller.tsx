@@ -194,10 +194,7 @@ export function Controller({ room, connect }: ControllerProps) {
     view &&
     (isShowdown(view.phase)
       ? !isGenie
-      : view.game === 'thingThing' ||
-        view.game === 'horseRace' ||
-        view.game === 'penguins' ||
-        view.game === 'heartAttack')
+      : view.game === 'thingThing' || view.game === 'penguins' || view.game === 'heartAttack')
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
   const phone = useDepthTilt<HTMLElement>(
     !bag && !view?.paused && (!view || isReady(view.phase) || view.phase === 'spin'),
@@ -277,7 +274,7 @@ export function Controller({ room, connect }: ControllerProps) {
               setTest((t) => t + 1)
             }}
           >
-            <Mascot key={test} kind="palace" mask={lobby.mask} />
+            <Mascot key={test} kind="palace" />
             <span className="wave-label">
               <CutType>Tap to wave</CutType>
             </span>
@@ -285,8 +282,18 @@ export function Controller({ room, connect }: ControllerProps) {
           <MaskPicker
             label="Choose your Genie mask"
             selected={lobby.mask}
+            taken={lobby.taken}
             choose={(mask) => link.current?.send({ type: 'mask', mask })}
           />
+          {lobby.index === 0 && (
+            <button
+              className="action"
+              disabled={!lobby.canStart}
+              onClick={() => link.current?.send({ type: 'start' })}
+            >
+              <CutType>Start game</CutType>
+            </button>
+          )}
           <span className="admission">
             Seat {lobby.index + 1} · {lobby.count}/8
           </span>

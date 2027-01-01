@@ -1,4 +1,4 @@
-import { isMask, maskStyle, moodOf, defaultMask, type Mask } from './genie/selection'
+import { isMask, maskStyle, moodOf, masks, defaultMask, type Mask } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
@@ -104,25 +104,37 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const peers = useRef<Seat[]>([])
   // Seats survive a dropped phone connection. Forget a choice only when its seat leaves.
   const choices = useRef(new Map<string, Mask>())
-  const [preview, setPreview] = useState<string>()
+  const pendingStart = useRef(false)
   const signals = useRef(new Map<string, Signal>())
   const net = useRef<HostLink | undefined>(undefined)
   const session = useRef<Session | undefined>(undefined)
   const screen = useRef<HTMLDivElement>(null)
   const active = session.current?.view()
-  const previewMask = preview ? choices.current.get(preview) : undefined
   const seats = peers.current
   const needed = minPlayers - seats.length
   const canStart = validSize(seats.length) && seats.every((p) => p.connected) && !starting
 
   function lobbyUpdate() {
     const current = peers.current
+    const taken = new Set(choices.current.values())
+    for (const { id } of current) {
+      if (choices.current.has(id)) continue
+      const mask = [defaultMask, ...(Object.keys(masks) as Mask[])].find((m) => !taken.has(m))!
+      choices.current.set(id, mask)
+      taken.add(mask)
+    }
     current.forEach(({ id, connected }, index) => {
       if (connected)
         net.current?.send(id, {
           type: 'lobby',
           index,
           count: current.length,
+          taken: [...taken].filter((mask) => mask !== choices.current.get(id)),
+          canStart:
+            index === 0 &&
+            validSize(current.length) &&
+            current.every((p) => p.connected) &&
+            !pendingStart.current,
           mask: choices.current.get(id) ?? defaultMask,
         })
     })
@@ -160,17 +172,19 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           return
         }
         if (!record(msg)) return
+        if (msg.type === 'start' && delivery === 'reliable' && peers.current[0]?.id === id) {
+          void start()
+          return
+        }
         if (msg.type === 'mask' && delivery === 'reliable' && isMask(msg.mask)) {
           if (!peers.current.some((p) => p.id === id && p.connected)) return
-          choices.current.set(id, msg.mask)
-          setPreview(id)
+          if (!Array.from(choices.current.values()).includes(msg.mask)) choices.current.set(id, msg.mask)
           lobbyUpdate()
           update()
           return
         }
         const signal = signals.current.get(id) ?? { hits: 0, time: 0 }
         if (msg.type === 'buzz' && delivery === 'reliable') {
-          setPreview(id)
           signal.hits++
           signal.time = performance.now()
           update()
@@ -201,7 +215,14 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     }
   }, [])
   async function start() {
-    if (!canStart && (!active || starting)) return
+    const rosterNow = peers.current
+    if (
+      pendingStart.current ||
+      (!session.current && (!validSize(rosterNow.length) || rosterNow.some((p) => !p.connected)))
+    )
+      return
+    pendingStart.current = true
+    if (!session.current) lobbyUpdate()
     const attempt = ++generation.current
     setStarting(true)
     setPanel(undefined)
@@ -233,11 +254,16 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
       if (attempt === generation.current)
         setError(e instanceof Error ? e.message : 'Unable to start the game.')
     } finally {
-      if (attempt === generation.current) setStarting(false)
+      if (attempt === generation.current) {
+        pendingStart.current = false
+        setStarting(false)
+        if (!session.current) lobbyUpdate()
+      }
     }
   }
   function lobby() {
     ++generation.current
+    pendingStart.current = false
     setStarting(false)
     session.current?.dispose()
     session.current = undefined
@@ -323,10 +349,10 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         <CloudPalace movable>
           <Masthead />
           <div className="hero">
-            <GenieTrails seats={seats.length} mask={previewMask} />
-            <QR link={link} point mask={previewMask} />
+            <GenieTrails seats={seats.length} mask={defaultMask} />
+            <QR link={link} point mask={defaultMask} />
             <div className="composition">
-              <Mascot kind="palace" followMouse mask={previewMask} />
+              <Mascot kind="palace" followMouse mask={defaultMask} />
               <Star className="s1" />
               <Star className="s2" />
               <Star className="s3" />
@@ -346,7 +372,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   onTransitionStart={stepGenieMotion}
                   style={{ top: `calc(var(--seat-height) * ${seats.length})` }}
                 >
-                  <GenieArt part="palm" mask={previewMask} />
+                  <GenieArt part="palm" mask={defaultMask} />
                   <span className="cuff" />
                 </span>
                 {Array.from({ length: maxPlayers }, (_, i) => {
