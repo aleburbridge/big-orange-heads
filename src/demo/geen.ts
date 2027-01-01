@@ -1,0 +1,201 @@
+import { arenaFor } from '../arcade/geen/maps'
+import { across, visible, workerHeight } from '../arcade/geen/physics'
+import type { Arena, Control, Frame, Point, Rect } from '../arcade/geen/types'
+
+type Player = Frame['players'][number]
+type Hop = { from: Rect; to: Rect; launch: number; land: number; jump: boolean }
+
+// Connect neighbouring ledges with a running jump, and reverse the route by
+// walking off the edge. The continuous floor can approach from either side.
+function routes({ width, platforms }: Arena) {
+  const [floor, ...ledges] = platforms
+  const hops: Hop[] = []
+  for (const from of platforms) {
+    for (const to of ledges) {
+      const rise = from.y - to.y
+      if (rise < 0 || rise > 3.2 || from === to) continue
+      for (const sign of [-1, 1]) {
+        const edge = sign > 0 ? to.x : to.x + to.w
+        const end = sign > 0 ? from.x + from.w : from.x
+        const gap = from === floor ? 2.6 : sign * across(edge - end, width)
+        if (gap < 0.5 || gap > 2.8) continue
+        const launch = edge - sign * 2.8
+        // Avoid a take-off point tucked under a shelf on the other side of the seam.
+        if (
+          from !== floor ||
+          !ledges.some(
+            (r) => from.y - r.y < 4 && Math.abs(across(r.x + r.w / 2 - launch, width)) < r.w / 2 + 0.9,
+          )
+        )
+          hops.push({ from, to, launch, land: edge + sign, jump: true })
+        if (rise > 0)
+          hops.push({ from: to, to: from, launch: edge, land: edge - sign * (gap + 0.5), jump: false })
+      }
+    }
+  }
+
+  // Build shortest routes once. Keep all equivalent choices to allow a
+  // Worker on the ground to take the nearer approach.
+  const choices = new Map<Rect, Map<Rect, Hop[]>>()
+  for (const goal of platforms) {
+    const next = new Map<Rect, Hop[]>([[goal, []]])
+    const remaining = new Set(platforms)
+    remaining.delete(goal)
+    while (remaining.size) {
+      const layer = hops.filter((h) => remaining.has(h.from) && next.has(h.to))
+      if (!layer.length) break
+      for (const h of layer) {
+        remaining.delete(h.from)
+        if (!next.has(h.from)) next.set(h.from, [])
+        next.get(h.from)!.push(h)
+      }
+    }
+    choices.set(goal, next)
+  }
+  return choices
+}
+
+function support(a: Arena, p: Point) {
+  let best = a.platforms[0]
+  for (const r of a.platforms) {
+    if (r.y >= p.y && r.y < best.y && p.x >= r.x - 0.28 && p.x <= r.x + r.w + 0.28) best = r
+  }
+  return best
+}
+
+function hunt(a: Arena, f: Frame, queen: Player, random: () => number): Omit<Control, 'seq' | 'epoch'> {
+  const dx = (p: Point) => across(p.x - queen.x, a.width)
+  const dy = (p: Point) => p.y - queen.y
+  const cost = (p: Player) =>
+    Math.hypot(dx(p), dy(p)) + (visible(a, queen, p) ? 0 : 4) - (p.carrying ? 1.5 : 0)
+  const target = f.players
+    .filter((p) => !p.genie && !p.out && !p.protection)
+    .sort((a, b) => cost(a) - cost(b))[0]
+  if (!target) return { x: 0, y: 0 }
+  let x = dx(target),
+    y = dy(target)
+  let action: Control['action']
+  if (visible(a, queen, target)) {
+    const distance = Math.hypot(x, y)
+    const lead = Math.min(0.2, distance / 16) * (0.5 + random())
+    x += target.vx * lead
+    y += target.vy * lead * 0.6
+    if (!queen.cooldown && !queen.dash && distance < 4.6) action = 'dash'
+  } else {
+    // Round the end of the nearest intervening shelf.
+    const block = a.platforms
+      .filter((r) => {
+        if (r.y < Math.min(queen.y, target.y) || r.y > Math.max(queen.y, target.y)) return false
+        const at = queen.x + (x * (r.y - queen.y)) / y
+        return Math.abs(across(r.x + r.w / 2 - at, a.width)) < r.w / 2
+      })
+      .sort((a, b) => Math.abs(dy(a)) - Math.abs(dy(b)))[0]
+    if (block) {
+      const middle = dx(block) + block.w / 2
+      x = middle + Math.sign(x - 2 * middle || 1) * (block.w / 2 + 0.85)
+      y = dy(block) - Math.sign(y) * 1.2 + block.h / 2
+    }
+  }
+  const length = Math.hypot(x, y) || 1
+  return { x: x / length, y: y / length, action }
+}
+
+// Only static terrain is shared across controller instances.
+const courses = new Map<number, { arena: Arena; paths: ReturnType<typeof routes> }>()
+function courseFor(seats: number) {
+  const cached = courses.get(seats)
+  if (cached) return cached
+  const arena = arenaFor(seats)
+  const course = { arena, paths: routes(arena) }
+  courses.set(seats, course)
+  return course
+}
+
+// Airborne Workers finish the jump they started. Keep the landing point local
+// to this controller and clear it on a fresh round or input epoch.
+export function geenBot(random = Math.random) {
+  let landing: number | undefined
+  let epoch = -1
+  return (f: Frame, step: number): Control | undefined => {
+    const me = f.players[f.self]
+    const { arena, paths } = courseFor(f.players.length)
+    if (!step || epoch !== f.epoch || me.grounded) landing = undefined
+    epoch = f.epoch
+    if (f.winner || me.out) return
+    const packet = { epoch, seq: step + 1 }
+    if (me.genie) return { ...packet, ...hunt(arena, f, me, random) }
+
+    const dx = (p: Point) => across(p.x - me.x, arena.width)
+    const walk = (x: number, action?: Control['action']): Control => ({
+      ...packet,
+      x: Math.sign(x),
+      y: 0,
+      jumpHeld: true,
+      action,
+    })
+    const { hive } = arena
+    let goal: Point = { x: hive.x + hive.w / 2, y: hive.y + hive.h / 2 }
+    if (me.carrying) {
+      const toward = dx(goal)
+      if (
+        toward * me.facing > 0 &&
+        Math.abs(toward) < 9 &&
+        Math.abs(me.y - goal.y - 1) < 1.4 &&
+        Math.abs(me.vy) < 4 &&
+        visible(arena, me, goal)
+      )
+        return walk(toward, 'throw')
+    } else {
+      let best = Infinity
+      for (const b of f.berries) {
+        const distance = Math.hypot(dx(b), b.y - me.y)
+        const taken = f.players.some(
+          (p) =>
+            !p.genie &&
+            !p.out &&
+            !p.carrying &&
+            Math.hypot(across(b.x - p.x, arena.width), b.y - p.y) + 0.1 < distance,
+        )
+        const cost = distance + (taken ? 6 : 0) + Math.max(0, me.y - b.y) * 0.25
+        if (cost < best) {
+          best = cost
+          goal = b
+        }
+      }
+    }
+    // Duck the next dash with a jump or, when there is time, meet it with
+    // a berry. Always prefer a clear shot at the hive.
+    const queen = f.players.find((p) => p.genie)!
+    if (
+      !me.protection &&
+      !queen.cooldown &&
+      Math.hypot(dx(queen), queen.y - me.y) < 5 &&
+      visible(arena, me, queen)
+    ) {
+      if (
+        me.carrying &&
+        !me.cooldown &&
+        dx(queen) * me.facing > 0 &&
+        Math.abs(me.y - 0.9 * me.size - queen.y) < 0.7 &&
+        Math.abs(me.vy) < 3
+      )
+        return walk(dx(queen), 'throw')
+      if (me.grounded && Math.hypot(queen.vx, queen.vy) > 0.5 && Math.abs(queen.y - me.y) < 1.6)
+        return walk(-dx(queen), 'jump')
+    }
+    if (landing !== undefined) {
+      const gap = across(landing - me.x, arena.width)
+      return walk(Math.abs(gap) < 0.45 ? 0 : gap)
+    }
+    const here = support(arena, { x: me.x, y: me.y + (me.size * workerHeight) / 2 - 0.05 })
+    const options = paths.get(support(arena, goal))?.get(here)
+    if (!options?.length || !me.grounded) return walk(dx(goal))
+    const distance = (h: Hop) => Math.abs(across(h.launch - me.x, arena.width))
+    const hop = options.reduce((a, b) => (distance(a) < distance(b) ? a : b))
+    const dir = Math.sign(hop.land - hop.launch)
+    const offset = across(hop.launch - me.x, arena.width)
+    if (hop.jump && Math.abs(offset) > 0.65) return walk(offset)
+    landing = hop.land
+    return walk(dir, hop.jump ? 'jump' : undefined)
+  }
+}

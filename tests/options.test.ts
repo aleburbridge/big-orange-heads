@@ -4,9 +4,9 @@ import defaults from '../spec/big-orange-heads-options.json'
 import { wingdingsChance } from '../src/wishes/options'
 import { displayWish, symbols, eligibleWishes, offer } from '../src/wishes'
 
-it('offers four regular games with five repeatable wishes and only the applicable IQ penalties', () => {
+it('offers five regular games with at least five repeatable wishes and only the applicable IQ penalties', () => {
   validateOptions(defaults)
-  expect(Object.keys(games).sort()).toEqual(['asyncChess', 'heartAttack', 'horseRace', 'penguins'])
+  expect(Object.keys(games).sort()).toEqual(['asyncChess', 'geen', 'heartAttack', 'horseRace', 'penguins'])
   for (const game of Object.values(games)) {
     expect(game.twists.length).toBeGreaterThan(1)
     expect(game.wishes('genie').some((w) => w.extraIqLoss === 5)).toBe(game !== games.horseRace)

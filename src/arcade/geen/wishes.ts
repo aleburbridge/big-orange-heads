@@ -1,0 +1,73 @@
+import type { Side, Wish } from '../../types'
+import { copies, penaltyWish, pick } from '../../wishes'
+import type { Build } from './types'
+
+export const twists = [
+  pick('classic', 'Classic', 'Carry or throw berries into the hive.'),
+  pick('pinball', 'Pinball', 'Loose berries bounce twice as hard off the scenery.'),
+  pick('heavy', 'Heavy Air', 'Gravity pulls 12% harder. Hold Jump to reach the high ledges.'),
+  pick('bombs', 'Bombs Away', 'Every dash drops an extra bomb that scatters loose berries.'),
+  pick('overdrive', 'Overdrive', 'Dash and throw cooldowns are one third shorter.'),
+]
+
+export function twistRules(id: string) {
+  return {
+    bounce: id === 'pinball' ? 0.8 : 0.4,
+    gravity: id === 'heavy' ? 1.12 : 1,
+    bombs: Number(id === 'bombs'),
+    cooldown: id === 'overdrive' ? 2 / 3 : 1,
+  }
+}
+
+export function respawnSeconds(totalSeats: number) {
+  return 7 + (13 * (totalSeats - 3)) / 5
+}
+
+export function respawnTicks(totalSeats: number, hz: number) {
+  return Math.round(respawnSeconds(totalSeats) * hz)
+}
+
+const worker: Wish[] = [
+  pick('bullseye', 'Bullseye', 'Gain 5 IQ when your thrown berry hits the Queen.'),
+  pick('pitch', 'Fastball', 'Throw berries 25% faster.'),
+  pick('impact', 'Heavy Pulp', 'Your throws knock the Queen back 40% harder.'),
+  pick('sprint', 'Running Start', 'Run 15% faster, even with a berry.'),
+  pick('spring', 'Spring Legs', 'Take off 12% faster when you jump. Hold Jump to climb higher.'),
+  pick('rush', 'Sugar Rush', 'Run 50% faster. Lose 5 IQ each time you die.'),
+  pick('small', 'Fun Size', 'Shrink by 25% of your original size, down to half. Run 5% faster.'),
+]
+const queen: Wish[] = [
+  pick('swift', 'Royal Express', 'Move 15% faster on foot and in the air.'),
+  pick('wings', 'Long Wings', 'Get 25% more flight time between landings.'),
+  pick('quick', 'Quick Draw', 'Shorten your dash cooldown by 20%.'),
+  pick(
+    'mines',
+    'Bomb Run',
+    'Drop a bomb on each dash. Each copy adds another bomb that blasts berries away.',
+  ),
+  { ...pick('reach', 'Double Dash', 'Dash twice as far with each strike.'), unique: true },
+  pick('armor', 'Royal Jelly', 'Take 25% less knockback from berries.'),
+  penaltyWish('tax', 'Honey Tax', 'Move 5% faster.'),
+]
+
+export const wishes = (side: Side) => (side === 'genie' ? queen : worker)
+
+export function build(genie: boolean, ids: readonly string[]): Build {
+  const n = (id: string) => copies(ids, id)
+  return {
+    speed: genie
+      ? 1 + 0.15 * n('swift') + 0.05 * n('tax')
+      : 1 + 0.15 * n('sprint') + 0.5 * n('rush') + 0.05 * n('small'),
+    jump: genie ? 1 : 1 + 0.12 * n('spring'),
+    size: genie ? 1 : Math.max(0.5, 1 - 0.25 * n('small')),
+    throwSpeed: genie ? 1 : 1 + 0.25 * n('pitch'),
+    power: genie ? 1 : 1 + 0.4 * n('impact'),
+    deathCost: genie ? 0 : 5 * n('rush'),
+    hitIq: genie ? 0 : 5 * n('bullseye'),
+    flight: genie ? 1 + 0.25 * n('wings') : 1,
+    cooldown: genie ? 0.8 ** n('quick') : 1,
+    distance: genie && n('reach') ? 2 : 1,
+    bombs: genie ? n('mines') : 0,
+    resistance: genie ? 0.75 ** n('armor') : 1,
+  }
+}

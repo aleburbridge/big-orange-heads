@@ -6,6 +6,23 @@ The paper cast, lettering and scenery use fragments of public-domain scans and p
 
 [The lobby track](../public/music/lobby.mp3) is one 30:57 loop from the supplied *Bejeweled 2 Music – Main Game Track* video, converted to stereo MP3 with the level reduced by 8 dB. The game uses only the audio. Review distribution rights before publishing the track.
 
+## Killer Geen Black
+
+The [game assets](../public/geen/) come from the supplied Mac copy of _Killer Queen Black_ 1.70.10 (Liquid Bit, LLC). They are for this local adaptation. Check distribution rights before publishing them. The selected Genie mask stays in the TV score display and the standard phone identity area. No new portraits were made.
+
+The [extractor](../scripts/extract-geen.py) reads three bundles in `Contents/Resources/Data/StreamingAssets`. The [clipping register](clippings.json) identifies named sprites, animation ranges and texture crops before transparent padding is removed.
+
+- **Players.** `assets_playersprites` supplies five blue Worker outfits with idle, running and jumping poses, each with and without a berry. The gold Queen uses standing, running, flying, wing and dash poses. The [TV renderer](../src/arcade/geen/render.ts) mirrors the original frames and turns the Queen along the dash direction. The Ready panel uses a running carrier and a flying Queen. During play the phone shows the Worker’s outfit and changes pose when carrying a berry.
+- **Stage.** `assets_gameplay` supplies six backgrounds and three platform cuts per tileset. [The maps](../src/arcade/geen/maps.ts) use Snail Temple, Fortress, City, Tally Field, Beetle and Throne Room in ascending seat order. A blue nest cut holds one socket per required berry. The gold match score shows remaining flight. The morning star selection frames mark bombs and a mirrored gold laser flash marks their blast. The blue shield breaks on a knockout and brackets a protected Worker. Reduced motion holds poses still and skips the shatter and berry pulse.
+- **Controls and sound.** `assets_sharedui` supplies the slanted pink and purple buttons, hexagonal stick frame and four sound effects. The dash, throw, knockout and score cues use `snd_dash_new_1`, `strong_berry`, `n_sword_f` and `sfx_digital_in_the_hole` respectively. The extraction excludes music.
+
+To rebuild from the project root, use a Python virtual environment and pass the path to the supplied `Contents` directory.
+
+```sh
+python3 -m pip install UnityPy==1.26.3 Pillow==13.0.0
+python3 scripts/extract-geen.py "$HOME/Desktop/Contents"
+```
+
 ## Heart Attack
 
 The monster combines the active Genie mask with the existing butterfly, photographed eyes, eclipse, orange, grin, chart and glove cutouts. The runners use the Steeplechase Face. The [clipping register](clippings.json) records the two additional sources. The shipped [credits](../public/art/heart-credits.txt) include their licenses.

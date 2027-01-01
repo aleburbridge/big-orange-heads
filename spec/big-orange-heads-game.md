@@ -40,7 +40,50 @@ A head locks your IQ at zero for the rest of the reign. Future offers contain or
 | Async Chess | The Genie controls White. Humans share Black’s pawns. Capture the white king or reach the far rank to win as humans. The Genie wins by stopping all pawns or surviving the clock. Each player has a separate move cooldown. | Classic, Bullet Time for half cooldowns, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 IQ per capture. |
 | Heart Attack | The Genie controls the boss. Human runners shoot weak spots and dodge attacks. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupid Beam drains 5 IQ from each runner hit by Mega Blast. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
 | Playing the Ponies | The first horse backed by the Genie or a human wins for its side. | Classic or Sprint, which doubles stride distance. |
+| Killer Geen Black | Fill the hive with berries, or dash through every Worker before anyone respawns. | Classic, Pinball, Heavy Air, Bombs Away or Overdrive. Bullseye rewards hitting the Queen with a berry. |
 | Penguin’s Arena | Steer, aim and throw snowballs to push the other side off the ice. Pick up weapons for special throws. | Classic, Blizzard for twice as fast reloads or Thin Ice for double push. Ice Fishing grants 5 IQ per pickup. |
+
+### Killer Geen Black
+
+The Genie is the Queen. All other players are Workers. **Workers win as soon as they fill one shared hive. The Queen wins when every Worker is down at the same time.** There is no time limit. The sides of each map connect.
+
+- **Queen.** Steer in any direction. You have three seconds of flight between landings. Aim and press Dash to strike, or centre the stick to dash in the direction you face. A dash lasts 0.3 seconds and takes 0.3 seconds to recharge. A solid wall stops it. Only dashes can kill. Ordinary contact bumps players apart.
+- **Workers.** Run left or right. Tap Jump for a short hop or hold it to reach higher ledges. Touch a loose berry to pick it up. Carry it into the hive or press Throw to launch it in the direction you face. Run or jump first to add momentum. An empty-handed teammate can catch a pass.
+- **Loose berries.** The Queen and Workers already holding a berry kick other berries. Throws can knock the Queen out of a dash. Berries bounce off the scenery, each other and bombs. A knockout drops the carried berry. Every berry that touches the hive scores once, even after a ricochet or while carried. A deposited berry stays put.
+- **Respawns.** A Worker returns to their own ledge with 2.2 seconds of protection. Each additional Worker adds 2.6 seconds to the respawn delay. No wish or twist changes it.
+
+| Players | Workers | Map | Berries needed | Respawn |
+| --- | --- | --- | --- | --- |
+| 3 | 2 | Canopy | 3 | 7 s |
+| 4 | 3 | Glacial Keep | 4 | 9.6 s |
+| 5 | 4 | The Ruins | 6 | 12.2 s |
+| 6 | 5 | Amber Arches | 8 | 14.8 s |
+| 7 | 6 | The Reef | 9 | 17.4 s |
+| 8 | 7 | Orbit | 12 | 20 s |
+
+**Twists.** Classic uses the regular rules. Pinball doubles the rebound speed of loose berries off scenery. Heavy Air increases gravity by 12%. Bombs Away drops an extra bomb on every dash. Overdrive shortens throw and dash cooldowns by one third. Bombs bounce and explode after one second, scattering nearby loose berries. Players and carried berries are safe.
+
+**Wishes.** Each copy adds the listed effect to its owner. Knockback resistance and cooldown reductions apply to the remaining value. Double Dash is available once.
+
+| Worker wish | Effect |
+| --- | --- |
+| Fastball | Throw 25% faster. |
+| Heavy Pulp | Knock the Queen back 40% harder with a throw. |
+| Bullseye | Gain 5 IQ for hitting the Queen, at most once per throw. |
+| Running Start | Run 15% faster. |
+| Spring Legs | Jump with 12% more upward speed. |
+| Sugar Rush | Run 50% faster and lose 5 IQ each time you die. |
+| Fun Size | Shrink by 25% of your starting size, down to half. Each copy also adds 5% running speed. |
+
+| Queen wish | Effect |
+| --- | --- |
+| Royal Express | Move 15% faster on foot and in flight. |
+| Long Wings | Add 25% flight time. |
+| Quick Draw | Reduce dash cooldown by 20%. |
+| Bomb Run | Drop one more bomb along each dash. |
+| Double Dash | Travel twice as far on a clear dash. |
+| Royal Jelly | Take 25% less knockback from berries. |
+| Honey Tax | Move 5% faster. Humans lose 5 more IQ when the Queen wins. |
 
 ### Playing the Ponies
 

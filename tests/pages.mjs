@@ -164,6 +164,7 @@ try {
       'Playing the Ponies',
       'Heart Attack',
       'Penguin’s Arena',
+      'Killer Geen Black',
       'Async Chess',
       'Temple Run',
       'Bumper Balls 64',

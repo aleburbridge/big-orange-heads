@@ -8,11 +8,11 @@ The host browser runs a single in-memory match. The TV and phone apps use TypeSc
 
 ## Implementation interfaces
 
-Use the definitions in [types.ts](../src/types.ts) and [showdown/types.ts](../src/showdown/types.ts) as the source of truth. The four regular games are in the [catalog](../src/catalog.ts). Bumper Balls and Temple Run use the separate showdown contract.
+Use the definitions in [types.ts](../src/types.ts) and [showdown/types.ts](../src/showdown/types.ts) as the source of truth. The five regular games are in the [catalog](../src/catalog.ts). Bumper Balls and Temple Run use the separate showdown contract.
 
 | Owner | Contract |
 | --- | --- |
-| Regular game | Provide a title, instructions, nonempty `twists`, `wishes(side)`, `validate(options)`, `start(round)` and `controller(phone)`. Optional Ready copy and orientation hints stay with the game. |
+| Regular game | Provide a title, instructions, nonempty `twists`, `wishes(side)`, `validate(options)`, `start(round)` and `controller(phone)`. Optional Ready copy and orientation hints stay with the game. The host passes settings and total seats to `readyCue`. |
 | Twist | Provide a stable ID, name and description. Read `round.twist` when building each round. The game interprets the ID and balances the sides. |
 | Personal wish | Provide an ID, name and text. Use `unique` to exclude a previously owned nonstackable wish. Reserve `head` for the forced offer. Supply at least five repeatable common choices per side. An optional sixth wish marked `rare` replaces a uniformly selected slot on one draw below 0.1 per ordinary offer. Keep the dealt IDs and scrambled text on restore. A penalty wish declares `extraIqLoss` of 5 alongside a smaller gameplay effect. |
 | Round | Read the roster snapshot and count IDs in each player’s `wishIds`. Apply effects directly at the action, hit, pickup or other relevant point. Call `round.adjustIq(id, delta)` with an integer for the affected seat. Report a summary with `round.result?.(text)` and finish once with `round.finish('genie')` or `round.finish('humans')`. |
@@ -40,6 +40,14 @@ Disconnecting freezes clocks and cancels readiness. A returning player gets fres
 ## Playtest options
 
 The [options file](big-orange-heads-options.json) holds starting IQ, win loss, scrambling anchors, choice timeout, per-game tuning and latency targets. [Validation](../src/options.ts) checks common values and delegates gameplay settings to each game. See [verification](../docs/development.md#verification) for builds, regression tests and real-device checks.
+
+### Killer Geen Black
+
+[The host](../src/arcade/geen/start.ts) advances the [simulation](../src/arcade/geen/simulation.ts) to the current round time at 60 Hz before each input and draw. Resolve hive contacts before dash hits within the same movement substep. Freeze the first result, leave the final frame visible and let the session handle the victory interval. Read [measured physics and adaptations](../docs/geen-physics.md) and the [balance results](../docs/geen-balance.md).
+
+Use total seats minus three to index `minigames.geen.berryGoals`. Require six strictly increasing positive integer goals, each within the berry supply on that map. Respawn time depends only on the roster. Apply the owner's [wishes](big-orange-heads-game.md#killer-geen-black) at round start. Credit a thrown hit once and charge each death once. The session handles heads and the Honey Tax penalty.
+
+Each [phone](../src/arcade/geen/phone.ts) receives its own index and input epoch with the public field positions and timers. Send reliable action presses, jump releases and neutral movement. Send replaceable stick samples over the fast channel. Track action and steering sequence numbers separately. A late reliable action keeps its aim without restoring old movement. Clear held controls and send a fresh reliable epoch at pause, resume, reconnect, death and respawn. Keep choice data, other seats’ epochs and player IDs out of controller frames.
 
 ### Playing the Ponies
 

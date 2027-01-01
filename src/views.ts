@@ -65,7 +65,7 @@ export function matchView(
     ...shared(m, cue),
     id,
     reign: m.state.reign,
-    readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options) : undefined,
+    readyCue: m.phase === 'ready' ? m.currentGame.readyCue?.(m.options, m.players.length) : undefined,
     summary: m.summary,
     reveal: structuredClone(m.reveal),
     players: roundRoster(m.players, m.genie).map(({ wishIds, ...p }) => p),

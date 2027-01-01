@@ -44,7 +44,7 @@ export type Game = {
   instructions: string
   skipCountdown?: boolean
   phoneReady?: { landscape?: boolean; genie?: string; humans?: string }
-  readyCue?: (options: Options) => string | undefined
+  readyCue?: (options: Options, seats: number) => string | undefined
   validate: (o: Options) => void
   start(round: Round): {
     input?: (from: PlayerId, message: unknown) => void

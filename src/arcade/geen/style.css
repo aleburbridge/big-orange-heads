@@ -1,0 +1,228 @@
+.geen-field {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: #0c0c23;
+}
+.sticker-geen .prop {
+  inset: 4% 4% 6%;
+  background: url('/geen/queen.png') center/contain no-repeat;
+  image-rendering: pixelated;
+}
+.phone:not([data-genie]) .sticker-geen .prop {
+  background-image: url('/geen/worker.png');
+}
+.sticker-geen .gesture {
+  display: none;
+}
+
+.phone[data-game='geen'][data-phase='playing'] {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: #0c0c23 url('/geen/orbit.png') center / cover no-repeat;
+  gap: 4px;
+}
+.phone[data-game='geen'][data-phase='playing'] .orrery {
+  display: none;
+}
+.phone[data-game='geen'][data-phase='playing'] > .phone-root {
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  flex: 1;
+  position: relative;
+  container-type: size;
+}
+
+.geen-pad {
+  --accent: #87eaff;
+  --cap: url('/geen/berry.png');
+  --player: url('/geen/worker.png');
+  --thumb: min(38cqw, 66cqh, 260px);
+  --action: min(38cqw, 59cqh, 232px);
+  position: absolute;
+  inset: 0;
+  font: 400 clamp(18px, min(6.7cqw, 9cqh), 36px) / 1.2 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  text-align: center;
+  text-shadow:
+    0 3px #140c32,
+    1px 1px 5px #000;
+  color: white;
+}
+.geen-pad[data-role='queen'] {
+  --accent: #ffce45;
+  --player: url('/geen/queen.png');
+  --cap: var(--player);
+}
+.geen-pad button,
+.geen-grip,
+.geen-sprite,
+.geen-score::before {
+  image-rendering: pixelated;
+  touch-action: none;
+}
+.geen-pad button > * {
+  pointer-events: none;
+}
+.geen-hud {
+  position: absolute;
+  inset: 3% 2% auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+}
+.geen-role {
+  color: var(--accent);
+  grid-area: 1/2;
+  font-weight: 400;
+  font-size: 1.18em;
+}
+.geen-alive {
+  text-align: right;
+}
+.geen-score {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.geen-score::before {
+  content: '';
+  width: 1.12em;
+  height: 1em;
+  background: url('/geen/berry.png') center / contain no-repeat;
+}
+.geen-sprite {
+  position: absolute;
+  width: min(45cqw, 35cqh);
+  height: 26%;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--player) center / contain no-repeat;
+  filter: drop-shadow(0px 6px 0 #08031b70);
+}
+.geen-pad[data-role='worker'] .geen-sprite {
+  width: auto;
+  aspect-ratio: 36/48;
+  background-image: url('/geen/workers.png');
+  background-size: 1800% 3000%;
+  background-position: 0 0;
+}
+.geen-status,
+.geen-keys,
+.geen-fuel {
+  position: absolute;
+  width: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.geen-status {
+  top: 46%;
+  text-wrap: balance;
+  line-height: 1.2;
+}
+.geen-fuel {
+  width: min(44%, 210px);
+  height: 12px;
+  top: 54%;
+  accent-color: var(--accent);
+}
+.geen-keys {
+  bottom: 0;
+  font: 700 clamp(12px, 4cqw, 16px)/1.3 var(--hand);
+  text-transform: none;
+  letter-spacing: normal;
+}
+@media (pointer: coarse) {
+  .geen-keys {
+    display: none;
+  }
+}
+.geen-stick,
+.geen-actions {
+  position: absolute;
+  top: 76%;
+  transform: translateY(-50%);
+}
+.geen-stick {
+  left: 3%;
+  width: var(--thumb);
+  aspect-ratio: 1.1;
+  background: url('/geen/FindingMatch_TipHex_Frame.png') center / 100% 100% no-repeat;
+  cursor: grab;
+}
+.geen-grip {
+  position: absolute;
+  inset: 28%;
+  background: var(--cap) center / contain no-repeat;
+  filter: drop-shadow(0 3px #090729);
+}
+.geen-actions {
+  right: 3%;
+  width: var(--action);
+  display: grid;
+  gap: max(6px, 1cqh);
+}
+.geen-actions button {
+  background: url('/geen/Button_Pink_Slanted_9x9.png') center / 100% 100% no-repeat;
+  height: clamp(48px, min(16cqh, 28cqw), 140px);
+  font-size: clamp(18px, min(7cqw, 10cqh), 45px);
+  text-transform: uppercase;
+  text-shadow:
+    2px 2px 0 #2b053f,
+    -1px -1px 0 #370051,
+    1px -1px 0 #370051,
+    -1px 1px 0 #370051;
+  padding: 0 15% 4% 3%;
+}
+.geen-actions .geen-throw {
+  background-image: url('/geen/Button_Purple_9x9.png');
+}
+.geen-actions .geen-dash {
+  height: min(29cqh, 35cqw, 180px);
+}
+.geen-actions .held {
+  background-position: center 4px;
+  filter: brightness(1.35);
+}
+.geen-actions .waiting,
+.geen-pad.out :is(button, .geen-sprite) {
+  filter: grayscale(0.75) brightness(0.75);
+}
+.geen-pad.out .geen-status {
+  color: #ffe963;
+}
+@container (aspect-ratio > 1 / 1) {
+  .geen-pad {
+    --thumb: min(30cqw, 62cqh, 300px);
+    --action: min(28cqw, 57cqh, 270px);
+  }
+  .geen-stick,
+  .geen-actions {
+    top: 60%;
+  }
+  .geen-sprite {
+    top: 27%;
+    height: 27%;
+    width: 25%;
+  }
+  .geen-status {
+    top: 60%;
+    width: 32%;
+    font-size: 0.92em;
+  }
+  .geen-fuel {
+    top: 82%;
+    width: 24%;
+  }
+  .geen-actions button {
+    height: clamp(48px, 30cqh, 150px);
+  }
+  .geen-actions .geen-dash {
+    height: min(44cqh, 23cqw, 210px);
+  }
+}

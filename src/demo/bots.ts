@@ -5,6 +5,8 @@ import type { Options } from '../types'
 import { legal, type ChessState } from '../arcade/chess'
 import type { Ticket } from '../arcade/racePhone'
 import type { TargetFrame } from '../arcade/temple/target'
+import { geenBot } from './geen'
+import type { Frame as GeenFrame } from '../arcade/geen/types'
 import { penguinMove } from './penguinBot'
 import type { Frame as PenguinFrame } from '../arcade/penguins/match'
 import { templeMove } from './templeBot'
@@ -58,7 +60,7 @@ const raceBot: BotMove = ({ data, index, send, options }) => {
   return 400
 }
 
-const moves: Record<GameId, BotMove> = {
+const moves = {
   heartAttack: ({ data, index, step, send, options }) => {
     const f = data as HeartFrame
     if (!f.hp || f.winner) return
@@ -91,9 +93,18 @@ const moves: Record<GameId, BotMove> = {
   },
   asyncChess: chessBot,
   horseRace: raceBot,
-}
+} satisfies Partial<Record<GameId, BotMove>>
 
 export class DemoBot {
+  private readonly playGeen = geenBot()
+  private readonly moves: Record<GameId, BotMove> = {
+    ...moves,
+    geen: ({ data, step, send }) => {
+      const move = this.playGeen(data as GeenFrame, step)
+      if (move) send(move)
+      return 100
+    },
+  }
   private next = 0
   private step = 0
   private stage = ''
@@ -111,7 +122,12 @@ export class DemoBot {
     if (stage !== this.stage) {
       this.stage = stage
       this.step = 0
-      this.next = now + 800 + this.index * 160
+      // Avoid giving the first seat a head start in a short dash fight.
+      this.next =
+        now +
+        (view.game === 'geen' && view.phase === 'playing'
+          ? 200 + Math.random() * 400
+          : 800 + this.index * 160)
     }
     if (now < this.next || view.paused) return
     const { prompt, roundId } = view
@@ -159,7 +175,7 @@ export class DemoBot {
       return
     }
     if (view.phase !== 'playing') return
-    const delay = moves[view.game as GameId]({
+    const delay = this.moves[view.game as GameId]({
       data: this.control.data,
       elapsed: now - view.roundStart,
       options,
