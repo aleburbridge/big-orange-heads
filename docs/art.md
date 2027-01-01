@@ -1,6 +1,6 @@
 # Big Orange Heads · Collage style and sources
 
-The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. The Moon Oracle watches over wishes and the winged tiger from Wish Book appears during voting. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
+The paper cast, lettering and scenery use fragments of public-domain scans and photographs. On the shared screen, the Cloud Palace Genie presides over the lobby. On Make a Wish, the active Genie wears the selected mask and holds both matching palms open above the lamp. The winged tiger from Wish Book appears during voting. The phone and TV share the same 3D Genie and paper cutouts. The lobby controls stay still while the sky moves. The Forum scoreboard hangs beside the player tickets between games.
 
 ## Lobby music
 

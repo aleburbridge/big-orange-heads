@@ -93,6 +93,16 @@
 .spirit-palace .genie-orbit {
   background-image: url('/art/palaceOrbit.webp');
 }
+.spirit-wish .genie-palm {
+  position: absolute;
+  width: 27%;
+  top: 46%;
+  right: 0;
+}
+.spirit-wish .genie-palm:first-child {
+  left: 0;
+  scale: -1 1;
+}
 .spirit-oracle .genie-orbit {
   background-image: url('/art/oracleOrbit.webp');
 }
@@ -241,7 +251,7 @@
   .sticker-dontSpill .prop {
     animation: balance-glass 1.8s ease-in-out infinite alternate;
   }
-  .spirit-palace .genie-portrait,
+  :is(.spirit-palace, .spirit-wish) .genie-portrait,
   .sticker-punching .prop {
     animation-timing-function: var(--genie-spring);
   }

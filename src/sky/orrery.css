@@ -150,6 +150,7 @@
   transition: none;
   transform: none;
 }
+.phone[data-phase='wish'] .orrery .planets,
 .phone:is([data-phase='playing'], [data-phase='showdown'], :has(.choices)) .orrery :is(.atlas, .planets) {
   display: none;
 }

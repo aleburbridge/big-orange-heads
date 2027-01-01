@@ -66,6 +66,9 @@
 .stage > .mascot {
   transform-style: preserve-3d;
 }
+.round-palace:has(.stage-wish) .copper-moon {
+  display: none;
+}
 .stage .genie-portrait {
   translate: 0 0 3cqw;
 }

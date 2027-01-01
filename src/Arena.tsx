@@ -126,15 +126,11 @@ function Stage({ game: g }: { game: MatchView }) {
             mask={g.genieMask}
             mood={moodOf(g)}
             kind={
-              g.genieMask === 'drama' ||
-              (g.phase === 'wish' && g.winner === 'genie') ||
-              (g.phase === 'vote' && g.losingSide === 'genie')
-                ? 'palace'
-                : g.phase === 'vote'
+              g.phase === 'wish'
+                ? 'wish'
+                : g.phase === 'vote' && g.losingSide !== 'genie' && g.genieMask !== 'drama'
                   ? 'tiger'
-                  : g.phase === 'wish'
-                    ? 'oracle'
-                    : 'palace'
+                  : 'palace'
             }
           />
           <div className="announcement">

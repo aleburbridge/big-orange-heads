@@ -554,6 +554,7 @@ const items = [
 const wish = {
   ...state,
   phase: 'wish',
+  genieMask: 'oni',
   genie: 'grant',
   genieName: 'Grant',
   player: { ...player, hasOrangeHead: true, stats: { ...player.stats, iq: 0 } },
@@ -567,6 +568,9 @@ async function checkWishSlips(page, { send, inputs }) {
   const choices = page.getByRole('region', { name: /Pick two wishes/i })
   const take = choices.getByRole('button', { name: 'Take both wishes' })
   await take.waitFor()
+  await choices.locator('.genie-face[data-mask="oni"]').waitFor()
+  assert.equal(await choices.locator('.genie-palm:visible').count(), 2)
+  assert.equal(await choices.locator('.scrap-planet, .scrap-saturn, .scrap-human').count(), 0)
   assert.ok(await take.isDisabled())
   const slots = [0, 4]
   for (const index of slots) {
