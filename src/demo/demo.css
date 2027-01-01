@@ -1,3 +1,11 @@
+.demo-count {
+  color: var(--sun);
+  font: min(48cqw, 42cqh) / 1 var(--display);
+  text-shadow:
+    0.025em 0.035em #5b251e,
+    0.045em 0.06em #140e19;
+  rotate: -4deg;
+}
 .demo .room-mark svg {
   color: var(--sun);
 }

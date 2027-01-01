@@ -5,7 +5,6 @@ import { Modal } from './common'
 import { CutType } from './Lettering'
 import { GenieArt } from './GenieArt'
 import type { Mask } from './genie/selection'
-import { playerRange } from './gameState'
 import { hosted, type LobbySeat } from './lobby'
 
 type InvitationProps = { link: string } & (
@@ -80,39 +79,6 @@ export function Invitation({ link, rejoin, mask, openConnections }: InvitationPr
         </>
       )}
     </div>
-  )
-}
-
-export function HowToPlay({ close }: { close: () => void }) {
-  return (
-    <Modal title="How to play" close={close}>
-      <div className="rules">
-        <h3>One Genie against the humans</h3>
-        <p>{playerRange} players. Watch the big screen and play on your phone.</p>
-        <p>
-          The Genie chooses the game and twist for their reign. Three losses cost them all three hearts. Each
-          Genie win costs every human 20 IQ, plus any wish penalties.
-        </p>
-        <p>
-          <b>Make a wish.</b> Pick from three options after a win or five after a loss. Your wishes stack
-          until the next reign.
-        </p>
-        <p>
-          <b>Protect your IQ.</b> Low IQ scrambles wishes. At zero, a human’s next wish gives them a big
-          orange head. Then they pick two wishes in symbols.
-        </p>
-        <p>
-          <b>Only the Genie can win.</b> Every human must have a big orange head at the same time.
-        </p>
-        <p>
-          <b>Steal the role.</b> Take the last heart to trigger a showdown. The winning human becomes Genie
-          and everyone starts fresh.
-        </p>{' '}
-        <button className="action" onClick={close}>
-          <span>Got it</span> <Check />
-        </button>
-      </div>
-    </Modal>
   )
 }
 

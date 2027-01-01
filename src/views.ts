@@ -19,6 +19,7 @@ function shared(m: Progression, cue?: Snapshot['cue']) {
     hearts,
     winner,
     genieName: m.leader.name,
+    incomingFace: m.phase === 'handoff' ? m.leader.face : undefined,
     genieMask: m.leader.mask,
     until: m.until,
     twist: twist ? { ...m.currentGame.twists.find((t) => t.id === twist)! } : undefined,

@@ -3,7 +3,7 @@ import type { GameId } from '../catalog'
 import type { Snapshot } from '../messages'
 import type { Options } from '../types'
 import { canTrade, legal, owner, type ChessState } from '../arcade/chess'
-import type { Stride } from '../arcade/race'
+import type { Ticket } from '../arcade/racePhone'
 import type { TargetFrame } from '../arcade/temple/target'
 import { penguinMove } from './penguinBot'
 import type { Frame as PenguinFrame } from '../arcade/penguins/match'
@@ -51,10 +51,19 @@ const chessBot: BotMove = ({ data, elapsed, send }) => {
   return choice ? 1250 : 350
 }
 
-const raceBot: BotMove = ({ data, index, send }) => {
-  const { taps, foot } = data as Stride
-  send({ tap: taps + 1, foot: foot === 'left' ? 'right' : 'left' })
-  return 315 + index * 45 + Math.random() * 95
+const raceBot: BotMove = ({ data, index, send, options }) => {
+  const ticket = data as Ticket
+  if ('choices' in ticket) {
+    if (!ticket.horse) send({ horse: ticket.choices[index % ticket.choices.length] })
+    return 400
+  }
+  const progress = ticket.distance / options.minigames.horseRace.trackUnits
+  if (ticket.targets.length && progress > 0.18 + 0.04 * index) {
+    const target = ticket.horse === 2 ? ticket.targets.find((n) => n !== 2) : 2
+    if (target && ticket.targets.includes(target)) send({ peel: target, peels: ticket.peels })
+  }
+  if (ticket.nitro && !ticket.rocket && progress > 0.35 + 0.04 * index) send({ nitro: ticket.nitro })
+  return 400
 }
 
 const moves: Record<GameId, BotMove> = {

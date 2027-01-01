@@ -1,6 +1,5 @@
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
-import { GenieArt } from './GenieArt'
 import { prepareShowdown, showdownTitle } from './showdown'
 import { useEffect, type CSSProperties, type Ref } from 'react'
 import { RoundPanel } from './RoundPanel'
@@ -114,10 +113,7 @@ function Stage({ game: g }: { game: MatchView }) {
       )}
       {g.phase === 'reveal' && (
         <>
-          <div className="wishing-lamp" aria-hidden="true">
-            <GenieArt part="smoke" mask={g.genieMask} />
-            <GenieArt part="lamp" />
-          </div>
+          <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
           <div className="announcement">
             <h1>
               <CutType stock="sky">Wishes granted</CutType>
@@ -135,7 +131,7 @@ function Stage({ game: g }: { game: MatchView }) {
       )}
       {g.phase === 'handoff' && (
         <>
-          <Mascot mask={g.genieMask} mood={moodOf(g)} kind="palace" />
+          <Mascot mask={g.genieMask} mood={moodOf(g)} kind="handoff" face={g.incomingFace} />
           <div className="announcement">
             <span className="tag">
               <Gem /> New Genie

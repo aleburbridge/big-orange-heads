@@ -49,7 +49,7 @@ try {
     }
     const [print, gallop, surround, saturn] = await Promise.all([
       clipping('/assets/portraits/steeplechase.png'),
-      clipping('/race/genie.webp'),
+      clipping('/race/ganondorf.webp'),
       clipping('/assets/portraits/surround.webp'),
       clipping('/art/saturn.webp'),
     ])
@@ -69,12 +69,13 @@ try {
     const horse = canvas(384, 300)
     const mount = horse.getContext('2d')
     mount.setTransform(-1, 0, 0, 1, horse.width, 0)
-    mount.drawImage(gallop, 9 * 192, 0, 192, 144, 0, 36, 384, 288)
+    const cell = gallop.naturalWidth / 24
+    mount.drawImage(gallop, 9 * cell, 0, cell, gallop.naturalHeight, 0, 36, 384, 288)
 
     art.horse = canvas(horse.width, horse.height)
     const jockey = art.horse.getContext('2d')
     jockey.drawImage(horse, 0, 0)
-    jockey.drawImage(human, 114, 9, 132, 132)
+    jockey.drawImage(human, 158, 5, 132, 132)
 
     const nokia = await clipping('/assets/portraits/nokia.png')
     art.phone = canvas(252, 566)
@@ -123,7 +124,7 @@ try {
       const piece = canvas(420, 420)
       const ctx = piece.getContext('2d')
       // Lift the left tip of the brim with the thumb in front of the felt.
-      ctx.translate(146, 249)
+      ctx.translate(164, 285)
       // Scale the hand and hat around the same pinch point.
       ctx.save()
       ctx.rotate(0.1)
@@ -133,7 +134,7 @@ try {
       const hand = ctx.getTransform()
       ctx.restore()
       ctx.scale(0.9, 0.9)
-      ctx.rotate(-0.11) // Tip the brim upward around the pinch, keeping the wrist still.
+      ctx.rotate(-1.08) // Tip the brim upward around the pinch, keeping the wrist still.
       ctx.translate(107, -70)
       ctx.rotate(-0.4)
       ctx.drawImage(stetson, -158, -89, 316, 178)

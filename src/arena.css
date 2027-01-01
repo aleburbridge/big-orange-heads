@@ -75,11 +75,10 @@
 .stage .genie-orbit {
   translate: 0 0 6cqw;
 }
-.stage .genie-smoke {
-  translate: -50% -93.333% 2cqw;
+.stage :is(.genie-smoke, .genie-lamp) {
+  translate: 0 0 2cqw;
 }
 .stage .genie-lamp {
-  translate: 0 0 4cqw;
   filter: drop-shadow(0.3cqw 0.8cqw 0.72cqw #100a2261);
 }
 .stage,
@@ -272,8 +271,7 @@
   font-size: inherit;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .victory .genie-scene,
-  .stage-handoff .genie-scene {
+  .victory .genie-scene {
     animation: rise-from-chart 0.59s var(--genie-spring) both;
   }
   @keyframes rise-from-chart {
@@ -296,27 +294,6 @@
 }
 .match .paused {
   color: var(--ink);
-}
-
-.wishing-lamp {
-  position: relative;
-  width: min(36cqw, 40cqh);
-  aspect-ratio: 1.6;
-}
-.wishing-lamp .genie-lamp {
-  position: absolute;
-  inset: 12% 4% 0;
-  width: 92%;
-  height: 88%;
-  object-fit: contain;
-  rotate: -4deg;
-}
-.wishing-lamp .genie-smoke {
-  position: absolute;
-  width: 64%;
-  top: 39%;
-  left: 8%;
-  translate: -50% -93.333%;
 }
 
 .stage-reveal .announcement {
@@ -363,10 +340,6 @@
   font-size: clamp(12px, min(1.55cqw, 2.6cqh), 34px);
   padding-block: 0.38em;
 }
-.wishing-lamp {
-  rotate: -6deg;
-  translate: 0 13cqh;
-}
 @container stage (width >= 620px) and (height >= 235px) {
   .playbill + .announcement h1 {
     font-size: min(6.5cqw, 16cqh);
@@ -374,8 +347,7 @@
 }
 @container stage (aspect-ratio < 1.3) {
   .stage > .mascot,
-  .playbill,
-  .wishing-lamp {
+  .playbill {
     width: 32cqw;
   }
   .announcement {
@@ -394,9 +366,6 @@
   }
 }
 @container stage (width < 620px) or (height < 235px) {
-  .wishing-lamp {
-    display: none;
-  }
   .announcement {
     width: 92cqw;
     align-items: center;

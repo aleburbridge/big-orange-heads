@@ -4,3 +4,68 @@
   left: 20%;
   top: -7%;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The two portraits turn on the same axis. Only the masked side has a lamp. */
+  .spirit-handoff {
+    --arrival: 0.6s;
+    --turn-at: calc(var(--arrival) + 1s);
+    --turn-duration: 0.25s;
+    --flip-at: calc(var(--turn-at) + var(--turn-duration));
+  }
+  .spirit-handoff .genie-portrait {
+    animation-delay: var(--flip-at);
+    animation-fill-mode: backwards;
+  }
+  .incoming-player {
+    position: absolute;
+    inset: -7% 20% auto;
+    aspect-ratio: 900 / 1060;
+    background: var(--human-icon, url('/art/human.webp')) center / 94% auto no-repeat;
+    filter: drop-shadow(2px 6px 5px #100a2261);
+    animation:
+      take-the-stage var(--arrival) cubic-bezier(0.2, 0.8, 0.3, 1.18) backwards,
+      turn-portrait var(--turn-duration) var(--turn-at) ease-in forwards;
+  }
+  .spirit-handoff .genie-face {
+    animation: reveal-mask 0.5s var(--flip-at) backwards;
+  }
+  .spirit-handoff :is(.genie-lamp, .genie-smoke) {
+    animation: appear 0.35s var(--flip-at) backwards;
+  }
+  .spirit-handoff .genie-orbit {
+    animation:
+      appear 0.35s var(--flip-at) backwards,
+      float-spirit 1.7s -0.6s var(--genie-spring) infinite alternate-reverse;
+  }
+  /* The host mounts the palace during the return flight, before phones join it. */
+  :is(.round-palace[data-flight], .round-palace[data-paused], .phone:has(.paused)) .spirit-handoff * {
+    animation-play-state: paused;
+  }
+  @keyframes take-the-stage {
+    from {
+      transform: translate(-48%, 82%) rotate(-22deg) scale(0.33);
+    }
+  }
+  @keyframes turn-portrait {
+    to {
+      transform: perspective(800px) rotateY(90deg);
+      visibility: hidden;
+    }
+  }
+  @keyframes reveal-mask {
+    from {
+      transform: perspective(800px) rotateY(-90deg);
+      visibility: hidden;
+      animation-timing-function: cubic-bezier(0.18, 0.8, 0.38, 1.2);
+    }
+    to {
+      transform: perspective(800px) rotateY(0);
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+}

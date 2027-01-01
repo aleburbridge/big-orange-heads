@@ -111,10 +111,6 @@
   z-index: 20;
   min-width: min(90%, 30em);
 }
-.host .rules {
-  display: grid;
-  gap: 16px;
-}
 .sheet:has(.connections) {
   padding-block: clamp(18px, 3vh, 35px);
   gap: 8px;

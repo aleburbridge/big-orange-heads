@@ -40,7 +40,7 @@ export function Controller(props: ControllerProps) {
       {...(view && playSurface)}
       ref={phone}
       className="phone"
-      style={maskStyle(view?.genieMask, moodOf(view))}
+      style={maskStyle(view?.genieMask ?? lobby?.mask, moodOf(view))}
       data-genie={isGenie || undefined}
       data-game={view?.game}
       data-phase={view?.phase ?? (lobby ? 'lobby' : 'join')}
@@ -113,7 +113,7 @@ export function Controller(props: ControllerProps) {
               setWaves((n) => n + 1)
             }}
           >
-            <Mascot key={waves} kind="palace" />
+            <Mascot key={waves} kind="palace" mask={lobby.mask} />
             <span className="wave-label">
               <CutType>Tap to wave</CutType>
             </span>
@@ -137,7 +137,7 @@ export function Controller(props: ControllerProps) {
       {view && (
         <>
           <header className="phone-bar">
-            <Scrap kind={isGenie ? 'genie' : 'human'} />
+            <Scrap face={view.player.face} kind={isGenie ? 'genie' : 'human'} />
             <strong>{view.player.name}</strong>
             <span className="role">
               {isGenie ? (
@@ -294,13 +294,11 @@ function Idle({ view: v }: { view: Snapshot }) {
     playing: '',
     ready: '',
   }[v.phase]
-  const showGenie =
-    v.genie === v.player.id || v.genieMask === 'drama' || v.phase === 'victory' || v.phase === 'handoff'
-  const kind = v.phase === 'wish' ? 'wish' : showGenie ? 'palace' : 'oracle'
+  const kind = v.phase === 'wish' || v.phase === 'handoff' ? v.phase : 'palace'
   return (
     <div className="idle" role="status">
       <DepthScene>
-        <Mascot mask={v.genieMask} mood={moodOf(v)} kind={kind} />
+        <Mascot mask={v.genieMask} mood={moodOf(v)} kind={kind} face={v.incomingFace} />
       </DepthScene>
       <h2>
         {v.phase === 'handoff' ? (

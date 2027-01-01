@@ -4,8 +4,8 @@ import { GenieArt } from './GenieArt'
 import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
 import { useEffect, useEffectEvent, useReducer, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, CircleHelp, Maximize, Minimize, RotateCcw, House, Wifi, X } from 'lucide-react'
-import { Connections, HowToPlay, Invitation } from './RoomInfo'
+import { ArrowRight, Maximize, Minimize, RotateCcw, House, Wifi, X } from 'lucide-react'
+import { Connections, Invitation } from './RoomInfo'
 import { createHost, type Seat, type HostLink } from './net'
 import { games, readOptions } from './catalog'
 import { Session } from './session'
@@ -20,7 +20,7 @@ import { Masthead, CutType } from './Lettering'
 import { LobbyMusic } from './LobbyMusic'
 import './host.css'
 
-type Panel = Seat | 'rules' | 'network' | 'restart' | 'lobby'
+type Panel = Seat | 'network' | 'restart' | 'lobby'
 
 export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   const [, refreshSeats] = useReducer((n) => n + 1, 0)
@@ -207,11 +207,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         </div>
         <nav>
           {!active && lobbyActions}
-          {active?.phase === 'victory' ? null : !active ? (
-            <button onClick={() => setPanel('rules')}>
-              <CircleHelp /> <span>How to play</span>
-            </button>
-          ) : (
+          {active && active.phase !== 'victory' && (
             <>
               <button onClick={() => setPanel('restart')}>
                 <RotateCcw /> <span>Restart</span>
@@ -328,7 +324,6 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         </CloudPalace>
       )}
       <Arena game={active} screen={screen} rematch={canStart ? start : undefined} lobby={lobby} />
-      {panel === 'rules' && <HowToPlay close={closePanel} />}
       {panel === 'network' && (
         <Connections room={room} link={link} seats={seats} playing={!!active} close={closePanel} />
       )}

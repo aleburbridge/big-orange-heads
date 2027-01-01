@@ -59,6 +59,7 @@ export function paintSmoke(
 
   ctx.save()
   ctx.globalCompositeOperation = 'lighter'
+  if (part === 'spout') ctx.lineCap = 'round'
   const strands = 56
   for (let j = 0; j < strands; j++) {
     const z = (2 * j) / (strands - 1) - 1
@@ -105,7 +106,7 @@ export function paintPlume(ctx: CanvasRenderingContext2D, seconds: number, palet
     cy = size * 0.395
   paintSmoke(
     ctx,
-    [x, y, x - step * 4.1, y - step * 2.3, cx - step, cy + step * 4, cx, cy + step],
+    [x, y, x - step * 4.1, y - step * 3.4, cx - step, cy + step * 4, cx, cy + step],
     radius * 1.25,
     seconds,
     'spout',

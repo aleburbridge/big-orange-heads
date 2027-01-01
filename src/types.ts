@@ -5,6 +5,7 @@ export type Random = () => number
 export type PlayerId = string
 export type Side = 'genie' | 'humans'
 export type PlayerState = {
+  face?: import('./human').Face
   readonly id: PlayerId
   name: string
   readonly mask?: Mask
@@ -19,6 +20,7 @@ export type PickOption = { id: string; name: string; text: string }
 export type Wish = PickOption & {
   extraIqLoss?: number
   unique?: boolean
+  rare?: boolean
   requires?: { minHumans?: number; wishes?: readonly string[] }
 }
 export type Round = {
@@ -47,6 +49,7 @@ export type Game = {
   wishes: (side: Side) => readonly Wish[]
   title: string
   instructions: string
+  skipCountdown?: boolean
   phoneReady?: { landscape?: boolean; genie?: string; humans?: string }
   readyCue?: (options: Options) => string | undefined
   validate: (o: Options) => void

@@ -24,12 +24,11 @@ export async function checkDemo(host, shot) {
   const play = async () => {
     await Promise.all([
       demo.locator('[data-flight="enter"]').waitFor(),
-      demo.locator('.cue-countdown canvas.round-count').waitFor(),
-      pad.locator('.cue-countdown canvas.round-count').waitFor(),
       pad.locator('.phone-root[inert]').waitFor({ state: 'attached' }),
       ready.click(),
     ])
-    await demo.locator('.cue-countdown').waitFor({ state: 'detached' })
+    await demo.locator('[data-flight="enter"]').waitFor({ state: 'detached' })
+    for (const screen of [demo, pad]) assert.equal(await screen.locator('.cue-countdown').count(), 0)
     await demo.locator('.game-screen:visible').waitFor()
     await pad.locator('.ready-cta').waitFor({ state: 'detached' })
     assert.equal(await demo.locator('.scores').count(), 0)
@@ -53,13 +52,25 @@ export async function checkDemo(host, shot) {
       })
       assert.deepEqual(gestures, ['none', false, false, false, true])
     }
+    await demo.addInitScript(() => {
+      const random = Math.random
+      Math.random = () => window.paces?.shift() ?? random()
+    })
+    await demo.route('**/big-orange-heads-options.json', async (route) => {
+      const settings = await (await route.fetch()).json()
+      settings.minigames.horseRace.trackUnits = 8
+      settings.minigames.horseRace.strideMs = 650
+      await route.fulfill({ json: settings })
+    })
+    await demo.reload()
+    await ready.waitFor()
     await demo.getByRole('button', { name: 'New demo' }).click()
     assert.equal(await demo.locator('.demo-games button').count(), 7)
     await demo.getByText('Full reign', { exact: true }).click()
     await pad.locator('.pick').first().waitFor()
     assert.equal(await pad.locator('.pick').count(), 4)
     await shot(demo, 'game-choice')
-    for (const name of ['Horse Race', 'Sprint']) {
+    for (const name of ['Playing the Ponies', 'Sprint']) {
       await pad.locator('.pick').filter({ hasText: name }).click()
       await pad.locator('.choices .action').click()
     }
@@ -67,8 +78,75 @@ export async function checkDemo(host, shot) {
     await demo.locator('.stage-ready .perk').filter({ hasText: 'Sprint' }).waitFor()
     await shot(demo, 'sprint-ready')
     await play()
-    await pad.locator('.ar-hoof').first().click()
-    await demo.locator('.ar-broadcast').waitFor()
+    const genie = pad.locator('.ar-pick')
+    await genie.first().waitFor()
+    assert.equal(await genie.count(), 3)
+    await pad.getByText('Predict last place').waitFor()
+    await demo.locator('.ar-paddock').filter({ hasText: '3 / 4 picked' }).waitFor()
+    await demo.evaluate(() => {
+      window.paces = [0.95, 0.1, 0.4, 0.6, ...Array(12).fill(0.25)]
+    })
+    await genie.first().click()
+    await pad.locator('.ar-book').getByText('Ganonhorse').waitFor()
+    await demo.locator('.ar-result-board[aria-label*="Correct last-place pick"]').waitFor()
+    await shot(demo, 'pony-bonus')
+    await demo.getByRole('button', { name: 'New demo' }).click()
+    await demo.locator('dialog').getByRole('button', { name: 'Playing the Ponies', exact: true }).click()
+    await ready.waitFor()
+    await demo.locator('.demo-phone select').selectOption('demo-1')
+    await ready.waitFor()
+    await play()
+    const picks = pad.locator('.ar-pick')
+    await picks.first().waitFor()
+    assert.equal(await picks.count(), 3)
+    for (const choice of await picks.all()) {
+      const hit = await choice.boundingBox()
+      assert.ok(hit.width >= 44 && hit.height >= 44)
+    }
+    await demo.locator('.ar-paddock').filter({ hasText: '3 / 4 picked' }).waitFor()
+    await demo.evaluate(() => {
+      // Check the decoded buffers. One miss and two smashes must play once
+      // each even when the host paints the same collision on several frames.
+      const start = AudioBufferSourceNode.prototype.start
+      const hits = []
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        start.apply(this, args)
+        if (this.context.state === 'running') hits.push(Math.round(this.buffer.duration * 1000))
+      }
+      window.hurdleCues = () => {
+        AudioBufferSourceNode.prototype.start = start
+        return hits.sort((a, b) => a - b)
+      }
+      // #1 misses the first rail, then clears the other three.
+      window.paces = [0, 0.97, 0.8, 0.9, 0.75, ...Array(11).fill(0.25)]
+    })
+    await picks.first().click()
+    await pad.locator('.ar-book.ar-slowed').waitFor()
+    await pad.getByText('Missed hurdle!', { exact: true }).waitFor()
+    await pad.locator('.ar-tag').filter({ hasText: '2 / 8' }).waitFor()
+    await pad.locator('.ar-book.ar-slowed').waitFor({ state: 'detached' })
+    assert.equal(await picks.count(), 0)
+    await demo.locator('.ar-broadcast[aria-label]').waitFor()
+    await shot(demo, 'demo-race')
+    await demo.locator('.cue-result').filter({ hasText: 'Humans win!' }).waitFor()
+    // One short bonk, two wood cracks and two explosions.
+    assert.deepEqual(await demo.evaluate(() => window.hurdleCues()), [317, 716, 716, 1116, 1116])
+    await demo.unroute('**/big-orange-heads-options.json')
+    await demo.goto(new URL('?demo=midgame', demo.url()).href)
+    await ready.waitFor()
+    await play()
+    await pad.getByRole('button', { name: 'Pick #1 Sakura Dash' }).click()
+    await pad.getByRole('button', { name: 'Nitro ×2' }).click()
+    await pad.getByRole('button', { name: 'Nitro ×1' }).click()
+    await pad.locator('.ar-nitro').waitFor({ state: 'hidden' })
+    await pad.getByRole('button', { name: 'Peel ×2' }).click()
+    assert.equal(await pad.locator('.ar-target:enabled').count(), 4)
+    await pad.locator('.ar-target').first().click()
+    await pad.getByRole('button', { name: 'Peel ×1' }).click()
+    await pad.locator('.ar-target').nth(1).click()
+    await pad.locator('.ar-peel').waitFor({ state: 'hidden' })
+    await demo.locator('.ar-broadcast[aria-label*="LEAD"][aria-label*="m,"]').waitFor()
+    await shot(demo, 'pony-powers')
     assert.deepEqual(errors, [])
   } finally {
     await demo.close()

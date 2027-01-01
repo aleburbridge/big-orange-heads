@@ -2,7 +2,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Game, Options, PlayerState, Round, Side } from '../types'
 import defaults from '../../spec/big-orange-heads-options.json'
 import { asyncChess, horseRace } from './index'
-import { raceCamera, raceView } from './raceBroadcast'
+import {
+  gapLabel,
+  leader,
+  lanes,
+  lap,
+  progressAt,
+  radius,
+  raceCamera,
+  raceView,
+  straightX,
+  straightY,
+  trackPoint,
+} from './raceTrack'
+import { heat, slowdownAt, standings } from './raceField'
+import { contacts, fences, hurdle } from './raceHurdles'
 import { bodyguard, canMoveBlack, legal, setup, type ChessState } from './chess'
 import { eligibleWishes } from '../wishes'
 
@@ -508,22 +522,51 @@ describe('Async Chess', () => {
   })
 })
 
-describe('Horse Race', () => {
-  it('paces shots by the match clock and uses strides only to cue cuts', () => {
-    const camera = raceCamera()
-    expect(camera(0, 30)).toBe(640)
-    expect(camera(0.01, 42)).toBe(640)
-    expect(camera(0.2, 54)).toBe(700)
-    expect(camera(0.24, 54)).toBe(700)
-    expect(camera(0.25, 55)).toBe(2130)
-    expect(camera(0.3, 67)).toBe(2190)
-    expect(camera(0.9, 80)).toBe(6840)
-    expect(camera(0.99, 800)).toBeLessThan(6980)
-    expect(camera(1, 801)).toBe(6980)
+describe('Playing the Ponies', () => {
+  it('travels a continuous lap in every lane, including all four bends and the finish', () => {
+    expect(lap).toBeCloseTo(2048 + 608 * Math.PI)
+    const samples = Math.ceil(lap)
+    for (const side of lanes) {
+      const start = trackPoint(0, side)
+      let previous = start
+      let length = 0
+      let largestStep = 0
+      let largestTurn = 0
+      for (let i = 1; i <= samples; i++) {
+        const point = trackPoint(i / samples, side)
+        const step = Math.hypot(point.x - previous.x, point.y - previous.y)
+        length += step
+        largestStep = Math.max(largestStep, step)
+        largestTurn = Math.max(largestTurn, Math.abs(point.angle - previous.angle))
+        previous = point
+      }
+      expect(previous.x).toBeCloseTo(start.x)
+      expect(previous.y).toBeCloseTo(start.y)
+      expect(previous.angle).toBeCloseTo(2 * Math.PI)
+      expect(largestTurn).toBeLessThan(0.007)
+      expect(largestStep).toBeLessThan(1.35)
+      expect(length).toBeCloseTo(lap + 2 * Math.PI * side, 2)
+    }
   })
-  it('matches the recorded horse view before and after every sampled turn and camera cut', () => {
-    const cuts = [2125, 2585, 3095, 3510, 4450, 4860, 5570, 6160]
-    const views = [
+  it('aligns the field with the rails and puts one continuous hurdle on each diagonal', () => {
+    for (const [i, fence] of fences.entries()) {
+      const inner = trackPoint(fence, -54)
+      const outer = trackPoint(fence, 54)
+      expect(inner.angle).toBeCloseTo(((2 * i + 1) * Math.PI) / 4)
+      expect(outer.angle).toBe(inner.angle)
+      expect(Math.hypot(outer.x - inner.x, outer.y - inner.y)).toBeCloseTo(108)
+      for (const [point, side] of [
+        [inner, -54],
+        [outer, 54],
+      ] as const) {
+        expect(Math.hypot(Math.abs(point.x) - straightX, Math.abs(point.y) - straightY)).toBeCloseTo(
+          radius + side,
+        )
+      }
+    }
+  })
+  it('turns the sprites in the direction of travel on both halves of the oval', () => {
+    const views: [number, boolean][] = [
       [0, false],
       [1, false],
       [2, false],
@@ -534,58 +577,433 @@ describe('Horse Race', () => {
       [3, false],
       [0, false],
     ]
-    function expectView(frame: number, index: number) {
-      const { row, mirror } = raceView(frame)
-      expect([row, mirror]).toEqual(views[index])
+    for (const [i, [row, mirror]] of views.entries()) {
+      const angle = (i * Math.PI) / 4
+      expect(raceView(angle, 2)).toEqual({ row, mirror })
+      expect(raceView(angle, 8)).toEqual({ row: row * 4, mirror })
     }
-    cuts.forEach((frame, i) => {
-      expectView(frame - 5, i)
-      expectView(frame, i + 1)
-    })
-    const camera = raceCamera()
-    expectView(camera(0.25, 30), 1)
-    expectView(camera(0.5, 55), 3)
-    expectView(camera(0.7, 78), 4)
-    expectView(camera(0.875, 99), 8)
+    const poses = new Set(
+      Array.from({ length: 32 }, (_, i) => JSON.stringify(raceView((i * Math.PI) / 16, 8))),
+    )
+    expect(poses.size).toBe(32)
   })
-  it('rejects repeated and replayed taps and accepts the first finisher', () => {
-    const { r, states, players, winners } = fixture()
-    r.options.minigames.horseRace.trackUnits = 3
+  it('follows the running leader at fixed zoom around the oval and marks gaps in meters', () => {
+    for (const front of [0.1, ...fences, 0.97]) {
+      const camera = raceCamera(front)
+      const point = trackPoint(front, 0)
+      expect(camera.zoom).toBe(0.875)
+      expect(camera.x + point.x * camera.zoom).toBeCloseTo(128)
+      expect(camera.y + point.y * camera.zoom).toBeCloseTo(128)
+      expect(raceCamera(leader([front, 0.02, 0.04, 1]))).toEqual(camera)
+      expect(raceCamera(front, true)).toEqual(raceCamera(0, true))
+    }
+    expect(gapLabel(0.75, 0.5, 320)).toBe('80m')
+    expect(gapLabel(0.75, 0.7499, 320)).toBe('<1m')
+    expect(gapLabel(0.75, 0.75, 320)).toBe('LEAD')
+    expect(gapLabel(0.75, 1, 320)).toBe('FIN')
+  })
+  it('takes the best copy count per horse bonus and leaves unpicked horses unchanged', () => {
+    const { r, players } = fixture()
+    players[1].wishIds = ['jump', 'speed', 'speed']
+    players[2].wishIds = ['jump', 'jump', 'speed']
+    players[0].wishIds = ['speed']
+    const draws = [0, 0, 0, 0, 0.64, 0.65, 0.799, 0.8]
+    r.random = () => draws.shift() ?? 0.5
+    const race = heat(
+      r,
+      new Map([
+        ['0', 2],
+        ['1', 1],
+        ['2', 1],
+      ]),
+    )
+    expect(race.field[0].jumps).toEqual([true, true, true, false])
+    expect(race.field[0].strideMs).toBeCloseTo(60 / 1.3)
+    expect(race.field[1].strideMs).toBeCloseTo(60 / 1.15)
+    expect(race.field[2].strideMs).toBeCloseTo(60)
+    expect(race.field[2].jumps).toEqual([false, false, false, false])
+  })
+  it('keeps nitro charges and peel throws private across pauses, retries and reconnects', () => {
+    const { r, players, states, advance } = fixture()
+    players[1].wishIds = ['nitro', 'nitro', 'peel', 'peel']
+    players[2].wishIds = ['nitro']
     const game = horseRace.start(r)
-    const press = (tap: number, foot: string, id = '1') => game.input!(id, { tap, foot })
-    press(1, 'right')
-    press(2, 'right')
-    press(1, 'left')
-    press(2, 'left', '2')
-    game.reconnect!('1')
-    expect(states[1]).toMatchObject({ distance: 1, taps: 1, foot: 'right' })
-    expect(states[2].distance).toBe(0)
+    game.input!('0', { horse: 4 })
+    game.input!('1', { horse: 1 })
+    game.input!('2', { horse: 1 })
     game.paused!(true)
-    press(2, 'left')
+    game.input!('1', { nitro: 2 })
     game.paused!(false)
-    expect(states[1].distance).toBe(1)
-    press(2, 'left')
-    press(3, 'right')
-    press(1, 'left', '0')
+    expect(states[1]).toMatchObject({ nitro: 2, peels: 2 })
+    game.input!('1', { peel: 5, peels: 2 })
+    expect(states[1].targets).toEqual([1, 2, 3, 4])
+    game.input!('1', { peel: 2, peels: 2 })
+    game.input!('1', { nitro: 2 })
+    game.input!('1', { nitro: 2 })
+    game.input!('1', { peel: 1, peels: 2 })
+    advance(800)
+    game.reconnect!('1')
+    expect(states[1]).toMatchObject({
+      nitro: 1,
+      rocket: true,
+      peels: 1,
+      targets: [1, 2, 3, 4],
+      slowed: false,
+    })
+    expect(states[2]).toMatchObject({ nitro: 1, rocket: true, peels: 0, targets: [] })
+    expect(states[0]).toMatchObject({ cause: 'banana', nitro: 0 })
+    game.input!('1', { peel: 4, peels: 1 })
+    expect(states[1]).toMatchObject({ peels: 0, targets: [] })
+    game.input!('2', { nitro: 1 })
+    advance(1500)
+    expect(states[2]).toMatchObject({ nitro: 0, rocket: true })
+    advance(1800)
+    expect(states[1]).toMatchObject({ nitro: 1, rocket: false })
+    game.stop!()
+  })
+  it('puts a peel ahead of the target and applies a slowdown or stacked Banana Boost at contact', () => {
+    for (const wishes of [[], ['banana'], ['banana', 'banana']]) {
+      const { r, players } = fixture()
+      r.random = () => 0.5
+      players[1].wishIds = ['peel', ...wishes]
+      const race = heat(
+        r,
+        new Map([
+          ['0', 2],
+          ['1', 1],
+          ['2', 1],
+        ]),
+      )
+      const h = race.field[0]
+      expect(race.use('1', { peel: 1, peels: 1 }, 0)).toBe(true)
+      expect(race.use('1', { peel: 3, peels: 1 }, 0)).toBe(false)
+      race.advance(599)
+      expect(h.rate).toBe(1)
+      race.advance(600)
+      expect(h.rate).toBe(wishes.length ? 1.5 : 0.5)
+      race.advance(2600)
+      expect(h.rate).toBe(1)
+      expect(h.distance).toBe(wishes.length ? 26 + 5 * wishes.length : 21)
+    }
+  })
+  it('applies nitro mid-stride without changing the clock or rerolling jumps', () => {
+    const { r, players } = fixture()
+    r.random = () => 0.5
+    players[0].wishIds = ['nitro']
+    const race = heat(
+      r,
+      new Map([
+        ['0', 2],
+        ['1', 1],
+        ['2', 1],
+      ]),
+    )
+    expect(race.use('0', { nitro: 1 }, 50)).toBe(true)
+    race.advance(2050)
+    expect(race.field[1]).toMatchObject({ distance: 43, rate: 1, steps: 30 })
+    expect(race.use('0', { nitro: 1 }, 2060)).toBe(false)
+  })
+  it('sends one shock per rail, only within the current range, including between strides', () => {
+    function simulate(count: number, frames: boolean) {
+      const { r, players } = fixture()
+      players[0].wishIds = Array(count).fill('shock')
+      r.options.minigames.horseRace.genieLeadPercentPerHuman = 1
+      r.random = () => 0.25
+      const race = heat(
+        r,
+        new Map([
+          ['0', 2],
+          ['1', 1],
+          ['2', 1],
+        ]),
+      )
+      if (frames) for (let i = 0; i < 8000; i += 13) race.advance(i)
+      race.advance(8000)
+      return race.field
+    }
+    expect(simulate(1, false)[0].slowdowns).toHaveLength(0)
+    const field = simulate(2, false)
+    expect(field).toEqual(simulate(2, true))
+    expect(field[0].slowdowns).toEqual([
+      { start: field[1].rails[0], end: field[1].rails[0] + 1000, cause: 'shock' },
+    ])
+    expect(field[1].slowdowns).toHaveLength(0)
+    expect(field[3].slowdowns).toEqual(field[0].slowdowns)
+  })
+  it('accepts one legal pick per phone and restores private picks after a handoff', () => {
+    const { r, states, advance, winners } = fixture(8)
+    r.genieId = '7'
+    const game = horseRace.start(r)
+    expect(states[7]).toMatchObject({ choices: [1, 3, 4], predicting: true })
+    expect(states[0].choices).toEqual([1, 3, 4])
+    for (const horse of [2, 0, 5, 1.5, '1', null]) game.input!('0', { horse })
+    game.input!('7', { horse: 2 })
+    game.input!('unknown', { horse: 1 })
+    game.input!('0', { foot: 'left', tap: 1 })
+    game.paused!(true)
+    game.input!('1', { horse: 1 })
+    game.paused!(false)
+    expect(states[0].picked).toBe(0)
+    game.input!('0', { horse: 4 })
+    game.input!('0', { horse: 3 })
+    game.reconnect!('0')
+    expect(states[0]).toMatchObject({ horse: 4, picked: 1 })
+    expect(states[1].horse).toBeUndefined()
+    for (let i = 1; i < 7; i++) game.input!(String(i), { horse: 4 })
+    game.input!('7', { horse: 3 })
+    game.input!('0', { horse: 1 })
+    advance(500)
+    game.reconnect!('3')
+    expect(states[3]).toEqual(states[0])
+    expect(states[0]).toMatchObject({ horse: 4, distance: 5 })
+    game.reconnect!('7')
+    expect(states[7]).toMatchObject({ horse: 2, prediction: 3, distance: 50 })
+    expect(states[0].prediction).toBeUndefined()
+    game.paused!(true)
+    advance(0)
+    game.paused!(false)
+    expect(states[0].distance).toBe(5)
+    game.stop!()
+    advance(60000)
+    expect(winners).toEqual([])
+  })
+  it('keeps racing after an unpicked horse crosses and reports the winning side once', () => {
+    const { r, states, players, winners, advance } = fixture()
+    r.options.minigames.horseRace.trackUnits = 4
+    const draws = [0, 0.9, 0.25, 0.8, ...Array(12).fill(0.25)]
+    r.random = vi.fn(() => draws.shift()!)
+    r.result = vi.fn()
+    const game = horseRace.start(r)
+    game.input!('0', { horse: 4 })
+    game.input!('1', { horse: 3 })
+    game.input!('2', { horse: 3 })
+    advance(245)
+    expect(winners).toEqual([])
+    expect(states[1]).toMatchObject({ distance: 3, place: 2 })
+    game.paused!(true)
+    game.input!('2', { horse: 1 })
+    game.paused!(false)
+    advance(75)
+    game.reconnect!('0')
+    advance(20000)
+    expect(r.random).toHaveBeenCalledTimes(16)
+    expect(states[1]).toEqual(states[2])
+    expect(r.result).toHaveBeenCalledWith('Symboli Runner won in 0.3s')
     expect(winners).toEqual(['humans'])
     expect(players.map((p) => p.iq)).toEqual([100, 100, 100])
+    expect(r.adjustIq).not.toHaveBeenCalled()
   })
-  it('keeps the same race number and distance when a rider reconnects', () => {
-    const { r, states } = fixture(8)
-    const race = horseRace.start(r)
-    expect(r.players.map(({ id }) => states[id].number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
-    race.input!('7', { foot: 'left', tap: 1 })
-    race.reconnect!('7')
-    expect(states[7]).toMatchObject({ number: 8, distance: 1, resync: true })
-    race.stop!()
-  })
-  it('stacks copies only on the rider who chose them', () => {
-    const { r, states, players } = fixture(3)
-    players[1].wishIds.push('gallop', 'gallop')
+  it('waits for every pick, excludes picking time and accepts any exact tie for last', () => {
+    const { r, states, advance, winners } = fixture()
+    r.result = vi.fn()
+    r.options.choices.timeoutSeconds = 2
+    r.random = () => 0.5
     const game = horseRace.start(r)
-    for (let i = 1; i <= 6; i++) game.input!('1', { tap: i, foot: i % 2 ? 'left' : 'right' })
-    expect(states[1].distance).toBe(8)
-    expect(states[2].distance).toBe(0)
+    game.input!('2', { horse: 4 })
+    game.input!('0', { horse: 3 })
+    game.input!('0', { horse: 4 })
+    advance(90000)
+    game.reconnect!('0')
+    expect(states[0]).toMatchObject({ picked: 2, horse: 2, prediction: 3 })
+    expect(states[1].seconds).toBeUndefined()
+    expect(states[1].prediction).toBeUndefined()
+    expect(states[1].horse).toBeUndefined()
+    game.input!('1', { horse: 3 })
+    expect([states[0].horse, states[1].horse, states[2].horse]).toEqual([2, 3, 4])
+    advance(32000)
+    expect(states[1].distance).toBe(310) // Two misses cost five strides each.
+    expect(winners).toEqual([])
+    advance(30700)
+    expect(states[0].distance).toBe(640)
+    expect(winners).toEqual(['genie'])
+    expect(r.result).toHaveBeenCalledWith(expect.stringContaining('Ganonhorse won in 62.7s'))
+    expect(r.adjustIq).toHaveBeenCalledTimes(2)
+  })
+  it.each([1, 3, 4])(
+    'scores prediction #%i at the finish between strides, including unbacked horses',
+    (horse) => {
+      const { r, advance, winners } = fixture()
+      r.options.minigames.horseRace.trackUnits = 4
+      // #1 and #4 have both completed two strides at 240 ms. #4 is further behind.
+      const draws = [0.5, 0, 0.25, 0.6, ...Array(12).fill(0.25)]
+      r.random = vi.fn(() => draws.shift()!)
+      const game = horseRace.start(r)
+      game.input!('0', { horse })
+      game.input!('1', { horse: 1 })
+      game.input!('2', { horse: 3 })
+      advance(5000)
+      advance(5000)
+      expect(winners).toEqual(['genie'])
+      expect(r.random).toHaveBeenCalledTimes(16)
+      expect(vi.mocked(r.adjustIq).mock.calls).toEqual(
+        horse === 4
+          ? [
+              ['1', -5],
+              ['2', -5],
+            ]
+          : [],
+      )
+    },
+  )
+  it('varies pace every eight strides independently of rendering and reconnects', () => {
+    function simulate(frames: number[]) {
+      const { r } = fixture()
+      let n = 0
+      r.random = () => ((n++ * 17) % 29) / 29
+      const race = heat(
+        r,
+        new Map([
+          ['0', 2],
+          ['1', 3],
+          ['2', 1],
+        ]),
+      )
+      const initial = race.field.map((h) => h.strideMs)
+      for (const t of frames) race.advance(t)
+      const winner = race.advance(100000)
+      expect(race.field.map((h) => h.strideMs)).not.toEqual(initial)
+      expect(
+        race.field
+          .slice()
+          .sort(standings)
+          .find((h) => h.backers),
+      ).toBe(winner)
+      return { field: race.field, times: race.times, n, winner }
+    }
+    expect(simulate([])).toEqual(simulate(Array.from({ length: 8000 }, (_, i) => i * 10)))
+  })
+  it('doubles automatic stride distance in Sprint for every horse', () => {
+    const { r } = fixture()
+    r.twist = 'sprint'
+    r.random = () => 0.5
+    const race = heat(
+      r,
+      new Map([
+        ['0', 2],
+        ['1', 1],
+        ['2', 1],
+      ]),
+    )
+    expect(race.field.map((h) => h.lead)).toEqual([0, 13, 0, 0])
+    race.advance(600)
+    expect(race.field.map((h) => h.distance)).toEqual([12, 25, 12, 12])
+    expect(progressAt(race.field[0], 650, 640)).toBeCloseTo(13 / 640)
+  })
+  it('rolls independently per regular horse and rail, even for shared and unpicked horses', () => {
+    const { r } = fixture()
+    const draws = [0.5, 0.5, 0.5, 0.5, 0, 0.49, 0.5, 0.99, 0.99, 0.5, 0.49, 0, 0.4, 0.6, 0.4, 0.6]
+    r.random = vi.fn(() => draws.shift() ?? 0.5)
+    const race = heat(
+      r,
+      new Map([
+        ['0', 2],
+        ['1', 1],
+        ['2', 1],
+      ]),
+    )
+    expect(race.field.map((h) => h.jumps)).toEqual([
+      [true, true, false, false],
+      [],
+      [false, false, true, true],
+      [true, false, true, false],
+    ])
+    expect(r.random).toHaveBeenCalledTimes(16)
+    expect(race.advance(70000)?.number).toBe(2)
+    expect(race.field.map((h) => h.slowdowns.length)).toEqual([2, 0, 2, 2])
+  })
+  it('halves the actual pace for one second from contact, even between strides', () => {
+    const { r } = fixture()
+    r.random = () => 0.5
+    const race = heat(
+      r,
+      new Map([
+        ['0', 2],
+        ['1', 1],
+      ]),
+    )
+    const h = race.field[0]
+    const total = r.options.minigames.horseRace.trackUnits
+    const start = contacts[0] * total * 100
+    const position = (t: number) => {
+      race.advance(t)
+      return progressAt(h, t, total) * total
+    }
+    const before = position(start - 100)
+    expect(slowdownAt(h, start - 1)).toBeUndefined()
+    const hit = position(start)
+    expect(hit - before).toBeCloseTo(1)
+    expect(position(start + 500) - hit).toBeCloseTo(2.5)
+    expect(slowdownAt(h, start + 999)).toBeDefined()
+    expect(position(start + 1000) - hit).toBeCloseTo(5)
+    expect(slowdownAt(h, start + 1001)).toBeUndefined()
+    expect(position(start + 1100) - hit).toBeCloseTo(6)
+    expect(h.slowdowns).toHaveLength(1)
+  })
+  it('lets a missed hurdle change the winner and the official splits', () => {
+    const { r } = fixture()
+    r.options.minigames.horseRace.genieLeadPercentPerHuman = 0
+    // #1 starts 320 ms faster over eight strides. One miss costs 500 ms.
+    const run = (jump: number) => {
+      const draws = [0, 0.5, 0.5, 0.5, jump, ...Array(11).fill(0.25)]
+      r.random = () => draws.shift() ?? 0.5
+      const race = heat(
+        r,
+        new Map([
+          ['0', 2],
+          ['1', 1],
+        ]),
+      )
+      return { horse: race.advance(70000)?.number, times: race.times }
+    }
+    expect(run(0.49)).toEqual({ horse: 1, times: [63680, 47680, 31680] })
+    expect(run(0.5)).toEqual({ horse: 2, times: [64000, 48000, 32000] })
+  })
+  it('sends a shared slowdown to both backers and clears it after a pause and reconnect', () => {
+    const { r, states, advance } = fixture()
+    r.random = () => 0.5
+    const game = horseRace.start(r)
+    game.input!('0', { horse: 4 })
+    game.input!('1', { horse: 1 })
+    game.input!('2', { horse: 1 })
+    advance(10000)
+    expect(states[0].slowed).toBe(false)
+    expect(states[1]).toMatchObject({ slowed: true, distance: 98 })
+    game.paused!(true)
+    game.reconnect!('2')
+    expect(states[2]).toEqual(states[1])
+    game.paused!(false)
+    advance(1000)
+    expect(states[1]).toMatchObject({ slowed: false, distance: 105 })
+    expect(states[2]).toEqual(states[1])
+    game.stop!()
+  })
+  it('breaks an exact tie between picked horses without favoring the first lane', () => {
+    const { r } = fixture()
+    r.options.minigames.horseRace.trackUnits = 1
+    const picks = new Map([
+      ['0', 2],
+      ['1', 1],
+      ['2', 1],
+    ])
+    for (const draw of [0, 0.99]) {
+      let n = 0
+      r.random = () => (n++ < 16 ? 0.25 : draw)
+      expect(heat(r, picks).advance(200)?.number).toBe(draw ? 2 : 1)
+    }
+  })
+  it('spaces the four hurdles so a horse can land before jumping again', () => {
+    expect(fences).toHaveLength(4)
+    for (const [i, fence] of fences.entries()) {
+      expect(fence).toBeGreaterThan((fences[i - 1] ?? 0) + 84 / lap)
+      expect(fence).toBeLessThan(1 - 42 / lap)
+    }
+    expect(hurdle(0, 'miss')).toEqual({ jump: 0, impact: 0 })
+    expect(hurdle(0, 'jump')).toMatchObject({ jump: 25, impact: 0 })
+    expect(hurdle(0, 'smash').jump).toBe(0)
+    expect(hurdle(0, 'smash').impact).toBeGreaterThan(0)
+    expect(hurdle(-50, 'smash').impact).toBe(0)
+    expect(hurdle(50, 'smash').impact).toBe(1)
+    expect(hurdle(50, 'jump').jump).toBe(0)
   })
 })
 
@@ -594,8 +1012,8 @@ it.each([2, 3, 4, 5, 6, 7, 8])('adjusts each Genie benefit for %i players', (cou
 
   asyncChess.start(r).stop!()
   expect(states[0].deadline).toBe((60 - (count - 2) * 2) * 1000)
-  horseRace.start(r).stop!()
-  expect(states[0].lead).toBe(Math.round((count - 1) * 1.6))
+  const race = heat(r, new Map([['0', 2]]))
+  expect(race.field[1].lead).toBe(Math.round(((count - 1) * 640) / 100))
 })
 
 it('reports the exact invalid key before play', () => {
@@ -610,20 +1028,6 @@ it('reports the exact invalid key before play', () => {
     'asyncChess.moveCooldownSeconds',
     (o) => (o.minigames.asyncChess.moveCooldownSeconds = -1),
   )
+  check(horseRace, 'horseRace.strideMs', (o) => (o.minigames.horseRace.strideMs = 0))
   check(horseRace, 'horseRace.trackUnits', (o) => (o.minigames.horseRace.trackUnits = 0))
-})
-
-it('doubles each Sprint stride and awards Pace Notes only on the twentieth accepted tap', () => {
-  const { r, players, states } = fixture()
-  r.twist = 'sprint'
-  players[1].wishIds = ['pace', 'pace', 'gallop']
-  const race = horseRace.start(r)
-  for (let i = 1; i <= 21; i++) {
-    const tap = { tap: i, foot: i % 2 ? 'left' : 'right' }
-    race.input!('1', tap)
-    race.input!('1', tap)
-  }
-  expect(states[1].distance).toBe(48)
-  expect(r.adjustIq).toHaveBeenCalledExactlyOnceWith('1', 10)
-  race.stop!()
 })

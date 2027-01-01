@@ -3,6 +3,7 @@ import type { Round } from '../../types'
 import { width, floor, type Rules } from './rules'
 import { wishes } from './wishes'
 export type Seat = {
+  face?: import('../../human').Face
   id: string
   epoch: number
   seq: number
@@ -108,7 +109,8 @@ const unique = new Set(
     .map((w) => w.id),
 )
 export function combatants(round: Pick<Round, 'players' | 'genieId'>, c: Rules, maxHp: number) {
-  const seats = round.players.map(({ id, name, wishIds }, index) => ({
+  const seats = round.players.map(({ id, name, wishIds, face }, index) => ({
+    face,
     id,
     index,
     name,

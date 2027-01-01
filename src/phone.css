@@ -341,11 +341,8 @@
 .phone .genie-orbit {
   translate: 0 0 7cqw;
 }
-.phone .genie-smoke {
-  translate: -50% -93.333% 3cqw;
-}
-.phone .genie-lamp {
-  translate: 0 0 6cqw;
+.phone :is(.genie-smoke, .genie-lamp) {
+  translate: 0 0 3cqw;
 }
 .phone .depth-scene .mascot,
 .idle > .mascot {
@@ -774,7 +771,7 @@
   user-select: none;
   overscroll-behavior: none;
 }
-.phone-root :is(.penguin-stick, .ar-hoof, .heart-pad button) > * {
+.phone-root :is(.penguin-stick, .ar-pick, .heart-pad button) > * {
   pointer-events: none;
 }
 @media (orientation: landscape) {

@@ -26,7 +26,8 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
       if (
         wishes.some((w) => w.id === 'head') ||
         !distinct(wishes) ||
-        wishes.filter((w) => !w.unique && !w.requires).length < 5
+        wishes.filter((w) => w.rare).length > 1 ||
+        wishes.filter((w) => !w.unique && !w.requires && !w.rare).length < 5
       )
         throw Error('Need five repeatable wishes for ' + game.title)
       for (const w of wishes) {

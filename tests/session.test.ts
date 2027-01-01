@@ -30,7 +30,7 @@ function play(state = ready(), random = () => 0, screens = false) {
   })
   const session = new Session(state, {
     screen: { replaceChildren() {} } as unknown as HTMLElement,
-    games: { ...games, horseRace: { ...games.horseRace, start } },
+    games: { ...games, horseRace: { ...games.horseRace, start }, asyncChess: { ...games.asyncChess, start } },
     random,
     clock: () => t,
     roundScreens: screens,
@@ -73,7 +73,7 @@ it('lets only the selected Genie choose, keeping one game and twist across round
   expect(p.phones.a.prompt).toBeUndefined()
   p.pick('a', [0], true, choices.id)
   expect(p.view().phase).toBe('game')
-  p.pick('g', [choices.items.findIndex((c) => c.name === 'Horse Race')])
+  p.pick('g', [choices.items.findIndex((c) => c.name === 'Playing the Ponies')])
   expect(p.view().phase).toBe('twist')
   p.pick('g', [1])
   for (let n = 1; n <= 2; n++) {
@@ -87,20 +87,20 @@ it('lets only the selected Genie choose, keeping one game and twist across round
     for (const id of all) {
       const names = p.phones[id].prompt!.items.map((i) => i.name)
       expect(new Set(names).size).toBe(names.length)
-      p.pick(id, [id === 'g' ? 4 : 1])
+      p.pick(id, [id === 'g' ? 4 : 2])
     }
     expect(p.save().phase).toBe('reveal')
     p.advance(3500)
   }
   expect(p.save().hearts).toBe(1)
-  expect(p.phones.g.player.wishIds).toEqual(['dark', 'dark'])
-  expect(p.phones.a.player.wishIds).toEqual(['gallop', 'gallop'])
+  expect(p.phones.g.player.wishIds).toEqual(['peel', 'peel'])
+  expect(p.phones.a.player.wishIds).toEqual(['banana', 'banana'])
   expect(p.phones.a.wishes).toHaveLength(1)
   p.begin()
   p.round.adjustIq('a', 5)
   p.round.finish('genie')
-  expect(p.phones.a.player.iq).toBe(75)
-  expect(p.phones.b.player.iq).toBe(70)
+  expect(p.phones.a.player.iq).toBe(85)
+  expect(p.phones.b.player.iq).toBe(80)
   expect(p.phones.g.prompt!.items).toHaveLength(3)
   expect(p.phones.a.prompt!.items).toHaveLength(5)
   expect(p.save().hearts).toBe(1)
@@ -133,7 +133,7 @@ it('suspends disconnected matches, keeps the clock and private drafts and rekeys
   expect(random).not.toHaveBeenCalled()
   resumed.advance(state.until - state.elapsed)
   expect(resumed.save().phase).toBe('reveal')
-  expect(resumed.phones.a.player.wishIds).toEqual(['gallop'])
+  expect(resumed.phones.a.player.wishIds).toEqual(['speed'])
   const next = play(resumed.save())
   next.advance(3500)
   expect(next.save().players.map((p) => p.wishIds.length)).toEqual([1, 1, 1])
@@ -165,7 +165,7 @@ it('only forces heads at the deal, allows recovery, and fills missing picks from
   expect(p.phones.b.prompt!.locked).toBe(false)
   p.pick('b', [1], false)
   p.advance(60000)
-  expect(p.phones.b.player.wishIds).toEqual(['flying-start', 'gallop'])
+  expect(p.phones.b.player.wishIds).toEqual(['jump', 'speed'])
   p.advance(3500)
   p.begin()
   p.round.adjustIq('a', -85)
@@ -181,7 +181,7 @@ it.each([
 ] as const)('draws a showdown once at %f', (roll, game) => {
   const state = ready()
   state.hearts = 1
-  state.players[0].wishIds = ['dark']
+  state.players[0].wishIds = ['shock']
   const random = vi.fn(() => roll)
   const p = play(state, random)
   p.begin()
@@ -195,8 +195,28 @@ it.each([
   expect(random).toHaveBeenCalledOnce()
 })
 
-it('holds the countdown and result, routes live inputs once, and ignores stale callbacks', () => {
+it('opens horse selection immediately after the flight and keeps the result screen', () => {
   const p = play(ready(), () => 0, true)
+  p.begin()
+  const tap = { type: 'control', roundId: p.view().roundId, data: { horse: 1 } }
+  p.advance(flightMs - 1)
+  expect(p.view().cue?.kind).toBe('enter')
+  p.session.input('g', tap)
+  expect(p.input).not.toHaveBeenCalled()
+  p.advance(1)
+  expect(p.view().cue).toBeUndefined()
+  p.session.input('g', tap)
+  expect(p.input).toHaveBeenCalledOnce()
+  p.round.adjustIq('a', -5)
+  p.round.finish('genie')
+  expect(p.phones.a.player.iq).toBe(75)
+  p.advance(5000)
+  expect(p.view().cue?.kind).toBe('result')
+  p.session.dispose()
+})
+
+it('holds the countdown and result, routes live inputs once, and ignores stale callbacks', () => {
+  const p = play({ ...ready(), game: 'asyncChess', twist: 'classic' }, () => 0, true)
   p.begin()
   p.session.start()
   expect(p.start).toHaveBeenCalledOnce()
@@ -280,7 +300,7 @@ it('never replaces the Genie’s choices with a forced head', () => {
   p.round.finish('genie')
   expect(p.phones.g.prompt!.items.every((i) => i.wingdings && !i.rarity)).toBe(true)
   p.advance(30000)
-  expect(p.phones.g.player).toMatchObject({ iq: 0, hasOrangeHead: false, wishIds: ['flying-start'] })
+  expect(p.phones.g.player).toMatchObject({ iq: 0, hasOrangeHead: false, wishIds: ['shock'] })
 })
 it('ends on timeout if every remaining human gets a head', () => {
   const state = ready()

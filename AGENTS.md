@@ -10,6 +10,8 @@ Work from the checkout containing `package.json` and `server/Cargo.toml`. The ho
 
 ## Artwork
 
+**Use the [Blender CLI](docs/art.md#editing-the-genie-in-blender) for all 3D asset work**, including imports, mesh and material edits, rigging, animation and rendering sprite sheets. Run Blender in background mode with a script. Keep the editable Blender source and the script alongside the game assets.
+
 **Use only the supplied [Steeplechase Face](assets/portraits/steeplechase.png) for human player portraits.** Keep the same face on human riders, badges and fallback art. Use the selected mask for the Genie. Do not generate or propose alternate human faces.
 
 **Do not generate drawings.** Use drawings the user supplies or find existing artwork from a credited source. Prefer public-domain scans that fit the collage style. Verify reuse terms, show the original artwork with source links when offering options, and record the source and any crops in [art credits](docs/art.md) and the [clipping register](docs/clippings.json) when adding it to the game.

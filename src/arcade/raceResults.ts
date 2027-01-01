@@ -1,15 +1,4 @@
-// Matching race numbers connect the board, the track ribbon and the private card.
-type Rider = { i: number; name: string; genie: boolean; distance: number }
-const mounts = [
-  'サクラダッシュ',
-  'ユキノツバサ',
-  'シンボリランナー',
-  'ゴールドスター',
-  'ゴッドナイス',
-  'シンボリクラシック',
-  'スワローテックス',
-  'シママサカズ',
-]
+import type { Runner, finishOrder } from './raceField'
 
 // Each of the four lower panels has twelve columns of seven bulbs.
 // Each byte describes a column from top to bottom, low bit first.
@@ -29,7 +18,7 @@ const bulbs: Record<string, number[]> = {
 
 function winnerLights(
   ctx: CanvasRenderingContext2D,
-  winner: Rider,
+  winner: Runner,
   digit: (n: number, x: number, y: number) => void,
 ) {
   ctx.fillStyle = '#cdd500'
@@ -40,16 +29,16 @@ function winnerLights(
       for (let y = 0; y < 7; y++) if (column & (1 << y)) ctx.fillRect(x + 2 * dx, 64 + 2 * y, 1, 1)
     })
   }
-  digit(winner.i + 1, 176, 63)
+  digit(winner.number, 176, 63)
 }
 
 export function drawResults(
   ctx: CanvasRenderingContext2D,
   board: HTMLImageElement,
   discs: HTMLImageElement,
-  order: Rider[],
   round: number,
   times: number[],
+  { order, places, winner, prediction, bonus }: ReturnType<typeof finishOrder>,
 ) {
   ctx.drawImage(board, 0, 0, 256, 224, 0, 0, 256, 224)
   const digit = (n: number, x: number, y: number) => ctx.drawImage(board, 8 * n, 224, 8, 16, x, y, 8, 16)
@@ -57,9 +46,9 @@ export function drawResults(
   ctx.drawImage(board, 56, 31, 16, 16, 8, 31, 16, 16)
   if (round > 9) digit(Math.floor(round / 10) % 10, 8, 31)
   digit(round % 10, 16, 31)
-  order.slice(0, 5).forEach((horse, place) => digit(horse.i + 1, 64 + 32 * place, 31))
+  order.slice(0, 5).forEach((horse, place) => digit(horse.number, 64 + 32 * place, 31))
 
-  winnerLights(ctx, order[0], digit)
+  winnerLights(ctx, winner, digit)
 
   // Rasterize DotGothic16 at the original resolution before scaling up.
   const text = document.createElement('canvas')
@@ -93,32 +82,38 @@ export function drawResults(
     digit(Math.floor(t / 10) % 10, 230, y)
     digit(t % 10, 240, y)
   })
-  const header = order.length <= 5
-  if (header) {
-    label('着順', 9, 119, 32)
-    label('馬名', 61, 119, 34)
-    label('騎手', 154, 119, 34)
-    label('歩数', 212, 119, 32)
+
+  if (winner.genie) {
+    ink.fillStyle = '#112118'
+    ink.fillRect(0, 90, 256, 19)
+    ink.textAlign = 'center'
+    label(
+      'Predicted last #' + prediction + (bonus ? ' · Humans lose 5 extra IQ' : ' · Missed'),
+      128,
+      100,
+      244,
+      gold,
+      13,
+    )
+    ink.textAlign = 'left'
   }
-  const top = header ? 129 : 111
-  const height = Math.min(18, Math.floor((208 - top) / order.length))
-  const size = Math.min(height, 16)
-  let rank = 1
-  order.forEach(({ i, genie, name, distance }, j) => {
-    if (j && distance !== order[j - 1].distance) rank = j + 1
-    const y = top + j * height
-    const mid = y + Math.round(height / 2)
-    const color = j === 0 ? gold : '#fff'
-    label(String(rank), 16, mid, 10, color, size)
-    ctx.drawImage(discs, 0, i * 16, 16, 16, 26, mid - Math.floor(size / 2), size, size)
-    label(genie ? 'エポナ' : mounts[i], 42, mid, 108, color, size)
-    label(name, 154, mid, 60, color, size)
+  label('着順', 9, 119, 32)
+  label('Horse', 57, 119, 65)
+  label('Picks', 159, 119, 44)
+  label('歩数', 212, 119, 32)
+  order.forEach((runner, j) => {
+    const { number, name, distance, backers } = runner
+    const mid = 138 + j * 18
+    const color = runner === winner ? gold : backers ? '#fff' : '#a7b4a4'
+    label(String(places[j]), 16, mid, 10, color)
+    ctx.drawImage(discs, 0, (number - 1) * 16, 16, 16, 26, mid - 8, 16, 16)
+    label(name, 44, mid, 108, color)
+    label(String(backers), 176, mid, 24, color)
     ink.textAlign = 'right'
-    label(String(distance), 240, mid, 24, color, size)
+    label(String(distance), 240, mid, 32, color)
     ink.textAlign = 'left'
   })
-  // Keep fine strokes visible when seven or eight riders share the standings.
-  const threshold = size < 16 ? 108 : 156
+  const threshold = 156
   const pixels = ink.getImageData(0, 0, 256, 224)
   for (let k = 3; k < pixels.data.length; k += 4) pixels.data[k] = (pixels.data[k] - threshold) * 4
   ink.putImageData(pixels, 0, 0)

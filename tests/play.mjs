@@ -1,7 +1,7 @@
 // Integrated browser checks against the real Rust server, HTTPS and WebRTC.
 // The only test overrides are the host's RNG and its fetched playtest settings.
 import { checkDemo } from './demo.mjs'
-import { checkMaskMotion } from './genie.mjs'
+import { checkMask, checkMaskMotion } from './genie.mjs'
 import { chromium } from 'playwright'
 import { checkPenguins } from './penguins.mjs'
 import { once } from 'node:events'
@@ -59,11 +59,13 @@ try {
   await host.addInitScript(() => {
     window.roll = 0.67
     window.browserRandom = Math.random
-    Math.random = () => window.roll
+    Math.random = () => window.paces?.shift() ?? window.roll
   })
   await host.route('**/big-orange-heads-options.json', async (route) => {
     const config = structuredClone(defaults)
     config.minigames.horseRace.trackUnits = 6
+    // Leave time for the phone to disconnect even on a slow shared renderer.
+    config.minigames.horseRace.strideMs = 2200
     await route.fulfill({ json: config })
   })
   await host.goto(url)
@@ -133,10 +135,7 @@ try {
   await host.getByRole('heading', { name: 'Scan to join', exact: true }).waitFor()
   assert.equal(await host.locator('.masthead .cut-letter').count(), 14)
   assert.equal(await host.locator('img[src^="/art/"]').count(), 0)
-  await host.getByRole('button', { name: 'How to play' }).click()
-  const rules = host.getByRole('dialog', { name: 'How to play' })
-  assert.match(await rules.innerText(), /three hearts/i)
-  await rules.getByRole('button', { name: 'Got it' }).click()
+  assert.equal(await host.getByRole('button', { name: 'How to play' }).count(), 0)
   await host.getByLabel('Connections').click()
   const link = await host.locator('.join-link').innerText()
   await host.getByRole('button', { name: 'Close', exact: true }).click()
@@ -181,14 +180,19 @@ try {
   const glow = (canvas) => canvas.evaluate((node) => getComputedStyle(node).color)
   const trails = host.locator('.genie-trails')
   const opal = await glow(trails)
+  await genie.getByRole('button', { name: 'Cat', exact: true }).click()
+  await checkMask(genie.locator('.buzz .genie-face[data-mask="cat"]'))
+  await checkMask(human.locator('.buzz .genie-face[data-mask="bejeweled"]'))
+  await checkMask(host.locator('.hero .genie-face[data-mask="bejeweled"]'))
   await genie.getByRole('button', { name: 'Drama', exact: true }).click()
   await genie.getByRole('button', { name: 'Drama', pressed: true }).waitFor()
   await human.locator('.mask-picker button[aria-label="Drama"]:disabled').waitFor()
   await host.locator('.hero .genie-face[data-mask="bejeweled"]').waitFor()
   assert.equal(await glow(trails), opal)
-  await genie.locator('.buzz .genie-face[data-mask="bejeweled"]').waitFor()
+  await checkMask(genie.locator('.buzz .genie-face[data-mask="drama"]'))
   await genie.reload()
   await genie.getByRole('button', { name: 'Drama', exact: true, pressed: true }).waitFor()
+  await checkMask(genie.locator('.buzz .genie-face[data-mask="drama"]'))
   await shot(genie, 'mask-picker')
   await join('Pip')
   await host.getByLabel('Connections').click()
@@ -227,52 +231,59 @@ try {
     await p.locator('.choices .action').click()
   }
   async function chooseRace(leader) {
-    await leader.locator('.pick').filter({ hasText: 'Horse Race' }).click()
+    await leader.locator('.pick').filter({ hasText: 'Playing the Ponies' }).click()
     await leader.locator('.choices .action').click()
     await leader.locator('.pick').filter({ hasText: 'Classic' }).click()
     await leader.locator('.choices .action').click()
   }
   await chooseRace(genie)
   await play()
-  await human.getByRole('heading', { name: 'Horse Race', exact: true }).waitFor()
-  await host.waitForFunction(() => {
-    const screen = document.querySelector('.ar-broadcast')
-    return screen?.getContext('2d').getImageData(480, 160, 1, 1).data[3] === 255
-  })
+  await human.getByRole('heading', { name: 'Playing the Ponies', exact: true }).waitFor()
+  assert.ok(await host.getByRole('region', { name: 'Playing the Ponies', exact: true }).isVisible())
   const race = host.locator('.ar-broadcast')
-  const gate = await race.evaluate((el) => el.getContext('2d').getImageData(480, 160, 1, 1).data[2])
+  const pickHorses = async () => {
+    await host.evaluate(() => {
+      window.paces = [0, 0.98, 0.8, 0.9, ...Array(12).fill(0.25)]
+    })
+    await Promise.all(phones.map((p) => p.locator('.ar-pick').first().click()))
+  }
+  await host.locator('.ar-paddock').waitFor()
+  assert.equal(await host.locator('.ar-card').count(), 4)
+  await genie.getByRole('button', { name: 'Predict last #1 Sakura Dash' }).waitFor()
+  assert.equal(await genie.locator('.ar-pick').count(), 3)
+  assert.equal(await human.locator('.ar-pick').count(), 3)
+  assert.equal(await human.getByRole('button', { name: /Ganonhorse/ }).count(), 0)
+  await shot(host, 'horse-paddock')
+  await shot(genie, 'genie-horse')
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
   assert.match(await background(genie.locator('.phone-bar .scrap-genie')), /masks\/drama\/genie\.webp/)
   assert.match(await background(human.locator('.phone-bar .scrap-human')), /human\.webp/)
-  assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
-  assert.match(await background(human.locator('.ar-steed')), /race\/runners\.png/)
+  assert.match(await background(genie.locator('.ar-steed').first()), /race\/runners\.png/)
+  assert.match(await background(human.locator('.ar-steed').first()), /race\/runners\.png/)
   await shot(human, 'mobile-horse')
   await human.setViewportSize({ width: 568, height: 320 })
   await shot(human, 'short-horse')
   await human.setViewportSize({ width: 390, height: 844 })
-  await human.locator('.ar-hoof').first().click()
+  await pickHorses()
+  await genie.locator('.ar-book').getByText('Ganonhorse').waitFor()
+  assert.match(await background(genie.locator('.ar-steed')), /race\/ganondorf\.webp/)
   await human.waitForSelector('.ar-tag:text("1 / 6")')
-  await host.waitForFunction((blue) => {
-    const tv = document.querySelector('.ar-broadcast')
-    return tv.getContext('2d').getImageData(480, 160, 1, 1).data[2] !== blue
-  }, gate)
-  await human.reload()
-  await human.waitForSelector('.ar-tag:text("1 / 6")')
-  assert.equal(
-    await human
-      .locator('.ar-hoof.ar-next')
-      .innerText()
-      .then((s) => s.toLowerCase()),
-    'right',
-  )
-  for (let i = 1; i < 6; i++)
-    await human
-      .locator('.ar-hoof')
-      .nth(i % 2)
-      .click()
+  assert.equal((await race.getAttribute('aria-label')).split('/6').length - 1, 4)
+  await host.waitForFunction(() => {
+    const screen = document.querySelector('.ar-broadcast')
+    return screen?.getContext('2d').getImageData(480, 160, 1, 1).data[3] === 255
+  })
+  const racePhone = human.url()
+  await human.goto('about:blank')
+  await host.locator('.paused').waitFor()
+  await human.goto(racePhone)
+  await host.locator('.paused').waitFor({ state: 'hidden' })
+  await human.locator('.ar-book').getByText('Sakura Dash').waitFor()
+  assert.equal(await human.locator('.ar-pick').count(), 0)
+  assert.ok((await human.locator('.ar-meter').evaluate((el) => el.value)) >= 1)
   const resultBoard = host.locator('.ar-result-board')
   await resultBoard.waitFor()
-  assert.match(await resultBoard.getAttribute('aria-label'), /^Peaches won in .*s\. #1 Peaches 6\/6/)
+  assert.match(await resultBoard.getAttribute('aria-label'), /^Sakura Dash won in .*s\. #1 Sakura Dash 6\/6/)
   await shot(host, 'horse-results')
   const returning = host.locator('.round-palace[data-flight="return"]')
   const loss = returning.locator('.heart-lost')
@@ -306,7 +317,16 @@ try {
   assert.equal(await genie.locator('.pick[aria-pressed=true] b').textContent(), chosen)
   await genie.locator('.choices .action').click()
   await Promise.all(phones.filter((p) => p !== genie).map((p) => choose(p)))
-  await host.locator('.stage-reveal').waitFor()
+  await Promise.all(
+    [host, ...phones].map((page) =>
+      checkMask(
+        page.locator(
+          ':is(.stage-reveal, .phone[data-phase="reveal"]) .genie-face[data-mask="drama"][data-mood="tragedy"]',
+        ),
+      ),
+    ),
+  )
+  await shot(host, 'wishes-granted')
   await waitReady()
   await host.locator('.stage-ready .perk').filter({ hasText: 'Classic' }).waitFor()
   await shot(host, 'round-two')
@@ -316,7 +336,28 @@ try {
     await genie.locator('.pick').filter({ hasText: name }).click()
     await genie.locator('.choices .action').click()
   }
+  // A beep on the closing fist would repeat the same image four times.
+  await host.evaluate(() => {
+    const start = OscillatorNode.prototype.start
+    const poses = new Set()
+    const tones = []
+    OscillatorNode.prototype.start = function (...args) {
+      start.apply(this, args)
+      const hand = document.querySelector('.round-count')
+      if (!hand) return
+      poses.add(hand.toDataURL())
+      tones.push(this.frequency.value)
+    }
+    window.countdownCues = () => {
+      OscillatorNode.prototype.start = start
+      return { poses: poses.size, tones }
+    }
+  })
   await play()
+  assert.deepEqual(await host.evaluate(() => window.countdownCues()), {
+    poses: 5,
+    tones: [660, 660, 660, 660, 1040],
+  })
   await checkPenguins(host, [human, genie], shot)
   await toLobby()
   for (const name of ['Player 5', 'Player 6', 'Twenty-four letters long', 'Player 8']) await join(name)
@@ -336,7 +377,7 @@ try {
   const rescan = await tab(375, 667)
   await rescan.goto(link)
   await rescan.getByRole('button', { name: 'Rejoin as Player 8' }).click()
-  await rescan.waitForSelector('.ar-hoof:enabled')
+  await rescan.waitForSelector('.ar-pick:enabled')
   await host.waitForSelector('.paused', { state: 'hidden' })
   await rescan.close()
   await host.waitForSelector('.paused')

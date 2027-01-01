@@ -59,13 +59,17 @@ export function eligibleWishes(game: Game, player: PlayerState, genie: string, h
 }
 export function offer(
   player: PlayerState,
-  choices: readonly PickOption[],
+  choices: readonly Wish[],
   size: number,
   random: Random,
   chance: number,
   head: boolean,
 ): Offer {
-  const pool = [...choices]
+  // A rare wish replaces a uniformly chosen slot, regardless of hand size.
+  // Forced heads and games without rare cards consume no extra draws.
+  const rare = !head && choices.find((w) => w.rare)
+  const slot = rare && random() < 0.1 ? Math.floor(random() * size) : -1
+  const pool = choices.filter((w) => !w.rare)
   const ids: string[] = [],
     items: Choice[] = []
   for (let i = 0; i < size; i++) {
@@ -74,7 +78,7 @@ export function offer(
       items.push({ name: 'BIG ORANGE HEAD!!!', rarity: 'head' })
       continue
     }
-    const [item] = pool.splice(Math.floor(random() * pool.length), 1)
+    const item = rare && i === slot ? rare : pool.splice(Math.floor(random() * pool.length), 1)[0]
     ids.push(item.id)
     items.push(displayWish(item, chance, random))
   }

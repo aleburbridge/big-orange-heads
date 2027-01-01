@@ -75,7 +75,7 @@ export function drawArena(c: Pen, a: ArenaView, time: number, self?: string) {
     const x = p.x * scale,
       y = p.y * scale
     if (p.id === self) circle(c, x, y, 49, 'transparent', white, 6)
-    marble(c, x, y, p.r * scale, 'human')
+    marble(c, x, y, p.r * scale, p.face ?? 'human')
     // Keep the seat badge clear of the face.
     circle(c, x + 25, y + 22, 17, colors[p.seat - 1], ink, 2)
     label(c, String(p.seat), x + 25, y + 23, 30, ink)

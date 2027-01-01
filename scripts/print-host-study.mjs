@@ -23,6 +23,11 @@ try {
       for (const icon of copy.querySelectorAll('img.stat-icon')) {
         icon.src = '../public/art/stats/' + icon.src.split('/').pop()
       }
+      for (const icon of copy.querySelectorAll('.scrap-human')) {
+        const url = icon.style.getPropertyValue('--human-icon')
+        if (url)
+          icon.style.setProperty('--human-icon', url.replace('/big-orange-heads/art/', '../public/art/'))
+      }
       return copy.outerHTML
     })
     const area = /<!-- begin host print -->[\s\S]*?<!-- end host print -->/

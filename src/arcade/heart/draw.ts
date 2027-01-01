@@ -1,3 +1,4 @@
+import { faces } from '../../human'
 import { portrait, type Mask } from '../../genie/selection'
 import { colors } from '../../colors'
 import type { Battle, Runner } from './match'
@@ -40,7 +41,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     'eye',
     'grin',
     'genie',
-    'human',
+    ...faces,
     'humanGlove',
     'orange',
     'palm',
@@ -337,7 +338,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       cut('humanGlove', side * 12 + leg, -13 - Math.max(0, leg), 22, 35, Math.PI + leg / 24, side)
     }
     cut('orange', 0, -38, 52, 51)
-    cut('human', -10, -74, 66, 69, stride * 0.12, 1, 5)
+    cut(r.face ?? 'human', -10, -74, 66, 69, stride * 0.12, 1, 5)
     const guns = r.emplacements + Math.floor(r.iq / 50) * r.cards.filter((id) => id === 'galaxy').length
     for (let i = 0; i < Math.min(6, guns); i++)
       cut('rifle', (i % 2 ? -1 : 1) * (44 + Math.floor(i / 2) * 16), -90, 68, 22, Math.PI / 2)
@@ -479,7 +480,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     for (const g of s.copies) {
       ctx.save()
       ctx.globalAlpha = 0.65
-      if (g.clone) cut('human', g.x, g.y - 65, 61, 68)
+      if (g.clone) cut(g.r.face ?? 'human', g.x, g.y - 65, 61, 68)
       cut('rifle', g.x + 12, g.y - 73, 94, 30, Math.PI / 2)
       ctx.restore()
     }
@@ -494,7 +495,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     for (const r of s.runners)
       if (s.tick - r.crash < 20) {
         const t = reduced ? 1 : (s.tick - r.crash) / 20
-        cut('human', r.x + (800 - r.x) * t, r.y + (targetY - r.y) * t, 104, 113, t * 6)
+        cut(r.face ?? 'human', r.x + (800 - r.x) * t, r.y + (targetY - r.y) * t, 104, 113, t * 6)
         sparks(800, targetY, s.tick, 25, 102)
       }
     for (const b of s.shots) {

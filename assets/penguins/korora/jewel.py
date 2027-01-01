@@ -4,7 +4,7 @@ from pathlib import Path
 
 import bpy
 
-# Use the loose Bejeweled setting. Only its back edge needs a new fit.
+# Use the loose Stephane setting. Only its back edge needs a new fit.
 source = bpy.data.objects["bat-gem"]
 mesh = source.data.copy()
 jewel = bpy.data.objects.new("Forehead jewel", mesh)

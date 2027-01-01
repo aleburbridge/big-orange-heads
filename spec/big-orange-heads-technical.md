@@ -14,7 +14,7 @@ Use the definitions in [types.ts](../src/types.ts) and [showdown/types.ts](../sr
 | --- | --- |
 | Regular game | Provide a title, instructions, nonempty `twists`, `wishes(side)`, `validate(options)`, `start(round)` and `controller(phone)`. Optional Ready copy and orientation hints stay with the game. |
 | Twist | Provide a stable ID, name and description. Read `round.twist` when building each round. The game interprets the ID and balances the sides. |
-| Personal wish | Provide an ID, name and text. Use `unique` to exclude a previously owned nonstackable wish. Reserve `head` for the forced offer. Supply at least five unconditional repeatable choices per side. Set `requires.minHumans` to count players excluding the Genie. List prerequisite IDs in `requires.wishes` when the player must already own all of them. Check both conditions when dealing and when restoring offers and owned wishes. A penalty wish declares `extraIqLoss` of 5 alongside a smaller gameplay effect. |
+| Personal wish | Provide an ID, name and text. Use `unique` to exclude a previously owned nonstackable wish. Reserve `head` for the forced offer. Supply at least five unconditional repeatable common choices per side. Set `requires.minHumans` to count players excluding the Genie. List prerequisite IDs in `requires.wishes` when the player must already own all of them. Check both conditions when dealing and when restoring offers and owned wishes. An optional wish marked `rare` replaces a uniformly selected slot on one draw below 0.1 per ordinary offer. Keep the dealt IDs and scrambled text on restore. A penalty wish declares `extraIqLoss` of 5 alongside a smaller gameplay effect. |
 | Round | Read the roster snapshot and count IDs in each player’s `wishIds`. Apply effects directly at the action, hit, pickup or other relevant point. Call `round.adjustIq(id, delta)` with an integer for the affected seat. Report a summary with `round.result?.(text)` and finish once with `round.finish('genie')` or `round.finish('humans')`. |
 | Phone | Use the supplied root and local clock. Send game-specific payloads through `phone.send`. Render local feedback immediately where useful. The host routes `round.send` to one seat. The controller can handle receive, pause, teardown and asynchronous readiness. |
 | Showdown | Compete for an individual human ID. Call `finish({winner})` exactly once. Use the outgoing Genie ID only for interference. |
@@ -26,7 +26,7 @@ My Nakama needs a second private selection. Preserve the locked wish slots in `O
 ## Match flow
 
 1. [createGame](../src/gameState.ts) checks the 3–8 seat roster and draws the first Genie. [Session](../src/session.ts) validates and copies state, starts the pausable clock and publishes per-seat views. Fresh games, demo scenarios and restored checkpoints use this path.
-2. [Progression](../src/progression.ts) moves through game selection, twist selection, Ready and play. Only the Genie gets selection prompts. Both IDs persist for the reign. The TV shows the objective and twist. All seats must be ready. Hold simulation time during the entrance, five-second countdown, result of at least five seconds and return flight.
+2. [Progression](../src/progression.ts) moves through game selection, twist selection, Ready and play. Only the Genie gets selection prompts. Both IDs persist for the reign. The TV shows the objective and twist. All seats must be ready. Hold simulation time during the entrance, five-second countdown (except Playing the Ponies), result of at least five seconds and return flight. Sound the host beep on the frame showing the new finger count, including when reduced motion skips the fist.
 3. Accept IQ adjustments only from the current live round. Floor IQ at zero, leave increases uncapped and ignore changes for heads. On a Genie win subtract the configured loss plus the sum of already owned penalty copies from each human. A human win removes one heart. Close the round before invoking cleanup or publishing results.
 4. If hearts remain, sample each player’s own game and side catalog without replacement. Winners get three slots, losers five. The [wish renderer](../src/wishes/index.ts) and [logarithmic curve](../src/wishes/options.ts) produce private per-character text. At zero IQ replace every slot for a headless human with a head. The Genie is exempt. A human who already has a head gets two picks from a normal, fully scrambled offer.
 5. Validate the seat, prompt ID, slot bounds, distinct draft indices and lock. On timeout complete each partial draft at random. Only selected IDs carry forward. A forced head replaces the underlying effect. End immediately when every human has a head. Otherwise reveal the selections together, then increment the round number and return to Ready.
@@ -42,6 +42,22 @@ Disconnecting freezes clocks and cancels readiness. A returning player gets fres
 ## Playtest options
 
 The [options file](big-orange-heads-options.json) holds starting IQ, win loss, scrambling anchors, choice timeout, per-game tuning and latency targets. [Validation](../src/options.ts) checks common values and delegates gameplay settings to each game. See [verification](../docs/development.md#verification) for builds, regression tests and real-device checks.
+
+### Playing the Ponies
+
+Skip the countdown after the entrance. Accept one reliable pick per player from #1, #3 or #4. Humans can share a horse. The Genie’s pick is a private last-place prediction. Assign the Genie and all Genie wishes to #2 Ganonhorse. Show only the group count on the TV. Wait for everyone without a timer or automatic picks. Ignore repeated or invalid picks. On reconnect, restore that seat’s choices or locked horse and any private prediction, then its live place and distance.
+
+Run all four horses on the pausable round clock. Each draws a stride duration uniformly from 60% to 140% of `strideMs` (default 100 ms) at the start and every eight strides. Process strides in timestamp order across horses, even when one frame covers several steps. The Genie starts 1% of `trackUnits` per human ahead. Strength has no effect. Sprint doubles stride distance for the entire field.
+
+After drawing opening paces, roll once for each of the four hurdles for each regular horse, in bib order and then course order. Each draw below 0.5 clears the rail at normal pace. Otherwise, the horse runs at half speed for one second from nose contact. This affects stride timing, splits and the finish. Each miss plays one bonk. Successful jumps are silent. The regular horses leave their rails intact. The horse flashes on the TV and on each backer’s phone while slowed. Use a steady dimmed sprite with reduced motion. Include the slowdown in updates and reconnects without rerolling.
+
+Resolve the [race wishes](big-orange-heads-game.md#playing-the-ponies) when picks lock. Count each passive bonus independently using the highest copy count on that horse. Top Speed divides the minimum stride time by 1 + 0.15 times the copy count. Keep the slowest pace unchanged. Recompute stride deadlines at each impact, boost or expiry without drawing another pace. Measure shockwave range along the course when the Genie’s nose reaches a rail.
+
+Each Nitro Boost or Banana Peel copy grants one private charge per race. Send the remaining count with each reliable press and include the targeted bib for a peel. Reject duplicate charges, invalid or finished targets, inputs during pauses and late actions. Drop a peel six meters ahead or halfway to the finish when closer than twelve meters. Additional nitro charges extend the burn. A slowdown refreshes its one-second timer. Reconnect restores remaining actions and current effects.
+
+An unbacked finisher keeps its place but cannot end the race. Stop when a backed horse reaches `trackUnits` (default 640). Draw uniformly among backed horses crossing at the same instant. The finish and split times exclude selection time and follow the leading backed horse. Rank runners at the exact finish timestamp, including partial strides. On a Genie win only, if the predicted horse is last or tied for last among all three regular horses, subtract 5 IQ from each human once before settling the win.
+
+The TV follows one continuous lap from the stalls to the finish on the same straight. Each horse follows its own lane and faces its direction of travel. Interpolate between strides for display and final ranking. Draw the course at a fixed 87.5% scale and keep the status strip and results at full size. Follow the foremost running horse along the lane centerline. Point arrows from the leader toward the trailing horses and report gaps in meters, one meter per track unit. Ease back to the next running horse when an unpicked horse finishes. With reduced motion, keep the camera on the straight. Each bend has one hurdle. Ganonhorse smashes through its lane at full pace. The host plays a wooden snap and explosion together at the broken rail. Show a fireball fading into smoke for 0.75 seconds. Use one stationary fading pose with reduced motion. The lower lamps show the winning side and bib. The board lists every horse’s place, name, pick count and distance.
 
 ## Networking
 
@@ -72,7 +88,7 @@ Run the same Rust server on macOS, Linux and Windows. Package the executable wit
 
 | Channel | Configuration | Use |
 | --- | --- | --- |
-| `reliable` (default) | Ordered with retransmission | Chess moves, individual hoof taps, Genie attacks, confirmed choices, final scores and lifecycle messages. |
+| `reliable` (default) | Ordered with retransmission | Chess moves, horse picks, Genie attacks, confirmed choices, final scores and lifecycle messages. |
 | `fast` (opt in) | `ordered: false`, `maxRetransmits: 0` | Replaceable values such as current tilt, aim or a cumulative count shown during play. |
 
 Use fast delivery only when a later update can supersede a lost one.

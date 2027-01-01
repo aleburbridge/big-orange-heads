@@ -192,14 +192,14 @@ try {
   assert.ok((await sky.evaluate((el) => el.getAnimations({ subtree: true }).length)) > 0)
   for (const human of [false, true])
     for (const title of [
-      'Horse Race',
+      'Playing the Ponies',
       'Omega Genie',
       'Penguin’s Arena',
       'Async Chess',
       'Temple Run',
       'Bumper Balls 64',
     ]) {
-      if (human || title !== 'Horse Race') {
+      if (human || title !== 'Playing the Ponies') {
         await page.getByRole('button', { name: 'New demo' }).click()
         await page.locator('dialog').getByRole('button', { name: title, exact: true }).click()
       }
@@ -230,7 +230,7 @@ try {
           )
         }
       }
-      const reduce = title === 'Horse Race'
+      const reduce = title === 'Playing the Ponies'
       if (reduce) await page.emulateMedia({ reducedMotion: 'reduce' })
       // Capture the short entrance while the game initializes its renderer.
       const flight = page.locator('.round-palace[data-flight="enter"]')

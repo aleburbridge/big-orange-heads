@@ -30,23 +30,19 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
         humans={g.players.length - 1}
       />
       <div className="roster">
-        {g.players.map((p, i) => {
+        {g.players.map((p) => {
           const ready = isReady(g.phase) ? g.ready.has(p.id) : g.locks.get(p.id)
           return (
             <div className={'statblock' + (p.id === g.genie ? ' genie' : '')} key={p.id}>
+              {p.id === g.genie ? (
+                <Scrap kind="genie" label="Genie" />
+              ) : (
+                <Scrap kind="human" face={p.face} label="Human" />
+              )}
               <div className="who">
-                <span className="player-num">{i + 1}</span>
                 <b>{p.name}</b>
-                {p.id === g.genie ? (
-                  <span className="royal">
-                    <Scrap kind="genie" /> Genie
-                  </span>
-                ) : (
-                  <>
-                    <Scrap kind="human" label="Human" />
-                    {p.hasOrangeHead && <Scrap kind="orange" label="Orange head" />}
-                  </>
-                )}
+                {p.id === g.genie && <span className="royal">Genie</span>}
+                {p.hasOrangeHead && <Scrap kind="orange" label="Orange head" />}
                 {ready ? <Check className="check" /> : ready === false && <Clock3 />}
               </div>
               <div className="stats">

@@ -74,8 +74,8 @@
       "genieSecondsPerExtraHuman": 2
     },
     "horseRace": {
-      "trackUnits": 160,
-      "unitsPerValidTap": 1,
+      "trackUnits": 640,
+      "strideMs": 100,
       "genieLeadPercentPerHuman": 1
     }
   },

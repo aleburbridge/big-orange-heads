@@ -2,7 +2,7 @@ import type { Random, RoundPlayer } from '../types'
 
 export type Point = { x: number; y: number }
 type Body = Point & { vx: number; vy: number; r: number; mass: number }
-type Contender = Body & { id: string; name: string; seat: number; steer: Point }
+type Contender = Body & { face?: RoundPlayer['face']; id: string; name: string; seat: number; steer: Point }
 type Meteor = Body & { age: number }
 type Simulation = { radius: number; players: Contender[]; metal: Meteor[]; winner: string | undefined }
 // Controller snapshots contain only the visible arena, never steering inputs or the physics model.
@@ -10,7 +10,15 @@ export function arenaFrame({ radius, players, metal, winner }: Simulation) {
   return {
     radius,
     winner,
-    players: players.map(({ id, name, seat, x, y, r }) => ({ id, name, seat, x, y, r })),
+    players: players.map(({ id, name, seat, face, x, y, r }) => ({
+      id,
+      name,
+      seat,
+      ...(face && { face }),
+      x,
+      y,
+      r,
+    })),
     metal: metal.map(({ x, y, r, age }) => ({ x, y, r, age })),
   }
 }
@@ -60,12 +68,13 @@ export function createArena(roster: readonly RoundPlayer[], genie: string, rando
     ;[seats[i], seats[j]] = [seats[j], seats[i]]
   }
   const rotation = random() * 2 * Math.PI
-  const players = seats.map(({ id, name, seat }, i) => {
+  const players = seats.map(({ id, name, seat, face }, i) => {
     const angle = rotation + (2 * Math.PI * i) / seats.length
     return {
       id,
       name,
       seat,
+      face,
       x: Math.cos(angle) * 0.54,
       y: Math.sin(angle) * 0.54,
       vx: 0,

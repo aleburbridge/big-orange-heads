@@ -59,6 +59,12 @@ Open the requested [solo preset](../README.md#solo-demo) in a separate tab on th
 - At `/?demo=showdown` or `/?demo=temple`, Grant controls outgoing Genie attacks. Choose any other player to compete.
 - Leave the game waiting for the player. Report the direct link, seat and next action. If browser access is unavailable, check the host page, its JavaScript and `/big-orange-heads-options.json` over HTTP and report only that the assets are served.
 
+### Playtest Playing the Ponies
+
+Open `/?demo`. Check that the Genie rides Ganonhorse on the TV and Genie phone. Go straight from the entrance to untimed picks on both screens. As a human, back a regular horse. As the Genie, predict which regular horse will be last. When everyone has picked, the field should run automatically. A correct prediction on a Genie win should cost each human 25 IQ with default settings. Listen for a bonk on each miss and look for a one-second slowdown with a flashing sprite. Each Genie impact should throw wood and a fireball with a crack and explosion. Check the stationary blast and steady dimming with reduced motion.
+
+Open `/?demo=midgame` to test the personal buttons. As Grant, spend two nitro charges and aim both peels at unfinished horses. Check that each button counts down separately. Olive can throw a peel at her own horse to trigger Banana Boost. As Pip, watch for a shockwave at each rail. Compare the direction arrows and distances as horses fall out of view. The zoom should stay fixed.
+
 ### Playtest a reign
 
 1. Open `/?demo=reign`. Pick a game and twist. Play both roles by switching seats between rounds. Check the shared Ready objective, countdown and winner, then compare the private choices with the shared reveal.
