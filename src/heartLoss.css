@@ -161,46 +161,46 @@
 /* Punch in with the first jolt so the edges never expose the game underneath. */
 @keyframes loss-shake {
   4% {
-    transform: translate(-5.6%, 5.5%) rotate(-2.6deg) scale(1.26);
+    transform: translate(-10%, -6.5%) rotate(-4deg) scale(1.29);
   }
   9% {
-    transform: translate(5.1%, -4.3%) rotate(2.2deg) scale(1.24);
+    transform: translate(9.5%, 7%) rotate(3.6deg) scale(1.28);
   }
   14% {
-    transform: translate(-4.5%, -3.4%) rotate(-1.9deg) scale(1.21);
+    transform: translate(-8.5%, 4%) rotate(-3.2deg) scale(1.24);
   }
   19% {
-    transform: translate(4.3%, 4.6%) rotate(1.8deg) scale(1.22);
+    transform: translate(8%, -6%) rotate(3deg) scale(1.24);
   }
   25% {
-    transform: translate(-4%, 2%) rotate(-1.6deg) scale(1.18);
+    transform: translate(-7%, 5%) rotate(-2.6deg) scale(1.22);
   }
   31% {
-    transform: translate(3.6%, -3.8%) rotate(1.5deg) scale(1.17);
+    transform: translate(6.5%, -5.5%) rotate(2.4deg) scale(1.21);
   }
   38% {
-    transform: translate(-3.2%, 3.4%) rotate(-1.25deg) scale(1.16);
+    transform: translate(-5.8%, 5%) rotate(-2.1deg) scale(1.19);
   }
   45% {
-    transform: translate(2.8%, 1.3%) rotate(1deg) scale(1.13);
+    transform: translate(5%, 2%) rotate(1.8deg) scale(1.16);
   }
   52% {
-    transform: translate(-2.2%, -2.6%) rotate(-0.9deg) scale(1.12);
+    transform: translate(-4%, -4%) rotate(-1.5deg) scale(1.15);
   }
   60% {
-    transform: translate(1.8%, 2.3%) rotate(0.8deg) scale(1.1);
+    transform: translate(3.4%, 3.5%) rotate(1.3deg) scale(1.13);
   }
   68% {
-    transform: translate(-1.5%, -1%) rotate(-0.6deg) scale(1.08);
+    transform: translate(-2.8%, -1.8%) rotate(-1deg) scale(1.1);
   }
   76% {
-    transform: translate(1.1%, -1.3%) rotate(0.45deg) scale(1.06);
+    transform: translate(2%, -2%) rotate(0.8deg) scale(1.08);
   }
   84% {
-    transform: translate(-0.75%, 0.9%) rotate(-0.3deg) scale(1.04);
+    transform: translate(-1.4%, 1.5%) rotate(-0.55deg) scale(1.06);
   }
   92% {
-    transform: translate(0.4%, -0.5%) rotate(0.15deg) scale(1.02);
+    transform: translate(0.7%, -0.8%) rotate(0.3deg) scale(1.03);
   }
 }
 @keyframes loss-enter {
