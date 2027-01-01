@@ -57,6 +57,7 @@ export type Runner = Seat & {
   primed: boolean
   jumpTap: number
   hover: number
+  landed: number
 }
 type Shot = {
   x: number
@@ -136,6 +137,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         primed: false,
         jumpTap: -100,
         hover: 0,
+        landed: -1,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -410,6 +412,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       if (t === 1) {
         r.jumping = -1
         r.doubleUsed = false
+        if (has(r, 'pogo')) spread(r, count(r, 'pogo'))
+        r.landed = s.tick
       }
     }
   }
@@ -602,6 +606,19 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       w.x += (w.direction * c.waveSpeed) / hz
       for (const r of runners)
         if (r.hp && !w.hit.has(r.id) && Math.abs(r.x - w.x) <= runnerRadius) {
+          if (
+            has(r, 'pogo') &&
+            ((r.jumping >= 0 &&
+              s.tick - r.jumping >= ticks(c.jumpSeconds) / 2 &&
+              floor - r.y < c.waveHeight) ||
+              r.landed === s.tick)
+          ) {
+            r.jumping = s.tick
+            r.takeoff = r.y
+            spread(r, count(r, 'pogo') * (r.landed === s.tick ? 1 : 2))
+            w.hit.add(r.id)
+            continue
+          }
           if (floor - r.y < c.waveHeight) hurt(r, c.waveDamage)
           else {
             if (r.bonus) {

@@ -262,3 +262,13 @@ it('Mind Over Matter', () => {
   step(90)
   expect(r.y).toBe(floor)
 })
+
+it('Pogo Stick', () => {
+  const { r, run, step, wave, s } = fight(['pogo'])
+  run(false, true)
+  step(ticks(s.c.jumpSeconds) - 1)
+  wave()
+  expect(r.hp).toBe(100)
+  expect(r.jumping).toBe(s.tick)
+  expect(s.shots.reduce((v, b) => v + b.damage, 0)).toBe(10)
+})
