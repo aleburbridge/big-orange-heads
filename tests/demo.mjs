@@ -139,6 +139,18 @@ export async function checkDemo(host, shot) {
     const portrait = '.scrap-human[style*="human-orange.webp"]'
     await pad.locator('.phone-bar ' + portrait).waitFor()
     assert.equal(await pad.locator('.head-reveal').count(), 0)
+    const [front, edge, back] = await demo.locator('.head-flip').evaluate((head) => {
+      const [flip] = head.getAnimations()
+      flip.pause()
+      return [900, 1410, 2500].map((time) => {
+        flip.currentTime = time
+        const { width, bottom } = head.getBoundingClientRect()
+        return { width, bottom, facing: new DOMMatrix(getComputedStyle(head).transform).m11 }
+      })
+    })
+    assert.ok(front.facing > 0 && back.facing < 0)
+    assert.ok(edge.width < front.width * 0.15 && back.width > front.width)
+    assert.ok(Math.abs(front.bottom - back.bottom) < 1)
     await shot(demo, 'big-orange-head')
     await demo.locator('.stage-reveal').waitFor()
     await ready.waitFor()

@@ -239,7 +239,7 @@ Public domain, U.S. government photograph and worldwide public domain release by
 
 ## Big Orange Head
 
-The [supplied painting](../assets/portraits/big-orange-head.png) is the source for both the [floating head](../public/art/human-orange.webp) and [suit](../public/art/human-suit.webp). The [clipping register](clippings.json) traces the sphere and jacket in the original 668 × 800 coordinates. Run `node scripts/print-humans.mjs` to rebuild both sprites. The shared screen drops the head onto the suit against the Cloud Palace sky. The same head marks forced wishes and replaces that player’s portrait for the reign. Distribution rights for the supplied image are unverified.
+The [supplied painting](../assets/portraits/big-orange-head.png) is the source for both the [floating head](../public/art/human-orange.webp) and [suit](../public/art/human-suit.webp). The [clipping register](clippings.json) traces the sphere and jacket in the original 668 × 800 coordinates. Run `node scripts/print-humans.mjs` to rebuild both sprites. The Steeplechase portrait and orange head form the two sides of one cutout. It flips and grows above the suit against the Cloud Palace sky. The same head marks forced wishes and replaces that player’s portrait for the reign. Distribution rights for the supplied image are unverified.
 
 ## Steeplechase Face
 

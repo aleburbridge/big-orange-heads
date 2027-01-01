@@ -73,15 +73,26 @@
   position: absolute;
   left: 50%;
   translate: -50% 0;
+}
+.head-player :is(.head-suit, .scrap) {
   filter: drop-shadow(0 1.6cqh 1.4cqh #100a2277);
 }
-.head-player .scrap {
+/* Both portraits turn on the same axis, with the lower edge anchored at the collar. */
+.head-flip {
   width: min(90cqw, 72cqh);
+  aspect-ratio: 1;
   bottom: 25%;
+  transform-origin: center bottom;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
 }
-.head-player .scrap-human {
-  width: min(64cqw, 44cqh);
-  display: none;
+.head-flip .scrap {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+.head-flip .scrap-orange {
+  transform: rotateY(180deg);
 }
 .head-suit {
   top: 73%;
@@ -116,15 +127,15 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .head-player .scrap-human {
-    display: block;
-    animation: head-before 1.5s var(--delay) both;
+  .head-player {
+    perspective: 180cqh;
+    perspective-origin: center 45%;
   }
-  .head-player .scrap-orange {
-    animation: head-land 3.6s var(--delay) both;
+  .head-flip {
+    animation: head-flip 2.5s var(--delay) ease-in-out both;
   }
-  .head-player .head-suit {
-    animation: head-recoil 1.9s var(--delay) both;
+  .head-suit {
+    animation: head-rise 0.45s var(--delay) ease-out both;
   }
   .head-player strong {
     animation: head-name 0.45s var(--delay) cubic-bezier(0.15, 0.75, 0.3, 1.25) both;
@@ -142,54 +153,33 @@
     animation-play-state: paused;
   }
 }
-@keyframes head-before {
+@keyframes head-flip {
   0% {
-    transform: translateY(180%) rotate(-25deg);
+    transform: rotateY(0deg) scale(0);
   }
-  32% {
-    transform: translateY(-12%) rotate(6deg);
+  18% {
+    transform: rotateY(0deg) scale(0.66);
   }
-  58% {
-    transform: rotate(-5deg);
+  28%,
+  38% {
+    transform: rotateY(0deg) scale(0.61);
   }
-  85% {
-    transform: translateY(5%) rotate(9deg);
+  44% {
+    transform: rotateY(-14deg) scale(0.59);
+  }
+  68% {
+    transform: rotateY(187deg) scale(1.035);
+  }
+  81% {
+    transform: rotateY(177deg) scale(0.975);
   }
   100% {
-    transform: translateY(50%) scale(0);
+    transform: rotateY(180deg) scale(1);
   }
 }
-@keyframes head-land {
-  0%,
-  26% {
-    transform: translateY(-110cqh) rotate(-40deg);
-  }
-  39% {
-    transform: translateY(22%) scale(0.7);
-  }
-  48% {
-    transform: translateY(-4%) rotate(4deg) scale(1.05);
-  }
-  59% {
-    transform: translateY(3%) rotate(-2deg) scale(0.97);
-  }
-  76% {
-    transform: translateY(-2%);
-  }
-}
-@keyframes head-recoil {
-  0% {
+@keyframes head-rise {
+  from {
     transform: translateY(100%);
-  }
-  23%,
-  70% {
-    transform: none;
-  }
-  79% {
-    transform: translateY(16%) rotate(4deg);
-  }
-  92% {
-    transform: translateY(-6%) rotate(-2deg);
   }
 }
 @keyframes head-name {

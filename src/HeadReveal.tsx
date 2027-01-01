@@ -33,8 +33,10 @@ export function HeadReveal({ players, paused }: Props) {
         {players.map(({ id, name, face }, i) => (
           <div className="head-player" key={id} style={{ '--delay': i * 95 + 'ms' } as CSSProperties}>
             <div className="head-suit" />
-            <Scrap kind="human" face={face} />
-            <Scrap kind="orange" />
+            <div className="head-flip">
+              <Scrap kind="human" face={face} />
+              <Scrap kind="orange" />
+            </div>
             <strong style={{ '--letters': Math.max(8, Array.from(name).length) } as CSSProperties}>
               {name}
             </strong>
