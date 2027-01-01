@@ -83,7 +83,7 @@
   overflow-wrap: anywhere;
   padding: min(6cqw, 4cqh) min(9cqw, 7cqh);
 }
-.phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner svg {
+.phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner :is(.hash-brown, .winner-mask) {
   display: none;
 }
 .phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner::before {

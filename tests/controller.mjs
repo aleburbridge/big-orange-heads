@@ -600,6 +600,16 @@ async function checkHandoff(page, { send }) {
     send({ ...state, phase, genie: 'grant', genieName: 'Grant', genieMask: 'oni' })
     await checkMask(page.locator(`.phone[data-phase="${phase}"] .idle .genie-face[data-mask="oni"]`))
   }
+  // The individual winner uses the public mask, including the incoming Genie after a showdown.
+  const result = { ...state, game: 'heartAttack', phase: 'wish', genieMask: 'oni' }
+  const cue = { kind: 'result', winner: 'Grant wins!', side: 'genie' }
+  send({ ...result, genie: 'grant', genieName: 'Grant', cue })
+  await page.locator('.winner-mask[src$="/masks/oni/genie.webp"]').waitFor()
+  send({ ...result, cue: { ...cue, winner: 'Humans win!', side: 'humans' } })
+  await page.locator('.round-banner .hash-brown').waitFor()
+  assert.equal(await page.locator('.winner-mask').count(), 0)
+  send({ ...result, phase: 'handoff', genieMask: 'cat', cue: { kind: 'result', winner: 'Pip wins!' } })
+  await page.locator('.winner-mask[src$="/masks/cat/genie.webp"]').waitFor()
   send({ ...state, phase: 'handoff', genieMask: 'cat', until: 3600 })
   const name = page.locator('.genie-name')
   await page.getByRole('heading', { name: 'Pip is the Genie' }).waitFor()
