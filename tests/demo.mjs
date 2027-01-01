@@ -13,10 +13,20 @@ export function waitForIsland(page) {
 
 export async function checkDemo(host, shot) {
   const room = await host.locator('.join-address').textContent()
-  const [demo] = await Promise.all([
-    host.context().waitForEvent('page'),
-    host.getByRole('button', { name: 'Play demo' }).click(),
-  ])
+  const playDemo = host.getByRole('button', { name: 'Play demo' })
+  const hit = await playDemo.boundingBox()
+  const label = playDemo.locator('span')
+  const icon = playDemo.locator('svg')
+  const labelY = (await label.boundingBox()).y
+  const iconY = (await icon.boundingBox()).y
+  await playDemo.hover()
+  await playDemo.evaluate(async (button) => {
+    await Promise.all(button.getAnimations({ subtree: true }).map((motion) => motion.finished))
+  })
+  assert.deepEqual(await playDemo.boundingBox(), hit)
+  assert.equal((await label.boundingBox()).y, labelY - 2)
+  assert.equal((await icon.boundingBox()).y, iconY - 2)
+  const [demo] = await Promise.all([host.context().waitForEvent('page'), playDemo.click()])
   const errors = []
   demo.on('pageerror', (e) => errors.push(String(e)))
   demo.setDefaultTimeout(14000)

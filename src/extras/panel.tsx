@@ -319,7 +319,7 @@ function Popup({
               onClick={() => play('buy')}
               disabled={view.gold < options.balance.dragonPriceGold}
             >
-              Buy for {options.balance.dragonPriceGold.toLocaleString()} gold
+              <span>Buy for {options.balance.dragonPriceGold.toLocaleString()} gold</span>
             </button>
           </>
         )}
@@ -367,7 +367,7 @@ function Bet({
         {offer.prediction.multiplier}× includes your stake. A loss costs {amount} gold.
       </p>
       <button className="extra-action" onClick={() => play('bet', amount)} disabled={!amount}>
-        {amount ? 'Wager ' + amount + ' gold' : 'Not enough gold'}
+        <span>{amount ? 'Wager ' + amount + ' gold' : 'Not enough gold'}</span>
       </button>
     </>
   )

@@ -235,10 +235,10 @@ export function Arena({
 
             <div className="replay">
               <button className="action" disabled={!canStart} onClick={start}>
-                <RotateCcw /> Rematch
+                <RotateCcw /> <span>Rematch</span>
               </button>
               <button className="action secondary" onClick={lobby}>
-                <House /> Lobby
+                <House /> <span>Lobby</span>
               </button>
             </div>
           </div>

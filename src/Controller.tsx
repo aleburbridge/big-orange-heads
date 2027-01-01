@@ -234,7 +234,7 @@ export function Controller({ room, connect }: ControllerProps) {
             >
               {resumeName && (
                 <button type="button" className="action secondary" onClick={() => join(resumeName, true)}>
-                  Rejoin as {resumeName}
+                  <span>Rejoin as {resumeName}</span>
                 </button>
               )}
               <div className="name-line">

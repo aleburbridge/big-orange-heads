@@ -273,15 +273,15 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           {!active && lobbyActions}
           {active?.phase === 'victory' ? null : !active ? (
             <button onClick={() => setPanel('rules')}>
-              <CircleHelp /> How to play
+              <CircleHelp /> <span>How to play</span>
             </button>
           ) : (
             <>
               <button onClick={actions.restart}>
-                <RotateCcw /> Restart
+                <RotateCcw /> <span>Restart</span>
               </button>
               <button onClick={actions.lobby}>
-                <House /> Lobby
+                <House /> <span>Lobby</span>
               </button>
             </>
           )}
@@ -432,7 +432,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   setPanel(undefined)
                 }}
               >
-                Remove seat
+                <span>Remove seat</span>
               </button>
             </>
           ) : panel === 'rules' ? (
@@ -454,7 +454,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
               </p>
               <p>Keep hold of your phone. Every throw is virtual.</p>
               <button className="action" onClick={() => setPanel(undefined)}>
-                Got it <Check />
+                <span>Got it</span> <Check />
               </button>
             </div>
           ) : panel === 'network' ? (
@@ -500,7 +500,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                 onClick={panel === 'restart' ? start : lobby}
                 disabled={panel === 'restart' && starting}
               >
-                {panel === 'restart' ? 'Restart game' : 'Return to lobby'}
+                <span>{panel === 'restart' ? 'Restart game' : 'Return to lobby'}</span>
               </button>
             </>
           )}

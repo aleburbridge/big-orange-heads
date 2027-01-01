@@ -118,7 +118,8 @@ export function controls(phone: Phone, sensor: Sensor) {
   const pad = el(root, 'button', 'pad')
   pad.type = 'button'
   const help = el(root, 'div', 'help')
-  const mode = el(root, 'button', 'mode', 'Enable motion')
+  const mode = el(root, 'button', 'mode')
+  const modeLabel = el(mode, 'span', 'mode-label', 'Enable motion')
   mode.type = 'button'
   const note = el(root, 'span', 'note', '')
   let wanted = false,
@@ -134,14 +135,14 @@ export function controls(phone: Phone, sensor: Sensor) {
     clearTimeout(watchdog)
     if (sensor.type === 'tilt') window.removeEventListener('deviceorientation', orient)
     else window.removeEventListener('devicemotion', motion)
-    mode.textContent = 'Enable motion'
+    modeLabel.textContent = 'Enable motion'
     note.textContent = status
   }
   function reading() {
     if (!wanted || disposed) return
     if (!live) {
       live = true
-      mode.textContent = 'Use touch'
+      modeLabel.textContent = 'Use touch'
       note.textContent = 'Motion active'
     }
     clearTimeout(watchdog)
@@ -158,7 +159,7 @@ export function controls(phone: Phone, sensor: Sensor) {
     if (!window.isSecureContext || !api) return touch('Motion unavailable · touch active')
     const token = ++request
     wanted = true
-    mode.textContent = 'Use touch'
+    modeLabel.textContent = 'Use touch'
     note.textContent = 'Checking motion…'
     try {
       const permission = api.requestPermission ? await api.requestPermission() : 'granted'
