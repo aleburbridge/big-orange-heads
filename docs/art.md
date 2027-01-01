@@ -25,7 +25,7 @@ The monster combines the active Genie mask with the existing butterfly, photogra
 
 ## Player stats
 
-Player cards use the supplied [Adobe Stock brain preview](https://stock.adobe.com/images/141669980) (141669980) at [brain.png](../public/art/stats/brain.png). The complete watermarked image is scaled in CSS. No license information accompanied the upload.
+Player cards display IQ as text. The supplied [Adobe Stock brain preview](https://stock.adobe.com/images/141669980) (141669980) is archived at [brain.png](../public/art/stats/brain.png). No license information accompanied the upload.
 
 The [black stat icons](../public/art/stats/) use rounded outlines. [Lucide](https://lucide.dev/icons/) supplies the brain, flexed biceps, heart, handshake and clover from `lucide-react` 1.96.0 with a 2.25-unit stroke. Love pairs the same heart in two sizes, with a 2-unit stroke on the smaller heart. [Phosphor](https://github.com/phosphor-icons/core) supplies the stacked coins and praying hands from its bold set in `@phosphor-icons/core` 2.1.1. The [license notices](../public/art/stats/LICENSE.txt) ship with the artwork.
 

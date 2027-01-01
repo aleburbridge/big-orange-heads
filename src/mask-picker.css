@@ -9,9 +9,7 @@
 }
 .mask-picker legend {
   padding-bottom: 0.55em;
-  font:
-    700 clamp(16px, 4.8vw, 21px) Georgia,
-    serif;
+  font: 700 clamp(16px, 4.8vw, 21px) var(--hand);
 }
 .mask-picker button {
   position: relative;

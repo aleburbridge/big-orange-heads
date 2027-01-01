@@ -81,20 +81,16 @@ try {
   assert.deepEqual(await page.locator('.who b').allTextContents(), ['Grant', 'Peaches', 'Olive', 'Pip'])
   assert.equal(await page.locator('.statblock[data-muted]').count(), 1)
   assert.equal(await page.locator('.statblock svg').count(), 0)
-  assert.equal(await page.locator('.statblock img[src$="/stats/brain.png"]').count(), 3)
+  assert.equal(await page.locator('.statblock .stats img').count(), 0)
   const genieStats = page.locator('.statblock:has(.scrap-genie) .stats')
   assert.equal(await genieStats.innerText(), 'Genie')
-  assert.equal(await genieStats.locator('img').count(), 0)
   for (const card of await page.locator('.statblock').all()) {
     const name = await card.locator('.who').boundingBox()
     const score = await card.locator('.stats').boundingBox()
     assert.ok(name.y < score.y + score.height && score.y < name.y + name.height)
   }
-  const stats = page.locator('.statblock:has(.scrap-human) .stats').first()
-  const names = ['IQ']
-  assert.deepEqual(await stats.getByRole('img').evaluateAll((icons) => icons.map((icon) => icon.alt)), names)
-  await stats.locator('img').evaluateAll((icons) => Promise.all(icons.map((icon) => icon.decode())))
-  assert.equal(await stats.locator('b').count(), names.length)
+  const stats = page.locator('.statblock:has(.scrap-human) .stats')
+  assert.deepEqual(await stats.allTextContents(), ['100 IQ', '100 IQ', '100 IQ'])
   await phone.locator('.phone[data-genie] .role').waitFor()
   assert.equal(await phone.locator('.phone-bar .stat-icon').count(), 0)
   assert.match(await phone.locator('.phone-bar .role').innerText(), /Genie · 3 ♥$/)

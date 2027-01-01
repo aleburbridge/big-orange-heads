@@ -3,7 +3,6 @@ import { Scrap } from './common'
 import { isReady, isShowdown } from './messages'
 import type { MatchView } from './views'
 import { Jumbotron } from './Jumbotron'
-import { StatIcon } from './StatIcon'
 import './scoreboard.css'
 
 export function Scoreboard({ game: g }: { game: MatchView }) {
@@ -46,13 +45,7 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
                 )}
               </div>
               <div className="stats">
-                {p.id === g.genie ? (
-                  <b className="royal">Genie</b>
-                ) : (
-                  <>
-                    <StatIcon stat="iq" /> <b>{p.iq} IQ</b>
-                  </>
-                )}
+                {p.id === g.genie ? <b className="royal">Genie</b> : <b>{p.iq} IQ</b>}
               </div>
             </div>
           )

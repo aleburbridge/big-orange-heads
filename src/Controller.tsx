@@ -10,7 +10,6 @@ import { MaskPicker } from './MaskPicker'
 import { GenieName } from './GenieName'
 import { DepthScene, useDepthTilt } from './DepthScene'
 import { Orrery } from './sky/Orrery'
-import { StatIcon } from './StatIcon'
 import { RoundPanel } from './RoundPanel'
 import { showdownTitle, showdownReady } from './showdown'
 import { isLive, isReady, isShowdown, type Snapshot } from './messages'
@@ -153,7 +152,7 @@ export function Controller(props: ControllerProps) {
               {!isGenie && !isLive(view.phase) && (
                 <>
                   {' '}
-                  · <StatIcon stat="iq" /> {view.player.iq}
+                  · {view.player.iq} IQ
                   {view.iqChange !== undefined && view.iqChange !== 0 && (
                     <b className="iq-shift">
                       {' '}

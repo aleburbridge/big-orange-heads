@@ -20,9 +20,6 @@ try {
     const print = await page.locator('.match .depth-scene').evaluate((scene) => {
       const copy = scene.cloneNode(true)
       copy.removeAttribute('style')
-      for (const icon of copy.querySelectorAll('img.stat-icon')) {
-        icon.src = '../public/art/stats/' + icon.src.split('/').pop()
-      }
       for (const icon of copy.querySelectorAll('.scrap-human')) {
         const url = icon.style.getPropertyValue('--human-icon')
         if (url)
