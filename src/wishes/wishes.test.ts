@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import defaults from '../../spec/big-orange-heads-options.json'
 import {
+  displayWish,
   createBus,
   createCatalog,
   createPlayer,
@@ -161,12 +162,12 @@ describe('physical deck and independent catalog draws', () => {
 describe('readability and selection', () => {
   const curve = defaults.iq.wingdingsPercentByIQ
   it.each([
-    [100, 0.049, true],
+    [100, 0, false],
     [100, 0.05, false],
-    [1, 0.949, true],
-    [1, 0.95, false],
-    [25, 0.649, true],
-    [25, 0.65, false],
+    [1, 0.989, true],
+    [1, 0.99, false],
+    [25, 0.749, true],
+    [25, 0.75, false],
     [115, 0.05, false],
   ])('IQ %i at roll %f', (iq, roll, result) => {
     const {
@@ -179,11 +180,26 @@ describe('readability and selection', () => {
     expect(offer(b, 'humans').cards.every((card) => card.wingdings === result)).toBe(true)
   })
 
+  it('substitutes characters independently and preserves spaces at 20 IQ', () => {
+    let i = 0
+    const {
+      players: [a],
+      offer,
+    } = setup(3, () => (++i % 5 === 0 ? 0.9 : 0.2))
+    a.stats.iq = 20
+    i = 0
+    const card = offer(a, 'humans').cards[0]
+    const view = displayWish(card)
+    expect(view.name).not.toEqual(card.name)
+    expect(card.obscured?.slice(0, 10)).toBe('1111011110')
+    expect(view.name.split(' ')).toHaveLength(card.name.split(' ').length)
+    expect(displayWish(offer(a, 'humans').cards[0])).toEqual(view)
+  })
   it('interpolates numerically with clamped endpoints', () => {
     expect(wingdingsChance(curve, -1)).toBe(1)
-    expect(wingdingsChance(curve, 37.5)).toBe(0.5)
-    expect(wingdingsChance(curve, 87.5)).toBe(0.1)
-    expect(wingdingsChance(curve, 500)).toBe(0.05)
+    expect(wingdingsChance(curve, 37.5)).toBe(0.625)
+    expect(wingdingsChance(curve, 87.5)).toBe(0.125)
+    expect(wingdingsChance(curve, 500)).toBe(0)
   })
 
   it('keeps independent slot rolls on reconnect, awards the saved flag once, and checks offer identity', () => {
@@ -198,15 +214,16 @@ describe('readability and selection', () => {
     const reward = vi.fn()
     bus.on('wish.progress', reward)
     grant(a, 'fluentInWingdings')
-    rng.mockReturnValueOnce(0.99).mockReturnValueOnce(0.04).mockReturnValueOnce(0.05)
+    a.stats.iq = 95
+    rng.mockReturnValueOnce(0.04)
     const first = offer(a, 'humans')
-    expect(first.cards.map((c) => c.wingdings)).toEqual([false, true, false])
+    expect(first.cards.map((c) => c.wingdings)).toEqual([true, false, false])
     a.stats.iq = 0
     expect(offer(a, 'humans')).toBe(first)
     expect(resolve({ ...first }, [1], () => false)).toBe(false)
     for (const slots of [[-1], [3], [0.5], [NaN], [], [0, 1]])
       expect(resolve(first, slots, () => false)).toBe(false)
-    expect(resolve(first, [1], () => false)).toBe(true)
+    expect(resolve(first, [0], () => false)).toBe(true)
     expect(resolve(first, [1], () => false)).toBe(false)
     expect(reward).toHaveBeenCalledExactlyOnceWith({ playerId: a.id, copies: 1 })
     expect(a.wishIds).toHaveLength(2)

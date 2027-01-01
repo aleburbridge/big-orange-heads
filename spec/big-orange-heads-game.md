@@ -37,9 +37,9 @@ A disconnected phone pauses play for everyone. Reopen the room in the same brows
 Spin the wheel once per set. Async Chess and Horse Race are best of three. Throw Your Phone in the Air, Punching, Don’t Spill, Temple Run, Heart Attack, Penguin’s Arena and Thing-Thing Arena Classic are one-offs. A game can also use best of five. Every available minigame has one equal slice. A spin leaves the wheel intact, so the same game can come up again.
 
 1. **Play the selected minigame.** Each minigame gives the Genie cheats and adjusts them to the number of players. Apply the minigame’s IQ change before offering wishes.
-2. **The winners choose wishes.** Each winning human draws three cards from the deck. A winning Genie gets five eligible options from the catalog. Repeatable picks also enter the deck. Choose one card, or two different cards if you already had a big orange head when the offer appeared. There’s no need to rank your picks. Two separate copies of the same wish are valid picks. Once all winners confirm or time out, resolve their picks. If a wish needs a partner, its owner chooses privately before the shared reveal.
+2. **The winners choose wishes.** Each winning human draws three cards from the deck. A winning Genie gets five eligible options from the catalog. Repeatable picks also enter the deck. Choose one card, or two different cards if you already had a big orange head when the offer appeared. There’s no need to rank your picks. Two separate copies of the same wish are valid picks. If another round is due, the losing side chooses its perk at the same time. Resolve both choices when everyone confirms or time runs out. If a wish needs a partner, its owner chooses privately before the shared reveal.
 3. **Score the round.** A one-off ends now. In a best of three or five, the first side to two or three wins respectively wins the set.
-4. **If there’s a rematch**, the losing side chooses a perk for that round only. A losing Genie picks directly. Losing humans each vote and the host draws one ballot at random. Skip this if the game has no modifiers. Replay the selected game from step 1. Each new set starts without a perk.
+4. **If there’s a rematch**, use the chosen perk for that round only. A losing Genie picks directly. Losing humans each vote and the host draws one ballot at random. Skip this if the game has no modifiers. Replay the selected game from step 1. Each new set starts without a perk.
 5. **Award the set.** A human win adds 25 shared Genieousness. A Genie win adds 3 Humanity. These amounts are the same for every set length.
 6. **Check for a showdown.** At 100 or more Genieousness, play a Genie Showdown. Otherwise keep the Genie. Spin for a new set at 0–0.
 
@@ -167,7 +167,7 @@ Each ✦ earns one **Terrorize the Game** token. Switch between Pachinko and the
 
 The showdown gives no ordinary round or set rewards and never advances the IQ penalty. When a winner emerges, controls close and unused balls and tokens expire. Finish falling Pachinko balls and pay stat prizes to the outgoing Genie, including separate gains for each hit. Late tokens expire. Settle bets, change roles and reset both meters.
 
-**Changing roles leaves your IQ unchanged.** The first Genie starts at 100 IQ like everyone else. If you become the Genie at 25 IQ, you keep 25 IQ and each wish has the same 65% chance of appearing in Wingdings as it would for a human.
+**Changing roles leaves your IQ unchanged.** The first Genie starts at 100 IQ like everyone else. If you become the Genie at 25 IQ, you keep 25 IQ and each character has a 25% chance of remaining readable.
 
 ## Living with a big orange head
 
@@ -216,7 +216,7 @@ Each row describes one copy. On a stacked phone layout the first card counts as 
 | # | Wish | Rarity | Card text |
 | --- | --- | --- | --- |
 | 1 | **Leftmost Wish** | Common | Every time you choose the leftmost wish, gain 2 IQ. |
-| 2 | **Middle Management** | Common | Whenever you pick the middle wish, collect 25 gold for your administrative work. |
+| 2 | **Middle Management** | Common | Pick the middle wish for +25 gold. |
 | 3 | **I’ll Have What They’re Having** | Common | Whenever another player picks a wish you already own, gain 2 respect. |
 | 4 | **Fluent in Wingdings** | Legendary | Whenever you choose a wish written in Wingdings, gain 5 shared Genieousness as a human or 1 Humanity as Genie. |
 | 5 | **Freshly Squeezed** | Common | Whenever another player gets a big orange head, collect 40 gold. |
@@ -226,7 +226,7 @@ Each row describes one copy. On a stacked phone layout the first card counts as 
 
 | # | Wish | Rarity | Card text |
 | --- | --- | --- | --- |
-| 7 | **The Comeback Kid** | Common | Win a minigame immediately after losing one to gain 2 strength. |
+| 7 | **The Comeback Kid** | Common | Lose one round, then win the next for +2 strength. |
 | 8 | **I Voted for the Other One** | Uncommon | Whenever you vote for one modifier and your side draws another, gain 5 shared Genieousness. |
 | 9 | **Thoughts and Prayers** | Common | Every third minigame you lose, gain 100 piousness. |
 | 10 | **My Nakama** | Legendary | Choose another player. Whenever they gain strength, gain 1 permanent strength. Lose 1 IQ for every 2 strength earned this way. |
@@ -249,8 +249,8 @@ Everyone starts with the same stats, including the first Genie. Wishes, minigame
 
 ### What IQ does to your wishes
 
-* **At 100 IQ**, each wish has a **5% chance** of appearing in Wingdings. Each card rolls separately and stays the same while you decide.
-* **As IQ falls**, the chance rises. It starts at 5% for 100 IQ or more and reaches 15% at 75 IQ, 35% at 50 IQ, 65% at 25 IQ, 95% at 1 IQ and **100% at 0 IQ** for ordinary wishes.
+* Your IQ is the percentage chance that each character stays readable. At 100 IQ or more you can read everything. At 20 IQ about one character in five remains readable. At zero, all characters become Wingdings.
+* Spaces stay in place. The same letters stay visible until you choose. A wish with any Wingdings counts for Fluent in Wingdings.
 * **Humans at 0 IQ without a head** see “BIG ORANGE HEAD!!!” in every slot. The original effects are lost.
 * **Humans with a big orange head** choose two ordinary wishes written entirely in Wingdings on future offers.
 * **The Genie at 0 IQ** sees every wish in Wingdings. All wishes keep their normal effects, and the Genie can still gain IQ.

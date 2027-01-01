@@ -464,6 +464,7 @@ describe('Private choices, clocks and persistent effects', () => {
   it('restores the same draft on reconnect and reveals all selections only after the last lock', () => {
     const { s, begin, state, pick, advance, connected } = setup(4)
     const [, a, b] = s.players
+    a.stats.iq = b.stats.iq = 80
     begin().finish('humans')
     const one = state(a.id).prompt!,
       two = state(b.id).prompt!
@@ -661,7 +662,7 @@ describe('Wheel and extensions', () => {
     const voter = s.players[4]
     voter.stats.luck = 10000
     s.wishes.grant(voter, 'iVotedForTheOtherOne')
-    finish('genie')
+    begin().finish('genie')
     const drawn = vi.fn()
     s.bus.on('modifier.drawn', drawn)
     const old = s.prompts.get(voter.id)!.id
@@ -676,6 +677,7 @@ describe('Wheel and extensions', () => {
       votesByPlayer: { p1: 'extra', p2: 'extra', p3: 'extra', p4: 'fast' },
     })
     expect(s.view().genieousness).toBe(5)
+    expire()
     expect(begin().modifier).toMatchObject({ id: 'extra', side: 'humans' })
   })
 })
@@ -702,7 +704,7 @@ describe('Set formats and progression', () => {
         if (i) expect(r.modifier?.side).toBe(sequence[i - 1] === 'G' ? 'humans' : 'genie')
         const winner = letter === 'G' ? 'genie' : 'humans'
         r.finish(winner)
-        expect(s.prompts.size).toBe(letter === 'G' ? 1 : 3)
+        expect(s.prompts.size).toBe(i + 1 < sequence.length ? 4 : letter === 'G' ? 1 : 3)
         expect(scored).toHaveBeenCalledTimes(i)
         lockAll()
         expect(s.view().phase).toBe('reveal')
@@ -711,9 +713,8 @@ describe('Set formats and progression', () => {
         expect(scored).toHaveBeenCalledTimes(i + 1)
         if (i + 1 < sequence.length) {
           expect(ended).not.toHaveBeenCalled()
-          expect(s.view().phase).toBe('vote')
+          expect(s.view().phase).toBe('ready')
           expect(modifiers).toHaveBeenLastCalledWith(letter === 'G' ? 'humans' : 'genie')
-          lockAll()
         }
       }
       const genieWon = sequence.endsWith('G')
@@ -773,8 +774,8 @@ describe('Immediate victory and rematch', () => {
     })
     if (phase === 'playing') begin()
     if (phase === 'wish') begin().finish('genie')
-    if (phase === 'vote') finish('genie')
-    expect(s.view().phase).toBe(phase)
+    if (phase === 'vote') begin().finish('genie')
+    expect(phase === 'vote' ? state('p1').phase : s.view().phase).toBe(phase)
     const before = s.view().genieWins
     for (const human of s.players.slice(1)) human.hasOrangeHead = true
     s.tick()

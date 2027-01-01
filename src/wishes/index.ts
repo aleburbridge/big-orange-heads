@@ -16,6 +16,7 @@ export type WishView = {
   text: string
   rarity: Rarity | 'head'
   wingdings: boolean
+  obscured?: string
 }
 export type WishOffer = { playerId: string; picks: number; cards: WishView[] }
 
@@ -32,10 +33,17 @@ export function symbols(value: string) {
 
 // Keep the source words and slot identity on the host until reveal.
 export function displayWish(card: WishView, hidden = card.wingdings) {
-  const { name, text, rarity } = card
+  const { name, text, rarity, obscured } = card
+  let i = 0
+  const render = (value: string) =>
+    !hidden
+      ? value
+      : !obscured
+        ? symbols(value)
+        : Array.from(value, (c) => (c === ' ' ? c : obscured[i++] === '1' ? symbols(c) : c)).join('')
   return {
-    name: hidden ? symbols(name) : name,
-    text: hidden ? symbols(text) : text,
+    name: render(name),
+    text: render(text),
     rarity,
     wingdings: hidden,
   }
@@ -50,7 +58,9 @@ const head: WishView = {
 }
 
 type Activation = { playerId: string; wishId: string; progress: WishProgress; partnerId?: string }
-type Deal = { playerId: string; wingdings: boolean[] } & (
+const letters = (card: { name: string; text: string }) =>
+  Array.from((card.name + card.text).replaceAll(' ', ''))
+type Deal = { playerId: string; wingdings: boolean[]; obscured: string[] } & (
   { hand: Copy[]; replacement: boolean; ids?: never } | { ids: string[]; hand?: never; replacement?: never }
 )
 export type WishState = {
@@ -136,6 +146,24 @@ export function validateWishState(
         [...known].filter((id) => !claimed.includes(id)),
       )
     }
+    const source = hand ? hand.map((copy) => copy.wishId) : ids
+    check(
+      Array.isArray(deal.obscured) &&
+        deal.obscured.length === size &&
+        source.every((id, i) => {
+          const mask = deal.obscured[i]
+          const card = cards.get(id)
+          return (
+            card &&
+            typeof mask === 'string' &&
+            /^[01]+$/.test(mask) &&
+            mask.length === letters(card).length &&
+            mask.includes('1') === wingdings[i] &&
+            (!players.find((p) => p.id === playerId)?.hasOrangeHead || !mask.includes('0'))
+          )
+        }),
+      'wish character masks',
+    )
   }
   validateDeck(saved.deck, held, cards, options.deck.humanOfferSize * (players.length - 1))
 }
@@ -204,7 +232,7 @@ export function createWishEngine(
     const player = owner(playerId)
     const ids = hand ? hand.map((copy) => copy.wishId) : deal.ids
     const cards = ids.map((id, i) =>
-      replacement ? { ...head } : { ...describe(id), wingdings: wingdings[i] },
+      replacement ? { ...head } : { ...describe(id), wingdings: wingdings[i], obscured: deal.obscured[i] },
     )
     const offer = { playerId, picks: player.hasOrangeHead ? 2 : 1, cards }
     active.set(playerId, { player, offer, deal })
@@ -260,13 +288,29 @@ export function createWishEngine(
 
     const playerId = player.id
     const chance = wingdingsChance(options.iq.wingdingsPercentByIQ, player.stats.iq)
+    function visibility(ids: string[], replacement = false) {
+      const obscured = ids.map((id) =>
+        letters(describe(id))
+          .map(() => (!replacement && rng() < chance ? '1' : '0'))
+          .join(''),
+      )
+      return { obscured, wingdings: obscured.map((bits) => bits.includes('1')) }
+    }
     if (side === 'genie') {
       const ids = deck.genieOptions()
-      return open({ playerId, ids, wingdings: ids.map(() => rng() < chance) })
+      return open({ playerId, ids, ...visibility(ids) })
     }
     const hand = deck.deal()
     const replacement = !player.hasOrangeHead && player.stats.iq === 0
-    return open({ playerId, hand, replacement, wingdings: hand.map(() => !replacement && rng() < chance) })
+    return open({
+      playerId,
+      hand,
+      replacement,
+      ...visibility(
+        hand.map((c) => c.wishId),
+        replacement,
+      ),
+    })
   }
 
   // The host keeps this object. Phones submit slot numbers, never replacement cards.

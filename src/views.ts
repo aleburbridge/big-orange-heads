@@ -18,7 +18,11 @@ export function controllerView(
     type: 'state',
     cue,
     session,
-    phase: match.phase,
+    // Keep the existing vote controls private to the losing seats.
+    phase:
+      match.phase === 'wish' && match.prompts.has(player.id) && match.losers.some((p) => p.id === player.id)
+        ? 'vote'
+        : match.phase,
     roundId: match.roundId,
     number: match.number,
     game: match.phase === 'spin' ? '' : match.game,

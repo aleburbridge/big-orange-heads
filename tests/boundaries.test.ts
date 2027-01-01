@@ -268,7 +268,7 @@ it('rejects a single head substituted into a dealt hand or a second display copy
   const copy = first.hand![0]
   const original = copy.wishId
   copy.wishId = 'bigOrangeHead'
-  expect(() => new Session(saved, runtime)).toThrow('wish deck copies')
+  expect(() => new Session(saved, runtime)).toThrow(/wish character masks|wish deck copies/)
   copy.wishId = original
   const offer = structuredClone(offers[0])
   offer.cards[0].id = 'bigOrangeHead'
@@ -305,7 +305,7 @@ it('retains the original hand and whole-hand replacement when IQ changes after d
   expect(session.wishes.offers()).toEqual(offers)
   expect(session.checkpoint().wishes).toEqual(saved.wishes)
   expect(random).not.toHaveBeenCalled()
-  for (const { playerId } of offers) {
+  for (const playerId of [...session.prompts.keys()]) {
     session.input(playerId, {
       type: 'choice',
       id: session.prompts.get(playerId)!.id,

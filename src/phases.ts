@@ -1,3 +1,5 @@
+import { rematchOptions } from './progressionRules'
+import type { Game, Side } from './types'
 import type { GameState, Intermission, Reveal } from './gameState'
 import type { Player } from './types'
 import { updateDraft, type Prompt, type Choice } from './prompts'
@@ -6,7 +8,13 @@ import { type createWishes, displayWish } from './wishes'
 type Prompts = Map<string, Prompt>
 type Ballot = { id: string; label: string }
 export type Decision =
-  | { phase: 'wish'; prompts: Prompts; iqChanges: Map<string, number>; summary: string }
+  | {
+      phase: 'wish'
+      ballots: readonly Ballot[]
+      prompts: Prompts
+      iqChanges: Map<string, number>
+      summary: string
+    }
   | { phase: 'partner'; prompts: Prompts; candidates: Map<string, string[]>; reveal: Reveal }
   | { phase: 'vote'; prompts: Prompts; ballots: Ballot[] }
 
@@ -18,6 +26,10 @@ export type Stage =
   | Decision
 
 type Context = {
+  currentGame: Game
+  winner?: Side
+  humanWins: number
+  genieWins: number
   roundId: string
   wishes: ReturnType<typeof createWishes>
   losers: readonly Player[]
@@ -50,15 +62,29 @@ export function enterPhase(context: Context, state: Intermission, ready: string[
     case 'showdownReady':
     case 'ready':
       return { phase: state.phase, ready: new Set(ready) }
-    case 'wish':
+    case 'wish': {
       for (const offer of wishes.offers())
         prompt(
           offer.playerId,
           offer.cards.map((card) => displayWish(card)),
           offer.picks,
         )
-      decision = { phase: 'wish', prompts, iqChanges: new Map(state.iqChanges), summary: state.summary }
+      const ballots = rematchOptions(context, context.currentGame)
+      if (ballots.length)
+        for (const p of context.losers)
+          prompt(
+            p.id,
+            ballots.map((b) => ({ name: b.label })),
+          )
+      decision = {
+        phase: 'wish',
+        ballots,
+        prompts,
+        iqChanges: new Map(state.iqChanges),
+        summary: state.summary,
+      }
       break
+    }
     case 'partner': {
       const candidates = new Map<string, string[]>()
       for (const choice of wishes.partnerChoices()) {

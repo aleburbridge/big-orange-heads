@@ -137,7 +137,7 @@ function run(initial: GameState, restore: boolean, seed?: number) {
   }
   expect(history.at(-1)!.saved.set).toBe(3)
   phases.delete('partner') // Only dealt in runs that pick a partnership wish.
-  expect(phases).toEqual(new Set(['spin', 'ready', 'wish', 'reveal', 'vote']))
+  expect(phases).toEqual(new Set(['spin', 'ready', 'wish', 'reveal']))
   match.dispose()
   return history
 }

@@ -30,10 +30,11 @@ function setup() {
     m.tick()
   }
   const expire = () => advance(m.until - now)
-  const play = () => {
+  const play = (voter?: string) => {
     for (const p of roster) m.markReady(p.id)
     expect(m.begin()).toBe(true)
     m.finish('genie', () => {})
+    if (voter) m.choose(voter, m.prompts.get(voter)!.id, [1], true)
     expire()
     expire()
   }
@@ -50,9 +51,7 @@ it('honors a pending showdown even if the Genie wins the set and pays the outgoi
   m.wishes.choosePartner(ally.id, old.id)
   m.wishes.grant(ally, 'iVotedForTheOtherOne')
   next.hasOrangeHead = true
-  play()
-  expect(m.phase).toBe('vote')
-  for (const [id, p] of m.prompts) m.choose(id, p.id, [id === ally.id ? 1 : 0], true)
+  play(ally.id)
   expect(m.genieousness).toBe(100)
   expect(m.phase).toBe('ready')
   play()

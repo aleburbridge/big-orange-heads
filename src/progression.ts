@@ -204,12 +204,23 @@ export class Progression {
     this.dispose()
     return true
   }
+  private resolvePerk({ ballots, prompts }: Extract<Decision, { ballots: unknown }>) {
+    if (!ballots.length) return
+    const votesByPlayer: Record<string, string> = Object.fromEntries(
+      this.losers.map(({ id }) => [id, ballots[prompts.get(id)!.draft[0]].id]),
+    )
+    const selectedId =
+      this.losingSide === 'genie' ? votesByPlayer[this.genie] : drawVote(votesByPlayer, this.deps.random)
+    this.modifier = { ...ballots.find((b) => b.id === selectedId)!, side: this.losingSide }
+    this.bus.emit('modifier.drawn', { selectedId, votesByPlayer })
+  }
   private resolve(decision: Decision) {
     let reveal: Reveal
     switch (decision.phase) {
       case 'wish': {
         reveal = this.wishes.resolveAll(decision.prompts, this.victory)
         if (this.phase === 'victory') return
+        this.resolvePerk(decision)
         if (this.wishes.partnerChoices().length) {
           this.decision({ phase: 'partner', choices: [], reveal })
           return
@@ -222,14 +233,7 @@ export class Progression {
           this.wishes.choosePartner(id, decision.candidates.get(id)![p.draft[0]])
         break
       case 'vote': {
-        const { ballots, prompts } = decision
-        const votesByPlayer: Record<string, string> = Object.fromEntries(
-          Array.from(prompts, ([id, p]) => [id, ballots[p.draft[0]].id]),
-        )
-        const selectedId =
-          this.losingSide === 'genie' ? votesByPlayer[this.genie] : drawVote(votesByPlayer, this.deps.random)
-        this.modifier = { ...ballots.find((b) => b.id === selectedId)!, side: this.losingSide }
-        this.bus.emit('modifier.drawn', { selectedId, votesByPlayer })
+        this.resolvePerk(decision)
         this.prepare()
         return
       }
@@ -244,9 +248,7 @@ export class Progression {
     this.number++
     const game = this.currentGame
     if (!setWinner(this, game)) {
-      const ballots = [...(game.modifierOptions?.(this.losingSide) ?? [])]
-      if (ballots.length) this.decision({ phase: 'vote', choices: [], ballots })
-      else this.prepare()
+      this.prepare()
       return
     }
     if (this.winner === 'humans') this.genieousness += 25

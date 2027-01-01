@@ -19,6 +19,11 @@ export function sideOf(id: string, genie: string): Side {
 export function losingSide(winner?: Side): Side {
   return winner === 'humans' ? 'genie' : 'humans'
 }
+export function rematchOptions(state: Score & { winner?: Side }, game: Game) {
+  const { winner } = state
+  if (!winner || (winner === 'genie' ? state.genieWins : state.humanWins) + 1 >= winsRequired(game)) return []
+  return game.modifierOptions?.(losingSide(winner)) ?? []
+}
 export function resolveModifier(game: Game, modifier: GameState['modifier']) {
   if (!modifier) return
   const { id, side } = modifier
@@ -88,7 +93,9 @@ export function validateProgression(state: GameState, games: Record<string, Game
   if ((phase === 'ready' || phase === 'vote') && winner)
     check((winner === 'genie' ? state.genieWins : state.humanWins) > 0, 'winner missing from score')
   if (state.modifier) {
-    check(played && (phase === 'ready' || phase === 'victory'), 'modifier outside rematch')
+    const pending =
+      (phase === 'partner' || phase === 'reveal') && rematchOptions(state, games[state.game]).length > 0
+    check(pending || (played && (phase === 'ready' || phase === 'victory')), 'modifier outside rematch')
     check(!winner || state.modifier.side === losingSide(winner), 'modifier must help the losing side')
     resolveModifier(games[state.game], state.modifier)
   }
@@ -137,7 +144,8 @@ export function validateProgression(state: GameState, games: Record<string, Game
     )
   }
   if (phase === 'wish' || phase === 'vote' || phase === 'partner') {
-    const expected = phase === 'vote' ? losers : winners
+    const joint = phase === 'wish' && rematchOptions(state, games[state.game]).length > 0
+    const expected = phase === 'vote' ? losers : joint ? ids : winners
     checkIds(
       'pending choices',
       state.choices.map(([id]) => id),

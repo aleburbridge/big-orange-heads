@@ -271,15 +271,18 @@ try {
   await shot(host, 'horse-results')
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
   await host.locator('.stage-wish [data-mood="tragedy"]').waitFor()
-  await genie.locator('.idle [data-mood="tragedy"]').waitFor()
+  await genie.locator('.choices').waitFor()
+  const drama = await glow(host.locator('.stage-wish .genie-smoke'))
+  assert.notEqual(drama, opal)
   await checkScoreboard()
   assert.equal(
     await host.locator('.score-message .dot-type').last().textContent(),
-    '0/' + humans.length + ' locked in',
+    '0/' + phones.length + ' locked in',
   )
   const roster = await host.locator('.roster').boundingBox()
   assert.ok(roster.y > host.viewportSize().height / 2)
   assert.equal(await host.locator('.statblock .stats b').count(), phones.length * 7)
+  await choose(genie)
   await human.locator('.pick.head').nth(1).click()
   await human.waitForTimeout(120)
   await human.reload()
@@ -309,7 +312,7 @@ try {
   await genie.locator('.phone-bar').getByRole('img', { name: 'IQ' }).waitFor()
   assert.match(await genie.locator('.phone-bar .role').innerText(), /\b100\b/)
   const vote = async () => {
-    await host.locator('.stage-vote .spirit-palace').waitFor()
+    await host.locator('.stage-wish').waitFor()
     // The losing Genie picks directly. Other seats leave the vote immediately.
     await choose(genie)
   }
@@ -331,8 +334,8 @@ try {
     if (n === 1) await shot(human, 'wishes')
     else await shot(host, 'set-win')
     await Promise.all(humans.map((p) => choose(p)))
-    await host.waitForSelector('.stage-reveal')
     if (n === 1) await vote()
+    await host.waitForSelector('.stage-reveal')
   }
   await host.waitForSelector('.stage-ready')
   assert.match(await host.locator('.room-mark').innerText(), /Set 2/i)
@@ -480,11 +483,9 @@ try {
       if (await last.evaluate((card) => card.classList.contains('legendary')))
         await human.locator('.pick:not(.legendary)').first().click()
       await take.click()
-      const face = host.locator('.stage-vote .spirit-human .genie-portrait')
-      assert.match(await background(face), /\/art\/human\.webp/)
-      assert.equal(await host.locator('.round-palace .butterfly:visible').count(), 0)
       await choose(genie)
-      assert.equal(await background(genie.locator('.locked .genie-portrait')), await background(face))
+      assert.match(await background(genie.locator('.locked .genie-portrait')), /\/art\/human\.webp/)
+      assert.equal(await genie.locator('.locked .genie-lamp').count(), 0)
     }
     console.log('Passed · ' + name + ' and wish transition')
     await toLobby()

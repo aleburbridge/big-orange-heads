@@ -174,7 +174,9 @@ function Stage({ game: g }: { game: MatchView }) {
                     : 'Humans, vote!'
                   : g.phase === 'partner'
                     ? 'Choose a partner'
-                    : 'Make a wish'}
+                    : g.locks.size === g.players.length
+                      ? 'Wishes & perks'
+                      : 'Make a wish'}
               </CutType>
             </h1>
             {g.phase === 'partner' && <p>Partners stay together all game.</p>}

@@ -718,7 +718,7 @@ const items = [
   { name: 'Leftmost Wish', text: 'Every time you choose wish #1, gain 2 IQ.' },
   {
     name: 'Middle Management',
-    text: 'Whenever you pick the middle wish, collect 25 gold for your administrative work.',
+    text: 'Pick the middle wish for +25 gold.',
   },
   { name: 'Freshly Squeezed', text: 'Whenever another player gets a big orange head, collect 40 gold.' },
   {

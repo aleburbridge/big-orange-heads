@@ -114,6 +114,7 @@ it.each([
       place('middleManagement', 2)
     })
     m.begin().finish('humans')
+    m.choose('a')
     if (reverseSeats)
       m.resume('wish', ({ players }) => {
         ;[players[1], players[2]] = [players[2], players[1]]
@@ -166,18 +167,18 @@ it('continues through every intermission, reclaiming the same hands and resolvin
     expect(m.views.get('c')!.prompt).toEqual({ ...old, id: expect.any(String) })
     m.s.input('c', { type: 'choice', id: old.id, slots: [0], confirm: true })
     expect(m.s.view().phase).toBe('wish')
+    if (n === 1) {
+      expect(m.views.get('a')?.phase).toBe('vote')
+      m.choose('a', [1], false)
+      m.resume('wish')
+      expect(m.views.get('a')!.prompt!.draft).toEqual([1])
+      m.choose('a', [1])
+    }
     m.choose('c', [1])
     expect(m.s.checkpoint().wishes.deck.discard.slice(-drawn.length)).toEqual(drawn)
     m.resume('reveal')
     m.expire()
     if (n === 2) break
-    m.choose('a', [1], false)
-    const vote = m.s.checkpoint()
-    if (vote.phase !== 'vote') throw Error('Expected a vote')
-    vote.ballots[1].label = 'Wrong effect'
-    expect(() => new Session(vote, m.runtime)).toThrow('ballot labels')
-    m.resume('vote')
-    m.choose('a', [1])
     expect(m.s.view().humanWins).toBe(n)
     expect(m.s.view().modifier?.id).toBe('two')
   }
@@ -211,7 +212,6 @@ it('preserves a paused deadline, a two-card draft and a Genie offer without draw
   m.advance(1)
   expect(m.s.players[1].wishIds).toHaveLength(2)
   m.expire()
-  m.expire()
   m.begin().finish('genie')
   const original = m.s.wishes.offers()[0]
   expect(m.s.checkpoint().wishes.pending).toEqual([
@@ -219,12 +219,14 @@ it('preserves a paused deadline, a two-card draft and a Genie offer without draw
       playerId: original.playerId,
       ids: original.cards.map((c) => c.id),
       wingdings: original.cards.map((c) => c.wingdings),
+      obscured: original.cards.map((c) => c.obscured),
     },
   ])
   m.resume('wish')
   expect(m.s.wishes.offers()).toEqual([original])
   const before = m.s.checkpoint().wishes.deck.draw.length
   m.choose(m.s.view().genie)
+  for (const p of m.s.players) if (p.id !== m.s.view().genie && m.s.prompts.has(p.id)) m.choose(p.id)
   expect(m.s.checkpoint().wishes.deck.draw).toHaveLength(before + 1)
 })
 
@@ -354,6 +356,7 @@ it('restores a private partner draft and keeps exactly one point per partner str
   expect(offer.playerId).toBe('a')
   const slot = offer.cards.findIndex((c) => c.id === 'myNakama')
   expect(slot).toBeGreaterThanOrEqual(0)
+  for (const id of ['b', 'c', 'd']) m.choose(id)
   m.choose('a', [slot])
   expect(m.s.view().phase).toBe('partner')
   expect(m.views.get('b')!.prompt).toBeUndefined()
@@ -380,13 +383,13 @@ it('restores a private partner draft and keeps exactly one point per partner str
   m.advance(1000)
   gain()
   expect(m.s.players[0].stats).toMatchObject({ strength: 2, iq: 100 })
-  m.resume('vote')
+  m.resume('ready')
   m.advance(15001)
   expect(m.s.players[0].stats.strength).toBe(2)
   m.advance(1000)
   gain()
   expect(m.s.players[0].stats).toMatchObject({ strength: 3, iq: 99 })
-  m.resume('vote')
+  m.resume('ready')
   expect(m.s.checkpoint().wishes.activations[0].partnerId).toBe('b')
   m.s.dispose()
 

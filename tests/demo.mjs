@@ -253,13 +253,7 @@ export async function checkDemo(host, shot) {
       await fresh(title)
       await play()
       if (title === 'Phone Throw') {
-        const launch = pad.locator('.mo-launch')
-        await launch.click()
-        const b = await launch.boundingBox()
-        await demo.mouse.move(b.x + 50, b.y + b.height - 15)
-        await demo.mouse.down()
-        await demo.mouse.move(b.x + 50, b.y + 15, { steps: 3 })
-        await demo.mouse.up()
+        // A desktop without sensors must time out without a second Start or a pointer throw.
         await pad.locator('.mo-launch:disabled').waitFor()
       } else if (title === 'Async Chess') {
         await demo.locator('.ar-chess .ar-last').first().waitFor()

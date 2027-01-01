@@ -114,13 +114,7 @@ Each feature chooses its own option names and structure. Two games may use the s
 
 ### Wingdings probability
 
-**At 100 IQ each offered wish has a 5% chance of appearing in Wingdings.** Use the same curve for the Genie and humans. Roll once for each card, independently, using the recipient’s IQ when the offer is created. Save the display choice for that slot. A redraw, reconnect or second pick from the same offer must not reroll it. Use the saved flag for Fluent in Wingdings.
-
-| IQ | 0 | 1 | 25 | 50 | 75 | 100 or higher |
-| --- | --- | --- | --- | --- | --- | --- |
-| Chance per card | 100% | 95% | 65% | 35% | 15% | 5% |
-
-Read the keys in `iq.wingdingsPercentByIQ` as numbers, sort them by IQ and interpolate linearly between neighboring points. Outside the configured range, use the nearest endpoint. Mark the card as Wingdings when a uniform roll in `[0, 1)` is below the percentage divided by 100. The rates at 0 and 100 IQ are specified. The other points and the 5% floor above 100 are playtest defaults. Luck does not change this curve.
+Roll independently for each non-space character of each title and description at offer time. The chance of substitution is 100% minus IQ, clamped to 0–100%. Validate the linear curve in `iq.wingdingsPercentByIQ`. Luck has no effect. Store the substitution pattern per slot across redraws, reconnects, checkpoints and second picks. Any substitution qualifies for Fluent in Wingdings.
 
 **At 0 IQ, every ordinary wish appears in Wingdings.** The Genie and humans who already have a head keep the original card effects. The Genie can still gain IQ. For humans without a head, the “BIG ORANGE HEAD!!!” replacement takes precedence over the readability rule and replaces both the text and effect.
 
@@ -345,7 +339,7 @@ Each minigame automatically adapts its own Genie cheats to the size of the human
 
 Set the number of picks once when creating the offer. A player who already has a head gets two picks. Everyone else gets one. Acquiring a head affects only future offers. Resolve the winners’ choices before selecting the next game.
 
-After wishes and scoring, only when a rematch remains, ask the same game for `modifierOptions(losingSide)`. It supplies its own IDs and labels. The losing Genie picks one directly. For losing humans, draw one option with probability proportional to its votes. Three votes for one option and one for another give them a 75% and 25% chance. Skip the vote and omit the modifier if the game supplies no options. Pass the selected ID and side as `round.modifier` for that game alone. Only that game implements the effect.
+When the result leaves a rematch, offer the losing side a ballot alongside the winning side’s wishes, sharing the same deadline. Ask the same game for `modifierOptions(losingSide)`. It supplies its own IDs and labels. The losing Genie picks one directly. For losing humans, draw one option with probability proportional to its votes. Three votes for one option and one for another give them a 75% and 25% chance. Skip the vote and omit the modifier if the game supplies no options. Pass the selected ID and side as `round.modifier` for that game alone. Only that game implements the effect.
 
 Clear the perk after that round. On a set win, award progress and check for a showdown before spinning again. Start play when all controllers are ready. Stop immediately at overall victory, even if a choice or spin is pending.
 
@@ -353,7 +347,7 @@ Clear the perk after that round. On a set win, award progress and check for a sh
 
 Allow stalling. Keep normal popup opportunities and rewards active while players decide. For the first playtest, give each player `choices.timeoutSeconds` (30 seconds) per required wish offer, partner choice or modifier vote. Use one deadline for the whole offer. Let players revise their picks until confirmation. Track the latest valid draft privately. Confirmation locks the selection. At timeout, keep valid draft picks and fill each missing pick uniformly from the remaining legal options without replacement. Accept each result once, including when a tap races the timeout. Never make an optional purchase or wager on a player’s behalf.
 
-Keep wish choices private until every winner has confirmed or timed out. Reveal the chosen wishes together on the shared screen, then resolve them in a consistent internal order. Trigger effects only on accepted selections. Check victory immediately when a head is acquired and cancel any remaining resolutions on victory.
+Keep both types of choices private until everyone has confirmed or timed out. Resolve the wishes, draw any modifier, complete partner choices and reveal the wishes together. Trigger effects only on accepted selections. Check victory immediately when a head is acquired and cancel any remaining resolutions on victory.
 
 ### Sets and Genieousness
 
@@ -609,7 +603,7 @@ Use two test games with fixed outcomes to isolate framework behavior from the ni
 
 ## Full game verification
 
-**Check the options.** Verify the 100 IQ boundary with fixed rolls of 0.049 and 0.050. Only the first shows Wingdings. At 25 IQ, confirm identical Wingdings rolls for the Genie and a human. At 0 IQ, verify that every ordinary wish appears in Wingdings with its effect intact for both the Genie and humans with heads, even at a roll of 0.99999. Humans without a head still receive only head replacements. At 1 IQ, verify that rolls of 0.949 and 0.950 produce Wingdings and readable text respectively. Reopen an offer and check that the flags stay fixed. Change one setting, start a new game and verify that the host and controller agree. Verify that the owning feature rejects an invalid negative timer by name. Change only punching’s IQ growth and confirm the other four games keep their IQ results. Change only the Simon Says reward and check that the other three stat rewards and bet payouts stay unchanged.
+**Check the options.** At 100 IQ verify all characters remain visible even with a zero roll. At 25 IQ, confirm identical Wingdings rolls for the Genie and a human. At 0 IQ, verify that every ordinary wish appears in Wingdings with its effect intact for both the Genie and humans with heads, even at a roll of 0.99999. Humans without a head still receive only head replacements. At 1 IQ, verify that rolls of 0.989 and 0.990 produce Wingdings and readable text respectively. Reopen an offer and check that the flags stay fixed. Change one setting, start a new game and verify that the host and controller agree. Verify that the owning feature rejects an invalid negative timer by name. Change only punching’s IQ growth and confirm the other four games keep their IQ results. Change only the Simon Says reward and check that the other three stat rewards and bet payouts stay unchanged.
 
 1. **Connect the controllers.** Repeat the real-device measurements under load with 3–8 phones. Check that simultaneous inputs remain tied to the correct player. Keep local and relayed results separate. Compare local WebSockets on the same devices and network.
 2. **Test scoring and rewards.** Simulate one-offs, 2–0 and 2–1 sets and a best of five for either side. Check that all lengths pay the same meter rewards. Check wish counts, deck additions and modifier vote weights. After the final reveal, go directly to the showdown or wheel. Verify that only the selected game supplies modifier options, skipping the vote if none exist.

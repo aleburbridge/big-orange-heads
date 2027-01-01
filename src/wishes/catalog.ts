@@ -30,22 +30,17 @@ export function createCatalog(w: Options['wishes']): Card[] {
   }
 
   const left = w.leftmostWish
-  add(
-    'leftmostWish',
-    'Leftmost Wish',
-    `Every time you choose wish #1, gain ${left.iq} IQ.`,
-    (owner, on, emit, copies) => {
-      on<PickEvent>('wish.chosen', (pick) => {
-        if (pick.playerId === owner.id && pick.slot === 0) gain(owner, emit, 'iq', left.iq * copies())
-      })
-    },
-  )
+  add('leftmostWish', 'Leftmost Wish', `Pick wish #1 for +${left.iq} IQ.`, (owner, on, emit, copies) => {
+    on<PickEvent>('wish.chosen', (pick) => {
+      if (pick.playerId === owner.id && pick.slot === 0) gain(owner, emit, 'iq', left.iq * copies())
+    })
+  })
 
   const middle = w.middleManagement
   add(
     'middleManagement',
     'Middle Management',
-    `Whenever you pick the middle wish, collect ${middle.gold} gold for your administrative work.`,
+    `Pick the middle wish for +${middle.gold} gold.`,
     (owner, on, emit, copies) => {
       on<PickEvent>('wish.chosen', (pick) => {
         if (pick.playerId === owner.id && pick.slot === (pick.optionCount - 1) / 2) {
@@ -59,7 +54,7 @@ export function createCatalog(w: Options['wishes']): Card[] {
   add(
     'illHaveWhatTheyreHaving',
     'I’ll Have What They’re Having',
-    `Whenever another player picks a wish you already own, gain ${share.respect} respect.`,
+    `+${share.respect} respect when someone picks a wish you own.`,
     (owner, on, emit, copies) => {
       on<PickEvent>('wish.chosen', (pick) => {
         if (pick.playerId !== owner.id && owner.wishIds.includes(pick.wishId)) {
@@ -72,7 +67,7 @@ export function createCatalog(w: Options['wishes']): Card[] {
   add(
     'fluentInWingdings',
     'Fluent in Wingdings',
-    `Whenever you choose a wish written in Wingdings, gain ${wishReward.genieousness} shared Genieousness or ${wishReward.humanity} Humanity as Genie.`,
+    `Pick a wish with symbols for +${wishReward.genieousness} shared Genieousness or +${wishReward.humanity} Humanity as Genie.`,
     (owner, on, emit, copies) => {
       on<PickEvent>('wish.chosen', (pick) => {
         if (pick.playerId === owner.id && pick.wingdings) {
@@ -86,7 +81,7 @@ export function createCatalog(w: Options['wishes']): Card[] {
   add(
     'freshlySqueezed',
     'Freshly Squeezed',
-    `Whenever another player gets a big orange head, collect ${fresh.gold} gold.`,
+    `+${fresh.gold} gold when someone else gets an orange head.`,
     (owner, on, emit, copies) => {
       on<{ playerId: string }>('head.gained', (event) => {
         if (event.playerId !== owner.id) gain(owner, emit, 'gold', fresh.gold * copies())
@@ -98,7 +93,7 @@ export function createCatalog(w: Options['wishes']): Card[] {
   add(
     'severancePay',
     'Severance Pay',
-    `Whenever you stop being the Genie, collect ${severance.gold} gold and gain ${severance.luck} luck.`,
+    `Leave the Genie role with +${severance.gold} gold and +${severance.luck} luck.`,
     (owner, on, emit, copies) => {
       on<{ previousId: string; nextId: string }>('genie.changed', (event) => {
         if (event.previousId !== owner.id || event.nextId === owner.id) return
@@ -112,7 +107,7 @@ export function createCatalog(w: Options['wishes']): Card[] {
   add(
     'theComebackKid',
     'The Comeback Kid',
-    `Win a minigame immediately after losing one to gain ${comeback.strength} strength.`,
+    `Lost a round? Win the next for +${comeback.strength} strength.`,
     stateful(
       () => ({ lostLast: false }),
       (s) => typeof s.lostLast === 'boolean',
@@ -129,7 +124,7 @@ export function createCatalog(w: Options['wishes']): Card[] {
   add(
     'iVotedForTheOtherOne',
     'I Voted for the Other One',
-    `Whenever you vote for one modifier and your side draws another, gain ${wishReward.genieousness} shared Genieousness.`,
+    `+${wishReward.genieousness} shared Genieousness if your perk loses the vote.`,
     (owner, on, emit, copies) => {
       on<Vote>('modifier.drawn', ({ selectedId, votesByPlayer }) => {
         if (Object.hasOwn(votesByPlayer, owner.id) && votesByPlayer[owner.id] !== selectedId) {
@@ -143,7 +138,7 @@ export function createCatalog(w: Options['wishes']): Card[] {
   add(
     'thoughtsAndPrayers',
     'Thoughts and Prayers',
-    `Every ${prayers.lossesRequired} minigame losses, gain ${prayers.piousness} piousness.`,
+    `+${prayers.piousness} piousness every ${prayers.lossesRequired} losses.`,
     stateful(
       () => ({ losses: 0 }),
       (s) => count(s.losses) && s.losses < prayers.lossesRequired,
@@ -163,7 +158,7 @@ export function createCatalog(w: Options['wishes']): Card[] {
   add(
     'myNakama',
     'My Nakama',
-    `Choose a partner. Each time they gain strength, gain ${nakama.strength} permanent strength. Lose 1 IQ per ${nakama.strengthPerIqLoss} strength gained this way.`,
+    `Gain ${nakama.strength} strength when your partner gets stronger. Lose 1 IQ per ${nakama.strengthPerIqLoss} gained.`,
     myNakama(nakama),
   )
 

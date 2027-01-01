@@ -24,13 +24,14 @@ function check(condition: boolean, key: string, expected: string) {
 export function validateWishes(options: Options) {
   const curve = options.iq?.wingdingsPercentByIQ
   check(curve?.['0'] === 100, 'iq.wingdingsPercentByIQ.0', '100')
+  check(curve?.['100'] === 0, 'iq.wingdingsPercentByIQ.100', '0')
   const seen = new Set<number>()
   for (const [label, chance] of Object.entries(curve)) {
     const iq = Number(label)
     const key = 'iq.wingdingsPercentByIQ.' + label
     check(!!label.trim() && Number.isFinite(iq) && iq >= 0 && !seen.has(iq), key, 'a unique, nonnegative IQ')
     seen.add(iq)
-    check(Number.isFinite(chance) && chance >= 0 && chance <= 100, key, 'a percentage from 0 to 100')
+    check(chance === Math.max(0, 100 - iq), key, '100 minus IQ, floored at zero')
   }
 
   const deck = options.deck
