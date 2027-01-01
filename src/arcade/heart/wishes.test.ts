@@ -515,3 +515,14 @@ it('Unionize', () => {
   expect(r.hp).toBe(95)
   expect(s.tick).toBe(182)
 })
+
+it('Personal Space', () => {
+  const { s, r, a, run, step } = fight(['space'])
+  a.x = r.x + 65
+  run(false, false, 1)
+  step(16)
+  expect(s.maxHp - s.boss.hp).toBe(15)
+  run(false, false, -1)
+  step(16)
+  expect(s.maxHp - s.boss.hp).toBe(15)
+})

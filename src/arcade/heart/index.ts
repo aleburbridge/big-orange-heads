@@ -280,6 +280,11 @@ export const heartAttack: Game = {
             'Unionize',
             'Stay together 3 seconds to share a shield. The next hit to either player breaks it.',
           ),
+          pick(
+            'space',
+            'Personal Space',
+            'Run through a teammate to detonate 15 damage. Each pair recharges in 2 seconds.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

@@ -74,6 +74,8 @@ export type Runner = Seat & {
   shield?: { a: Runner; b: Runner }
   unionPartner?: Runner
   together: number
+  contacts: Map<Runner, number>
+  explosion: number
 }
 type Shot = {
   x: number
@@ -174,6 +176,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         linked: false,
         leaping: false,
         together: 0,
+        contacts: new Map(),
+        explosion: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -894,6 +898,20 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         r.together = 0
       }
     }
+    for (const r of runners)
+      if (r.hp && has(r, 'space'))
+        for (const p of runners) {
+          const last = r.contacts.get(p) ?? -Infinity
+          if (!touching(r, p)) {
+            if (last === Infinity) r.contacts.set(p, s.tick + 2 * hz)
+            continue
+          }
+          if (last <= s.tick && (r.move || p.move)) {
+            damageSeat(boss, 15 * count(r, 'space'))
+            r.explosion = s.tick + 15
+          }
+          r.contacts.set(p, Infinity)
+        }
 
     for (const r of runners) if (r.hp) shoot(r)
     for (const r of runners) {
