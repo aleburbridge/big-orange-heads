@@ -250,6 +250,11 @@ export const heartAttack: Game = {
             'Afterimage',
             'Reverse direction to leave a copy shooting for 2 seconds. Dashes leave an extra copy. 0.5s cooldown per effect.',
           ),
+          pick(
+            'bravery',
+            'Bravery',
+            'Charge inside a slam or locked beam warning. Escape before impact to return a laser worth 60 damage per second charged.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

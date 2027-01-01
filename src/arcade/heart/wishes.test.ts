@@ -439,3 +439,15 @@ it('Afterimage', () => {
   step(121)
   expect(s.copies).toHaveLength(0)
 })
+
+it('Bravery', () => {
+  const { s, r, run, step, game } = fight(['bravery'])
+  s.energy = 100
+  r.x = 200
+  game.input('0', { type: 'left', seq: 1, epoch: 0, aim: 0 })
+  step(15)
+  run(false, false, 1)
+  step(37)
+  expect(s.maxHp - s.boss.hp).toBe(20 * s.c.weakSpotMultiplier)
+  expect(r.hp).toBe(100)
+})

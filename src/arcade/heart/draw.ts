@@ -341,6 +341,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     const guns = r.emplacements + Math.floor(r.iq / 50) * r.cards.filter((id) => id === 'galaxy').length
     for (let i = 0; i < Math.min(6, guns); i++)
       cut('rifle', (i % 2 ? -1 : 1) * (44 + Math.floor(i / 2) * 16), -90, 68, 22, Math.PI / 2)
+    if (r.brave) cut('star', 0, -115, 25 + r.brave, 25 + r.brave)
     rifle(r, s)
     if (r.dash) {
       const side = r.dashDir || -1
@@ -479,6 +480,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       cut('rifle', g.x + 12, g.y - 73, 94, 30, Math.PI / 2)
       ctx.restore()
     }
+    for (const r of s.runners) if (s.tick < r.ray) strip('ruby', r.x, r.y - 105, r.x, targetY, 18)
     for (const b of s.shots) {
       if (b.giant) {
         cut('dart', b.x, b.y, 43, 119)

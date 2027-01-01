@@ -67,6 +67,8 @@ export type Runner = Seat & {
   echoDir: number
   echoAt: number
   dashEcho: number
+  brave: number
+  ray: number
 }
 type Shot = {
   x: number
@@ -162,6 +164,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         echoDir: 0,
         echoAt: 0,
         dashEcho: 0,
+        brave: 0,
+        ray: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -259,11 +263,17 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     )
   }
   function watch(a: Action) {
+    for (const r of runners) r.brave = 0
     a.threatened = new Set(runners.filter((r) => r.hp && threatened(r, a)).map((r) => r.id))
     return a
   }
-  function evade(r: Runner, kind: 'wave' | 'locked' | 'slam') {
-    if (kind !== 'slam' && has(r, 'calculated')) changeIq(r, 10 * count(r, 'calculated'))
+  function evade(r: Runner, kind: 'wave' | 'locked' | 'slam', initial = true) {
+    if (initial && kind !== 'slam' && has(r, 'calculated')) changeIq(r, 10 * count(r, 'calculated'))
+    if (kind !== 'wave' && r.brave) {
+      volley(r, 1, undefined, r.brave * count(r, 'bravery'))
+      r.ray = s.tick + 10
+      r.brave = 0
+    }
   }
   function echo(r: Runner) {
     copyGun(r, Math.ceil(2 * c.shotsPerSecond * r.haste), count(r, 'afterimage'))
@@ -676,7 +686,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       for (const r of runners) {
         if (!r.hp) continue
         if (threatened(r, a)) hurt(r, c.blastDamage, 0, boss.bonus)
-        else if (a.threatened?.has(r.id)) evade(r, 'locked')
+        else if (a.threatened?.has(r.id) || r.brave) evade(r, 'locked', !!a.threatened?.has(r.id))
       }
       if (heat) s.heatedUntil = s.tick + ticks(c.heatedSeconds)
       s.beam = s.tick
@@ -690,7 +700,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         if (r.hp && threatened(r, a)) {
           hurt(r, c.slamDamage)
           wave.hit.add(r.id)
-        } else if (r.hp && a.threatened?.has(r.id)) evade(r, 'slam')
+        } else if (r.hp && (a.threatened?.has(r.id) || r.brave)) evade(r, 'slam')
       s.waves.push(wave)
       s.slam = s.tick
       s.slamX = a.x
@@ -827,6 +837,16 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     for (const r of runners) if (r.hp) move(r)
 
     for (const r of runners) if (r.hp) shoot(r)
+    for (const r of runners) {
+      const a = s.action
+      if (!a || !a.threatened) {
+        r.brave = 0
+        continue
+      }
+      if (r.hp && has(r, 'bravery') && threatened(r, a)) {
+        r.brave++
+      }
+    }
     attack()
     for (const r of runners) {
       if (r.hp && s.tick <= r.burnUntil && s.tick === r.nextBurn) {
