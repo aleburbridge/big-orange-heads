@@ -3,7 +3,13 @@ import type { Mask } from './genie/selection'
 import type { Seat } from './net'
 
 export const hosted = import.meta.env.MODE === 'pages'
-export type LobbySeat = Seat & { mask?: Mask; waves: number; pendingJoin?: boolean; tilt?: number; seq?: number }
+export type LobbySeat = Seat & {
+  mask?: Mask
+  waves: number
+  pendingJoin?: boolean
+  tilt?: number
+  seq?: number
+}
 
 // A mask belongs to the seat. A new connection starts its own motion sequence.
 export function applyRoster(previous: LobbySeat[], incoming: Seat[]) {
@@ -16,7 +22,12 @@ export function applyRoster(previous: LobbySeat[], incoming: Seat[]) {
     const firstJoin = !prior || prior.pendingJoin
     if (firstJoin && seat.connected) joined++
     if (prior?.connected && seat.connected) return { ...prior, ...seat }
-    return { ...seat, mask: prior?.mask, waves: 0, ...(firstJoin && !seat.connected && { pendingJoin: true }) }
+    return {
+      ...seat,
+      mask: prior?.mask,
+      waves: 0,
+      ...(firstJoin && !seat.connected && { pendingJoin: true }),
+    }
   })
   return { seats, changed, joined }
 }

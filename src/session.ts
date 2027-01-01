@@ -70,7 +70,10 @@ export class Session {
 
   view() {
     const recap = this.heartLoss ? 'heart' : this.resultIq?.frames[this.resultIq.index]
-    return matchView(this.match, this.id, this.clock, this.waiting, this.cue, this.newHeads, recap, { tilt: this.victoryTilt, spin: this.victorySpin })
+    return matchView(this.match, this.id, this.clock, this.waiting, this.cue, this.newHeads, recap, {
+      tilt: this.victoryTilt,
+      spin: this.victorySpin,
+    })
   }
   private now = () => this.clock.now()
   private get paused() {

@@ -92,7 +92,8 @@ function start(r: Round) {
       tv?.update(race.field, elapsed, race.times, finish)
       notify()
       if (finish.bonus) {
-        for (const player of r.players) if (player.id !== r.genieId) r.adjustIq(player.id, -5, 'Last place predicted')
+        for (const player of r.players)
+          if (player.id !== r.genieId) r.adjustIq(player.id, -5, 'Last place predicted')
       }
       r.result?.(
         winner.name +
@@ -181,7 +182,16 @@ export const horseRace: Game = {
       'Banana Peel',
       'Slow any horse to half speed for 1s. One throw per copy each race.',
     ),
-    ...(side === 'genie' ? [wish('common', 'hurdles', 'More Hurdles', 'Each copy has an 80% chance to add a hurdle for all horses.')] : []),
+    ...(side === 'genie'
+      ? [
+          wish(
+            'common',
+            'hurdles',
+            'More Hurdles',
+            'Each copy has an 80% chance to add a hurdle for all horses.',
+          ),
+        ]
+      : []),
   ],
   validate,
   start,
