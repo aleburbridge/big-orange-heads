@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { DotHearts, DotType, lampWidth, pitch } from './DotType'
+import { DotHearts, DotIq, DotType, lampWidth, pitch } from './DotType'
 import './jumbotron.css'
 
 type Display = {
@@ -8,8 +8,7 @@ type Display = {
   round?: number
   hearts: number
   lostHeart: boolean
-  heads: number
-  humans: number
+  averageIq: number
 }
 
 // These paths are drawn for the left panel. Only the metalwork flips on the return.
@@ -39,14 +38,14 @@ function Team({ x, team, meter, children }: { x: number; team: string; meter: st
   )
 }
 
-function Readout({ round, hearts, lostHeart, heads, humans }: Display) {
+function Readout({ round, hearts, lostHeart, averageIq }: Display) {
   return (
     <>
       <Team x={center - 18 * pitch} team="Genie" meter="Hearts">
         <DotHearts hearts={hearts} lostHeart={lostHeart} />
       </Team>
-      <Team x={center + 18 * pitch} team="Humans" meter="Heads">
-        <DotType>{heads + '/' + humans}</DotType>
+      <Team x={center + 18 * pitch} team="Humans" meter={'Avg IQ ' + averageIq}>
+        <DotIq value={averageIq} />
       </Team>
       <g className="round-panel" transform={'translate(' + center + ')'}>
         <g transform={'translate(0 ' + (middle - 3 * pitch) + ')'}>
@@ -62,8 +61,8 @@ function Readout({ round, hearts, lostHeart, heads, humans }: Display) {
 // foreshortened face so there's only one live display and one accessible score.
 export function Jumbotron(props: Display) {
   const id = useId()
-  const { format, status, round, hearts, heads, humans } = props
-  const score = [format, status, round, hearts, heads, humans].join('/')
+  const { format, status, round, hearts, averageIq } = props
+  const score = [format, status, round, hearts, averageIq].join('/')
   return (
     <header className="jumbotron">
       <div className="forum-rig">

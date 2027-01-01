@@ -255,14 +255,10 @@
   filter: drop-shadow(0 0 0.62cqh #ff780567);
 }
 .iq-gauge .iq-bank {
-  color: #ffae26;
   stroke-width: 0.78;
 }
 .iq-gauge[data-wrapped] {
   color: #55f58a;
-}
-.iq-overflow {
-  stroke: #38ef78;
 }
 .iq-gauge[data-change='loss'] .iq-digits {
   color: #ff8372;

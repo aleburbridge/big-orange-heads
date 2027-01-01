@@ -3,7 +3,7 @@ import { useId, type CSSProperties } from 'react'
 import { ArrowRight, Heart } from 'lucide-react'
 import { Scrap, Star, showdownLabel } from './common'
 import { CutType } from './Lettering'
-import { DotType, lampWidth, pitch } from './DotType'
+import { DotType, IqLights, lampWidth, pitch } from './DotType'
 import { useIqSounds } from './iqAudio'
 import { shownIq, type IqRecap } from './iqRecap'
 import type { MatchView } from './views'
@@ -17,14 +17,6 @@ type Props = {
   recap: IqRecap
   game: Pick<MatchView, 'reign' | 'number' | 'genieName' | 'hearts' | 'cue' | 'paused'>
 }
-
-// Fill each column from the bottom up.
-const columns = 20
-const rows = 5
-const lamps = Array.from(
-  { length: columns * rows },
-  (_, i) => 'M' + (Math.floor(i / rows) + 0.1) + ' ' + (rows - 0.5 - (i % rows)) + 'h.8',
-)
 
 function Meter({
   name,
@@ -40,13 +32,10 @@ function Meter({
   const grid = useId()
   const digits = change ? signed(change) : String(value)
   const width = Math.max(3, String(maximum).length, digits.length) * 6 + 1
-  // A new pass starts at 101, so exact hundreds still fill the entire bank.
-  const wrapped = value > lamps.length
-  const overflow = wrapped ? ((value - 1) % lamps.length) + 1 : 0
   return (
     <div
       className="iq-gauge"
-      data-wrapped={wrapped || undefined}
+      data-wrapped={value > 100 || undefined}
       data-change={change < 0 ? 'loss' : change > 0 ? 'gain' : undefined}
       role="meter"
       aria-label={name + ' IQ'}
@@ -66,16 +55,8 @@ function Meter({
           <DotType>{digits}</DotType>
         </g>
       </svg>
-      <svg
-        key={value}
-        className="iq-bank"
-        viewBox={`0 0 ${columns} ${rows}`}
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path d={lamps.join('')} stroke="#392826" />
-        <path d={lamps.slice(overflow, value).join('')} stroke="currentColor" />
-        {wrapped && <path className="iq-overflow" d={lamps.slice(0, overflow).join('')} />}
+      <svg key={value} className="iq-bank" viewBox="0 0 20 5" preserveAspectRatio="none" aria-hidden="true">
+        <IqLights value={value} />
       </svg>
     </div>
   )

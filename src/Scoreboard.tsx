@@ -8,6 +8,8 @@ import './scoreboard.css'
 export function Scoreboard({ game: g }: { game: MatchView }) {
   // Keep the outcome through the swing. Restored scores have no return cue.
   const [hoist] = useState(g.cue?.kind === 'return' ? g.cue : undefined)
+  const humans = g.players.filter((p) => p.id !== g.genie)
+  const averageIq = Math.round(humans.reduce((sum, p) => sum + p.iq, 0) / humans.length)
   const format = isShowdown(g.phase) ? showdownLabel : 'Reign ' + g.reign
   const status = isReady(g.phase)
     ? g.ready.size + '/' + g.players.length + ' ready'
@@ -24,8 +26,7 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
         round={isShowdown(g.phase) ? undefined : g.number}
         hearts={g.hearts}
         lostHeart={hoist?.side === 'humans'}
-        heads={g.players.filter((p) => p.hasOrangeHead).length}
-        humans={g.players.length - 1}
+        averageIq={averageIq}
       />
       <div className="roster">
         {g.players.map((p) => {

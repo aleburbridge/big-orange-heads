@@ -111,6 +111,16 @@ export async function checkDemo(browser, origin, options) {
     await ready.waitFor()
     assert.equal(await demo.locator('.statblock ' + portrait).count(), 1)
     await demo.locator('.statblock').filter({ hasText: 'Grant' }).locator(portrait).waitFor()
+    // The human scores are 0, 60 and 65. The Genie still has 100 but does not count.
+    const iq = demo.locator('.score-side').last()
+    assert.equal(await iq.locator('.meter-panel text').textContent(), 'Avg IQ 42')
+    assert.equal(
+      await iq
+        .locator('.dot-type path')
+        .last()
+        .evaluate((path) => path.getAttribute('d').split('M').length - 1),
+      42,
+    )
     await checkOmegaHud(demo, origin, pad, ready)
     await checkGains(demo, origin, ready)
     settings.iq.start = 105
@@ -251,6 +261,8 @@ async function checkDeductions(demo, origin, pad, ready) {
     Math.random = () => window.paces?.shift() ?? random()
   })
   await demo.goto(new URL('?demo', origin).href)
+  const overflow = demo.locator('.score-side .iq-overflow')
+  assert.equal(await overflow.evaluate((path) => path.getAttribute('d').split('M').length - 1), 5)
   await ready.click()
   await demo.waitForFunction(() => {
     const track = document.querySelector('audio[loop]')

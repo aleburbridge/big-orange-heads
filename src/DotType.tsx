@@ -107,6 +107,42 @@ export function DotHearts({ hearts, lostHeart }: { hearts: number; lostHeart: bo
   )
 }
 
+// Results and the Forum fill the same 20-by-5 bank, one column at a time.
+function bank(bulb: 'round' | 'square') {
+  return Array.from({ length: 100 }, (_, i) => {
+    const x = Math.floor(i / 5)
+    const y = 4.5 - (i % 5)
+    return bulb === 'round' ? 'M' + (x + 0.5) + ' ' + y + 'h0' : 'M' + (x + 0.1) + ' ' + y + 'h.8'
+  })
+}
+const round = bank('round')
+const square = bank('square')
+
+export function IqLights({ value, dots = false }: { value: number; dots?: boolean }) {
+  const bulbs = dots ? round : square
+  // Start the green pass at 101, so exact hundreds fill the whole bank.
+  const overflow = value > 100 ? ((value - 1) % 100) + 1 : 0
+  return (
+    <>
+      <path d={bulbs.join('')} stroke="#392826" />
+      <path d={bulbs.slice(overflow, value).join('')} stroke="#ffae26" />
+      {overflow > 0 && (
+        <path className="iq-overflow" d={bulbs.slice(0, overflow).join('')} stroke="#38ef78" />
+      )}
+    </>
+  )
+}
+
+export function DotIq({ value }: { value: number }) {
+  return (
+    <Matrix label={value + ' average IQ'}>
+      <g transform="translate(-9.5 -2.5)">
+        <IqLights value={value} dots />
+      </g>
+    </Matrix>
+  )
+}
+
 // Position glyphs in whole lamp steps. Never stretch a readout to fill its box.
 export const DotType = memo(function DotType({
   children,
