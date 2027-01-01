@@ -1,5 +1,20 @@
 {
   "assets": {
+    "chess/200.png": [311],
+    "chess/bb.png": [312],
+    "chess/bn.png": [313],
+    "chess/bp.png": [314],
+    "chess/bq.png": [315],
+    "chess/br.png": [316],
+    "chess/chessglyph-v3.woff2": [317],
+    "chess/ChessSans-Bold.woff2": [318],
+    "chess/ChessSans-ExtraBold.woff2": [319],
+    "chess/lessons.svg": [320],
+    "chess/logo.svg": [321],
+    "chess/play-white.svg": [322],
+    "chess/puzzle-piece.svg": [323],
+    "chessTabs.html": [324],
+    "chessClock.svg": [325],
     "stats/brain.png": [310],
     "vaudeville/stock.webp": [306],
     "vaudeville/scroll.webp": [307],
@@ -445,6 +460,21 @@
     ["0362u.tif",[9.7872,6.1141,80.3783,12.5679],null],
     ["0348u.tif",[14.8737,38.8672,68.4752,11.7188],null],
     ["1679u.tif",[31.2053,8.3106,47.6417,3.1335],null],
-    ["https://stock.adobe.com/images/141669980",[0,0,100,100],null]
+    ["https://stock.adobe.com/images/141669980",[0,0,100,100],null],
+    ["www_chess_com/200_1798826480772.png",[0,0,100,100],null],
+    ["www_chess_com/bb_1798826481082.png",[0,0,100,100],null],
+    ["www_chess_com/bn_1798826480978.png",[0,0,100,100],null],
+    ["www_chess_com/bp_1798826481391.png",[0,0,100,100],null],
+    ["www_chess_com/bq_1798826481288.png",[0,0,100,100],null],
+    ["www_chess_com/br_1798826480875.png",[0,0,100,100],null],
+    ["www_chess_com/chessglyph-v3_1798826479118.woff2",[0,0,100,100],null],
+    ["www_chess_com/ChessSans-Bold_1798826479220.woff2",[0,0,100,100],null],
+    ["www_chess_com/ChessSans-ExtraBold_1798826479323.woff2",[0,0,100,100],null],
+    ["www_chess_com/lessons_1798826479635.svg",[0,0,100,100],null],
+    ["www_chess_com/logo_1798826480566.svg",[0,0,100,100],null],
+    ["www_chess_com/play-white_1798826479426.svg",[0,0,100,100],null],
+    ["www_chess_com/puzzle-piece_1798826479532.svg",[0,0,100,100],null],
+    ["Play Chess Online for FREE - 2 Player Chess - Chess.com.htm#board-layout-sidebar",[0,0,100,100],null],
+    ["Play Chess Online for FREE - 2 Player Chess - Chess.com.htm#board-layout-player-top",[0,0,100,100],null]
   ]
 }

@@ -6,6 +6,8 @@ See the [minigame guide](../../docs/minigames.md), [rules](../../spec/big-orange
 
 [Chess](chess.ts) gives each player a separate clock. Humans share every black piece, including the two starting rooks and [promoted pieces](../../spec/big-orange-heads-game.md#async-chess-promotions). Lowercase pieces belong to Black. On each board update, synchronize the phone timer against the host sample. Hide destination hints until ready, but forward attempted moves for the host to time. Keep the piece selected after an early tap. Validate moves on arrival before using the mover’s wishes. Only capturing the white king wins for humans. The Genie wins on timeout or when Black has no legal move. Chess960 and Shogi change White’s back rank. Phones and demo bots use the same move rules as the host.
 
+The TV shows Black at the bottom and logs each accepted move in order. A White move and the next Black move share a row. Consecutive moves by the same side start new rows. Timing bars show seconds since that side's previous move or the start of play. Each phone puts its own side at the bottom. Both team clocks count down the same round deadline. A personal wait appears separately on the phone. The result marks the teams and surviving pieces with a crown and flag. The site controls are decorative. See the [asset credits](../../docs/art.md#async-chess).
+
 ## Playing the Ponies
 
 Humans pick #1 Sakura Dash, #3 Symboli Runner or #4 Gold Star. Multiple humans can pick the same horse. The Genie rides #2 Ganonhorse and predicts which regular horse will be last. Skip the opening countdown. Lock the first legal pick per player and wait for everyone without a timer. If #2 wins and the prediction is correct, each human loses 5 extra IQ. Count ties for last at the winning instant.

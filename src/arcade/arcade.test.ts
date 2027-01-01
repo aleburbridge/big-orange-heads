@@ -76,6 +76,33 @@ function fixture(count = 3) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Async Chess', () => {
+  it('runs both team clocks together and logs only accepted moves on the black-facing TV', () => {
+    const { r, nodes, advance } = fixture(8)
+    const byClass = (name: string) => nodes.filter((node) => node.className === name)
+    const game = asyncChess.start(r)
+    const squares = byClass('ar-square')
+    expect(squares).toHaveLength(88)
+    expect(squares[87].style.order).toBe('0')
+    expect(byClass('ar-rank').map((el) => el.textContent)).toContain('11')
+    const clocks = () => byClass('ar-clock').map((node) => node.textContent)
+    const initial = clocks()
+    expect(initial).toHaveLength(2)
+    game.input!('1', { from: 48, to: 56 })
+    game.input!('1', { from: 49, to: 57 })
+    game.input!('0', { from: 73, to: 65 })
+    expect(byClass('ar-notation').map((el) => el.textContent)).toEqual(['a4', 'b3'])
+    expect(byClass('ar-notation').map((el) => el.ariaLabel)).toEqual(['Humans · a5 → a4', 'Genie · b2 → b3'])
+    advance(1100)
+    game.input!('2', { from: 49, to: 57 })
+    expect(byClass('ar-move')).toHaveLength(2)
+    expect(byClass('ar-elapsed').map((n) => n.textContent)).toEqual(['0.0', '0.0', '1.1'])
+    game.input!('3', { from: 50, to: 58 })
+    expect(byClass('ar-move')).toHaveLength(3)
+    expect(byClass('ar-notation').filter((n) => n.classList.contains('ar-current'))).toHaveLength(1)
+    expect(clocks()[0]).not.toBe(initial[0])
+    expect(clocks()[0]).toBe(clocks()[1])
+    game.stop!()
+  })
   it('uses the host clock for highlights, sends through lag and keeps early retries selected', () => {
     const { r, nodes, advance } = fixture()
     const send = vi.fn()
@@ -95,14 +122,18 @@ describe('Async Chess', () => {
     phone.receive!(frame)
     tap(24)
     advance(2960)
-    expect(nodes.find((n) => n.className === 'ar-tag')?.textContent).toBe('Wait 0.1 s')
+    expect(nodes.find((n) => n.className === 'ar-note')?.textContent).toBe('Wait 0.1 s')
+    expect(nodes.filter((n) => n.className === 'ar-clock').map((n) => n.textContent)).toEqual([
+      '0:57',
+      '0:57',
+    ])
     expect(cells()[32].classList.contains('ar-legal')).toBe(false)
     tap(32)
     expect(send).toHaveBeenCalledWith({ from: 24, to: 32 })
     phone.receive!({ ...frame, now: 3810, rejected: 'wait' })
     advance(40)
     expect(cells()[32].classList.contains('ar-legal')).toBe(true)
-    expect(nodes.find((n) => n.className === 'ar-note')?.textContent).toMatch(/highlighted/)
+    expect(nodes.find((n) => n.className === 'ar-note')?.textContent).toBe('')
     tap(32)
     expect(send).toHaveBeenCalledTimes(2)
     phone.stop!()
@@ -133,7 +164,7 @@ describe('Async Chess', () => {
     expect(legal(b, 35, 44)).toBe(true)
   })
   it('shares moves and promotes on the last rank, but only capturing the king wins', () => {
-    const { r, states, players, winners, advance } = fixture()
+    const { r, states, players, winners, advance, nodes } = fixture()
     players[2].hasOrangeHead = true
     players[2].iq = 0
     const game = asyncChess.start(r)
@@ -157,6 +188,7 @@ describe('Async Chess', () => {
     advance(3000)
     move('1', 49, 56)
     expect(states[2].board).toMatchObject({ 56: { piece: 'q' } })
+    expect(nodes.filter((n) => n.className === 'ar-notation').at(-1)?.textContent).toBe('bxa1=Q')
     expect(winners).toEqual([])
     for (let from = 56; from < 60; from++) {
       advance(3000)
@@ -164,6 +196,7 @@ describe('Async Chess', () => {
     }
     advance(60000)
     expect(winners).toEqual(['humans'])
+    expect(nodes.filter((n) => n.className === 'ar-notation').at(-1)?.textContent).toBe('xe1')
     expect(players.map((p) => p.iq)).toEqual([100, 100, 0])
     expect(vi.mocked(r.adjustIq).mock.calls).toEqual([
       ['1', 1, 'Pieces Captured'],
@@ -272,7 +305,7 @@ describe('Async Chess', () => {
     game.stop!()
   })
   it('holds on timeout and ignores paused inputs', () => {
-    const { r, states, advance, winners } = fixture(2)
+    const { r, states, advance, winners, nodes } = fixture(2)
     const game = asyncChess.start(r)
     game.paused!(true)
     game.input!('1', { from: 8, to: 24 })
@@ -280,6 +313,12 @@ describe('Async Chess', () => {
     game.paused!(false)
     advance(60000)
     expect(winners).toEqual(['genie'])
+    expect(nodes.filter((n) => n.className === 'ar-clock').map((n) => n.textContent)).toEqual([
+      '0:00',
+      '0:00',
+    ])
+    expect(nodes.some((n) => n.className === 'ar-win')).toBe(true)
+    expect(nodes.some((n) => n.className === 'ar-loss')).toBe(true)
   })
 })
 
