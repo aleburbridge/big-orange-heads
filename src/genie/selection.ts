@@ -55,6 +55,7 @@ export function maskStyle(mask: Mask = defaultMask, mood: Mood = 'preview') {
     '--genie-icon': 'url("' + portrait(mask, pose) + '")',
     '--genie-hat': 'url("' + portrait(mask, 'hat') + '")',
     '--genie-rider': 'url("' + portrait(mask, 'genieHorse') + '")',
+    '--genie-throw': 'url("' + portrait(mask, 'throw') + '")',
     '--genie-hand': 'url("' + portrait(mask, 'hand') + '")',
     '--genie-point': 'url("' + portrait(mask, 'point') + '")',
     '--genie-keycard': 'url("' + portrait(mask, 'keycard') + '")',
