@@ -221,14 +221,16 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
             </>
           )}
           {!active && <LobbyMusic />}
-          <button
-            className="icon"
-            aria-label="Connections"
-            title="Connections"
-            onClick={() => setPanel('network')}
-          >
-            <Wifi />
-          </button>
+          {active && (
+            <button
+              className="icon"
+              aria-label="Connections"
+              title="Connections"
+              onClick={() => setPanel('network')}
+            >
+              <Wifi />
+            </button>
+          )}
           {active && document.fullscreenEnabled && (
             <button
               title="Fullscreen"
@@ -258,7 +260,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
           <Masthead />
           <div className="hero">
             <GenieTrails seats={seats.length} mask={defaultMask} />
-            <Invitation link={link} mask={defaultMask} />
+            <Invitation link={link} mask={defaultMask} openConnections={() => setPanel('network')} />
             <div className="composition">
               <Mascot kind="palace" followMouse mask={defaultMask} />
               <Star className="s1" />

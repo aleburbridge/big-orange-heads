@@ -106,6 +106,8 @@ try {
   const qr = host.locator('.qr img')
   await qr.waitFor()
   await host.evaluate(() => document.fonts.ready.then(() => true))
+  assert.equal(await host.locator('.topline .lucide-wifi, .invitation p, .invitation .copy').count(), 0)
+  assert.notEqual(await qr.evaluate((img) => getComputedStyle(img).clipPath), 'none')
   const atRest = await qr.boundingBox()
   const moon = palace.locator('.copper-moon')
   const before = await moon.boundingBox()
@@ -172,8 +174,16 @@ try {
     return p
   }
   const status = host.locator('.players [role="status"]')
-  assert.equal(await status.innerText(), '3–8 players · One phone each')
+  assert.equal(await status.innerText(), '3–8 players')
   const human = await join('Peaches')
+  for (const selector of ['.seat-count', '.seat-no', '.seated b'])
+    assert.match(
+      await host
+        .locator(selector)
+        .first()
+        .evaluate((el) => getComputedStyle(el).fontFamily),
+      /Orange Hand/,
+    )
   assert.equal(await status.innerText(), '2 more players needed')
   assert.equal(await human.locator('audio').count(), 0)
   await join('Olive')

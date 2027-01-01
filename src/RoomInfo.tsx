@@ -9,7 +9,12 @@ import { playerRange } from './gameState'
 import { hosted, type LobbySeat } from './lobby'
 import { setReward, showdownThreshold } from './progressionRules'
 
-export function Invitation({ link, rejoin, mask }: { link: string; rejoin?: boolean; mask?: Mask }) {
+type InvitationProps = { link: string } & (
+  | { rejoin: true; mask?: never; openConnections?: never }
+  | { rejoin?: false; mask: Mask; openConnections: () => void }
+)
+
+export function Invitation({ link, rejoin, mask, openConnections }: InvitationProps) {
   const [src, setSrc] = useState('')
   const [copied, setCopied] = useState(false)
   useEffect(() => {
@@ -26,6 +31,7 @@ export function Invitation({ link, rejoin, mask }: { link: string; rejoin?: bool
     const timer = setTimeout(() => setCopied(false), 1800)
     return () => clearTimeout(timer)
   }, [copied])
+  const code = src ? <img src={src} alt="Scan this QR code with your phone" /> : <b>Opening room…</b>
   return (
     <div className="invitation">
       <h2>
@@ -37,35 +43,43 @@ export function Invitation({ link, rejoin, mask }: { link: string; rejoin?: bool
           </span>
         )}
       </h2>
-      <div className="qr">
-        {src ? <img src={src} alt="Scan this QR code with your phone" /> : <b>Opening room…</b>}
-      </div>
-      <p>
-        <Wifi /> {hosted ? 'Same Wi-Fi works best' : 'Join on the same Wi-Fi'}
-      </p>
+      {rejoin ? (
+        <div className="qr">{code}</div>
+      ) : (
+        <button className="qr" aria-label="Connections" title="Connections" onClick={openConnections}>
+          {code}
+        </button>
+      )}
       {!hosted && !rejoin && <small className="join-address">{link}</small>}
-      <button
-        className="copy"
-        disabled={!link}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(link)
-            setCopied(true)
-          } catch {
-            window.prompt('Copy this link', link)
-          }
-        }}
-      >
-        {copied ? (
-          <>
-            <Check /> Copied
-          </>
-        ) : (
-          <>
-            <Copy /> Copy join link
-          </>
-        )}
-      </button>
+      {rejoin && (
+        <>
+          <p>
+            <Wifi /> {hosted ? 'Same Wi-Fi works best' : 'Join on the same Wi-Fi'}
+          </p>
+          <button
+            className="copy"
+            disabled={!link}
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link)
+                setCopied(true)
+              } catch {
+                window.prompt('Copy this link', link)
+              }
+            }}
+          >
+            {copied ? (
+              <>
+                <Check /> Copied
+              </>
+            ) : (
+              <>
+                <Copy /> Copy join link
+              </>
+            )}
+          </button>
+        </>
+      )}
     </div>
   )
 }

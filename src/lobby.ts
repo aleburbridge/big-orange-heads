@@ -23,7 +23,7 @@ export function applyRoster(previous: LobbySeat[], incoming: Seat[]) {
 }
 
 export function lobbyStatus(seats: readonly Seat[]) {
-  if (!seats.length) return `${playerRange} players · One phone each`
+  if (!seats.length) return `${playerRange} players`
   const needed = minPlayers - seats.length
   if (needed > 0) return `${needed} more ${needed === 1 ? 'player' : 'players'} needed`
   if (seats.some((seat) => !seat.connected)) return 'Waiting for disconnected phones'

@@ -343,6 +343,10 @@
   font-size: 1.7em;
   line-height: 1.15;
 }
+.host .seat-count,
+.host .lineup {
+  font-family: var(--hand);
+}
 .host .seat-count {
   display: inline-block;
   vertical-align: 0.06em;
@@ -359,6 +363,14 @@
 .host .qr img {
   display: block;
   width: 100%;
+}
+.host .hero .invitation {
+  justify-content: space-evenly;
+}
+.hero .qr img {
+  background: white;
+  padding: 2%;
+  clip-path: var(--deckle);
 }
 .host .invitation p,
 .copy {
@@ -417,7 +429,7 @@
   position: relative;
 }
 .seat-no {
-  font: 400 0.95em var(--display);
+  font-weight: 800;
   padding: 0 0.4em;
   width: 1.6em;
   rotate: -5deg;
