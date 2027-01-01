@@ -5,7 +5,24 @@ export async function checkPenguins(host, phones, shot) {
   const eyes = human.locator('.penguin-eyes')
   // Reload can end before the gesture returns on a slow renderer.
   const reloading = (phone) => phone.getByRole('status').filter({ hasText: 'Reloading…' }).waitFor()
-  await host.locator('.penguin-field[data-view="overhead-3d"]').waitFor()
+  const field = host.locator('.penguin-field[data-view="overhead-3d"]')
+  await field.waitFor()
+  // Read the visible text separately from the status kept for screen readers.
+  const labels = await field.evaluate(async (canvas) => {
+    const ctx = canvas.getContext('2d')
+    const fill = ctx.fillText
+    const text = []
+    ctx.fillText = function (label, ...args) {
+      text.push(label)
+      fill.call(this, label, ...args)
+    }
+    await new Promise(requestAnimationFrame)
+    ctx.fillText = fill
+    return text
+  })
+  assert.ok(labels.some((text) => text.includes('◆')))
+  assert.ok(labels.every((text) => !/×|\d+s\b|humans?/i.test(text)))
+  assert.match(await field.getAttribute('aria-label'), /Overhead.*humans.*push/)
   await human.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
   for (const phone of [human, genie]) {
     assert.deepEqual(

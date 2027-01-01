@@ -204,10 +204,9 @@ export function display(canvas: HTMLCanvasElement) {
       const margin = font * (short.length * 0.3 + 0.55)
       if (x < 0 || x > w) continue
       const tx = Math.min(w - margin, Math.max(margin, x))
-      // Only the host has a score line. Let a close target's label leave the
-      // phone viewport instead of pinning it over the penguin's face.
+      // Let close targets' labels leave the phone viewport instead of covering their faces.
       let ty = top - font * 0.62
-      if (f.self === undefined) ty = Math.max(size * 2.8, ty)
+      if (f.self === undefined) ty = Math.max(font, ty)
       while (tags.some((t) => Math.abs(t.x - tx) < margin + t.margin && Math.abs(t.y - ty) < font * 1.2))
         ty -= font * 1.28
       if (ty < font) continue
@@ -252,14 +251,6 @@ export function display(canvas: HTMLCanvasElement) {
         c.drawImage(sight, w / 2 - r, cam.cy - r, 2 * r, 2 * r)
         c.restore()
       }
-    } else if (f.self === undefined) {
-      label(
-        c,
-        seconds + 's     ' + push + ' push     ' + alive + ' human' + (alive === 1 ? '' : 's'),
-        w / 2,
-        size * 1.38,
-        size * 1.15,
-      )
     }
     const outcome = f.winner === 'genie' ? 'Genie wins' : 'Humans win'
     const out = f.self !== undefined && f.players[f.self].out
