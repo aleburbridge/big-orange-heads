@@ -133,7 +133,11 @@ async function checkStickerMotion(icon, game) {
     return Array.from({ length: race ? 24 : 40 }, (_, i) => {
       for (const a of animations) a.currentTime = i * 50
       if (!race)
-        return { cell: getComputedStyle(hand).backgroundPositionX, phone: getComputedStyle(prop).visibility }
+        return {
+          cell: getComputedStyle(hand).backgroundPositionX,
+          phone: getComputedStyle(prop).visibility,
+          inFront: Number(getComputedStyle(prop).zIndex) > (Number(getComputedStyle(hand).zIndex) || 0),
+        }
       const wave = new DOMMatrix(getComputedStyle(hat).transform)
       return {
         cell: getComputedStyle(prop, '::before').backgroundPositionX,
@@ -141,6 +145,7 @@ async function checkStickerMotion(icon, game) {
         base: getComputedStyle(prop).transform,
         angle: wave.b,
         lift: wave.f,
+        reach: parseFloat(getComputedStyle(hat).translate),
       }
     })
   }, game === 'horseRace')
@@ -151,8 +156,13 @@ async function checkStickerMotion(icon, game) {
     assert.equal(new Set(cells).size, 24)
     assert.ok(frames.every((f) => f.base === 'none' && f.angle === 0))
     assert.ok(frames[0].rider > frames[7].rider)
-    assert.notEqual(frames[0].lift, frames[12].lift)
+    // Neither axis should pause in the middle of a sweep.
+    for (let i = 1; i <= 15; i++) {
+      assert.ok(frames[i].lift < frames[i - 1].lift)
+      assert.ok(frames[i].reach > frames[i - 1].reach)
+    }
   } else {
+    assert.ok(frames.every((f) => f.phone === 'hidden' || f.inFront))
     assert.equal(new Set(cells).size, 2)
     assert.equal(cells[0], cells[31])
     assert.notEqual(cells[0], cells[10])

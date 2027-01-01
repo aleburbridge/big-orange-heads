@@ -185,6 +185,7 @@ try {
       const hand = ctx.getTransform()
       ctx.restore()
       ctx.scale(0.9, 0.9)
+      ctx.rotate(-0.11) // Tip the brim upward around the pinch, keeping the wrist still.
       ctx.translate(107, -70)
       ctx.rotate(-0.4)
       ctx.drawImage(stetson, -158, -89, 316, 178)

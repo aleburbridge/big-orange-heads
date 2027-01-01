@@ -215,6 +215,8 @@
   background-image: var(--genie-chess, url('/art/chess.webp'));
 }
 .sticker-phoneThrow .prop {
+  /* The closed hand includes its phone. The flying one clears the fingers. */
+  z-index: 1;
   inset: 1% 39% 46% 31%;
   transform: rotate(-24deg);
   background-image: url('/art/phone.webp');
@@ -297,7 +299,10 @@
     animation: ride 1.2s steps(1) infinite;
   }
   .sticker-horseRace .hat {
-    animation: wave-hat 1.2s ease-in-out infinite;
+    /* Lift ahead of the sideways sweep. Ease only at the two ends of the arc. */
+    animation:
+      wave-across 0.75s cubic-bezier(0.47, 0, 0.72, 1) infinite alternate,
+      wave-up 0.75s cubic-bezier(0.28, 0, 0.53, 1) infinite alternate;
   }
   .sticker-thingThing .gesture {
     animation: snatch 2s ease-in-out infinite;
@@ -431,17 +436,20 @@
     transform: translateY(1.333%);
   }
 }
-@keyframes wave-hat {
-  0%,
-  100% {
-    transform: translate(-6%, 5%);
+@keyframes wave-across {
+  from {
+    translate: -6% 0;
   }
-  25%,
-  75% {
-    transform: translate(3%, -9%);
+  to {
+    translate: 17% 0;
   }
-  50% {
-    transform: translate(17%, -14%);
+}
+@keyframes wave-up {
+  from {
+    transform: translateY(5%);
+  }
+  to {
+    transform: translateY(-14%);
   }
 }
 @keyframes leap {
