@@ -3,8 +3,8 @@ import { copies } from '../wishes'
 import { contacts } from './raceHurdles'
 import { progressAt, runningTime, stepDistance, strideProgress } from './raceTrack'
 
-// Original silk rows 1, 3 and 4. Ganonhorse wears the black number disc.
-export const horses = ['Sakura Dash', 'Ganonhorse', 'Symboli Runner', 'Gold Star']
+// Original silk rows 1, 3 and 4. Epona wears the black number disc.
+export const horses = ['Sakura Dash', 'Epona', 'Symboli Runner', 'Gold Star']
 export const genieHorse = 2
 export const humanHorses = [1, 3, 4]
 export type Slow = 'hurdle' | 'shock' | 'banana'

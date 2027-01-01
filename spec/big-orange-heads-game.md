@@ -223,17 +223,17 @@ Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn 
 
 ### Playing the Ponies
 
-Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie rides #2 Ganonhorse and privately predicts which of the other three will be last. There’s no countdown or time limit. The race starts as soon as everyone has picked.
+Pick a horse on your phone. Humans can back Sakura Dash, Symboli Runner or Gold Star, including a horse another player picked. The Genie rides #2 Epona and privately predicts which of the other three will be last. There’s no countdown or time limit. The race starts as soon as everyone has picked.
 
-All four horses run automatically and change pace randomly. Ganonhorse is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
+All four horses run automatically and change pace randomly. Epona is 50% bigger, gets a 1% head start per human and breaks through the four hurdles. Each regular horse has an independent 50% chance to clear each hurdle. On a miss, the horse flashes and runs at half speed for one second. Its section of the hurdle stays intact. Strength has no effect.
 
 The first backed horse to cross the 640-unit finish wins for its side. An unbacked horse can finish first without ending the race. Break exact ties between backed winners at random.
 
-If Ganonhorse wins and the predicted horse is last at that instant, each human loses 5 extra IQ on top of the horse and team losses. An exact tie for last counts. The prediction can include an unbacked horse and never makes it eligible to win.
+If Epona wins and the predicted horse is last at that instant, each human loses 5 extra IQ on top of the horse and team losses. An exact tie for last counts. The prediction can include an unbacked horse and never makes it eligible to win.
 
 The camera follows the leading horse at fixed zoom. The top strip points toward each trailing horse and shows its gap in meters. After an unpicked horse finishes, follow the next running leader.
 
-Your wishes follow the horse you back each round. The Genie’s wishes stay on Ganonhorse. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Banana Boost has the same chance as any other wish.
+Your wishes follow the horse you back each round. The Genie’s wishes stay on Epona. If several humans share a horse, use the highest copy count among its backers for each passive bonus. Each player keeps their own buttons. Winners still get three choices and losers get five. Banana Boost has the same chance as any other wish.
 
 | Wish | Effect |
 | --- | --- |

@@ -54,7 +54,7 @@
 }
 
 .ar-steed.ar-genie-horse {
-  background-image: url('/race/ganondorf.webp');
+  background-image: url('/race/genie.webp');
   background-size: 2400% 100%;
   aspect-ratio: 4 / 3;
   filter: drop-shadow(0 0.5cqh 0 #001a17a8);
@@ -112,7 +112,7 @@
 .phone[data-game='horseRace'][data-genie] > :is(.cue-result, .cue-return) .round-banner strong::after {
   width: 75%;
   aspect-ratio: 4 / 3;
-  background: url('/race/ganondorf.webp') 0 0 / 2400% 100% no-repeat;
+  background: url('/race/genie.webp') 0 0 / 2400% 100% no-repeat;
   filter: drop-shadow(0 2px 0 #001a17a8);
 }
 .phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner::after {

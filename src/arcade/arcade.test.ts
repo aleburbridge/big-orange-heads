@@ -485,7 +485,7 @@ describe('Playing the Ponies', () => {
     advance(30700)
     expect(states[0].distance).toBe(640)
     expect(winners).toEqual(['genie'])
-    expect(r.result).toHaveBeenCalledWith(expect.stringContaining('Ganonhorse won in 62.7s'))
+    expect(r.result).toHaveBeenCalledWith(expect.stringContaining('Epona won in 62.7s'))
     for (const id of ['1', '2']) {
       const losses = vi.mocked(r.adjustIq).mock.calls.filter(([pid]) => pid === id)
       expect(losses).toEqual([
