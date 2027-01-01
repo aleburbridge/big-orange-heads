@@ -198,6 +198,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     r.ammo = Math.min(r.ammo, r.capacity)
   }
   const guns = (r: Runner) => Math.floor(r.iq / 50) * count(r, 'galaxy')
+  const overdraw = (r: Runner) => has(r, 'coward') && r.iq > 0 && r.fire
 
   function changeIq(r: Runner, delta: number) {
     if (round.players[r.index].hasOrangeHead) return
@@ -214,6 +215,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       const r = runners.find((r) => r.id === p.id)!
       resetBelt(r)
       r.shootTap = -100
+      if (!r.ammo && !r.reload) startReload(r)
       r.tapDir = 0
       r.move = 0
       r.fire = false
@@ -320,6 +322,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       }
       r.move = m.move
       r.fire = m.fire
+      if (!r.fire && !r.ammo && !r.reload) startReload(r)
       if (m.jump) jump(r)
     }
     p.seq = m.seq
@@ -429,12 +432,18 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       for (const side of [-1, 1])
         volley(r, Math.floor((guns(r) + (side === 1 ? 1 : 0)) / 2), undefined, 1, r.x + side * 44)
     }
+    if (!r.ammo && !r.reload && !overdraw(r)) startReload(r)
 
     if (!r.fire || s.tick < r.nextShot) return
+    const borrowed = !r.ammo && !r.reload && overdraw(r)
+    if (borrowed) {
+      changeIq(r, -1)
+      r.ammo = 1
+    }
 
     if (!r.ammo) return
     let damage = (r.power + shotBonus(r) / 100) * c.bulletDamage
-    const last = r.ammo === 1 ? count(r, 'last') : 0
+    const last = !borrowed && r.ammo === 1 ? count(r, 'last') : 0
     if (last) damage *= 15 * last
     if (r.chamber) damage *= 2
 
@@ -450,7 +459,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     s.sounds.add('shot')
     r.nextShot = nextFire(r.nextShot, c.shotsPerSecond * r.haste)
 
-    if (--r.ammo === 0) startReload(r)
+    if (--r.ammo === 0 && !overdraw(r)) startReload(r)
   }
   // Preserve fractional damage bonuses without leaving a rounding residue at zero.
   function damageSeat(p: Seat, amount: number, pierce = 0) {
@@ -644,6 +653,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         r && (r.chamber ? 'armed' : has(r, 'chamber') && r.ammo > 0 && r.ammo < 10 ? 'jump' : undefined),
       quick: r && inWindow(r),
       loan: r && r.reload && has(r, 'loans') && r.iq >= 20,
+      spending: r && !r.ammo && !r.reload && overdraw(r),
       ammo: r?.ammo,
       capacity: r?.capacity,
       iq: r?.iq,

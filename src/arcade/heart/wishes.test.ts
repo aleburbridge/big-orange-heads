@@ -201,3 +201,13 @@ it('Student Loans', () => {
   expect(r.reload).toBe(0)
   expect(changes).toEqual([['1', -20]])
 })
+
+it('Reloading Is for Cowards', () => {
+  const { r, run, step, changes } = fight(['coward'], [], 2)
+  r.ammo = 1
+  run(true)
+  step(13)
+  expect(r.iq).toBe(0)
+  expect(changes).toHaveLength(2)
+  expect(r.reload).toBeGreaterThan(0)
+})

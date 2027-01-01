@@ -171,6 +171,11 @@ export const heartAttack: Game = {
           ),
           pick('galaxy', 'Galaxy Brain', 'For every 50 IQ, gain a gun that fires on its own.'),
           once('loans', 'Student Loans', 'Double-tap Shoot during a reload to spend 20 IQ and finish it.'),
+          once(
+            'coward',
+            'Reloading Is for Cowards',
+            'Hold Shoot past empty to spend 1 IQ per shot. Release or run out of IQ to reload.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
