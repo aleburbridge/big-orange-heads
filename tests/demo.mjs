@@ -63,6 +63,22 @@ export async function checkDemo(host, shot) {
       await route.fulfill({ json: settings })
     })
     await demo.reload()
+    // Check every word against the actual clip paths in a single frame of the spin.
+    const wheel = await demo.locator('.wheel-rig').evaluate((rig) => {
+      const clipped = []
+      for (const slice of rig.querySelectorAll('.wedge')) {
+        const words = slice.querySelectorAll('.cut-word')
+        const fits = Array.from(words).every((word) => {
+          const { left, right, top, bottom } = word.getBoundingClientRect()
+          return [left, right].every((x) =>
+            [top, bottom].every((y) => document.elementsFromPoint(x, y).includes(slice)),
+          )
+        })
+        if (!words.length || !fits) clipped.push(slice.textContent)
+      }
+      return { clipped, art: rig.querySelectorAll('.sticker, .wheel-eye').length }
+    })
+    assert.deepEqual(wheel, { clipped: [], art: 0 })
     await ready.waitFor()
     const select = demo.getByRole('combobox')
     const names = ['Grant', 'Peaches', 'Olive', 'Pip']

@@ -19,7 +19,10 @@ function Wheel({ game: g }: { game: MatchView }) {
   const ref = useRef<HTMLDivElement>(null)
   const ids = Object.keys(games)
   const step = 360 / ids.length
-  const offset = 50 * Math.tan(((step / 2) * Math.PI) / 180)
+  const halfAngle = (step * Math.PI) / 360
+  const offset = 50 * Math.tan(halfAngle)
+  // At 70% of the radius, leave clearance for the label corners as the wheel turns.
+  const labelWidth = 62 * Math.sin(halfAngle) + '%'
   useEffect(() => {
     let frame: number
     const ms = g.spinSeconds * 1000
@@ -27,7 +30,7 @@ function Wheel({ game: g }: { game: MatchView }) {
     const still = window.matchMedia('(prefers-reduced-motion: reduce)')
     function draw() {
       const t = still.matches ? 1 : Math.max(0, Math.min(1, 1 - (g.until - g.now()) / ms))
-      if (ref.current) ref.current.style.transform = 'rotate(' + end * (1 - (1 - t) ** 3.5) + 'deg)'
+      ref.current?.style.setProperty('--spin', end * (1 - (1 - t) ** 3.5) + 'deg')
       if (t < 1) frame = requestAnimationFrame(draw)
     }
     function turn() {
@@ -49,19 +52,19 @@ function Wheel({ game: g }: { game: MatchView }) {
           <div
             key={key}
             className="wedge"
-            style={{
-              transform: 'rotate(' + step * (i + 0.5) + 'deg)',
-              clipPath: 'polygon(50% 100%,' + (50 - offset - 0.25) + '% 0,' + (50 + offset + 0.25) + '% 0)',
-            }}
+            style={
+              {
+                '--slice': step * (i + 0.5) + 'deg',
+                clipPath: 'polygon(50% 100%,' + (50 - offset - 0.25) + '% 0,' + (50 + offset + 0.25) + '% 0)',
+              } as CSSProperties
+            }
           >
-            <b>
+            <b style={{ width: labelWidth }}>
               <CutType>{games[key].wheelLabel ?? games[key].title}</CutType>
             </b>
-            <Sticker game={key} />
           </div>
         ))}
       </div>
-      <div className="wheel-eye" />
     </div>
   )
 }
