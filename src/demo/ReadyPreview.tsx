@@ -10,8 +10,9 @@ export default function ReadyPreview({ game }: { game: MatchView }) {
   const frozen = game.paused || !!game.cue || hidden
 
   useEffect(() => {
-    // The module may finish loading after the last player has tapped Ready.
-    if (game.cue) return
+    // A showdown mounts during the return flight. Prepare it paused so it can
+    // resume at Ready. Skip a late load only when the palace is leaving.
+    if (game.cue?.kind === 'enter') return
     const playing = playPreview(screen.current!, game.game, game.twist?.id, game.genieMask, setIndex)
     player.current = playing
     const visibility = () => setHidden(document.hidden)
