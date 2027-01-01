@@ -1,5 +1,6 @@
 import type { Mask } from './selection'
-import { facets } from './mask'
+import { facets, type Facet } from './mask'
+import count from './pieces/count.json'
 import glove from './pieces/glove.json'
 import lamp from './pieces/lamp.json'
 import palm from './pieces/palm.json'
@@ -7,6 +8,7 @@ import pinch from './pieces/pinch.json'
 import point from './pieces/point.json'
 
 export const props = {
+  count: { width: 320, height: 450, mesh: facets(count) },
   glove: { width: 200, height: 240, mesh: facets(glove) },
   lamp: { width: 600, height: 340, mesh: facets(lamp) },
   pinch: { width: 420, height: 420, mesh: facets(pinch) },
@@ -31,13 +33,30 @@ export function handMesh(part: Hand, id: Mask) {
   const key = part + id
   let mesh = hands.get(key)
   if (!mesh) {
-    const color = id === 'bejeweled' ? 'opal' : colors[id]
-    const cuff = typeof color === 'number' ? (color & 0xfefefe) >> 1 : 'shadow'
-    mesh = props[part].mesh.map(({ points, surface }) => ({
-      points,
-      surface: surface === 'shell' ? color : surface === 'band' ? cuff : surface,
-    }))
+    mesh = colorHand(props[part].mesh, id)
     hands.set(key, mesh)
   }
   return mesh
+}
+
+function colorHand(mesh: Facet[], id: Mask): Facet[] {
+  const color = id === 'bejeweled' ? 'opal' : colors[id]
+  const cuff = typeof color === 'number' ? (color & 0xfefefe) >> 1 : 'shadow'
+  return mesh.map(({ points, surface }) => ({
+    points,
+    surface: surface === 'shell' ? color : surface === 'band' ? cuff : surface,
+  }))
+}
+
+// Each shape key curls just one finger. The index stays up for the last beat.
+export function countingHand(id: Mask, remaining: number) {
+  const curl = (beat: number) => Math.max(0, Math.min(1, beat - remaining))
+  const mesh = facets(
+    count,
+    [count.thumb, curl(5)],
+    [count.little, curl(4)],
+    [count.ring, curl(3)],
+    [count.middle, curl(2)],
+  )
+  return colorHand(mesh, id)
 }

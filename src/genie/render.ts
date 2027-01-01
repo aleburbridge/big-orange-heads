@@ -24,7 +24,13 @@ const jewels = new Map(
 )
 
 // Flat shading with a moving reflection band, like a small environment map.
-function lacquer({ points, surface }: Facet, amber: boolean, phase: number, bejeweled: boolean) {
+function lacquer(
+  { points, surface }: Facet,
+  amber: boolean,
+  phase: number,
+  bejeweled: boolean,
+  twoSided: boolean,
+) {
   let x = 0,
     y = 0,
     z = 0
@@ -34,8 +40,9 @@ function lacquer({ points, surface }: Facet, amber: boolean, phase: number, beje
     y += (a[2] - b[2]) * (a[0] + b[0])
     z += (a[0] - b[0]) * (a[1] + b[1])
   }
-  if (z <= 0) return
-  const k = 1 / (Math.hypot(x, y, z) || 1)
+  // A curled finger shows the back of the same articulated panels.
+  if (z === 0 || (z < 0 && !twoSided)) return
+  const k = Math.sign(z) / (Math.hypot(x, y, z) || 1)
   x *= k
   y *= k
   z *= k
@@ -196,6 +203,7 @@ function drawMesh(
   phase: number,
   edges: { width: number; color?: string },
   bejeweled = false,
+  twoSided = false,
 ) {
   const facets = model.map(({ points, surface }) => {
     const vertices = points.map(project)
@@ -206,7 +214,7 @@ function drawMesh(
 
   ctx.lineJoin = 'round'
   for (const facet of facets) {
-    const color = lacquer(facet, amber, phase, bejeweled)
+    const color = lacquer(facet, amber, phase, bejeweled, twoSided)
     if (!color) continue
     ctx.beginPath()
     for (const [x, y] of facet.points) ctx.lineTo(x, y)
@@ -255,5 +263,6 @@ export function paintProp(
       ? { width: 1.5, color: '#fff2bd85' }
       : { width: 0.85, color: finish === 'amber' ? '#ffd98359' : '#fff3ff59' },
     hand && id === defaultMask,
+    prop === 'count',
   )
 }

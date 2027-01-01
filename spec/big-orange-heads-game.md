@@ -28,7 +28,7 @@ Choose an available mask in the lobby. Wave to identify your seat. During play, 
 
 The first seat or the host can start once 3–8 phones are connected. Seats keep their unique masks through reconnects. The lobby Genie always wears Bejeweled.
 
-The shared screen shows the current Genie, teams, set score and player stats. Before each game, explain how to win, the Genie’s advantage and the modifier in one short cue. Each phone shows its owner’s controls and wishes. Play starts when every phone is ready. Afterward, show the decisive score or move and the IQ change before players pick wishes.
+The shared screen shows the current Genie, teams, set score and player stats. Before each game, explain how to win, the Genie’s advantage and the modifier in one short cue. Each phone shows its owner’s controls and wishes. When every phone is ready, the Genie counts down from five fingers to one on the shared screen and phones. Play starts after the last beat. Afterward, show the decisive score or move and the IQ change before players pick wishes.
 
 A disconnected phone pauses play for everyone. Reopen the room in the same browser or scan again and resume the saved seat. Keep the score, private choices and time remaining. The host can restart or return to the lobby during a pause. Refreshing the host page ends the session.
 

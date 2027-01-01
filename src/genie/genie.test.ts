@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { drama } from './drama'
 import { mask, type Facet } from './mask'
-import { props, handMesh } from './props'
+import { props, handMesh, countingHand } from './props'
 import gems from './pieces/gems.json'
 import { loadMask } from './render'
 import { masks, moodOf, type Mask } from './selection'
@@ -24,6 +24,7 @@ test('other Genie models stay within five percent of Polygon Captain Falcon', as
     pinch: props.pinch.mesh,
     palm: props.palm.mesh,
     grip: props.grip.mesh,
+    count: props.count.mesh,
     glove: props.glove.mesh,
     drama: drama(0),
     tragedy: drama(1),
@@ -47,7 +48,7 @@ test('the brass lamp keeps a spout opening and a plain bowl', () => {
   expect(opening?.points.every(([x, y]) => x < 80 && y < 100)).toBe(true)
 })
 
-test.each(['lamp', 'point', 'pinch', 'palm', 'grip', 'glove'] as const)(
+test.each(['lamp', 'point', 'pinch', 'palm', 'grip', 'count', 'glove'] as const)(
   '%s keeps broad front-facing panels',
   (part) => {
     const { mesh } = props[part]
@@ -86,7 +87,7 @@ test('each mask colors both hands and the glove without recoloring the trim or o
   const colors = new Set()
   for (const id of Object.keys(masks) as Mask[]) {
     const shades = new Set()
-    for (const part of ['point', 'pinch', 'palm', 'grip', 'glove'] as const) {
+    for (const part of ['point', 'pinch', 'palm', 'grip', 'count', 'glove'] as const) {
       const mesh = handMesh(part, id)
       const shell = props[part].mesh.findIndex((f) => f.surface === 'shell')
       const color = mesh[shell].surface
@@ -130,6 +131,23 @@ function covered(mesh: Facet[], x: number, y: number) {
     return sides.every((s) => s >= 0) || sides.every((s) => s <= 0)
   })
 }
+
+test('the countdown folds the thumb, little, ring and middle fingers in order', () => {
+  const tips = [
+    [98, 90],
+    [166, 75],
+    [228, 90],
+    [279, 120],
+    [40, 230],
+  ]
+  for (let count = 5; count >= 1; count--) {
+    const mesh = countingHand('cat', count)
+    for (const [i, [x, y]] of tips.entries()) expect(covered(mesh, x, y)).toBe(i < count)
+    expect(mesh.filter((f) => f.surface === 'stone' || f.surface === 'gold')).toEqual(
+      props.count.mesh.filter((f) => f.surface === 'stone' || f.surface === 'gold'),
+    )
+  }
+})
 
 test('Bejeweled leaves a gap between the lips as the smile widens', () => {
   for (const smile of [0, 0.5, 1]) {

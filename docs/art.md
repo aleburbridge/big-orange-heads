@@ -149,6 +149,7 @@ The three open-backed meshes in [genie.blend](../assets/genie.blend) adapt poses
 
 - [Point](../src/genie/pieces/point.json) has 91 quads and 10 triangles. Extend the index finger toward the wheel and curl three knuckles under the thumb.
 - [Palm](../src/genie/pieces/palm.json) has 87 quads and 18 triangles. Cup the palm and lift the fingertips. Leave space between them so the gesture reads when mirrored for a choice.
+- [Countdown](../src/genie/pieces/count.json) uses an upright copy of the palm. The Blender shape keys `thumb`, `little`, `ring` and `middle` each fold one finger, leaving the index up for the last second. Render both sides of the fingers as they curl. Keep the gold cuff and stone still.
 - [Glove](../src/genie/pieces/glove.json) has 96 quads. Wrap the rows over the padding and tuck the raised thumb toward the face. Only the Genie uses this model. Match its color to the active mask.
 
 Each count includes the flared cuff and its gold-set stone, for 192 triangles per pose after triangulation. Keep the panels facing the viewer throughout the turn. Check that the [smoke trails](../src/genie/GenieTrails.tsx) still meet the cuffs in the lobby.

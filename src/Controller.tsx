@@ -218,7 +218,7 @@ export function Controller(props: ControllerProps) {
             </button>
           )}
           {view.cue ? (
-            <RoundPanel cue={view.cue} phone ball={view.ball} />
+            <RoundPanel cue={view.cue} mask={view.genieMask} phone ball={view.ball} />
           ) : prompt ? (
             <Choices
               key={prompt.id + (view.paused ? '/paused' : '/live')}

@@ -37,7 +37,8 @@ export async function checkDemo(host, shot) {
   const play = async () => {
     await Promise.all([
       demo.locator('[data-flight="enter"]').waitFor(),
-      demo.locator('.cue-countdown').waitFor(),
+      demo.locator('.cue-countdown canvas.round-count').waitFor(),
+      pad.locator('.cue-countdown canvas.round-count').waitFor(),
       pad.locator('.phone-root[inert]').waitFor({ state: 'attached' }),
       ready.click(),
     ])

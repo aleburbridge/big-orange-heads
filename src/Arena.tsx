@@ -307,7 +307,7 @@ function Scene({ game: g }: { game: MatchView }) {
           </CloudPalace>
         </div>
       )}
-      {g.cue && <RoundPanel cue={g.cue} />}
+      {g.cue && <RoundPanel cue={g.cue} mask={g.genieMask} />}
       {g.paused && (
         <div className="paused">
           <div className="paper stamp">
