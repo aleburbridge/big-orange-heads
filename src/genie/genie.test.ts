@@ -38,14 +38,18 @@ test('other Genie models stay within five percent of Polygon Captain Falcon', as
   }
 })
 
-test('the brass lamp keeps front-facing panels, a spout opening and a plain bowl', () => {
+test('the brass lamp keeps a spout opening and a plain bowl', () => {
   const lamp = props.lamp.mesh
-  expect(lamp.filter((f) => f.points.length === 4).length).toBeGreaterThanOrEqual(50)
   expect(lamp.some((f) => f.surface === 'stone' || f.surface === 'jewel')).toBe(false)
   const opening = lamp.find((f) => f.surface === 'shadow')
   expect(opening?.points.every(([x, y]) => x < 80 && y < 100)).toBe(true)
+})
+
+test.each(['lamp', 'point', 'palm', 'glove'] as const)('%s keeps broad front-facing panels', (part) => {
+  const { mesh } = props[part]
+  expect(mesh.filter((f) => f.points.length === 4).length).toBeGreaterThanOrEqual(50)
   // The renderer culls reversed panels. The open shell faces the viewer in canvas coordinates.
-  for (const { points } of lamp) {
+  for (const { points } of mesh) {
     const area = points.reduce((sum, [x, y], i) => {
       const [nextX, nextY] = points[(i + 1) % points.length]
       return sum + x * nextY - y * nextX
@@ -84,9 +88,11 @@ test('each mask colors both hands and the glove without recoloring the trim or o
       if (id === 'oni') expect(color).toBe(0xd22215)
       if (id === 'plague') expect(color).toBe(0x532446)
       expect(props[part].mesh[shell].surface).toBe('shell')
-      expect(mesh.filter((f) => f.surface === 'gold')).toEqual(
-        props[part].mesh.filter((f) => f.surface === 'gold'),
-      )
+      for (const surface of ['gold', 'stone']) {
+        const trim = props[part].mesh.filter((f) => f.surface === surface)
+        expect(trim.length).toBeGreaterThan(0)
+        expect(mesh.filter((f) => f.surface === surface)).toEqual(trim)
+      }
       shades.add(color)
       colors.add(color)
     }

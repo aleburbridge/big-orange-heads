@@ -82,7 +82,7 @@ The [cabinet and lettering](../src/Jumbotron.tsx) use authored SVG, the [rope](.
 
 Players can preview any mask in the lobby. During play, only the [current Genie](../src/genie/selection.ts) wears a mask on the shared screen and phones. At handoff, switch to the incoming Genie’s selection and restore the outgoing player’s human art. The default is [Bejeweled](../src/genie/mask.ts), an open-backed 3D mask. The supplied image guided the silhouette, facial planes, glowing eyes and forehead jewel. The mesh is original and uses no pixels from the reference. The [renderer](../src/genie/render.ts) projects the facets onto a transparent canvas, with a moving reflection and light from the lamp.
 
-The [hand poses](../src/genie/props.ts) use polygon rings around the fingers, wrists and cuffs. The [lamp](../src/genie/pieces/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. [Smoke](../src/genie/smoke.ts) rises from the lamp opening behind the mask. The smoke and its glow match the mask’s hand color, including both Bejeweled finishes. In the lobby, [two more trails](../src/genie/GenieTrails.tsx) connect the mask to the cuffs. The curves follow the palm as it moves down the player list. Reduced motion holds the smoke still and updates its shape when the layout or player count changes.
+The [hands and glove](#genie-hands-and-glove) use the mask’s lacquer, with gold trim and a cut stone on each cuff. The [lamp](../src/genie/pieces/lamp.json) adapts a public model. The [animated artwork](../src/GenieArt.tsx) shares the lighting and materials across the set. [Smoke](../src/genie/smoke.ts) rises from the lamp opening behind the mask. The smoke and its glow match the mask’s hand color, including both Bejeweled finishes. In the lobby, [two more trails](../src/genie/GenieTrails.tsx) connect the mask to the cuffs. The curves follow the palm as it moves down the player list. Reduced motion holds the smoke still and updates its shape when the layout or player count changes.
 
 Open the homepage for the pale violet **Opal** version. Append `?genie=amber` to preview **Amber** with a turquoise stone, deeper nod, wider grin and double blink. This setting stays in the current URL. On the host homepage, both finishes follow the mouse across the window. The face turns and nods toward the cursor, then centers when the mouse leaves or the window loses focus. It blinks in place between movements. The phone and in-game faces keep their eight-second turn. The Genie animates at 20 frames per second, including mouse tracking, hands and smoke. The brass lamp stays still. Reduced motion holds the selected expression still. The [spring](../src/genie/spring.ts) drives both the canvas and CSS timing.
 
@@ -131,6 +131,16 @@ Cat draws on a [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) mod
 - **Cat** uses rose cheek stripes, raised ear folds and open eye slits inspired by the [kitsune mask](https://mint.gg/free-3d-models/kitsune-fox-mask).
 - **Majora’s Mask** adapts the supplied `model.glb`. The 90-triangle file included a flat back. The rebuilt heart-shaped shell follows the original silhouette, with concentric octagonal eye rings and ten tapered spikes. The supplied model is separate from the CC0 collection.
 - **Batman** adapts the supplied [The Dark Knight Rises Batman Cowl](https://www.thingiverse.com/thing:2479517) by Killonious ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). The mask follows the printed cowl’s surface with a new 192-triangle front shell, slate facets, white eyes and an open jaw.
+
+### Genie hands and glove
+
+The three open-backed meshes in [genie.blend](../assets/genie.blend) adapt poses from Mint’s [Pointing Hand](https://mint.gg/free-3d-models/pointing-hand), [Open Palm Hand](https://mint.gg/free-3d-models/open-palm-hand) and [Boxing Glove](https://mint.gg/free-3d-models/boxing-glove). All three references are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required. The front and side views guided the bends of the fingers and the volume of the padded glove. The [earlier engravings](#lobby-background-and-hands) guided the direction of each gesture.
+
+- [Point](../src/genie/pieces/point.json) has 91 quads and 10 triangles. Extend the index finger toward the wheel and curl three knuckles under the thumb.
+- [Palm](../src/genie/pieces/palm.json) has 87 quads and 18 triangles. Cup the palm and lift the fingertips. Leave space between them so the gesture reads when mirrored for a choice.
+- [Glove](../src/genie/pieces/glove.json) has 96 quads. Wrap the rows over the padding and tuck the raised thumb toward the face. Both teams use this shape. Only the Genie’s gloves follow the mask color.
+
+Each count includes the flared cuff and its gold-set stone, for 192 triangles per pose after triangulation. Keep the panels facing the viewer throughout the turn. Check that the [smoke trails](../src/genie/GenieTrails.tsx) still meet the cuffs in the lobby.
 
 ### Golden Genie Lamp
 
@@ -248,7 +258,9 @@ Public domain in the United States, published in 1897. Library of Congress, LC-D
 
 Public domain in the United States, published before 1920. Library of Congress, LC-DIG-ppmsca-78899.
 
-- `prop-glass.jpg`
+- `prop-glass.jpg` · [Library of Congress scan](https://tile.loc.gov/storage-services/service/pnp/ppmsca/78800/78899v.jpg)
+
+The [glass crop](../assets/spill/glass.png) starts at (75, 43) in the 441 × 1024 scan. The printer cuts out the bowl and mirrors the visible half of the foot. Each mask’s `glass.webp` balances it on the Genie’s open hand. The hand and glass tilt together on the host and phones.
 
 ## [Desk Stand for Two-Wire System, figure 400 from Cyclopedia of Telephony and Telegraphy, volume 2, American School of Correspondence, Chicago, 1919](https://www.gutenberg.org/files/33437/33437-h/33437-h.htm#Page_204)
 

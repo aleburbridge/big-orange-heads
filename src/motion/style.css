@@ -232,7 +232,7 @@
   transform-origin: 50% 75%;
 }
 .mo-cup {
-  background-image: url('/art/glass.webp');
+  background-image: var(--genie-glass, url('/art/glass.webp'));
   transform-origin: 50% 74%;
 }
 .mo-scene .mo-target {
@@ -377,7 +377,7 @@
   background: var(--red);
 }
 .mo-pad .mo-cup {
-  inset: -9% 17% 32%;
+  inset: 0 17% 32%;
 }
 .mo-pad .mo-gauge {
   bottom: 22%;
