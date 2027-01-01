@@ -288,7 +288,7 @@ export function Controller({ room, connect }: ControllerProps) {
       {view && (
         <>
           <header className="phone-bar">
-            <Scrap kind={isGenie ? 'genie' : view.player.hasOrangeHead ? 'orange' : 'slice'} />
+            <Scrap kind={isGenie ? 'genie' : 'human'} />
             <strong>{view.player.name}</strong>
             <span className="role">
               {isGenie ? (
@@ -498,7 +498,10 @@ function Idle({ view: v }: { view: Snapshot }) {
           mask={v.genieMask}
           mood={moodOf(v)}
           kind={
-            v.genieMask === 'drama' || v.phase === 'victory' || v.phase === 'handoff'
+            v.genie === v.player.id ||
+            v.genieMask === 'drama' ||
+            v.phase === 'victory' ||
+            v.phase === 'handoff'
               ? 'palace'
               : v.phase === 'vote'
                 ? 'tiger'
@@ -525,7 +528,7 @@ function SlipMark({ index, rarity, phase }: { index: number; rarity?: string; ph
   if (phase === 'partner') return <Scrap kind="hand" />
   if (phase === 'relic') return <Scrap kind="coin" />
   if (rarity === 'head') return <Scrap kind="orange" />
-  const stamps = ['slice', 'planet', 'eye', 'coin', 'saturn'] as const
+  const stamps = ['human', 'planet', 'eye', 'coin', 'saturn'] as const
   return <Scrap kind={rarity === 'legendary' ? 'lamp' : stamps[index % stamps.length]} />
 }
 
@@ -569,7 +572,7 @@ function Choose({
         <Mascot
           mask={v.genieMask}
           mood={moodOf(v)}
-          kind={v.genieMask === 'drama' ? 'palace' : wish ? 'oracle' : 'tiger'}
+          kind={v.genie === v.player.id || v.genieMask === 'drama' ? 'palace' : wish ? 'oracle' : 'tiger'}
         />
         <h2>
           <CutType stock="sky">Locked in!</CutType>
@@ -592,7 +595,11 @@ function Choose({
     <section className="choices" aria-labelledby="choice-title">
       <header>
         {wish || partner ? (
-          <Mascot kind={partner ? 'tiger' : 'oracle'} />
+          <Mascot
+            mask={v.genieMask}
+            mood={moodOf(v)}
+            kind={v.genie === v.player.id ? 'palace' : partner ? 'tiger' : 'oracle'}
+          />
         ) : relic ? (
           <Scrap kind="coin" />
         ) : (

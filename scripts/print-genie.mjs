@@ -38,13 +38,44 @@ try {
     const smoke = canvas(780, 688)
     smoke.getContext('2d').drawImage(plume, 16, 110)
     const art = { palm, smoke, lamp: render('lamp') }
-    async function clipping(name) {
+    async function clipping(src) {
       const img = new Image()
-      img.src = '/art/' + name + '.webp'
+      img.src = src
       await img.decode()
       return img
     }
-    const [horse, slice, eye, grin] = await Promise.all(['horse', 'slice', 'eye', 'grin'].map(clipping))
+    const [print, horse, surround, saturn] = await Promise.all([
+      clipping('/assets/portraits/steeplechase.png'),
+      clipping('/assets/portraits/horse.png'),
+      clipping('/assets/portraits/surround.webp'),
+      clipping('/art/saturn.webp'),
+    ])
+    // Clip the supplied print at its original resolution, leaving the lettering outside.
+    const human = canvas(384, 384)
+    const paper = human.getContext('2d')
+    paper.translate(-68, -18)
+    paper.clip(
+      new Path2D(
+        'M108 149 Q106 93 119 57 L127 49 145 51 191 31 Q223 16 260 26 Q287 17 317 30 L377 52 393 61 403 79 411 130 410 150 Q426 137 429 164 L425 207 412 249 399 269 389 273 370 327 326 377 288 397 258 400 227 391 193 371 163 342 138 279 126 273 112 251 98 206 92 177 Q92 155 108 149Z',
+      ),
+    )
+    paper.drawImage(print, 0, 0)
+    art.human = human
+
+    art.horse = canvas(456, 270)
+    const jockey = art.horse.getContext('2d')
+    jockey.drawImage(horse, 0, 0)
+    jockey.drawImage(human, 156, 4, 152, 152)
+
+    art.oracle = canvas(780, 688)
+    const oracle = art.oracle.getContext('2d')
+    oracle.drawImage(surround, 0, 0)
+    oracle.drawImage(human, 196, 82, 388, 388)
+    // The separate blinking eye sits on Saturn above the face.
+    oracle.translate(390, 84)
+    oracle.scale(-1, 1)
+    oracle.drawImage(saturn, -210, -80)
+
     function boxer(face, width, id) {
       const glove = render('glove', id)
       const piece = canvas(420, 435)
@@ -57,17 +88,6 @@ try {
       }
       return piece
     }
-    // The human team uses the same slice as the phone header.
-    const human = canvas(335, 335)
-    const paper = human.getContext('2d')
-    paper.drawImage(slice, 0, 0, 335, 335)
-    for (const side of [-1, 1]) {
-      paper.setTransform(side, 0, 0, 1, 168 + side * 66, 125)
-      paper.rotate(0.13 * side)
-      paper.drawImage(eye, -55, -32, 110, 64)
-    }
-    paper.resetTransform()
-    paper.drawImage(grin, 93, 179, 149, 69)
     art.humanBoxer = boxer(human, 335)
 
     for (const id of Object.keys(masks)) {
@@ -82,13 +102,9 @@ try {
         sad.getContext('2d').drawImage(face, 0, 80, 900, 900, 0, 0, 450, 450)
         art['masks/drama/tragedy'] = sad
       }
-      // Retain the wings, saddle and running horse around the original rider.
       const genieHorse = canvas(456, 270)
       const rider = genieHorse.getContext('2d')
-      rider.save()
-      rider.clip(new Path2D('M0 0 H172 L176 80 185 109 210 133 240 138 275 118 289 90 291 0 H456 V270 H0 Z'))
       rider.drawImage(horse, 0, 0)
-      rider.restore()
       rider.translate(231, 83)
       rider.rotate(0.12)
       paint(face.getContext('2d'), 'opal', 1, false, model, id)

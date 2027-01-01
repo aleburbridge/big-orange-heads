@@ -187,7 +187,7 @@
   flex: none;
   width: min(18cqw, 12cqh);
   aspect-ratio: 1;
-  background: center / contain no-repeat;
+  background: url('/art/human.webp') center / contain no-repeat;
 }
 .mo-genie .mo-portrait {
   background-image: var(--genie-icon, url('/art/genie.webp'));

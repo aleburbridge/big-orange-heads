@@ -97,7 +97,7 @@
   background-image: url('/art/oracleOrbit.webp');
 }
 .spirit-oracle .genie-portrait i {
-  inset: 24.13% 31.8% 52.61% 32.05%;
+  inset: 7% 41% 81% 41%;
   background-image: url('/art/eye.webp');
 }
 .genie-scene .genie-lamp {
@@ -144,6 +144,13 @@
   background-position: calc(500% / 23) center;
   background-size: 2400% 75%;
   image-rendering: pixelated;
+}
+.phone .sticker-horseRace .prop {
+  background: url('/art/horse.webp') center / contain no-repeat;
+  image-rendering: auto;
+}
+.phone[data-genie] .sticker-horseRace .prop {
+  background-image: var(--genie-rider, url('/art/genieHorse.webp'));
 }
 .sticker-asyncChess .prop {
   background-image: url('/art/knight.webp');

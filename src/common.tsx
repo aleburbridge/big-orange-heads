@@ -11,7 +11,7 @@ export function Scrap({
   label,
 }: {
   kind:
-    'genie' | 'orange' | 'hand' | 'slice' | 'horse' | 'eye' | 'lamp' | 'coin' | 'planet' | 'saturn' | 'dragon'
+    'genie' | 'orange' | 'hand' | 'human' | 'horse' | 'eye' | 'lamp' | 'coin' | 'planet' | 'saturn' | 'dragon'
   label?: string
 }) {
   return (

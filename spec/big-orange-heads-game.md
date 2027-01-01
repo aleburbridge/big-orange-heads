@@ -110,7 +110,7 @@ Humans win by taking the white king or reaching the far edge. White wins by capt
 
 ### Punch as Many Times as Possible in 15 Seconds
 
-Show one masked boxer in the active Genie’s lane and on that player’s phone. Give each human an unmasked orange-slice boxer on both screens.
+Show one masked boxer in the active Genie’s lane and on that player’s phone. Give each human the Steeplechase Face boxer on both screens.
 
 Tap or make gentle forward jabs for 15 seconds. A return movement never scores. Strength and the Genie bonus shorten recovery and make jabs easier to detect.
 

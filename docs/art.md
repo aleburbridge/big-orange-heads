@@ -169,9 +169,9 @@ The sky and foreground share the phone’s tilt. Grain stays on the glass behind
 Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh the transparent renders in `public/art/` and `public/art/masks/`. The [printer](../scripts/print-genie.mjs) uses the game meshes at fixed poses. The normal build uses the checked-in prints.
 
 - `genie.webp` shows the front of the mask on the roster, phone, motion scores and Thing-Thing player.
-- `genieHorse.webp` turns the mask towards the finish line over the wings and saddle from `horse.webp`. The other riders keep their own faces.
+- `genieHorse.webp` turns the mask towards the finish line over the same wings and saddle as the Steeplechase rider in `horse.webp`.
 - `boxer.webp` pairs the active Genie’s mask with two raised gloves in their Punching lane and on their phone. The Genie’s score badge uses the same mask.
-- `humanBoxer.webp` combines the orange slice, eyes and grin with the same gloves. Use it for human lanes and phones, the wheel and the shared Ready sticker. The slice represents the human team regardless of orange head status.
+- `humanBoxer.webp` pairs the Steeplechase Face with the gloves for human lanes, phones and the shared Punching sticker. The Genie’s phone uses the active mask for both the rider and the boxer.
 - Each mask’s `point.webp` points at the wheel. Its mirrored `hand.webp` presents a game or partner choice. The studies use the same lamp and hand poses as the lobby.
 
 ## How to trace a cut
@@ -206,11 +206,11 @@ Public domain, U.S. government photograph and worldwide public domain release by
 
 - `cut-orangeB.jpg`
 
-## [Mediterranean Sweet, USDA Pomological Watercolor Collection, March 12, 1919](https://commons.wikimedia.org/wiki/File:Pomological_Watercolor_POM00006462.jpg)
+## Steeplechase Face
 
-Public domain in the United States, U.S. Department of Agriculture.
+The [supplied Coney Island print](../assets/portraits/steeplechase.png) provides the human portrait. The printer clips the face at the hairline, ears and chin, retaining the original color and halftone. The scan came without licensing information. Check its rights before redistributing the artwork.
 
-- `cut-orange.jpg`
+The human portrait appears on the phone and roster, motion scores and fallback showdown balls. A whole orange remains a separate status marker. The [riderless horse](../assets/portraits/horse.png) and [Oracle hands and stars](../assets/portraits/surround.webp) preserve the original collage layers. The Oracle’s blinking eye rides on Saturn.
 
 ## [Stars and Constellations, chart of the North and South Poles, 19th century](https://commons.wikimedia.org/wiki/File:STARS_and_CONSTELLATIONS_Chart_North_and_South_Pole_Star_Map.jpg)
 

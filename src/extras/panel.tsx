@@ -244,7 +244,7 @@ function Popup({
     betNow: 'coin',
     simonSays: 'eye',
     bopIt: 'hand',
-    confusingColorTap: 'slice',
+    confusingColorTap: 'human',
     popAllTheBubbles: 'planet',
   } as const
   const play: Play = (op, value, step) => {

@@ -198,6 +198,8 @@ try {
   })
   const gate = await race.evaluate((el) => el.getContext('2d').getImageData(480, 160, 1, 1).data[2])
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
+  assert.match(await background(genie.locator('.phone-bar .scrap-genie')), /masks\/drama\/genie\.webp/)
+  assert.match(await background(human.locator('.phone-bar .scrap-human')), /human\.webp/)
   assert.match(await background(genie.locator('.ar-steed')), /race\/genie\.webp/)
   assert.match(await background(human.locator('.ar-steed')), /race\/runners\.png/)
   await shot(human, 'mobile-horse')
@@ -380,6 +382,9 @@ try {
       // This roll makes Pip the Genie. Grant still has Drama saved as a human.
       assert.match(await background(host.locator('.mo-genie .mo-target')), /masks\/oni\/boxer\.webp/)
       assert.match(await background(host.locator('.mo-genie .mo-portrait')), /masks\/oni\/genie\.webp/)
+      const portraits = host.locator('.mo-lane:not(.mo-genie) .mo-portrait')
+      assert.equal(await portraits.count(), phones.length - 1)
+      for (const face of await portraits.all()) assert.match(await background(face), /human\.webp/)
       const targets = host.locator('.mo-lane:not(.mo-genie) .mo-target')
       assert.equal(await targets.count(), phones.length - 1)
       for (const target of await targets.all()) assert.match(await background(target), /humanBoxer\.webp/)

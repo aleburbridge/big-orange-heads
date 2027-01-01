@@ -23,10 +23,17 @@
   background-image: url(../public/art/butterfly.webp);
 }
 .sticker-horseRace .prop {
-  background-image: url(../public/art/horse.webp);
+  background: url(../public/art/horse.webp) center/contain no-repeat;
+  image-rendering: auto;
 }
 .playbill::before {
   background-image: url(../public/art/chart.webp);
+}
+.scrap-human {
+  background-image: url(../public/art/human.webp);
+}
+.scrap-orange {
+  background-image: url(../public/art/orange.webp);
 }
 .scrap-genie {
   background-image: url(../public/art/genie.webp);

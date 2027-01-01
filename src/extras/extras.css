@@ -587,7 +587,7 @@
     --emblem: url('/art/eye.webp');
   }
   .extra-feed:has(.extra-confusingColorTap) {
-    --emblem: url('/art/slice.webp');
+    --emblem: var(--player-icon, url('/art/human.webp'));
   }
   .extra-feed:has(.extra-bopIt) {
     --emblem: url('/art/hand.webp');

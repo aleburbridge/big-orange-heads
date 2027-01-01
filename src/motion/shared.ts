@@ -70,16 +70,13 @@ export function scoreboard(r: Round, kind: 'throw' | 'spill' | 'punch', label: s
   const count = r.players.length
   lanes.style.gridTemplateColumns =
     'repeat(' + (count <= 4 ? count : Math.ceil(count / 2)) + ', minmax(0, 1fr))'
-  const columns = r.players.map((p, index) => {
+  const columns = r.players.map((p) => {
     const lane = el(lanes, 'div', 'lane' + (p.id === r.genieId ? ' mo-genie' : ''))
     const number = el(lane, 'span', 'number')
     const scene = el(lane, 'div', 'scene')
     const status = el(lane, 'span', 'status', p.id === r.genieId ? 'Genie' : 'Human')
     const tag = el(lane, 'div', 'tag')
-    const portrait = el(tag, 'i', 'portrait')
-    const icons = ['slice', 'moon', 'planet', 'mars', 'saturn', 'eye', 'orange', 'lamp']
-    if (p.id !== r.genieId)
-      portrait.style.backgroundImage = `url(${import.meta.env.BASE_URL}art/${icons[index]}.webp)`
+    el(tag, 'i', 'portrait')
     const name = el(tag, 'span', 'name')
     if (p.name.length <= 10 && /^[A-Za-z0-9 ]+$/.test(p.name)) {
       letter(name, p.name)
