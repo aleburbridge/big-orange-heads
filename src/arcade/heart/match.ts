@@ -26,10 +26,23 @@ export type Runner = Seat & {
   nextShot: number
   hit: number
   muzzle: number
+  iq: number
+  dash: boolean
+  tapDir: number
+  tapAt: number
+  dashDir: number
+  dashUntil: number
+  jumpHeight: number
+  air: number
+  stone: number
+  dumb: number
+  still: number
+  burnUntil: number
+  nextBurn: number
 }
-type Shot = { x: number; y: number; vx: number; vy: number; damage: number; human: boolean }
+type Shot = { x: number; y: number; vx: number; vy: number; damage: number; human: boolean; hot?: boolean }
 type Wave = { x: number; direction: number; hit: Set<string> }
-type Action = { kind: 'blast' | 'gun' | 'locked' | 'slam'; x: number; start: number }
+type Action = { kind: 'blast' | 'goo' | 'gun' | 'locked' | 'slam'; x: number; start: number }
 type Sound = 'shot' | 'gun' | 'jump' | 'tear' | 'slam' | 'beam' | 'warn' | 'hit' | 'out'
 export type Battle = ReturnType<typeof battle>
 export type Frame = ReturnType<Battle['frame']>
@@ -52,7 +65,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     index,
     name,
     hp: id === round.genieId ? maxHp : c.runnerHealth,
-    power: 1 + 0.2 * copies(wishIds, 'power') + 0.07 * (copies(wishIds, 'hybrid') + copies(wishIds, 'burn')),
+    power: 1 + 0.07 * (copies(wishIds, 'hybrid') + copies(wishIds, 'burn')),
     guard: 0.85 ** copies(wishIds, 'shield') * 0.93 ** copies(wishIds, 'hybrid'),
     haste: 1 + 0.15 * copies(wishIds, 'haste'),
     bonus: 5 * copies(wishIds, id === round.genieId ? 'beam' : 'jump'),
@@ -61,21 +74,46 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     seq: -1,
   }))
   const boss = seats.find((p) => p.id === round.genieId)!
+  const wishes = round.players[boss.index].wishIds
+  const goo = wishes.includes('goo')
+  const rhythm = wishes.includes('rhythm')
+  const bulletPierce = wishes.includes('pierce') ? 0.8 : 0
+  const heat = copies(wishes, 'heated')
+  if (wishes.includes('efficient')) {
+    c.blastCost /= 2
+    c.blastDamage /= 2
+  }
   const runners: Runner[] = seats
     .filter((p) => p !== boss)
-    .map((p, i, all) => ({
-      ...p,
-      x: (width * (i + 1)) / (all.length + 1),
-      y: floor,
-      move: 0,
-      fire: false,
-      jumping: -1,
-      ammo: c.magazine,
-      reload: 0,
-      nextShot: 0,
-      hit: -100,
-      muzzle: -100,
-    }))
+    .map((p, i, all) => {
+      const { iq, wishIds } = round.players[p.index]
+      return {
+        ...p,
+        iq,
+        dash: wishIds.includes('dash'),
+        tapDir: 0,
+        tapAt: 0,
+        dashDir: 0,
+        dashUntil: 0,
+        jumpHeight: c.jumpHeight * (wishIds.includes('helium') ? 1.5 : 1),
+        air: copies(wishIds, 'air'),
+        stone: copies(wishIds, 'stone'),
+        dumb: copies(wishIds, 'dumb'),
+        still: 0,
+        burnUntil: 0,
+        nextBurn: 0,
+        x: (width * (i + 1)) / (all.length + 1),
+        y: floor,
+        move: 0,
+        fire: false,
+        jumping: -1,
+        ammo: c.magazine,
+        reload: 0,
+        nextShot: 0,
+        hit: -100,
+        muzzle: -100,
+      }
+    })
   const actors = [boss, ...runners]
   const s = {
     c,
@@ -84,6 +122,9 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     maxHp,
     tick: 0,
     energy: c.initialEnergy,
+    maxEnergy: wishes.includes('reserves') ? 150 : 100,
+    heatedUntil: 0,
+    blobs: [] as { x: number; lands: number }[],
     action: null as Action | null,
     shots: [] as Shot[],
     waves: [] as Wave[],
@@ -101,14 +142,25 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   let shotAt = 0,
     error = '',
     errorUntil = 0
+  let discounts = 0,
+    rhythmUntil = 0
+  const slamCost = () => c.slamCost / (s.tick < rhythmUntil ? 2 ** discounts : 1)
+  const inGoo = (r: Runner) =>
+    r.jumping < 0 && s.blobs.some((b) => s.tick >= b.lands && Math.abs(b.x - r.x) <= c.gooRadius)
+  function changeIq(r: Runner, delta: number) {
+    if (round.players[r.index].hasOrangeHead) return
+    r.iq = Math.max(0, r.iq + delta)
+    round.adjustIq(r.id, delta)
+  }
   function clear(p: Seat) {
     p.epoch++
     p.seq = -1
     if (p === boss) {
-      if (s.action?.kind === 'blast' || s.action?.kind === 'gun') s.action = null
+      if (s.action?.kind === 'goo' || s.action?.kind === 'blast' || s.action?.kind === 'gun') s.action = null
       errorUntil = 0
     } else {
       const r = runners.find((r) => r.id === p.id)!
+      r.tapDir = 0
       r.move = 0
       r.fire = false
     }
@@ -121,10 +173,16 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     const a = s.action
     if (type === 'cancel' || type === 'release') {
       if (a?.kind === 'gun') s.action = null
-      if (a?.kind === 'blast') {
+      if (a?.kind === 'blast' || a?.kind === 'goo') {
         s.action = null
         if (type === 'cancel') return
         if (s.tick - a.start < ticks(c.blastHoldSeconds)) return warn('Hold to aim')
+        if (a.kind === 'goo') {
+          s.energy -= c.gooCost
+          s.blobs.push({ x, lands: s.tick + ticks(c.gooFlightSeconds) })
+          s.sounds.add('warn')
+          return
+        }
         s.energy -= c.blastCost
         s.action = { kind: 'locked', x, start: s.tick }
         s.sounds.add('warn')
@@ -132,18 +190,24 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       return
     }
     if (a) {
-      if (type === 'aim' && (a.kind === 'gun' || a.kind === 'blast')) a.x = x
+      if (type === 'aim' && (a.kind === 'gun' || a.kind === 'blast' || a.kind === 'goo')) a.x = x
       return
     }
-    if (type === 'aim') return
-    const cost = type === 'gun' ? c.gunCost : type === 'blast' ? c.blastCost : c.slamCost
-    if (s.energy < cost) return warn('Need ' + cost + '% energy')
+    if (type === 'aim' || (type === 'goo' && !goo)) return
+    const cost =
+      type === 'gun' ? c.gunCost : type === 'blast' ? c.blastCost : type === 'goo' ? c.gooCost : slamCost()
+    if (s.energy < cost) return warn('Need ' + cost + ' energy')
     errorUntil = 0
     if (type === 'left' || type === 'right') {
-      s.energy -= c.slamCost
+      s.energy -= cost
+      if (rhythm) {
+        discounts = s.tick < rhythmUntil ? Math.min(2, discounts + 1) : 1
+        rhythmUntil = s.tick + 3 * hz
+      }
       s.action = { kind: 'slam', x: type === 'left' ? 0 : width, start: s.tick }
       s.sounds.add('warn')
-    } else if (type === 'blast' || type === 'gun') s.action = { kind: type, x, start: s.tick }
+    } else if (type === 'blast' || type === 'goo' || type === 'gun')
+      s.action = { kind: type, x, start: s.tick }
   }
   function input(id: string, m: unknown) {
     const p = actors.find((p) => p.id === id)
@@ -162,7 +226,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       const { type, aim } = m
       if (
         typeof type !== 'string' ||
-        !['gun', 'blast', 'aim', 'release', 'cancel', 'left', 'right'].includes(type) ||
+        !['gun', 'blast', 'goo', 'aim', 'release', 'cancel', 'left', 'right'].includes(type) ||
         typeof aim !== 'number' ||
         !Number.isFinite(aim) ||
         aim < 0 ||
@@ -181,9 +245,19 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         typeof m.fire !== 'boolean'
       )
         return
+      if (r.dash && m.move && !r.move && s.tick >= r.dashUntil) {
+        if (m.move === r.tapDir && s.tick - r.tapAt <= ticks(c.dashTapSeconds)) {
+          r.dashDir = m.move
+          r.dashUntil = s.tick + ticks(c.dashSeconds)
+          r.tapDir = 0
+        } else {
+          r.tapAt = s.tick
+          r.tapDir = m.move
+        }
+      }
       r.move = m.move
       r.fire = m.fire
-      if (m.jump && r.jumping < 0) {
+      if (m.jump && r.jumping < 0 && !inGoo(r)) {
         r.jumping = s.tick
         s.sounds.add('jump')
       }
@@ -195,11 +269,18 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     const start = Math.ceil(previous) === s.tick ? previous : s.tick
     return start + hz / rate
   }
+  const stoneBonus = (r: Runner) => r.stone * 5 * Math.min(10, Math.floor(r.still / (hz / 2)))
+  function shotBonus(r: Runner) {
+    return stoneBonus(r) + (r.jumping >= 0 ? r.air * 25 : 0) + r.dumb * Math.max(5, 80 - r.iq)
+  }
   function run(r: Runner) {
-    r.x = clamp(r.x + (r.move * c.runSpeed) / hz, runnerRadius, width - runnerRadius)
+    const dx =
+      s.tick <= r.dashUntil ? (r.dashDir * c.dashDistance) / ticks(c.dashSeconds) : (r.move * c.runSpeed) / hz
+    r.x = clamp(r.x + dx, runnerRadius, width - runnerRadius)
+    r.still = dx || r.jumping >= 0 ? 0 : r.still + 1
     if (r.jumping >= 0) {
       const t = Math.min(1, (s.tick - r.jumping) / ticks(c.jumpSeconds))
-      r.y = floor - 4 * t * (1 - t) * c.jumpHeight
+      r.y = floor - 4 * t * (1 - t) * r.jumpHeight
       if (t === 1) r.jumping = -1
     }
     if (r.reload && s.tick >= r.reload) {
@@ -212,7 +293,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       y: r.y - 119,
       vx: 0,
       vy: -c.bulletSpeed,
-      damage: r.power * c.bulletDamage,
+      damage: (r.power + shotBonus(r) / 100) * c.bulletDamage,
       human: true,
     })
     r.muzzle = s.tick
@@ -221,12 +302,12 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (--r.ammo === 0) r.reload = s.tick + ticks(c.reloadSeconds)
   }
   // Preserve fractional damage bonuses without leaving a rounding residue at zero.
-  function damageSeat(p: Seat, amount: number) {
-    p.hp -= amount * p.guard
+  function damageSeat(p: Seat, amount: number, pierce = 0) {
+    p.hp -= amount * (p.guard + (1 - p.guard) * pierce)
     if (p.hp < 1e-8) p.hp = 0
   }
-  function hurt(r: Runner, damage: number) {
-    damageSeat(r, damage * boss.power)
+  function hurt(r: Runner, damage: number, pierce = 0) {
+    damageSeat(r, damage * boss.power, pierce)
     r.hit = s.tick
     s.sounds.add(r.hp ? 'hit' : 'out')
   }
@@ -244,6 +325,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         vx: (dx / len) * c.gunSpeed,
         vy: (dy / len) * c.gunSpeed,
         damage: c.gunDamage,
+        hot: s.tick < s.heatedUntil,
         human: false,
       })
       s.gun = s.tick
@@ -259,9 +341,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         const distance = Math.abs((r.x - width / 2) * dy - (r.y - 49 - mouthY) * dx) / len
         if (r.hp && distance <= c.blastWidth / 2 + runnerRadius) {
           hurt(r, c.blastDamage)
-          if (boss.bonus) round.adjustIq(r.id, -boss.bonus)
+          if (boss.bonus) changeIq(r, -boss.bonus)
         }
       }
+      if (heat) s.heatedUntil = s.tick + ticks(c.heatedSeconds)
       s.beam = s.tick
       s.beamX = a.x
       s.action = null
@@ -282,13 +365,21 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     }
   }
   function projectiles() {
+    s.blobs = s.blobs.filter((b) => {
+      if (s.tick === b.lands) {
+        for (const r of runners)
+          if (r.hp && Math.hypot(r.x - b.x, floor - r.y) <= c.gooRadius) hurt(r, c.gooDamage)
+        s.sounds.add('slam')
+      }
+      return s.tick < b.lands + ticks(c.gooSeconds)
+    })
     s.waves = s.waves.filter((w) => {
       w.x += (w.direction * c.waveSpeed) / hz
       for (const r of runners)
         if (r.hp && !w.hit.has(r.id) && Math.abs(r.x - w.x) <= runnerRadius) {
           if (floor - r.y < c.waveHeight) hurt(r, c.waveDamage)
           else if (r.bonus) {
-            round.adjustIq(r.id, r.bonus)
+            changeIq(r, r.bonus)
             r.bonus = 0
           }
           w.hit.add(r.id)
@@ -314,7 +405,11 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
             r.hp && Math.hypot(r.x - b.x, clamp(b.y, r.y - 75, r.y - runnerRadius) - b.y) <= runnerRadius + 8,
         )
         if (r) {
-          hurt(r, b.damage)
+          hurt(r, b.damage, bulletPierce)
+          if (b.hot && r.hp) {
+            if (r.burnUntil <= s.tick) r.nextBurn = s.tick + hz / 2
+            r.burnUntil = s.tick + ticks(c.burnSeconds)
+          }
           return false
         }
       }
@@ -329,14 +424,20 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     if (s.winner) return
     s.tick++
     const rate = (c.energyPerSecond * boss.haste) / hz,
-      threshold = c.boostBelowPercent
+      threshold = (s.maxEnergy * c.boostBelowPercent) / 100
     // Split a tick at the recharge boundary so a fractional step cannot overcharge.
     const boost = Math.min(rate, Math.max(0, threshold - s.energy) / c.boostMultiplier)
-    s.energy = Math.min(100, s.energy + rate + boost * (c.boostMultiplier - 1))
+    s.energy = Math.min(s.maxEnergy, s.energy + rate + boost * (c.boostMultiplier - 1))
     if (Math.abs(s.energy - threshold) < 1e-8) s.energy = threshold
-    if (s.energy > 100 - 1e-8) s.energy = 100
+    if (s.energy > s.maxEnergy - 1e-8) s.energy = s.maxEnergy
     for (const r of runners) if (r.hp) run(r)
     attack()
+    for (const r of runners) {
+      if (r.hp && s.tick <= r.burnUntil && s.tick === r.nextBurn) {
+        hurt(r, heat * c.burnDamagePerHalfSecond)
+        r.nextBurn += hz / 2
+      }
+    }
     projectiles()
     if (!boss.hp) s.winner = 'humans'
     else if (runners.every((r) => !r.hp)) s.winner = 'genie'
@@ -350,8 +451,19 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       hp: Math.ceil(p.hp),
       winner: s.winner,
       energy: s.energy,
+      maxEnergy: s.maxEnergy,
+      slamCost: slamCost(),
+      blastCost: c.blastCost,
+      goo: !r && goo,
+      heated: s.tick < s.heatedUntil,
+      stuck: r && inGoo(r),
+      burning: r && r.burnUntil > s.tick,
+      dash: r?.dash,
+      bonus: r && shotBonus(r),
       action: s.action?.kind,
-      ready: s.action?.kind === 'blast' && s.tick - s.action.start >= ticks(c.blastHoldSeconds),
+      ready:
+        (s.action?.kind === 'blast' || s.action?.kind === 'goo') &&
+        s.tick - s.action.start >= ticks(c.blastHoldSeconds),
       error: p === boss && s.tick < errorUntil ? error : '',
       ammo: r?.ammo,
       reload: r ? Math.max(0, r.reload - s.tick) / hz : 0,

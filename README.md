@@ -30,7 +30,8 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 | `/?demo` | Alternate hooves in Horse Race. |
 | `/?demo=midgame` | Start round four as Grant with a head. Check the Wish Book and two copies of Gallop. Pip is Genie. |
 | `/?demo=chess` | Move white pieces or switch to a human and advance black pawns. |
-| `/?demo=heart` | Aim a boss attack or dodge waves as a runner. |
+| `/?demo=omega` | Aim an Omega Genie attack or dodge waves as a runner. |
+| `/?demo=omega-wishes` | Try all new Omega Genie wishes with 100 starting energy. Aim with a drag or hold G and use the arrow keys for Goo Blob. |
 | `/?demo=penguins` | Move and aim with separate thumbs. Pick up a weapon and use it. |
 | `/?demo=temple` | Drop an anvil as the outgoing Genie or switch to a human and roll to dodge. |
 | `/?demo=showdown` | Aim a metal ball at the island or steer a human in Bumper Balls 64. |

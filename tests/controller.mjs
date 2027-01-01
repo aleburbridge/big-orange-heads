@@ -132,7 +132,24 @@ async function checkHeart(page, { send, inputs }) {
   for (const genie of [true, false]) {
     const roundId = genie ? 'heart-genie' : 'heart-human'
     send({ ...state, game: 'heartAttack', roundId, genie: genie ? 'pip' : 'grant' })
-    send({ type: 'control', roundId, data: { genie, tick: 1, epoch: 4, hp: 100, energy: 100, ammo: 30 } })
+    send({
+      type: 'control',
+      roundId,
+      data: {
+        genie,
+        tick: 1,
+        epoch: 4,
+        hp: 100,
+        energy: 100,
+        ammo: 30,
+        goo: genie,
+        slamCost: 20,
+        blastCost: 50,
+        maxEnergy: 150,
+        dash: !genie,
+        bonus: 10,
+      },
+    })
     await page.locator(genie ? '.ha-blast' : '.ha-shoot').waitFor()
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
@@ -152,6 +169,10 @@ async function checkHeart(page, { send, inputs }) {
     }
     await page.screenshot({ path: 'test-results/' + roundId + '.png' })
     if (genie) {
+      assert.equal(await page.locator('.ha-blast small').textContent(), '50 energy')
+      assert.equal(await page.locator('.ha-left small').textContent(), '20 energy')
+      assert.equal(await page.locator('.ha-goo small').textContent(), '30 energy')
+      assert.equal(await page.locator('.ha-status b').textContent(), '100 / 150 ENERGY')
       const blast = await page.locator('.ha-blast').boundingBox()
       const x = blast.x + blast.width / 2,
         y = blast.y + blast.height / 2
@@ -159,6 +180,7 @@ async function checkHeart(page, { send, inputs }) {
       await page.mouse.down()
       await page.mouse.move(x + 80, y)
       await page.mouse.up()
+      await page.locator('.ha-goo').tap()
       await page.locator('.ha-left').tap()
     } else {
       await page.keyboard.down('ArrowLeft')
@@ -171,6 +193,10 @@ async function checkHeart(page, { send, inputs }) {
     assert.ok(data.length && data.every((d) => d.epoch === 4))
     if (genie) {
       assert.equal(data[0].type, 'blast')
+      assert.deepEqual(
+        data.slice(-3).map((d) => d.type),
+        ['goo', 'release', 'left'],
+      )
       assert.ok(data.some((d) => d.type === 'release' && d.aim > 0.5))
       assert.equal(data.at(-1).type, 'left')
     } else {

@@ -38,9 +38,33 @@ A head locks your IQ at zero for the rest of the reign. Future offers contain or
 | Game | How to win | Twists and examples |
 | --- | --- | --- |
 | Async Chess | The Genie controls White. Humans share Black’s pawns. Capture the white king or reach the far rank to win as humans. The Genie wins by stopping all pawns or surviving the clock. Each player has a separate move cooldown. | Classic, Bullet Time for half cooldowns, Chess960 for a shuffled white back rank or Shogi for Gold and Silver generals. Field Study gives 5 IQ per capture. |
-| Heart Attack | The Genie controls the boss. Human runners shoot weak spots and dodge attacks. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupid Beam drains 5 IQ from each runner hit by Mega Blast. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
+| Omega Genie | The Genie controls the boss. Human runners shoot weak spots and dodge attacks. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupifying Laser drains 5 IQ from each runner hit by the laser. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
 | Horse Race | Alternate hooves. The first horse across the line wins for its side. | Classic or Sprint, which doubles stride distance. Pace Notes grants 5 IQ on tap twenty. |
 | Penguin’s Arena | Steer, aim and throw snowballs to push the other side off the ice. Pick up weapons for special throws. | Classic, Blizzard for twice as fast reloads or Thin Ice for double push. Ice Fishing grants 5 IQ per pickup. |
+
+### Omega Genie wishes
+
+Fixed upgrades appear once per player. Repeatable wishes stack across rounds.
+
+| Genie wish | Effect | Repeatable |
+| --- | --- | --- |
+| Goo Blob | Hold to aim, then release. Spend 30 energy to deal 5 splash damage and leave a puddle for 3 seconds. Runners standing in it cannot jump. | No |
+| Stupifying Laser | Each runner hit by the laser loses 5 IQ per copy. | Yes |
+| Efficient Laser | Halve laser cost and base damage. IQ loss stays the same. | No |
+| Heated Shots | Firing the laser heats the machine gun for 4 seconds. A hot bullet burns its target for 1 damage per copy every half second for 2 seconds. Further hits refresh the burn. | Yes |
+| Armor Piercing Rounds | Machine gun bullets bypass 80% of the runner’s combined resistance. Burn damage still faces full resistance. | No |
+| Slam Rhythm | Chain slams less than 3 seconds apart on either side. The second costs half and subsequent slams cost a quarter until the chain breaks. | No |
+| Increased Reserves | Raise the energy cap from 100 to 150. | No |
+
+| Runner wish | Effect | Repeatable |
+| --- | --- | --- |
+| Shield of Cthulhu | Double-tap the same direction to dash. | No |
+| Helium Sneakers | Jump 1.5 times as high. | No |
+| Air Cooled AK | Shots fired while airborne deal 25% more damage per copy. | Yes |
+| Stone Form | Stand still for 5% more damage per half second, up to 50% per copy. Moving or jumping resets the bonus. | Yes |
+| Dumb Strength | Each copy adds a damage bonus of 80 minus current IQ, expressed as a percentage. The minimum is 5%. | Yes |
+
+Iron Skin, Overdrive and Double Beat remain available to either side. Heartburn is exclusive to the Genie and Hurdle Scholar to runners.
 
 ## Becoming the Genie
 

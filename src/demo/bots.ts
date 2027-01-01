@@ -60,8 +60,8 @@ const moves: Record<GameId, BotMove> = {
       const aim = (targets[Math.floor(step / 20) % targets.length] ?? width / 2) / width
       if (f.action === 'blast' && f.ready) send({ ...packet, type: 'release', aim })
       else if (f.action === 'gun') send({ ...packet, type: step % 10 === 0 ? 'release' : 'aim', aim })
-      else if (!f.action && f.energy >= c.blastCost) send({ ...packet, type: 'blast', aim })
-      else if (!f.action && step % 120 < 50 && f.energy >= c.slamCost)
+      else if (!f.action && f.energy >= f.blastCost) send({ ...packet, type: 'blast', aim })
+      else if (!f.action && step % 120 < 50 && f.energy >= f.slamCost)
         send({ ...packet, type: aim < 0.5 ? 'left' : 'right', aim })
       else if (!f.action && step % 120 >= 50 && step % 120 < 70 && f.energy >= c.gunCost)
         send({ ...packet, type: 'gun', aim })

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { DemoTable } from '../src/demo/table'
-import { scenario } from '../src/demo/scenario'
+import { scenario, omegaWishes } from '../src/demo/scenario'
 import { midgame } from '../src/demo/midgame'
 import { type Snapshot } from '../src/messages'
 import { createRace, hz, introTicks } from '../src/arcade/temple/match'
@@ -84,6 +84,11 @@ it('keeps scenario tuning local to a fresh match', () => {
   expect(state.game).toBe('asyncChess')
   expect(state.players).toHaveLength(4)
   expect(state.options.minigames.horseRace.trackUnits).toBe(defaults.minigames.horseRace.trackUnits)
+  const omega = omegaWishes(defaults)
+  expect(omega.options.minigames.heartAttack.initialEnergy).toBe(100)
+  expect(omega.players[0].wishIds).toContain('goo')
+  expect(omega.players[1].wishIds).toContain('dash')
+  expect(scenario(defaults, 'heartAttack').players.every((p) => !p.wishIds.length)).toBe(true)
   expect(defaults).toEqual(original)
 })
 

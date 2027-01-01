@@ -41,6 +41,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     'heart-model',
     'ak47',
     'star',
+    'green',
   ]
   for (const k of names) {
     const img = new Image()
@@ -152,7 +153,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     const hp = s.boss.hp / s.maxHp
     for (const [y, amount, color, threshold, title] of [
       [36, hp, red, c.heartPercent, 'HEALTH'],
-      [85, s.energy / 100, gold, c.boostBelowPercent, 'ENERGY'],
+      [85, s.energy / s.maxEnergy, gold, c.boostBelowPercent, 'ENERGY'],
     ] as const) {
       box(start - 3, y - 3, w + 6, 38, paper)
       box(start, y, w, 32, '#362c33')
@@ -160,14 +161,15 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       box(start, y, w * amount, 6, '#fff5')
       for (let i = 1; i < 20; i++) box(start + (i * w) / 20, y, 2, 32, ink + '77')
       label(title, 252, y + 18, 28, paper)
-      const value = title === 'ENERGY' ? Math.floor(s.energy) : Math.ceil(amount * 100)
-      label(value + '%', 1351, y + 18, 29, color)
+      const value =
+        title === 'ENERGY' ? Math.floor(s.energy) + '/' + s.maxEnergy : Math.ceil(amount * 100) + '%'
+      label(value, 1351, y + 18, 29, color, 125)
       const x = start + (w * threshold) / 100
       box(x - 3, y - 2, 6, 36, paper)
       if (title === 'ENERGY') {
         box(x - 30, y - 2, 60, 36, paper)
         label(threshold + '%', x, y + 17, 23)
-        if (s.energy < threshold) {
+        if (amount * 100 < threshold) {
           sparks(start + w * amount, y + 16, s.tick, 28, 72)
           label('×' + c.boostMultiplier, 1461, y + 15, 30, gold)
         }
@@ -253,6 +255,17 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     cut('human', -10, -74, 66, 69, stride * 0.12)
     cut('ak47', 25, -78 + (s.tick - r.muzzle < 3 ? 5 : 0), 124, 43, Math.PI / 2 - 0.14)
     if (s.tick - r.muzzle < 3) cut('star', 18, -138, 31, 32)
+    if (r.dash) {
+      const side = r.dashDir || -1
+      if (!reduced && s.tick <= r.dashUntil && s.tick > 0)
+        for (const dy of [-12, 0, 12]) line(0, -40 + dy, -side * (85 - Math.abs(dy) * 2), -40 + dy, 4, tone)
+      cut('eclipse', side * 28, -40, 52, 54)
+      cut('eye', side * 28, -40, 41, 25, 0, side)
+    }
+    if (s.tick < r.burnUntil) {
+      cut('star', 0, -14, 48, 45)
+      sparks(0, -45, s.tick, 14, 58)
+    }
     if (s.tick - r.hit < 10) {
       sparks(0, -58, s.tick, 12, 59)
       box(-32, -118, 64, 7, red)
@@ -269,6 +282,32 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
   }
   function shots(s: State) {
     const a = s.action
+    const diameter = 2 * s.c.gooRadius
+    if (a?.kind === 'goo') {
+      beam(a.x, 5, '#98fb6c')
+      tape('green', a.x, floor - 8, diameter, 14)
+    }
+    for (const b of s.blobs) {
+      const t = 1 - (b.lands - s.tick) / ticks(s.c.gooFlightSeconds)
+      if (t < 1) {
+        const x = width / 2 + (b.x - width / 2) * t
+        const y = mouthY + (floor - mouthY) * t * t
+        cut('eclipse', x, y, 54, 54)
+        tape('green', x, y, 38, 35, t)
+        line(b.x - s.c.gooRadius, floor, b.x + s.c.gooRadius, floor, 4, '#98fb6c')
+      } else {
+        const left = b.lands + ticks(s.c.gooSeconds) - s.tick
+        tape('green', b.x, floor - 6, diameter, 24)
+        line(
+          b.x - s.c.gooRadius,
+          floor,
+          b.x - s.c.gooRadius + (diameter * left) / ticks(s.c.gooSeconds),
+          floor,
+          6,
+          '#98fb6c',
+        )
+      }
+    }
     for (const w of s.waves) {
       const h = s.c.waveHeight
       for (let i = 3; i >= 0; i--)
@@ -291,12 +330,17 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       beam(s.beamX, s.c.blastWidth * 0.58, '#fff')
       ctx.restore()
     }
+    if (s.tick < s.heatedUntil) {
+      cut('star', 800, mouthY, 58, 61)
+      sparks(800, mouthY, s.tick, 20, 95)
+    }
     if (s.tick - s.gun < 4) cut('star', 800, mouthY, 81, 84)
     for (const b of s.shots) {
       const x = b.x - b.vx * 0.024,
         y = b.y - b.vy * 0.024
       line(b.x, b.y, x, y, b.human ? 8 : 21, ink)
       line(b.x, b.y, x, y, b.human ? 5 : 16, b.human ? paper : red)
+      if (b.hot) cut('star', x, y, 38, 38)
       if (!b.human) line(b.x, b.y, x, y, 6, gold)
     }
   }
@@ -313,7 +357,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       runner(r, s, tag)
       next = tag + 138
     })
-    label('HEART ATTACK', 163, 865, 31)
+    label('OMEGA GENIE', 163, 865, 31)
     const w = 1070 / s.runners.length
     for (const [i, r] of s.runners.entries()) {
       const x = 319 + (i + 0.5) * w

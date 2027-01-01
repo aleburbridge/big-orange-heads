@@ -1,13 +1,14 @@
 import { it, expect } from 'vitest'
 import defaults from '../../../spec/big-orange-heads-options.json'
 import { battle } from './match'
-import { floor, hz, targetY, width } from './rules'
+import { floor, hz, targetY, ticks, width } from './rules'
 
 function setup(
   count = 3,
-  power = 0,
   overrides: Partial<typeof defaults.minigames.heartAttack> = {},
   cards: string[][] = [],
+  iq = 100,
+  twist = 'classic',
 ) {
   const options = structuredClone(defaults)
   Object.assign(options.minigames.heartAttack, overrides)
@@ -15,14 +16,14 @@ function setup(
     id: String(i),
     name: 'Player ' + i,
     hasOrangeHead: false,
-    iq: 100,
-    wishIds: cards[i] ?? (power ? ['power'] : []),
+    iq,
+    wishIds: cards[i] ?? [],
   }))
   const changes: [string, number][] = []
   const game = battle({
     players,
     genieId: '0',
-    twist: 'classic',
+    twist,
     adjustIq: (id, d) => {
       changes.push([id, d])
     },
@@ -135,9 +136,9 @@ it('charges exactly one magazine and reloads only on empty, including while jump
   step(1)
   expect(r.ammo).toBe(30)
 })
-it('scales with the roster and applies Heartbreaker to all three weak spots', () => {
+it('scales with the roster and applies Double Beat to all three weak spots', () => {
   expect(setup(2).s.maxHp).toBe(1200)
-  const { s, step } = setup(7, 20)
+  const { s, step } = setup(7, {}, [[], ['hybrid']])
   expect(s.maxHp).toBe(4200)
   s.boss.hp = 1051
   const hit = (x: number) => {
@@ -145,16 +146,16 @@ it('scales with the roster and applies Heartbreaker to all three weak spots', ()
     step(1)
   }
   hit(800)
-  expect(s.boss.hp).toBeCloseTo(1049.8)
+  expect(s.boss.hp).toBeCloseTo(1049.93)
   expect(s.opened).toBe(1)
   for (const x of [375, 800, 1225]) hit(x)
-  expect(s.boss.hp).toBeCloseTo(1035.4)
+  expect(s.boss.hp).toBeCloseTo(1037.09)
   expect(s.opened).toBe(1)
 })
 it.each([true, false])('awards the humans simultaneous lethal shots in either order (%s)', (reverse) => {
-  const { s, r, step } = setup(3, 20)
-  s.boss.hp = 4.8
-  r.hp = 6
+  const { s, r, step } = setup(3)
+  s.boss.hp = 4
+  r.hp = 5
   for (const p of s.runners.slice(1)) p.hp = 0
   s.shots.push(
     { x: 375, y: targetY, vx: 0, vy: 0, damage: r.power, human: true },
@@ -188,7 +189,7 @@ it('clears held controls on pause and rejects stale, illegal and malformed input
   expect(s.waves[0].x).toBeLessThan(width / 2)
 })
 it('respects custom timings, ammo, health and costs', () => {
-  const { s, step, run, press, r } = setup(3, 0, {
+  const { s, step, run, press, r } = setup(3, {
     slamWarningSeconds: 0.5,
     slamCost: 20,
     reloadSeconds: 0.5,
@@ -209,7 +210,7 @@ it('respects custom timings, ammo, health and costs', () => {
   expect(s.energy).toBeCloseTo(10)
 })
 it('allows a single well-timed jump over a wave but no second jump in flight', () => {
-  const { run, press, r, step, s } = setup(3, 0, { initialEnergy: 40 })
+  const { run, press, r, step, s } = setup(3, { initialEnergy: 40 })
   r.x = 330
   press('left')
   step(36)
@@ -222,7 +223,7 @@ it('allows a single well-timed jump over a wave but no second jump in flight', (
   expect(s.waves[0].x).toBeGreaterThan(r.x)
 })
 it('resolves the last runner’s elimination once and takes no more controls', () => {
-  const { s, press, step, run, r } = setup(3, 20, { initialEnergy: 100, runnerHealth: 90 })
+  const { s, press, step, run, r } = setup(3, { initialEnergy: 100, runnerHealth: 75 })
   for (const p of s.runners) p.x = width / 2
   press('blast')
   step(18)
@@ -236,7 +237,7 @@ it('resolves the last runner’s elimination once and takes no more controls', (
   expect(s.tick).toBe(42)
 })
 it('accepts new fire after cancellation but ignores stale aim samples after release', () => {
-  const { game, press, step, s } = setup(3, 0, { initialEnergy: 100 })
+  const { game, press, step, s } = setup(3, { initialEnergy: 100 })
   press('blast')
   step(60)
   press('cancel')
@@ -250,14 +251,14 @@ it('accepts new fire after cancellation but ignores stale aim samples after rele
   expect(s.runners[1].hp).toBe(95)
 })
 it('keeps a configured rate that does not divide the simulation frequency', () => {
-  const { run, step, r } = setup(7, 0, { shotsPerSecond: 17 })
+  const { run, step, r } = setup(7, { shotsPerSecond: 17 })
   run(true)
   step(60)
   expect(r.ammo).toBe(13)
 })
 
-it('charges Stupid Beam only to runners hit and stacks the IQ loss', () => {
-  const { step, press, changes } = setup(3, 0, { initialEnergy: 100 }, [['beam', 'beam']])
+it('charges Stupifying Laser only to runners hit and stacks the IQ loss', () => {
+  const { step, press, changes } = setup(3, { initialEnergy: 100 }, [['beam', 'beam']])
   press('blast')
   step(18)
   press('release', 0.5)
@@ -265,7 +266,7 @@ it('charges Stupid Beam only to runners hit and stacks the IQ loss', () => {
   expect(changes).toEqual([['2', -10]])
 })
 it('pays the first clean shockwave jump once per copy', () => {
-  const { step, press, changes, run, r, s } = setup(3, 0, { initialEnergy: 100 }, [[], ['jump', 'jump']])
+  const { step, press, changes, run, r, s } = setup(3, { initialEnergy: 100 }, [[], ['jump', 'jump']])
   r.x = 330
   for (let i = 0; i < 2; i++) {
     s.energy = 100
@@ -275,4 +276,159 @@ it('pays the first clean shockwave jump once per copy', () => {
     step(90)
   }
   expect(changes).toEqual([['1', 10]])
+})
+it('charges Goo Blob only on a valid release and prevents jumping only inside the live puddle', () => {
+  const base = setup(2, { initialEnergy: 100 })
+  base.press('goo')
+  expect(base.s.action).toBeNull()
+  const { s, r, game, press, step, run } = setup(3, { initialEnergy: 100 }, [['goo']])
+  press('goo')
+  press('release')
+  press('goo')
+  step(19)
+  game.clear(s.boss)
+  press('release')
+  expect(s.blobs).toHaveLength(0)
+  expect(s.energy).toBe(100)
+  press('goo')
+  step(18)
+  press('release', 0.25)
+  expect(s.energy).toBe(70)
+  s.runners[1].x = r.x + 100
+  step(ticks(s.c.gooFlightSeconds))
+  expect(s.runners.map((p) => p.hp)).toEqual([95, 95, 100])
+  run(false, true, 1)
+  expect(r.jumping).toBe(-1)
+  step(20)
+  run(false, true)
+  expect(r.jumping).toBe(s.tick)
+  step(3 * hz - 21)
+  expect(game.frame(s.runners[1]).stuck).toBe(true)
+  step(1)
+  expect(game.frame(s.runners[1]).stuck).toBe(false)
+  expect(s.runners[1].hp).toBe(95)
+})
+it.each(['classic', 'storm', 'laser'])(
+  'halves laser cost and damage, preserves IQ hits and stacks heat in %s',
+  (twist) => {
+    const { s, step, press, changes, game } = setup(
+      3,
+      { initialEnergy: 100 },
+      [['efficient', 'beam', 'heated', 'heated']],
+      100,
+      twist,
+    )
+    press('blast')
+    step(18)
+    press('release')
+    expect(s.energy).toBe(50)
+    expect(game.frame(s.boss).heated).toBe(false)
+    step(24)
+    const target = s.runners[1]
+    expect(target.hp).toBe(62.5)
+    expect(changes).toEqual([['2', -5]])
+    expect(game.frame(s.boss).heated).toBe(true)
+    press('gun')
+    step(1)
+    press('release')
+    step(30)
+    expect(target.hp).toBe(57.5)
+    expect(game.frame(target).burning).toBe(true)
+    step(120)
+    expect(target.hp).toBe(49.5)
+    expect(game.frame(target).burning).toBe(false)
+    step(90)
+    press('gun')
+    step(1)
+    expect(s.shots[0].hot).toBe(false)
+  },
+)
+it('caps reserves at 150 and refreshes a two-step slam discount on either side for three seconds', () => {
+  const { s, step, press, game } = setup(7, {}, [['reserves', 'rhythm']])
+  step(20 * hz)
+  expect(s.energy).toBe(150)
+  for (const [i, cost] of [40, 20, 10, 10].entries()) {
+    const before = s.energy
+    expect(game.frame(s.boss).slamCost).toBe(cost)
+    press(i % 2 ? 'right' : 'left')
+    expect(s.energy).toBeCloseTo(before - cost)
+    step(hz)
+  }
+  step(2 * hz - 1)
+  expect(game.frame(s.boss).slamCost).toBe(10)
+  step(1)
+  expect(game.frame(s.boss).slamCost).toBe(40)
+})
+it.each([-1, 1])('requires a pair of fresh taps in direction %i to dash', (dir) => {
+  const { r, run, s, step, game } = setup(2, {}, [[], ['dash']])
+  const tap = () => {
+    run(false, false, dir)
+    run(false)
+  }
+  const start = r.x
+  tap()
+  game.clear(r)
+  tap()
+  step(hz)
+  tap()
+  expect(r.x).toBe(start)
+  tap()
+  step(ticks(s.c.dashSeconds) + 1)
+  expect(r.x).toBeCloseTo(start + dir * s.c.dashDistance)
+})
+it('stacks stone damage in half-second steps and replaces it with air damage while jumping higher', () => {
+  const { s, r, step, run, game } = setup(3, {}, [[], ['helium', 'air', 'air', 'stone', 'stone']])
+  step(29)
+  expect(game.frame(r).bonus).toBe(0)
+  step(1)
+  expect(game.frame(r).bonus).toBe(10)
+  step(300)
+  run(true)
+  step(1)
+  expect(s.shots[0].damage).toBe(2)
+  run(false, false, 1)
+  step(1)
+  expect(game.frame(r).bonus).toBe(0)
+  run(true, true)
+  step(6)
+  expect(s.shots.at(-1)?.damage).toBe(1.5)
+  step(17)
+  expect(floor - r.y).toBeCloseTo(s.c.jumpHeight * 1.5, 0)
+  step(35)
+  expect(game.frame(r).bonus).toBe(0)
+})
+it('recomputes Dumb Strength when the laser lowers IQ, with a minimum of five percent per copy', () => {
+  const { s, r, game, step, press, run } = setup(3, { initialEnergy: 100 }, [['beam'], ['dumb', 'dumb']], 75)
+  expect(game.frame(r).bonus).toBe(10)
+  r.x = width / 2
+  press('blast')
+  step(18)
+  press('release')
+  step(24)
+  run(true)
+  step(1)
+  expect(s.shots[0].damage).toBeCloseTo(1.2)
+  expect(game.frame(s.runners[1]).bonus).toBe(0)
+})
+it('pierces 80% of combined resistance on bullets alone, including when heated', () => {
+  const { s, press, step } = setup(3, { initialEnergy: 100 }, [
+    ['pierce', 'heated'],
+    [],
+    ['shield', 'hybrid'],
+  ])
+  const target = s.runners[1],
+    guard = 0.85 * 0.93
+  press('blast')
+  step(18)
+  press('release')
+  step(24)
+  expect(target.hp).toBeCloseTo(100 - 75 * guard)
+  press('gun')
+  step(1)
+  press('release')
+  step(30)
+  const afterShot = 100 - 75 * guard - 5 * (1 - (1 - guard) * 0.2)
+  expect(target.hp).toBeCloseTo(afterShot)
+  step(120)
+  expect(target.hp).toBeCloseTo(afterShot - 4 * guard)
 })

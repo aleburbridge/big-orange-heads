@@ -6,12 +6,17 @@ import { clamp } from './rules'
 function instruction(f: Frame) {
   if (f.winner) return f.winner === 'genie' ? 'Genie wins' : 'Humans win'
   if (!f.hp) return 'You’re out'
-  if (!f.genie) return 'Hold Shoot to fire'
+  if (!f.genie) {
+    if (f.stuck) return 'Goo! Move to jump'
+    if (f.burning) return 'On fire!'
+    return f.dash ? 'Double-tap to dash' : 'Hold Shoot to fire'
+  }
   if (f.error) return f.error
-  if (f.ready) return 'Release to blast'
+  if (f.ready) return f.action === 'goo' ? 'Release goo' : 'Release laser'
   switch (f.action) {
     case 'locked':
       return 'Locked'
+    case 'goo':
     case 'blast':
       return 'Hold to aim'
     case 'gun':
@@ -19,7 +24,7 @@ function instruction(f: Frame) {
     case 'slam':
       return 'Slamming…'
     default:
-      return 'Hold & drag to aim'
+      return f.heated ? 'Gun on fire!' : 'Hold & drag to aim'
   }
 }
 
@@ -74,16 +79,16 @@ export function controller(phone: Phone) {
   function lift(key: string, cancel = false) {
     if (!held.delete(key)) return
     buttons.get(key)?.classList.remove('held')
-    if (!f?.genie || key === 'gun' || key === 'blast') send(cancel ? 'cancel' : 'release')
+    if (!f?.genie || canAim(key)) send(cancel ? 'cancel' : 'release')
   }
-  function button(key: string, label: string, shortcut: string, cost?: number) {
+  const canAim = (key: string) => key === 'gun' || key === 'blast' || key === 'goo'
+  function button(key: string, label: string, shortcut: string) {
     const b = element(panel, 'button', 'ha-' + key, label)
     buttons.set(key, b)
     keys[shortcut] = key
-    if (cost !== undefined) element(b, 'small', '', cost + '%' + (key === 'gun' ? ' / shot' : ''))
+    if (panel.classList.contains('ha-genie')) element(b, 'small', '')
     b.setAttribute('aria-label', label)
     let origin = 0
-    const canAim = key === 'gun' || key === 'blast'
     const drag = (e: PointerEvent) => {
       aim = clamp(0.5 + (e.clientX - origin) / Math.min(400, panel.clientWidth * 0.64), 0, 1)
     }
@@ -95,7 +100,7 @@ export function controller(phone: Phone) {
       b.setPointerCapture(e.pointerId)
     }
     b.onpointermove = (e) => {
-      if (!canAim || captures.get(e.pointerId) !== key) return
+      if (!canAim(key) || captures.get(e.pointerId) !== key) return
       drag(e)
       send('aim', true)
     }
@@ -104,18 +109,19 @@ export function controller(phone: Phone) {
       b.onpointerup =
         (e) => {
           if (!captures.delete(e.pointerId)) return
-          if (canAim) drag(e)
+          if (canAim(key)) drag(e)
           lift(key, e.type !== 'pointerup')
         }
     b.oncontextmenu = (e) => e.preventDefault()
   }
-  function setup(genie: boolean) {
-    if (genie) {
+  function setup(frame: Frame) {
+    if (frame.genie) {
       panel.classList.add('ha-genie')
-      button('left', 'Slam left', 'KeyQ', c.slamCost)
-      button('blast', 'Mega Blast', 'Space', c.blastCost)
-      button('gun', 'Machine Gun', 'KeyF', c.gunCost)
-      button('right', 'Slam right', 'KeyE', c.slamCost)
+      button('left', 'Slam left', 'KeyQ')
+      button('blast', 'Laser', 'Space')
+      if (frame.goo) button('goo', 'Goo Blob', 'KeyG')
+      button('gun', 'Machine Gun', 'KeyF')
+      button('right', 'Slam right', 'KeyE')
     } else {
       button('left', 'Left', 'ArrowLeft')
       button('right', 'Right', 'ArrowRight')
@@ -128,7 +134,7 @@ export function controller(phone: Phone) {
     if (
       f.genie &&
       (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
-      (held.has('blast') || held.has('gun'))
+      (held.has('blast') || held.has('gun') || held.has('goo'))
     ) {
       if (e.type === 'keydown') {
         aim = clamp(aim + (e.key === 'ArrowLeft' ? -0.045 : 0.045), 0, 1)
@@ -157,23 +163,29 @@ export function controller(phone: Phone) {
     receive(data: unknown) {
       const next = data as Frame
       if (f && (next.epoch < f.epoch || next.tick < f.tick || f.winner)) return
-      if (!f) setup(next.genie)
+      if (!f) setup(next)
       if (f?.epoch !== next.epoch || !next.hp || next.winner) reset()
       f = next
       panel.hidden = false
       panel.classList.toggle('ha-out', !f.hp || !!f.winner)
       health.textContent = f.hp + ' HP'
       meter.textContent = f.genie
-        ? Math.floor(f.energy) + '% ENERGY'
+        ? Math.floor(f.energy) + ' / ' + f.maxEnergy + ' ENERGY'
         : f.reload
           ? 'Reload ' + f.reload.toFixed(1) + 's'
           : f.ammo + ' / ' + c.magazine
       hint.textContent = instruction(f)
-      if (f.genie)
+      if (!f.genie) {
+        buttons.get('jump')!.classList.toggle('ha-low', !!f.stuck)
+        buttons.get('shoot')!.textContent = f.bonus ? 'Shoot +' + f.bonus + '%' : 'Shoot'
+      } else
         for (const [key, button] of buttons) {
-          const cost = key === 'gun' ? c.gunCost : key === 'blast' ? c.blastCost : c.slamCost
+          const cost =
+            key === 'gun' ? c.gunCost : key === 'blast' ? f.blastCost : key === 'goo' ? c.gooCost : f.slamCost
+          button.querySelector('small')!.textContent = cost + (key === 'gun' ? ' / shot' : ' energy')
+          button.classList.toggle('ha-hot', key === 'gun' && f.heated)
           button.classList.toggle('ha-low', f.energy < cost && !held.has(key))
-          button.classList.toggle('ha-ready', key === 'blast' && f.ready)
+          button.classList.toggle('ha-ready', key === f.action && f.ready)
         }
     },
     paused(value: boolean) {

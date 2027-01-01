@@ -12,7 +12,7 @@ function start(round: Round) {
   const fight = battle(round)
   const s = fight.state
   const canvas = element(round.screen, 'canvas', 'heart-field')
-  canvas.setAttribute('aria-label', 'Heart Attack · Shoot the eyes and heart')
+  canvas.setAttribute('aria-label', 'Omega Genie · Shoot the eyes and heart')
   const draw = renderer(canvas, round.players.find((p) => p.id === round.genieId)?.mask)
   const audio = effects()
   let stopped = false,
@@ -76,30 +76,64 @@ function start(round: Round) {
     },
   }
 }
+const once = (id: string, name: string, text: string) => ({ ...pick(id, name, text), unique: true })
+
 export const heartAttack: Game = {
-  title: 'Heart Attack',
+  title: 'Omega Genie',
   twists: [
     pick('classic', 'Watchful', 'Shoot the eyes until the heart opens.'),
     pick('storm', 'Storm Giant', 'Larger weak spots, faster waves and a wider slam.'),
-    pick('laser', 'Glass Cannon', 'Heart opens at half health. Blasts hit a wider area.'),
+    pick('laser', 'Glass Cannon', 'Heart opens at half health. The laser hits a wider area.'),
   ],
   wishes: (side) => [
-    pick('power', 'Heartbreaker', 'Deal 20% more damage.'),
     pick('shield', 'Iron Skin', 'Take 15% less damage.'),
     pick('haste', 'Overdrive', side === 'genie' ? 'Recharge energy 15% faster.' : 'Fire 15% faster.'),
     pick('hybrid', 'Double Beat', 'Deal 7% more damage and take 7% less.'),
     ...(side === 'genie'
       ? [
           penaltyWish('burn', 'Heartburn', 'Deal 7% more damage.'),
-          pick('beam', 'Stupid Beam', 'Every runner hit by Mega Blast loses 5 IQ.'),
+          once(
+            'goo',
+            'Goo Blob',
+            'Aim and release for 5 splash damage. The puddle blocks jumps for 3 seconds.',
+          ),
+          pick('beam', 'Stupifying Laser', 'Every runner your laser hits loses 5 IQ.'),
+          once('efficient', 'Efficient Laser', 'Halve laser energy cost and base damage.'),
+          pick(
+            'heated',
+            'Heated Shots',
+            'After firing the laser, machine gun hits set runners on fire for a short time.',
+          ),
+          once(
+            'rhythm',
+            'Slam Rhythm',
+            'Slam again within 3 seconds for half cost, then quarter cost. Keep the rhythm to maintain it.',
+          ),
+          once(
+            'pierce',
+            'Armor Piercing Rounds',
+            'Machine gun bullets ignore 80% of each runner’s damage resistance.',
+          ),
+          once('reserves', 'Increased Reserves', 'Raise maximum energy to 150.'),
         ]
-      : [pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.')]),
+      : [
+          once('dash', 'Shield of Cthulhu', 'Double-tap left or right to dash.'),
+          once('helium', 'Helium Sneakers', 'Jump 1.5× as high.'),
+          pick('air', 'Air Cooled AK', 'Deal 25% more damage with shots fired in midair.'),
+          pick(
+            'stone',
+            'Stone Form',
+            'Stand still to gain 5% damage every half second, up to 50%. Move or jump to reset.',
+          ),
+          pick('dumb', 'Dumb Strength', 'Deal (80 − your IQ)% extra damage, with a minimum bonus of 5%.'),
+          pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
+        ]),
   ],
 
   instructions: 'Shoot up at the eyes and heart. Jump the waves. Genie, take out every runner.',
   phoneReady: {
     landscape: true,
-    genie: 'Hold and drag to aim. Release Mega Blast to fire. Slam either side.',
+    genie: 'Hold and drag to aim. Release the laser to fire. Slam either side.',
     humans: 'Hold Shoot under the eyes and heart. Jump the shockwaves.',
   },
   readyCue: ({ minigames: { heartAttack: c } }) =>

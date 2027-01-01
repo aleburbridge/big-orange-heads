@@ -16,3 +16,14 @@ export function scenario(options: Options, game: string, roster = players): Game
   return { ...base, phase: 'ready', game, twist: games[game].twists[0].id, until: 0 }
 }
 export const showdownScenario = (options: Options) => scenario(options, 'bumperBalls')
+
+export function omegaWishes(settings: Options) {
+  const state = scenario(settings, 'heartAttack')
+  state.options.minigames.heartAttack.initialEnergy = 100
+  for (const p of state.players)
+    p.wishIds =
+      p.id === state.genie
+        ? ['goo', 'efficient', 'beam', 'heated', 'reserves', 'rhythm', 'pierce']
+        : ['dash', 'air', 'stone', 'dumb', 'helium', 'shield']
+  return state
+}

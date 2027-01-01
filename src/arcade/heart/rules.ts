@@ -27,19 +27,36 @@ export function validate(options: Options) {
   range(
     1 / hz,
     30,
+    'dashTapSeconds',
+    'dashSeconds',
+    'gooFlightSeconds',
+    'gooSeconds',
+    'heatedSeconds',
     'jumpSeconds',
     'reloadSeconds',
     'blastHoldSeconds',
     'blastWarningSeconds',
     'slamWarningSeconds',
   )
+  range(0.5, 30, 'burnSeconds')
+  range(1, width, 'gooRadius', 'dashDistance')
   range(1, 1000, 'magazine')
   requireValue('heartAttack.magazine', Number.isInteger(c.magazine))
   range(1, hz, 'shotsPerSecond', 'gunShotsPerSecond')
   range(1, 2400, 'bulletSpeed', 'gunSpeed')
-  range(0.01, 1e6, 'bulletDamage', 'gunDamage', 'waveDamage', 'slamDamage', 'blastDamage')
+  range(
+    0.01,
+    1e6,
+    'gooDamage',
+    'burnDamagePerHalfSecond',
+    'bulletDamage',
+    'gunDamage',
+    'waveDamage',
+    'slamDamage',
+    'blastDamage',
+  )
   range(1, 350, 'weakSpotWidth', 'blastWidth', 'slamWidth')
   range(1, 100, 'weakSpotMultiplier', 'boostMultiplier')
   range(1, 99, 'boostBelowPercent', 'heartPercent')
-  range(0.1, 100, 'gunCost', 'slamCost', 'blastCost', 'energyPerSecond')
+  range(0.1, 100, 'gooCost', 'gunCost', 'slamCost', 'blastCost', 'energyPerSecond')
 }

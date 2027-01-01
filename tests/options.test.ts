@@ -16,9 +16,34 @@ it('offers four regular games with five repeatable wishes and a penalty wish eac
     /five/,
   )
 })
+it('keeps Omega Genie damage wishes repeatable and retires fixed upgrades after the first pick', () => {
+  const game = games.heartAttack
+  expect(game.title).toBe('Omega Genie')
+  for (const side of ['genie', 'humans'] as const) {
+    const wishIds = game.wishes(side).map((w) => w.id)
+    expect(wishIds).not.toContain('power')
+    const player = { id: side, name: 'Pip', iq: 100, hasOrangeHead: false, wishIds }
+    const next = eligibleWishes(game, player, 'genie').map((w) => w.id)
+    const unique =
+      side === 'genie' ? ['goo', 'efficient', 'rhythm', 'reserves', 'pierce'] : ['dash', 'helium']
+    for (const id of unique) {
+      expect(wishIds).toContain(id)
+      expect(next).not.toContain(id)
+    }
+    expect(next).toEqual(
+      expect.arrayContaining(side === 'genie' ? ['beam', 'heated'] : ['stone', 'dumb', 'air']),
+    )
+    expect(next.length).toBeGreaterThanOrEqual(5)
+  }
+})
 it('checks the tuning used by the host', () => {
   for (const key of ['start', 'loss'] as const)
     expect(() => validateOptions({ ...defaults, iq: { ...defaults.iq, [key]: 0 } })).toThrow(key)
+  for (const key of ['dashSeconds', 'burnSeconds', 'gooCost'] as const) {
+    const bad = structuredClone(defaults)
+    bad.minigames.heartAttack[key] = 0
+    expect(() => validateOptions(bad)).toThrow(key)
+  }
   const copy = structuredClone(defaults)
   copy.iq.wingdingsPercentByIQ[70] = 25
   expect(() => validateOptions(copy)).toThrow(/70/)

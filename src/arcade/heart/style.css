@@ -131,6 +131,28 @@
   grid-area: 3/2;
   background-image: url('/art/gold.webp');
 }
+.ha-genie:has(.ha-goo) {
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+}
+.ha-genie:has(.ha-goo) .ha-status {
+  grid-column-end: -1;
+}
+.ha-genie:has(.ha-goo) .ha-right {
+  grid-column: 4;
+}
+.ha-genie:has(.ha-goo) .ha-gun {
+  grid-column: 2/4;
+}
+.ha-genie .ha-goo {
+  grid-area: 2/3;
+  background-image: url('/art/green.webp');
+  color: white;
+  text-shadow: 1px 1px 2px black;
+}
+.ha-genie .ha-hot {
+  background-image: url('/art/ruby.webp');
+  color: #ffedab;
+}
 .heart-pad .ha-low {
   filter: grayscale(0.85);
   opacity: 0.68;

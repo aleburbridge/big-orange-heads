@@ -162,7 +162,7 @@ try {
   for (const human of [false, true])
     for (const title of [
       'Horse Race',
-      'Heart Attack',
+      'Omega Genie',
       'Penguin’s Arena',
       'Async Chess',
       'Temple Run',

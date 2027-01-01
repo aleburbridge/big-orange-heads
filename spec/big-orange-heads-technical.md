@@ -19,7 +19,7 @@ Use the definitions in [types.ts](../src/types.ts) and [showdown/types.ts](../sr
 | Phone | Use the supplied root and local clock. Send game-specific payloads through `phone.send`. Render local feedback immediately where useful. The host routes `round.send` to one seat. The controller can handle receive, pause, teardown and asynchronous readiness. |
 | Showdown | Compete for an individual human ID. Call `finish({winner})` exactly once. Use the outgoing Genie ID only for interference. |
 
-No shared combat, stat-effect or event system is needed. The host handles totals, offer sizes, timeouts, readiness and transitions. For example, [Heart Attack](../src/arcade/heart/match.ts) checks whether the beam hit and whether the runner cleared a wave. The shared code only receives the resulting IQ changes.
+No shared combat, stat-effect or event system is needed. The host handles totals, offer sizes, timeouts, readiness and transitions. For example, [Omega Genie](../src/arcade/heart/match.ts) keeps the existing `heartAttack` ID and owns its combat rules. The round tracks IQ from laser hits and successful wave jumps so Dumb Strength can use the current value when each shot leaves the gun. The shared code only receives the resulting IQ changes.
 
 ## Match flow
 
