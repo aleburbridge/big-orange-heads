@@ -5,6 +5,7 @@ import { readFile, mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { checkGeen } from './geen-controller.mjs'
+import { checkDrift } from './sky.mjs'
 import { checkMask, checkTrails } from './genie.mjs'
 
 const options = JSON.parse(await readFile('spec/big-orange-heads-options.json', 'utf8'))
@@ -124,6 +125,7 @@ async function checkOrrery(page) {
   assert.equal(await pose(), still)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  await checkDrift(sky.locator('.meteors'))
   await page.mouse.move(540, 50, { steps: 6 })
   await page.waitForFunction(() =>
     getComputedStyle(document.querySelector('.orrery .layers')).transform.startsWith('matrix3d'),
@@ -133,6 +135,10 @@ async function checkOrrery(page) {
   await page.waitForFunction(
     (rest) => getComputedStyle(document.querySelector('.orrery .layers')).transform === rest,
     still,
+  )
+  assert.equal(
+    await sky.locator('.meteors').evaluate((el) => getComputedStyle(el, '::after').animationName),
+    'none',
   )
 }
 

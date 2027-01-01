@@ -224,6 +224,8 @@ The phone uses [Orrery, cut 4](backgrounds.html#orrery-4). Run `node scripts/pri
 
 The sky and foreground share the phone’s tilt. Grain stays on the glass behind the artwork and controls. During play and private choices, the camera holds still and only the meteor field and faint orbits remain.
 
+The [sky drift](../src/sky/drift.css) scrolls the host’s stars and the phone’s meteors left at 2 CSS pixels per second outside minigames. Each repeat takes half a second per pixel of the scaled print. A second copy covers the feathered edges. The phone pauses the drift during play and showdown. Reduced motion holds both prints still.
+
 ### Small portraits and minigames
 
 Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh the transparent renders in `public/art/` and `public/art/masks/`. The [printer](../scripts/print-genie.mjs) uses the game meshes at fixed poses. The normal build uses the checked-in prints.

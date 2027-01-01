@@ -3,7 +3,12 @@
   inset: 0;
   overflow: clip;
   isolation: isolate;
-  background: #113750 url('./sky/stars.webp') center / cover;
+  background: #113750;
+}
+.head-reveal .sky-print {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
 }
 .head-reveal::before {
   content: '';

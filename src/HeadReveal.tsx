@@ -20,6 +20,7 @@ export function HeadReveal({ players, paused }: Props) {
         } as CSSProperties
       }
     >
+      <div className="sky-print" aria-hidden="true" />
       <div className="head-rays" aria-hidden="true" />
       <div className="head-stars" aria-hidden="true">
         {Array.from({ length: 22 }, (_, i) => (

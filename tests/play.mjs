@@ -1,6 +1,7 @@
 // Integrated browser checks against the real Rust server, HTTPS and WebRTC.
 // The only test overrides are the host's RNG and its fetched playtest settings.
 import { checkDemo } from './demo.mjs'
+import { checkDrift } from './sky.mjs'
 import { checkMask, checkMaskMotion } from './genie.mjs'
 import { chromium } from 'playwright'
 import { checkPenguins } from './penguins.mjs'
@@ -83,6 +84,7 @@ try {
     assert.equal(await host.locator('.statblock').count(), phones.length)
   }
   await palace.waitFor()
+  await checkDrift(palace.locator('.sky-print'))
   const qr = host.locator('.qr img')
   await qr.waitFor()
   await host.evaluate(() => document.fonts.ready.then(() => true))
@@ -217,6 +219,8 @@ try {
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
   async function checkField() {
     assert.equal(await host.locator('.scores, .statblock, .cloud-palace').count(), 0)
+    const sky = phones[0].locator('.phone:is([data-phase="playing"], [data-phase="showdown"]) .meteors')
+    assert.equal(await sky.evaluate((el) => getComputedStyle(el, '::after').animationPlayState), 'paused')
     assert.deepEqual(await host.locator('.game-screen').boundingBox(), { x: 0, y: 0, ...host.viewportSize() })
   }
   const play = async () => {
@@ -239,6 +243,8 @@ try {
     await leader.locator('.pick').filter({ hasText: 'Classic' }).click()
     await leader.locator('.choices .action').click()
   }
+  await host.locator('.stage-game').waitFor()
+  await checkDrift(palace.locator('.sky-print'))
   await chooseRace(genie)
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
   const peaches = await background(
