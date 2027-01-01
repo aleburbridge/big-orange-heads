@@ -5,7 +5,6 @@ import { newReign, gameChoice } from './gameState'
 import type { Game, Random, Side } from './types'
 import { sideOf, teammates } from './progressionRules'
 import { catalogFor, eligibleWishes, menu, offer } from './wishes'
-import { wingdingsChance } from './wishes/options'
 import { fill, updateDraft } from './prompts'
 
 type Dependencies = {
@@ -202,7 +201,6 @@ export class Progression {
         eligible,
         sideOf(p.id, s.genie) === winner ? 3 : 5,
         this.deps.random,
-        wingdingsChance(this.options.iq, p.iq),
         p.id !== s.genie && !p.iq && !p.hasOrangeHead,
       )
     })

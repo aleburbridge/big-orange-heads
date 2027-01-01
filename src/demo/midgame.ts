@@ -1,7 +1,6 @@
 import { games } from '../catalog'
 import type { GameState } from '../gameState'
 import { eligibleWishes, offer } from '../wishes'
-import { wingdingsChance } from '../wishes/options'
 import type { Options } from '../types'
 import { scenario } from './scenario'
 
@@ -37,7 +36,6 @@ export function headWish(options: Options): GameState {
         eligibleWishes(games[state.game], p, state.genie, state.players.length - 1, state.twist),
         p.id === state.genie ? 3 : 5,
         Math.random,
-        wingdingsChance(options.iq, p.iq),
         p === state.players[0],
       ),
     ),

@@ -52,7 +52,7 @@ export function controllerView(
     player: { ...player, face: visibleFace(player) },
     wishes: wishes
       .filter((w) => player.wishIds.includes(w.id))
-      .map((w) => ({ id: w.id, ...(player.hasOrangeHead ? displayWish(w, 1, Math.random) : w) })),
+      .map((w) => ({ id: w.id, ...(player.hasOrangeHead ? displayWish(w, true) : w) })),
     prompt: m.offers.find((o) => o.playerId === player.id)?.prompt,
     now: clock.now(),
     roundStart: m.roundStart,

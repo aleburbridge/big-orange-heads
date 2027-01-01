@@ -1,6 +1,5 @@
 import type { Game, Options } from './types'
 import { isRarity } from './wishes'
-import { validateIq } from './wishes/options'
 import { validateTemple } from './arcade/temple/rules'
 
 export function validateSettings(options: Options, catalog: Record<string, Game>) {
@@ -15,7 +14,6 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
   positive('testing.applicationRttTargetMs', options.testing?.applicationRttTargetMs)
   positive('testing.tapToScreenMedianMs', options.testing?.tapToScreenMedianMs)
   positive('testing.tapToScreenP95Ms', options.testing?.tapToScreenP95Ms)
-  validateIq(options)
   if (!options.minigames || !Object.keys(catalog).length) throw Error('Missing minigames')
   validateTemple(options)
   for (const game of Object.values(catalog)) {

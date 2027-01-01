@@ -25,15 +25,20 @@ export const penaltyWish = (rarity: Rarity, id: string, name: string, text: stri
 export function catalogFor(game: Game, player: PlayerState, genie: string, twist?: string) {
   return game.wishes(player.id === genie ? 'genie' : 'humans', twist)
 }
-export function displayWish({ name, text, rarity }: Wish, chance: number, random: Random) {
-  let wingdings = false
+export function displayWish({ name, text, rarity }: Wish, hasOrangeHead: boolean) {
+  if (!hasOrangeHead) return { rarity, name, text, wingdings: false }
+
+  // Start at the third character so the count rounds to the nearest fifth across both fields.
+  let position = 0
   const render = (s: string) =>
     Array.from(s, (c) => {
-      if (c === ' ' || !chance || (chance < 1 && random() >= chance)) return c
-      wingdings = true
-      return symbols(c)
+      if (c === ' ') return c
+      position++
+      return position % 5 === 3 ? symbols(c) : c
     }).join('')
-  return { rarity, name: render(name), text: render(text), wingdings }
+  const renderedName = render(name)
+  const renderedText = render(text)
+  return { rarity, name: renderedName, text: renderedText, wingdings: position >= 3 }
 }
 
 export type Offer = { playerId: string; ids: string[]; prompt: Prompt; wishSlots?: number[] }
@@ -96,7 +101,6 @@ export function offer(
   choices: readonly Wish[],
   size: number,
   random: Random,
-  chance: number,
   head: boolean,
 ): Offer {
   const pools = tiers.map(({ rarity, weight }) => ({
@@ -113,7 +117,7 @@ export function offer(
     }
     const item = draw(pools, random)
     ids.push(item.id)
-    items.push(displayWish(item, chance, random))
+    items.push(displayWish(item, player.hasOrangeHead))
   }
   return {
     playerId: player.id,

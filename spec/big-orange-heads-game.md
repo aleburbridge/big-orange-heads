@@ -47,13 +47,11 @@ Only humans gain or lose IQ. The following changes apply during play, in additio
 
 With only the base penalty, four human losses take IQ from 100 to 70, 40, 10 and finally zero. Individual gains, losses and wishes can change when each human reaches zero. IQ has no upper limit. A task can take you from 100 to 105 IQ. A standard loss then leaves you with 75. There is no passive protection against that loss.
 
-Above 70 IQ everything is readable. Each non-space character in a wish’s name and description has a 2.5% chance of turning into Wingdings at 70 IQ, 10% at 40, about 18% at 20 and 50% at zero.
-
 A human can recover from zero during play. The game checks IQ when dealing wishes, after the result. At zero, every slot for a human without a head becomes **BIG ORANGE HEAD!!!** Choosing it gives you the head instead of a wish. If this is the last missing head, the Genie wins immediately. The Genie never gets a forced head.
 
 When wishes resolve, the TV gives every newly transformed human a five-second full-screen reveal before the wish summary or victory screen. Show their names as the Genie’s hand sweeps in from the left in profile over each Steeplechase face. Use two poses. The open hand snaps into a curl as all five fingertips fire the lamp trails down at the face for 1.3 seconds. A dense white plume expands and rises with linear timing between keyframes, opening from the center. Hold the hand in place until the smoke covers it, then fade it away behind the plume. Reveal the orange head at full size and lower the title into the frame from above. Stars and butterflies fly out from each orange head as it appears. The butterflies keep flapping until the reveal ends. Show simultaneous awards together, starting each transformation 200 milliseconds after the previous one. Reduced motion shows the final portraits immediately. Keep the orange face on their roster tickets, phones and game pieces for the rest of the reign.
 
-A head locks your IQ at zero for the rest of the reign. Future offers contain ordinary wishes with about half the characters in Wingdings. You get two picks and can still win the next showdown.
+A head locks your IQ at zero for the rest of the reign. In new offers and your Wish Book, every fifth non-space character becomes a Wingding, starting with the third character of each wish. The count continues from the name into the description. You get two picks and can still win the next showdown.
 
 ## Minigames
 

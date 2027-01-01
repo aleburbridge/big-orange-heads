@@ -1,13 +1,7 @@
 {
   "iq": {
     "start": 100,
-    "loss": 30,
-    "wingdingsPercentByIQ": {
-      "0": 50,
-      "40": 10,
-      "70": 2.5
-    },
-    "lowIqLogScale": 24
+    "loss": 30
   },
   "choices": {
     "timeoutSeconds": 30

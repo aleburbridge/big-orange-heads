@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest'
 import { games, validateOptions } from '../src/catalog'
 import defaults from '../spec/big-orange-heads-options.json'
-import { wingdingsChance } from '../src/wishes/options'
 import { displayWish, symbols, eligibleWishes } from '../src/wishes'
 
 it('requires the room size and every prerequisite before offering an upgrade', () => {
@@ -63,26 +62,15 @@ it('validates host tuning and game-specific ready cues', () => {
     bad.minigames.heartAttack[key] = 0
     expect(() => validateOptions(bad)).toThrow(key)
   }
-  for (const [iq, percent] of [
-    [0, 101],
-    [40, 50],
-    [70, 10],
-  ] as const) {
-    const copy = structuredClone(defaults)
-    copy.iq.wingdingsPercentByIQ[iq] = percent
-    expect(() => validateOptions(copy)).toThrow(`iq.wingdingsPercentByIQ.${iq}`)
-  }
 })
 
-it('rolls independently for each non-space character even at zero IQ', () => {
-  const chance = wingdingsChance(defaults.iq, 0)
-  const rolls = [0.49, 0.5, 0.1]
-  expect(
-    displayWish({ id: 'id', rarity: 'legendary', name: 'a b', text: 'c' }, chance, () => rolls.shift()!),
-  ).toEqual({
+it('converts one in five non-space characters across the name and description only with a head', () => {
+  const card = { id: 'id', rarity: 'legendary' as const, name: 'ab c', text: 'de fg hij' }
+  expect(displayWish(card, false)).toMatchObject({ name: card.name, text: card.text, wingdings: false })
+  expect(displayWish(card, true)).toEqual({
     rarity: 'legendary',
-    name: symbols('a') + ' b',
-    text: symbols('c'),
+    name: 'ab ' + symbols('c'),
+    text: 'de fg ' + symbols('h') + 'ij',
     wingdings: true,
   })
 })

@@ -95,7 +95,6 @@ it('lets only the selected Genie choose, keeping one game and twist across round
     for (const { playerId: id, ids } of deal.offers) {
       const names = p.phones[id].prompt!.items.map((i) => i.name)
       expect(new Set(names).size).toBe(names.length)
-      // At 70 IQ the name can already be scrambled.
       p.pick(id, [ids.indexOf('banana')])
     }
     expect(p.save().phase).toBe('reveal')
@@ -125,7 +124,7 @@ it('suspends disconnected matches, keeps the clock and private drafts and rekeys
   p.pick('g')
   p.pick('a', [1], false)
   const old = p.phones.a.prompt!
-  expect(old.items[0].wingdings).toBe(true)
+  expect(old.items[0].wingdings).toBe(false)
   expect(old.items[0].rarity).toBe('common')
   expect(p.phones.b.prompt!.items[0].wingdings).toBe(false)
   expect(p.view()).not.toHaveProperty('offers')
@@ -275,12 +274,35 @@ it('forces head offers on the fourth unmodified human loss', () => {
     for (const id of ['a', 'b']) {
       const { player, prompt } = p.phones[id]
       expect(player.iq).toBe(iq)
-      for (const item of prompt!.items) expect(item.rarity === 'head').toBe(iq === 0)
+      for (const item of prompt!.items) {
+        expect(item.rarity === 'head').toBe(iq === 0)
+        expect(item.wingdings).toBeFalsy()
+      }
     }
     for (const id of all) p.pick(id)
     if (iq) p.advance(3500)
   }
   expect(p.view().phase).toBe('victory')
+})
+
+it('shows the same Wingdings in a head wearer’s Wish Book and next offer', () => {
+  const state = ready()
+  Object.assign(state.players[1], { iq: 0, hasOrangeHead: true, wishIds: ['speed'] })
+  const p = play(state)
+  const [owned] = p.phones.a.wishes
+  expect(owned.name + owned.text).toContain('\uFE0E')
+  p.begin()
+  p.round.finish('genie')
+  const deal = p.save()
+  if (deal.phase !== 'wish') throw Error()
+  const hand = deal.offers.find((o) => o.playerId === 'a')!
+  expect(hand.prompt.picks).toBe(2)
+  expect(hand.prompt.items[hand.ids.indexOf('speed')]).toMatchObject({
+    name: owned.name,
+    text: owned.text,
+    wingdings: true,
+  })
+  expect(p.phones.a.wishes[0]).toEqual(owned)
 })
 
 it('skips wishes and enters the showdown on the second Genie loss', () => {
