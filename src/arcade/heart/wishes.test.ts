@@ -308,3 +308,15 @@ it('Ricochet', () => {
   step(14)
   expect(s.boss.hp).toBe(s.maxHp - 4)
 })
+
+it('Running Start', () => {
+  const { s, step, run } = fight(['running'])
+  run(false, false, 1)
+  step(31)
+  run(false, false, -1)
+  step()
+  expect(s.shots).toHaveLength(5)
+  run(false, false, 1)
+  step()
+  expect(s.shots).toHaveLength(5)
+})

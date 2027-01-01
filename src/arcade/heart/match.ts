@@ -60,6 +60,8 @@ export type Runner = Seat & {
   landed: number
   jumps: number
   dive: number
+  sprint: number
+  direction: number
 }
 type Shot = {
   x: number
@@ -142,6 +144,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         landed: -1,
         jumps: 0,
         dive: 0,
+        sprint: 0,
+        direction: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -406,6 +410,12 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   function move(r: Runner) {
     if (r.jumping < 0 && s.tick - r.landed >= hz) r.jumps = 0
     if (r.dive && (s.tick - r.jumping) % 5 === 0) volley(r, 1)
+    if (has(r, 'running')) {
+      if (r.move && r.move === -r.direction && r.sprint >= ticks(tuning.runCharge))
+        spread(r, 2 * count(r, 'running'))
+      r.sprint = r.move ? (r.direction === r.move ? r.sprint + 1 : 1) : 0
+      r.direction = r.move
+    }
     const dx = r.dive
       ? (r.dive * c.runSpeed * 1.4) / hz
       : s.tick <= r.dashUntil

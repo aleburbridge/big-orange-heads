@@ -204,6 +204,11 @@ export const heartAttack: Game = {
           ),
           once('diving', 'Diving Board', 'Jump while moving to leap forward and leave a trail of shots.'),
           once('wall', 'Ricochet', 'Shots from either wall bounce toward the nearest weak spot.'),
+          pick(
+            'running',
+            'Running Start',
+            'Run in one direction to charge a shotgun blast. Reverse to fire.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
