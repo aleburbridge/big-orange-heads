@@ -191,6 +191,7 @@ export const heartAttack: Game = {
             'Monkey See, Monkey Do',
             'A teammate jumping refreshes a midair jump. If smarter, they also load a shotgun blast for your next jump.',
           ),
+          once('mind', 'Mind Over Matter', 'Double-tap Jump to spend 5 IQ and hover for two seconds.'),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],

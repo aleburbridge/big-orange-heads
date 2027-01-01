@@ -248,3 +248,17 @@ it('Monkey See, Monkey Do', () => {
   expect(s.shots).toHaveLength(5)
   expect(r.primed).toBe(false)
 })
+
+it('Mind Over Matter', () => {
+  const { r, run, step } = fight(['mind'])
+  run(false, true)
+  step(6)
+  run(false, true)
+  step(50)
+  const y = r.y
+  step(40)
+  expect(r.y).toBe(y)
+  expect(r.iq).toBe(95)
+  step(90)
+  expect(r.y).toBe(floor)
+})

@@ -55,6 +55,8 @@ export type Runner = Seat & {
   takeoff: number
   mimic: boolean
   primed: boolean
+  jumpTap: number
+  hover: number
 }
 type Shot = {
   x: number
@@ -132,6 +134,8 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         takeoff: 803,
         mimic: false,
         primed: false,
+        jumpTap: -100,
+        hover: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -224,6 +228,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       resetBelt(r)
       r.shootTap = -100
       if (!r.ammo && !r.reload) startReload(r)
+      r.jumpTap = -100
       r.tapDir = 0
       r.move = 0
       r.fire = false
@@ -337,6 +342,16 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   }
 
   function jump(r: Runner) {
+    if (has(r, 'mind')) {
+      if (r.jumping >= 0 && s.tick - r.jumpTap <= ticks(c.dashTapSeconds) && r.iq >= 5 && !r.hover) {
+        r.hover = 2 * hz
+        r.jumpTap = -100
+        changeIq(r, -5)
+        return
+      }
+      r.jumpTap = s.tick
+    }
+
     if (inGoo(r) && !has(r, 'ignorance')) return
     if (r.jumping >= 0) {
       if (r.mimic) r.mimic = false
@@ -386,6 +401,10 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     r.x = clamp(r.x + dx, runnerRadius, width - runnerRadius)
     r.still = dx || r.jumping >= 0 ? 0 : r.still + 1
     if (r.jumping >= 0) {
+      if (r.hover > 0 && s.tick - r.jumping >= ticks(c.jumpSeconds) / 2) {
+        r.jumping++
+        r.hover--
+      }
       const t = Math.min(1, (s.tick - r.jumping) / ticks(c.jumpSeconds))
       r.y = Math.max(targetY + 125, floor - (floor - r.takeoff) * (1 - t) - 4 * t * (1 - t) * r.jumpHeight)
       if (t === 1) {
@@ -691,6 +710,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
       quick: r && inWindow(r),
       loan: r && r.reload && has(r, 'loans') && r.iq >= 20,
       spending: r && !r.ammo && !r.reload && overdraw(r),
+      hover: r?.hover,
       ammo: r?.ammo,
       capacity: r?.capacity,
       iq: r?.iq,
