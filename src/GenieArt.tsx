@@ -63,8 +63,6 @@ export function GenieArt({
   useEffect(() => {
     const element = canvas.current!
     const ctx = element.getContext('2d')!
-    // Paint the lamp once at full resolution. The rising smoke has its own canvas.
-    if (part === 'lamp') return paintProp(ctx, finish, 0, part)
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let disposed = false
     let frame = 0
@@ -97,7 +95,7 @@ export function GenieArt({
     }
     function draw(now: number) {
       if (disposed || document.hidden) return
-      if (reduced.matches) return render(0)
+      if (reduced.matches || part === 'lamp') return render(0)
       const tick = genieFrame(now)
       if (tick > last) {
         render(Math.max(0, tick - start) / 1000)
@@ -107,22 +105,25 @@ export function GenieArt({
     }
     function sync() {
       cancelAnimationFrame(frame)
-      if (reduced.matches) render(0)
-      else if (!document.hidden) draw(performance.now())
+      draw(performance.now())
     }
-    const observer = new ResizeObserver(() => {
-      const density = part === 'smoke' ? 1 : 2
-      const scale = Math.min(1, Math.max(0.25, (element.clientWidth * density) / width))
-      if (element.width === Math.round(width * scale)) return
-      element.width = Math.round(width * scale)
-      element.height = Math.round(height * scale)
-      render(reduced.matches ? 0 : (genieFrame(performance.now()) - start) / 1000)
+    // Size the bitmap before its first paint, including the static lamp.
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      const density = part === 'smoke' ? 1 : Math.min(2, window.devicePixelRatio)
+      const scale = Math.min(1, Math.max(0.25, (contentRect.width * density) / width))
+      // The mirrored facets meet on the center line. Keep it on a pixel boundary.
+      const pixels = 2 * Math.round((width * scale) / 2)
+      if (element.width !== pixels) {
+        element.width = pixels
+        element.height = Math.round((height * pixels) / width)
+        last = -Infinity
+      }
+      sync()
     })
     function startDrawing() {
       reduced.addEventListener('change', sync)
       document.addEventListener('visibilitychange', sync)
       observer.observe(element)
-      sync()
     }
     if (part === 'face' && mask !== defaultMask && mask !== 'drama') {
       ctx.clearRect(0, 0, element.width, element.height)

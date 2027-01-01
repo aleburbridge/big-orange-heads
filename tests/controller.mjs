@@ -93,6 +93,12 @@ async function connect(page, origin) {
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    // The small join portrait and lamp should not allocate a stage-sized bitmap.
+    for (const part of ['.genie-lamp', '.genie-face']) {
+      const canvas = page.locator(part)
+      await checkMask(canvas)
+      assert.ok(await canvas.evaluate((el) => el.width <= 256))
+    }
     const join = await page.locator('form button:not(.secondary)').boundingBox()
     assert.ok(join.x >= 0 && join.x + join.width <= width && join.y + join.height <= height)
   }
