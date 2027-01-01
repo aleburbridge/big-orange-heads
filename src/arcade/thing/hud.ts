@@ -26,7 +26,7 @@ export function hud(
     maxWidth = 800,
   ) {
     ctx.save()
-    ctx.font = size + 'px "Arena HUD", "DM Sans Variable", sans-serif'
+    ctx.font = size + 'px "Arena HUD", "Orange Hand", sans-serif'
     ctx.textAlign = align
     ctx.lineJoin = 'round'
     ctx.strokeStyle = '#000c'

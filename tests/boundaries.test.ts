@@ -103,7 +103,7 @@ const invalid: [string, (state: GameState) => void][] = [
   ['all seats already ready', (s) => (s.ready = s.players.map((p) => p.id))],
   ['wish activation', (s) => s.wishes.activations.pop()],
   ['wish deck copies', (s) => (s.wishes.deck.draw[0] = s.wishes.deck.draw[1])],
-  ['relic schedule', (s) => s.bonuses.tasks.pop()],
+  ['notice owner', (s) => s.bonuses.notices.push(['unknown', { text: 'Win', until: 2000 }])],
   [
     'wager',
     (s) =>
@@ -364,11 +364,11 @@ it('rejects a stale Ready message across host reloads and keeps previously deliv
   second.dispose()
 })
 
-it('uses the current clock when switching to a seat with an active relic', () => {
+it('uses the current clock when switching to a seat with a private offer', () => {
   const state = midgame(defaults)
   state.options.popups.chancePerPlayerPercent = 0
   const target = state.players[1].id
-  for (const task of state.bonuses.tasks) task.due = task.owner === target ? 1000 : 99999
+  state.players[1].stats.gold = defaults.balance.dragonPriceGold
   vi.useFakeTimers()
   try {
     const table = new DemoTable(screen, state, () => {})
@@ -380,8 +380,11 @@ it('uses the current clock when switching to a seat with an active relic', () =>
       vi.advanceTimersByTime(5500)
       table.select(target)
       const view = snapshots.at(-1)!
-      const task = (view.bonus as BonusView).tasks[0]
-      expect(task.until - view.now).toBe(1500)
+      const offer = (view.bonus as BonusView).offer!
+      expect(offer.kind).toBe('dragon')
+      expect(offer.until - view.now).toBe(
+        defaults.popups.offerSeconds * 1000 - (5500 - 50), // first host tick at 50 ms
+      )
     } finally {
       link.close()
     }
@@ -393,7 +396,7 @@ it('uses the current clock when switching to a seat with an active relic', () =>
 it('detaches module checkpoints and shared views from later mutations and disposal', () => {
   const state = midgame(defaults)
   let wall = 0
-  state.bonuses.tasks[0].due = 1000
+  state.players[0].stats.gold = defaults.balance.dragonPriceGold
   const session = new TestSession(state, { games, screen, clock: () => wall, changed() {}, send() {} })
   session.start()
   wall = 1000
@@ -401,15 +404,15 @@ it('detaches module checkpoints and shared views from later mutations and dispos
   const oldView = session.view()
   const wishes = session.wishes.checkpoint()
   const first = structuredClone(wishes)
-  const task = session.bonus.checkpoint().tasks[0]
+  const popup = session.bonus.checkpoint().popup!
   const grant = session.players[0]
   expect(oldView).not.toHaveProperty('prompts')
   expect(oldView.players[0]).not.toHaveProperty('wishIds')
-  expect(task.active).toBeDefined()
+  expect(popup.offer.kind).toBe('dragon')
   const snapshot = session.bonus.checkpoint()
-  task.active!.until = 0
+  popup.offer.until = 0
   expect(session.bonus.checkpoint()).toEqual(snapshot)
-  session.bus.emit('relic.completed', { playerId: grant.id })
+  session.bus.emit('round.ended', { winners: [], losers: [grant.id] })
   grant.stats.gold = 0
   session.dispose()
   expect(wishes).toEqual(first)

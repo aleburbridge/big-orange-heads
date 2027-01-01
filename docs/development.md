@@ -51,16 +51,22 @@ After installing Playwright Chromium, run `node tests/pages.mjs` for the solo ga
 
 ## Verify the demo
 
-Use [the solo controls](../README.md#solo-demo) for a quick check. The default route is `/?demo`. The actual Genie can change each match. For a requested role, read the label in **Play as** after the spin.
+### Leave a demo ready for someone
 
-1. Check that the opener reaches Horse Race with all four seats. Switch players at Ready and verify the name on the embedded controller follows the selection.
-2. In a disposable demo, press **I’m ready** and alternate the left and right hooves. Confirm that bots advance. Complete any offered choices and check that the next round replays Horse Race with the losing side’s chosen modifier. Check that the wheel lands on Horse Race again after the set and any showdown.
-3. Try **New demo** and choose another opener. Check that the old board disappears, scores reset and the new controls respond. Close the demo and confirm the original multiplayer room and its seats are unchanged.
-4. If browser access is unavailable, check the host page, referenced JavaScript and `/big-orange-heads-options.json` over HTTP. This only establishes that the assets are served. The browser selects the demo using the query string.
+Open the requested [solo preset](../README.md#solo-demo) in a separate tab on the [local server](#local-startup). Leave the original host tab and room untouched. Demo seats are temporary and need no accounts.
 
-Open `/?demo=penguins` to play Penguin’s Arena. Try Grant and a human seat. Check that **I’m ready** opens the first-person view in landscape fullscreen. Verify the clock and knockback stay on the host and the player sees just the two sticks and crosshair during ordinary play. Press Escape on desktop to compare the embedded controller with the overhead field. Test sustained throws while turning, a missed throw, walking off the ice and the winner’s celebration. The [controller check](../tests/controller.mjs) simulates a denied fullscreen request with both relic tasks visible. The [multiplayer check](../tests/penguins.mjs) exercises two thumbs, reduced motion, rotation, fullscreen after reconnect, a decisive fall and cleanup. On a phone, try both auto-rotate and portrait lock. Check both thumbsticks near the cutout and home indicator, then verify normal orientation returns after the round.
+- At Ready, check the four seats (Grant, Peaches, Olive and Pip), three ready bots and an enabled **I’m ready** button. Use **Play as** to select the requested role. Check the Genie label after each spin.
+- For Pachinko, open `/?demo=showdown` as Grant and check for 46 balls. Choose a human for the arena. For `/?demo=nakama`, leave Grant at the partner choice.
+- Leave the game waiting for the player. Report the direct link, seat and next action. If browser access is unavailable, check the host page, its JavaScript and `/big-orange-heads-options.json` over HTTP. Report only that the assets are served.
 
-Open `/?demo=temple` for the full Temple Run course. Check that each seat sees the same bends. Look for the level number above the green XP bar on both screens after the seventh orb and in the ending. Check that the thin bar under each name tracks race progress without a distance counter. Each new level should speed up only that runner. Jumping into arrows causes a hit while rolling clears them. Follow the XP trail across a side bridge, jump a lava stream and sidestep a growing anvil shadow. Check that the oak rails stop before gaps and lava. Watch the anvil turn as it drops past eye level, exposing its top before it breaks on a hit or miss. Reduced motion disables the turn. Check that lava pours from overhead and spills off the opposite edge. Take an arrow or anvil hit and watch the cat tumble and get back up as the red tint fades. Miss a bridge and a jump. The cat should start tumbling, then drop from above onto the surviving stone. Check for a small portrait above the landing lane on both screens. Controls should resume two seconds after impact, including on a crossing. Pause while the cat is off screen and check that the portrait resumes growing from its previous size. With reduced motion the red cat stays on the landing block. Stay beside an XP trail to check that missed orbs pass by without filling the bar. The [Temple Run browser check](../tests/temple.mjs) uses eight seats, real browser touch events, a missed obstacle and a reconnect. Allow time for the race to finish.
+### Play through a disposable demo
+
+1. Open `/?demo`. Switch seats at Ready and check the controller name. Press **I’m ready** and alternate the hooves. Check that bots advance, choices resolve and the losing side’s perk applies to the rematch. The demo wheel repeats the selected game after a set or showdown.
+2. Choose another game under **New demo**. Verify the board and scores reset, the controls respond and the original multiplayer room and seats stay intact.
+
+Open `/?demo=penguins` to play Penguin’s Arena. Try Grant and a human seat. Check that **I’m ready** opens the first-person view in landscape fullscreen. Verify the clock and knockback stay on the host and the player sees just the two sticks and crosshair during ordinary play. Press Escape on desktop to compare the embedded controller with the overhead field. Test sustained throws while turning, a missed throw, walking off the ice and the winner’s celebration. The [controller check](../tests/controller.mjs) simulates a denied fullscreen request with a notification visible. The [multiplayer check](../tests/penguins.mjs) exercises two thumbs, reduced motion, rotation, fullscreen after reconnect, a decisive fall and cleanup. On a phone, try both auto-rotate and portrait lock. Check both thumbsticks near the cutout and home indicator, then verify normal orientation returns after the round.
+
+Open `/?demo=temple` for the full Temple Run course. Check that each seat sees the same bends. Verify that only the Genie plays as Pikachu and that both roles see the translucent trail on phones when nearby. Check the entrance, roll, jump, hit, landing portrait and finish for both characters. Only the Genie phone should show the human runners together at 30% opacity, even when all seven occupy the same lane. Look for the level number above the green XP bar on both screens after the seventh orb and in the ending. Check that the thin bar under each name tracks race progress without a distance counter. Each new level should speed up only that runner. Jumping into arrows causes a hit while rolling clears them. Follow the XP trail across a side bridge, jump a lava stream and sidestep a growing anvil shadow. Check that the oak rails stop before gaps and lava. Watch the anvil turn as it drops past eye level, exposing its top before it breaks on a hit or miss. Reduced motion disables the turn. Check that lava pours from overhead and spills off the opposite edge. Take an arrow or anvil hit and watch the runner tumble and get back up as the red tint fades. Miss a bridge and a jump. The runner should start tumbling, then drop from above onto the surviving stone. Check for a small portrait above the landing lane on both screens. Controls should resume two seconds after impact, including on a crossing. Pause while the runner is off screen and check that the portrait resumes growing from its previous size. With reduced motion the red runner stays on the landing block. Stay beside an XP trail to check that missed orbs pass by without filling the bar. The [Temple Run browser check](../tests/temple.mjs) uses eight seats, real browser touch events, a missed obstacle and a reconnect. Allow time for the race to finish.
 
 [The demo browser check](../tests/demo.mjs) runs inside [the full game test](../tests/play.mjs). It exercises all eight wheel games and Bumper Balls 64. Running `node tests/demo.mjs` alone only loads its exported helper.
 
@@ -82,11 +88,13 @@ For browser checks, install Chromium once with `npx playwright install chromium`
 
 For a quick check of the built phone UI, run `node tests/controller.mjs` after `npm run build`. The [controller checks](../tests/controller.mjs) serve `dist/` on loopback and send simulated lobby and game packets at three phone sizes. The full `npm run e2e` command runs these before the multiplayer checks.
 
-Browser tests simulate players. Use the [physical device checklist](../spec/big-orange-heads-technical.md#real-device-networking-checks) for motion, microphone, real Wi-Fi latency and device recovery. Report device checks separately.
+Browser tests simulate players. Use the [physical device checklist](../spec/big-orange-heads-technical.md#real-device-networking-checks) for motion, real Wi-Fi latency and device recovery. Report device checks separately.
 
 ## UI studies
 
-Open the [guidebook](ui-design.html#studies) directly from a checkout. The three studies work offline with no game server. The [Wish Book](wish-book.html) is a phone experiment. [Ready](host.html) captures a four-player example from the public host display. Its [Forum](host.html#forum) and [Cloud Palace](host.html#palace) views use the same markup, artwork and styles. They use local display fonts. Compare the exact type, real score changes and eight-player layout in the running game.
+Sketch the main action and background at the intended viewing distance. Keep the host field clear and each control recognizable as a physical object. Use irregular paper edges with stable touch targets. Show the next action and only the context needed to act, see the outcome or stay oriented. Check focus, accessibility and reduced motion.
+
+Open the [guidebook](ui-design.html#studies) directly from a checkout. Use the studies for construction and movement, giving new screens their own composition. The three studies work offline with no game server. The [Wish Book](wish-book.html) is a phone experiment. [Ready](host.html) captures a four-player example from the public host display. Its [Forum](host.html#forum) and [Cloud Palace](host.html#palace) views use the same markup, artwork and styles. See [motion curves](motion.html) for timing. The studies use local display fonts. Compare the exact type, real score changes and eight-player layout in the running game.
 
 After changing the Ready markup or example data, refresh the checked-in scene from a fresh Pages build. Use the development dependencies and Playwright Chromium from the verification steps.
 
@@ -98,7 +106,7 @@ node tests/design-guides.mjs
 
 The [printer](../scripts/print-host-study.mjs) starts a temporary local preview and replaces only the marked scene in [host.html](host.html). Review the diff. Keep the study controls in the docs and the original styles in the game. For changes to the source sky cuts, [reprint the sky](art.md#cloud-palace) first.
 
-For documentation edits alone, run `node tests/design-guides.mjs`. Compare the assembled and separated views. Check that the rope stays attached, the sign sits behind the cabinet, the clouds cover the frame at full tilt and a wish can still be selected with motion off. Follow the [table checks](ui-design.html#test) for readability at a distance and real phone input.
+For edits to the UI studies alone, run `node tests/design-guides.mjs`. Compare the assembled and separated views. Check that the rope stays attached, the sign sits behind the cabinet, the clouds cover the frame at full tilt and a wish can still be selected with motion off. Follow the [table checks](ui-design.html#test) for readability at a distance and real phone input.
 
 ## Starting and resuming a match
 
@@ -127,11 +135,13 @@ Bind incoming controller messages and ticks to the new session. Supply the curre
 
 Checkpoints are trusted host data for the same game version. They can round-trip through JSON. The app keeps matches in memory and provides no automatic disk save or recovery after a host refresh. A phone reconnect during play uses the existing live session. Calling `checkpoint()` during play, during result settlement or after disposal throws.
 
+Persist decisions, deadlines on the match clock and player IDs as plain data. Rebuild listeners without replaying rewards or consuming new random draws. Copy mutable data on restore. The [ownership tests](../tests/ownership.test.ts) check that play, disposal and a second restore leave the supplied checkpoint unchanged.
+
 The [equivalence test](../tests/equivalence.test.ts) runs two sets with the same decisions, time increments and random stream. One run stays live. The other restores from JSON at every intermission and several partially completed decisions. It compares checkpoints and draw counts after each step. Seeded runs also vary choices, timeouts, disconnects and winners. The [dependency check](../tests/architecture.test.ts) scans regular app modules for imports of demo code. For focused coverage run `npm test -- tests/checkpoint.test.ts tests/equivalence.test.ts tests/boundaries.test.ts tests/ownership.test.ts tests/legendary.test.ts tests/architecture.test.ts tests/demo.test.ts`.
 
 ## Building a Ready scenario
 
-Use [readyScenario](../src/demo/scenario.ts) for a named starting position. It resolves seats and modifiers by name or ID, grants inventory through the ordinary award paths, schedules relics and validates the resulting checkpoint. The [Round 7 preset](../src/demo/midgame.ts) is available at `/?demo=midgame`.
+Use [readyScenario](../src/demo/scenario.ts) for a named starting position. It resolves seats and modifiers by name or ID, grants inventory through the ordinary award paths and validates the resulting checkpoint. The [Round 7 preset](../src/demo/midgame.ts) is available at `/?demo=midgame`.
 
 Use `/?demo=showdown` for a settled `showdownReady` checkpoint. Play as Grant to test Pachinko or switch to a human before Ready to steer. The scenario uses regular session inputs. `npm test -- tests/succession.test.ts tests/showdown.test.ts` checks the match handoff and the live activity separately. The browser run plays four one-offs through the showdown and reconnects the Genie. Only settled states can be saved. Checkpoints are local to the build that created them.
 
@@ -143,7 +153,7 @@ const position = readyScenario(options, {
   genie: 'Pip',
   score: { humans: 1, genie: 0 },
   players: {
-    Grant: { wishes: ['leftmostWish'], relics: ['battleCry'], stats: { gold: 600 } },
+    Grant: { wishes: ['leftmostWish'], stats: { gold: 600 } },
     Olive: { hasOrangeHead: true },
     Pip: {},
     Peaches: {},
@@ -155,12 +165,15 @@ Pass the position to `new DemoTable(screen, position, changed)`. A scenario spec
 
 ## Implementation notes
 
-- The Rust process serves assets and brokers connections. The host browser owns match state. [Session](../src/session.ts) routes actions and coordinates the active minigame, [progression](../src/progression.ts) advances the match, and the [clock](../src/matchClock.ts) handles pause and restoration.
-- Render the [shared view](../src/views.ts) returned by `session.view()`. It contains public scores and lock status. Only its `now()` function reads live time. Player snapshots carry their own seat’s choices and inventory. Treat these values as read-only. Live players own stat setters and create independent `PlayerState` records for serialization.
-- [DemoTable](../src/demo/table.ts) accepts a normal match state and connects the session to a local controller. It keeps each seat’s latest private snapshot. Switching seats at Ready changes the displayed snapshot. All available seats commit together when the player presses **I’m ready**.
-- [Demo bots](../src/demo/bots.ts) handle timing, voting and each game's controller messages. Add bot strategies here. The game and its minigames have no dependency on the demo. The [entry point](../src/main.tsx) supplies the lobby link and loads the demo screen on demand.
-- The [bonus coordinator](../src/extras/host.ts) shares one attempt sequence and a notice per seat. [Relics](../src/extras/relics.ts) schedule tasks and expire boosts. [Popups](../src/extras/popups.ts) arbitrate the single offer and delegate purchases to [dragons](../src/extras/dragons.ts), bets to [wagers](../src/extras/wagers.ts) and timed play to [challenges](../src/extras/challenges.ts). Each subsystem validates its saved progress.
-- Minigames read a snapshot of the roster. A call to `round.emit('hit', data)` reaches listeners as `minigame.hit`. Apply stat changes through the callback passed to `round.finish`. [Round effects](../src/roundEffects.ts) apply accepted changes to live stats. Wishes and bonuses use [adjustStat](../src/players.ts) for rewards so listeners receive the amount actually gained.
-- [Wish behaviors](../src/wishes/behavior.ts) initialize and validate their own progress. Partner choices use the normal private decision path. A [Legendary claim](../src/wishes/deck.ts) removes the physical copy if present and excludes the design from all future draws in that match. See [Legendary tests](../tests/legendary.test.ts).
-- When adding a game, implement the [game interface](../src/types.ts), choose its `bestOf` (1, 3 by default, or 5), register it in [the catalog](../src/catalog.ts), and check wheel labels, controller instructions, settings validation and bot support. Test cleanup on restart and reconnect.
-- Keep runtime assets local. When changing collages, update [credits](art.md) and the [clipping register](clippings.json).
+| Change | Owner and checks |
+| --- | --- |
+| Match lifecycle | [Session](../src/session.ts) routes actions and runs the active game. The [match clock](../src/matchClock.ts) controls pause and restoration. Use the [checkpoint workflow](#starting-and-resuming-a-match) for state changes. |
+| Phases and scoring | Update [phase entry and saving](../src/phases.ts) with [progression](../src/progression.ts). Share [rules](../src/progressionRules.ts) between live play and validation. Check IDs, ownership, choices, scores and deadlines before startup. Derive the target from `Game.bestOf`. A perk lasts one rematch. |
+| Showdown | The match owns both meters and checks for a showdown after set rewards. The [live activity](../src/showdown/) owns steering, balls, aiming and tokens. It returns one human winner and ordered prizes, outside ordinary scoring. Restore `showdownReady` and `handoff` through the normal phase path. |
+| Public and private state | Render `session.view()` on TV. Send only the addressed seat’s [snapshot](../src/views.ts) in [controller messages](../src/messages.ts). Treat both views as read-only. Keep `session.checkpoint()`, live players and hidden choices on the host. |
+| Minigame events | Games read a roster snapshot. `round.emit('hit', data)` publishes `minigame.hit`. Only the owning match module emits scoring or wish events. Apply [round effects](../src/roundEffects.ts) in the accepted finish callback. Wishes and bonuses use [adjustStat](../src/players.ts) to emit actual gains. |
+| Wishes | [Behaviors](../src/wishes/behavior.ts) own progress and validation. The [deck](../src/wishes/deck.ts) enforces one owner per Legendary across hands, discard, Genie offers and saved claims. [My Nakama](../src/wishes/myNakama.ts) requires a different player as partner. Keep the [event bus](../src/events.ts) independent of wish rules. |
+| Offers | [Prompts](../src/prompts.ts) track private picks. The [bonus coordinator](../src/extras/host.ts) tracks attempts and notices. [Popups](../src/extras/popups.ts) allow one offer at a time and delegate to [dragons](../src/extras/dragons.ts), [wagers](../src/extras/wagers.ts) and [challenges](../src/extras/challenges.ts). |
+| Demo | [DemoTable](../src/demo/table.ts) switches between the latest seat snapshots at Ready. Pressing **I’m ready** starts the round for all seats. [Bots](../src/demo/bots.ts) use ordinary inputs. Test [scenarios](../tests/demo.test.ts) and [import boundaries](../tests/architecture.test.ts). |
+| Multiplayer | Check [browser transport](../src/net.ts), [Rust lobby](../server/src/lobby.rs) and [local server](../server/src/main.rs) for LAN issues. For a hosted room see [online pairing](#github-pages-deployment). |
+| Artwork | Keep runtime assets local. Update [credits](art.md) and the [clipping register](clippings.json) with collage changes. |

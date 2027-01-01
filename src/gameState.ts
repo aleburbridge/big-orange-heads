@@ -1,6 +1,5 @@
 import type { Game, Options, PlayerState, Random, Side } from './types'
 import type { Prompt } from './prompts'
-import type { Relic } from './bonus'
 import { createPlayer, validatePlayer } from './players'
 import { initialWishes, validateWishState, type WishState } from './wishes'
 import { initialBonuses, type BonusState } from './extras/host'
@@ -20,7 +19,6 @@ export type Intermission =
   | { phase: 'partner'; choices: Drafts; reveal: Reveal }
   | { phase: 'reveal'; reveal: Reveal }
   | { phase: 'vote'; choices: Drafts; ballots: Ballot[] }
-  | { phase: 'relic'; choices: Drafts; rewards: [string, Relic[]][] }
 
 // Host-only data. Runtime identities, listeners and a running minigame never cross this boundary.
 export type GameState = Intermission & {

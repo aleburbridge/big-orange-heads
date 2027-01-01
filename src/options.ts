@@ -12,7 +12,6 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
   }
   positive('wheel.spinSeconds', options.wheel?.spinSeconds)
   positive('choices.timeoutSeconds', options.choices?.timeoutSeconds)
-  positive('choices.relicOfferSize', options.choices?.relicOfferSize, true)
   positive('testing.applicationRttTargetMs', options.testing?.applicationRttTargetMs)
   positive('testing.tapToScreenMedianMs', options.testing?.tapToScreenMedianMs)
   positive('testing.tapToScreenP95Ms', options.testing?.tapToScreenP95Ms)

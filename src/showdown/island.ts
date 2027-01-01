@@ -173,7 +173,7 @@ function labels(
   c.lineJoin = 'round'
   c.strokeStyle = '#221333'
   const size = self ? 44 : 32
-  c.font = '900 ' + size + 'px "DM Sans Variable",sans-serif'
+  c.font = '900 ' + size + 'px "Orange Hand",sans-serif'
   c.lineWidth = size * 0.19
   const riders = a.players.map((p) => {
     const foot = new T.Vector3(p.x, 0, p.y).project(camera)

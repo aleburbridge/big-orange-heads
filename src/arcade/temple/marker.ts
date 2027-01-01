@@ -1,7 +1,14 @@
 import { drawCat } from './cat'
+import { drawPikachu } from './pikachu'
 import { markerPose, type Drop, type Landing } from './respawn'
 
-export function drawMarker(c: CanvasRenderingContext2D, drop: Drop, landing: Landing, small: boolean) {
+export function drawMarker(
+  c: CanvasRenderingContext2D,
+  drop: Drop,
+  landing: Landing,
+  small: boolean,
+  genie: boolean,
+) {
   if (drop.incoming < 2) return
   // Match the canvas crop and leave room for the seat name or phone controls.
   const { clientWidth, clientHeight } = c.canvas
@@ -34,6 +41,7 @@ export function drawMarker(c: CanvasRenderingContext2D, drop: Drop, landing: Lan
   c.clip()
   c.fillStyle = '#30231f'
   c.fillRect(-31, -31, 62, 62)
-  drawCat(c, 0, 103, 135, 'jump', 0.5)
+  if (genie) drawPikachu(c, 0, 45, 111, 'enter', 0)
+  else drawCat(c, 0, 103, 135, 'jump', 0.5)
   c.restore()
 }

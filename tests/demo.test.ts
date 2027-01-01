@@ -177,7 +177,7 @@ it('changes only the current Genie’s mask while keeping the demo seat and roun
   }
 })
 
-it('starts round seven with active wishes and scheduled relics', () => {
+it('starts round seven with active wishes', () => {
   const state = midgame(defaults)
   const screen = { replaceChildren() {} } as unknown as HTMLElement
   const table = new DemoTable(screen, JSON.parse(JSON.stringify(state)), () => {})
@@ -195,9 +195,7 @@ it('starts round seven with active wishes and scheduled relics', () => {
       player: { name: 'Grant' },
     })
     expect(view.wishes).toHaveLength(6)
-    expect(view.relics.map((r) => r.id)).toEqual(expect.arrayContaining(['battleCry', 'rockTheBaby']))
     expect(view.player.stats.gold).toBe(defaults.startingStats.gold)
-    expect(state.bonuses.tasks.filter((t) => t.owner === table.selected)).toHaveLength(2)
     expect(table.game.players[0]).not.toHaveProperty('wishIds')
     expect(table.game).not.toHaveProperty('bus')
   } finally {
@@ -258,7 +256,7 @@ it('builds a named Ready scenario without relying on roster order or modifier in
     modifier: { id: 'gallop', side: 'humans' },
     players: {
       Red: { hasOrangeHead: true, wishes: ['leftmostWish', 'leftmostWish'] },
-      Blue: { relics: ['battleCry'] },
+      Blue: {},
       Green: {},
       Orange: {},
     },
@@ -266,7 +264,6 @@ it('builds a named Ready scenario without relying on roster order or modifier in
   expect(state.genie).toBe(state.players[1].id)
   expect(state.players[0].stats.iq).toBe(0)
   expect(state.wishes.activations).toHaveLength(1)
-  expect(state.bonuses.tasks[0].owner).toBe(state.genie)
   expect(state.modifier?.id).toBe('gallop')
 })
 

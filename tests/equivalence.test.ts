@@ -108,8 +108,7 @@ function run(initial: GameState, restore: boolean, seed?: number) {
         break
       case 'partner':
       case 'wish':
-      case 'vote':
-      case 'relic': {
+      case 'vote': {
         const seats = state.choices.map(([id]) => id)
         if (generate) {
           advance(Math.floor(input() * (state.until - state.elapsed)))
@@ -138,7 +137,7 @@ function run(initial: GameState, restore: boolean, seed?: number) {
   }
   expect(history.at(-1)!.saved.set).toBe(3)
   phases.delete('partner') // Only dealt in runs that pick a partnership wish.
-  expect(phases).toEqual(new Set(['spin', 'ready', 'wish', 'reveal', 'vote', 'relic']))
+  expect(phases).toEqual(new Set(['spin', 'ready', 'wish', 'reveal', 'vote']))
   match.dispose()
   return history
 }

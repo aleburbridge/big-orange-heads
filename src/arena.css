@@ -223,26 +223,6 @@
 .timed-head .time.urgent {
   background-image: var(--red);
 }
-.stage-relic .mascot::before,
-.stage-relic .mascot::after {
-  content: '';
-  position: absolute;
-  width: 25%;
-  aspect-ratio: 1;
-  background: url('/art/coin.webp') center/contain no-repeat;
-  left: 0;
-  bottom: 21%;
-  rotate: -18deg;
-  transform: translateZ(4cqw) rotateY(-31deg);
-  filter: drop-shadow(0.1em 0.4em 0.35em #100a2266);
-}
-.stage-relic .mascot::after {
-  left: 75%;
-  bottom: 5%;
-  width: 19%;
-  rotate: 16deg;
-  transform: translateZ(6cqw) rotateY(18deg);
-}
 .stage-partner .mascot::before {
   content: '';
   position: absolute;

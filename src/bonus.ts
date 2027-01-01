@@ -1,6 +1,5 @@
 import type { Options, Player, Random, Emit } from './types'
 
-export type Relic = { id: string; name: string; text: string }
 export type BonusContext = {
   options: Options
   players: Player[]
@@ -12,8 +11,6 @@ export type BonusContext = {
 // Only the addressed phone receives this opaque payload. Bonus components
 // own its shape, deadlines and attempt identities.
 export interface Bonuses {
-  relics: Relic[]
-  acquire(player: Player, id: string): void
   enterShowdown(): void
   leaveShowdown(): void
   tick(inPlay: boolean): boolean

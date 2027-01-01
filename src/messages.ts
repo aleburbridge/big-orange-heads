@@ -1,7 +1,6 @@
 import type { Mask } from './genie/selection'
 import type { Options, PlayerState, Side } from './types'
 import type { WishView } from './wishes'
-import type { Relic } from './bonus'
 import type { Prompt } from './prompts'
 
 export type Phase =
@@ -14,7 +13,6 @@ export type Phase =
   | 'partner'
   | 'reveal'
   | 'vote'
-  | 'relic'
   | 'handoff'
   | 'victory'
 export const isShowdown = (phase?: Phase) => phase === 'showdownReady' || phase === 'showdown'
@@ -41,7 +39,6 @@ export type Snapshot = {
   iqChange?: number
   player: PlayerState
   wishes: WishView[]
-  relics: Relic[]
   prompt?: Prompt
   bonus?: unknown
   now: number

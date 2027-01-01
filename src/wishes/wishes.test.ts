@@ -125,7 +125,7 @@ describe('physical deck and independent catalog draws', () => {
     value = 0.99999
     const designs = deck.genieOptions()
     expect(new Set(designs)).toHaveLength(5)
-    expect(designs.slice(0, 3)).toEqual(['myNakama', 'fluentInWingdings', 'employeeOfTheMonth'])
+    expect(designs.slice(0, 3)).toEqual(['myNakama', 'fluentInWingdings', 'iVotedForTheOtherOne'])
     expect(deck.draw).toEqual(before)
     deck.insert(designs[2])
     expect(deck.draw.at(-1)?.wishId).toBe(designs[2])
@@ -146,9 +146,10 @@ describe('physical deck and independent catalog draws', () => {
     let value = 0
     const deck = build(1, () => value)
     for (const [roll, tier] of [
-      [0.5999, 'common'],
-      [0.6, 'uncommon'],
-      [0.87, 'rare'],
+      // The empty rare tier contributes no weight.
+      [0.66, 'common'],
+      [0.67, 'uncommon'],
+      [0.96, 'uncommon'],
       [0.97, 'legendary'],
     ] as const) {
       value = roll
@@ -381,7 +382,7 @@ describe('persistent copies and counters', () => {
     expect(reward).toHaveBeenCalledExactlyOnceWith({ playerId: a.id, copies: 1 })
   })
 
-  it('pays once for all copies after adding a second at two tasks and removes every listener on rematch', () => {
+  it('shares loss progress across copies and removes listeners on rematch', () => {
     const {
       players: [a, b],
       grant,
@@ -390,56 +391,56 @@ describe('persistent copies and counters', () => {
       offer,
       resolve,
     } = setup()
-    const complete = (playerId = a.id) => bus.emit('relic.completed', { playerId, relicId: 'rockTheBaby' })
-    const payout = vi.fn()
-    bus.on('wish.progress', payout)
-    grant(a, 'employeeOfTheMonth')
+    const complete = (id = a.id) => bus.emit('round.ended', { winners: [], losers: [id] })
+    const initial = a.stats.piousness
+    const reward = defaults.wishes.thoughtsAndPrayers.piousness
+    grant(a, 'thoughtsAndPrayers')
     complete()
     complete(b.id)
     complete()
-    grant(a, 'employeeOfTheMonth')
-    expect(payout).not.toHaveBeenCalled()
+    grant(a, 'thoughtsAndPrayers')
+    expect(a.stats.piousness).toBe(initial)
     complete()
-    expect(payout).toHaveBeenCalledOnce()
-    expect(payout).toHaveBeenCalledExactlyOnceWith({ playerId: a.id, copies: 2 })
+    expect(a.stats.piousness).toBe(initial + 2 * reward)
+
     complete()
     complete()
     complete()
-    expect(payout).toHaveBeenCalledTimes(2)
+    expect(a.stats.piousness).toBe(initial + 4 * reward)
     const pending = offer(a, 'genie')
     dispose()
     expect(a.wishIds).toEqual([])
     expect(resolve(pending, [0], () => false)).toBe(false)
     // A newly granted copy must not restart a disposed listener on the old bus.
     const next = createWishes(defaults, [a, b], createBus(), () => 0)
-    next.grant(a, 'employeeOfTheMonth')
+    next.grant(a, 'thoughtsAndPrayers')
     dispose()
-    expect(a.wishIds).toEqual(['employeeOfTheMonth'])
+    expect(a.wishIds).toEqual(['thoughtsAndPrayers'])
     complete()
     complete()
     complete()
-    expect(payout).toHaveBeenCalledTimes(2)
+    expect(a.stats.piousness).toBe(initial + 4 * reward)
   })
 
   it('uses the game settings for displayed rewards, triggers and thresholds', () => {
     const options = structuredClone(defaults)
     options.wishes.leftmostWish.iq = 15
-    options.wishes.employeeOfTheMonth.tasksRequired = 1
-    const reward = vi.fn()
+    options.wishes.thoughtsAndPrayers.lossesRequired = 1
+    const initial = options.startingStats.piousness
     const {
       players: [a],
       grant,
       describe,
       bus,
     } = setup(2, () => 0, options)
-    bus.on('wish.progress', reward)
-    grant(a, 'employeeOfTheMonth')
+
+    grant(a, 'thoughtsAndPrayers')
     grant(a, 'leftmostWish')
     expect(describe('leftmostWish').text).toContain('15 IQ')
-    bus.emit('relic.completed', { playerId: a.id })
+    bus.emit('round.ended', { winners: [], losers: [a.id] })
     bus.emit('wish.chosen', { playerId: a.id, slot: 0 })
     expect(a.stats).toMatchObject({ iq: 115 })
-    expect(reward).toHaveBeenCalledOnce()
+    expect(a.stats.piousness).toBe(initial + options.wishes.thoughtsAndPrayers.piousness)
   })
 })
 
@@ -455,7 +456,7 @@ describe('settings errors identify the failing field', () => {
     ['wishes.leftmostWish.iq', '2'],
     ['wishes.freshlySqueezed.rarity', 'extra'],
     ['wishes.thoughtsAndPrayers.lossesRequired', 0],
-    ['wishes.employeeOfTheMonth.tasksRequired', -2],
+    ['wishes.thoughtsAndPrayers.lossesRequired', -2],
     ['wishes.myNakama.strength', 0],
     ['wishes.myNakama.strengthPerIqLoss', 1.5],
   ] as const)('%s', (key, value) => {

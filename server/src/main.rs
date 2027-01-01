@@ -207,7 +207,7 @@ async fn main() -> Result<()> {
             }
             "--help" | "-h" => {
                 println!(
-                    "Big Orange Heads\norange-host [--port 8543] [--ip LAN_IP] [--origin URL] [--open]\n  --http                      Local browser tests only\n  --http-lan                  Touch controls on trusted private Wi-Fi\n  --cert CERT.pem --key KEY.pem    Trusted HTTPS for motion and microphone\n  No mode flag                Temporary self-signed HTTPS for testing"
+                    "Big Orange Heads\norange-host [--port 8543] [--ip LAN_IP] [--origin URL] [--open]\n  --http                      Local browser tests only\n  --http-lan                  Touch controls on trusted private Wi-Fi\n  --cert CERT.pem --key KEY.pem    Trusted HTTPS for motion\n  No mode flag                Temporary self-signed HTTPS for testing"
                 );
                 return Ok(());
             }

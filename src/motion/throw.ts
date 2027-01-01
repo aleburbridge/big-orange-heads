@@ -264,7 +264,7 @@ export const phoneThrow: Game = {
     ui.pad.onpointerdown = (e) => {
       suppressClick = false
       if (!open() || !armed || swipe) return
-      // A host clock correction or a new task must not change a swipe in progress.
+      // A host clock correction or a viewport resize must not change a swipe in progress.
       swipe = { id: e.pointerId, y: e.clientY, at: e.timeStamp, padHeight: ui.pad.clientHeight }
       ui.pad.setPointerCapture(e.pointerId)
     }

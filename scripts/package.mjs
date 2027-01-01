@@ -160,7 +160,7 @@ try {
       '3. Open the printed address if the browser does not start. Scan the QR code on each phone.',
       '4. Stop the server with Ctrl+C. Reloading the shared screen ends the room.',
       '',
-      'The launcher uses unencrypted touch mode. For optional motion and microphone input, see docs/network.md.',
+      'The launcher uses unencrypted touch mode. For optional motion input, see docs/network.md.',
       'Never throw a phone. Use a swipe or gentle lift while keeping hold of the device.',
       '',
       'The server binary is built in Rust. No build tools are needed to play.',

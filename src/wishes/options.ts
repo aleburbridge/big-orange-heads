@@ -14,7 +14,6 @@ const fields: WishFields = {
   theComebackKid: ['strength'],
   iVotedForTheOtherOne: [],
   thoughtsAndPrayers: ['lossesRequired', 'piousness'],
-  employeeOfTheMonth: ['tasksRequired'],
   myNakama: ['strength', 'strengthPerIqLoss'],
 }
 
@@ -59,7 +58,7 @@ export function validateWishes(options: Options) {
     check(tiers.includes(wish?.rarity as Rarity), prefix + 'rarity', 'a known rarity')
     for (const key of fields[id]) {
       const value = (wish as Record<string, number | string>)[key]
-      if (key === 'tasksRequired' || key === 'lossesRequired' || id === 'myNakama') {
+      if (key === 'lossesRequired' || id === 'myNakama') {
         check(
           typeof value === 'number' && Number.isSafeInteger(value) && value > 0,
           prefix + key,

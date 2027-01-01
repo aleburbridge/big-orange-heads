@@ -34,7 +34,7 @@ export async function checkTemple(host, phones, shot) {
     assert.ok(field.y + field.height <= host.viewportSize().height + 1)
     assert.ok(field.x + field.width <= host.viewportSize().width + 1)
   }
-  // Miss the opening volley deliberately. Swipe after both cats regain control
+  // Miss the opening volley deliberately. Swipe after both runners regain control
   // so the slower of the eight browsers cannot send a move during recovery.
   await Promise.all(
     [human, genie].map(async (p) => {
@@ -62,9 +62,13 @@ export async function checkTemple(host, phones, shot) {
   // recover from a missed obstacle before making the next swipe.
   await human.locator('.temple-pad:is([aria-label*="Hit"], [aria-label*="Fell"])').waitFor()
   await human.locator('.temple-pad[aria-label*="Running"]').waitFor()
-  await swipe(human, 100, 0)
-  await host.locator('.temple-seat[aria-label*="Peaches"][aria-label*="Center"]').waitFor()
-  await human.locator('.temple-pad[aria-label*="Center"]').waitFor()
+  // A narrow bridge can put the runner on either bank during recovery.
+  // Choose an inward swipe from the actual landing lane.
+  const lane = (await human.locator('.temple-pad').getAttribute('aria-label')).split(' · ')[0]
+  const target = lane === 'Center' ? 'Right' : 'Center'
+  await swipe(human, lane === 'Right' ? -100 : 100, 0)
+  await host.locator(`.temple-seat[aria-label*="Peaches"][aria-label*="${target}"]`).waitFor()
+  await human.locator(`.temple-pad[aria-label*="${target}"]`).waitFor()
   await swipe(human, 0, -90)
   await host.locator('.temple-seat[aria-label*="Peaches"][aria-label*="Jumping"]').waitFor()
   await swipe(human, 0, 90)

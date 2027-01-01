@@ -41,7 +41,7 @@ function disk(c: Pen, x: number, y: number, r: number, color: string) {
 function label(c: Pen, text: string, x: number, y: number, size: number, color = '#fff', border = '#072f56') {
   c.textAlign = 'center'
   c.textBaseline = 'middle'
-  c.font = '900 ' + size + 'px "DM Sans Variable", sans-serif'
+  c.font = '900 ' + size + 'px "Orange Hand", sans-serif'
   c.lineJoin = 'round'
   c.lineWidth = size * 0.26
   c.strokeStyle = border
