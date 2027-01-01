@@ -44,9 +44,9 @@ try {
       await img.decode()
       return img
     }
-    const [print, horse, surround, saturn] = await Promise.all([
+    const [print, gallop, surround, saturn] = await Promise.all([
       clipping('/assets/portraits/steeplechase.png'),
-      clipping('/assets/portraits/horse.png'),
+      clipping('/race/genie.webp'),
       clipping('/assets/portraits/surround.webp'),
       clipping('/art/saturn.webp'),
     ])
@@ -62,10 +62,16 @@ try {
     paper.drawImage(print, 0, 0)
     art.human = human
 
-    art.horse = canvas(456, 270)
+    // Face the finish line with the tenth pose from the race's 24-cell Epona strip.
+    const horse = canvas(384, 300)
+    const mount = horse.getContext('2d')
+    mount.setTransform(-1, 0, 0, 1, horse.width, 0)
+    mount.drawImage(gallop, 9 * 192, 0, 192, 144, 0, 36, 384, 288)
+
+    art.horse = canvas(horse.width, horse.height)
     const jockey = art.horse.getContext('2d')
     jockey.drawImage(horse, 0, 0)
-    jockey.drawImage(human, 156, 4, 152, 152)
+    jockey.drawImage(human, 114, 9, 132, 132)
 
     const nokia = await clipping('/assets/portraits/nokia.png')
     art.phone = canvas(252, 566)
@@ -223,13 +229,13 @@ try {
         sad.getContext('2d').drawImage(face, 0, 80, 900, 900, 0, 0, 450, 450)
         art['masks/drama/tragedy'] = sad
       }
-      const genieHorse = canvas(456, 270)
+      const genieHorse = canvas(horse.width, horse.height)
       const rider = genieHorse.getContext('2d')
       rider.drawImage(horse, 0, 0)
-      rider.translate(231, 83)
+      rider.translate(180, 75)
       rider.rotate(0.12)
       paint(face.getContext('2d'), 'opal', 1, false, model, id)
-      rider.drawImage(face, -83, -98, 166, 196)
+      rider.drawImage(face, -68, -80, 136, 160)
 
       const path = id === defaultMask ? '' : 'masks/' + id + '/'
       const hand = offer(id)
