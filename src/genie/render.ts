@@ -24,13 +24,7 @@ const jewels = new Map(
 )
 
 // Flat shading with a moving reflection band, like a small environment map.
-function lacquer(
-  { points, surface }: Facet,
-  amber: boolean,
-  phase: number,
-  bejeweled: boolean,
-  twoSided: boolean,
-) {
+function lacquer({ points, surface, shade = 0 }: Facet, amber: boolean, phase: number, bejeweled: boolean) {
   let x = 0,
     y = 0,
     z = 0
@@ -40,22 +34,21 @@ function lacquer(
     y += (a[2] - b[2]) * (a[0] + b[0])
     z += (a[0] - b[0]) * (a[1] + b[1])
   }
-  // A curled finger shows the back of the same articulated panels.
-  if (z === 0 || (z < 0 && !twoSided)) return
-  const k = Math.sign(z) / (Math.hypot(x, y, z) || 1)
+  if (z <= 0) return
+  const k = 1 / (Math.hypot(x, y, z) || 1)
   x *= k
   y *= k
   z *= k
   // A small, stepped environment reflection like the one on Polygon Falcon.
   // The upper hemisphere picks up a pale pink sky, the underside deep plum.
   const sky = Math.round(16 * (-y - 0.22 * x + 0.08 * Math.sin(phase))) / 16
-  const light = bejeweled ? 0.48 * z - 0.46 * x - 0.53 * y : 0.47 * z - 0.48 * x - 0.62 * y
+  const light = (bejeweled ? 0.48 * z - 0.46 * x - 0.53 * y : 0.47 * z - 0.48 * x - 0.62 * y) - shade * 0.8
   const crown = Math.min(1, Math.max(0, (sky - 0.28) * 1.7)) ** 2
   const shine = bejeweled
     ? Math.max(0, 0.93 * z + 0.35 * x - 0.1 * y) ** 18
     : Math.max(0, 0.88 * z + 0.35 * x - 0.32 * y) ** 16
   const rim = (1 - z) ** 3
-  const reflection = 0.78 * crown + 0.69 * shine + 0.31 * rim
+  const reflection = (0.78 * crown + 0.69 * shine + 0.31 * rim) * (1 - shade)
   function metal(rgb: number) {
     const factor = 0.58 + 0.72 * light
     const red = (rgb >> 16) * factor + reflection * 178
@@ -203,18 +196,20 @@ function drawMesh(
   phase: number,
   edges: { width: number; color?: string },
   bejeweled = false,
-  twoSided = false,
 ) {
-  const facets = model.map(({ points, surface }) => {
+  const facets = model.map(({ points, surface, trim, shade }) => {
     const vertices = points.map(project)
     const depth = vertices.reduce((sum, v) => sum + v[2], 0) / vertices.length
-    return { points: vertices, surface, depth }
+    // The bezel spans adjacent cuff panels whose centers can be closer
+    // than its outer rim. Draw the near setting over both of them.
+    const nearStone = trim === 'stone' && vertices[0][2] > 0
+    return { points: vertices, surface, trim, shade, depth: nearStone ? Number.MAX_VALUE : depth }
   })
   facets.sort((a, b) => a.depth - b.depth)
 
   ctx.lineJoin = 'round'
   for (const facet of facets) {
-    const color = lacquer(facet, amber, phase, bejeweled, twoSided)
+    const color = lacquer(facet, amber, phase, bejeweled)
     if (!color) continue
     ctx.beginPath()
     for (const [x, y] of facet.points) ctx.lineTo(x, y)
@@ -224,6 +219,27 @@ function drawMesh(
     ctx.lineWidth = edges.width
     ctx.strokeStyle = edges.color ?? color
     ctx.stroke()
+    if (facet.trim) {
+      ctx.fillStyle = lacquer({ ...facet, surface: 'gold' }, amber, phase, bejeweled)!
+      gild(ctx, facet.points, facet.trim)
+    }
+  }
+}
+
+// The gold borders are painted on the cuff panels, as on the Blender model.
+function gild(ctx: CanvasRenderingContext2D, [a, b, c, d]: Point[], trim: 'band' | 'stone') {
+  function strip(p: Point, q: Point, r: Point, s: Point, t: number) {
+    ctx.beginPath()
+    ctx.moveTo(p[0], p[1])
+    ctx.lineTo(q[0], q[1])
+    ctx.lineTo(q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t)
+    ctx.lineTo(p[0] + (s[0] - p[0]) * t, p[1] + (s[1] - p[1]) * t)
+    ctx.fill()
+  }
+  if (trim === 'stone') strip(b, c, a, a, 0.25)
+  else {
+    strip(a, b, c, d, 0.125)
+    strip(d, c, b, a, 0.125)
   }
 }
 export type Prop = keyof typeof props
@@ -236,10 +252,11 @@ export function paintProp(
   panels?: Facet[],
 ) {
   const { mesh, width, height } = props[prop]
-  const turn = prop === 'lamp' ? 0 : sway(seconds, 8)
+  const idle = prop === 'point' || prop === 'palm'
+  const turn = idle ? sway(seconds, 8) : 0
   const phase = Math.PI * turn
   const yaw = 0.1 * turn
-  const pitch = prop === 'spell' ? 0 : prop === 'lamp' ? 0.18 : 0.06 + 0.07 * sway(seconds, 4)
+  const pitch = idle ? 0.06 + 0.07 * sway(seconds, 4) : prop === 'lamp' ? 0.18 : 0
   const sin = Math.sin(yaw),
     cos = Math.cos(yaw),
     up = Math.sin(pitch),
@@ -263,6 +280,5 @@ export function paintProp(
       ? { width: 1.5, color: '#fff2bd85' }
       : { width: 0.85, color: finish === 'amber' ? '#ffd98359' : '#fff3ff59' },
     hand && id === defaultMask,
-    prop === 'count' || prop === 'spell',
   )
 }

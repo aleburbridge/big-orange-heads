@@ -168,8 +168,10 @@ export function controller(phone: Phone) {
       hand.hidden = !self.genie || controls.hidden
       if (!hand.hidden) {
         const pose = !reduced.matches && f.tick - self.shot < 12 ? 'palm' : 'grip'
-        if (hand.dataset.pose !== pose) {
-          paintProp(hand.getContext('2d')!, genieFinish(), 0, pose, f.mask ?? defaultMask)
+        const mask = f.mask ?? defaultMask
+        if (hand.dataset.pose !== pose || hand.dataset.mask !== mask) {
+          paintProp(hand.getContext('2d')!, genieFinish(), 0, pose === 'palm' ? 'snowRelease' : 'grip', mask)
+          hand.dataset.mask = mask
           hand.dataset.pose = pose
         }
       }

@@ -16,7 +16,7 @@ try {
   const images = await page.evaluate(async () => {
     const { masks, defaultMask } = await import('/src/genie/selection.ts')
     const { paint, paintProp, loadMask } = await import('/src/genie/render.ts')
-    const { props, handMesh } = await import('/src/genie/props.ts')
+    const { props, fingers, fingertip } = await import('/src/genie/props.ts')
     const canvas = (width, height) => Object.assign(document.createElement('canvas'), { width, height })
     const face = canvas(900, 1060)
     const render = (prop, id, panels) => {
@@ -97,8 +97,6 @@ try {
     oracle.scale(-1, 1)
     oracle.drawImage(saturn, -210, -80)
 
-    // The original fingers cover the stem. Seat the bowl on the exposed
-    // half of the foot, reflected across its center, and balance it on the palm.
     const knight = await clipping('/assets/chess/knight.png')
     // Keep the white piece legible on the light squares of both boards.
     art.knight = canvas(320, 320)
@@ -119,8 +117,15 @@ try {
     )
     brim.drawImage(photo, 0, 0)
 
+    function contact(part) {
+      const thumb = fingertip(part, 'thumb')
+      const index = fingertip(part, 'index')
+      return [(thumb.x + index.x) / 2, (thumb.y + index.y) / 2]
+    }
+
     function wave(id) {
-      const grip = render('pinch', id)
+      const grip = render('brim', id)
+      const [x, y] = contact('brim')
       const piece = canvas(420, 420)
       const ctx = piece.getContext('2d')
       // Lift the left tip of the brim with the thumb in front of the felt.
@@ -129,7 +134,7 @@ try {
       ctx.save()
       ctx.rotate(0.1)
       ctx.scale(0.396, -0.396)
-      ctx.translate(-150, -302)
+      ctx.translate(-x, -y)
       ctx.drawImage(grip, 0, 0)
       const hand = ctx.getTransform()
       ctx.restore()
@@ -139,8 +144,7 @@ try {
       ctx.rotate(-0.4)
       ctx.drawImage(stetson, -158, -89, 316, 178)
       ctx.setTransform(hand)
-      ctx.clip(new Path2D('M147 196 H241 V325 H150Z'))
-      ctx.drawImage(grip, 0, 0)
+      ctx.drawImage(render('brim', id, fingers('brim', id, 'thumb')), 0, 0)
       return piece
     }
 
@@ -148,16 +152,16 @@ try {
       const grip = render('pinch', id)
       const piece = canvas(420, 420)
       const ctx = piece.getContext('2d')
+      const [x, y] = contact('pinch')
       ctx.drawImage(grip, 12, 0, 380, 380)
       ctx.save()
-      ctx.translate(124, 303)
+      ctx.translate(12 + (x * 380) / 420, (y * 380) / 420 + 18)
       ctx.rotate(-0.24)
       ctx.scale(-1, 1)
       ctx.drawImage(item, ...bounds)
       ctx.restore()
       // The prop sits in front of the index finger and behind the thumb.
-      ctx.clip(new Path2D('M148 196 H240 V298 H150 L147 252Z'))
-      ctx.drawImage(grip, 12, 0, 380, 380)
+      ctx.drawImage(render('pinch', id, fingers('pinch', id, 'thumb')), 12, 0, 380, 380)
       return piece
     }
 
@@ -203,6 +207,7 @@ try {
         chess: pinch(id, knight, [-108, -108, 216, 216]),
         hat: wave(id),
         point: render('point', id),
+        slam: render('slam', id),
       }))
         art[path + pose] = c
     }

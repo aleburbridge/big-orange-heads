@@ -53,7 +53,7 @@ function Reaction({ mask }: { mask: Mask }) {
     const node = actor.current!
     const finish = genieFinish()
     for (const hand of node.querySelectorAll<HTMLCanvasElement>('.loss-hand')) {
-      paintProp(hand.getContext('2d')!, finish, 0, 'palm', mask)
+      paintProp(hand.getContext('2d')!, finish, 0, 'flinch', mask)
     }
     let disposed = false
     void heartExpressions(mask)
@@ -77,8 +77,8 @@ function Reaction({ mask }: { mask: Mask }) {
         <canvas
           key={side}
           className={'loss-hand ' + side}
-          width={props.palm.width * 2}
-          height={props.palm.height * 2}
+          width={props.flinch.width * 2}
+          height={props.flinch.height * 2}
         />
       ))}
       <canvas className="loss-face grin" width="900" height="1060" />

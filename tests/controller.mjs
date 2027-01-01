@@ -305,11 +305,20 @@ async function checkPenguinRecovery(page, { send, inputs }) {
     [59],
   )
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  const fired = { ...data, tick: 61, players: [{ ...data.players[0], shot: 61 }] }
+  const hand = page.locator('.penguin-hand')
+  const pixels = () => hand.evaluate((canvas) => canvas.toDataURL())
+  const original = await pixels()
+  send({ type: 'control', roundId, data: { ...data, mask: 'oni' } })
+  await page.locator('.penguin-hand[data-mask="oni"][data-pose="grip"]').waitFor()
+  const grip = await pixels()
+  assert.notEqual(grip, original, 'Changing masks should repaint a held grip')
+  const fired = { ...data, mask: 'oni', tick: 61, players: [{ ...data.players[0], shot: 61 }] }
   send({ type: 'control', roundId, data: fired })
   await page.locator('.penguin-hand[data-pose="palm"]').waitFor()
+  assert.notEqual(await pixels(), grip, 'The throw should open the hand')
   send({ type: 'control', roundId, data: { ...fired, tick: 76 } })
   await page.locator('.penguin-hand[data-pose="grip"]').waitFor()
+  assert.equal(await pixels(), grip, 'The fingers should return to the original grip')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   // All three pickup models must remain available after they leave the ice.
   send({

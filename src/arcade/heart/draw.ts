@@ -34,7 +34,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     'humanGlove',
     'orange',
     'saturn',
-    'palm',
+    'slam',
     'binding',
     'cream',
     'ruby',
@@ -48,8 +48,8 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
     img.src =
       k === 'genie'
         ? portrait(mask)
-        : k === 'palm'
-          ? portrait(mask, 'hand')
+        : k === 'slam'
+          ? portrait(mask, 'slam')
           : import.meta.env.BASE_URL + 'art/' + k + (['heart-model', 'ak47'].includes(k) ? '.png' : '.webp')
     images.set(k, img)
   }
@@ -199,7 +199,7 @@ export function renderer(canvas: HTMLCanvasElement, mask?: Mask) {
       const fall = Math.max(0, (wind - 0.7) / 0.3) ** 2
       const fistY = 359 + bob - wind * 94 + fall * 423 + slam * 329
       const fistX = edge - (side * s.c.slamWidth) / 2
-      cut('palm', fistX, fistY - 173, 296, 146, side * 1.4, side)
+      cut('slam', fistX, fistY - 149, 296, 165, side * 1.4, -side)
       cut('humanGlove', fistX, fistY, 197, 273, Math.PI - side * (0.18 + wind * 0.34), side)
       cut('eclipse', x, targetY, 284, 284, t * 0.18 * side)
       cut('chart', x, targetY, 265, 265, -t * 0.22 * side)

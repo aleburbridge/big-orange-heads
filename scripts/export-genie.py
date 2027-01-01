@@ -6,7 +6,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1] / "src" / "genie"
 MASKS = ("tiki", "oni", "plague", "cat", "majora", "bat")
-PIECES = ("bejeweled", "drama", "point", "palm", "count", "lamp")
+PIECES = ("bejeweled", "drama", "lamp")
 
 
 def export(obj):
@@ -33,13 +33,6 @@ def export(obj):
     result = dict(vertices=vertices, faces=faces)
     if mesh.shape_keys:
         for key in mesh.shape_keys.key_blocks[1:]:
-            if key.name.startswith("spell."):
-                # Only the digits move. Share the rigid palm and cuff across frames.
-                points = [position(point) for point in key.data]
-                if "spell" not in result:
-                    result["spell"] = dict(base=points[:33], frames=[], cuff=points[101:])
-                result["spell"]["frames"].append(points[33:101])
-                continue
             changes = []
             for i, point in enumerate(key.data):
                 delta = [compact(a - b) for a, b in zip(position(point), vertices[i])]
@@ -48,12 +41,6 @@ def export(obj):
             result[key.name] = changes
     return result
 
-
-# Load the separate chess pose without changing the gallery.
-with bpy.data.libraries.load(str(ROOT.parents[1] / "assets" / "pinch.blend"), link=True) as (_, pieces):
-    pieces.objects = ["pinch"]
-pinch = export(pieces.objects[0])
-(ROOT / "pieces" / "pinch.json").write_text(json.dumps(pinch, separators=(",", ":"), allow_nan=False) + "\n")
 
 for name in MASKS + PIECES:
     data = export(bpy.context.scene.objects[name])

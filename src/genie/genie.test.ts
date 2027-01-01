@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { drama } from './drama'
 import { mask, type Facet } from './mask'
-import palm from './pieces/palm.json'
-import { props, handMesh, countingHand, castingHand, spellFrames } from './props'
+import hands from './pieces/hands.json'
+import { props, handMesh, countingHand, castingHand, fingers, fingertip } from './props'
 import gems from './pieces/gems.json'
 import { loadMask } from './render'
 import { masks, moodOf, type Mask } from './selection'
@@ -20,13 +20,7 @@ test('Stephane keeps its original panels and triangle count', () => {
 test('other Genie models stay within five percent of Polygon Captain Falcon', async () => {
   const reference = 180 + 12 // Spherical and linear meshes in captainfalcon.glb
   const models: Record<string, Facet[]> = {
-    lamp: props.lamp.mesh,
-    point: props.point.mesh,
-    pinch: props.pinch.mesh,
-    palm: props.palm.mesh,
-    grip: props.grip.mesh,
-    spell: props.spell.mesh,
-    count: props.count.mesh,
+    ...Object.fromEntries(Object.entries(props).map(([part, { mesh }]) => [part, mesh])),
     drama: drama(0),
     tragedy: drama(1),
   }
@@ -49,21 +43,38 @@ test('the brass lamp keeps a spout opening and a plain bowl', () => {
   expect(opening?.points.every(([x, y]) => x < 80 && y < 100)).toBe(true)
 })
 
-test.each(['lamp', 'point', 'pinch', 'palm', 'grip', 'count'] as const)(
-  '%s keeps broad front-facing panels',
-  (part) => {
-    const { mesh } = props[part]
-    expect(mesh.filter((f) => f.points.length === 4).length).toBeGreaterThanOrEqual(50)
-    // The renderer culls reversed panels. The open shell faces the viewer in canvas coordinates.
-    for (const { points } of mesh) {
-      const area = points.reduce((sum, [x, y], i) => {
-        const [nextX, nextY] = points[(i + 1) % points.length]
-        return sum + x * nextY - y * nextX
-      }, 0)
-      expect(area).toBeGreaterThan(0)
-    }
-  },
-)
+test('the open lamp keeps broad front-facing panels', () => {
+  const { mesh } = props.lamp
+  expect(mesh.filter((f) => f.points.length === 4).length).toBeGreaterThanOrEqual(50)
+  expect(mesh.every((f) => area(f) > 0)).toBe(true)
+})
+
+function area({ points }: Facet) {
+  return points.reduce((sum, [x, y], i) => {
+    const [nextX, nextY] = points[(i + 1) % points.length]
+    return sum + x * nextY - y * nextX
+  }, 0)
+}
+
+test('every rig view fits its canvas with 192 triangles and a matching wrist seam', () => {
+  const seam = hands.faces.find((f) => f.at(-1) === 'band')![0] as number
+  for (const [pose, { vertices }] of Object.entries(hands.poses)) {
+    const part = pose.startsWith('count') ? 'count' : (pose as keyof typeof props)
+    const { width, height } = props[part]
+    const mesh = part === 'count' ? countingHand('cat', Number(pose.at(-1))) : props[part].mesh
+    expect(triangles(mesh), pose).toBe(192)
+    expect(
+      mesh.filter((f) => f.points.length === 4),
+      pose,
+    ).toHaveLength(91)
+    expect(mesh.some((f) => area(f) > 0) && mesh.some((f) => area(f) < 0), pose).toBe(true)
+    expect(
+      vertices.every(([x, y, z]) => x > 0 && x < width && y > 0 && y < height && Number.isFinite(z)),
+      pose,
+    ).toBe(true)
+    expect(vertices.slice(seam, seam + 8), pose).toEqual(vertices.slice(0, 8))
+  }
+})
 
 test('every mask keeps broad four-sided panels and a fitted forehead jewel', async () => {
   for (const id of Object.keys(masks) as Mask[]) {
@@ -88,7 +99,8 @@ test('each mask colors both hands without recoloring the trim or other players',
   const colors = new Set()
   for (const id of Object.keys(masks) as Mask[]) {
     const shades = new Set()
-    for (const part of ['point', 'pinch', 'palm', 'grip', 'spell', 'count'] as const) {
+    for (const part of Object.keys(props) as (keyof typeof props)[]) {
+      if (part === 'lamp') continue
       const mesh = handMesh(part, id)
       const shell = props[part].mesh.findIndex((f) => f.surface === 'shell')
       const color = mesh[shell].surface
@@ -96,10 +108,10 @@ test('each mask colors both hands without recoloring the trim or other players',
       if (id === 'oni') expect(color).toBe(0xd22215)
       if (id === 'plague') expect(color).toBe(0x532446)
       expect(props[part].mesh[shell].surface).toBe('shell')
-      for (const surface of ['gold', 'stone']) {
+      for (const surface of ['band', 'stone']) {
         const trim = props[part].mesh.filter((f) => f.surface === surface)
         expect(trim.length).toBeGreaterThan(0)
-        expect(mesh.filter((f) => f.surface === surface)).toEqual(trim)
+        expect(mesh.filter((f) => f.trim === surface).map((f) => f.points)).toEqual(trim.map((f) => f.points))
       }
       shades.add(color)
       colors.add(color)
@@ -133,37 +145,21 @@ function covered(mesh: Facet[], x: number, y: number) {
   })
 }
 
-test('every cast frame preserves the original finger lengths and knuckle spacing', () => {
-  const ring = (i: number) => [i, i + 1, i + 2, i + 3]
-  const digits = Array.from({ length: 4 }, (_, finger) => {
-    const i = 33 + finger * 14
-    return [ring(20 + finger * 3), ring(i), ring(i + 4), ring(i + 8), [i + 12, i + 13]]
-  })
-  digits.push([
-    [3, 89, 92, 10],
-    [91, 90, 93, 94],
-    [96, 95, 97, 98],
-    [99, 100],
-  ])
-  function lengths(vertices: number[][]) {
-    const center = (indices: number[]) =>
-      [0, 1, 2].map((axis) => indices.reduce((sum, i) => sum + vertices[i][axis], 0) / indices.length)
-    const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]))
-    const chains = digits.map((digit) => digit.map(center))
-    return chains.flatMap((chain, i) => [
-      ...chain.slice(1).map((point, j) => distance(point, chain[j])),
-      ...chains.slice(0, i).map((other) => distance(chain[0], other[0])),
-    ])
-  }
-  const rest = lengths(palm.vertices)
-  for (const { vertices } of spellFrames) {
-    // The exporter rounds each coordinate to 0.01 canvas units.
-    lengths(vertices).forEach((length, i) => expect(Math.abs(length - rest[i])).toBeLessThan(0.02))
+test('the thumb meets the hat brim and leaves room for the knight', () => {
+  for (const part of ['brim', 'pinch'] as const) {
+    const thumb = fingertip(part, 'thumb')
+    const index = fingertip(part, 'index')
+    const gap = Math.hypot(thumb.x - index.x, thumb.y - index.y)
+    expect(gap).toBeLessThan(part === 'brim' ? 20 : 90)
+    if (part === 'pinch') expect(gap).toBeGreaterThan(65)
+    const near = fingers(part, 'oni', 'thumb')
+    expect(covered(near, thumb.x, thumb.y)).toBe(true)
+    expect(covered(near, index.x, index.y)).toBe(false)
   }
 })
 
 test('the two side-on poses curl all five fingertips into distinct zap origins', () => {
-  expect(spellFrames).toHaveLength(2)
+  expect(hands.poses.spell.vertices.slice(0, 8)).toEqual(hands.poses.cast.vertices.slice(0, 8))
   const open = castingHand('oni', 0).tips
   const cast = castingHand('oni', 1).tips
   expect(cast).toHaveLength(5)
@@ -176,31 +172,15 @@ test('the two side-on poses curl all five fingertips into distinct zap origins',
 })
 
 test('the five countdown poses and closed fist show exactly the expected fingers', () => {
-  const tips = [
-    [94, 107],
-    [165, 100],
-    [225, 94],
-    [280, 125],
-    [38, 222],
-  ]
-  for (let count = 5; count >= 0; count--) {
+  const counts = ['count0', 'count1', 'count2', 'count3', 'count4', 'count5'] as const
+  for (const [count, pose] of counts.entries()) {
     const mesh = countingHand('cat', count)
-    for (const [i, [x, y]] of tips.entries()) expect(covered(mesh, x, y)).toBe(i < count)
-    expect(mesh.filter((f) => f.surface === 'stone' || f.surface === 'gold')).toEqual(
-      props.count.mesh.filter((f) => f.surface === 'stone' || f.surface === 'gold'),
-    )
-  }
-})
-
-test('the countdown bangle covers both sides of the wrist below the top rim', () => {
-  const { mesh, width } = props.count
-  const wrist = mesh.filter((f) => f.surface === 'shell')
-  const cuff = mesh.filter((f) => f.surface === 'gold' || f.surface === 'band')
-  for (const y of [350, 365]) {
-    expect(covered(wrist, width / 2, y)).toBe(true)
-    for (let x = 0; x < width; x++) {
-      if (covered(wrist, x, y)) expect(covered(cuff, x, y)).toBe(true)
+    for (const [i, digit] of (['index', 'middle', 'ring', 'little', 'thumb'] as const).entries()) {
+      const { x, y } = fingertip(pose, digit)
+      expect(digit === 'thumb' ? x < 50 : y < 150, pose + ' ' + digit).toBe(i < count)
+      expect(covered(mesh, x, y)).toBe(true)
     }
+    expect(mesh.filter((f) => f.trim)).toEqual(handMesh('count', 'cat').filter((f) => f.trim))
   }
 })
 

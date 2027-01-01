@@ -1,27 +1,45 @@
 import type { Mask } from './selection'
 import { facets, type Facet } from './mask'
-import count from './pieces/count.json'
 import lamp from './pieces/lamp.json'
-import palm from './pieces/palm.json'
-import pinch from './pieces/pinch.json'
-import point from './pieces/point.json'
+import hands from './pieces/hands.json'
 
-// Each Blender frame rotates the original finger bones without stretching them.
-export const spellFrames = palm.spell.frames.map((digits) => {
-  const vertices = [...palm.spell.base, ...digits, ...palm.spell.cuff]
-  return { vertices, mesh: facets({ vertices, faces: palm.faces }) }
+type Pose = keyof typeof hands.poses
+type Digit = keyof typeof hands.digits
+
+// Flipping the Y axis for the canvas reverses Blender's winding. Mirrored
+// views flip it back. Keep the cuff seam first and the stone apex first.
+const reversed = hands.faces.map(([first, ...rest]) => {
+  const surface = rest.pop()!
+  const indices = surface === 'band' ? [rest[0], first, rest[2], rest[1]] : [first, ...rest.reverse()]
+  return [...indices, surface]
 })
-
-export const props = {
-  count: { width: 320, height: 450, mesh: facets(count) },
-  lamp: { width: 600, height: 340, mesh: facets(lamp) },
-  pinch: { width: 420, height: 420, mesh: facets(pinch) },
-  point: { width: 510, height: 190, mesh: facets(point) },
-  spell: { width: 460, height: 280, mesh: spellFrames[0].mesh },
-  grip: { width: 460, height: 256, mesh: facets(palm, [palm.grip, 1]) },
-  palm: { width: 460, height: 256, mesh: facets(palm) },
+function hand(pose: Pose, width = 460, height = 256) {
+  const { vertices, mirror, shade } = hands.poses[pose]
+  const mesh = facets({ vertices, faces: mirror ? hands.faces : reversed })
+  shade.forEach((value, i) => {
+    mesh[i].shade = value
+  })
+  return { width, height, mesh }
 }
-
+export const props = {
+  lamp: { width: 600, height: 340, mesh: facets(lamp) },
+  point: hand('point', 510, 252),
+  palm: hand('palm'),
+  grip: hand('grip'),
+  flinch: hand('flinch'),
+  slam: hand('slam'),
+  pinch: hand('pinch', 420, 420),
+  brim: hand('brim', 420, 420),
+  spell: hand('spell', 460, 280),
+  cast: hand('cast', 460, 280),
+  snowCup: hand('snowCup'),
+  snowCurl: hand('snowCurl'),
+  snowRelease: hand('snowRelease'),
+  count: hand('count5', 320, 450),
+}
+const counts = (['count0', 'count1', 'count2', 'count3', 'count4'] as const).map((pose) =>
+  hand(pose, 320, 450),
+)
 // Use the dominant lacquer on each mask. Preserve the gold trim and cuff stones.
 const colors = {
   tiki: 0xad5828,
@@ -33,40 +51,44 @@ const colors = {
   bat: 0x263043,
 }
 type Hand = Exclude<keyof typeof props, 'lamp'>
-const hands = new Map<string, ReturnType<typeof facets>>()
+const colored = new Map<string, ReturnType<typeof facets>>()
 export function handMesh(part: Hand, id: Mask) {
   const key = part + id
-  let mesh = hands.get(key)
+  let mesh = colored.get(key)
   if (!mesh) {
     mesh = colorHand(props[part].mesh, id)
-    hands.set(key, mesh)
+    colored.set(key, mesh)
   }
   return mesh
 }
 
-export function castingHand(id: Mask, frame: 0 | 1) {
-  const { vertices, mesh } = spellFrames[frame]
-  // The end of each digit is a single edge on the palm mesh.
-  // Fan out across the portrait in the order the fingertips appear on screen.
-  const tips = [99, 87, 73, 45, 59].map((i) => ({
-    x: (vertices[i][0] + vertices[i + 1][0]) / 2,
-    y: (vertices[i][1] + vertices[i + 1][1]) / 2,
-  }))
-  return { tips, panels: colorHand(mesh, id) }
+export function countingHand(id: Mask, remaining: number) {
+  return colorHand((counts[remaining] ?? props.count).mesh, id)
 }
 
 function colorHand(mesh: Facet[], id: Mask): Facet[] {
   const color = id === 'bejeweled' ? 'opal' : colors[id]
   const cuff = typeof color === 'number' ? (color & 0xfefefe) >> 1 : 'shadow'
-  return mesh.map(({ points, surface }) => ({
+  return mesh.map(({ points, surface, shade }) => ({
     points,
+    shade,
     surface: surface === 'shell' ? color : surface === 'band' ? cuff : surface,
+    trim: surface === 'band' || surface === 'stone' ? surface : undefined,
   }))
 }
 
-// Full Blender poses keep the thumb and knuckles in contact. Pose zero is the fist.
-const countPoses = [count.fist, count.one, count.two, count.three, count.four]
-export function countingHand(id: Mask, remaining: number) {
-  const pose = countPoses[remaining]
-  return pose ? colorHand(facets(count, [pose, 1]), id) : handMesh('count', id)
+export function fingers(part: Hand, id: Mask, ...digits: Digit[]) {
+  const mesh = handMesh(part, id)
+  return digits.flatMap((digit) => hands.layers[digit].map((i) => mesh[i]))
+}
+export function fingertip(pose: Pose, digit: Digit) {
+  const { vertices } = hands.poses[pose]
+  const tip = hands.digits[digit]
+  const center = (axis: number) => tip.reduce((sum, i) => sum + vertices[i][axis], 0) / tip.length
+  return { x: center(0), y: center(1) }
+}
+export function castingHand(id: Mask, frame: 0 | 1) {
+  const part = frame === 0 ? 'spell' : 'cast'
+  const tips = (Object.keys(hands.digits) as Digit[]).map((digit) => fingertip(part, digit))
+  return { tips: tips.sort((a, b) => a.x - b.x), panels: handMesh(part, id) }
 }
