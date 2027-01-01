@@ -45,6 +45,7 @@ export type Runner = Seat & {
   cards: string[]
   capacity: number
   chamber: boolean
+  misses: number
 }
 type Shot = {
   x: number
@@ -57,6 +58,7 @@ type Shot = {
   owner?: Runner
   extra?: boolean
   giant?: boolean
+  seek?: number
 }
 type Wave = { x: number; direction: number; hit: Set<string> }
 type Action = { kind: 'blast' | 'goo' | 'gun' | 'locked' | 'slam'; x: number; start: number }
@@ -111,6 +113,7 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
         cards: [...wishIds],
         capacity: capacity(wishIds),
         chamber: false,
+        misses: 0,
 
         dash: wishIds.includes('dash'),
         tapDir: 0,
@@ -361,6 +364,32 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
   function bullet(r: Runner, damage: number, x = r.x, y = r.y - 119, vx = 0): Shot {
     return { x, y, vx, vy: -c.bulletSpeed, damage, human: true, owner: r }
   }
+  // Volleys group coincident rounds so uncapped IQ cannot create unbounded objects.
+  function volley(r: Runner, n: number, seek?: number, power = 1, x = r.x, y = r.y - 119) {
+    if (n <= 0) return
+    const rays = Math.min(9, n)
+    for (let j = 0; j < rays; j++) {
+      const units = Math.floor(n / rays) + (j < n % rays ? 1 : 0)
+      s.shots.push({
+        ...bullet(
+          r,
+          units * power * c.bulletDamage * (r.power + shotBonus(r) / 100),
+          x + (j - (rays - 1) / 2) * 5,
+          y,
+        ),
+        extra: true,
+        seek,
+        giant: power >= 5,
+      })
+    }
+  }
+  function onHit(r: Runner, b: Shot, spot: number | undefined) {
+    if (!r.hp) return
+    if (spot === undefined && has(r, 'incompetence') && ++r.misses >= 10) {
+      r.misses = 0
+      volley(r, count(r, 'incompetence'), nearest(r.x), tuning.missileDamage)
+    }
+  }
 
   function shoot(r: Runner) {
     if (r.reload && s.tick >= r.reload) finishReload(r)
@@ -488,11 +517,15 @@ export function battle(round: Pick<Round, 'players' | 'genieId' | 'options' | 't
     const flying = s.shots
     s.shots = []
     for (const b of flying) {
+      if (b.seek !== undefined)
+        b.vx = ((b.seek - b.x) * c.bulletSpeed) / Math.max(c.bulletSpeed / hz, b.y - targetY)
+
       b.x += b.vx / hz
       b.y += b.vy / hz
       if (b.human && b.y <= targetY) {
         const spot = targets.find((x) => Math.abs(x - b.x) <= c.weakSpotWidth / 2)
         const weak = spot !== undefined
+        if (b.owner && !b.extra) onHit(b.owner, b, spot)
 
         damageSeat(boss, b.damage * (weak ? c.weakSpotMultiplier : 1))
         s.hit = s.tick

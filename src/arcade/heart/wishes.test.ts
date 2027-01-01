@@ -138,3 +138,12 @@ it('Belt Fed', () => {
   game.clear(r)
   expect(r.capacity).toBe(30)
 })
+
+it('Weaponized Incompetence', () => {
+  const { s, step, run } = fight(['incompetence'])
+  run(true)
+  step(69)
+  const missile = s.shots.find((b) => b.giant)
+  expect(missile?.seek).toBe(375)
+  expect(missile?.damage).toBe(5)
+})

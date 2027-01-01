@@ -153,6 +153,11 @@ export const heartAttack: Game = {
             'Belt Fed',
             'Hold Shoot through each reload for 10 more rounds per copy. Release to reset.',
           ),
+          pick(
+            'incompetence',
+            'Weaponized Incompetence',
+            'Every ten shots outside a weak spot launch a homing missile per copy.',
+          ),
           pick('jump', 'Hurdle Scholar', 'Earn 5 IQ the first time you jump a shockwave each round.'),
         ]),
   ],
