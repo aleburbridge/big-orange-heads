@@ -91,6 +91,8 @@ export async function checkDemo(host, shot) {
       await pad.locator('.phone-bar .scrap-genie').evaluate((el) => getComputedStyle(el).backgroundImage),
       /masks\/oni\/genie\.webp/,
     )
+    await checkGenieTiming(demo.locator('.playbill .sticker-horseRace .hat'), 1)
+    await checkGenieTiming(pad.locator('.phone-title .sticker-horseRace .hat'), 1)
     const rider = roles.findLastIndex((seat) => !seat.includes('Genie'))
     await select.selectOption({ index: rider })
     await pad.locator('.phone-bar strong').filter({ hasText: names[rider] }).waitFor()

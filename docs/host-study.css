@@ -38,8 +38,8 @@
 .scrap-genie {
   background-image: url(../public/art/genie.webp);
 }
-.sticker-horseRace .gesture {
-  background-image: url(../public/art/hand.webp);
+.sticker-horseRace .hat {
+  background-image: url(../public/art/hat.webp);
 }
 .frame {
   position: relative;

@@ -121,6 +121,39 @@ try {
     const card = canvas(37, 48)
     card.getContext('2d').drawImage(objects, -249, -696)
 
+    const photo = await clipping('/assets/portraits/stetson.jpg')
+    const stetson = canvas(photo.width, photo.height)
+    const brim = stetson.getContext('2d')
+    brim.clip(
+      new Path2D(
+        'M19 184 C19 98 89 39 173 18 C285 -11 397 35 435 122 C476 232 412 323 306 360 C200 394 88 359 47 285 Q18 234 19 184Z',
+      ),
+    )
+    // Warm the felt and darken the satin lining against the pale chart.
+    brim.filter = 'grayscale(1) sepia(1) saturate(1.4) brightness(.8) contrast(1.27)'
+    brim.drawImage(photo, 0, 0)
+
+    function wave(id) {
+      const grip = render('pinch', id)
+      const piece = canvas(420, 420)
+      const ctx = piece.getContext('2d')
+      // Hold the outside edge, showing the inside of the hat to the viewer.
+      ctx.translate(121, 188)
+      ctx.rotate(0.22)
+      ctx.scale(0.59, -0.59)
+      ctx.translate(-150, -302)
+      ctx.drawImage(grip, 0, 0)
+      ctx.save()
+      ctx.resetTransform()
+      ctx.translate(221, 155)
+      ctx.rotate(1.09)
+      ctx.drawImage(stetson, -159, -133, 318, 266)
+      ctx.restore()
+      ctx.clip(new Path2D('M147 196 H241 V325 H150Z'))
+      ctx.drawImage(grip, 0, 0)
+      return piece
+    }
+
     function pinch(id, item, bounds) {
       const grip = render('pinch', id)
       const piece = canvas(420, 420)
@@ -181,6 +214,7 @@ try {
         hand,
         glass: serve(hand),
         chess: pinch(id, knight, [-108, -108, 216, 216]),
+        hat: wave(id),
         keycard: pinch(id, card, [-76, -88, 128, 166]),
         glove: render('glove', id),
         point: render('point', id),

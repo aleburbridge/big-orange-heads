@@ -134,10 +134,27 @@
   rotate: -22deg;
 }
 .sticker-horseRace .prop {
-  inset: 8% -2% 29% -6%;
+  inset: 34% -4% 3% -4%;
   background-image: var(--genie-rider, url('/art/genieHorse.webp'));
 }
+.sticker-horseRace .hat {
+  position: absolute;
+  width: 53%;
+  aspect-ratio: 1;
+  left: 10%;
+  bottom: 63%;
+  transform-origin: 48% 81%;
+  background: var(--genie-hat, url('/art/hat.webp')) center / contain no-repeat;
+}
+.sticker-horseRace .gesture,
+.phone:not([data-genie]) .sticker-horseRace .hat {
+  display: none;
+}
+.phone:not([data-genie]) .sticker-horseRace .gesture {
+  display: block;
+}
 .phone:not([data-genie]) .sticker-horseRace .prop {
+  inset: 8% -2% 29% -6%;
   background-image: url('/art/horse.webp');
 }
 .sticker-asyncChess .prop {
@@ -208,6 +225,9 @@
   .sticker-horseRace .prop {
     animation-duration: 1s;
   }
+  .sticker-horseRace .hat {
+    animation: wave-hat 1s ease-in-out infinite alternate;
+  }
   .sticker-thingThing .gesture {
     animation: snatch 2s ease-in-out infinite;
   }
@@ -256,6 +276,14 @@
   }
   24% {
     transform: translateY(-12%) rotate(8deg);
+  }
+}
+@keyframes wave-hat {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(10deg);
   }
 }
 @keyframes leap {
