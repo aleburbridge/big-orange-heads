@@ -4,10 +4,10 @@ import { HeadReveal } from './HeadReveal'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
 import { prepareShowdown, showdownTitle } from './showdown'
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from 'react'
 import { RoundPanel } from './RoundPanel'
 import { CloudPalace } from './sky/CloudPalace'
-import { GenieName } from './GenieName'
+import { Confetti, GenieName } from './GenieName'
 import { Scoreboard } from './Scoreboard'
 import { Gem, Flame, RotateCcw, House } from 'lucide-react'
 import { CutType } from './Lettering'
@@ -129,8 +129,9 @@ function Stage({ game: g }: { game: MatchView }) {
   )
 }
 
-function useVictorySound(game?: MatchView) {
+function VictoryCelebration({ game }: { game?: MatchView }) {
   const elapsed = useRef(0)
+  const [burst, setBurst] = useState<string>()
   const banner = game?.cue?.kind === 'result' && !game.heartLoss && !game.iqRecap
   const victory = game?.phase === 'victory' && !game.newHeads
   const screen = victory ? game.id : banner ? game.roundId : undefined
@@ -141,8 +142,9 @@ function useVictorySound(game?: MatchView) {
     elapsed.current = 0
   }, [screen])
   useLayoutEffect(() => {
-    if (screen && !game?.paused) return playVictory(elapsed)
+    if (screen && !game?.paused) return playVictory(elapsed, () => setBurst(screen))
   }, [screen, game?.paused])
+  return screen && burst === screen ? <Confetti /> : null
 }
 
 // Keep the mount point stable while a game draws behind the entrance and result screens.
@@ -157,10 +159,9 @@ export function Arena({
   rematch?: () => void
   lobby: () => void
 }) {
-  useVictorySound(game)
-
   return (
     <div hidden={!game} className="match">
+      <VictoryCelebration game={game} />
       {game?.newHeads ? (
         <HeadReveal key={game.id} players={game.newHeads} mask={game.genieMask} paused={game.paused} />
       ) : game?.phase === 'victory' ? (

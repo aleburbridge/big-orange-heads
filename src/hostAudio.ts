@@ -57,11 +57,12 @@ export function prepareVictory() {
   }))
 }
 
-export function playVictory(elapsed: { current: number }) {
+export function playVictory(elapsed: { current: number }, onMusic: () => void) {
   const ctx = roundAudioContext()
   if (!ctx) return
   let disposed = false
   let start: number | undefined
+  let frame = 0
   const sources: AudioBufferSourceNode[] = []
   void prepareVictory()?.then(([success, music]) => {
     if (disposed || !success || !music) return
@@ -78,10 +79,18 @@ export function playVictory(elapsed: { current: number }) {
       sources.push(source)
     }
     play(success, 0)
-    play(music, success.duration + 1)
+    const musicAt = success.duration + 1
+    play(music, musicAt)
+    // Follow the audio clock so a suspended context cannot launch the burst early.
+    const launch = () => {
+      if (ctx.currentTime >= now + musicAt - elapsed.current) onMusic()
+      else frame = requestAnimationFrame(launch)
+    }
+    if (elapsed.current < musicAt) launch()
   })
   return () => {
     disposed = true
+    cancelAnimationFrame(frame)
     if (start !== undefined) elapsed.current += ctx.currentTime - start
     for (const source of sources) source.stop()
   }

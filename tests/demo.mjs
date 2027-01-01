@@ -110,13 +110,24 @@ export async function checkDemo(host, shot) {
       const start = AudioBufferSourceNode.prototype.start
       const hits = []
       const win = []
+      let burst
       AudioBufferSourceNode.prototype.start = function (...args) {
         start.apply(this, args)
         if (this.context.state !== 'running') return
-        if (document.querySelector('.cue-result')) win.push({ at: args[0], duration: this.buffer.duration })
-        else hits.push(Math.round(this.buffer.duration * 1000))
+        if (document.querySelector('.cue-result')) {
+          win.push({ at: args[0], duration: this.buffer.duration })
+          if (this.buffer.duration > 41) {
+            const observer = new MutationObserver(() => {
+              if (!document.querySelector('.match > .confetti')) return
+              burst = this.context.currentTime
+              observer.disconnect()
+            })
+            observer.observe(document.querySelector('.match'), { childList: true })
+          }
+        } else hits.push(Math.round(this.buffer.duration * 1000))
       }
       window.winCues = () => win
+      window.burstTime = () => burst
       window.hurdleCues = () => hits.splice(0).sort((a, b) => a - b)
       window.heartCues = () => {
         AudioBufferSourceNode.prototype.start = start
@@ -142,8 +153,13 @@ export async function checkDemo(host, shot) {
     // Epona breaks three rails before Sakura Dash finishes. Each break plays
     // one wood crack and one explosion, alongside the single missed jump.
     assert.deepEqual(await demo.evaluate(() => window.hurdleCues()), [317, 716, 716, 716, 1116, 1116, 1116])
+    await demo.locator('.match > .confetti').waitFor()
+    const burst = await demo.evaluate(() => window.burstTime())
+    assert.ok(burst >= music.at && burst - music.at < 0.25)
+    assert.equal(await demo.locator('.match > .confetti i').count(), 64)
     const scene = demo.locator('.heart-loss .loss-scene')
     await scene.waitFor()
+    assert.equal(await demo.locator('.match > .confetti').count(), 0)
     const sky = () => scene.evaluate((node) => getComputedStyle(node, '::before').opacity)
     assert.equal(await sky(), '0')
     assert.equal(await demo.locator('.loss-heart').count(), 3)

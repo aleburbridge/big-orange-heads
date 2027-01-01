@@ -46,16 +46,25 @@
     --fall: 48dvh;
     --cut: clamp(8px, 3vmin, 16px);
   }
+  .match > .confetti {
+    --origin: 36%;
+    z-index: 5;
+    overflow: clip;
+  }
   .confetti i {
     position: absolute;
     top: 55%;
-    left: 9%;
+    left: var(--origin, 9%);
     width: calc(var(--size) * var(--cut));
     aspect-ratio: 1.55;
     animation: paper-volley var(--flight) var(--delay) both;
   }
   .confetti i:nth-child(even) {
-    left: 91%;
+    left: calc(100% - var(--origin, 9%));
+  }
+  .match > .confetti i,
+  .match > .confetti i::before {
+    animation-delay: calc(var(--delay) - 130ms);
   }
   .confetti i::before {
     content: '';

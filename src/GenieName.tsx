@@ -17,13 +17,19 @@ const scraps = Array.from({ length: 64 }, (_, i) => {
   return <i key={i} style={style} />
 })
 
+export function Confetti() {
+  return (
+    <span className="confetti" aria-hidden="true">
+      {scraps}
+    </span>
+  )
+}
+
 export function GenieName({ children }: { children: string }) {
   return (
     <span className="genie-name">
       {children}
-      <span className="confetti" aria-hidden="true">
-        {scraps}
-      </span>
+      <Confetti />
     </span>
   )
 }
