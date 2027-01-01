@@ -7,6 +7,7 @@ import { heat } from './raceField'
 import { fences } from './raceHurdles'
 import { legal, setup, type ChessState } from './chess'
 import { eligibleWishes } from '../wishes'
+import * as chessSounds from './chessAudio'
 
 // Drive the actual host instances without a browser, using a manually stepped clock.
 function fixture(count = 3) {
@@ -76,6 +77,70 @@ function fixture(count = 3) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Async Chess', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  function recordAudio() {
+    const audio = { play: vi.fn(), silence: vi.fn(), stop: vi.fn() }
+    vi.spyOn(chessSounds, 'chessAudio').mockReturnValue(audio)
+    return { ...audio, cues: () => audio.play.mock.calls.map(([cue]) => cue) }
+  }
+
+  it('sounds the start and time warning once and lets the result play through the banner', () => {
+    const audio = recordAudio()
+    const { r, advance, states } = fixture()
+    const game = asyncChess.start(r)
+    advance(0)
+    expect(audio.cues()).toEqual([])
+    advance(10)
+    game.paused!(true)
+    game.input!('1', { from: 8, to: 16 })
+    game.paused!(false)
+    game.reconnect!('1')
+    advance(Number(states[0].deadline) - 10010)
+    advance(1)
+    advance(9999)
+    game.paused!(true)
+    advance(100)
+    expect(audio.cues()).toEqual(['start', 'tenseconds', 'defend'])
+    expect(audio.silence).toHaveBeenCalledOnce()
+    game.stop!()
+    expect(audio.stop).toHaveBeenCalledOnce()
+  })
+
+  it('warns once when the king comes under attack and reserves checkmate for king capture', () => {
+    const audio = recordAudio()
+    const { r, players, advance, winners } = fixture()
+    players[1].wishIds = ['rook']
+    const game = asyncChess.start(r)
+    advance(1)
+    game.input!('1', { from: 12, to: 28 })
+    game.input!('2', { from: 28, to: 52 }) // Cooling rook
+    advance(1500)
+    game.input!('2', { from: 28, to: 52 })
+    game.reconnect!('2')
+    game.input!('0', { from: 48, to: 40 }) // White may ignore check.
+    expect(audio.cues()).toEqual(['start', 'human', 'promote', 'capture', 'check', 'genie'])
+    expect(winners).toEqual([])
+    advance(1500)
+    game.input!('1', { from: 52, to: 60 })
+    expect(audio.cues().slice(-2)).toEqual(['capture', 'checkmate'])
+    expect(winners).toEqual(['humans'])
+    game.stop!()
+  })
+
+  it('distinguishes a rejected move from a two-piece march and trade', () => {
+    const audio = recordAudio()
+    const { r, players } = fixture()
+    players[1].wishIds = ['orders']
+    players[2].wishIds = ['queen', 'trade']
+    const game = asyncChess.start(r)
+    game.input!('1', { from: 8, to: 16 })
+    game.input!('2', { from: 8, to: 16 })
+    game.input!('2', { from: 3, to: 11, trade: true })
+    expect(audio.cues()).toEqual(['human', 'human', 'illegal', 'human', 'human'])
+    game.stop!()
+  })
+
   it('runs both team clocks together and logs only accepted moves on the black-facing TV', () => {
     const { r, nodes, advance } = fixture(8)
     const byClass = (name: string) => nodes.filter((node) => node.className === name)
@@ -629,6 +694,7 @@ describe('Async Chess', () => {
 
   it('sacrifices the highlighted guard once, redirects the attacker and leaves the king alive', () => {
     const { r, players, states, winners, advance } = fixture(4)
+    const audio = recordAudio()
     players[0].wishIds = ['guard']
     players[1].wishIds = ['rook']
     const game = asyncChess.start(r)
@@ -641,6 +707,8 @@ describe('Async Chess', () => {
     move('3', 60, 68)
     expect(states[3].board).toMatchObject({ 59: { piece: 'r' }, 60: null, 68: { piece: 'K' } })
     expect(states[0].guard).toBeUndefined()
+    expect(audio.cues().at(-1)).toBe('guard')
+    expect(audio.cues()).not.toContain('checkmate')
     expect(winners).toEqual([])
     advance(3000)
     move('1', 59, 60)

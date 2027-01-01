@@ -1,4 +1,5 @@
 import './chess.css'
+import { chessAudio } from './chessAudio'
 import chessTabs from './chessTabs.html?raw'
 import { copies, once, penaltyWish, pick, wish } from '../wishes'
 import type { Game, Round, RoundPlayer, Phone, Options, Side } from '../types'
@@ -84,7 +85,7 @@ export function setup(humans = 1, twist = 'classic', random = Math.random, army 
   return Array.from(ranks + white, (piece) => (piece === '.' ? null : { piece, opening: true }))
 }
 
-// Capturing the king ends the game. There is no check, castling or en passant.
+// Check is a warning only. Capturing the king wins. There is no castling or en passant.
 export function legal(board: Board, from: number, to: number, moves: MoveRules = {}) {
   if (
     !Number.isInteger(from) ||
@@ -508,6 +509,14 @@ function start(r: Round) {
       straight: p.wishIds.includes('reckless') && iq.get(p.id)! < 40,
     }
   }
+  // A threat is about the position, even while the attacking piece is cooling.
+  function kingThreatened() {
+    const king = board.findIndex((s) => s?.piece === 'K')
+    return humans.some((p) => {
+      const moves = movesFor(p)
+      return board.some((s, from) => s && owner(s) === 'humans' && legal(board, from, king, moves))
+    })
+  }
   const assists = new WeakMap<Square, string>()
   const contributors = new WeakMap<Square, Set<string>>()
   function projectCount(pawn: Square, id: string) {
@@ -532,6 +541,10 @@ function start(r: Round) {
     paused = false,
     ended = false,
     frame = 0
+  const audio = chessAudio()
+  let inCheck = false
+  let started = false
+  let warned = deadline <= 10000
   const panel = element(r.screen, 'div', 'ar ar-host ar-chess')
   const table = element(panel, 'div', 'ar-table')
   siteMenu(table)
@@ -587,6 +600,7 @@ function start(r: Round) {
   }
   function sync(id: string, rejected?: ChessState['rejected']) {
     const player = r.players.find((p) => p.id === id)
+    if (rejected === 'changed') audio?.play('illegal')
     const wait = waits.get(id)
     if (player)
       r.send(id, {
@@ -611,6 +625,7 @@ function start(r: Round) {
     ended = true
     view.time(deadline - r.now())
     view.result(winner, board, last[1])
+    audio?.play(winner === 'humans' ? 'checkmate' : 'defend', 0.1)
     r.result?.(summary)
     r.finish(winner)
   }
@@ -625,6 +640,15 @@ function start(r: Round) {
     if (!paused) {
       const now = r.now()
       if (timeout(now)) return
+      // The host holds the clock at zero throughout the entrance and countdown.
+      if (!started && now > 0) {
+        started = true
+        audio?.play('start')
+      }
+      if (!warned && deadline - now <= 10000) {
+        warned = true
+        audio?.play('tenseconds')
+      }
       view.time(deadline - now)
       view.updateRings(now, pieceCooldown)
     }
@@ -637,9 +661,12 @@ function start(r: Round) {
     },
     paused(value: boolean) {
       paused = value
+      // Session also pauses for the result banner. Let the winning sound finish.
+      if (paused && !ended) audio?.silence()
     },
     stop() {
       ended = true
+      audio?.stop()
       cancelAnimationFrame(frame)
       panel.remove()
     },
@@ -700,16 +727,35 @@ function start(r: Round) {
         : prefix + (captured ? 'x' : '') + destination + (promoted ? '=' + promoted.toUpperCase() : '')
       let detail = origin + (trading ? ' ↔ ' : captured ? ' × ' : ' → ') + destination
       if (promoted) detail += ' · ' + pieces[promoted]
+      let promotion = !!promoted
       if (last.length === 4) {
         const [, , start, end] = last
         const extra = board[end]!.piece
         notation += ' + ' + coord(end, board) + (extra === 'p' ? '' : '=' + extra.toUpperCase())
         detail += ' · Marching Orders · ' + coord(start, board) + ' → ' + coord(end, board)
-        if (extra !== 'p') detail += ' · ' + pieces[extra]
+        if (extra !== 'p') {
+          promotion = true
+          detail += ' · ' + pieces[extra]
+        }
       }
       const guardLabel = sacrifice === undefined ? '' : 'Bodyguard · '
       logMove(unit, guardLabel + notation, guardLabel + detail, now)
       paint()
+      if (audio) {
+        if (sacrifice !== undefined) audio.play('guard')
+        else if (captured) audio.play('capture')
+        else {
+          const cue = id === r.genieId ? 'genie' : 'human'
+          audio.play(cue)
+          if (trading || last.length === 4) audio.play(cue, 0.07)
+        }
+        if (captured?.piece !== 'K') {
+          const threatened = kingThreatened()
+          if (threatened && !inCheck) audio.play('check', 0.08)
+          else if (promotion) audio.play('promote', 0.08)
+          inCheck = threatened
+        }
+      }
       if (captured?.piece === 'K') finish('humans', player.name + ' captured the king')
       else if (!humans.some((p) => canMoveBlack(board, movesFor(p))))
         finish('genie', genie.name + ' stopped every black piece')

@@ -1,5 +1,16 @@
 {
   "assets": {
+    "chess/human.mp3": [326],
+    "chess/genie.mp3": [327],
+    "chess/capture.mp3": [328],
+    "chess/check.mp3": [329],
+    "chess/checkmate.mp3": [330],
+    "chess/promote.mp3": [331],
+    "chess/guard.mp3": [332],
+    "chess/start.mp3": [333],
+    "chess/defend.mp3": [334],
+    "chess/illegal.mp3": [335],
+    "chess/tenseconds.mp3": [336],
     "chess/200.png": [311],
     "chess/bb.png": [312],
     "chess/bn.png": [313],
@@ -478,6 +489,17 @@
     ["www_chess_com/play-white_1798826479426.svg",[0,0,100,100],null],
     ["www_chess_com/puzzle-piece_1798826479532.svg",[0,0,100,100],null],
     ["Play Chess Online for FREE - 2 Player Chess - Chess.com.htm#board-layout-sidebar",[0,0,100,100],null],
-    ["Play Chess Online for FREE - 2 Player Chess - Chess.com.htm#board-layout-player-top",[0,0,100,100],null]
+    ["Play Chess Online for FREE - 2 Player Chess - Chess.com.htm#board-layout-player-top",[0,0,100,100],null],
+    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/hop-land-f4ec656_Y28q.mp3",[0,0,100,100],null],
+    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/hop-land-sunglasses-ccfd423_Y28q.mp3",[0,0,100,100],null],
+    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/explosion-1a21832_Y28q.mp3",[0,0,100,100],null],
+    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/correct-c1411f4_Y28q.mp3",[0,0,100,100],null],
+    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/puzzle-solved-fee614d_Y28q.mp3",[0,0,100,100],null],
+    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/brilliant-b847134_Y28q.mp3",[0,0,100,100],null],
+    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/land-prestige-734a27d_Y28q.mp3",[0,0,100,100],null],
+    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/go-372eb70_Y28q.mp3",[0,0,100,100],null],
+    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/opp-correct-2859790_Y28q.mp3",[0,0,100,100],null],
+    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/incorrect-0443f30_Y28q.mp3",[0,0,100,100],null],
+    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/tenseconds-4c5781a_Y28q.mp3",[0,0,100,100],null]
   ]
 }
