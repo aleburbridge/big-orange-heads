@@ -1,5 +1,6 @@
 {
   "assets": {
+    "stats/brain.png": [310],
     "vaudeville/stock.webp": [306],
     "vaudeville/scroll.webp": [307],
     "vaudeville/eyes.webp": [308],
@@ -443,6 +444,7 @@
     ["0362u.tif",[3.1206,1.2228,90.0236,4.2799],null],
     ["0362u.tif",[9.7872,6.1141,80.3783,12.5679],null],
     ["0348u.tif",[14.8737,38.8672,68.4752,11.7188],null],
-    ["1679u.tif",[31.2053,8.3106,47.6417,3.1335],null]
+    ["1679u.tif",[31.2053,8.3106,47.6417,3.1335],null],
+    ["https://stock.adobe.com/images/141669980",[0,0,100,100],null]
   ]
 }

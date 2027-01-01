@@ -1,4 +1,4 @@
-import { minPlayers, playerRange } from './gameState'
+import { minPlayers } from './gameState'
 import { defaultMask, masks, type Mask } from './genie/selection'
 import type { Seat } from './net'
 
@@ -23,7 +23,7 @@ export function applyRoster(previous: LobbySeat[], incoming: Seat[]) {
 }
 
 export function lobbyStatus(seats: readonly Seat[]) {
-  if (!seats.length) return `${playerRange} players`
+  if (!seats.length) return
   const needed = minPlayers - seats.length
   if (needed > 0) return `${needed} more ${needed === 1 ? 'player' : 'players'} needed`
   if (seats.some((seat) => !seat.connected)) return 'Waiting for disconnected phones'

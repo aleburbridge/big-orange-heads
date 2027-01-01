@@ -10,7 +10,7 @@ import { createHost, type Seat, type HostLink } from './net'
 import { games, readOptions } from './catalog'
 import { Session } from './session'
 import { isLive, isShowdown, record } from './messages'
-import { validSize, createGame, maxPlayers } from './gameState'
+import { validSize, createGame, maxPlayers, minPlayers } from './gameState'
 import { applyRoster, hosted, lobbyStatus, type LobbySeat } from './lobby'
 import type { MatchView } from './views'
 import { Mascot, Modal, playSurface, Star } from './common'
@@ -277,6 +277,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                   {seats.length}/{maxPlayers}
                 </span>
               </h2>
+              <span className="seat-requirement">{minPlayers} players required</span>
               <div className="lineup">
                 <span
                   aria-hidden="true"

@@ -86,8 +86,16 @@
 .spirit-tiger .genie-portrait {
   background-image: url('/art/tiger.webp');
 }
-:is(.spirit-palace, .spirit-handoff) .genie-orbit {
-  background-image: url('/art/palaceOrbit.webp');
+.genie-orbit .cut-star {
+  width: 5%;
+  left: 20%;
+  top: 18%;
+}
+.genie-orbit .cut-star:last-child {
+  width: 7%;
+  left: 82%;
+  top: 58%;
+  rotate: -12deg;
 }
 .wish-hand {
   position: absolute;

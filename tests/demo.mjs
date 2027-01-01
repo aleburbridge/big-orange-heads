@@ -30,14 +30,13 @@ export async function checkDemo(browser, origin, options) {
       assert.deepEqual(gestures, ['none', false, false, false, true])
     }
     assert.equal(await demo.locator('.demo-phone select option').count(), 3)
-    await demo.locator('.stage-ready .perk').filter({ hasText: 'Bombs Away' }).waitFor()
-    await demo.locator('.advantage').filter({ hasText: '5 berries · Workers respawn in 5s' }).waitFor()
-    for (const screen of [demo, pad]) {
-      const face = await screen
-        .locator('.sticker-geen .prop')
-        .evaluate((prop) => getComputedStyle(prop, '::after').backgroundImage)
-      assert.match(face, /genie\.webp/)
-    }
+    await demo.locator('.stage-ready .perk').filter({ hasText: 'Every dash drops an extra bomb' }).waitFor()
+    assert.equal(await demo.locator('.advantage').count(), 0)
+    assert.equal(await pad.locator('.sticker-geen').count(), 0)
+    const face = await demo
+      .locator('.sticker-geen .prop')
+      .evaluate((prop) => getComputedStyle(prop, '::after').backgroundImage)
+    assert.match(face, /genie\.webp/)
     await ready.click()
     await demo.locator('[data-flight="enter"]').waitFor()
     await demo.clock.fastForward(1900)

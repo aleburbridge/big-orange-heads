@@ -345,6 +345,9 @@
   font-size: 1.7em;
   line-height: 1.15;
 }
+.host .seat-requirement {
+  font: 700 1.1em/1 var(--hand);
+}
 .host .seat-count,
 .host .lineup {
   font-family: var(--hand);
@@ -368,6 +371,7 @@
 }
 .host .hero .invitation {
   justify-content: space-evenly;
+  gap: 0.3em;
 }
 .hero .qr img {
   background: white;

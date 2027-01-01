@@ -9,7 +9,7 @@ Open the game on the shared screen. Each player scans the code, picks a name and
 ## A reign
 
 1. The first Genie is random. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has three hearts.
-2. Read the objective and twist on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
+2. Read the game title and twist description on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
 3. If the humans win, the Genie loses one heart. The third loss goes straight to a showdown. If the Genie wins, every human loses 20 IQ plus 5 for each copy of a penalty wish the Genie owns.
 4. After any other round, each player chooses personal wishes. The TV reveals the results. Play the same game again with those wishes active.
 
@@ -263,4 +263,4 @@ See the [collage and animation principles](../docs/art.md#collage-and-animation-
 
 Use public-domain fragments for illustration in scenes, controls, mockups and placeholders. Keep their print character and original colors. Draw mechanical parts and masks with simple vector shapes. Code may arrange the fragments and light the scoreboard. Use local shading and deliberate grayscale for materials such as the Forum tickets. Leave generated illustration, arbitrary recoloring and uncut full-picture backdrops out of the game. If a piece is missing, recut the composition or use a label. See [artwork and construction](../docs/art.md#artwork-and-construction).
 
-Mix letters from different printed alphabets across the app, including within a title. Keep scores steady and instructions easy to read. The shared screen stages the spectacle. The phone gives the thumb one clear job. On the host, Cloud Palace frames the lobby, intermissions and victory. The Forum board and player tickets appear at Ready and during choices. Keep the field clear during gameplay. The Wish Book remains a phone layout study.
+Mix letters from different printed alphabets across the app, including within a title. Keep scores steady and instructions easy to read. The shared screen stages the spectacle. The phone gives the thumb one clear job. On the host, Cloud Palace frames the lobby, intermissions and victory. The Forum board and single-line player tickets appear at Ready and during choices. Show IQ for humans and the label “Genie” in its place for the Genie. Dim each ticket until the player is ready or has locked in a choice. Keep the field clear during gameplay. The Wish Book remains a phone layout study.

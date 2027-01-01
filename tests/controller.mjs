@@ -97,6 +97,7 @@ async function connect(page, origin) {
     return !!parseFloat(document.querySelector('.phone').style.getPropertyValue('--roll'))
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await checkOrrery(page)
   send({ type: 'init', session: state.session, options })
   return { send, inputs }
 }
@@ -104,7 +105,7 @@ async function connect(page, origin) {
 async function checkOrrery(page) {
   const sky = page.locator('.orrery')
   const pose = () => sky.locator('.layers').evaluate((el) => getComputedStyle(el).transform)
-  const button = page.locator('.ready-cta')
+  const button = page.locator('.buzz')
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     assert.deepEqual(await sky.boundingBox(), { x: 0, y: 0, width, height })
@@ -234,25 +235,9 @@ async function checkHeart(page, { send, inputs }) {
   }
 }
 
-async function checkPenguinRecovery(page, { send, inputs }) {
-  await page.setViewportSize({ width: 320, height: 568 })
-  await page.evaluate(() => {
-    window.fullscreenRequests = 0
-    document.documentElement.requestFullscreen = async () => ++window.fullscreenRequests
-  })
-  // A failed terrain fetch should recover without rejoining the round.
-  let failed = false
-  await page.route(
-    '**/penguins/snow1.jpg',
-    (route) => {
-      failed = true
-      return route.fulfill({ status: 503 })
-    },
-    { times: 1 },
-  )
-  const roundId = 'penguins'
-  const match = { ...state, game: 'penguins', roundId }
-  send({ ...match, phase: 'ready', ready: false })
+async function checkHostToss(page, origin) {
+  await page.route('**/big-orange-heads-options.json', (route) => route.fulfill({ json: options }))
+  await page.goto(new URL('/?demo=penguins', origin).href)
   const toss = page.locator('.snow-toss')
   // The still pose has palm underneath, curled fingers on the right and an exposed centre.
   const grip = await toss.evaluate((el) =>
@@ -296,6 +281,46 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   // A ballistic throw covers three quarters of the rise in half the time.
   for (const y of [rise, fall]) assert.ok(Math.abs(y / apex - 0.75) < 0.01)
   await page.emulateMedia({ reducedMotion: 'reduce' })
+}
+
+async function checkReady(page) {
+  const button = page.locator('.ready-cta:enabled')
+  await button.waitFor()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  assert.equal(await page.locator('.orrery, .phone-title, .sticker, .perk').count(), 0)
+  const sky = await page.locator('.phone').evaluate((el) => getComputedStyle(el).backgroundImage)
+  assert.match(sky, /near.*far.*stars/)
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    const rect = await button.boundingBox()
+    assert.ok(Math.abs(rect.x + rect.width / 2 - width / 2) < 1)
+    assert.ok(Math.abs(rect.y + rect.height / 2 - height / 2) < 1)
+    await page.screenshot({ path: 'test-results/phone-ready-' + width + '.png' })
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+}
+
+async function checkPenguinRecovery(page, { send, inputs }) {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.evaluate(() => {
+    window.fullscreenRequests = 0
+    document.documentElement.requestFullscreen = async () => ++window.fullscreenRequests
+  })
+  // A failed terrain fetch should recover without rejoining the round.
+  let failed = false
+  await page.route(
+    '**/penguins/snow1.jpg',
+    (route) => {
+      failed = true
+      return route.fulfill({ status: 503 })
+    },
+    { times: 1 },
+  )
+  const roundId = 'penguins'
+  const match = { ...state, game: 'penguins', roundId }
+  send({ ...match, phase: 'ready', ready: false })
+  await page.locator('.rotate-phone').waitFor()
+  assert.equal(await page.locator('.snow-toss').count(), 0)
   await page.locator('.ready-cta:enabled').tap()
   const data = {
     tick: 60,
@@ -687,7 +712,7 @@ async function checkController(browser, origin) {
     ),
     false,
   )
-  await checkOrrery(page)
+  await checkReady(page)
   await checkHeart(page, phone)
   await checkGeen(page, phone, state, sizes)
   await checkPenguinRecovery(page, phone)
@@ -696,6 +721,8 @@ async function checkController(browser, origin) {
   await checkChoiceChanges(page, phone)
   await checkChess(page, phone)
   await checkHandoff(page, phone)
+  const host = await browser.newPage({ reducedMotion: 'reduce' })
+  await checkHostToss(host, origin)
   assert.deepEqual(errors, [])
 }
 
