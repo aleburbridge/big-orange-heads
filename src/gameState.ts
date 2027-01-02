@@ -1,3 +1,4 @@
+import { showdownIds } from './showdown/titles'
 import { genieHearts } from './messages'
 import type { Game, Options, PlayerState, Random, Rarity, Side } from './types'
 import { menu, type Offer } from './wishes'
@@ -58,7 +59,7 @@ export function gameChoice(genie: string, games: Record<string, Game>): Decision
   const list = Object.entries(games).map(([id, g]) => ({ id, name: g.title, text: g.instructions }))
   return { phase: 'game', offers: [menu(genie, list)] }
 }
-export const drawShowdown = (random: Random) => (random() < 0.5 ? 'bumperBalls' : 'templeRun')
+export const drawShowdown = (random: Random) => showdownIds[Math.floor(random() * showdownIds.length)]
 
 export function createGame(
   roster: readonly Seat[],

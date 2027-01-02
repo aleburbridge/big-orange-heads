@@ -169,11 +169,16 @@ export function gameMusic(game: MatchView | undefined, demo: boolean) {
   if (!game || game.phase === 'game') return { song: 'baiana' as const, muffled: true }
   if (game.cue?.kind === 'result' || game.cue?.kind === 'return') return
   if (game.phase === 'wish') return { song: 'sacred-springs' as const, muffled: false }
+  if (
+    game.game === 'penguins' &&
+    (game.phase === 'showdown' || game.phase === 'showdownReady') &&
+    game.cue?.kind !== 'announce'
+  )
+    return { song: 'metallic-madness' as const, muffled: game.phase !== 'showdown' || !!game.cue }
   if (game.phase !== 'twist' && game.phase !== 'ready' && game.phase !== 'playing') return
 
   const muffled = game.phase !== 'playing' || !!game.cue
   if (game.game === 'horseRace') return { song: 'baiana' as const, muffled }
-  if (game.game === 'penguins') return { song: 'metallic-madness' as const, muffled }
 }
 
 // A single streaming source keeps its position as the lobby mix opens up.

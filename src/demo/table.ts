@@ -25,7 +25,11 @@ export class DemoTable {
     private changed: () => void,
   ) {
     this.seats = new Map(state.players.map(({ id }, i) => [id, new DemoBot(i)]))
-    const available = isReady(state.phase) && state.players.find((p) => !state.ready.includes(p.id))
+    const available =
+      isReady(state.phase) &&
+      state.players.find(
+        (p) => !state.ready.includes(p.id) && (state.game !== 'penguins' || p.id !== state.genie),
+      )
     this.current = (available || state.players[0]).id
     this.options = structuredClone(state.options)
     this.session = new Session(state, {

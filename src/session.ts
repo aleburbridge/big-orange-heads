@@ -4,6 +4,7 @@ import { validateGameState, type GameState } from './gameState'
 import { MatchClock } from './matchClock'
 import { controllerView, matchView, roundRoster, type MatchView } from './views'
 import { Progression } from './progression'
+import { startPenguins } from './arcade/penguins'
 import { startTemple } from './arcade/temple'
 import { startShowdown } from './showdown'
 import { flightMs, isLive, isReady, record, type HostPacket, type RoundCue } from './messages'
@@ -167,7 +168,12 @@ export class Session {
       return true
     }
     if (phase === 'showdown') {
-      const play = m.state.game === 'templeRun' ? startTemple : startShowdown
+      const play =
+        m.state.game === 'penguins'
+          ? startPenguins
+          : m.state.game === 'templeRun'
+            ? startTemple
+            : startShowdown
       this.current = play({
         ...round,
         options: structuredClone(m.options),

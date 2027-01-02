@@ -40,7 +40,12 @@ it('rejects empty, unknown or self-referencing wish alternatives', () => {
 
 it('validates host tuning and game-specific ready cues', () => {
   validateOptions(defaults)
-  expect(games.penguins.readyCue!(defaults, 3)).toEqual(games.penguins.readyCue!(defaults, 8))
+  expect(games.penguins).toBeUndefined()
+  for (const key of ['durationSeconds', 'reloadSeconds'] as const) {
+    const bad = structuredClone(defaults)
+    bad.minigames.penguins[key] = 0
+    expect(() => validateOptions(bad)).toThrow('penguins.' + key)
+  }
   expect(games.heartAttack.readyCue!(defaults, 8)).toContain('HP')
   expect(games.heartAttack.readyCue!(defaults, 8)).not.toContain('×')
   expect(games.asyncChess.readyCue!(defaults, 8)).toContain('Black')

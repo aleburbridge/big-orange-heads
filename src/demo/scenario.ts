@@ -1,3 +1,4 @@
+import { showdownIds } from '../showdown/titles'
 import { arsenal } from '../arcade/heart/arsenal'
 import { games } from '../catalog'
 import { genieHearts } from '../messages'
@@ -17,7 +18,7 @@ export function scenario(options: Options, game: string, roster = players): Game
   if (game === 'reign') return state
   // Direct presets start with an established Genie.
   const base = { ...state, genie: roster[0].id, hearts: genieHearts, reign: 1 }
-  if (game === 'templeRun' || game === 'bumperBalls')
+  if (showdownIds.includes(game))
     return { ...base, phase: 'showdownReady', game, number: 3, hearts: 0, until: 0, winner: 'humans' }
   return { ...base, phase: 'ready', game, twist: games[game].twists[0].id, until: 0 }
 }

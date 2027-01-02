@@ -13,7 +13,8 @@ import { GenieName } from './GenieName'
 import { DepthScene, useDepthTilt } from './DepthScene'
 import { Orrery } from './sky/Orrery'
 import { RoundPanel } from './RoundPanel'
-import { showdownTitle, showdownReady } from './showdown'
+import { showdownReady } from './showdown'
+import { showdownTitles } from './showdown/titles'
 import { isLive, isReady, isShowdown, type Snapshot } from './messages'
 import { IqText, Mascot, playSurface, Scrap, Sticker } from './common'
 import { Masthead, CutType } from './Lettering'
@@ -150,7 +151,8 @@ export function Controller(props: ControllerProps) {
             <span className="role">
               {isGenie ? (
                 <>
-                  <HandIcon name="gem" /> Genie · {view.hearts} ♥
+                  <HandIcon name="gem" />{' '}
+                  {view.game === 'penguins' ? 'Spectating' : 'Genie · ' + view.hearts + ' ♥'}
                 </>
               ) : !view.genie && isReady(view.phase) ? (
                 'Win to become Genie'
@@ -251,14 +253,15 @@ export function Controller(props: ControllerProps) {
 }
 
 function RoundTitle({ view }: { view: Snapshot }) {
-  const title =
-    view.game === 'templeRun' ? 'Temple Run' : isShowdown(view.phase) ? showdownTitle : games[view.game].title
+  const title = isShowdown(view.phase) ? showdownTitles[view.game] : games[view.game].title
   return <h2 className="read-title">{title}</h2>
 }
 
 function ReadyPrompt({ view, children }: { view: Snapshot; children: ReactNode }) {
   const landscape = isShowdown(view.phase)
-    ? view.game !== 'templeRun' && showdownReady(view.genie === view.player.id).landscape
+    ? view.game === 'penguins'
+      ? view.genie !== view.player.id
+      : view.game === 'bumperBalls' && showdownReady(view.genie === view.player.id).landscape
     : games[view.game].phoneReady?.landscape
   return (
     <div className="ready-prompt">

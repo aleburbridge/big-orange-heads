@@ -1,22 +1,50 @@
-import { paintProp } from '../../genie/render'
-import { defaultMask, genieFinish } from '../../genie/selection'
 import type { Phone } from '../../types'
 import { element, setText } from '../shared'
 import { hz, type Frame } from './match'
 import { weaponNames } from './ice'
 import { display } from './view'
 
-export function controller(phone: Phone) {
+export const penguinController = (genie: boolean) => (genie ? spectator : controller)
+
+function spectator(phone: Phone) {
+  const panel = element(phone.root, 'div', 'penguin-spectator')
+  panel.hidden = true
+  const canvas = element(panel, 'canvas', 'penguin-eyes')
+  const view = display(canvas)
+  element(panel, 'strong', '', 'Spectating')
+  const win = phone.root.ownerDocument.defaultView!
+  let frame: Frame | undefined,
+    raf = 0
+  function loop() {
+    if (frame) {
+      if (frame.winner) frame.ending = Math.max(frame.ending, (phone.now() * hz) / 1000 - frame.tick)
+      view.draw(frame)
+    }
+    raf = win.requestAnimationFrame(loop)
+  }
+  return {
+    receive(data: unknown) {
+      const next = data as Frame
+      if (frame && (next.tick < frame.tick || (frame.winner && !next.winner))) return
+      panel.hidden = false
+      frame = next
+      if (!raf) loop()
+    },
+    stop() {
+      win.cancelAnimationFrame(raf)
+      view.stop()
+      panel.remove()
+    },
+  }
+}
+
+function controller(phone: Phone) {
   const panel = element(phone.root, 'div', 'penguin-pad')
   panel.hidden = true
   const canvas = element(panel, 'canvas', 'penguin-eyes')
   const view = display(canvas)
   const status = element(panel, 'span', 'read-title')
   status.setAttribute('role', 'status')
-  const hand = element(panel, 'canvas', 'penguin-hand')
-  hand.width = 460
-  hand.height = 256
-  hand.hidden = true
   const controls = element(panel, 'div', 'penguin-controls')
   const power = element(controls, 'button', 'penguin-power')
   power.type = 'button'
@@ -36,7 +64,6 @@ export function controller(phone: Phone) {
   const win = phone.root.ownerDocument.defaultView!
   const events = new AbortController()
   const portrait = win.matchMedia('(orientation: portrait)')
-  const reduced = win.matchMedia('(prefers-reduced-motion: reduce)')
   const keys = new Set<string>()
   let frame: Frame | undefined,
     paused = false,
@@ -167,20 +194,8 @@ export function controller(phone: Phone) {
         const label = (f.powerQueued ? 'Queued · ' : 'Use ') + weaponNames[f.weapon]
         setText(power, label)
       }
-      hand.hidden = !self.genie || controls.hidden
-      if (!hand.hidden) {
-        const pose = !reduced.matches && f.tick - self.shot < 12 ? 'palm' : 'grip'
-        const mask = f.mask ?? defaultMask
-        if (hand.dataset.pose !== pose || hand.dataset.mask !== mask) {
-          paintProp(hand.getContext('2d')!, genieFinish(), 0, pose === 'palm' ? 'snowRelease' : 'grip', mask)
-          hand.dataset.mask = mask
-          hand.dataset.pose = pose
-        }
-      }
       const message = f.winner
-        ? f.winner === 'genie'
-          ? 'Genie wins'
-          : 'Humans win'
+        ? f.winner.name + ' wins'
         : self.out
           ? 'You fell in'
           : f.weapon

@@ -1,3 +1,4 @@
+import { showdownIds } from './showdown/titles'
 import type { GameState, Position } from './gameState'
 import { check, checkIds, count, time } from './checkpoint'
 import type { Game } from './types'
@@ -47,8 +48,7 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
       'fresh reign',
     )
   }
-  if (showdown)
-    check((game === 'bumperBalls' || game === 'templeRun') && (opening || winner === 'humans'), 'showdown')
+  if (showdown) check(showdownIds.includes(game) && (opening || winner === 'humans'), 'showdown')
   else if (choosing) check(game === '', 'selection')
   else check(Object.hasOwn(games, game), 'minigame')
   check(

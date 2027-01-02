@@ -115,13 +115,6 @@ const moves = {
     }
     return 100
   },
-  penguins: ({ data, send, step, example }) => {
-    const f = data as PenguinFrame
-    const move = penguinMove(f, step, example)
-    if (move?.fire && f.weapon && !f.powerQueued) send({ type: 'power', epoch: f.epoch, pickup: f.pickup })
-    if (move) send(move)
-    return 100
-  },
   asyncChess: chessBot,
   horseRace: raceBot,
 } satisfies Partial<Record<GameId, BotMove>>
@@ -182,6 +175,15 @@ export class DemoBot {
     }
     if (this.control?.roundId !== roundId) return
     if (view.phase === 'showdown') {
+      if (view.game === 'penguins') {
+        const f = this.control.data as PenguinFrame
+        const move = penguinMove(f, this.step++, this.example)
+        const act = (data: unknown) => send({ type: 'control', roundId, data })
+        if (move?.fire && f.weapon && !f.powerQueued) act({ type: 'power', epoch: f.epoch, pickup: f.pickup })
+        if (move) act(move)
+        this.next = now + 100
+        return
+      }
       if (view.game === 'templeRun') {
         const data = this.control.data as TargetFrame | TempleFrame
         const seq = ++this.step

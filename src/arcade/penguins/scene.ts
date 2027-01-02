@@ -2,11 +2,10 @@ import * as T from 'three'
 import { worldRenderer } from '../../worldRenderer'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { animateKorora } from './korora'
 import { asset } from './audio'
 import { hz, type Frame } from './match'
 import bonusesUrl from '../../../assets/penguins/powerups/bonuses.glb?url'
-import { pickups, fromMission, genieScale, playerScale, mapScale, reach, projectileRadius } from './ice'
+import { pickups, fromMission, playerScale, mapScale, reach, projectileRadius } from './ice'
 import { terrain } from './terrain'
 import type { Camera } from './view'
 
@@ -74,16 +73,14 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
     })
     return gltf
   }
-  const [model, korora, ice, drifts, rock, wall, water, snow, jewel, bonuses, skins] = await Promise.all([
+  const [model, ice, drifts, rock, wall, water, snow, bonuses, skins] = await Promise.all([
     modelFrom(asset('penguin.glb')),
-    modelFrom(asset('korora.glb')),
     texture('snow1.jpg'),
     texture('snow4.jpg'),
     texture('rock1.jpg'),
     texture('glace02.jpg'),
     texture('blue_water.png'),
     texture('neige.jpg'),
-    modelFrom(asset('jewel.glb')),
     modelFrom(bonusesUrl),
     Promise.all(
       ['player2', 'player3', 'player4'].map((name) =>
@@ -145,11 +142,7 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
   })
   const projectiles = { snow: ball, bomb: item('bomb'), dynamite: item('dynamite'), burst: item('clownfish') }
   const shots: T.Mesh[] = []
-  korora.scene.getObjectByName('Head')!.add(jewel.scene)
-  korora.scene.scale.setScalar(1.23)
-  const genie = { body: korora.scene, animate: animateKorora(korora.scene) }
-
-  function human(skin: number) {
+  function actor(skin: number) {
     const body = clone(model.scene.getObjectByName('Penguin')!)
     const maps = skins[skin - 1]
     const material = new T.MeshLambertMaterial({ map: maps[0], side: T.DoubleSide })
@@ -164,7 +157,7 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
     const mixer = new T.AnimationMixer(body)
     const actions = new Map(model.animations.map((a) => [a.name, mixer.clipAction(a)]))
     let previous = ''
-    const animate: typeof genie.animate = (pose, seconds, reduced) => {
+    function animate(pose: string, seconds: number, reduced: boolean) {
       material.map = maps[Number(pose === 'hit')]
       if (previous !== pose) {
         mixer.stopAllAction()
@@ -173,17 +166,9 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
       }
       mixer.setTime(reduced ? 0 : seconds)
     }
-    return { body, animate }
-  }
-  function actor(p: Frame['players'][number]) {
-    const { body, animate } = p.genie ? genie : human(p.skin)
     const group = new T.Group()
     group.add(body)
     const shade = shadow.clone()
-    if (p.genie) {
-      group.scale.setScalar(genieScale)
-      shade.scale.setScalar(genieScale)
-    }
     world.add(group, shade)
     return { group, shade, animate }
   }
@@ -198,14 +183,10 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
     if (champion) {
       const angle = champion.yaw - 0.35
       // Pull back with the rig so the victory dance stays in frame.
-      const dz = 5.5 * genieScale
-      eyes.position.set(
-        champion.x + dz * Math.sin(angle),
-        1.65 * genieScale,
-        champion.y - dz * Math.cos(angle),
-      )
-      eyes.lookAt(champion.x, 1.4 * genieScale, champion.y)
-      eyes.fov = T.MathUtils.radToDeg(2 * Math.atan((Math.max(2.35, (1.56 * h) / w) * genieScale) / dz))
+      const dz = 5.5
+      eyes.position.set(champion.x + dz * Math.sin(angle), 1.65, champion.y - dz * Math.cos(angle))
+      eyes.lookAt(champion.x, 1.4, champion.y)
+      eyes.fov = T.MathUtils.radToDeg(2 * Math.atan(Math.max(2.35, (1.56 * h) / w) / dz))
       eyes.setViewOffset(w, h, 0, -0.1 * h, w, h)
       eyes.updateProjectionMatrix()
     } else if (me) {
@@ -228,7 +209,7 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
     water.offset.x = reduced ? 0 : time / 2600
     water.offset.y = reduced ? 0 : time / 4500
     for (const p of f.players) {
-      const a = (actors[p.index] ??= actor(p))
+      const a = (actors[p.index] ??= actor(p.skin))
       const fall = p.out ? (time - p.out) / hz : 0
       a.shade.visible = !p.out && p !== me && (!champion || p === champion)
       a.shade.position.set(p.x, 0.018, p.y)
@@ -242,12 +223,11 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
       )
       a.group.rotation.y = -p.yaw
       // Sample the pose on the match clock. Never quantize steering or the camera.
-      const won = f.winner === (p.genie ? 'genie' : 'humans')
+      const won = f.winner?.index === p.index
       if (p.out) a.animate('fall', fall, reduced)
       else if (won) a.animate('danse', f.ending / hz, reduced)
       else if (time - p.hit < 22 && p.hit >= p.shot) a.animate('hit', (time - p.hit) / hz, reduced)
-      else if (p.shot > p.hit && time - p.shot < (p.genie ? 24 : 10))
-        a.animate('fire', (time - p.shot) / hz, reduced)
+      else if (p.shot > p.hit && time - p.shot < 10) a.animate('fire', (time - p.shot) / hz, reduced)
       else a.animate(p.moving && !f.winner ? 'run' : 'idle', time / hz, reduced)
     }
     for (const { body, shade, weapon } of drops) {
@@ -268,9 +248,9 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
         const source = projectiles[b.weapon ?? 'snow']
         shot.geometry = source.geometry
         shot.material = source.material
-        shot.scale.setScalar(b.weapon ? (b.weapon === 'bomb' ? 0.95 : 0.68) : projectileRadius(b) / 0.35)
+        shot.scale.setScalar(b.weapon ? (b.weapon === 'bomb' ? 0.95 : 0.68) : projectileRadius / 0.35)
         shot.rotation.y = b.weapon ? -(b.yaw ?? 0) - Math.PI / 2 : 0
-        shot.visible = !me || Math.hypot(b.x - me.x, b.y - me.y) > (b.weapon ? 1.2 : 3 * projectileRadius(b))
+        shot.visible = !me || Math.hypot(b.x - me.x, b.y - me.y) > (b.weapon ? 1.2 : 3 * projectileRadius)
         shot.position.set(b.x, 1.1, b.y)
       }
     renderer.render(world, me || champion ? eyes : overhead)

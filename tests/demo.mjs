@@ -1,3 +1,4 @@
+import { checkPenguins } from './penguins.mjs'
 import { strict as assert } from 'node:assert'
 // The standalone demo needs the built client and settings, but no Rust room.
 export async function checkDemo(browser, origin, options) {
@@ -124,6 +125,7 @@ export async function checkDemo(browser, origin, options) {
       average,
     )
     await checkPenguinMusic(demo, origin, ready)
+    await checkPenguins(demo, origin, pad, ready)
     await checkOmegaHud(demo, origin, pad, ready)
     await checkGains(demo, origin, ready)
     await demo.addInitScript(() => {
@@ -178,6 +180,9 @@ async function checkPenguinMusic(demo, origin, ready) {
   assert.ok(await music.evaluate((track, time) => !track.paused && track.currentTime > time, start))
   assert.deepEqual(await demo.evaluate(() => window.musicEvents), [])
   await demo.clock.resume()
+  const player = demo.frameLocator('iframe')
+  await player.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
+  assert.equal(await player.locator('.penguin-stick:visible').count(), 2)
 }
 
 async function checkOmegaHud(demo, origin, pad, ready) {

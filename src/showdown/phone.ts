@@ -1,8 +1,8 @@
 import type { Game } from '../types'
 import type { Frame } from './index'
+import { showdownTitles } from './titles'
 import { arenaDisplay } from './view'
 import { setText } from '../arcade/shared'
-export const showdownTitle = 'Bumper Balls 64'
 export function showdownReady(isGenie: boolean) {
   return {
     landscape: !isGenie,
@@ -51,7 +51,7 @@ export const showdownController: Game['controller'] = (phone) => {
     display.draw(arena, frame.time, frame.genieSeat)
     if (cooldown !== undefined) {
       if (!active(frame)) {
-        setText(status, showdownTitle)
+        setText(status, showdownTitles.bumperBalls)
         setText(hint, 'Watch the arena.')
         return
       }

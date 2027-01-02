@@ -81,7 +81,8 @@ function play(state = ready(), random = () => 0, screens = false) {
 
 it.each([
   [0, 'bumperBalls'],
-  [0.5, 'templeRun'],
+  [1 / 3, 'penguins'],
+  [2 / 3, 'templeRun'],
 ] as const)('opens at %s with all seats competing in %s and preserves the draw', (roll, game) => {
   const random = vi.fn(() => roll)
   const state = createGame(roster, defaults, { games, random })
@@ -110,6 +111,7 @@ it.each([
 it('lets only the selected Genie choose, keeping one game and twist across rounds', () => {
   const p = play(fresh())
   const choices = p.phones.g.prompt!
+  expect(choices.items.map((item) => item.name)).not.toContain('Penguin’s Arena')
   expect(p.phones.a.prompt).toBeUndefined()
   p.pick('a', [0], true, choices.id)
   expect(p.view().phase).toBe('game')
@@ -428,6 +430,7 @@ it('skips wishes and enters the showdown on the second Genie loss', () => {
 
 it.each([
   [0, 'bumperBalls'],
+  [0.5, 'penguins'],
   [0.9, 'templeRun'],
 ] as const)(
   'announces the showdown after a roll of %s without an offer or early Ready input',

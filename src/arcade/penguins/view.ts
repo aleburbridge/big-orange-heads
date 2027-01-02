@@ -1,5 +1,5 @@
 import { blastRadius, blastTicks, hz, knockback, type Frame } from './match'
-import { pickups, genieScale, halfDepth, halfWidth, projectileRadius } from './ice'
+import { pickups, halfDepth, halfWidth, projectileRadius } from './ice'
 import { asset } from './audio'
 import type { scene } from './scene'
 
@@ -8,9 +8,9 @@ export type Camera = ReturnType<typeof camera>
 const inks = ['#00488f', '#ae005b', '#8a4000', '#046231']
 function camera(w: number, h: number, f: Frame, yaw: number) {
   const self = f.self === undefined ? undefined : f.players[f.self]
-  // Let the last fall play out before the phone cuts to the winning kororā.
-  const champion =
-    self && f.winner === 'genie' && f.ending >= 38 ? f.players.find((p) => p.genie && !p.out) : undefined
+  // Let the last fall play out before cutting to the winner. A tied fall leaves nobody on the ice.
+  const winner = f.winner && f.players[f.winner.index]
+  const champion = self && winner && !winner.out && f.ending >= 38 ? winner : undefined
   const me = self && !self.out && !champion ? self : undefined
   const tilt = 0.71,
     cy = h * (me ? 0.43 : 0.55)
@@ -45,9 +45,9 @@ function label(c: Pen, text: string, x: number, y: number, size: number, color =
   c.lineJoin = 'round'
   c.lineWidth = size * 0.26
   c.strokeStyle = border
-  c.strokeText(text, x, y)
+  c.strokeText(text, x, y, c.canvas.width * 0.95)
   c.fillStyle = color
-  c.fillText(text, x, y)
+  c.fillText(text, x, y, c.canvas.width * 0.95)
 }
 
 export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
@@ -142,13 +142,14 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
     lastDraw = { frame: f, ending: f.ending, yaw, reduced: reduced.matches }
     const mode = cam.champion ? 'victory-3d' : me ? 'first-person-3d' : 'overhead-3d'
     if (canvas.dataset.view !== mode) canvas.dataset.view = mode
+    const outcome = f.winner ? f.winner.name + ' wins' : ''
     if (cam.champion) {
-      if (canvas.getAttribute('aria-label') !== 'Genie wins') canvas.setAttribute('aria-label', 'Genie wins')
-      label(c, 'Genie wins', w / 2, size * 1.5, size * 1.7, '#ffe467')
+      if (canvas.getAttribute('aria-label') !== outcome) canvas.setAttribute('aria-label', outcome)
+      label(c, outcome, w / 2, size * 1.5, size * 1.7, '#ffe467')
       label(c, f.summary, w / 2, size * 3.1, size * 0.86)
       return
     }
-    const alive = f.players.filter((p) => !p.out && !p.genie).length
+    const alive = f.players.filter((p) => !p.out).length
     const seconds = Math.ceil((f.limit - f.tick) / hz)
     const push = knockback(f.tick / hz).toFixed(1) + '×'
     const time = f.tick + f.ending
@@ -209,8 +210,8 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
             'white',
           )
       }
-      const top = project(p.x, p.y, p.genie ? 2.45 * genieScale : 2)[1]
-      const tag = me ? (p.genie ? '◆ Genie' : me.genie ? p.name : 'Ally') : (p.genie ? '◆ ' : '') + p.name
+      const top = project(p.x, p.y, 2)[1]
+      const tag = p.name
       const font = me ? size * 0.86 : Math.min(size, 1.12 * k)
       const short = tag.length > 12 ? tag.slice(0, 11) + '…' : tag
       const margin = font * (short.length * 0.3 + 0.55)
@@ -223,12 +224,12 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
         ty -= font * 1.28
       if (ty < font) continue
       tags.push({ x: tx, y: ty, margin })
-      label(c, short, tx, ty, font, p.genie ? '#ffe467' : 'white', inks[p.skin])
+      label(c, short, tx, ty, font, 'white', inks[p.skin])
     }
     for (const b of f.balls) {
       const [x, y, k] = project(b.x, b.y, 1.1)
-      if (!k || (me && Math.hypot(b.x - me.x, b.y - me.y) <= 3 * projectileRadius(b))) continue
-      const r = Math.max(me ? 3 : 4, k * projectileRadius(b))
+      if (!k || (me && Math.hypot(b.x - me.x, b.y - me.y) <= 3 * projectileRadius)) continue
+      const r = Math.max(me ? 3 : 4, k * projectileRadius)
       if (b.tail && !reduced.matches) {
         const [tx, ty] = project(b.tail.x, b.tail.y, 1.1)
         c.beginPath()
@@ -240,8 +241,8 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
       }
       if (b.weapon) continue
       c.lineWidth = Math.min(3, Math.max(1, r * 0.22))
-      c.strokeStyle = b.genie ? '#00488f' : '#bc2559'
-      disk(c, x, y, r, k * projectileRadius(b) >= r ? 'transparent' : 'white')
+      c.strokeStyle = '#bc2559'
+      disk(c, x, y, r, k * projectileRadius >= r ? 'transparent' : 'white')
       c.stroke()
     }
     if (me) {
@@ -264,7 +265,6 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
         c.restore()
       }
     }
-    const outcome = f.winner === 'genie' ? 'Genie wins' : 'Humans win'
     const out = f.self !== undefined && f.players[f.self].out
     if (f.winner) {
       label(c, outcome, w / 2, h * 0.46, size * 1.8, '#ffe467')
@@ -277,7 +277,7 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
         ? 'You fell in'
         : me
           ? 'First person'
-          : 'Overhead · ' + alive + ' humans · ' + seconds + 's · ' + push + ' push'
+          : 'Overhead · ' + alive + ' penguins · ' + seconds + 's · ' + push + ' push'
     if (canvas.getAttribute('aria-label') !== description) canvas.setAttribute('aria-label', description)
   }
   return {

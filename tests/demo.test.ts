@@ -1,3 +1,4 @@
+import { showdownIds } from '../src/showdown/titles'
 import { expect, it } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { DemoTable } from '../src/demo/table'
@@ -14,8 +15,8 @@ import { penguinMove } from '../src/demo/penguinBot'
 it('starts a full demo with everyone competing and keeps an outgoing Genie in direct showdown demos', () => {
   const opening = scenario(defaults, 'reign')
   expect(opening).toMatchObject({ phase: 'showdownReady', genie: '', reign: 0 })
-  expect(['bumperBalls', 'templeRun']).toContain(opening.game)
-  for (const game of ['bumperBalls', 'templeRun']) {
+  expect(showdownIds).toContain(opening.game)
+  for (const game of showdownIds) {
     const demo = scenario(defaults, game)
     expect(demo).toMatchObject({ game, phase: 'showdownReady', genie: demo.players[0].id, reign: 1 })
   }
@@ -29,8 +30,6 @@ it('plays a snowball fight using only phone controls', () => {
     const game = createMatch({
       players: state.players,
       genieId: state.genie,
-      twist: state.twist,
-      adjustIq() {},
       options: state.options,
       random: () => 0.5,
     })

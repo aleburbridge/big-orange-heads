@@ -1,13 +1,13 @@
-import { penaltyWish, pick, wish } from '../../wishes'
-import type { Game, Round } from '../../types'
-import { element, requireValue } from '../shared'
+import type { Showdown } from '../../showdown/types'
+import { element } from '../shared'
 import { createMatch, endingTicks, hz, type Frame } from './match'
-import { controller } from './phone'
 import { display } from './view'
 import { soundBank } from './audio'
 import './style.css'
 
-function start(round: Round) {
+export { penguinController } from './phone'
+
+export function startPenguins(round: Showdown) {
   const game = createMatch(round)
   const { state: s } = game
   const canvas = element(round.screen, 'canvas', 'penguin-field')
@@ -21,6 +21,7 @@ function start(round: Round) {
   function broadcast(periodic = false) {
     const arena = game.snapshot()
     const fast = periodic && Math.floor(s.tick / hz) === Math.floor(lastSent / hz)
+    if (round.genieId) round.send(round.genieId, game.frame(undefined, arena), fast ? 'fast' : 'reliable')
     for (const p of s.seats)
       round.send(p.id, game.frame(p, arena), fast && (!p.out || p.out <= lastSent) ? 'fast' : 'reliable')
   }
@@ -37,8 +38,7 @@ function start(round: Round) {
     advance()
     if (s.winner && s.ending >= endingTicks) {
       stopped = true
-      round.result?.(s.summary)
-      round.finish(s.winner)
+      round.finish({ winner: s.winner })
       return
     }
     if (!s.winner && s.tick - lastSent >= 3) {
@@ -55,14 +55,16 @@ function start(round: Round) {
   raf = requestAnimationFrame(loop)
   return {
     input(id: string, data: unknown) {
-      if (paused || stopped) return
+      if (paused || stopped || id === round.genieId) return
       advance()
       game.input(id, data)
       scene = undefined
     },
     reconnect(id: string) {
+      if (stopped) return
+      if (id === round.genieId) return round.send(id, game.frame(undefined, game.snapshot()), 'reliable')
       const p = s.seats.find((p) => p.id === id)
-      if (p && !stopped) {
+      if (p) {
         game.reset(p)
         scene = undefined
         round.send(p.id, game.frame(p), 'reliable')
@@ -86,40 +88,4 @@ function start(round: Round) {
       canvas.remove()
     },
   }
-}
-export const penguins: Game = {
-  title: 'Penguin’s Arena',
-  twists: [
-    pick('classic', 'Classic', 'Push the other side off the ice.'),
-    pick('blizzard', 'Blizzard', 'Everyone reloads twice as fast.'),
-    pick('launch', 'Thin Ice', 'Snowballs push twice as hard.'),
-  ],
-  wishes: (side) => [
-    wish('common', 'push', ['push'], 'Packed Snow', 'Push opponents 20% harder.'),
-    wish('rare', 'reload', ['weapon'], 'Snow Factory', '15% shorter reloads.'),
-    wish('common', 'reach', ['weapon', 'pickup'], 'Long Flippers', 'Collect weapons from farther away.'),
-    wish('common', 'skate', ['movement'], 'Skates', 'Move 10% faster.'),
-    side === 'genie'
-      ? penaltyWish('legendary', 'chips', ['push'], 'Ice Chips', 'Push opponents 10% harder.')
-      : wish(
-          'legendary',
-          'loot',
-          ['pickup', 'high-iq'],
-          'Ice Fishing',
-          'Earn 5 IQ each time you pick up a weapon.',
-        ),
-  ],
-
-  phoneReady: { landscape: true },
-
-  instructions: 'Move with your left thumb. Aim and throw with your right. Collect a weapon, then tap Use.',
-  readyCue: ({ minigames: { penguins: c } }) => c.durationSeconds + 's · Genie reloads twice as fast',
-  validate(options) {
-    const c = options.minigames.penguins
-
-    requireValue('penguins.durationSeconds', Number.isFinite(c.durationSeconds) && c.durationSeconds >= 1)
-    requireValue('penguins.reloadSeconds', Number.isFinite(c.reloadSeconds) && c.reloadSeconds >= 2 / hz)
-  },
-  start,
-  controller,
 }

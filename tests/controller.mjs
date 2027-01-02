@@ -378,8 +378,16 @@ async function checkPenguinRecovery(page, { send, inputs }) {
     return route.fulfill({ status: 503 })
   })
   const roundId = 'penguins'
-  const match = { ...state, game: 'penguins', roundId }
-  send({ ...match, phase: 'ready', ready: false })
+  const match = {
+    ...state,
+    game: 'penguins',
+    phase: 'showdown',
+    genie: '',
+    hearts: 0,
+    twist: undefined,
+    roundId,
+  }
+  send({ ...match, phase: 'showdownReady', ready: false })
   await page.locator('.rotate-phone').waitFor()
   await page.locator('.ready-moon .snow-toss').waitFor()
   const button = page.locator('.ready-cta:enabled')
@@ -396,11 +404,11 @@ async function checkPenguinRecovery(page, { send, inputs }) {
     epoch: 1,
     ending: 0,
     self: 0,
-    reload: 36,
+    reload: 72,
     pickups: ['bomb', 'burst', 'dynamite'],
     blasts: [],
     balls: [],
-    players: [{ name: 'Pip', x: 0, y: 0, yaw: 0, genie: true, skin: 0, shot: -100, hit: -100, out: 0 }],
+    players: [{ name: 'Pip', x: 0, y: 0, yaw: 0, index: 0, skin: 1, shot: -100, hit: -100, out: 0 }],
   }
   send(match)
   send({ type: 'control', roundId, data })
@@ -437,22 +445,8 @@ async function checkPenguinRecovery(page, { send, inputs }) {
     uses().map((m) => m.data.pickup),
     [59],
   )
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  const hand = page.locator('.penguin-hand')
-  const pixels = () => hand.evaluate((canvas) => canvas.toDataURL())
-  const original = await pixels()
-  send({ type: 'control', roundId, data: { ...data, mask: 'oni' } })
-  await page.locator('.penguin-hand[data-mask="oni"][data-pose="grip"]').waitFor()
-  const grip = await pixels()
-  assert.notEqual(grip, original, 'Changing masks should repaint a held grip')
-  const fired = { ...data, mask: 'oni', tick: 61, players: [{ ...data.players[0], shot: 61 }] }
-  send({ type: 'control', roundId, data: fired })
-  await page.locator('.penguin-hand[data-pose="palm"]').waitFor()
-  assert.notEqual(await pixels(), grip, 'The throw should open the hand')
-  send({ type: 'control', roundId, data: { ...fired, tick: 76 } })
-  await page.locator('.penguin-hand[data-pose="grip"]').waitFor()
-  assert.equal(await pixels(), grip, 'The fingers should return to the original grip')
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const winner = { index: 0, name: 'Pip' }
+  const summary = 'Last penguin standing'
   // All three pickup models must remain available after they leave the ice.
   send({
     type: 'control',
@@ -462,25 +456,24 @@ async function checkPenguinRecovery(page, { send, inputs }) {
       // End at the round limit so terrain loading time cannot skip the last fall.
       tick: data.limit,
       pickups: [],
-      winner: 'genie',
-      summary: 'All humans fell',
+      winner,
+      summary,
       balls: ['bomb', 'dynamite', 'burst', undefined].map((weapon, i) => ({
         weapon,
-        genie: true,
         x: i * 2 - 3,
         y: -6,
         yaw: 0,
       })),
     },
   })
-  await page.locator('.penguin-eyes[data-view="first-person-3d"][aria-label="Genie wins"]').waitFor()
+  await page.locator('.penguin-eyes[data-view="first-person-3d"][aria-label="Pip wins"]').waitFor()
   send({
     type: 'control',
     roundId,
-    data: { ...data, tick: data.limit, pickups: [], winner: 'genie', summary: 'All humans fell', ending: 38 },
+    data: { ...data, tick: data.limit, pickups: [], winner, summary, ending: 38 },
   })
   await page
-    .locator('.penguin-eyes[data-view="victory-3d"][aria-label="Genie wins"]')
+    .locator('.penguin-eyes[data-view="victory-3d"][aria-label="Pip wins"]')
     .waitFor({ timeout: 20000 })
 }
 

@@ -7,7 +7,8 @@ import { playPauseSound, playVictory, prepareVictory } from './hostAudio'
 import { useGameMusic } from './gameMusic'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
-import { prepareShowdown, showdownTitle } from './showdown'
+import { prepareShowdown } from './showdown'
+import { showdownTitles } from './showdown/titles'
 import {
   Component,
   createContext,
@@ -70,11 +71,7 @@ class Playbill extends Component<{ game: MatchView }> {
 }
 
 function titleOf(g: MatchView) {
-  return g.game === 'templeRun'
-    ? 'Temple Run'
-    : isShowdown(g.phase)
-      ? showdownTitle
-      : (games[g.game]?.title ?? 'Choose a game')
+  return isShowdown(g.phase) ? showdownTitles[g.game] : (games[g.game]?.title ?? 'Choose a game')
 }
 
 function Stage({ game: g }: { game: MatchView }) {

@@ -1,3 +1,4 @@
+import { showdownIds } from '../src/showdown/titles'
 import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
@@ -11,7 +12,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-it.each([...Object.keys(games), 'templeRun', 'bumperBalls'])(
+it.each([...Object.keys(games), ...showdownIds])(
   '%s releases each silent preview and keeps normal round audio available',
   (id) => {
     const frames = new Map<number, () => void>()

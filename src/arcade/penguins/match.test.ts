@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest'
 import defaults from '../../../spec/big-orange-heads-options.json'
 import { createMatch, endingTicks, hz, knockback } from './match'
-import { pickups, halfWidth, halfDepth } from './ice'
+import { onIce, pickups, halfWidth, halfDepth } from './ice'
 
-function game(count = 4, roll = 0.5) {
+function game(count = 4, roll = 0.5, genieId = '') {
   const players = Array.from({ length: count }, (_, i) => ({
     id: '' + i,
     name: 'Seat ' + i,
@@ -12,12 +12,9 @@ function game(count = 4, roll = 0.5) {
     hasOrangeHead: false,
   }))
   const random = vi.fn(() => roll)
-  const adjustIq = vi.fn()
   const match = createMatch({
     players,
-    genieId: '0',
-    twist: 'classic',
-    adjustIq,
+    genieId,
     options: defaults,
     random,
   })
@@ -25,30 +22,30 @@ function game(count = 4, roll = 0.5) {
   const advance = (ticks: number) => {
     for (let i = 0; i < ticks; i++) match.step()
   }
-  return { ...match, seats, random, advance, adjustIq }
+  random.mockClear()
+  return { ...match, seats, random, advance }
 }
 const shot = { seq: 1, epoch: 1, fire: true, strafe: 0, forward: 0, yaw: 0 }
 
-it('shares one detached view while keeping pickups, masks and input epochs private', () => {
+it('shares one detached view while keeping pickups and input epochs private', () => {
   const { frame, snapshot, seats, input, reset } = game(8)
-  const [genie, player] = seats
-  genie.mask = 'oni'
-  input(genie.id, shot)
+  const [shooter, player] = seats
+  input(shooter.id, shot)
   player.weapon = 'burst'
   reset(player)
   const arena = snapshot()
-  const a = frame(genie, arena)
+  const a = frame(shooter, arena)
   const b = frame(player, arena)
   expect(a.players).toBe(b.players)
   expect(a.balls).toBe(b.balls)
-  expect(a).toMatchObject({ mask: 'oni', self: 0, weapon: undefined, epoch: 1 })
-  expect(b).toMatchObject({ mask: undefined, self: 1, weapon: 'burst', epoch: 2 })
+  expect(a).toMatchObject({ self: 0, weapon: undefined, epoch: 1 })
+  expect(b).toMatchObject({ self: 1, weapon: 'burst', epoch: 2 })
   expect(a.balls[0].tail).toBeUndefined()
   expect(frame().balls[0].tail).toBeDefined()
   const x = a.players[0].x
-  genie.x += 1
+  shooter.x += 1
   expect(a.players[0].x).toBe(x)
-  expect(frame(player).players[0].x).toBe(genie.x)
+  expect(frame(player).players[0].x).toBe(shooter.x)
 })
 
 it('rejects invalid samples, releases held input and invalidates stale reconnect packets', () => {
@@ -76,17 +73,17 @@ it('rejects invalid samples, releases held input and invalidates stale reconnect
   input(p.id, { ...shot, forward: 1 })
   input(p.id, { ...shot, seq: 2, fire: false })
   input(p.id, { ...shot, forward: 1 })
-  advance(50)
+  advance(72)
   expect(p.y).toBe(initialY)
   expect(p.shot).toBe(0)
   input(p.id, { ...shot, seq: 3, forward: 1 })
   reset(p)
   input(p.id, { ...shot, seq: 4, forward: 1 })
-  advance(50)
+  advance(72)
   expect(p.y).toBe(initialY)
-  expect(p.shot).toBe(50)
+  expect(p.shot).toBe(72)
   input(p.id, { ...shot, epoch: 2 })
-  expect(p.shot).toBe(100)
+  expect(p.shot).toBe(144)
 })
 it('eliminates humans permanently, only settling after the last fall', () => {
   const {
@@ -108,25 +105,55 @@ it('eliminates humans permanently, only settling after the last fall', () => {
   input(g.id, { ...shot, yaw: Math.PI })
   advance(hz)
   expect(c.out).toBeGreaterThan(1)
-  expect(state.winner).toBe('genie')
+  expect(state.winner).toBe(g.id)
+  expect(frame(c).winner).toEqual({ name: g.name, index: g.index })
   const frozen = state.tick
   advance(endingTicks + 1)
   expect(state.tick).toBe(frozen)
   expect(state.ending).toBe(endingTicks)
 })
 
-it('draws once between sides at timeout or mutual elimination', () => {
-  for (const roll of [0.49, 0.5]) {
+it('awards the sole survivor a win without a draw on the final tick', () => {
+  const { state, seats, step, random } = game(3, 0.25, '1')
+  state.tick = 90 * hz - 1
+  seats[0].x = halfWidth + 1
+  step()
+  expect(state.winner).toBe(seats[1].id)
+  expect(random).not.toHaveBeenCalled()
+})
+
+it('draws once among survivors or just the last penguins to fall together', () => {
+  for (const roll of [0, 0.49, 0.5, 0.999]) {
     for (const timeout of [true, false]) {
-      const { state, seats, advance, random, adjustIq } = game(8, roll)
+      const { state, seats, advance, random } = game(8, roll, '3')
+      for (const p of seats.slice(2)) p.y = halfDepth + 1
+      advance(1)
+      expect(state.winner).toBeUndefined()
       if (timeout) state.tick = 90 * hz - 1
-      else for (const p of seats) p.y = halfDepth + 1
+      else for (const p of seats.slice(0, 2)) p.y = halfDepth + 1
       advance(240)
-      expect(adjustIq.mock.calls).toEqual(
-        timeout ? [] : seats.slice(1).map((p) => [p.id, -5, 'Fell off the ice']),
-      )
-      expect(state.winner).toBe(roll < 0.5 ? 'humans' : 'genie')
+      expect(state.winner).toBe(seats[roll < 0.5 ? 0 : 1].id)
       expect(random).toHaveBeenCalledTimes(1)
+    }
+  }
+})
+
+it('starts everyone on distinct safe ice with equal throws and excludes the outgoing Genie', () => {
+  for (let count = 3; count <= 8; count++) {
+    for (const genie of ['', '1']) {
+      const { seats, input, state, frame, snapshot } = game(count, 0.5, genie)
+      expect(seats).toHaveLength(genie ? count - 1 : count)
+      expect(new Set(seats.map((p) => p.x + '/' + p.y)).size).toBe(seats.length)
+      input(genie, shot)
+      expect(state.balls).toHaveLength(0)
+      for (const p of seats) {
+        expect(onIce(p.x, p.y)).toBe(true)
+        expect(p.reload).toBe(1.2 * hz)
+        input(p.id, shot)
+      }
+      expect(state.balls.map((b) => b.power)).toEqual(seats.map(() => 1))
+      seats[0].weapon = 'bomb'
+      expect(frame(undefined, snapshot())).toMatchObject({ self: undefined, weapon: undefined, epoch: 0 })
     }
   }
 })
@@ -138,31 +165,31 @@ it('uses an explosive pickup on just the next legal shot and respects the impact
       frame,
       step,
       input,
-      seats: [genie, direct, near, far],
+      seats: [shooter, direct, near, far],
     } = game()
     const spot = pickups.find((p) => p.weapon === weapon)!
-    Object.assign(genie, { x: spot.x, y: spot.y })
-    input(genie.id, { ...shot, yaw: Math.PI })
-    input(genie.id, { ...shot, seq: 2, fire: false })
+    Object.assign(shooter, { x: spot.x, y: spot.y })
+    input(shooter.id, { ...shot, yaw: Math.PI })
+    input(shooter.id, { ...shot, seq: 2, fire: false })
     step()
-    input(genie.id, { ...shot, seq: 3 })
-    input(genie.id, { type: 'power', epoch: genie.epoch, pickup: genie.pickup })
-    expect(frame(genie).powerQueued).toBe(true)
-    expect(frame(genie).weapon).toBe(weapon)
+    input(shooter.id, { ...shot, seq: 3 })
+    input(shooter.id, { type: 'power', epoch: shooter.epoch, pickup: shooter.pickup })
+    expect(frame(shooter).powerQueued).toBe(true)
+    expect(frame(shooter).weapon).toBe(weapon)
     state.tick = 15 * hz - 2
-    Object.assign(genie, { x: 0, y: 1 })
+    Object.assign(shooter, { x: 0, y: 1 })
     Object.assign(direct, { x: 0, y: 0 })
     Object.assign(near, { x: 2.5, y: 0 })
     Object.assign(far, { x: 5, y: 0 })
     step()
-    expect(frame(genie).weapon).toBeUndefined()
+    expect(frame(shooter).weapon).toBeUndefined()
     const power = 18 * (weapon === 'bomb' ? 3 : 2) * knockback(state.tick / hz) * 0.92
     expect(direct.vy).toBeCloseTo(-power)
     expect(near.vx).toBeCloseTo(weapon === 'bomb' ? 0 : power / 2)
     expect(far.hit).toBeLessThan(0)
-    expect(genie.hit).toBeLessThan(0)
+    expect(shooter.hit).toBeLessThan(0)
     expect(frame().blasts.length).toBe(weapon === 'bomb' ? 0 : 1)
-    for (let i = 0; i < genie.reload; i++) step()
+    for (let i = 0; i < shooter.reload; i++) step()
     expect(state.balls.some((b) => b.weapon)).toBe(false)
     expect(frame().blasts).toEqual([])
   }
@@ -191,7 +218,7 @@ it('auto-fires ten quarter-strength fish, tracks steering and resumes normal rel
   expect(state.balls[0].dx).toBe(0)
   for (const b of state.balls) {
     expect(b.weapon).toBe('burst')
-    expect(b.power).toBeCloseTo((0.6 * 1.2) / 4)
+    expect(b.power).toBeCloseTo(1 / 4)
   }
   expect(state.balls[9].dx).toBeCloseTo(Math.sin(0.4))
   const last = human.shot

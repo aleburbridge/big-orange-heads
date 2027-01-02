@@ -30,11 +30,7 @@ const examples: Record<string, [Example, Example, Example]> = {
       ],
     },
   ],
-  penguins: [
-    { seats: 4 },
-    { seats: 5, wishes: [['reach'], ['skate']] },
-    { seats: 6, wishes: [['reload'], ['skate']] },
-  ],
+  penguins: [{ seats: 4 }, { seats: 5 }, { seats: 6 }],
   geen: [
     { seats: 5 },
     { seats: 7, wishes: [['mines'], ['flight'], ['sprint']] },

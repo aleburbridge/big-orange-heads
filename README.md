@@ -35,7 +35,7 @@ With the server running, click **Play demo** in the lobby or open `/?demo` on th
 | `/?demo=omega-wishes` | Try Omega Genie boss wishes with 100 starting energy. Aim with a drag or hold G and use the arrow keys for Goo Blob. |
 | `/?demo=omega-arsenal` | Play as the Genie with [all 46 new wishes](docs/omega-arsenal.md). Choose a Special and drag Cast to aim. |
 | `/?demo=omega-runners` | Choose Peaches to try movement, low-ammo and linked reload wishes. |
-| `/?demo=penguins` | Move and aim with separate thumbs. Pick up a weapon and use it. |
+| `/?demo=penguins` | Play as Peaches in a last-penguin-standing showdown. Switch to Grant to watch from overhead. |
 | `/?demo=geen` | Play [Killer Geen Black](spec/big-orange-heads-game.md#killer-geen-black). Fly freely as the Queen and aim your dash with the stick. On the ground, dash in the direction you face. Switch seats to collect berries, jump and throw. On a keyboard, use WASD or arrows to move, Space to dash or jump, and F to throw. |
 | `/?demo=geen&builds` | Choose Peaches for Worker Wings and all three flight upgrades. Drag up to fly and tap the right half to throw. Choose Olive for the three kick wishes. Carry a berry and run into a second one. |
 | `/?demo=geen&builds&seats=3&twist=grounded` | As Grant, hold Right and tap Space twice in quick succession. The second dash launches a Fireball from the next ledge. |
@@ -59,11 +59,11 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 
 ## How a reign works
 
-The opening showdown randomly selects Temple Run or Bumper Balls 64. Everyone competes without interference. The winner becomes the first Genie and chooses one game and twist. Each human win costs the Genie one of two hearts. A Genie win costs each human 15 IQ in the first round of the first reign. Add 5 for each previous reign and 5 for each earlier round in the current reign. The Genie’s penalty wishes add to that loss.
+The opening showdown randomly selects Penguin’s Arena, Temple Run or Bumper Balls 64. Everyone competes without interference. The winner becomes the first Genie and chooses one game and twist. Each human win costs the Genie one of two hearts. A Genie win costs each human 15 IQ in the first round of the first reign. Add 5 for each previous reign and 5 for each earlier round in the current reign. The Genie’s penalty wishes add to that loss.
 
 After each continuing round, pick a personal wish from three options if you won or five if you lost. Copies stack until the reign ends. At zero IQ a human’s next offer forces a head. A head locks IQ at zero and grants two picks on future offers.
 
-The last heart loss skips Results and wishes and draws Temple Run or Bumper Balls 64. The outgoing Genie can interfere every eight seconds. The winning human starts a fresh reign as Genie. See the [game rules](spec/big-orange-heads-game.md).
+The last heart loss skips Results and wishes and draws another showdown. The outgoing Genie watches Penguin’s Arena and can interfere every eight seconds in Temple Run or Bumper Balls 64. The winning human starts a fresh reign as Genie. See the [game rules](spec/big-orange-heads-game.md).
 
 ## Build a native server package
 
@@ -94,7 +94,7 @@ npm run check
 
 The Rust process uses Axum and Tokio to serve static files, isolate rooms and negotiate a private WebRTC connection for each seat. If negotiation fails, it relays messages over local WebSockets. The shared browser runs the TypeScript match. Phones supply inputs and local sensor results. This local build runs independently of Firebase.
 
-- [Gameplay](spec/big-orange-heads-game.md) covers the nine regular games, Bumper Balls 64, ten active wishes, modifiers and scoring.
+- [Gameplay](spec/big-orange-heads-game.md) covers the four regular games, three showdowns, wishes, modifiers and scoring.
 - [Playtest settings](spec/big-orange-heads-options.json) apply to the next game. Rejoining keeps the running game’s original values.
 - [Technical specification](spec/big-orange-heads-technical.md) explains game modules, event ordering, restore behavior and the physical playtest checklist.
 - [UI design guidebook](docs/ui-design.html) includes the [Forum scoreboard](docs/host.html#forum), [Cloud Palace](docs/host.html#palace), [Wish Book](docs/wish-book.html) and [motion curves](docs/motion.html). Open the HTML files locally to turn the scene, separate its layers and compare motion with still poses.

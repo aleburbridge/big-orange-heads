@@ -214,10 +214,13 @@ try {
         await page.locator('dialog').getByRole('button', { name: title, exact: true }).click()
       }
       await page.getByRole('heading', { name: title, exact: true }).waitFor()
-      if (human) await page.locator('.demo-phone select').selectOption('demo-1')
+      if (human || title === 'Penguin’s Arena')
+        await page.locator('.demo-phone select').selectOption(human ? 'demo-1' : 'demo-0')
       assert.equal(await sides.locator('.team-panel .dot-type').count(), 2)
 
-      const format = ['Bumper Balls 64', 'Temple Run'].includes(title) ? 'Genie showdown' : 'Reign 1'
+      const format = ['Bumper Balls 64', 'Temple Run', 'Penguin’s Arena'].includes(title)
+        ? 'Genie showdown'
+        : 'Reign 1'
       assert.equal(await message.locator('.dot-type').first().textContent(), format)
       if (format === 'Genie showdown') {
         assert.match(await page.locator('.room-mark').textContent(), /Genie showdown/)
@@ -247,20 +250,30 @@ try {
       const reduce = title === 'Playing the Ponies'
       if (reduce) await page.emulateMedia({ reducedMotion: 'reduce' })
       // Capture the short entrance while the game initializes its renderer.
-      const flight = page.locator('.round-palace[data-flight="enter"]')
-      const [animations] = await Promise.all([
-        flight.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.animationName)),
+      const [flight] = await Promise.all([
+        page.waitForFunction(() => {
+          const palace = document.querySelector('.round-palace[data-flight="enter"]')
+          const names = palace?.getAnimations({ subtree: true }).map((a) => a.animationName)
+          return names?.includes('sky-dissolve') && names
+        }),
         ready.click(),
       ])
-      assert.ok(animations.includes('sky-dissolve'))
+      const animations = await flight.jsonValue()
+      await flight.dispose()
       for (const name of ['forum-fall', 'pass-camera', 'sky-push', 'bank-near', 'bank-far'])
         assert.equal(animations.includes(name), !reduce, title + ' ' + name)
       await page.locator('.match:not(:has([data-flight], .round-panel)) > .game-screen:visible').waitFor()
       assert.ok(await page.getByRole('region', { name: title, exact: true }).isVisible())
       assert.equal(await page.locator('.scores, .night-sky, .cloud-palace').count(), 0)
       if (reduce) await page.emulateMedia({ reducedMotion: 'no-preference' })
+      // A streaming music request can stay open across games. Wait for the playable views.
       if (title === 'Bumper Balls 64') await waitForIsland(page)
-      await page.waitForLoadState('networkidle')
+      if (title === 'Penguin’s Arena') {
+        await page.locator('.game-screen .penguin-field[data-view="overhead-3d"]').waitFor()
+        const mode = human ? 'first-person-3d' : 'overhead-3d'
+        await phone.locator(`.penguin-eyes[data-view="${mode}"]`).waitFor()
+        assert.equal(await phone.locator('.penguin-stick:visible').count(), human ? 2 : 0)
+      }
 
       await phone.locator('.phone-root > :visible').first().waitFor()
       await phone.getByRole('heading', { name: title, exact: true }).waitFor()

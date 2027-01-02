@@ -6,7 +6,7 @@ One shared screen, 3–8 players and a phone per person. One player is the Genie
 
 Open the game on the shared screen. Each player scans the code, picks a name and a Genie mask, and waves to check their seat. Each phone previews its own selection. The shared lobby Genie keeps Stephane. During play, the Genie always wears their chosen mask, including on Wishes Granted. Once everyone has picked a unique mask, the host or the first player can start.
 
-At Ready, watch the **Demo** beside the game title on the shared screen. Computer players show three examples of the upcoming game, switching every seven seconds. This includes both showdowns. The examples are silent and have no effect on the match. On your phone, the game icon moves against the moon. Tap **I’m ready** below it whenever you’re ready. The round starts as soon as everyone is ready.
+At Ready, watch the **Demo** beside the game title on the shared screen. Computer players show three examples of the upcoming game, switching every seven seconds. This includes all three showdowns. The examples are silent and have no effect on the match. On your phone, the game icon moves against the moon. Tap **I’m ready** below it whenever you’re ready. The round starts as soon as everyone is ready.
 
 ## A reign
 
@@ -55,7 +55,6 @@ Only humans gain or lose IQ. The following changes apply during play, in additio
 | Playing the Ponies | Each backer loses 2 per missed fence, 5 per banana slip and 5 if their horse loses, even when another human wins. Banana Boost prevents the slip. |
 | Async Chess | Earn 1 per capture. Lose 1 if White takes a piece you moved last. A trade moves both pieces. Untouched pieces cost nobody IQ. |
 | Killer Geen Black | Lose 5 per death and 10 more for dying first. Each copy of Brain Dowery the Queen owns adds 5 to the loss per death. Each hive deposit earns 2 for the last Worker to carry, throw or kick that berry. |
-| Penguin’s Arena | Lose 5 for falling off the ice. |
 
 In the first reign, five losses with only the base penalty take IQ from 100 to 85, 65, 40, 10 and finally zero. Individual gains, losses and wishes can change when each human reaches zero. IQ has no upper limit. A task can take you from 100 to 105 IQ. A loss in the opening round of reign 1 with no extra penalties then leaves you with 90. There is no passive protection against that loss.
 
@@ -75,9 +74,6 @@ The TV plays the success effect only on the final Genie win screen, when the Gen
 | Omega Genie | The Genie controls the boss. Runners shoot the eyes and dodge attacks. Each slam costs 20 energy. Move out from under a raised fist before it lands, then jump the shockwave. When the heart opens, the eyes close and only the heart takes bonus damage. Destroy the boss or eliminate every runner. | Watchful, Storm Giant or Glass Cannon change the weak spots and attacks. Stupifying Laser drains 5 extra IQ from each runner hit by the laser. Hurdle Scholar grants 5 IQ for the first successful shockwave jump each round. |
 | Playing the Ponies | The first horse backed by the Genie or a human wins for its side. | Classic or Sprint, which doubles stride distance. |
 | Killer Geen Black | Fill the hive with berries, or knock out every Worker before anyone respawns. | Classic, Pinball, Heavy Air, Bombs Away, Overdrive or Grounded. Bullseye rewards hitting the Queen with a berry. |
-| Penguin’s Arena | Steer, aim and throw snowballs to push the other side off the ice. Pick up weapons for special throws. | Classic, Blizzard for twice as fast reloads or Thin Ice for double push. Ice Fishing grants 5 IQ per pickup. |
-
-In Penguin’s Arena, the TV plays a muffled version of Metallic Madness during Ready and the countdown. The music comes through clearly as play begins, continuing from the same position.
 
 ### Killer Geen Black
 
@@ -289,13 +285,14 @@ Your wishes follow the horse you back each round. The Genie’s wishes stay on E
 
 ## Becoming the Genie
 
-The shared screen labels both games **Genie showdown**. Bumper Balls plays Las Vegas with a digitized sound at Ready and during the countdown. Temple Run plays Running Music with a soft, reverberant mix at Ready. As the clouds leave and the countdown begins, the music gets louder and clearer. Both games play the unfiltered track during gameplay. The track pauses with the game and fades out when the winner appears.
+The shared screen labels all three games **Genie showdown**. Bumper Balls plays Las Vegas with a digitized sound at Ready and during the countdown. Temple Run plays Running Music with a soft, reverberant mix at Ready. As the clouds leave and the countdown begins, the music gets louder and clearer. In Penguin’s Arena, the TV plays a muffled version of Metallic Madness during Ready and the countdown. The music comes through clearly as play begins, continuing from the same position. All three games play the unfiltered track during gameplay. The track pauses with the game and fades out when the winner appears.
 
-At the start of a match, the game picks either showdown with equal odds and goes straight to Ready. All players compete as humans. There is no outgoing Genie, so nobody can throw metal balls or drop anvils. The winner starts Reign 1.
+At the start of a match, the game picks one of the three showdowns with equal odds and goes straight to Ready. All players compete as humans. There is no outgoing Genie, so nobody can throw metal balls or drop anvils. The winner starts Reign 1.
 
-On the last heart loss there are no wishes. The game draws one of two showdowns at random. After the final heart bursts, a three-second Genie showdown announcement on the TV and phones introduces the contest before Ready. Phones hide the Wish Book throughout the showdown. Humans compete individually. The outgoing Genie can interfere after eight seconds of play and again eight seconds after each use. Pauses stop this clock.
+On the last heart loss there are no wishes. The game draws from the same three showdowns with equal odds. After the final heart bursts, a three-second Genie showdown announcement on the TV and phones introduces the contest before Ready. Phones hide the Wish Book throughout the showdown. Humans compete individually. In Bumper Balls and Temple Run, the outgoing Genie can interfere after eight seconds of play and again eight seconds after each use. Pauses stop this clock.
 
 - **Bumper Balls 64.** Drag to steer. The last human on the island wins. Controls stop when the last opponent goes over the edge. The winner appears when the last falling rider hits the water. The outgoing Genie taps the arena to aim a metal ball.
+- **Penguin’s Arena.** Be the last penguin on the ice. Move with your left thumb and aim and throw with your right. Collect a weapon and tap **Use** for a special throw. Everyone has the same strength and reloads in 1.2 seconds. If several penguins remain after 90 seconds, draw a winner uniformly among them. If the last penguins fall together, draw only among those who fell on that final tick. The outgoing Genie watches from overhead and cannot interfere.
 - **Temple Run.** Swipe to change lanes, jump or roll. The first human to reach the fish wins. A close finish uses the crossing time within the simulation step. Only an exact tie for first goes to a random tied runner, with equal chances. The outgoing Genie picks a human to target with an anvil. Watch the shadow and roll at impact, even on a one-lane bridge. Only the Genie drops anvils.
 
 Across all games, roster tickets show large full-color portraits beside names without seat numbers. Humans get distinct Steeplechase faces until all four are used. Larger groups cycle through the four faces. At handoff the outgoing Genie takes the winner’s original Steeplechase portrait, so other humans keep theirs.

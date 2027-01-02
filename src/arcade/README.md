@@ -32,4 +32,4 @@ The [field](raceField.ts) handles automatic strides, rail and peel contacts, sho
 
 ## Other games
 
-[Omega Genie](heart/match.ts) resolves shots, boss attacks and jumps. [Penguin’s Arena](penguins/match.ts) resolves throws, pickups and ring-outs. [Temple Run](temple/match.ts) is a succession showdown alongside [Bumper Balls](../showdown/index.ts). Test both roles from the [solo demo](../../README.md#solo-demo).
+[Omega Genie](heart/match.ts) resolves shots, boss attacks and jumps. [Penguin’s Arena](penguins/match.ts), [Temple Run](temple/match.ts) and [Bumper Balls](../showdown/index.ts) are Genie showdowns. In Penguin’s Arena the outgoing Genie spectates while the humans compete individually. Test both roles from the [solo demo](../../README.md#solo-demo).

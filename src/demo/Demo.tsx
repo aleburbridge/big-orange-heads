@@ -1,5 +1,5 @@
 import { maskStyle, moodOf, portrait } from '../genie/selection'
-import { showdownTitle } from '../showdown'
+import { showdownTitles } from '../showdown/titles'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { HandIcon } from '../HandIcon'
@@ -178,12 +178,11 @@ export default function Demo() {
         <Modal title="New demo" close={() => setPicker(undefined)}>
           <p>Choose a game to reset all four seats.</p>
           <div className="demo-games">
-            <button className="action" onClick={() => start(showdownScenario(options))}>
-              <span>{showdownTitle}</span>
-            </button>
-            <button className="action" onClick={() => start(scenario(options, 'templeRun'))}>
-              <span>Temple Run</span>
-            </button>
+            {Object.entries(showdownTitles).map(([id, title]) => (
+              <button className="action" key={id} onClick={() => start(scenario(options, id))}>
+                <span>{title}</span>
+              </button>
+            ))}
             <button className="action" onClick={() => start(scenario(options, 'reign'))}>
               <span>Full reign</span>
             </button>

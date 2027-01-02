@@ -1,3 +1,4 @@
+import { showdownIds } from '../src/showdown/titles'
 import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
@@ -14,7 +15,7 @@ import type { Frame as ArenaFrame } from '../src/showdown'
 import type { ChessState } from '../src/arcade/chess'
 import type { Ticket } from '../src/arcade/racePhone'
 
-it.each([...Object.keys(games), 'bumperBalls', 'templeRun'])(
+it.each([...Object.keys(games), ...showdownIds])(
   '%s has three independent Ready examples for every twist',
   (id) => {
     expect(exampleCount).toBe(3)

@@ -1,3 +1,4 @@
+import { validatePenguins } from './arcade/penguins/match'
 import type { Game, Options } from './types'
 import { brainFood, isRarity } from './wishes'
 import { validateTemple } from './arcade/temple/rules'
@@ -16,6 +17,7 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
   positive('testing.tapToScreenP95Ms', options.testing?.tapToScreenP95Ms)
   if (!options.minigames || !Object.keys(catalog).length) throw Error('Missing minigames')
   validateTemple(options)
+  validatePenguins(options)
   for (const game of Object.values(catalog)) {
     const distinct = (items: readonly { id: string }[]) =>
       new Set(items.map((i) => i.id)).size === items.length && items.every((i) => i.id)
