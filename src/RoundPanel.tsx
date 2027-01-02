@@ -68,14 +68,25 @@ export function RoundPanel({
   cue,
   mask,
   phone = false,
-  ball,
+  game,
 }: {
   cue: RoundCue
   mask?: Mask
   phone?: boolean
-  ball?: number
+  game: string
 }) {
-  if (cue.kind === 'intro' || (!phone && cue.kind === 'enter')) return null
+  const count = game === 'bumperBalls' && cue.kind === 'countdown' ? cue.count : undefined
+  useLayoutEffect(() => {
+    if (!phone && count) playCountdown(count)
+  }, [count, phone])
+  // The island clock draws these digits on both screens.
+  if (count)
+    return (
+      <span className="read-title" role="status">
+        {count}
+      </span>
+    )
+  if (cue.kind === 'intro' || (cue.kind === 'enter' && (!phone || game === 'bumperBalls'))) return null
   if ('showdown' in cue)
     return (
       <div className={'round-panel showdown-splash cue-' + cue.kind} role="status">
@@ -92,7 +103,6 @@ export function RoundPanel({
     )
   return (
     <div className={'round-panel cue-' + cue.kind} role="status">
-      {cue.kind === 'countdown' && ball && <strong className="ball-number">You're ball {ball}</strong>}
       {cue.kind === 'countdown' ? (
         <CountingHand count={cue.count} mask={mask} onShow={phone ? undefined : playCountdown} />
       ) : (

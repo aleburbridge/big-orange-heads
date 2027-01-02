@@ -797,11 +797,8 @@
   width: min(100%, 22dvh);
 }
 
-.phone .ball-number {
-  position: absolute;
-  top: max(8%, env(safe-area-inset-top));
-  font: 400 clamp(22px, 7cqmin, 40px)/1 var(--display);
-  color: var(--sun);
+.phone-root[inert] .showdown-stick {
+  display: none;
 }
 .phone[data-phase='showdown']:not([data-genie]) {
   height: 100dvh;

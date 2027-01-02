@@ -308,7 +308,7 @@ function Scene({ game: g }: { game: MatchView }) {
       ) : g.iqRecap ? (
         <IqMeters recap={g.iqRecap} game={g} />
       ) : (
-        g.cue && <RoundPanel cue={g.cue} mask={g.genieMask} />
+        g.cue && <RoundPanel game={g.game} cue={g.cue} mask={g.genieMask} />
       )}
     </>
   )

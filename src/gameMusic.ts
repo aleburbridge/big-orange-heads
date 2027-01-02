@@ -28,7 +28,8 @@ export function musicMode(game?: Pick<MatchView, 'phase' | 'cue' | 'paused'>): M
   if (game.cue?.kind === 'result') return 'result'
   if (!isReady(game.phase) && !isLive(game.phase)) return
   if (game.paused) return 'paused'
-  if (game.cue?.kind === 'enter' || game.cue?.kind === 'countdown') return 'countdown'
+  if (game.cue?.kind === 'enter' || game.cue?.kind === 'intro' || game.cue?.kind === 'countdown')
+    return 'countdown'
   if (!game.cue) return isReady(game.phase) ? 'waiting' : 'playing'
 }
 

@@ -7,7 +7,17 @@ import { Progression } from './progression'
 import { startPenguins } from './arcade/penguins'
 import { startTemple } from './arcade/temple'
 import { startShowdown } from './showdown'
-import { flightMs, isLive, isReady, record, type HostPacket, type RoundCue } from './messages'
+import { introTime, spawnMs } from './showdown/intro'
+import type { Showdown } from './showdown/types'
+import {
+  countdownSeconds,
+  flightMs,
+  isLive,
+  isReady,
+  record,
+  type HostPacket,
+  type RoundCue,
+} from './messages'
 
 export const headRevealMs = 5000
 const heartLossMs = 4000
@@ -168,13 +178,7 @@ export class Session {
       return true
     }
     if (phase === 'showdown') {
-      const play =
-        m.state.game === 'penguins'
-          ? startPenguins
-          : m.state.game === 'templeRun'
-            ? startTemple
-            : startShowdown
-      this.current = play({
+      const showdown: Showdown = {
         ...round,
         options: structuredClone(m.options),
         finish: (result) => {
@@ -182,7 +186,13 @@ export class Session {
           if (!winner || !acceptResult(winner.name + ' wins!')) return
           if (this.settle(() => m.finishShowdown(result.winner))) this.publish()
         },
-      })
+      }
+      this.current =
+        m.state.game === 'penguins'
+          ? startPenguins(showdown)
+          : m.state.game === 'templeRun'
+            ? startTemple(showdown)
+            : startShowdown(showdown, () => introTime(this.cue, this.clock.heldFor - this.cueStart))
       return
     }
     let summary = ''
@@ -228,18 +238,19 @@ export class Session {
         if (elapsed < flightMs) return
         this.cueStart = elapsed
         const game = this.match.phase === 'playing' ? this.match.currentGame : undefined
+        const introMs = this.match.state.game === 'bumperBalls' ? spawnMs : game?.introMs
         if (game?.skipCountdown) this.cue = undefined
-        else if (game?.introMs) this.cue = { kind: 'intro', durationMs: game.introMs }
-        else this.cue = { kind: 'countdown', count: 5 }
+        else if (introMs) this.cue = { kind: 'intro', durationMs: introMs }
+        else this.cue = { kind: 'countdown', count: countdownSeconds }
         break
       }
       case 'intro':
         if (elapsed - this.cueStart < cue.durationMs) return
         this.cueStart = elapsed
-        this.cue = { kind: 'countdown', count: 5 }
+        this.cue = { kind: 'countdown', count: countdownSeconds }
         break
       case 'countdown': {
-        const count = 5 - Math.floor((elapsed - this.cueStart) / 1000)
+        const count = countdownSeconds - Math.floor((elapsed - this.cueStart) / 1000)
         if (count === cue.count) return
         this.cue = count > 0 ? { kind: 'countdown', count } : undefined
         break

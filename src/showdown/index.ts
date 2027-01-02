@@ -1,4 +1,4 @@
-import { record } from '../messages'
+import { countdownSeconds, record } from '../messages'
 import type { Game } from '../types'
 import { arenaFrame, createArena, hz, type ArenaView } from './arena'
 import { arenaDisplay } from './view'
@@ -10,7 +10,7 @@ export { prepareShowdown } from './view'
 export type Frame = { arena: ArenaView; cooldown?: number; time: number; epoch: number; genieSeat: number }
 const coordinate = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1
-export function startShowdown(s: Showdown): ReturnType<Game['start']> {
+export function startShowdown(s: Showdown, intro = () => 0): ReturnType<Game['start']> {
   const arena = createArena(s.players, s.genieId, s.random)
   let next = attackSeconds * hz
   const canvas = s.screen.ownerDocument.createElement('canvas')
@@ -28,8 +28,9 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
     epoch = 0
   // Sequence numbers order fast steering against reliable releases. A pause invalidates old packets.
   const received = new Map<string, number>()
-  function send(id: string, reliable = false, snapshot = arenaFrame(arena.view)) {
-    const data: Frame = { arena: snapshot, time: tick / hz, epoch, genieSeat }
+  const displayTime = () => (tick ? tick / hz : intro())
+  function send(id: string, reliable = false, snapshot = arenaFrame(arena.view), time = displayTime()) {
+    const data: Frame = { arena: snapshot, time, epoch, genieSeat }
     if (s.genieId && id === s.genieId) data.cooldown = Math.max(0, (next - tick) / hz)
     s.send(id, data, reliable ? 'reliable' : 'fast')
   }
@@ -40,12 +41,16 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
       tick++
       arena.step(1 / hz)
     }
-    display.draw(arena.view, tick / hz, genieSeat)
+    const time = displayTime()
+    display.draw(arena.view, time, genieSeat)
     const { winner } = arena.view
-    if (winner || tick - lastSent >= hz / 24) {
+    const frameTick = tick || Math.floor(time * hz)
+    const beat = frameTick >= -countdownSeconds * hz && frameTick !== lastSent && lastSent < 0
+    if (winner || beat || frameTick - lastSent >= hz / 24) {
       const snapshot = arenaFrame(arena.view)
-      for (const p of s.players) send(p.id, !!winner || lastSent === -Infinity, snapshot)
-      lastSent = tick
+      const reliable = !!winner || beat || lastSent === -Infinity
+      for (const p of s.players) send(p.id, reliable, snapshot, time)
+      lastSent = frameTick
     }
     if (winner) s.finish({ winner })
     else frame = requestAnimationFrame(update)

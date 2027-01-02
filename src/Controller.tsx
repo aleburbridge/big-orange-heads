@@ -177,7 +177,7 @@ export function Controller(props: ControllerProps) {
                 </>
               )}
             </span>
-            {headerCount && <RoundPanel cue={headerCount} mask={view.genieMask} phone />}
+            {headerCount && <RoundPanel game={view.game} cue={headerCount} mask={view.genieMask} phone />}
             {showBag && (
               <button className="icon" onClick={() => setBag(true)} aria-label="My wishes">
                 <HandIcon name="backpack" />
@@ -213,7 +213,7 @@ export function Controller(props: ControllerProps) {
             </ReadyPrompt>
           )}
           {headerCount ? null : view.cue ? (
-            <RoundPanel cue={view.cue} mask={view.genieMask} phone ball={view.ball} />
+            <RoundPanel game={view.game} cue={view.cue} mask={view.genieMask} phone />
           ) : prompt ? (
             <Choices
               key={prompt.id + (view.paused ? '/paused' : '/live')}

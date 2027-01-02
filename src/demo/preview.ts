@@ -1,7 +1,7 @@
 import defaults from '../../spec/big-orange-heads-options.json'
 import { games } from '../catalog'
 import type { Mask } from '../genie/selection'
-import { flightMs, isLive, type Snapshot } from '../messages'
+import { countdownSeconds, flightMs, isLive, type Snapshot } from '../messages'
 import { Session } from '../session'
 import { DemoBot } from './bots'
 import { example, exampleCount, exampleOffset } from './examples'
@@ -67,7 +67,7 @@ function startExample(
       session.tick()
     }
     if (session.view().cue?.kind === 'countdown') {
-      offset += 5000
+      offset += countdownSeconds * 1000
       session.tick()
     }
     play()

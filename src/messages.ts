@@ -24,6 +24,7 @@ export type RoundCue =
   | { kind: 'result' | 'return'; winner: string; side?: Side }
   | { kind: 'announce' | 'return'; side: 'humans'; showdown: true }
 export const genieHearts = 2
+export const countdownSeconds = 5
 export const flightMs = 1800
 export type Snapshot = {
   ball?: number

@@ -124,6 +124,7 @@ export async function checkDemo(browser, origin, options) {
         .evaluate((path) => path.getAttribute('d').split('M').length - 1),
       average,
     )
+    await checkBumperIntro(demo, origin, pad, ready)
     await checkPenguinMusic(demo, origin, ready)
     await checkPenguins(demo, origin, pad, ready)
     await checkOmegaHud(demo, origin, pad, ready)
@@ -153,6 +154,59 @@ export function waitForIsland(page) {
     const [r, g, b, a] = pixel
     return a === 255 && b > g && b > r
   })
+}
+
+async function checkBumperIntro(demo, origin, pad, ready) {
+  await demo.goto(new URL('?demo=showdown', origin).href)
+  await ready.waitFor()
+  await demo.locator('.demo-phone select').selectOption({ index: 1 })
+  await ready.waitFor()
+  await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 1000)))
+  await ready.click()
+  await demo.locator('[data-flight="enter"]').waitFor()
+  await demo.locator('.game-screen .game-world').waitFor()
+  await pad.locator('.showdown-field .game-world').waitFor()
+  const fields = [
+    demo.locator('.game-screen .showdown-arena'),
+    pad.getByLabel('Drag to steer', { exact: true }),
+  ]
+  for (const field of fields) {
+    await field.evaluate((canvas) => {
+      const ctx = canvas.getContext('2d')
+      const draw = ctx.drawImage.bind(ctx)
+      const label = ctx.fillText.bind(ctx)
+      canvas.names = new Set()
+      ctx.fillText = (text, ...args) => {
+        canvas.names.add(text)
+        label(text, ...args)
+      }
+      ctx.drawImage = (image, x, y, ...args) => {
+        canvas.digit = y / 16
+        draw(image, x, y, ...args)
+      }
+    })
+  }
+  await demo.clock.fastForward(1900)
+  await demo.clock.fastForward(650)
+  await demo.clock.runFor(50)
+  for (const field of fields) {
+    assert.deepEqual(await field.evaluate((c) => [c.names.size, c.digit]), [1, undefined])
+  }
+  await demo.clock.fastForward(900)
+  await demo.clock.runFor(50)
+  for (const field of fields) {
+    assert.deepEqual(await field.evaluate((c) => [c.names.size, c.digit]), [3, undefined])
+  }
+  await demo.clock.fastForward(300)
+  await demo.clock.runFor(50)
+  for (const screen of [demo, pad]) assert.equal(await screen.locator('.round-panel').count(), 0)
+  for (const field of fields) assert.equal(await field.evaluate((c) => c.digit), 5)
+  assert.equal(await pad.locator('.phone-root[inert]').count(), 1)
+  await demo.screenshot({ path: 'test-results/bumper-countdown.png' })
+  await demo.clock.fastForward(5000)
+  await demo.clock.runFor(50)
+  await pad.locator('.phone-root:not([inert]) .showdown-stick').waitFor()
+  await demo.clock.resume()
 }
 
 async function checkPenguinMusic(demo, origin, ready) {

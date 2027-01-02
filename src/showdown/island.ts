@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { countdownSeconds } from '../messages'
+import { spawnHeight } from './intro'
 import { worldRenderer } from '../worldRenderer'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { ocean, oceanBackground } from './water'
@@ -108,7 +110,7 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
   const surface = worldRenderer(hud)
   if (!surface) return
   const { renderer, dispose: releaseWorld } = surface
-  let lastTime = -1
+  let lastTime: number | undefined
   function draw(c: CanvasRenderingContext2D, a: ArenaView, time: number, genieSeat: number) {
     if (renderer.getContext().isContextLost()) throw Error('Lost WebGL')
     const canvas = c.canvas
@@ -126,7 +128,7 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
     if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
     frame(aspect, a.radius)
     island.scale.set(a.radius / 500, 1 / 500, a.radius / 500)
-    sea.update(reduced.matches ? 0 : time)
+    sea.update(reduced.matches ? 0 : Math.max(0, time))
     used = 0
     let falling = false
     // Skip the Genie in seat order, even after a reconnect or elimination.
@@ -148,9 +150,16 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
         falling ||= rider.group.visible
       }
     }
-    for (const p of a.players) {
-      riderFor(p.seat).move(p.x, p.y, p.r, time)
-      disc(shadow, p.x, p.y, p.r * 0.92)
+    const spawning = time < -countdownSeconds
+    const landed = spawning ? [] : a.players
+    for (const [index, p] of a.players.entries()) {
+      const lift = spawning ? spawnHeight(time, index, a.players.length, reduced.matches) : 0
+      if (lift === undefined) continue
+      const rider = riderFor(p.seat)
+      rider.move(p.x, p.y, p.r, Math.max(0, time))
+      rider.group.position.y = lift
+      disc(shadow, p.x, p.y, (p.r * 0.92) / (1 + lift))
+      if (spawning && lift <= 0.1) landed.push(p)
     }
     for (const b of a.metal) {
       const flying = b.age < flightSeconds
@@ -168,7 +177,7 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
     c.resetTransform()
     c.clearRect(0, 0, width, height)
     c.scale(height / 1000, height / 1000)
-    labels(c, camera, a, time, self)
+    labels(c, camera, a, landed, time, self)
     if (clockImage.complete) lastTime = time
     return falling
   }
@@ -187,14 +196,22 @@ function labels(
   c: CanvasRenderingContext2D,
   camera: T.PerspectiveCamera,
   a: ArenaView,
+  landed: ArenaView['players'],
   time: number,
   self?: string,
 ) {
   const w = camera.aspect * 1000
-  if (clockImage.naturalWidth && !a.winner) {
-    const seconds = Math.ceil(a.radius * shrinkSeconds)
-    for (const [i, digit] of [Math.floor(seconds / 10), seconds % 10].entries()) {
-      c.drawImage(clockImage, 0, digit * 16, 16, 16, w / 2 + (i - 1) * 66, 59, 66, 66)
+  if (clockImage.naturalWidth && !a.winner && time >= -countdownSeconds) {
+    if (time < 0) {
+      c.save()
+      c.imageSmoothingEnabled = false
+      c.drawImage(clockImage, 0, -time * 16, 16, 16, w / 2 - 60, 12, 120, 120)
+      c.restore()
+    } else {
+      const seconds = Math.ceil(a.radius * shrinkSeconds)
+      for (const [i, digit] of [Math.floor(seconds / 10), seconds % 10].entries()) {
+        c.drawImage(clockImage, 0, digit * 16, 16, 16, w / 2 + (i - 1) * 66, 59, 66, 66)
+      }
     }
   }
   if (time >= nameLabelSeconds) return
@@ -206,13 +223,14 @@ function labels(
   const size = self ? 44 : 32
   c.font = '900 ' + size + 'px "Orange Hand",sans-serif'
   c.lineWidth = size * 0.19
-  const riders = a.players.map((p) => {
+  const riders = landed.map((p) => {
     const foot = new T.Vector3(p.x, 0, p.y).project(camera)
     const head = new T.Vector3(p.x, 2 * p.r + 0.24, p.y).project(camera)
     return { p, x: ((foot.x + 1) * w) / 2, top: (1 - head.y) * 500, bottom: (1 - foot.y) * 500 }
   })
   // Prefer a caption below the ball. Move it above if another rider is in the way.
-  const occupied = [{ x: w / 2, top: 59, bottom: 125, half: 66 }, ...riders.map((r) => ({ ...r, half: 54 }))]
+  const clock = time < 0 ? { top: 0, bottom: 140 } : { top: 59, bottom: 125 }
+  const occupied = [{ x: w / 2, ...clock, half: 66 }, ...riders.map((r) => ({ ...r, half: 54 }))]
   for (const { p, x: anchor, top, bottom } of riders) {
     const text = p.seat + ' ' + (p.id === self ? 'YOU' : p.name)
     const half = Math.min(86, c.measureText(text).width / 2) + 6

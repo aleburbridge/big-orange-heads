@@ -10,6 +10,7 @@ it('switches to the countdown mix on entrance and stays silent after results unt
   expect(mode('ready')).toBe('waiting')
   expect(mode('showdownReady')).toBe('waiting')
   expect(mode('showdown', { kind: 'enter' })).toBe('countdown')
+  expect(mode('showdown', { kind: 'intro', durationMs: 1800 })).toBe('countdown')
   expect(mode('playing', { kind: 'countdown', count: 1 })).toBe('countdown')
   expect(mode('showdown')).toBe('playing')
   expect(mode('playing')).toBe('playing')

@@ -2,6 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
 import { showdownScenario } from '../src/demo/scenario'
+import { flightMs } from '../src/messages'
+import { spawnHeight, spawnMs } from '../src/showdown/intro'
 import { Session } from '../src/session'
 import { type Frame } from '../src/showdown'
 import { arenaDisplay } from '../src/showdown/view'
@@ -94,7 +96,7 @@ it('does not mount a late island after leaving the round', async () => {
   expect(createIsland).not.toHaveBeenCalled()
 })
 
-it('keeps sending frames and settles a real showdown after a draw failure', async () => {
+function startIsland(roundScreens = false) {
   const pen = context()
   const screen = {
     ownerDocument: { createElement: () => ({ getContext: () => pen, setAttribute() {}, remove() {} }) },
@@ -116,11 +118,16 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
   const game = new Session(state, {
     screen,
     games,
+    roundScreens,
     random: () => 0.5,
     clock: () => now,
     changed() {},
-    send(id, packet) {
-      if (id === state.genie && packet.type === 'control') frames.push(packet.data as Frame)
+    send(id, packet, delivery) {
+      if (id === state.genie && packet.type === 'control') {
+        const frame = packet.data as Frame
+        if (frame.time >= -5 && frame.time <= 0) expect(delivery).toBe('reliable')
+        frames.push(frame)
+      }
     },
   })
   const portraits = new Map(game.checkpoint().players.map((p) => [p.id, p.face]))
@@ -129,12 +136,66 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
   const roundId = game.view().roundId
   function advance(ms: number) {
     now += ms
+    game.tick()
     const frame = next
     next = undefined
-    frame!()
+    frame?.()
   }
   game.start()
   for (const p of state.players) game.input(p.id, { type: 'ready', roundId })
+  return {
+    game,
+    state,
+    frames,
+    roundId,
+    advance,
+    portraits,
+    visible,
+    get next() {
+      return next
+    },
+  }
+}
+
+it('lands the riders before five reliable beats without spending play time, even across a pause', async () => {
+  const { game, state, frames, roundId, advance } = startIsland(true)
+  await vi.dynamicImportSettled()
+  const first = frames[0]
+  advance(flightMs)
+  expect(game.view().cue?.kind).toBe('intro')
+  advance(600)
+  const time = frames.at(-1)!.time
+  for (const reduced of [false, true]) {
+    expect(spawnHeight(time, 0, 8, reduced)).toBeDefined()
+    expect(spawnHeight(time, 7, 8, reduced)).toBeUndefined()
+  }
+  const ids = state.players.map((p) => p.id)
+  game.connections(new Set(ids.slice(1)))
+  advance(9000)
+  game.connections(new Set(ids))
+  game.input(ids[0], { type: 'ready', roundId })
+  expect(frames.at(-1)!.time).toBe(time)
+  advance(spawnMs - 601)
+  expect(game.view().cue?.kind).toBe('intro')
+  expect(spawnHeight(frames.at(-1)!.time, 7, 8, false)).toBe(0)
+  for (let count = 5; count > 0; count--) {
+    advance(count === 5 ? 1 : 1000)
+    expect(game.view().cue).toEqual({ kind: 'countdown', count })
+    expect(frames.at(-1)).toMatchObject({ time: -count, arena: first.arena, cooldown: 8 })
+  }
+  advance(999)
+  expect(game.view().now()).toBe(0)
+  advance(1)
+  expect(game.view().cue).toBeUndefined()
+  expect(frames.at(-1)!.time).toBe(0)
+  advance(100)
+  expect(frames.at(-1)!.arena.radius).toBeLessThan(1)
+  game.dispose()
+})
+
+it('keeps sending frames and settles a real showdown after a draw failure', async () => {
+  const island = startIsland()
+  const { game, state, frames, roundId, advance, portraits, visible } = island
   await vi.dynamicImportSettled()
   const control = (seq: number, kind: string, x: number) =>
     game.input(state.genie, { type: 'control', roundId, data: { kind, x, y: 0, epoch: 0, seq } })
@@ -162,10 +223,9 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
   expect(saved.players[1].mask).toBe('oni')
   for (const player of saved.players)
     expect(player).toMatchObject({ iq: 100, hasOrangeHead: false, wishIds: [] })
-  now += 3600
-  game.tick()
+  advance(3600)
   expect(game.checkpoint()).toMatchObject({ phase: 'game', offers: [{ playerId: saved.genie }] })
-  expect(next).toBeUndefined()
+  expect(island.next).toBeUndefined()
   expect(draw).toHaveBeenCalledOnce()
   expect(dispose).toHaveBeenCalledOnce()
   game.dispose()
