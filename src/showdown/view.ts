@@ -1,20 +1,43 @@
 import type { ArenaView } from './arena'
 import type { createIsland } from './island'
 
-export async function prepareShowdown() {
+async function load(signal: AbortSignal) {
   if (typeof WebGL2RenderingContext === 'undefined') return
   try {
     const { loadModels, createIsland } = await import('./island')
-    const models = await loadModels()
+    if (signal.aborted) return
+    const models = await loadModels(signal)
     return (canvas: HTMLCanvasElement, self?: string) => createIsland(models, canvas, self)
   } catch (error) {
-    console.warn('Could not load island', error)
+    if (!signal.aborted) console.warn('Could not load island', error)
   }
+}
+
+// Ready warms one display. Each active display takes exclusive ownership so
+// stopping a preview cannot close a live island's bitmaps.
+let prepared: ReturnType<typeof startLoading> | undefined
+function startLoading() {
+  const controller = new AbortController()
+  return { controller, ready: load(controller.signal) }
+}
+
+export function prepareShowdown() {
+  const next = (prepared ??= startLoading())
+  function cancel() {
+    if (prepared !== next) return
+    prepared = undefined
+    next.controller.abort()
+  }
+  void next.ready.then((create) => {
+    if (!create) cancel()
+  })
+  return cancel
 }
 
 export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
   let island: ReturnType<typeof createIsland> | undefined
-  let stopped = false
+  const { controller, ready } = prepared ?? startLoading()
+  prepared = undefined
   let rescue = 0
   let pending: [ArenaView, number, number] | undefined
 
@@ -28,7 +51,7 @@ export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
     pen.fillText(text, width / 2, height / 2, width * 0.9)
   }
   function stop() {
-    stopped = true
+    controller.abort()
     if (rescue) cancelAnimationFrame(rescue)
     pending = undefined
     const current = island
@@ -47,7 +70,7 @@ export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
     stop()
   }
   function draw(arena: ArenaView, time: number, genieSeat: number) {
-    if (stopped) return
+    if (controller.signal.aborted) return
     if (!island) {
       // A phone may receive just one frame for the whole countdown.
       pending = [arena, time, genieSeat]
@@ -69,9 +92,9 @@ export function arenaDisplay(pen: CanvasRenderingContext2D, self?: string) {
     }
   }
   message('Loading island…')
-  void prepareShowdown()
+  void ready
     .then((create) => {
-      if (stopped) return
+      if (controller.signal.aborted) return
       island = create?.(pen.canvas, self)
       if (!island) return failed()
       if (pending) draw(...pending)

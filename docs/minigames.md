@@ -40,7 +40,7 @@ Use `round.now()` for game time. For continuous physics, advance in fixed steps 
 
 Size canvas buffers to the visible field and device density. [Killer Geen and Omega Genie](../src/arcade/fieldCanvas.ts) keep 16:9 world coordinates at every size. Omega Genie draws its stop-motion puppet on a separate layer so the browser can reuse it while the action continues. A paused field must survive a resize. A phone that finishes interpolating can wait for its next packet, image load or resize.
 
-For a 3D field, [mount WebGL behind the 2D labels](../src/worldRenderer.ts). Penguin’s Arena and Bumper Balls require a WebGL 2 context. Keep the input surface stable while loading and show a short message if the browser cannot create the context. Bumper Balls uses the island camera for targeting. Copying an entire WebGL frame into a 2D canvas can block the main thread until rendering finishes.
+For a 3D field, [mount WebGL behind the 2D labels](../src/worldRenderer.ts). Create one [worldAssets](../src/worldAssets.ts) instance per display. Load GLBs with `model(url)` and put the rendered objects in its `world`. Abort the display on failure or stop to release decoded resources. A rotating preview can pass its stable root as the second argument to reuse downloaded files across examples. Penguin’s Arena and Bumper Balls require a WebGL 2 context. Keep the input surface stable while loading and show a short message if the browser cannot create the context. Bumper Balls uses the island camera for targeting. Copying an entire WebGL frame into a 2D canvas can block the main thread until rendering finishes.
 
 ## End the round once
 

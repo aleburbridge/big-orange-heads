@@ -1,78 +1,22 @@
 import * as T from 'three'
 import { worldRenderer } from '../../worldRenderer'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { worldAssets } from '../../worldAssets'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { asset } from './audio'
 import { hz, type Frame } from './match'
 import bonusesUrl from '../../../assets/penguins/powerups/bonuses.glb?url'
 import { pickups, fromMission, playerScale, mapScale, reach, projectileRadius } from './ice'
 import { terrain } from './terrain'
-import type { Camera } from './view'
-
-// A rotating display can keep the downloaded files until it unmounts. Each
-// scene still owns its decoded bitmaps, actors and WebGL context.
-const sources = new WeakMap<HTMLElement, Map<string, Blob>>()
+import { asset, type Camera } from './view'
 
 export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
+  signal.throwIfAborted()
   // A missing context cannot be fixed by retrying the model downloads.
   const surface = worldRenderer(canvas)
   if (!surface) return null
   const { renderer, dispose } = surface
-  const world = new T.Scene()
-  signal.addEventListener('abort', () => {
-    world.traverse((o) => {
-      if (o instanceof T.Mesh) {
-        o.geometry.dispose()
-        for (const m of [o.material].flat()) m.dispose()
-        if (o instanceof T.SkinnedMesh) o.skeleton.dispose()
-      }
-    })
-    dispose()
-  })
-  const files = reuseFor && (sources.get(reuseFor) ?? new Map<string, Blob>())
-  async function fetchAsset(name: string) {
-    const cached = files?.get(name)
-    if (cached) return new Response(cached)
-    const response = await fetch(name, { signal, cache: 'no-cache' })
-    if (!response.ok) throw Error(name + ' HTTP ' + response.status)
-    if (!files) return response
-    const file = await response.blob()
-    files.set(name, file)
-    return new Response(file)
-  }
-  const texture = async (name: string) => {
-    const response = await fetchAsset(asset(name))
-    const bitmap = await createImageBitmap(await response.blob())
-    if (signal.aborted) {
-      bitmap.close()
-      throw Error('Stopped')
-    }
-    const map = new T.Texture(bitmap)
-    map.colorSpace = T.SRGBColorSpace
-    map.wrapS = map.wrapT = T.RepeatWrapping
-    map.needsUpdate = true
-    signal.addEventListener('abort', () => {
-      map.dispose()
-      bitmap.close()
-    })
-    return map
-  }
-  const modelFrom = async (name: string) => {
-    const response = await fetchAsset(name)
-    const gltf = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '')
-    gltf.scene.traverse((o) => {
-      if (!(o instanceof T.Mesh)) return
-      const map = o.material.map as T.Texture | undefined
-      if (!map) return
-      const release = () => {
-        map.dispose()
-        map.image?.close?.()
-      }
-      if (signal.aborted) release()
-      else signal.addEventListener('abort', release, { once: true })
-    })
-    return gltf
-  }
+  const { world, model: modelFrom, texture: textureFrom } = worldAssets(signal, reuseFor)
+  signal.addEventListener('abort', dispose, { once: true })
+  const texture = (name: string) => textureFrom(asset(name))
   const [model, ice, drifts, rock, wall, water, snow, bonuses, skins] = await Promise.all([
     modelFrom(asset('penguin.glb')),
     texture('snow1.jpg'),
@@ -173,7 +117,6 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
     return { group, shade, animate }
   }
   const actors: ReturnType<typeof actor>[] = []
-  if (reuseFor && files) sources.set(reuseFor, files)
   return (f: Frame, cam: Camera, reduced: boolean) => {
     if (renderer.getContext().isContextLost()) throw Error('Lost WebGL')
     const { width: w, height: h } = canvas

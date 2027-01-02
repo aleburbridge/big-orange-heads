@@ -51,7 +51,6 @@ export function terrain(snow: T.Texture, drifts: T.Texture, rock: T.Texture, wal
   const rim = wall.clone()
   rim.repeat.set(0.075, 1 / depth)
   const sides = new T.MeshBasicMaterial({ map: rim, color: 0x8ad7ff })
-  sides.addEventListener('dispose', () => rim.dispose())
   const floe = new T.Mesh(shape, [lid, sides])
   floe.rotation.x = -Math.PI / 2
   floe.position.y = -depth

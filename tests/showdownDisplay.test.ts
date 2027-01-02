@@ -6,13 +6,13 @@ import { flightMs } from '../src/messages'
 import { spawnHeight, spawnMs } from '../src/showdown/intro'
 import { Session } from '../src/session'
 import { type Frame } from '../src/showdown'
-import { arenaDisplay } from '../src/showdown/view'
+import { arenaDisplay, prepareShowdown } from '../src/showdown/view'
 
 const draw = vi.fn((): boolean => {
   throw Error('failed frame')
 })
 const dispose = vi.fn()
-const loadModels = vi.fn(async () => ({}))
+const loadModels = vi.fn(async (signal: AbortSignal) => ({ signal }))
 const createIsland = vi.fn(() => ({ draw, dispose, target: () => ({ x: 1, y: 1 }) }))
 vi.mock('../src/showdown/island', () => ({ loadModels, createIsland }))
 
@@ -32,6 +32,33 @@ function context() {
     fillText: vi.fn(),
   } as unknown as CanvasRenderingContext2D
 }
+
+it('releases unused Ready models, retries failed preloads and hands each loaded island to one display', async () => {
+  const pen = context()
+  const leave = prepareShowdown()
+  await vi.dynamicImportSettled()
+  leave()
+  expect(loadModels.mock.calls[0][0].aborted).toBe(true)
+
+  loadModels.mockRejectedValueOnce(Error('offline'))
+  prepareShowdown()
+  await vi.dynamicImportSettled()
+  const cancel = prepareShowdown()
+  await vi.dynamicImportSettled()
+  const host = arenaDisplay(pen)
+  cancel()
+  const phone = arenaDisplay(context(), 'pip')
+  await vi.dynamicImportSettled()
+  expect(loadModels).toHaveBeenCalledTimes(4)
+  const hostSignal = loadModels.mock.calls[2][0]
+  const phoneSignal = loadModels.mock.calls[3][0]
+  expect(hostSignal.aborted).toBe(false)
+  host.stop()
+  expect(hostSignal.aborted).toBe(true)
+  expect(phoneSignal.aborted).toBe(false)
+  phone.stop()
+  expect(phoneSignal.aborted).toBe(true)
+})
 
 it('stops aiming and releases unavailable, failed or late islands', async () => {
   await checkNoWebGL()

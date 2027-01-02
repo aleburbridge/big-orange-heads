@@ -1,7 +1,8 @@
 import { blastRadius, blastTicks, hz, knockback, type Frame } from './match'
 import { pickups, halfDepth, halfWidth, projectileRadius } from './ice'
-import { asset } from './audio'
 import type { scene } from './scene'
+
+export const asset = (name: string) => import.meta.env.BASE_URL + 'penguins/' + name
 
 type Pen = CanvasRenderingContext2D
 export type Camera = ReturnType<typeof camera>

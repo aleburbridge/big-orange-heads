@@ -75,8 +75,8 @@ function titleOf(g: MatchView) {
 
 function Stage({ game: g }: { game: MatchView }) {
   useEffect(() => {
-    if (g.phase === 'showdownReady' && g.game === 'bumperBalls') prepareShowdown()
-  }, [g.phase])
+    if (g.phase === 'showdownReady' && g.game === 'bumperBalls') return prepareShowdown()
+  }, [g.phase, g.game])
   const title = titleOf(g)
   const result = sideName(g.winner) + ' won the round'
   const person = g.genieName

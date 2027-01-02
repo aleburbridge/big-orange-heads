@@ -2,7 +2,7 @@ import * as T from 'three'
 import { countdownSeconds } from '../messages'
 import { spawnHeight } from './intro'
 import { worldRenderer } from '../worldRenderer'
-import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
+import { worldAssets } from '../worldAssets'
 import { ocean, oceanBackground } from './water'
 import { makeRider } from './rider'
 import digits from './countdown.png'
@@ -10,18 +10,12 @@ import source from './bumper.glb?url'
 import { flightSeconds, shrinkSeconds, type ArenaView } from './arena'
 
 const nameLabelSeconds = 10
-let clockImage: HTMLImageElement
-let models: Promise<GLTF> | undefined
-export function loadModels() {
-  if (!models) {
-    clockImage = new Image()
-    clockImage.src = digits
-    models = new GLTFLoader().loadAsync(source).catch((error) => {
-      models = undefined
-      throw error
-    })
-  }
-  return models
+
+export async function loadModels(signal: AbortSignal) {
+  const { world, model } = worldAssets(signal)
+  const clockImage = new Image()
+  clockImage.src = digits
+  return { scene: world, gltf: await model(source), clockImage }
 }
 
 // Positions on the playing surface are (x, 0, y). Use the actual render
@@ -61,8 +55,11 @@ export function arenaCamera() {
   return { camera, frame, target, placeMetal }
 }
 
-export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) {
-  const scene = new T.Scene()
+export function createIsland(
+  { scene, gltf, clockImage }: Awaited<ReturnType<typeof loadModels>>,
+  hud: HTMLCanvasElement,
+  self?: string,
+) {
   scene.background = new T.Color(oceanBackground)
   const { camera, frame, target, placeMetal } = arenaCamera()
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -177,18 +174,14 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
     c.resetTransform()
     c.clearRect(0, 0, width, height)
     c.scale(height / 1000, height / 1000)
-    labels(c, camera, a, landed, time, self)
+    labels(c, camera, a, landed, time, clockImage, self)
     if (clockImage.complete) lastTime = time
     return falling
   }
   return {
     draw,
     target,
-    dispose() {
-      // Drop the cached geometry and its WebGL listeners between matches.
-      models = undefined
-      releaseWorld()
-    },
+    dispose: releaseWorld,
   }
 }
 
@@ -198,6 +191,7 @@ function labels(
   a: ArenaView,
   landed: ArenaView['players'],
   time: number,
+  clockImage: HTMLImageElement,
   self?: string,
 ) {
   const w = camera.aspect * 1000
