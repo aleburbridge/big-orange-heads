@@ -10,7 +10,7 @@ try {
   const errors = []
   page.on('requestfailed', (request) => errors.push(request.url()))
   page.on('pageerror', (error) => errors.push(error.message))
-  const open = (file, hash = '') => page.goto(pathToFileURL('docs/' + file + '.html').href + hash)
+  const open = (file, hash = '') => page.goto(pathToFileURL('studies/' + file + '.html').href + hash)
   await open('ui-design')
   const missing = await page
     .locator('nav a')
@@ -63,6 +63,11 @@ try {
   }
   await open('host', '#forum')
   assert.equal(await page.locator('.forum-face').count(), 2)
+  const layers = await page
+    .locator('.forum-face image')
+    .evaluateAll((images) => images.map((image) => image.getAttribute('href')))
+  assert.equal(new Set(layers).size, 10)
+  assert.equal(await page.locator('.perk image[href="../assets/sprites/host-perk.svg"]').count(), 1)
   await checkControls(page.locator('.jumbotron'))
   await page.locator('a[href="#palace"]').click()
   await page.waitForSelector('[data-view="palace"]')
@@ -83,8 +88,19 @@ try {
   await page.locator('.pick').last().click()
   await page.locator('.seal').click()
   assert.equal(await page.locator('.seal').textContent(), 'Choose again')
+  // Missing fragment IDs do not trigger requestfailed.
+  await page.goto(pathToFileURL('assets/sprites/host-forum.svg').href)
+  for (const href of layers) {
+    assert.ok(href.startsWith('../assets/sprites/host-forum.svg#'))
+    assert.equal(await page.locator('#' + href.split('#')[1]).count(), 1)
+  }
+  await open('backgrounds', '#clouds-1')
+  await page.waitForSelector('#sky canvas')
+  assert.equal(await page.locator('#sky canvas').count(), 4)
+  await page.locator('[data-design="orrery"]').click()
+  assert.equal(await page.locator('#sky canvas').count(), 5)
   assert.deepEqual(errors, [])
-  console.log('Guide, host views and Wish Book passed offline.')
+  console.log('Guide, host views, Wish Book and backdrops passed offline.')
 } finally {
   await browser.close()
 }

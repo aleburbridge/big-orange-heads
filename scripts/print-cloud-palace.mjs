@@ -15,8 +15,8 @@ try {
       body: '<body style="margin:0"><main style="height:100vh"></main></body>',
     })
   })
-  await page.goto('http://study.test/docs/')
-  await page.addScriptTag({ path: 'docs/backdrops.js' })
+  await page.goto('http://study.test/studies/')
+  await page.addScriptTag({ path: 'studies/backdrops.js' })
   const sheets = await page.evaluate(async (phone) => {
     await prints
     const stage = document.querySelector('main')
@@ -25,7 +25,7 @@ try {
   }, phone)
   // The controller positions the two planets separately and reuses its own loose stars.
   const names = phone ? ['meteors', 'atlas', 'orbits', null, null] : ['stars', 'moon', 'far', 'near']
-  if (sheets.length !== names.length) throw Error('Check the sky layer order in docs/backdrops.js')
+  if (sheets.length !== names.length) throw Error('Check the sky layer order in studies/backdrops.js')
   await mkdir('assets/sprites/sky', { recursive: true })
   for (const [i, name] of names.entries()) {
     if (!name) continue

@@ -9,9 +9,9 @@ const result = spawnSync(
     '--locked',
     // Avoid waiting for a concurrent build of the game server.
     '--target-dir',
-    'scripts/asset-lint/target',
+    'scripts/lint-assets/target',
     '--manifest-path',
-    'scripts/asset-lint/Cargo.toml',
+    'scripts/lint-assets/Cargo.toml',
     '--',
     ...process.argv.slice(2),
   ],

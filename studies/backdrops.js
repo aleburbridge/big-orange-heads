@@ -1,4 +1,4 @@
-// The stock comes from docs/clippings.json. All masks below cut the original prints.
+// The stock comes from spec/clippings.json. All masks below cut the original prints.
 const stock = {}
 const prints = Promise.all(
   'black teal hercules meteor moon saturn chart eclipse planet plum gold cream clouds ruby star'

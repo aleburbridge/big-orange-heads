@@ -12,7 +12,7 @@ if (
   (existsSync(hooks) && readdirSync(hooks).some((name) => !name.endsWith('.sample')))
 ) {
   console.warn(
-    'Existing Git hooks preserved. Add node scripts/asset-lint.mjs --staged to your pre-commit hook.',
+    'Existing Git hooks preserved. Run .githooks/pre-commit from your pre-commit hook and propagate its exit status.',
   )
   process.exit(0)
 }

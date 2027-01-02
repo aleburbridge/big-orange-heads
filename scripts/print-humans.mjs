@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { readFile, writeFile } from 'node:fs/promises'
-const register = JSON.parse(await readFile('docs/clippings.json', 'utf8'))
+const register = JSON.parse(await readFile('spec/clippings.json', 'utf8'))
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage()

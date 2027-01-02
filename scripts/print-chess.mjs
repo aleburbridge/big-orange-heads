@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
-const { assets, clippings } = JSON.parse(await readFile('docs/clippings.json', 'utf8'))
+const { assets, clippings } = JSON.parse(await readFile('spec/clippings.json', 'utf8'))
 const photo = await readFile('assets/sprites/chess/white-pieces.webp', 'base64')
 const pieces = Object.entries(assets).filter(([, [index]]) => clippings[index]?.[0] === 'white-pieces.png')
 const browser = await chromium.launch()

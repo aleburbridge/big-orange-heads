@@ -4,7 +4,7 @@ import { chromium } from 'playwright'
 import { format, resolveConfig } from 'prettier'
 import { preview } from 'vite'
 
-const file = 'docs/host.html'
+const file = 'studies/host.html'
 const source = await readFile(file, 'utf8')
 const server = await preview({
   base: '/big-orange-heads/',
@@ -33,7 +33,8 @@ try {
     )
     const still = await race.evaluate((canvas) => canvas.toDataURL('image/webp', 0.92))
     await writeFile('assets/sprites/host-preview.webp', Buffer.from(still.split(',')[1], 'base64'))
-    const print = await page.locator('.match .depth-scene').evaluate((scene) => {
+    const styles = await readFile('src/jumbotron.css', 'utf8')
+    const { print, forum, perk } = await page.locator('.match .depth-scene').evaluate((scene, styles) => {
       const copy = scene.cloneNode(true)
       copy.removeAttribute('style')
       const poster = document.createElement('img')
@@ -48,8 +49,39 @@ try {
             url.replace('/big-orange-heads/assets/sprites/art/', '../assets/sprites/art/'),
           )
       }
-      return copy.outerHTML
-    })
+      // Local files cannot load external <use> references. Keep both faces in one
+      // sprite so the return can reuse the front's paths and score by ID.
+      // Allow eight units on each side for strokes that extend beyond the 480 × 360 face.
+      const layers = []
+      const css = new CSSStyleSheet()
+      css.replaceSync(styles)
+      const paint = Array.from(css.cssRules)
+        .filter(
+          (rule) => rule.selectorText && copy.querySelector(`.forum-face svg :is(${rule.selectorText})`),
+        )
+        .map((rule) => rule.cssText)
+      for (const svg of copy.querySelectorAll('.forum-face > svg')) {
+        const face = svg.closest('.return') ? 'return' : 'front'
+        const id = face + '-' + svg.getAttribute('class')
+        layers.push(`<g id="${id}">${svg.innerHTML}</g>`)
+        svg.innerHTML = `<image href="../assets/sprites/host-forum.svg#${id}" x="-8" y="-8" width="496" height="376"/>`
+      }
+      const forum = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 496 376">
+<style>
+svg { font: 23px Impact, 'Arial Narrow', sans-serif; color: #fff9e9; fill: currentColor; text-anchor: middle; text-transform: uppercase }
+svg:has(:target) > g:not(:target), svg:not(:has(:target)) > g[id^="return-"] { display: none }
+${paint.join('\n')}
+</style>
+${layers.join('\n')}
+</svg>
+`
+      const icon = copy.querySelector('.perk svg')
+      const perk = icon.outerHTML.replace('currentColor', '#faefd9')
+      icon.innerHTML = '<image href="../assets/sprites/host-perk.svg" width="24" height="24"/>'
+      return { print: copy.outerHTML, forum, perk }
+    }, styles)
+    await writeFile('assets/sprites/host-forum.svg', forum)
+    await writeFile('assets/sprites/host-perk.svg', perk + '\n')
     const area = /<!-- begin host print -->[\s\S]*?<!-- end host print -->/
     if (!area.test(source) || !print.includes('forum-face')) throw Error('Check host print and Ready scene')
     const updated = source.replace(

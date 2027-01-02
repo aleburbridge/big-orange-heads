@@ -217,18 +217,18 @@ fn main() -> ExitCode {
         [] => false,
         [flag] if flag == "--staged" => true,
         _ => {
-            eprintln!("Usage: asset-lint [--staged]");
+            eprintln!("Usage: lint-assets [--staged]");
             return ExitCode::FAILURE;
         }
     };
     match check(staged) {
         Ok(0) => ExitCode::SUCCESS,
         Ok(count) => {
-            eprintln!("asset-lint: {count} violations. See assets/AGENTS.md.");
+            eprintln!("lint-assets: {count} violations. See assets/AGENTS.md.");
             ExitCode::FAILURE
         }
         Err(error) => {
-            eprintln!("asset-lint: {error}");
+            eprintln!("lint-assets: {error}");
             ExitCode::FAILURE
         }
     }
@@ -303,7 +303,7 @@ mod tests {
 
     #[test]
     fn inspects_empty_directories_and_file_types_in_the_working_tree() {
-        let root = std::env::temp_dir().join(format!("asset-lint-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("lint-assets-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
         fs::create_dir(root.join("audio")).unwrap();
         fs::write(root.join("AGENTS.md"), "").unwrap();

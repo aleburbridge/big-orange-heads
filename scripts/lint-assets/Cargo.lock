@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "asset-lint"
+name = "lint-assets"
 version = "0.1.0"

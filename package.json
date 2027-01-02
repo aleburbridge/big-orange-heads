@@ -5,7 +5,8 @@
   "version": "1.0.0",
   "scripts": {
     "prepare": "node scripts/install-hooks.mjs",
-    "asset-lint": "node scripts/asset-lint.mjs",
+    "lint-docs": "node scripts/lint-docs.mjs",
+    "lint-assets": "node scripts/lint-assets.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:pages": "npm run build -- --mode pages --base /big-orange-heads/ --outDir release/pages && node -e \"require('node:fs').copyFileSync('spec/big-orange-heads-options.json', 'release/pages/big-orange-heads-options.json')\"",

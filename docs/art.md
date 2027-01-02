@@ -38,7 +38,7 @@ The flinch uses the Rounded pose from the Genie hand rig (`genie-hands/Genie.ble
 
 The [board](../assets/sprites/art/chess/) and [fonts](../assets/fonts/) come from the supplied [Chess.com play page](https://www.chess.com/play/online) export, `www_chess_com`. The fonts and SVGs retain their original contents. The board texture uses lossless WebP. File names omit download timestamps. The square backgrounds use the two main colors of `200.webp` directly in CSS.
 
-The [clock face](../assets/sprites/arcade/chessClock.svg) uses the saved HTML’s inline SVG. The [styles](../src/arcade/chess.css) adapt the supplied board layout, player, clock and vertical move list styles. The Chess V3 font supplies the clock digits, piece symbols, crown and flag. The [clipping register](clippings.json) lists the supplied files. These assets are for the local adaptation. Confirm redistribution rights before publishing.
+The [clock face](../assets/sprites/arcade/chessClock.svg) uses the saved HTML’s inline SVG. The [styles](../src/arcade/chess.css) adapt the supplied board layout, player, clock and vertical move list styles. The Chess V3 font supplies the clock digits, piece symbols, crown and flag. The [clipping register](../spec/clippings.json) lists the supplied files. These assets are for the local adaptation. Confirm redistribution rights before publishing.
 
 The editable set (`chess/chess-pieces.blend`) comes from `source/chess set.glb` in the supplied `chess-set.zip`. The archive included no creator or license information. The scene isolates one of each piece per side, joins the black king, repairs overlapping geometry, normalizes the heights and adds polished ivory and dark finishes. The mobile set uses 19,400 triangles across twelve pieces.
 
@@ -46,7 +46,7 @@ Run `blender -b "$BOH_BLENDER/chess/chess-pieces.blend" --python-exit-code 1 -P 
 
 The [earlier board photograph](../assets/sprites/chess/white-pieces.webp) and [cutout printer](../scripts/print-chess.mjs) are archived with the previous set. Distribution rights for the photograph are unverified.
 
-The [chess sound effects](../assets/audio/chess) use eleven MP3s from the supplied Chess.com puzzle page export. The saved online board theme references its sound set by remote URL. Only the puzzle effects were present locally. The [host sound bank](../src/arcade/chessAudio.ts) plays the landing portions of the two hop clips for moves, the impact from the explosion for captures, and puzzle feedback for checks, promotions, invalid moves and results. The ten-second warning uses the supplied clock effect. The [clipping register](clippings.json) records the original filenames. Playback uses local files only.
+The [chess sound effects](../assets/audio/chess) use eleven MP3s from the supplied Chess.com puzzle page export. The saved online board theme references its sound set by remote URL. Only the puzzle effects were present locally. The [host sound bank](../src/arcade/chessAudio.ts) plays the landing portions of the two hop clips for moves, the impact from the explosion for captures, and puzzle feedback for checks, promotions, invalid moves and results. The ten-second warning uses the supplied clock effect. The [clipping register](../spec/clippings.json) records the original filenames. Playback uses local files only.
 
 The phone’s move timer adapts the `cc-progress-bar` markup, dark theme colors and numeric label styles from the supplied Chess Puzzles HTML and CSS export.
 
@@ -72,7 +72,7 @@ The TV plays [Sacred Springs](../assets/audio/music/sacred-springs.webm) by Akir
 
 The [game assets](../assets/sprites/geen) come from the supplied Mac copy of _Killer Queen Black_ 1.70.10 (Liquid Bit, LLC). They are for this local adaptation. Check distribution rights before publishing them. The active Genie’s selected mask sits on the Queen’s face on the title card and throughout play on the TV and phones. The Workers keep their original sprites.
 
-The [extractor](../scripts/extract-geen.py) uses FFmpeg with libopus for the effects and reads three bundles in `Contents/Resources/Data/StreamingAssets`. The [clipping register](clippings.json) identifies named sprites, animation ranges and texture crops before transparent padding is removed.
+The [extractor](../scripts/extract-geen.py) uses FFmpeg with libopus for the effects and reads three bundles in `Contents/Resources/Data/StreamingAssets`. The [clipping register](../spec/clippings.json) identifies named sprites, animation ranges and texture crops before transparent padding is removed.
 
 - **Players.** `assets_playersprites` supplies five blue Worker outfits with idle, running and jumping poses, each with and without a berry. The [five blue Warrior wing frames](../assets/sprites/geen/wings.webp) sit behind winged Workers, including berry carriers. The extractor keeps the original sprite pivots at (26, 22) in 48 × 24 cells. The gold Queen uses standing, running, flying, wing and dash poses. The [renderer](../src/arcade/geen/render.ts) mirrors the original frames, turns the Queen along the dash direction and positions the existing Genie mask over her head. The Ready panel uses a running carrier and a flying Queen. The TV and phone share the same animation frames.
 - **Stage.** `assets_gameplay` supplies six backgrounds and three platform cuts per tileset. [The maps](../src/arcade/geen/maps.ts) use Snail Temple, Fortress, City, Tally Field, Beetle and Throne Room in ascending seat order. A blue nest cut holds one socket per required berry. The morning star selection frames mark bombs and a mirrored gold laser flash marks their blast. The blue shield breaks on a knockout and brackets a protected Worker. A deposit immediately replaces the empty hole with a centred berry on both screens. Reduced motion holds poses still and skips the shatter.
@@ -99,7 +99,7 @@ python3 scripts/extract-geen.py "$HOME/Desktop/Contents"
 
 ## Omega Genie
 
-The active mask and its matching hands sit in front of a deep-sky print. Two coils of shell ribs connect the eyes to the gloves. During the split the eye sockets close, the jaws separate and the heart appears. Runners wear their current portraits. Show the boss’s health and energy across the top and each runner’s health along the bottom. Name tags, health and reload progress follow the runners. The striking hand lifts, holds over its side and hits the floor as the shockwave starts. The eyes and heart show which target is vulnerable. Keep slam markers and damage multipliers off the stage. The [clipping register](clippings.json) records the crops in [art/omega](../assets/sprites/art/omega).
+The active mask and its matching hands sit in front of a deep-sky print. Two coils of shell ribs connect the eyes to the gloves. During the split the eye sockets close, the jaws separate and the heart appears. Runners wear their current portraits. Show the boss’s health and energy across the top and each runner’s health along the bottom. Name tags, health and reload progress follow the runners. The striking hand lifts, holds over its side and hits the floor as the shockwave starts. The eyes and heart show which target is vulnerable. Keep slam markers and damage multipliers off the stage. The [clipping register](../spec/clippings.json) records the crops in [art/omega](../assets/sprites/art/omega).
 
 The six new source images are public domain. The renderer uses the artwork in separate layers. It does not include frames from the supplied motion reference.
 
@@ -118,7 +118,7 @@ The [black stat icons](../assets/sprites/art/stats/) use rounded outlines. [Luci
 
 ## Playing the Ponies
 
-The [track and phone artwork](../assets/sprites/race) comes from the horse racing prototype and the user-supplied Japanese *Winning Post 2* cartridge image. The [track renderer](../src/arcade/raceScenery.ts) reads four 256 × 224 cells from one [lossless WebP sheet](../assets/sprites/race/course-frames.webp). In reading order, the cells reproduce frames 640, 1025, 1500 and 6940. The [clipping register](clippings.json) records crops relative to those frames.
+The [track and phone artwork](../assets/sprites/race) comes from the horse racing prototype and the user-supplied Japanese *Winning Post 2* cartridge image. The [track renderer](../src/arcade/raceScenery.ts) reads four 256 × 224 cells from one [lossless WebP sheet](../assets/sprites/race/course-frames.webp). In reading order, the cells reproduce frames 640, 1025, 1500 and 6940. The [clipping register](../spec/clippings.json) records crops relative to those frames.
 
 The original tile sheet and all 1,321 tile maps are available in Git at `58db858`. Each map contains 32 × 28 little-endian 16-bit tile indices after gzip decompression. Each index selects an 8 × 8 tile from a sheet 128 tiles wide. The maps start at frame 550 and advance five video frames at a time.
 
@@ -168,8 +168,8 @@ Aim for a vintage paper collage that feels playful and a little uncanny. The ani
 
 Use the same rules in studies, placeholders and shipped screens.
 
-- **3D models.** Use the [Blender CLI](#editing-the-genie-in-blender) for all model creation and updates. [Adapt a publicly available mesh first](ui-design.html#models). Check the license for modification and redistribution. Keep the source, creator, terms, attribution and changes here. Model from scratch only when a suitable mesh is unavailable.
-- **Illustration.** Use the [3D models](ui-design.html#genie) for the Genie, hands and lamp. Build the other characters, scenery, decorative marks and cut lettering from public-domain fragments. Keep the original scans and colors. Record the creator, source URL, rights basis and cuts. If no suitable fragment exists, recompose or use readable type. Avoid generated illustrations, synthetic imitations of paper, arbitrary tints and complete pictures used as backdrops.
+- **3D models.** Use the [Blender CLI](#editing-the-genie-in-blender) for all model creation and updates. [Adapt a publicly available mesh first](../studies/ui-design.html#models). Check the license for modification and redistribution. Keep the source, creator, terms, attribution and changes here. Model from scratch only when a suitable mesh is unavailable.
+- **Illustration.** Use the [3D models](../studies/ui-design.html#genie) for the Genie, hands and lamp. Build the other characters, scenery, decorative marks and cut lettering from public-domain fragments. Keep the original scans and colors. Record the creator, source URL, rights basis and cuts. If no suitable fragment exists, recompose or use readable type. Avoid generated illustrations, synthetic imitations of paper, arbitrary tints and complete pictures used as backdrops.
 - **Construction.** Draw the shapes needed to hold, join, mask or operate the pieces. Authored vector paths can form a cabinet, rim, rope or indicator. Code can arrange sourced fragments, repeat a motif, clip a sheet and drive a mechanical display. Keep one accessible reading of repeated information.
 - **Finish.** Shade contact surfaces, dim a receding plane or use grayscale on a deliberately monochrome material. Keep the treatment local and reversible. Record the affected piece, purpose and method. Keep the original color outside that material. When sampling a printed color, record the source pixel and value as for the Genie's grin.
 
@@ -291,17 +291,35 @@ The lamp follows the left-facing silhouette of the Mint model. Its open-backed s
 
 ## Cloud Palace
 
-The host uses [Cloud Palace, cut 1](backgrounds.html#clouds-1) in the lobby, between minigames and on the victory screen. The [shared scene](../src/sky/CloudPalace.tsx) leaves the entire display to the minigame during play. The star field, moon and two banks of clouds each have their own depth. The film grain stays fixed to the screen. In the lobby, the sky moves behind a stationary QR code. At Ready, the moon disappears and the foreground and sky follow the same tilt, with separate projections to keep the scenery behind the game. Choices and victory keep the camera still.
+The host uses [Cloud Palace, cut 1](../studies/backgrounds.html#clouds-1) in the lobby, between minigames and on the victory screen. The [shared scene](../src/sky/CloudPalace.tsx) leaves the entire display to the minigame during play. The star field, moon and two banks of clouds each have their own depth. The film grain stays fixed to the screen. In the lobby, the sky moves behind a stationary QR code. At Ready, the moon disappears and the foreground and sky follow the same tilt, with separate projections to keep the scenery behind the game. Choices and victory keep the camera still.
 
 The [Forum scoreboard](../src/Jumbotron.tsx) uses flat SVG layers on two angled faces. Both use the same live score. The narrower nameplate sits behind the cabinet. The board hangs from a [single rope](../assets/sprites/forum-rope.svg) and sways gently unless reduced motion is enabled.
 
-The four Cloud Palace prints in [src/sky](../src/sky/) come from the [paper sky study](backdrops.js). To reprint them after changing the study, run `node scripts/print-cloud-palace.mjs` with Playwright Chromium installed. The script uses the local clippings and keeps the extra paper around the edges for tilt. The regular build uses the checked-in prints.
+The four Cloud Palace prints in [src/sky](../src/sky/) come from the [paper sky study](../studies/backdrops.js). To reprint them after changing the study, run `node scripts/print-cloud-palace.mjs` with Playwright Chromium installed. The script uses the local clippings and keeps the extra paper around the edges for tilt. The regular build uses the checked-in prints.
 
-Inspect the [Forum layers](host.html#forum) and [Cloud Palace planes](host.html#palace) in the [Ready composition](host.html). The study uses the game’s stylesheets and artwork with a fixed public scene. [Refresh the study](development.md#ui-studies) when the scene changes.
+Inspect the [Forum layers](../studies/host.html#forum) and [Cloud Palace planes](../studies/host.html#palace) in the [Ready composition](../studies/host.html). The study uses the game’s stylesheets with a fixed public scene. The [Forum sprite](../assets/sprites/host-forum.svg) preserves the two sets of five layers from [Jumbotron](../src/Jumbotron.tsx) at their original scale, with eight units of padding around the rim. The [perk icon](../assets/sprites/host-perk.svg) uses [Lucide Flame](https://lucide.dev/icons/flame) from `lucide-react` 1.96.0 with the study’s ivory stroke. Both exports keep the full artwork. [Refresh the study](development.md#ui-studies) when the scene changes.
+
+### Lucide Flame license
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ## Orrery
 
-The phone uses [Orrery, cut 4](backgrounds.html#orrery-4). Run `node scripts/print-cloud-palace.mjs --orrery` to print the meteor field, atlas and orbit rings at 1080 × 1920 with the same bleed. The [phone layout](../src/sky/orrery.css) places the original Jupiter and Saturn clippings separately so the rings stay circular when the phone turns. At Ready, a still star field and clouds frame the game cutout and ready button.
+The phone uses [Orrery, cut 4](../studies/backgrounds.html#orrery-4). Run `node scripts/print-cloud-palace.mjs --orrery` to print the meteor field, atlas and orbit rings at 1080 × 1920 with the same bleed. The [phone layout](../src/sky/orrery.css) places the original Jupiter and Saturn clippings separately so the rings stay circular when the phone turns. At Ready, a still star field and clouds frame the game cutout and ready button.
 
 The sky and foreground share the phone’s tilt. Grain stays on the glass behind the artwork and controls. During play and private choices, the camera holds still and only the meteor field and faint orbits remain.
 
@@ -321,13 +339,13 @@ Run `node scripts/print-genie.mjs` with Playwright Chromium installed to refresh
 
 ## How to trace a cut
 
-The [clipping register](clippings.json) maps the scanned components of each WebP in `assets/sprites/art/` to a list of zero-based indices into `clippings`. An empty list marks a pure 3D render. Each clipping records the scan filename, the bounding rectangle in percentages of that scan (left, top, width, height), and a CSS clipping path or `null` for a rectangular cut. Paths are relative to the crop except on the individually clipped `title-` scans, whose paths use the original scan. Coordinates are rounded to four decimal places. The finished WebP files preserve the assembled layouts, including repeated, mirrored and rotated fragments.
+The [clipping register](../spec/clippings.json) maps the scanned components of each WebP in `assets/sprites/art/` to a list of zero-based indices into `clippings`. An empty list marks a pure 3D render. Each clipping records the scan filename, the bounding rectangle in percentages of that scan (left, top, width, height), and a CSS clipping path or `null` for a rectangular cut. Paths are relative to the crop except on the individually clipped `title-` scans, whose paths use the original scan. Coordinates are rounded to four decimal places. The finished WebP files preserve the assembled layouts, including repeated, mirrored and rotated fragments.
 
 The scan names below identify sources. The game downloads no assets at runtime from these institutions. The public-domain statements describe the source register’s U.S. basis. Some credits link to the original scan as well as the holding institution.
 
 ## Winner and results papers
 
-These U.S. theatrical lithographs from 1898 and 1899 are in the public domain in the United States. The Library of Congress lists no known publication restrictions for each print. The [clipping register](clippings.json) records four rectangular cuts from the original TIFFs. The game ships [local WebP textures](../assets/sprites/art/vaudeville/) at the cropped pixel sizes.
+These U.S. theatrical lithographs from 1898 and 1899 are in the public domain in the United States. The Library of Congress lists no known publication restrictions for each print. The [clipping register](../spec/clippings.json) records four rectangular cuts from the original TIFFs. The game ships [local WebP textures](../assets/sprites/art/vaudeville/) at the cropped pixel sizes.
 
 - [McIntyre and Heath’s Comedians, the epitome of vaudeville](https://www.loc.gov/item/2014635711/), U.S. Printing Co., Cincinnati, 1899. The [scan](https://tile.loc.gov/storage-services/master/pnp/var/0300/0362/0362u.tif) supplies the grained top margin for the paper stock and the ornamental scroll above the title for the winner’s frame.
 - [M’lle Anna Held’s eyes](https://www.loc.gov/resource/var.0348/), Strobridge Lith. Co., Cincinnati and New York, 1898. The third pair of eyes in the [scan](https://tile.loc.gov/storage-services/master/pnp/var/0300/0348/0348u.tif) repeats over the red backing. The red overprint keeps the eyes behind the player tickets and the gold announcement.
@@ -365,13 +383,13 @@ Public domain, U.S. government photograph and worldwide public domain release by
 
 ## Big Orange Head
 
-The [supplied painting](../assets/sprites/portraits/big-orange-head.webp) is the source for both the [floating head](../assets/sprites/art/human-orange.webp) and [suit](../assets/sprites/art/human-suit.webp). The [clipping register](clippings.json) traces the sphere and jacket in the original 668 × 800 coordinates. Run `node scripts/print-humans.mjs` to rebuild both sprites. The active Genie’s hand appears in profile above the Steeplechase portrait and fires a [cuff trail](../src/genie/smoke.ts) from each fingertip. The [cast animation](../src/HeadReveal.tsx) holds the cuff still as the fingers curl. The 1.3-second zap starts at the five tip centers exported from the rig. Stars and flapping butterflies burst from each head as the smoke clears. Smoke covers the face before the orange head grows into place above the suit. The same head marks forced wishes and replaces that player’s portrait for the reign. Distribution rights for the supplied image are unverified.
+The [supplied painting](../assets/sprites/portraits/big-orange-head.webp) is the source for both the [floating head](../assets/sprites/art/human-orange.webp) and [suit](../assets/sprites/art/human-suit.webp). The [clipping register](../spec/clippings.json) traces the sphere and jacket in the original 668 × 800 coordinates. Run `node scripts/print-humans.mjs` to rebuild both sprites. The active Genie’s hand appears in profile above the Steeplechase portrait and fires a [cuff trail](../src/genie/smoke.ts) from each fingertip. The [cast animation](../src/HeadReveal.tsx) holds the cuff still as the fingers curl. The 1.3-second zap starts at the five tip centers exported from the rig. Stars and flapping butterflies burst from each head as the smoke clears. Smoke covers the face before the orange head grows into place above the suit. The same head marks forced wishes and replaces that player’s portrait for the reign. Distribution rights for the supplied image are unverified.
 
 The [smoke clip](../assets/sprites/art/head-smoke.webm) comes from an original Blender gas simulation (`head-smoke.blend`). Ten jets lift the white plume around a dense core. The [render script](../scripts/print-head-smoke.py) lights the gas from within as it opens around the head. A mirrored layer follows four frames behind. The 512 × 512 clip runs for 40 frames at 20 fps. The host keys out the black background. To rebuild the clip, make SciPy available to Blender 4.5’s Python and put FFmpeg with libvpx-vp9 on the path. Run `blender -b "$BOH_BLENDER/head-smoke.blend" --python-exit-code 1 -P scripts/print-head-smoke.py` from the project root.
 
 ## Steeplechase Face
 
-The four user-supplied Steeplechase portraits come from the [original print](../assets/sprites/portraits/steeplechase.webp), [round sign](../assets/sprites/portraits/steeplechase-sign.webp), [Scream Zone photograph](../assets/sprites/portraits/steeplechase-coaster.webp) and [Coney Island History Project poster](../assets/sprites/portraits/steeplechase-poster.webp). Each crop follows the hair, ears and chin. Rebuild the three additional portraits with `node scripts/print-humans.mjs` using the paths in [the clipping register](clippings.json). The photograph includes a stock watermark. No licensing information accompanied these files. Confirm redistribution rights before publishing the game.
+The four user-supplied Steeplechase portraits come from the [original print](../assets/sprites/portraits/steeplechase.webp), [round sign](../assets/sprites/portraits/steeplechase-sign.webp), [Scream Zone photograph](../assets/sprites/portraits/steeplechase-coaster.webp) and [Coney Island History Project poster](../assets/sprites/portraits/steeplechase-poster.webp). Each crop follows the hair, ears and chin. Rebuild the three additional portraits with `node scripts/print-humans.mjs` using the paths in [the clipping register](../spec/clippings.json). The photograph includes a stock watermark. No licensing information accompanied these files. Confirm redistribution rights before publishing the game.
 
 Each human keeps the same face on their phone, roster ticket, heart runner and fallback showdown ball. A whole orange remains a separate status marker. The [riderless horse](../assets/sprites/portraits/horse.webp) and [Oracle hands and stars](../assets/sprites/portraits/surround.webp) preserve the original collage layers. The Oracle’s blinking eye rides on Saturn.
 

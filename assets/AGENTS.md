@@ -11,4 +11,4 @@ Keep only the four directories below and `AGENTS.md` directly under `assets/`. S
 
 `assets/AGENTS.md` is the only exception inside `assets/`. Keep all files with the extensions listed above in their assigned directories. Keep credits and licenses outside `assets/`.
 
-The repository prohibits `.blend`, `.mp3`, `.wav`, `.ogg`, `.png`, `.jpg` and `.jpeg` files. Run `npm run asset-lint` to check the checkout.
+The repository prohibits `.blend`, `.mp3`, `.wav`, `.ogg`, `.png`, `.jpg` and `.jpeg` files. Run `npm run lint-assets` to check the checkout.

@@ -1,5 +1,7 @@
 {
   "assets": {
+    "host-forum.svg": [342],
+    "host-perk.svg": [343],
     "chess/human.webm": [330],
     "chess/genie.webm": [331],
     "chess/capture.webm": [332],
@@ -516,6 +518,8 @@
     ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/opp-correct-2859790_Y28q.mp3",[0,0,100,100],null],
     ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/incorrect-0443f30_Y28q.mp3",[0,0,100,100],null],
     ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/tenseconds-4c5781a_Y28q.mp3",[0,0,100,100],null],
-    ["starter.fps/data/missions_terrains/08_flow.ter",[61.71875,53.125,4.6875,3.90625],null]
+    ["starter.fps/data/missions_terrains/08_flow.ter",[61.71875,53.125,4.6875,3.90625],null],
+    ["src/Jumbotron.tsx",[0,0,100,100],null],
+    ["lucide-react@1.96.0/Flame",[0,0,100,100],null]
   ]
 }

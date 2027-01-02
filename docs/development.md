@@ -80,9 +80,9 @@ Choose checks for the affected paths. [Package scripts](../package.json) and [CI
 
 | Change | Checks |
 | --- | --- |
-| Documentation | Resolve local links and anchors, compare commands with scripts and verify the described behavior. Run `git diff --check` and inspect new files separately. |
+| Documentation | Run `npm run lint-docs` to check that every file under `docs/` is a regular file with a lowercase `.md` extension. Resolve local links and anchors, compare commands with scripts and verify the described behavior. Run `git diff --check` and inspect new files separately. |
 | Formatting | Use `npx prettier --check src/demo src/gameState.ts` with the paths you changed. For Rust, use `cargo fmt --manifest-path server/Cargo.toml -- --check` with rustfmt installed. |
-| Assets | Run `npm run asset-lint` to check the [asset rules](../assets/AGENTS.md) across all files in `assets/` and tracked or unignored files elsewhere. Run `cargo test --locked --manifest-path scripts/asset-lint/Cargo.toml` for the linter tests. |
+| Assets | Run `npm run lint-assets` to check the [asset rules](../assets/AGENTS.md) across all files in `assets/` and tracked or unignored files elsewhere. Run `cargo test --locked --manifest-path scripts/lint-assets/Cargo.toml` for the linter tests. |
 | Web app, rules or options | `npm run build` and `npm test`. Narrow a test run with `npm test -- tests/session.test.ts` or `npm test -- src/arcade`. Use `npm run coverage` for V8 statement, branch, function and line coverage across TypeScript and TSX under `src/`, including files the tests never load. |
 | Rust lobby or server | `cargo test --locked --manifest-path server/Cargo.toml` for unit tests. `npm run test:server` also builds the debug binary and exercises eight browser controllers. |
 | Host, phone, demo or game interaction | Build the web app and run `cargo build --locked --manifest-path server/Cargo.toml` before `npm run e2e`. Review screenshots under `test-results/`. |
@@ -105,15 +105,17 @@ For Async Chess, [compare startup and active boards](chess-performance.md). For 
 
 Browser tests simulate players. Use the [physical device checklist](../spec/big-orange-heads-technical.md#real-device-networking-checks) for real Wi-Fi latency and device recovery. Report device checks separately.
 
-## Asset pre-commit hook
+## Documentation and asset pre-commit hook
 
-`npm ci` runs `npm run prepare` to point Git at the tracked [.githooks directory](../.githooks/pre-commit). This setting applies to all worktrees of the repository. The pre-commit hook runs `node scripts/asset-lint.mjs --staged` against paths and contents in the Git index. Both lint modes inspect the entries directly under `assets/` on disk, including empty directories and ignored files. A violation blocks the commit. If you already use custom hooks, the installer preserves them. Add the same command to your existing pre-commit hook and propagate its exit status.
+`npm ci` runs `npm run prepare` to point Git at the tracked [.githooks directory](../.githooks/pre-commit). This setting applies to all worktrees of the repository. The hook checks the full Git index with `node scripts/lint-docs.mjs --staged` and `node scripts/lint-assets.mjs --staged`. Either check can block a commit. The asset check also inspects the entries directly under `assets/` on disk, including empty directories and ignored files. If you already use custom hooks, the installer preserves them. Call `.githooks/pre-commit` from your pre-commit hook and propagate its exit status.
+
+Run `npm run lint-docs` to include untracked and ignored files in the working tree under `docs/`. Keep notes and credits there as Markdown. Put media in [assets](../assets/AGENTS.md), interactive examples in [studies](../studies/) and machine-readable crop metadata in the [clipping register](../spec/clippings.json).
 
 ## UI studies
 
 Sketch the main action and background at the intended viewing distance. Keep the host field clear and each control recognizable as a physical object. Use irregular paper edges with stable touch targets. Show the next action and only the context needed to act, see the outcome or stay oriented. Check focus, accessibility and reduced motion.
 
-Open the [guidebook](ui-design.html#studies) directly from a checkout. Use the studies for construction and movement, giving new screens their own composition. The three studies work offline with no game server. The [Wish Book](wish-book.html) is a phone experiment. [Ready](host.html) captures a four-player example from the public host display. Its [Forum](host.html#forum) and [Cloud Palace](host.html#palace) views use the same markup, artwork and styles. See [motion curves](motion.html) for timing. The studies use local display fonts. Compare the exact type, real score changes and eight-player layout in the running game.
+Open the [guidebook](../studies/ui-design.html#studies) directly from a checkout. Use the studies for construction and movement, giving new screens their own composition. The three studies work offline with no game server. The [Wish Book](../studies/wish-book.html) is a phone experiment. [Ready](../studies/host.html) captures a four-player example from the public host display. Its [Forum](../studies/host.html#forum) and [Cloud Palace](../studies/host.html#palace) views use the same markup, artwork and styles. See [motion curves](../studies/motion.html) for timing. The studies use local display fonts. Compare the exact type, real score changes and eight-player layout in the running game.
 
 After changing the Ready markup or example data, refresh the checked-in scene from a fresh Pages build. Use the development dependencies and Playwright Chromium from the verification steps.
 
@@ -123,9 +125,9 @@ node scripts/print-host-study.mjs
 node tests/design-guides.mjs
 ```
 
-The [printer](../scripts/print-host-study.mjs) starts a temporary local preview, updates the marked scene in [host.html](host.html) and captures the race canvas as an [offline still](../assets/sprites/host-preview.webp). Review the diff. Keep the study controls in the docs and the original styles in the game. For changes to the source sky cuts, [reprint the sky](art.md#cloud-palace) first.
+The [printer](../scripts/print-host-study.mjs) starts a temporary local preview, updates the marked scene in [host.html](../studies/host.html) and captures the race canvas as an [offline still](../assets/sprites/host-preview.webp). It also exports the [scoreboard layers](../assets/sprites/host-forum.svg) and [perk icon](../assets/sprites/host-perk.svg) as SVG. Review the diff. Keep the study controls in `studies/` and the original styles in the game. For changes to the source sky cuts, [reprint the sky](art.md#cloud-palace) first.
 
-For edits to the UI studies alone, run `node tests/design-guides.mjs`. Compare the assembled and separated views. Check that the rope stays attached, the sign sits behind the cabinet, the clouds cover the frame at full tilt and a wish can still be selected with motion off. Follow the [table checks](ui-design.html#test) for readability at a distance and real phone input.
+For edits to the UI studies alone, run `node tests/design-guides.mjs`. Compare the assembled and separated views. Check that the rope stays attached, the sign sits behind the cabinet, the clouds cover the frame at full tilt and a wish can still be selected with motion off. Follow the [table checks](../studies/ui-design.html#test) for readability at a distance and real phone input.
 
 ## Starting and resuming a match
 
