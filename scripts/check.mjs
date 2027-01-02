@@ -24,6 +24,7 @@ const results = await Promise.allSettled([
   full && npm('test', '--maxWorkers=4'),
   full && server.then(() => cargo('test')),
   full && Promise.all([web, server]).then(() => node('server/test-network.mjs')),
+  node('tests/gameSound.mjs'),
   web.then(() => node('tests/controller.mjs')),
   Promise.all([web, server]).then(() => node('tests/play.mjs')),
 ])

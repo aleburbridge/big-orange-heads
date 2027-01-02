@@ -1,79 +1,52 @@
 import { Volume2, VolumeX } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { lobbyMuted, muteOnLaunch, setLobbyMuted } from './hostAudio'
-import { gameMusic, mixMusic } from './gameMusic'
+import { useEffect, useState } from 'react'
+import { lobbyMuted, muteOnLaunch, roundAudioContext, setLobbyMuted, unlockRoundAudio } from './hostAudio'
+import { useGameMusic } from './gameMusic'
 import type { MatchView } from './views'
 
 export function LobbyMusic({ game, demoPhone }: { game?: MatchView; demoPhone?: Document }) {
-  const baiana = useRef<HTMLAudioElement>(null)
-  const penguins = useRef<HTMLAudioElement>(null)
-  const wishes = useRef<HTMLAudioElement>(null)
   const [muted, setMuted] = useState(() => (!demoPhone || muteOnLaunch) && lobbyMuted())
+  const [hidden, setHidden] = useState(document.hidden)
   const [blocked, setBlocked] = useState(false)
-
   const lobby = !game && !demoPhone
-  const music = gameMusic(game, !!demoPhone)
-  const tracks = { baiana, 'metallic-madness': penguins, 'sacred-springs': wishes }
-  const audio = music && !muted && !game?.paused ? tracks[music.song] : undefined
-  const muffled = music?.muffled ?? false
+  useGameMusic(game, !!demoPhone, muted || hidden)
 
   useEffect(() => {
-    if (audio) mixMusic(audio.current!, muffled)
-  }, [audio, muffled])
+    const visibility = () => setHidden(document.hidden)
+    document.addEventListener('visibilitychange', visibility)
+    return () => document.removeEventListener('visibilitychange', visibility)
+  }, [])
 
   useEffect(() => {
-    if (!audio) return
-    const track = audio.current!
-
-    function sync() {
-      if (document.hidden) track.pause()
-      else if (track.paused)
-        void track.play().catch((error) => {
-          if (error.name === 'NotAllowedError') setBlocked(true)
-        })
-    }
-
+    if (muted) return
+    const ctx = roundAudioContext()
+    if (!ctx) return
+    const sync = () => setBlocked(ctx.state === 'suspended')
     sync()
-    document.addEventListener('visibilitychange', sync)
-    // A fresh browser may require a gesture before playing audible media.
-    document.addEventListener('click', sync)
-    demoPhone?.addEventListener('click', sync, true)
+    ctx.addEventListener('statechange', sync)
+    // A phone can start a match before the TV has received its first gesture.
+    document.addEventListener('click', unlockRoundAudio, true)
+    demoPhone?.addEventListener('click', unlockRoundAudio, true)
     return () => {
-      document.removeEventListener('visibilitychange', sync)
-      document.removeEventListener('click', sync)
-      demoPhone?.removeEventListener('click', sync, true)
-      track.pause()
+      ctx.removeEventListener('statechange', sync)
+      document.removeEventListener('click', unlockRoundAudio, true)
+      demoPhone?.removeEventListener('click', unlockRoundAudio, true)
     }
-  }, [audio, demoPhone])
+  }, [muted, demoPhone])
 
   function toggle() {
-    if (blocked) {
-      void audio?.current?.play().catch(() => {})
-      return
-    }
+    if (!muted && blocked) return
     setMuted(!muted)
     setLobbyMuted(!muted)
+    if (muted) unlockRoundAudio()
   }
 
+  if (!lobby) return null
   const sound = muteOnLaunch ? 'game audio' : 'lobby music'
-  const label = blocked ? 'Play lobby music' : (muted ? 'Unmute ' : 'Mute ') + sound
+  const label = !muted && blocked ? 'Play lobby music' : (muted ? 'Unmute ' : 'Mute ') + sound
   return (
-    <>
-      {lobby && (
-        <button type="button" className="icon" aria-label={label} title={label} onClick={toggle}>
-          {muted || blocked ? <VolumeX /> : <Volume2 />}
-        </button>
-      )}
-      {Object.entries(tracks).map(([song, ref]) => (
-        <audio
-          key={song}
-          ref={ref}
-          src={import.meta.env.BASE_URL + 'music/' + song + '.webm'}
-          loop
-          preload="none"
-          onPlaying={() => setBlocked(false)}
-        />
-      ))}
-    </>
+    <button type="button" className="icon" aria-label={label} title={label} onClick={toggle}>
+      {muted || blocked ? <VolumeX /> : <Volume2 />}
+    </button>
   )
 }

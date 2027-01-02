@@ -56,7 +56,9 @@ Play [button sounds](../docs/art.md#button-sounds) on the device that received t
 
 ### Game music
 
-The [host player](../src/gameMusic.ts) starts the selected game's loop at Ready. Keep the same playback position across the entrance, countdown and gameplay. Resume from the paused position after a disconnect. Fade out when the result banner appears and wait for the next Ready screen to start a new loop.
+The [host player](../src/gameMusic.ts) decodes each soundtrack into an audio buffer and starts the selected game's loop at Ready. Keep the same playback position across the entrance, countdown and gameplay. Resume from the paused position after a disconnect. Fade out when the result banner appears and wait for the next Ready screen to start a new loop.
+
+Playing the Ponies carries Baiana from game selection into the race. Penguin’s Arena plays Metallic Madness. Both use 32% volume and a 360 Hz low-pass filter through the entrance and any countdown, then play at full volume without filtering. The lobby uses the same muffled Baiana mix. Wish selection plays Sacred Springs at full volume.
 
 Async Chess plays `async-chess.webm`, Omega Genie plays `omega-genie.webm` and Killer Geen Black plays `killer-queen-black.webm`. All three use 22% volume and a 1,400 Hz low-pass filter at Ready and through the countdown.
 

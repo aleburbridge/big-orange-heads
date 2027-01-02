@@ -1,3 +1,4 @@
+import { playingMusic, watchMusic } from './music.mjs'
 // Integrated browser checks against the real Rust server, HTTPS and WebRTC.
 // Advance the host clock only after the preceding screen has appeared.
 import { checkDrift } from './sky.mjs'
@@ -60,6 +61,7 @@ try {
     await p.screenshot({ path: 'test-results/' + name + '.jpg', quality: 85, animations: 'disabled' })
   }
   const host = await tab(1280, 720)
+  await watchMusic(host)
   let trackRequests = 0
   host.on('request', (r) => {
     if (r.url().endsWith('/race/course.bin')) trackRequests++
@@ -115,16 +117,11 @@ try {
   assert.notEqual(await qr.evaluate((img) => getComputedStyle(img).clipPath), 'none')
   assert.equal(await jumbotron.count(), 0)
   await checkMask(host.locator('.hero .genie-face'))
-  const music = host.locator('audio[src$="baiana.webm"]')
-  const playing = () =>
-    host.waitForFunction(() => {
-      const track = document.querySelector('audio')
-      return track && !track.paused && track.currentTime > 0
-    })
+  const playing = () => playingMusic(host, 'baiana')
   await host.locator('.room-mark').click()
   await playing()
   await host.getByRole('button', { name: 'Mute lobby music', exact: true }).click()
-  assert.ok(await music.evaluate((track) => track.paused))
+  await host.waitForFunction(() => window.loops.at(-1).stopped)
   await host.getByRole('button', { name: 'Unmute lobby music' }).click()
   await playing()
   await shot(host, 'lobby')
@@ -228,15 +225,7 @@ try {
     checkMask(genie.locator('.buzz .genie-face[data-mask="drama"]')),
     checkMask(human.locator('.buzz .genie-face[data-mask="bejeweled"]')),
   ])
-  const lobbyTrack = await music.elementHandle()
-  const lobbyTime = await lobbyTrack.evaluate((track) => {
-    window.musicEvents = []
-    for (const event of ['pause', 'seeking'])
-      track.addEventListener(event, () => window.musicEvents.push(event))
-    return track.currentTime
-  })
-  assert.ok(lobbyTime > 0)
-  assert.match(await lobbyTrack.getAttribute('src'), /music\/baiana\.webm$/)
+  const lobbyLoop = await playing()
   await host.locator('.start').click()
   const waitReady = () => Promise.all(phones.map((p) => p.waitForSelector('.ready-cta:enabled')))
   async function checkField() {
@@ -320,7 +309,7 @@ try {
   await waitReady()
   await host.locator('.stage-showdownReady').waitFor()
   assert.equal(await host.locator('.statblock .scrap-genie').count(), 0)
-  assert.ok(await lobbyTrack.evaluate((track) => track.paused))
+  await host.waitForFunction((index) => window.loops[index - 1].stopped, lobbyLoop)
   for (const p of phones) {
     await p.getByText('Win to become Genie').waitFor()
     assert.equal(await p.locator('.pick').count(), 0)
@@ -344,10 +333,7 @@ try {
   await host.locator('.stage-game').waitFor()
   assert.equal(await jumbotron.locator('.heart-on').count(), 2)
   assert.equal(await host.locator('.statblock:has(.scrap-genie) .who b').innerText(), 'Grant')
-  assert.deepEqual(await host.evaluate(() => window.musicEvents), ['pause'])
-  await host.evaluate(() => {
-    window.musicEvents = []
-  })
+  const selectionLoop = await playing()
   await chooseRace(genie)
   const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundImage)
   const peaches = await background(
@@ -355,14 +341,7 @@ try {
   )
   assert.match(peaches, /human\.webp/)
   await play()
-  assert.ok(
-    await lobbyTrack.evaluate(
-      (track, time) => track.isConnected && !track.paused && track.currentTime > time,
-      lobbyTime,
-    ),
-  )
-  assert.deepEqual(await host.evaluate(() => window.musicEvents), [])
-  await lobbyTrack.dispose()
+  assert.equal(await playing(), selectionLoop)
   await human.getByRole('heading', { name: 'Playing the Ponies', exact: true }).waitFor()
   assert.ok(await host.getByRole('region', { name: 'Playing the Ponies', exact: true }).isVisible())
   const race = host.locator('.ar-broadcast')
@@ -417,8 +396,11 @@ try {
   const racePhone = human.url()
   await human.goto('about:blank')
   await host.locator('.paused').waitFor()
+  await host.waitForFunction(() => window.loops.at(-1).stopped)
   await human.goto(racePhone)
   await host.locator('.paused').waitFor({ state: 'hidden' })
+  assert.equal(await playing(), selectionLoop + 1)
+  assert.ok(await host.evaluate(() => window.loops.at(-1).offset > 0))
   await human.locator('.ar-book').getByText('Sakura Dash').waitFor()
   assert.equal(await human.locator('.ar-pick').count(), 0)
   assert.ok((await human.locator('.ar-meter').evaluate((el) => el.value)) >= 1)
@@ -450,12 +432,8 @@ try {
   assert.equal(await loss.evaluate((el) => getComputedStyle(el).opacity), '1')
   await ctx.clock.fastForward(1900)
   await host.waitForSelector('.round-palace:not([data-flight]) .stage-wish')
-  const wishes = host.locator('audio[src$="sacred-springs.webm"]')
-  await host.waitForFunction(() => {
-    const track = document.querySelector('audio[src$="sacred-springs.webm"]')
-    return track && !track.paused && track.currentTime > 0
-  })
-  assert.ok(await music.evaluate((track) => track.paused))
+  const wishes = await playingMusic(host, 'sacred-springs')
+  assert.ok(await host.evaluate(() => window.loops.at(-2).stopped))
   assert.equal(await jumbotron.locator('.heart-on').count(), 1)
   assert.equal(await host.locator('.statblock:has(.scrap-genie) .stats').innerText(), 'Genie')
   async function toLobby() {
@@ -483,7 +461,7 @@ try {
     ),
   )
   await host.locator('.grant[data-rarity="legendary"]').filter({ hasText: chosen }).first().waitFor()
-  assert.ok(await wishes.evaluate((track) => track.paused))
+  await host.waitForFunction((index) => window.loops[index - 1].stopped, wishes)
   await shot(host, 'granted-wishes')
   await ctx.clock.fastForward(3600)
   await waitReady()

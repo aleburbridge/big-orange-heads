@@ -4,7 +4,6 @@ import { hoverMs, slamMs } from './iqRecap'
 import { HeartLoss, prepareHeartLoss } from './HeartLoss'
 import { HeadReveal } from './HeadReveal'
 import { playPauseSound, playVictory, prepareVictory } from './hostAudio'
-import { useGameMusic } from './gameMusic'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
 import { prepareShowdown } from './showdown'
@@ -216,7 +215,6 @@ export function Arena({
   lobby: () => void
 }) {
   const paused = game?.paused
-  useGameMusic(game)
 
   useEffect(() => {
     if (paused) return playPauseSound()

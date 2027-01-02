@@ -90,6 +90,8 @@ Choose checks for the affected paths. [Package scripts](../package.json) and [CI
 
 For browser checks, install Chromium once with `npx playwright install chromium`. Run the tests against disposable rooms. The network suite defaults to port 18544 (`TEST_PORT`) and game checks to 19545 (`GAME_TEST_PORT`). For fallback coverage, set `BOH_LOCAL_ONLY=1` for `node server/test-network.mjs` after the debug build. This uses loopback HTTP with WebRTC disabled.
 
+Run `node tests/gameSound.mjs` to check every soundtrack without starting a match. [DO_NOT_DELETE_HUMAN_REQUESTED_GAME_SOUND](../tests/gameSound.mjs) renders the host mix offline and measures its output at Ready, during the entrance and in play. Both `npm run e2e` and `npm run check` include this test.
+
 Time the whole suite with `time npm run check` in a POSIX shell after installing dependencies and Chromium. A fresh Rust build takes longer. This command omits Rust debug symbols by default and keeps debug assertions. The coverage report measures Vitest separately from the Rust and Chromium runs.
 
 For a quick check of the built phone UI and demo, run `node tests/controller.mjs` after `npm run build`. The [controller checks](../tests/controller.mjs) serve `dist/` on loopback and exercise portrait and landscape input with simulated packets. The [demo](../tests/demo.mjs) checks a three-seat Killer Geen Black countdown, the head reveal and the signed IQ changes after a horse race. `npm run e2e` runs these alongside a [three-phone race](../tests/play.mjs) on the Rust server, including disconnection, rejoining, draft recovery and the next Ready screen. Playwright advances the browser clock after observing each phase. The [session tests](../tests/session.test.ts) check the timing boundaries.

@@ -5,29 +5,36 @@ import { isLive, isReady } from './messages'
 import type { MatchView } from './views'
 
 const waitingMix = { volume: 0.22, cutoff: 1400, reverb: 0 }
+const muffled = { volume: 0.32, cutoff: 360, reverb: 0 }
 
-function roundTrack(file: string) {
+function roundTrack(file: string, preview = waitingMix, volume = 0.55) {
   return {
     url: import.meta.env.BASE_URL + 'music/' + file + '.webm',
     digital: false,
-    waiting: waitingMix,
-    countdown: waitingMix,
+    waiting: preview,
+    countdown: preview,
+    volume,
   }
 }
 
 const tracks = {
+  horseRace: roundTrack('baiana', muffled, 1),
+  penguins: roundTrack('metallic-madness', muffled, 1),
+  wishes: roundTrack('sacred-springs', muffled, 1),
   asyncChess: roundTrack('async-chess'),
   heartAttack: roundTrack('omega-genie'),
   geen: roundTrack('killer-queen-black'),
   bumperBalls: { ...roundTrack('lasvegas'), digital: true },
   templeRun: {
     url: running,
+    volume: 0.55,
     digital: false,
     waiting: { volume: 0.22, cutoff: 1400, reverb: 0.5 },
     countdown: { volume: 0.38, cutoff: 3200, reverb: 0.2 },
   },
 }
-const clips = new Map<string, Promise<AudioBuffer>>()
+// Keep only the most recent decode. A single stereo song can occupy over 100 MB.
+let cached: { url: string; loading: Promise<AudioBuffer> } | undefined
 
 type Mode = 'waiting' | 'countdown' | 'playing' | 'paused' | 'result'
 
@@ -53,7 +60,7 @@ function roomReverb(ctx: AudioContext) {
 }
 
 export function createGameMusic(game: string) {
-  const track = tracks[game as keyof typeof tracks]
+  const track = Object.hasOwn(tracks, game) && tracks[game as keyof typeof tracks]
   if (!track) return
   const { url } = track
   const ctx = roundAudioContext()
@@ -123,17 +130,20 @@ export function createGameMusic(game: string) {
     if (mix) filter.frequency.setTargetAtTime(mix.cutoff, now, 0.015)
     waiting.gain.setTargetAtTime(volume * Math.cos(angle), now, 0.04)
     reflection?.gain.setTargetAtTime(volume * Math.sin(angle), now, 0.04)
-    playing.gain.setTargetAtTime(mode === 'playing' ? 0.55 : 0, now, 0.04)
+    playing.gain.setTargetAtTime(mode === 'playing' ? track.volume : 0, now, 0.04)
   }
 
-  const loading = clips.get(url) ?? loadMusic(ctx, url)
-  clips.set(url, loading)
+  // WebKit can advance a WebM media element while its Web Audio output is silent.
+  const loading = cached?.url === url ? cached.loading : loadMusic(ctx, url)
+  cached = { url, loading }
   void loading.then(
     (buffer) => {
       clip = buffer
       sync()
     },
-    () => clips.delete(url),
+    () => {
+      if (cached?.loading === loading) cached = undefined
+    },
   )
   return {
     setMode(next: Mode) {
@@ -150,79 +160,48 @@ export function createGameMusic(game: string) {
   }
 }
 
-export function useGameMusic(game?: MatchView) {
-  const mode = musicMode(game)
-  const id = mode && game?.roundId
-  const name = mode && game?.game
-  const player = useRef<ReturnType<typeof createGameMusic>>(undefined)
-  useLayoutEffect(() => {
-    if (!id || !name) return
-    const music = createGameMusic(name)
-    player.current = music
-    return () => {
-      music?.dispose()
-      player.current = undefined
-    }
-  }, [id, name])
-  useLayoutEffect(() => {
-    if (mode) player.current?.setMode(mode)
-  }, [id, name, mode])
-}
-
-const lobbyCutoff = 360
-const lobbyVolume = 0.32
-const fadeSeconds = 0.06
-
-export function gameMusic(game: MatchView | undefined, demo: boolean) {
+// The lobby and horse selection share a loop. Keep the round's source through
+// the result even if progression has already selected the next showdown.
+export function gameMusic(
+  game: Pick<MatchView, 'game' | 'phase' | 'cue' | 'paused'> | undefined,
+  demo: boolean,
+): { name: string; mode: Mode } | undefined {
   if (!game && demo) return
-  if (!game || game.phase === 'game') return { song: 'baiana' as const, muffled: true }
-  if (game.cue?.kind === 'result' || game.cue?.kind === 'return') return
-  if (game.phase === 'wish') return { song: 'sacred-springs' as const, muffled: false }
-  if (
-    game.game === 'penguins' &&
-    (game.phase === 'showdown' || game.phase === 'showdownReady') &&
-    game.cue?.kind !== 'announce'
-  )
-    return { song: 'metallic-madness' as const, muffled: game.phase !== 'showdown' || !!game.cue }
-  if (game.phase !== 'twist' && game.phase !== 'ready' && game.phase !== 'playing') return
-
-  const muffled = game.phase !== 'playing' || !!game.cue
-  if (game.game === 'horseRace') return { song: 'baiana' as const, muffled }
+  if (!game || game.phase === 'game' || (game.phase === 'twist' && game.game === 'horseRace'))
+    return { name: 'horseRace', mode: 'waiting' }
+  if (game.cue?.kind === 'result') return { name: game.game, mode: 'result' }
+  if (game.cue?.kind === 'return' || game.cue?.kind === 'announce') return
+  if (game.phase === 'wish') return { name: 'wishes', mode: 'playing' }
+  const mode = musicMode(game)
+  if (mode) return { name: game.game, mode }
 }
 
-// A single streaming source keeps its position as the lobby mix opens up.
-function createMix(track: HTMLAudioElement, muffled: boolean) {
-  const ctx = roundAudioContext()
-  if (!ctx) {
-    // Keep the volume transition on browsers without Web Audio.
-    return (muffled: boolean) => {
-      track.volume = muffled ? lobbyVolume : 1
+export function useGameMusic(game: MatchView | undefined, demo: boolean, silent: boolean) {
+  const music = gameMusic(game, demo)
+  const name = music?.name
+  const mode = music && (silent || game?.paused ? 'paused' : music.mode)
+  const id = game?.id
+  const current = useRef<{ name: string; id?: string; player: ReturnType<typeof createGameMusic> }>(undefined)
+
+  useLayoutEffect(() => {
+    const previous = current.current
+    if (mode === 'result') {
+      previous?.player?.setMode(mode)
+      return
     }
-  }
+    if (previous && (previous.name !== name || previous.id !== id)) {
+      previous.player?.dispose()
+      current.current = undefined
+    }
+    if (!name || !mode) return
+    if (!current.current && mode !== 'paused') current.current = { name, id, player: createGameMusic(name) }
+    current.current?.player?.setMode(mode)
+  }, [id, name, mode])
 
-  const filter = ctx.createBiquadFilter()
-  filter.type = 'lowpass'
-  filter.frequency.value = muffled ? lobbyCutoff : ctx.sampleRate / 2
-  const gain = ctx.createGain()
-  gain.gain.value = muffled ? lobbyVolume : 1
-  ctx.createMediaElementSource(track).connect(filter).connect(gain).connect(ctx.destination)
-
-  return (muffled: boolean) => {
-    const cutoff = muffled ? lobbyCutoff : ctx.sampleRate / 2
-    const volume = muffled ? lobbyVolume : 1
-    const time = ctx.currentTime
-    filter.frequency.setTargetAtTime(cutoff, time, fadeSeconds)
-    gain.gain.setTargetAtTime(volume, time, fadeSeconds)
-  }
-}
-
-const mixes = new WeakMap<HTMLAudioElement, ReturnType<typeof createMix>>()
-
-export function mixMusic(track: HTMLAudioElement, muffled: boolean) {
-  let mix = mixes.get(track)
-  if (!mix) {
-    mix = createMix(track, muffled)
-    mixes.set(track, mix)
-  }
-  mix(muffled)
+  useLayoutEffect(() => {
+    return () => {
+      current.current?.player?.dispose()
+      current.current = undefined
+    }
+  }, [])
 }

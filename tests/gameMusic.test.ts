@@ -1,9 +1,23 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import running from '../assets/sound/temple-run/running.webm'
-import { createGameMusic, musicMode } from '../src/gameMusic'
+import { createGameMusic, gameMusic, musicMode } from '../src/gameMusic'
 import type { Phase, RoundCue } from '../src/messages'
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('shares the lobby loop with Ponies and keeps the showdown announcement silent', () => {
+  const state = { game: 'horseRace', phase: 'game', cue: undefined, paused: false } as const
+  const lobby = gameMusic(undefined, false)
+  expect(lobby).toEqual({ name: 'horseRace', mode: 'waiting' })
+  expect(gameMusic(undefined, true)).toBeUndefined()
+  expect(gameMusic(state, false)).toEqual(lobby)
+  expect(gameMusic({ ...state, phase: 'twist' }, false)).toEqual(lobby)
+  expect(gameMusic({ ...state, phase: 'ready' }, false)).toEqual(lobby)
+  expect(gameMusic({ ...state, phase: 'wish' }, false)).toEqual({ name: 'wishes', mode: 'playing' })
+  const showdown = { ...state, game: 'penguins', phase: 'showdownReady' } as const
+  for (const kind of ['announce', 'return'] as const)
+    expect(gameMusic({ ...showdown, cue: { kind, side: 'humans', showdown: true } }, false)).toBeUndefined()
+})
 
 it('switches to the countdown mix on entrance and stays silent after results until Ready', () => {
   const mode = (phase: Phase, cue?: RoundCue) => musicMode({ phase, cue, paused: false })
@@ -103,6 +117,9 @@ it('loads each game once, changes the mix in place and fades the loop on results
   next.dispose()
 
   for (const [game, file] of [
+    ['horseRace', 'baiana'],
+    ['penguins', 'metallic-madness'],
+    ['wishes', 'sacred-springs'],
     ['asyncChess', 'async-chess'],
     ['heartAttack', 'omega-genie'],
     ['geen', 'killer-queen-black'],

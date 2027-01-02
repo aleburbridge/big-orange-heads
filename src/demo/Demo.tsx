@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { HandIcon } from '../HandIcon'
 import { Arena } from '../Arena'
 import { LobbyMusic } from '../LobbyMusic'
-import { installButtonSounds, prepareCountdown, unlockRoundAudio } from '../hostAudio'
+import { installButtonSounds, prepareCountdown } from '../hostAudio'
 import { Controller } from '../Controller'
 import { useFullscreen } from '../useFullscreen'
 import { games, readOptions } from '../catalog'
@@ -76,12 +76,7 @@ export default function Demo() {
   }, [])
 
   return (
-    <main
-      {...playSurface}
-      onClickCapture={unlockRoundAudio}
-      className="host live demo"
-      style={maskStyle(game?.genieMask, moodOf(game))}
-    >
+    <main {...playSurface} className="host live demo" style={maskStyle(game?.genieMask, moodOf(game))}>
       {body && <LobbyMusic game={game} demoPhone={body.ownerDocument} />}
       <header className="topline">
         <div className="room-mark">

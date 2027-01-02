@@ -1,8 +1,10 @@
+import { playingMusic, watchMusic } from './music.mjs'
 import { checkPenguins } from './penguins.mjs'
 import { strict as assert } from 'node:assert'
 // The standalone demo needs the built client and settings, but no Rust room.
 export async function checkDemo(browser, origin, options) {
   const demo = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  await watchMusic(demo)
   await demo.clock.install()
   const settings = structuredClone(options)
   Object.assign(settings.minigames.horseRace, { trackUnits: 8, strideMs: 650 })
@@ -212,27 +214,16 @@ async function checkBumperIntro(demo, origin, pad, ready) {
 async function checkPenguinMusic(demo, origin, ready) {
   await demo.goto(new URL('?demo=penguins', origin).href)
   await ready.waitFor()
-  const music = demo.locator('audio[src$="metallic-madness.webm"]')
   await demo.locator('.room-mark').click()
-  await demo.waitForFunction(() => {
-    const track = document.querySelector('audio[src$="metallic-madness.webm"]')
-    return track && !track.paused && track.currentTime > 0
-  })
-  const start = await music.evaluate((track) => {
-    window.musicEvents = []
-    for (const event of ['pause', 'seeking'])
-      track.addEventListener(event, () => window.musicEvents.push(event))
-    return track.currentTime
-  })
+  const start = await playingMusic(demo, 'metallic-madness')
   await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 1000)))
   await ready.click()
   await demo.clock.fastForward(1900)
   await demo.locator('.cue-countdown').waitFor()
-  assert.equal(await music.evaluate((track) => track.paused), false)
+  assert.equal(await playingMusic(demo, 'metallic-madness'), start)
   await demo.clock.fastForward(5100)
   await demo.locator('.cue-countdown').waitFor({ state: 'detached' })
-  assert.ok(await music.evaluate((track, time) => !track.paused && track.currentTime > time, start))
-  assert.deepEqual(await demo.evaluate(() => window.musicEvents), [])
+  assert.equal(await playingMusic(demo, 'metallic-madness'), start)
   await demo.clock.resume()
   const player = demo.frameLocator('iframe')
   await player.locator('.penguin-eyes[data-view="first-person-3d"]').waitFor()
@@ -421,10 +412,7 @@ async function checkDeductions(demo, origin, pad, ready) {
   const overflow = demo.locator('.score-side .iq-overflow')
   assert.equal(await overflow.evaluate((path) => path.getAttribute('d').split('M').length - 1), 5)
   await ready.click()
-  await demo.waitForFunction(() => {
-    const track = document.querySelector('audio[src$="baiana.webm"]')
-    return track && !track.paused && track.currentTime > 0
-  })
+  await playingMusic(demo, 'baiana')
   await demo.locator('[data-flight="enter"]').waitFor()
   await demo.clock.fastForward(1900)
   const genie = pad.locator('.ar-pick')
@@ -453,7 +441,7 @@ async function checkDeductions(demo, origin, pad, ready) {
   const cues = await demo.evaluate(() => window.winCues)
   assert.equal(cues.length, 1)
   assert.ok(cues[0].duration > 41)
-  assert.ok(await demo.locator('audio[src$="baiana.webm"]').evaluate((track) => track.paused))
+  await demo.waitForFunction(() => window.loops.at(-1).stopped)
   // Freeze during the winner banner so rendering delays cannot skip a signed readout.
   await demo.clock.pauseAt(new Date(await demo.evaluate(() => Date.now() + 1000)))
   await demo.clock.fastForward(5200)

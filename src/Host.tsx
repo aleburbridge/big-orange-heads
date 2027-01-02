@@ -1,4 +1,4 @@
-import { lobbyJoinSound, prepareCountdown, unlockRoundAudio } from './hostAudio'
+import { lobbyJoinSound, prepareCountdown } from './hostAudio'
 import { defaultMask, isMask, maskStyle, moodOf } from './genie/selection'
 import { GenieArt } from './GenieArt'
 import { stepGenieMotion } from './genie/timing'
@@ -62,7 +62,6 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
   })
   useEffect(() => {
     prepareCountdown()
-    document.addEventListener('click', unlockRoundAudio, { once: true })
     const joinSound = lobbyJoinSound()
     const host = createHost({
       lobby(room, origin) {
@@ -115,7 +114,6 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
     const close = () => host.close()
     window.addEventListener('pagehide', close)
     return () => {
-      document.removeEventListener('click', unlockRoundAudio)
       joinSound.stop()
       ++generation.current
       close()
