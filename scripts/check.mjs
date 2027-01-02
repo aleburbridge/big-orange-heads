@@ -19,16 +19,29 @@ process.env.CARGO_PROFILE_TEST_DEBUG ??= '0'
 const full = !process.argv.includes('--e2e')
 const web = full ? npm('build') : Promise.resolve()
 const server = full ? cargo('build') : Promise.resolve()
+const browsers = [
+  () => node('tests/gameSound.mjs'),
+  () => node('tests/roundContracts.mjs'),
+  () => web.then(() => node('tests/controller.mjs')),
+  () => Promise.all([web, server]).then(() => node('tests/play.mjs')),
+]
+
+// Each browser runs several pages. On shared CI runners, competing renderers
+// can stall a tap or a canvas paint past the deadline for the current screen.
+async function checkBrowsers() {
+  if (!process.env.CI) return Promise.allSettled(browsers.map((check) => check()))
+  const results = []
+  for (const check of browsers) results.push(...(await Promise.allSettled([check()])))
+  return results
+}
+
 // Let every started process finish cleanup even when another check fails.
-const results = await Promise.allSettled([
+const checks = Promise.allSettled([
   full && npm('test', '--maxWorkers=4'),
   full && server.then(() => cargo('test')),
   full && Promise.all([web, server]).then(() => node('server/test-network.mjs')),
-  node('tests/gameSound.mjs'),
-  node('tests/roundContracts.mjs'),
-  web.then(() => node('tests/controller.mjs')),
-  Promise.all([web, server]).then(() => node('tests/play.mjs')),
 ])
+const results = (await Promise.all([checks, checkBrowsers()])).flat()
 const failures = new Set(
   results.filter((result) => result.status === 'rejected').map((result) => result.reason),
 )

@@ -1148,13 +1148,17 @@ try {
   await mkdir('test-results', { recursive: true })
   browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] })
   const origin = server.resolvedUrls.local[0]
-  await Promise.all([
+  const checks = [
     controller(browser, origin, checkRoundControls, checkLobby),
     controller(browser, origin, checkGames),
     controller(browser, origin, checkIntermission),
     checkHost(browser, origin),
-    checkDemo(browser, origin, options),
-  ])
+  ]
+  // Each demo renders a host and a phone. Keep those off the shared GPU
+  // while the controller checks are sampling frames on CI.
+  if (!process.env.CI) checks.push(checkDemo(browser, origin, options))
+  await Promise.all(checks)
+  if (process.env.CI) await checkDemo(browser, origin, options)
   console.log('Passed · demo, phone rotation, controller input, personal wish selection and Genie handoff')
 } finally {
   await browser?.close()

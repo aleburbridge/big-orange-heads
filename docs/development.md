@@ -96,6 +96,8 @@ Run `node tests/roundContracts.mjs` for a focused Chromium check of every regist
 
 Time the whole suite with `time npm run check` in a POSIX shell after installing dependencies and Chromium. A fresh Rust build takes longer. This command omits Rust debug symbols by default and keeps debug assertions. The coverage report measures Vitest separately from the Rust and Chromium runs.
 
+For both `npm run check` and `npm run e2e`, set `CI=true` to reproduce the GitHub Actions schedule locally. The browser suites run one at a time, and the demo starts after the phone checks. This gives each suite more rendering time on shared runners.
+
 For a quick check of the built phone UI and demo, run `node tests/controller.mjs` after `npm run build`. The [controller checks](../tests/controller.mjs) serve `dist/` on loopback and exercise portrait and landscape input with simulated packets. The [demo](../tests/demo.mjs) checks a three-seat Killer Geen Black countdown, the head reveal and the signed IQ changes after a horse race. `npm run e2e` runs these alongside a [three-phone race](../tests/play.mjs) on the Rust server, including disconnection, rejoining, draft recovery and the next Ready screen. Playwright advances the browser clock after observing each phase. The [session tests](../tests/session.test.ts) check the timing boundaries.
 
 For Async Chess, [compare startup and active boards](chess-performance.md). For Temple Run rendering changes, [replay and profile the same race](temple-performance.md) on phone and host canvases.
