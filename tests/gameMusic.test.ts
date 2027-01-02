@@ -101,4 +101,17 @@ it('loads each game once, changes the mix in place and fades the loop on results
   expect(ctx.createWaveShaper).toHaveBeenCalledTimes(2)
   expect(ctx.createConvolver).toHaveBeenCalledOnce()
   next.dispose()
+
+  for (const [game, file] of [
+    ['asyncChess', 'async-chess'],
+    ['heartAttack', 'omega-genie'],
+    ['geen', 'killer-queen-black'],
+  ]) {
+    const round = createGameMusic(game)!
+    round.setMode('waiting')
+    expect(fetch).toHaveBeenLastCalledWith(import.meta.env.BASE_URL + 'music/' + file + '.webm')
+    round.dispose()
+  }
+  expect(ctx.createWaveShaper).toHaveBeenCalledTimes(2)
+  expect(ctx.createConvolver).toHaveBeenCalledOnce()
 })

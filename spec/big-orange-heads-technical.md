@@ -57,7 +57,9 @@ Play [button sounds](../docs/art.md#button-sounds) on the device that received t
 
 The [host player](../src/gameMusic.ts) starts the selected game's loop at Ready. Keep the same playback position across the entrance, countdown and gameplay. Resume from the paused position after a disconnect. Fade out when the result banner appears and wait for the next Ready screen to start a new loop.
 
-Bumper Balls plays `lasvegas.webm` at 22% volume through a five-bit quantizer and 1,400 Hz low-pass filter until gameplay. Temple Run plays [Running Music](../assets/sound/temple-run/running.webm) with a two-second stereo reverb and an equal-power mix.
+Async Chess plays `async-chess.webm`, Omega Genie plays `omega-genie.webm` and Killer Geen Black plays `killer-queen-black.webm`. All three use 22% volume and a 1,400 Hz low-pass filter at Ready and through the countdown.
+
+Bumper Balls uses the same mix with a five-bit quantizer on `lasvegas.webm`. Temple Run plays [Running Music](../assets/sound/temple-run/running.webm) with a two-second stereo reverb and an equal-power mix.
 
 | Temple Run state | Volume | Low-pass cutoff | Reverb |
 | --- | --- | --- | --- |
@@ -65,7 +67,7 @@ Bumper Balls plays `lasvegas.webm` at 22% volume through a five-bit quantizer an
 | Cloud departure and countdown | 38% | 3,200 Hz | 20% |
 | Gameplay | 55% | Off | Off |
 
-Both games use the unfiltered track at 55% volume during gameplay.
+All five games use the unfiltered track at 55% volume during gameplay.
 
 ### Ready previews
 

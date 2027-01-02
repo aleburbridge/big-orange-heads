@@ -4,14 +4,22 @@ import { loadMusic, roundAudioContext } from './hostAudio'
 import { isLive, isReady } from './messages'
 import type { MatchView } from './views'
 
-const bumperWaiting = { volume: 0.22, cutoff: 1400, reverb: 0 }
+const waitingMix = { volume: 0.22, cutoff: 1400, reverb: 0 }
+
+function roundTrack(file: string) {
+  return {
+    url: import.meta.env.BASE_URL + 'music/' + file + '.webm',
+    digital: false,
+    waiting: waitingMix,
+    countdown: waitingMix,
+  }
+}
+
 const tracks = {
-  bumperBalls: {
-    url: import.meta.env.BASE_URL + 'music/lasvegas.webm',
-    digital: true,
-    waiting: bumperWaiting,
-    countdown: bumperWaiting,
-  },
+  asyncChess: roundTrack('async-chess'),
+  heartAttack: roundTrack('omega-genie'),
+  geen: roundTrack('killer-queen-black'),
+  bumperBalls: { ...roundTrack('lasvegas'), digital: true },
   templeRun: {
     url: running,
     digital: false,
