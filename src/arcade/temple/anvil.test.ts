@@ -97,42 +97,53 @@ it('grows the warning, textures all four anvil parts and replaces the model with
   expect(sample(0).drawImage).not.toHaveBeenCalled()
 })
 
-it('places the selected lane ahead of each camera using that runner’s speed', () => {
+it.each([-1, 0, 1])('projects lane %i at each runner’s own impact position', (lane) => {
   const c = {
     canvas: { width: 480, height: 854 },
     save() {},
     restore() {},
     scale() {},
     translate: vi.fn(),
-    drawImage() {},
+    drawImage: vi.fn(),
+    fillRect() {},
   }
-  for (const [distance, speed] of [
-    [17, 6],
-    [103, 11],
+  const ctx = c as unknown as CanvasRenderingContext2D
+  for (const [distance, camera, speed, recovering, landing] of [
+    [17, 17, 6, 0, 23],
+    [103, 103, 11, 0, 114],
+    [17, 15, 6, 30, 20],
+    [103, 101, 11, 90, 103],
+    [25, 25, 8, 30, 29], // Only half a second of running left.
+    [69, 66, 9, 100, 69], // Camera still gliding, cat returning to block 69.
+    [69, 69, 9, 100, 69], // Reduced motion, with the camera already there.
   ]) {
-    const f = { distance, speed, tick: 500, anvil: { lane: -1, impact: 560 } } as Frame
+    const f = { distance, speed, recovering, tick: 500, anvil: { lane, impact: 560 } } as Frame
     const project = vi.fn((lane: number, ahead: number) => ({
       x: 240 + 100 * lane,
-      y: distance + ahead,
+      y: camera + ahead,
       scale: 1,
     }))
-    drawAnvils(c as unknown as CanvasRenderingContext2D, project, f, false, false)
-    expect(project).toHaveBeenNthCalledWith(1, -1, speed)
-    expect(c.translate).toHaveBeenLastCalledWith(140, distance + speed)
-    // A gliding camera trails the respawn by two blocks. The shadow
-    // remains visible even if the runner won't move before impact.
-    for (const recovering of [30, 90]) {
-      drawAnvils(
-        c as unknown as CanvasRenderingContext2D,
-        project,
-        { ...f, recovering },
-        false,
-        false,
-        distance - 2,
-      )
-      expect(c.translate).toHaveBeenLastCalledWith(140, distance + 2 + (recovering === 30 ? speed / 2 : 0))
-    }
+    c.drawImage.mockClear()
+    drawAnvils(ctx, project, f, camera === distance, false, camera)
+    expect(project).toHaveBeenNthCalledWith(1, lane, landing - camera)
+    expect(c.translate).toHaveBeenLastCalledWith(240 + 100 * lane, landing)
+    expect(c.drawImage.mock.calls[0][0]).toBe('shadow')
   }
+  // Impact is determined by the deadline even if the camera is behind.
+  const f = {
+    distance: 69,
+    speed: 9,
+    recovering: 40,
+    tick: 560,
+    anvil: { lane, impact: 560 },
+    shatter: shatterTicks,
+    shatterAt: 68,
+  } as Frame
+  const project = vi.fn(() => ({ x: 240, y: 635, scale: 1 }))
+  c.drawImage.mockClear()
+  drawAnvils(ctx, project, f, false, true, 67)
+  expect(project).toHaveBeenCalledWith(lane, 1)
+  expect(c.drawImage.mock.calls[0][0]).toBe('anvil')
 })
 
 it('matches textured triangles for the post, both rail directions and clipped edges', () => {
