@@ -186,19 +186,28 @@ async function checkOmegaHud(demo, origin, pad, ready) {
   await demo.locator('[data-flight="enter"]').waitFor()
   await demo.clock.fastForward(1900)
   await demo.locator('.cue-countdown').waitFor()
+  const hand = await demo.locator('.cue-countdown .round-count').boundingBox()
+  const field = await demo.locator('.heart-field').boundingBox()
+  assert.ok(hand.y + hand.height < field.y + field.height * 0.61, 'Countdown covers a runner name')
   await demo.clock.fastForward(5100)
   await demo.locator('.heart-field').evaluate((canvas) => {
     const ctx = canvas.getContext('2d')
     const draw = ctx.fillText.bind(ctx)
     window.fightLabels = new Set()
+    window.runnerSizes = new Map()
     ctx.fillText = (text, ...args) => {
       window.fightLabels.add(text)
+      if (['Peaches', 'Olive', 'Pip'].includes(text)) window.runnerSizes.set(text, parseFloat(ctx.font))
       draw(text, ...args)
     }
   })
+  await demo.clock.fastForward(100)
+  const sizes = () => demo.evaluate(() => [...window.runnerSizes.values()])
+  assert.deepEqual(await sizes(), [42, 42, 42])
   await pad.locator('.ha-left').click()
   // Let the runners empty their first magazines while the Genie slams.
   for (let i = 0; i < 45; i++) await demo.clock.fastForward(100)
+  assert.deepEqual(await sizes(), [22, 22, 22])
   const labels = await demo.evaluate(() => [...window.fightLabels])
   for (const label of ['HEALTH', 'ENERGY', 'Peaches', 'Olive', 'Pip', 'RELOAD'])
     assert.ok(labels.includes(label), 'Missing Omega Genie label: ' + label)

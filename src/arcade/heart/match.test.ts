@@ -280,3 +280,14 @@ it('only pays the owner of a killing weak-spot shot, excluding hits after lethal
   expect(s.winner).toBe('humans')
   expect(changes).toEqual([])
 })
+
+it('fires for 1.25 base damage and deals 5 damage on an eye', () => {
+  const { r, s, run, step } = setup()
+  r.x = 375
+  run(true)
+  step(1)
+  expect(s.shots[0].damage).toBe(1.25)
+  run(false)
+  step(20)
+  expect(s.boss.hp).toBe(s.maxHp - 5)
+})

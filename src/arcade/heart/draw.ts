@@ -352,7 +352,7 @@ export function renderer(screen: HTMLElement, state: State, mask?: Mask) {
     if (s.tick - r.muzzle < 3) cut('star', -71, -10, 32, 34)
     ctx.restore()
   }
-  function runner(r: Runner, s: State, tag: number) {
+  function runner(r: Runner, s: State, tag: number, intro: number) {
     const { x, y } = r
     const stride = reduced || r.jumping >= 0 ? 0 : r.move * Math.sin(s.tick * 0.38)
     ctx.save()
@@ -384,21 +384,26 @@ export function renderer(screen: HTMLElement, state: State, mask?: Mask) {
     }
     if (s.tick - r.hit < 10) sparks(0, -58, s.tick, 12, 59)
     ctx.restore()
-    strip('cream', x - 6, y - 112, tag, y - 145, 3)
-    tape('black', tag, y - 168, 132, 53)
-    label(r.name, tag, y - 176, 22, colors[r.index], 121)
+    const bob = reduced || !intro ? 0 : Math.sin((s.tick / hz) * Math.PI * 3 - r.index * 0.45) * 10 * intro
+    const top = y - 168 - 26 * intro + bob
+    const size = 132 + 60 * intro
+    strip('cream', x - 6, y - 112, tag, top + 20, 3 + 3 * intro)
+    if (intro) tape('gold', tag, top, size + 6 * intro, 53 + 34 * intro)
+    tape('black', tag, top, size, 53 + 26 * intro)
+    label(r.name, tag, top - 8, 22 + 20 * intro, colors[r.index], size - 11)
     meter(
       tag - 53,
-      y - 155,
+      top + 13 + 10 * intro,
       106,
       7,
       r.hp / s.c.runnerHealth,
       r.hp > 0.25 * s.c.runnerHealth ? 'gold' : 'ruby',
     )
     if (r.reload) {
-      tape('gold', tag, y - 210, 114, 31, -0.04)
-      label('RELOAD', tag, y - 211, 18, ink)
-      meter(tag - 49, y - 198, 98, 4, 1 - (r.reload - s.tick) / ticks(s.c.reloadSeconds), 'ruby')
+      const reloadY = top - 42 - intro * 16
+      tape('gold', tag, reloadY, 114, 31, -0.04)
+      label('RELOAD', tag, reloadY - 1, 18, ink)
+      meter(tag - 49, reloadY + 12, 98, 4, 1 - (r.reload - s.tick) / ticks(s.c.reloadSeconds), 'ruby')
     }
   }
   function laser(s: State, ray: Ray, firing: boolean, armed: boolean, locked: boolean, age = 0) {
@@ -767,11 +772,15 @@ export function renderer(screen: HTMLElement, state: State, mask?: Mask) {
     shots(s)
     // Keep name tags in the same left-to-right order when players share an eye.
     const live = s.runners.filter((r) => r.hp).sort((a, b) => a.x - b.x)
-    let next = 69
+    // Show large names through the countdown and settle them as play starts.
+    const remaining = clamp((ticks(1.6) - s.tick) / ticks(0.55), 0, 1)
+    const intro = reduced ? Number(remaining > 0) : remaining * remaining * (3 - 2 * remaining)
+    const spacing = 138 + 66 * intro
+    let next = spacing / 2
     live.forEach((r, i) => {
-      const tag = clamp(r.x, next, width - 69 - 138 * (live.length - 1 - i))
-      runner(r, s, tag)
-      next = tag + 138
+      const tag = clamp(r.x, next, width - spacing * (live.length - i - 0.5))
+      runner(r, s, tag, intro)
+      next = tag + spacing
     })
     runnerHealth(s)
   }

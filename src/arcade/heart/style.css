@@ -29,6 +29,11 @@
   rotate: -8deg;
   background-image: url('/art/grin.webp');
 }
+/* Leave the middle runner’s name clear of the countdown hand. */
+.match:has(> .game-screen > .heart-stage) .cue-countdown .round-count {
+  height: min(72cqw, 48cqh);
+  translate: 0 -14cqh;
+}
 .heart-stage {
   position: relative;
   height: 100%;

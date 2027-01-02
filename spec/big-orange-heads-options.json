@@ -17,7 +17,7 @@
       "magazine": 30,
       "reloadSeconds": 3,
       "shotsPerSecond": 10,
-      "bulletDamage": 1,
+      "bulletDamage": 1.25,
       "bulletSpeed": 1600,
       "weakSpotWidth": 156,
       "weakSpotMultiplier": 4,
