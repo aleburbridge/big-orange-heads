@@ -84,7 +84,7 @@ With reduced motion, show the game sticker and skip running examples. A showdown
 
 On the final Genie victory screen only, the host accepts `victoryTilt` samples and reliable `spin` taps from the active Genie for the current session. Keep the pose on the TV and out of saved matches. Drop stale tilt sequences and clear the tilt when the Genie disconnects.
 
-The public TV view excludes private hands and inventories. A phone receives its own frozen choices and Wish Book. Player masks apply only to the current Genie. Game messages carry a round ID. Continuous controls can use replaceable fast packets with an epoch and sequence. Use reliable delivery for nonreplaceable actions and synchronization.
+The public TV view excludes private hands and inventories. A phone receives its own frozen choices and Wish Book. Player masks apply only to the current Genie. Game messages carry a round ID. For sequenced controls, [validate](../src/messages.ts) the current epoch and require a safe integer sequence newer than the last accepted sample in that stream. A malformed sample must never consume a sequence number. Continuous controls can use replaceable fast packets. Use reliable delivery for nonreplaceable actions and synchronization.
 
 Disconnecting freezes clocks and cancels readiness. A returning player gets fresh initialization, their snapshot and any live resync. Reconnects reuse the running instance. Save [checkpoints](../docs/development.md#starting-and-resuming-a-match) only between rounds. Preserve decisions, drafts, locks, rendered text, remaining time, pending reveal, chosen showdown and handoff winner. Restoring creates new routing IDs without reapplying a reward or rerolling. Host refresh ends an unsaved room.
 

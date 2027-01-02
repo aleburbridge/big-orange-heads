@@ -11,7 +11,7 @@ import { Connections, Invitation } from './RoomInfo'
 import { createHost, type Seat, type HostLink } from './net'
 import { games, readOptions } from './catalog'
 import { Session } from './session'
-import { isLive, isShowdown, record } from './messages'
+import { freshTilt, isLive, isShowdown, record } from './messages'
 import { validSize, createGame, maxPlayers, minPlayers } from './gameState'
 import { applyRoster, canStartLobby, hosted, lobbyStatus, type LobbySeat } from './lobby'
 import type { MatchView } from './views'
@@ -91,7 +91,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
         const seat = peers.current.find((p) => p.id === id)
         if (!seat?.connected || !record(msg)) return
         if (msg.type === 'sample') {
-          if (typeof msg.tilt === 'number' && typeof msg.seq === 'number' && msg.seq > (seat.seq ?? 0)) {
+          if (freshTilt(msg, seat.seq ?? 0)) {
             seat.seq = msg.seq
             seat.tilt = msg.tilt
           }

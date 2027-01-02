@@ -1,4 +1,4 @@
-import { countdownSeconds, record } from '../messages'
+import { axis, countdownSeconds, freshInput } from '../messages'
 import type { Game } from '../types'
 import { arenaFrame, createArena, hz, type ArenaView } from './arena'
 import { arenaDisplay } from './view'
@@ -8,8 +8,6 @@ import { attackSeconds, type Showdown } from './types'
 export { showdownController, showdownReady } from './phone'
 export { prepareShowdown } from './view'
 export type Frame = { arena: ArenaView; cooldown?: number; time: number; epoch: number; genieSeat: number }
-const coordinate = (v: unknown): v is number =>
-  typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1
 export function startShowdown(s: Showdown, intro = () => 0): ReturnType<Game['start']> {
   const arena = createArena(s.players, s.genieId, s.random)
   let next = attackSeconds * hz
@@ -58,20 +56,14 @@ export function startShowdown(s: Showdown, intro = () => 0): ReturnType<Game['st
   update()
   return {
     input(id, data) {
-      if (stopped || paused || arena.view.winner || !record(data) || data.epoch !== epoch) return
+      if (stopped || paused || arena.view.winner || !freshInput(data, epoch, received.get(id) ?? 0)) return
       const { kind, x, y, seq } = data
-      if (
-        !coordinate(x) ||
-        typeof seq !== 'number' ||
-        !Number.isSafeInteger(seq) ||
-        seq <= (received.get(id) ?? 0)
-      )
-        return
+      const genie = s.genieId && id === s.genieId
+      if (kind !== (genie ? 'target' : 'steer') || !axis(x) || !axis(y)) return
       received.set(id, seq)
-      if (s.genieId && id === s.genieId) {
-        if (kind === 'target' && tick >= next && coordinate(y) && arena.target({ x, y }))
-          next = tick + attackSeconds * hz
-      } else if (kind === 'steer' && coordinate(y)) arena.steer(id, { x, y })
+      if (genie) {
+        if (tick >= next && arena.target({ x, y })) next = tick + attackSeconds * hz
+      } else arena.steer(id, { x, y })
     },
     paused(value) {
       if (paused === value || stopped) return

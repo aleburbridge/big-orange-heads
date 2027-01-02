@@ -60,3 +60,28 @@ export type HostPacket =
 export function record(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === 'object' && !Array.isArray(v)
 }
+
+// Check ordering without consuming the sequence. Games commit it only after
+// validating the payload, and keep separate counters for independent actions.
+function newerSequence(seq: unknown, previous: number): seq is number {
+  return typeof seq === 'number' && Number.isSafeInteger(seq) && seq > previous
+}
+
+export function freshInput(
+  data: unknown,
+  epoch: number,
+  previous: number,
+): data is Record<string, unknown> & { epoch: number; seq: number } {
+  return record(data) && data.epoch === epoch && newerSequence(data.seq, previous)
+}
+
+export function axis(value: unknown): value is number {
+  return typeof value === 'number' && Math.abs(value) <= 1
+}
+
+export function freshTilt(
+  data: Record<string, unknown>,
+  previous: number,
+): data is { tilt: number; seq: number } {
+  return newerSequence(data.seq, previous) && typeof data.tilt === 'number' && Math.abs(data.tilt) <= 180
+}

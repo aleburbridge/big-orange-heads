@@ -12,6 +12,7 @@ import type { Showdown } from './showdown/types'
 import {
   countdownSeconds,
   flightMs,
+  freshTilt,
   isLive,
   isReady,
   record,
@@ -354,14 +355,7 @@ export class Session {
         return
       }
       // Keep the pose local to the TV. Motion samples never republish private views.
-      if (
-        msg.type === 'victoryTilt' &&
-        typeof msg.seq === 'number' &&
-        Number.isSafeInteger(msg.seq) &&
-        msg.seq > this.tiltSeq &&
-        typeof msg.tilt === 'number' &&
-        Math.abs(msg.tilt) <= 180
-      ) {
+      if (msg.type === 'victoryTilt' && freshTilt(msg, this.tiltSeq)) {
         this.tiltSeq = msg.seq
         if (this.victoryTilt !== msg.tilt) {
           this.victoryTilt = msg.tilt

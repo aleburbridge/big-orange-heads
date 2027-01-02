@@ -588,6 +588,8 @@ function checkVictoryPose() {
   p.session.input('a', pose)
   p.session.input('g', { ...pose, session: 'old' })
   p.session.input('g', { ...pose, tilt: Infinity })
+  p.session.input('g', { ...pose, seq: 2.5 })
+  p.session.input('g', { ...pose, seq: Number.MAX_SAFE_INTEGER + 1 })
   expect(p.view().victoryPose.tilt).toBe(0)
   p.session.input('g', { ...pose, seq: 2 })
   p.session.input('g', { ...pose, tilt: -30 })

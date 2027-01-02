@@ -1,6 +1,6 @@
 import { attackSeconds } from '../../showdown/types'
 import type { Round } from '../../types'
-import { record } from '../shared'
+import { freshInput } from '../../messages'
 import { createCourse, finish } from './course'
 
 export const hz = 60
@@ -246,17 +246,11 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     first = arrivals.length === 1 ? arrivals[0] : arrivals[Math.floor(round.random() * arrivals.length)]
   }
   function input(id: string, message: unknown) {
-    if (first || tick < introTicks || !record(message)) return
+    if (first || tick < introTicks) return
     if (round.genieId && id === round.genieId) {
+      if (!freshInput(message, genieEpoch, sequence)) return
       const { lane } = message
-      if (
-        (lane !== -1 && lane !== 0 && lane !== 1) ||
-        message.epoch !== genieEpoch ||
-        typeof message.seq !== 'number' ||
-        !Number.isSafeInteger(message.seq) ||
-        message.seq <= sequence
-      )
-        return
+      if (lane !== -1 && lane !== 0 && lane !== 1) return
       sequence = message.seq
       if (tick < next) return
       next = tick + attackSeconds * hz
@@ -266,8 +260,8 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     const seat = seats.find((p) => p.id === id)
     if (!seat) return
     const p = seat.runner
-    const { epoch, seq, swipe } = message
-    if (epoch !== p.epoch || typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq <= seat.seq) return
+    if (!freshInput(message, p.epoch, seat.seq)) return
+    const { seq, swipe } = message
     if (swipe !== 'left' && swipe !== 'right' && swipe !== 'up' && swipe !== 'down') return
     seat.seq = seq
     if (p.recovering) return

@@ -1,5 +1,5 @@
 import type { Emit } from './events'
-import { record } from '../shared'
+import { axis, freshInput } from '../../messages'
 import { clamp, halfHeight, halfWidth, hz, move, supported } from './physics'
 import type { Arena, Build, Character, Point } from './types'
 
@@ -44,15 +44,10 @@ export function resetInput(a: Actor) {
   a.p.epoch++
 }
 
-const axis = (value: unknown): value is number => typeof value === 'number' && Math.abs(value) <= 1
-
 export function accept({ p, stick, glance, canFly }: Actor, data: unknown) {
-  if (p.out || !record(data) || data.epoch !== p.epoch) return
+  if (p.out || !freshInput(data, p.epoch, 0)) return
   const { seq, x, y, action, jumpHeld } = data
   if (
-    typeof seq !== 'number' ||
-    !Number.isSafeInteger(seq) ||
-    seq <= 0 ||
     !axis(x) ||
     !axis(y) ||
     (jumpHeld !== undefined && typeof jumpHeld !== 'boolean') ||

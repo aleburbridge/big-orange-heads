@@ -1,7 +1,8 @@
 import type { Showdown } from '../../showdown/types'
 import type { Options } from '../../types'
 import { moveOnIce, reach, projectileRadius, spawn, pickups, type Weapon } from './ice'
-import { record, requireValue } from '../shared'
+import { requireValue } from '../shared'
+import { axis, freshInput, record } from '../../messages'
 
 export const hz = 60
 export const blastRadius = 5
@@ -26,7 +27,6 @@ export type Cue =
 export type Frame = ReturnType<ReturnType<typeof createMatch>['frame']>
 export type Penguin = Frame['players'][number]
 
-const axis = (n: unknown): n is number => typeof n === 'number' && Math.abs(n) <= 1
 const neutral = () => ({ strafe: 0, forward: 0, fire: false })
 
 export function validatePenguins(options: Options) {
@@ -132,19 +132,17 @@ export function createMatch(round: Pick<Showdown, 'options' | 'genieId' | 'playe
   }
   function input(id: string, data: unknown) {
     const p = seats.find((p) => p.id === id)
-    if (!p || p.out || state.winner || !record(data) || data.epoch !== p.epoch) return
+    if (!p || p.out || state.winner) return
     // Power presses have their own identity. Newer steering packets may arrive first.
-    if (data.type === 'power') {
-      if (!p.weapon || data.pickup !== p.pickup || p.powerQueued) return
+    if (record(data) && data.type === 'power') {
+      if (data.epoch !== p.epoch || !p.weapon || data.pickup !== p.pickup || p.powerQueued) return
       p.powerQueued = true
       shoot(p)
       return
     }
+    if (!freshInput(data, p.epoch, p.seq)) return
     const { seq, strafe, forward, yaw, fire } = data
     if (
-      typeof seq !== 'number' ||
-      !Number.isSafeInteger(seq) ||
-      seq <= p.seq ||
       !axis(strafe) ||
       !axis(forward) ||
       typeof yaw !== 'number' ||

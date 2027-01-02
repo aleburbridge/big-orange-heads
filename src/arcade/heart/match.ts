@@ -1,6 +1,6 @@
 import { copies } from '../../wishes'
 import type { Round, Side } from '../../types'
-import { record } from '../shared'
+import { freshInput } from '../../messages'
 import { clamp, eyes, floor, hz, mouthY, runnerRadius, targetY, ticks, width } from './rules'
 
 import { modesFor, gunCost } from './arsenal'
@@ -333,17 +333,7 @@ export function battle(
   }
   function input(id: string, m: unknown) {
     const p = actors.find((p) => p.id === id)
-    if (
-      !p ||
-      !p.hp ||
-      s.winner ||
-      !record(m) ||
-      p.epoch !== m.epoch ||
-      typeof m.seq !== 'number' ||
-      !Number.isSafeInteger(m.seq) ||
-      m.seq <= p.seq
-    )
-      return
+    if (!p || !p.hp || s.winner || !freshInput(m, p.epoch, p.seq)) return
     if (p === boss) {
       const { type, aim } = m
       if (

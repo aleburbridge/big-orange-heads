@@ -137,7 +137,19 @@ it('protects the arena from other seats, replays, stale controls and duplicate f
       expect(data.cooldown).toBeUndefined()
       expect(data.arena.players).toHaveLength(8)
     }
+    // Invalid packets must not advance the steering sequence and lock out a real move.
+    const ball = () => frames.get('0')!.arena.players.find((player) => player.id === '0')!
+    const start = ball().x
+    const move = { kind: 'steer', x: 1, y: 0, seq: 1, epoch: 0 }
+    opening.input!('0', { ...move, seq: 99, y: 2 })
+    opening.input!('0', { ...move, seq: 98, kind: 'target' })
+    opening.input!('0', move)
+    opening.input!('0', { ...move, x: -1 })
+    now = 100
+    frame()
+    expect(ball().x).toBeGreaterThan(start)
     opening.stop!()
+    now = 0
     frames.clear()
     const live = startShowdown(deps)
     const drop = { kind: 'target', y: 0, seq: 1, epoch: 0, x: 0.5 }
