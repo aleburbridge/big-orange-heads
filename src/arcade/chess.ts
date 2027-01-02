@@ -1,6 +1,6 @@
 import './chess.css'
 import { chessAudio } from './chessAudio'
-import { chessModels } from './chessModels'
+import { chessModel } from './chessModels'
 import { copies, once, penaltyWish, pick, wish } from '../wishes'
 import type { Game, Round, RoundPlayer, Phone, Options, Side } from '../types'
 import { element, photo, side, requireValue, record, setText } from './shared'
@@ -228,19 +228,20 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
   const board = element(parent, 'div', 'ar-board')
   const black = teamRow(parent, 'human', 'Humans')
   const cells: { cell: HTMLElement; piece: HTMLElement; code?: string }[] = []
-  let images: Map<string, string> | undefined
-  if (typeof window !== 'undefined') {
-    void chessModels().then((loaded) => {
-      images = loaded
-      for (const entry of cells) showPiece(entry)
+  function showPiece(entry: (typeof cells)[number], rotating: boolean) {
+    const { piece, code = '' } = entry
+    const general = generals[code.toUpperCase()]
+    piece.classList.toggle('ar-model', false)
+    piece.classList.toggle('ar-fallback', !!code && !general)
+    piece.textContent = general ?? figurines[code] ?? ''
+    if (!code || typeof Image === 'undefined' || !Image.prototype.decode) return
+    void chessModel(generalModels[code] ?? code, rotating).then((image) => {
+      if (!image || entry.code !== code || piece.classList.contains('ar-turning') !== rotating) return
+      piece.style.setProperty('--model', image)
+      piece.classList.toggle('ar-model', true)
+      piece.classList.toggle('ar-fallback', false)
+      piece.textContent = general ?? ''
     })
-  }
-  function showPiece({ piece, code = '' }: (typeof cells)[number]) {
-    const image = images?.get(generalModels[code] ?? code)
-    piece.classList.toggle('ar-model', !!image)
-    piece.classList.toggle('ar-fallback', !!code && !image && !generals[code.toUpperCase()])
-    piece.style.setProperty('--model', image ?? '')
-    piece.textContent = generals[code.toUpperCase()] ?? (image ? '' : (figurines[code] ?? ''))
   }
   const rings = new Map<HTMLElement, number>()
   let previousMove: number[] | undefined
@@ -303,7 +304,7 @@ function grid(parent: HTMLElement, tap?: (square: number) => void) {
           piece.style.setProperty('--phase', -now + 'ms')
         piece.classList.toggle('ar-turning', rotating)
         entry.code = code
-        showPiece(entry)
+        showPiece(entry, rotating)
         cell.classList.toggle('ar-occupied', !!code)
         cell.classList.toggle('ar-white', !!square && owner(square) === 'genie')
         cell.ariaLabel = label

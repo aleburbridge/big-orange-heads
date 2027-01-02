@@ -784,7 +784,7 @@ async function checkChess(page, { send, inputs }) {
   }
   const black = await Promise.all([3, 4, 11].map(pieceArt))
   assert.equal(new Set(black).size, 3)
-  assert.ok(black.every((image) => image.includes('blob:')))
+  assert.ok(black.every((image) => image.includes('-still.webp')))
   assert.equal(await page.locator('.ar-turning').count(), 0)
   assert.equal(await page.locator('.ar-clock').count(), 2)
   assert.equal(await square(7).locator('.ar-file').textContent(), 'h')
@@ -858,9 +858,9 @@ async function checkChess(page, { send, inputs }) {
   tall[2] = { piece: 'p' }
   send({ type: 'control', roundId: genieRound, data: { ...data, side: 'genie', board: tall, moves: {} } })
   await square(111).waitFor()
-  assert.match(await pieceArt(108), /blob:/)
+  assert.match(await pieceArt(108), /white-k\.webp/)
   assert.equal(await square(108).locator('.ar-model.ar-turning').count(), 1)
-  assert.equal(await pieceArt(1), black[1])
+  assert.equal(await pieceArt(1), black[1].replace('-still.webp', '.webp'))
   assert.equal(await square(1).locator('.ar-model.ar-turning').textContent(), '銀')
   assert.equal(await pieceArt(2), black[2])
   assert.equal(await square(2).locator('.ar-turning').count(), 0)
@@ -883,6 +883,33 @@ async function checkChess(page, { send, inputs }) {
     await square(108).tap()
     await square(108).tap()
   }
+  // A late strip must never repaint a square after its occupant changes.
+  let release
+  const loading = new Promise((resolve) => {
+    release = resolve
+  })
+  await page.route(
+    '**/white-q.webp',
+    async (route) => {
+      await loading
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  const requested = page.waitForRequest('**/white-q.webp')
+  const refresh = () =>
+    send({ type: 'control', roundId: genieRound, data: { ...data, side: 'genie', board: tall, moves: {} } })
+  tall[3] = { piece: 'Q' }
+  refresh()
+  await requested
+  await square(3).locator('.ar-fallback').waitFor()
+  tall[3] = { piece: 'p' }
+  tall[4] = { piece: 'Q' }
+  refresh()
+  assert.equal(await pieceArt(3), black[2])
+  release()
+  assert.match(await pieceArt(4), /white-q\.webp/)
+  assert.equal(await pieceArt(3), black[2])
 }
 
 async function checkHandoff(page, { send }) {
