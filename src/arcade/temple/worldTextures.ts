@@ -12,15 +12,36 @@ export function surface(width: number, height: number) {
   return canvas.getContext('2d')!
 }
 
-// Tile only when the source animation changes. All host panels sample the
-// same surface at a given match time, including after a pause.
-function animatedLava(name: string, metadata: string, across = false) {
+// Sample each texture once at startup. The pixel copies are all that
+// survives for opaque surfaces, so the source canvases can be collected.
+function bitmap(canvas: HTMLCanvasElement) {
+  const { width, height } = canvas
+  const image = canvas.getContext('2d')!.getImageData(0, 0, width, height)
+  return { width, height, data: new Uint32Array(image.data.buffer) }
+}
+export type Bitmap = ReturnType<typeof bitmap>
+
+// Tile only when the source animation changes. All panels sample the same
+// frame at a given match time, including after a pause.
+function animatedLava(name: string, metadata: string) {
   const { frametime, frames } = JSON.parse(metadata).animation as { frametime: number; frames?: number[] }
   const sheet = texture(name)
   const size = sheet.width
+  return {
+    sheet,
+    size,
+    frameAt(time: number) {
+      const index = Math.floor((time * 20) / frametime)
+      // The missing-texture fallback may have fewer rows than the real sheet.
+      return (frames ? frames[index % frames.length] : index) % (sheet.height / size)
+    },
+  }
+}
+
+function streamTexture(across = false) {
+  const { sheet, size, frameAt } = animatedLava('lava_flow', flow)
   const tile = surface(size, size)
-  // The flow animation already moves one pixel down each frame. Turn it
-  // once for the top of the stream, keeping the same phase around the lip.
+  // Turn the flow once around the lip, keeping the same phase on both sides.
   if (across) {
     tile.translate(0, size)
     tile.rotate(-Math.PI / 2)
@@ -28,23 +49,43 @@ function animatedLava(name: string, metadata: string, across = false) {
   const tiled = surface(256, 192)
   let last = -1
   return (time: number) => {
-    const index = Math.floor((time * 20) / frametime)
-    const frame = frames ? frames[index % frames.length] : index % (sheet.height / size)
+    const frame = frameAt(time)
     if (frame !== last) {
       last = frame
       tile.drawImage(sheet, 0, frame * size, size, size, 0, 0, size, size)
-      if (name === 'lava_flow') {
-        // Emission keeps the two exposed flows bright through the cavern haze.
-        tile.save()
-        tile.globalCompositeOperation = 'lighter'
-        tile.globalAlpha = 0.24
-        tile.drawImage(sheet, 0, frame * size, size, size, 0, 0, size, size)
-        tile.restore()
-      }
+      tile.save()
+      tile.globalCompositeOperation = 'lighter'
+      tile.globalAlpha = 0.24
+      tile.drawImage(sheet, 0, frame * size, size, size, 0, 0, size, size)
+      tile.restore()
       tiled.fillStyle = tiled.createPattern(tile.canvas, 'repeat')!
       tiled.fillRect(0, 0, 256, 192)
     }
     return tiled.canvas
+  }
+}
+
+// Only repeat across the river. The renderer wraps the vertical coordinate
+// once per scanline, keeping just one tile's worth of rows in memory.
+function riverPixels() {
+  const { sheet, size, frameAt } = animatedLava('lava_still', still)
+  const source = surface(size, sheet.height)
+  source.drawImage(sheet, 0, 0)
+  const { data } = bitmap(source.canvas)
+  const width = 256
+  const tile = { width, height: size, data: new Uint32Array(size * width) }
+  let last = -1
+  return (time: number) => {
+    const frame = frameAt(time)
+    if (last !== frame) {
+      last = frame
+      for (let y = 0; y < size; y++) {
+        const start = (frame * size + y) * size
+        const row = data.subarray(start, start + size)
+        for (let x = 0; x < width; x += size) tile.data.set(row, y * width + x)
+      }
+    }
+    return tile
   }
 }
 
@@ -127,13 +168,13 @@ export function materials() {
   shadow.fillStyle = penumbra
   shadow.fillRect(0, 0, 80, 80)
   return {
-    deck,
-    brick,
-    wall: wall.canvas,
+    deck: bitmap(deck),
+    brick: bitmap(brick),
+    wall: bitmap(wall.canvas),
     end: end.canvas,
-    river: animatedLava('lava_still', still),
-    stream: animatedLava('lava_flow', flow, true),
-    fall: animatedLava('lava_flow', flow),
+    river: riverPixels(),
+    stream: streamTexture(true),
+    fall: streamTexture(),
     bloom: bloom.canvas,
     shadow: shadow.canvas,
   }

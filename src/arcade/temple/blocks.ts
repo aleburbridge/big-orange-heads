@@ -77,11 +77,17 @@ function buffer(size: number) {
   const c = surface(size, size)
   const image = c.createImageData(size, size)
   const depth = new Float32Array(size * size)
-  return { c, image, depth, size }
+  return { c, image, depth, size, pixels: new Uint32Array(image.data.buffer) }
 }
 let scratch: ReturnType<typeof buffer> | undefined
 
-export function drawBlock(ctx: CanvasRenderingContext2D, block: Block, project: Project, yaw = 0) {
+export function drawBlock(
+  ctx: CanvasRenderingContext2D,
+  block: Block,
+  project: Project,
+  yaw = 0,
+  terrain?: Uint32Array,
+) {
   const sin = Math.sin(yaw)
   const cos = Math.cos(yaw)
   const ratio = ctx.canvas.width / 480
@@ -125,6 +131,18 @@ export function drawBlock(ctx: CanvasRenderingContext2D, block: Block, project: 
     const shade = light[face.dir]
     triangle(scratch, points[a], points[b], points[d], face, shade, false)
     triangle(scratch, points[a], points[d], points[e], face, shade, true)
+  }
+  if (terrain) {
+    // Copy just the covered pixels into the pending terrain upload.
+    const src = scratch.pixels
+    for (let y = 0; y < h; y++) {
+      const start = (top + y) * ctx.canvas.width + left
+      for (let x = 0; x < w; x++) {
+        const color = src[y * size + x]
+        if (color) terrain[start + x] = color
+      }
+    }
+    return
   }
   c.putImageData(image, 0, 0, 0, 0, w, h)
   ctx.drawImage(c.canvas, 0, 0, w, h, left / ratio, top / ratio, w / ratio, h / ratio)

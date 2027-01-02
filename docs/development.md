@@ -94,6 +94,8 @@ Time the whole suite with `time npm run check` in a POSIX shell after installing
 
 For a quick check of the built phone UI and demo, run `node tests/controller.mjs` after `npm run build`. The [controller checks](../tests/controller.mjs) serve `dist/` on loopback and exercise portrait and landscape input with simulated packets. The [demo](../tests/demo.mjs) checks a three-seat Killer Geen Black countdown, the head reveal and the signed IQ changes after a horse race. `npm run e2e` runs these alongside a [three-phone race](../tests/play.mjs) on the Rust server, including disconnection, rejoining, draft recovery and the next Ready screen. Playwright advances the browser clock after observing each phase. The [session tests](../tests/session.test.ts) check the timing boundaries.
 
+For Temple Run rendering changes, [replay and profile the same race](temple-performance.md) on phone and host canvases.
+
 Browser tests simulate players. Use the [physical device checklist](../spec/big-orange-heads-technical.md#real-device-networking-checks) for real Wi-Fi latency and device recovery. Report device checks separately.
 
 ## UI studies

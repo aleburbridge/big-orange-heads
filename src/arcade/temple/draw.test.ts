@@ -23,17 +23,18 @@ it('uses different cat cells through the tumble and resumes the same tint and po
       naturalWidth = 2176
     },
   )
-  vi.stubGlobal('document', {
-    createElement: () => {
-      const image = { drawImage: vi.fn(), fillRect() {}, globalAlpha: 1 }
-      return { getContext: () => image }
-    },
+  const createElement = vi.fn(() => {
+    const image = { drawImage: vi.fn(), fillRect() {}, globalAlpha: 1 }
+    const canvas = { getContext: () => image }
+    Object.assign(image, { canvas })
+    return canvas
   })
+  vi.stubGlobal('document', { createElement })
   function sample(phase: number) {
     const c = { drawImage: vi.fn() }
     drawCat(c as unknown as CanvasRenderingContext2D, 240, 635, 298, 'hurt', phase)
     const layer = c.drawImage.mock.calls[0][0].getContext('2d')
-    return { cell: layer.drawImage.mock.calls[0].slice(1, 3), tint: layer.globalAlpha }
+    return { cell: layer.drawImage.mock.calls.at(-1).slice(1, 3), tint: layer.globalAlpha }
   }
   const start = sample(0)
   const middle = sample(0.5)
@@ -43,6 +44,7 @@ it('uses different cat cells through the tumble and resumes the same tint and po
   expect(start.tint).toBeGreaterThan(0)
   expect(end.tint).toBe(0)
   expect(sample(0.5)).toEqual(middle)
+  expect(createElement).toHaveBeenCalledTimes(1)
 })
 
 it('centers the earned level over the XP bar on host and phone', () => {

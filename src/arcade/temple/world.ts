@@ -1,3 +1,4 @@
+import { terrain } from './terrain'
 import { texture } from './art'
 import { blocks, drawBlock } from './blocks'
 import { finish, type Course } from './course'
@@ -56,6 +57,7 @@ function camera(scene: Scene) {
 let textures: ReturnType<typeof materials> | undefined
 type Pool = {
   time: number
+  rasters: ReturnType<typeof terrain>[]
   buffers: CanvasRenderingContext2D[]
   images: Map<string, CanvasRenderingContext2D>
 }
@@ -68,7 +70,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, scene: Scene) {
   const lens = camera(scene)
   let pool = pools.get(scene.course)
   if (!pool) {
-    pool = { time: scene.time, buffers: [], images: new Map() }
+    pool = { time: scene.time, rasters: [], buffers: [], images: new Map() }
     pools.set(scene.course, pool)
   }
   if (pool.time !== scene.time) {
@@ -85,7 +87,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, scene: Scene) {
     const slot = scene.small ? pool.images.size + 1 : 0
     c = pool.buffers[slot] ??= surface(width / step, Math.ceil(height / step))
     c.setTransform(1 / step, 0, 0, 1 / step, 0, 0)
-    const view = painter(c, scene, lens, step)
+    const raster = (pool.rasters[step] ??= terrain(c.canvas.width, c.canvas.height))
+    const view = painter(c, scene, lens, step, raster)
     cavern(view)
     bridge(view)
     atmosphere(view)
@@ -95,7 +98,13 @@ export function drawWorld(ctx: CanvasRenderingContext2D, scene: Scene) {
   return lens.project
 }
 
-function painter(c: CanvasRenderingContext2D, scene: Scene, lens: ReturnType<typeof camera>, step: number) {
+function painter(
+  c: CanvasRenderingContext2D,
+  scene: Scene,
+  lens: ReturnType<typeof camera>,
+  step: number,
+  raster: ReturnType<typeof terrain>,
+) {
   const tex = (textures ??= materials())
   const { distance } = scene
   const time = scene.reduced ? 0 : scene.time
@@ -125,47 +134,39 @@ function painter(c: CanvasRenderingContext2D, scene: Scene, lens: ReturnType<typ
     )
       return
     const u = (Math.round(z + distance + 16) % 6) * texels
-    c.drawImage(tex.brick, u, 0, w * texels, h * texels, a.x, a.y - 0.5, sw, sh + 1)
-    if (dark) {
-      c.fillStyle = '#1c162245'
-      c.fillRect(a.x, a.y, sw, sh)
-    }
-    c.fillStyle = '#4b3026'
-    c.beginPath()
+    const ax = a.x / step,
+      ay = a.y / step,
+      bx = b.x / step,
+      by = b.y / step
+    const aw = sw / step,
+      bw = (w * b.scale) / step
+    raster.rect(tex.brick, u, 0, w * texels, h * texels, ax, (a.y - 0.5) / step, aw, (sh + 1) / step, dark)
     const side = x < eye ? w : 0
-    const x1 = a.x + side * a.scale,
-      x2 = b.x + side * b.scale
-    c.moveTo(x1, a.y)
-    c.lineTo(x2, b.y)
-    c.lineTo(x2, b.y + h * b.scale * vertical)
-    c.lineTo(x1, a.y + sh)
-    c.fill()
-    if (a.y > b.y) {
-      c.fillStyle = dark ? '#6e6663' : '#95877c'
-      c.beginPath()
-      c.moveTo(a.x, a.y)
-      c.lineTo(b.x, b.y)
-      c.lineTo(b.x + b.scale * w, b.y)
-      c.lineTo(a.x + sw, a.y)
-      c.fill()
-      const left = Math.max(a.x, b.x)
-      const right = Math.min(a.x + sw, b.x + b.scale * w)
-      if (right > left)
-        c.drawImage(tex.deck, u, 5, w * texels, d * texels, left, b.y, right - left, a.y - b.y)
+    raster.side(
+      ax + (side * a.scale) / step,
+      ay,
+      sh / step,
+      bx + (side * b.scale) / step,
+      by,
+      (h * b.scale * vertical) / step,
+    )
+    if (ay > by) {
+      raster.top(ax, bx, aw, bw, ay, by, dark)
+      const left = Math.max(ax, bx),
+        right = Math.min(ax + aw, bx + bw)
+      if (right > left) raster.rect(tex.deck, u, 5, w * texels, d * texels, left, by, right - left, ay - by)
     }
-    c.fillStyle = '#e4d2bd66'
-    c.fillRect(a.x, a.y, sw, Math.max(1, a.scale * 0.019))
+    raster.line(ax, ay, aw, Math.max(1, a.scale * 0.019) / step)
   }
 
-  return { c, scene, lens, step, time, tex, flame, cube, back }
+  return { raster, c, scene, lens, step, time, tex, flame, cube, back }
 }
 export type View = ReturnType<typeof painter>
 
-function cavern({ c, scene, lens, step, time, tex, flame, cube, back }: View) {
+function cavern({ raster, scene, lens, step, time, tex, cube, back }: View) {
   const { distance } = scene
   const { point, centre, horizon, altitude, vertical, focal, near, eye } = lens
-  c.fillStyle = fog
-  c.fillRect(0, 0, width, height)
+  raster.clear()
   for (const sign of [-1, 1]) {
     const dx = sign * wall - eye
     const lip = point(sign * wall, Math.min(depthLimit, back)).x
@@ -178,16 +179,12 @@ function cavern({ c, scene, lens, step, time, tex, flame, cube, back }: View) {
       const s = (x + column * 0.5 - centre) / dx
       const z = focal / s - near + distance
       const u = Math.min(tex.wall.width - 1, ((z + 16) * texels) % tex.wall.width)
-      c.drawImage(
+      raster.column(
         tex.wall,
         u,
-        0,
-        1,
-        tex.wall.height,
-        x,
-        horizon + (altitude - 12 * vertical) * s,
-        column,
-        22 * vertical * s,
+        x / step,
+        (horizon + (altitude - 12 * vertical) * s) / step,
+        (22 * vertical * s) / step,
       )
     }
     // Each stretch of cliff has its own profile. Leave a clear band through
@@ -204,17 +201,8 @@ function cavern({ c, scene, lens, step, time, tex, flame, cube, back }: View) {
       cube(ledge, z + ridge, -4 - ridge, 0.6 + ridge, 1.44, 3, true)
       if (ridge > 0.44) cube(ledge - sign * 0.55, z + 1, -5.4, 0.95, 1.7, 1.9, true)
     }
-    const fade = c.createLinearGradient(centre, 0, centre + dx * 83, 0)
-    fade.addColorStop(0, '#81482e')
-    fade.addColorStop(0.19, '#81482e')
-    fade.addColorStop(0.42, '#81482e6b')
-    fade.addColorStop(0.7, '#81482e24')
-    fade.addColorStop(1, '#81482e00')
-    c.fillStyle = fade
-    c.fillRect(centre, 0, sign * width, height)
+    raster.shade(centre / step, (dx * 83) / step)
   }
-
-  // Molten river. Short, wrapping texture sampled at the actual depth of each row.
   const river = tex.river(time)
   const riverHeight = altitude - lava * vertical
   const waterline = Math.max(0, Math.floor(point(0, depthLimit - 3, lava).y / step) * step)
@@ -225,11 +213,22 @@ function cavern({ c, scene, lens, step, time, tex, flame, cube, back }: View) {
     const v = ((z + time * 0.35) * 8 + 191) % 191
     const x = Math.max(0, centre - (eye + wall - 1.05) * s)
     const w = Math.min(width, centre + (wall - 1.05 - eye) * s) - x
-    c.globalAlpha = clamp((y - waterline) / 148)
-    c.drawImage(river, u + (x * 8) / s, v, (w * 8) / s, 0.86, x, y, w, step)
+    raster.span(
+      river,
+      u + (x * 8) / s,
+      Math.floor(v + 0.43) % river.height,
+      (step * 8) / s,
+      x / step,
+      y / step,
+      w / step,
+      Math.round(256 * clamp((y - waterline) / 148)),
+    )
   }
-  c.globalAlpha = 1
+}
 
+function ports({ c, scene, lens, tex, flame, back }: View) {
+  const { distance } = scene
+  const { point, vertical } = lens
   if (back < depthLimit) {
     const p = point(0, back)
     const w = p.scale * (wall + 0.12)
@@ -264,39 +263,59 @@ function cavern({ c, scene, lens, step, time, tex, flame, cube, back }: View) {
 }
 
 function bridge(view: View) {
-  const { c, scene, lens, step, time, tex, flame, cube } = view
+  const { raster, c, scene, lens, step, time, tex, flame, cube } = view
   const { distance, collapse } = scene
   const { point, centre, horizon, altitude, vertical, eye } = lens
+  // Most views need just one upload. A cross-stream cuts the bridge in
+  // two. Composite the far bank before drawing the flow, then the near
+  // bank on top. The finish wall also belongs behind the collapsing floor.
+  const lights: (() => void)[] = []
+  let foreground = false
+  function flush(more = true) {
+    if (foreground) raster.overlay(c, step)
+    else {
+      c.putImageData(raster.image, 0, 0)
+      ports(view)
+    }
+    for (const light of lights) light()
+    lights.length = 0
+    if (more) raster.clear(true)
+    foreground = true
+  }
+  if (view.back < depthLimit) flush()
   function post(x: number, z: number, fire: boolean, lantern: boolean, neighbor: number) {
     const p = point(x, z, 1.65)
     if (p.x < -60 || p.x > width + 60 || p.y > height) return
     const s = p.scale
-    const shadow = point(x, z)
-    if (fire) flame(shadow.x, shadow.y, s * 1.76, 0.18)
-    c.drawImage(
-      tex.shadow,
-      x < 0 ? 40 : 0,
-      0,
-      40,
-      80,
-      shadow.x - (x > 0 ? 1.22 * s : 0),
-      shadow.y - 0.72 * s,
-      1.22 * s,
-      1.15 * s,
-    )
     drawBlock(
       c,
       neighbor ? blocks.connected : blocks.post,
       (dx, dy, dz) => point(x + dx, z - dz, dy),
       neighbor < 0 ? Math.PI : 0,
+      raster.data,
     )
-    if (!fire) return
-    const h = s * vertical * 0.65
-    if (lantern)
-      c.drawImage(texture('lantern'), 0, 0, 16, 16, p.x - s * 0.52, p.y - h * 0.3, s * 1.04, h * 1.3)
-    else c.drawImage(texture('torch'), 6, 5, 4, 11, p.x - s * 0.15, p.y, s * 0.3, h)
-    const a = p.y + h * (lantern ? 0.36 : 0)
-    flame(p.x, a + h * 0.16, s * (1.18 + 0.05 * Math.sin(time * 13 + z)), 0.91)
+    lights.push(() => {
+      const shadow = point(x, z)
+      if (fire) flame(shadow.x, shadow.y, s * 1.76, 0.18)
+      c.drawImage(
+        tex.shadow,
+        x < 0 ? 40 : 0,
+        0,
+        40,
+        80,
+        shadow.x - (x > 0 ? 1.22 * s : 0),
+        shadow.y - 0.72 * s,
+        1.22 * s,
+        1.15 * s,
+      )
+      if (!fire) return
+      const h = s * vertical * 0.65
+      if (lantern)
+        c.drawImage(texture('lantern'), 0, 0, 16, 16, p.x - s * 0.52, p.y - h * 0.3, s * 1.04, h * 1.3)
+      else c.drawImage(texture('torch'), 6, 5, 4, 11, p.x - s * 0.15, p.y, s * 0.3, h)
+      const a = p.y + h * (lantern ? 0.36 : 0)
+      flame(p.x, a + h * 0.16, s * (1.18 + 0.05 * Math.sin(time * 13 + z)), 0.91)
+    })
   }
 
   // Paint from back to front. A missing stretch exposes the face of the
@@ -308,7 +327,7 @@ function bridge(view: View) {
     if (scene.course.streamAt(row)) {
       // Both rows belong to one volume. The inlet still towers over the
       // camera after the near bank passes below the bottom of the screen.
-      if (!scene.course.streamAt(row - 1)) drawStream(view, row, laneWidth * 1.5, lava)
+      if (!scene.course.streamAt(row - 1)) drawStream(view, row, laneWidth * 1.5, lava, flush)
       continue
     }
     // A torch can still be visible after its paving stone passes the camera.
@@ -332,20 +351,19 @@ function bridge(view: View) {
           cube(dx, z, -0.81, 0.92, 0.77, -lava)
         }
       }
-      if (y1 < height) c.drawImage(tex.brick, 0, v, w * texels, texels, x, y1, sw, s)
+      if (y1 < height)
+        raster.rect(tex.brick, 0, v, w * texels, texels, x / step, y1 / step, sw / step, s / step)
       for (let y = y0; y < y1; y += step) {
         const scale = (y + step * 0.5 - horizon) / altitude
         const depth = clamp((nearEdge.y - y) / (nearEdge.y - farEdge.y))
-        c.drawImage(
+        raster.span(
           tex.deck,
           (left + 3.5) * texels,
-          v + (texels - 1) * depth,
-          w * texels,
-          1,
-          centre + (left - eye) * scale,
-          y,
-          w * scale,
-          step,
+          v + Math.round((texels - 1) * depth),
+          (step * texels) / scale,
+          (centre + (left - eye) * scale) / step,
+          y / step,
+          (w * scale) / step,
         )
       }
     }
@@ -379,6 +397,7 @@ function bridge(view: View) {
       post(sign * (half - 0.125), z, landing || row % 6 === 0, landing, connected ? adjacent : 0)
     }
   }
+  flush(false)
 }
 
 function atmosphere({ c, scene, lens, time, flame, back }: View) {

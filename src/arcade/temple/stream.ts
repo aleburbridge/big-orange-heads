@@ -4,7 +4,7 @@ import { texels } from './worldTextures'
 
 // Draw from the inlet on the left to the spill on the right. Mirroring this
 // local space reverses the flow on alternating crossings, including its UVs.
-export function drawStream(view: View, row: number, half: number, river: number) {
+export function drawStream(view: View, row: number, half: number, river: number, flush: () => void) {
   const { c, scene, lens, tex, time, step, cube, flame } = view
   const direction = Math.floor(row / 44) % 2 ? -1 : 1
   const near = row - scene.distance - 0.5
@@ -22,6 +22,7 @@ export function drawStream(view: View, row: number, half: number, river: number)
   cube(side * (half + 1.9), near + 1, ceiling + 4, 4.2, 3, 4, true)
   cube(side * (half + 2.4), near + 1, ceiling, 2.8, 2, 1, true)
 
+  flush()
   c.save()
   c.translate(lens.centre, 0)
   c.scale(direction, 1)
