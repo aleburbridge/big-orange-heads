@@ -19,6 +19,7 @@ export const isLive = (phase?: Phase) => phase === 'playing' || phase === 'showd
 export const isReady = (phase?: Phase) => phase === 'ready' || phase === 'showdownReady'
 export type RoundCue =
   | { kind: 'enter' }
+  | { kind: 'intro'; durationMs: number }
   | { kind: 'countdown'; count: number }
   | { kind: 'result' | 'return'; winner: string; side?: Side }
   | { kind: 'announce' | 'return'; side: 'humans'; showdown: true }

@@ -184,6 +184,7 @@ export class Session {
       ...round,
       options: structuredClone(m.options),
       roundNumber: m.state.number,
+      introElapsed: () => (this.cue?.kind === 'intro' ? this.clock.heldFor - this.cueStart : undefined),
       twist: m.state.twist,
       adjustIq: (id, delta, reason) => {
         if (open() && !this.paused && !this.cue) m.adjustIq(id, delta, reason)
@@ -217,13 +218,19 @@ export class Session {
   private advanceCue(cue: RoundCue) {
     const elapsed = this.clock.heldFor
     switch (cue.kind) {
-      case 'enter':
+      case 'enter': {
         if (elapsed < flightMs) return
         this.cueStart = elapsed
-        this.cue =
-          this.match.phase === 'playing' && this.match.currentGame.skipCountdown
-            ? undefined
-            : { kind: 'countdown', count: 5 }
+        const game = this.match.phase === 'playing' ? this.match.currentGame : undefined
+        if (game?.skipCountdown) this.cue = undefined
+        else if (game?.introMs) this.cue = { kind: 'intro', durationMs: game.introMs }
+        else this.cue = { kind: 'countdown', count: 5 }
+        break
+      }
+      case 'intro':
+        if (elapsed - this.cueStart < cue.durationMs) return
+        this.cueStart = elapsed
+        this.cue = { kind: 'countdown', count: 5 }
         break
       case 'countdown': {
         const count = 5 - Math.floor((elapsed - this.cueStart) / 1000)

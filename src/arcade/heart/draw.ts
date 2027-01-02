@@ -5,7 +5,7 @@ import { colors } from '../../colors'
 import { slamProgress, swipeX, rays, type Ray } from './weapons'
 import { active, falseEyes, hostageX, puppet, toothX, orb } from './special'
 import type { Battle, Runner } from './match'
-import { clamp, eyes, floor, hz, mouthY, targetY, ticks, width } from './rules'
+import { clamp, eyes, floor, hz, introMs, mouthY, targetY, ticks, width } from './rules'
 
 type State = Battle['state']
 const gold = '#ffd258',
@@ -45,7 +45,12 @@ export function fistPose(s: State, edge: number, bob: number, reduced: boolean) 
   }
 }
 
-export function renderer(screen: HTMLElement, state: State, mask?: Mask) {
+export function renderer(
+  screen: HTMLElement,
+  state: State,
+  mask?: Mask,
+  introElapsed?: () => number | undefined,
+) {
   const heartCut = new Path2D(
     'M102 46 Q110 36 119 38 L128 55 140 47 128 32 140 25 151 38 157 32 170 44 163 57 174 95 180 95 Q175 54 187 18 L197 21 Q188 66 195 89 Q214 61 241 71 L238 85 Q205 79 211 98 Q232 120 233 139 Q264 152 280 147 L284 158 Q279 166 254 165 L269 202 Q320 240 298 332 Q290 387 219 357 L219 367 191 369 191 347 174 339 174 364 Q154 369 140 365 L137 314 Q117 297 117 282 Q70 248 106 170 L113 158 Q113 63 102 46 Z M146 135 L160 107 152 78 Q145 83 146 135 M181 148 Q181 119 205 138 Q189 140 181 148',
   )
@@ -352,7 +357,7 @@ export function renderer(screen: HTMLElement, state: State, mask?: Mask) {
     if (s.tick - r.muzzle < 3) cut('star', -71, -10, 32, 34)
     ctx.restore()
   }
-  function runner(r: Runner, s: State, tag: number, intro: number) {
+  function runner(r: Runner, s: State, tag: number, intro: number, elapsed: number) {
     const { x, y } = r
     const stride = reduced || r.jumping >= 0 ? 0 : r.move * Math.sin(s.tick * 0.38)
     ctx.save()
@@ -384,7 +389,7 @@ export function renderer(screen: HTMLElement, state: State, mask?: Mask) {
     }
     if (s.tick - r.hit < 10) sparks(0, -58, s.tick, 12, 59)
     ctx.restore()
-    const bob = reduced || !intro ? 0 : Math.sin((s.tick / hz) * Math.PI * 3 - r.index * 0.45) * 10 * intro
+    const bob = reduced || !intro ? 0 : Math.sin((elapsed / 1000) * Math.PI * 3 - r.index * 0.45) * 10 * intro
     const top = y - 168 - 26 * intro + bob
     const size = 132 + 60 * intro
     strip('cream', x - 6, y - 112, tag, top + 20, 3 + 3 * intro)
@@ -744,6 +749,7 @@ export function renderer(screen: HTMLElement, state: State, mask?: Mask) {
   // Let the browser composite the two layers. Copying the finished screen back
   // into a pose cache forced a readback on every stop-motion beat.
   let previous = ''
+  let previousIntro: number | undefined
   const assets = [...images.values()]
   function draw() {
     const s = state
@@ -755,8 +761,10 @@ export function renderer(screen: HTMLElement, state: State, mask?: Mask) {
       s.tick - s.slam < 24 ||
       (s.opened >= 0 && s.tick - s.opened < 25)
     const key = [t, s.opened, s.action?.kind, active(s, 'red'), s.planted.length].join('/')
-    // The round clock stays at zero during the entrance and countdown.
-    if (!s.tick && previous === key) return
+    // The intro animates only the foreground while the battle clock stays at zero.
+    const elapsed = introElapsed?.()
+    if (!s.tick && previous === key && previousIntro === elapsed) return
+    previousIntro = elapsed
     if (moving || previous !== key) {
       ctx = backdrop
       ctx.clearRect(0, 0, width, height)
@@ -772,14 +780,13 @@ export function renderer(screen: HTMLElement, state: State, mask?: Mask) {
     shots(s)
     // Keep name tags in the same left-to-right order when players share an eye.
     const live = s.runners.filter((r) => r.hp).sort((a, b) => a.x - b.x)
-    // Show large names through the countdown and settle them as play starts.
-    const remaining = clamp((ticks(1.6) - s.tick) / ticks(0.55), 0, 1)
+    const remaining = clamp((introMs - (elapsed ?? introMs)) / 550, 0, 1)
     const intro = reduced ? Number(remaining > 0) : remaining * remaining * (3 - 2 * remaining)
     const spacing = 138 + 66 * intro
     let next = spacing / 2
     live.forEach((r, i) => {
       const tag = clamp(r.x, next, width - spacing * (live.length - i - 0.5))
-      runner(r, s, tag, intro)
+      runner(r, s, tag, intro, elapsed ?? 0)
       next = tag + spacing
     })
     runnerHealth(s)

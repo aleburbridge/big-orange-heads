@@ -75,7 +75,7 @@ export function RoundPanel({
   phone?: boolean
   ball?: number
 }) {
-  if (!phone && cue.kind === 'enter') return null
+  if (cue.kind === 'intro' || (!phone && cue.kind === 'enter')) return null
   if ('showdown' in cue)
     return (
       <div className={'round-panel showdown-splash cue-' + cue.kind} role="status">

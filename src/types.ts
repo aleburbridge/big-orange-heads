@@ -39,6 +39,8 @@ export type Round = {
   options: Options
   random: Random
   result?: (summary: string) => void
+  /** Milliseconds into the optional pre-countdown scene, undefined outside it. */
+  introElapsed?: () => number | undefined
   now: () => number
 }
 export type Phone = {
@@ -58,6 +60,7 @@ export type Game = {
   title: string
   instructions: string
   gainOrder?: readonly string[]
+  introMs?: number
   skipCountdown?: boolean
   phoneReady?: { landscape?: boolean; genie?: string; humans?: string }
   readyCue?: (options: Options, seats: number) => string | undefined

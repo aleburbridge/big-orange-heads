@@ -184,12 +184,6 @@ async function checkOmegaHud(demo, origin, pad, ready) {
   await demo.goto(new URL('?demo=omega-wishes', origin).href)
   await ready.click()
   await demo.locator('[data-flight="enter"]').waitFor()
-  await demo.clock.fastForward(1900)
-  await demo.locator('.cue-countdown').waitFor()
-  const hand = await demo.locator('.cue-countdown .round-count').boundingBox()
-  const field = await demo.locator('.heart-field').boundingBox()
-  assert.ok(hand.y + hand.height < field.y + field.height * 0.61, 'Countdown covers a runner name')
-  await demo.clock.fastForward(5100)
   await demo.locator('.heart-field').evaluate((canvas) => {
     const ctx = canvas.getContext('2d')
     const draw = ctx.fillText.bind(ctx)
@@ -201,9 +195,30 @@ async function checkOmegaHud(demo, origin, pad, ready) {
       draw(text, ...args)
     }
   })
-  await demo.clock.fastForward(100)
+  await demo.clock.fastForward(1900)
+  await demo.clock.runFor(150)
+  for (const screen of [demo, pad]) assert.equal(await screen.locator('.cue-countdown').count(), 0)
   const sizes = () => demo.evaluate(() => [...window.runnerSizes.values()])
   assert.deepEqual(await sizes(), [42, 42, 42])
+  await demo.clock.fastForward(1550)
+  await demo.clock.runFor(100)
+  for (const screen of [demo, pad]) {
+    const cue = screen.locator('.cue-countdown')
+    await cue.waitFor()
+    assert.deepEqual(
+      await cue.evaluate((el) => {
+        const style = getComputedStyle(el)
+        return [style.backgroundImage, style.backgroundColor, style.backdropFilter]
+      }),
+      ['none', 'rgba(0, 0, 0, 0)', 'none'],
+    )
+  }
+  const hand = await demo.locator('.cue-countdown .round-count').boundingBox()
+  const field = await demo.locator('.heart-field').boundingBox()
+  assert.ok(hand.y + hand.height < field.y + field.height * 0.67, 'Countdown covers a runner name')
+  assert.deepEqual(await sizes(), [22, 22, 22])
+  await pad.locator('.phone-bar .round-count').waitFor()
+  await demo.clock.fastForward(5100)
   await pad.locator('.ha-left').click()
   // Let the runners empty their first magazines while the Genie slams.
   for (let i = 0; i < 45; i++) await demo.clock.fastForward(100)

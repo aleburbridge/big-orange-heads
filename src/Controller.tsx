@@ -42,6 +42,7 @@ export function Controller(props: ControllerProps) {
     root.current?.ownerDocument.defaultView?.scrollTo(0, 0)
   }, [view?.session, view?.player.id, view?.phase])
   const isGenie = view && view.genie === view.player.id
+  const headerCount = view?.game === 'heartAttack' && view.cue?.kind === 'countdown' ? view.cue : undefined
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
   const phone = useDepthTilt<HTMLElement>(!bag && !view)
   return (
@@ -174,6 +175,7 @@ export function Controller(props: ControllerProps) {
                 </>
               )}
             </span>
+            {headerCount && <RoundPanel cue={headerCount} mask={view.genieMask} phone />}
             {showBag && (
               <button className="icon" onClick={() => setBag(true)} aria-label="My wishes">
                 <HandIcon name="backpack" />
@@ -208,7 +210,7 @@ export function Controller(props: ControllerProps) {
               </button>
             </ReadyPrompt>
           )}
-          {view.cue ? (
+          {headerCount ? null : view.cue ? (
             <RoundPanel cue={view.cue} mask={view.genieMask} phone ball={view.ball} />
           ) : prompt ? (
             <Choices

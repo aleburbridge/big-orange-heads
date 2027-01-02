@@ -11,7 +11,7 @@ At Ready, watch the **Demo** beside the game title on the shared screen. Compute
 ## A reign
 
 1. Everyone competes in a Genie showdown. The winner becomes the first Genie. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has two hearts.
-2. Read the game title and twist description on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
+2. Read the game title and twist description on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games count down from five. Omega Genie introduces the runners first.
 3. If the humans win, the Genie loses one heart. The second loss sends the humans straight to a showdown after the heart bursts, skipping Results and wishes. A Genie win costs each human 15 IQ in the first round of reign 1. Each new reign raises the starting penalty by 5 IQ. Each round in that reign raises the next round’s penalty by 5 IQ, whoever wins. For example, reign 2 starts at 20 IQ and round 3 costs 30 IQ. Each copy of a penalty wish the Genie owns adds 5 IQ to the loss.
 4. After any other round, each player chooses personal wishes. The TV reveals the results. Play the same game again with those wishes active.
 
@@ -180,7 +180,7 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 ### Omega Genie wishes
 
-Look for your name above your runner during the countdown. The name tags bob and shrink to their usual size over the first 1.6 seconds of play. Reduced motion keeps them still and switches sizes directly. Each base shot deals 1.25 damage, or 5 on an active weak spot.
+Before the countdown, look for your name above your runner. The enlarged name tags bob and settle to their usual size over 1.6 seconds. Reduced motion keeps them still and switches sizes directly. The five-second countdown then appears above the runners and beside your role on your phone. The field and controls stay visible at full brightness. Each base shot deals 1.25 damage, or 5 on an active weak spot.
 
 Fixed upgrades appear once per player. Repeatable wishes stack across rounds. The [playtest report](../docs/omega-wish-playtest.md) covers tuning, combinations and a runner demo.
 

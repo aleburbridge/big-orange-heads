@@ -2,6 +2,7 @@ import type { Options } from '../../types'
 import { requireValue } from '../shared'
 
 export type Rules = Options['minigames']['heartAttack']
+export const introMs = 1600
 export const hz = 60,
   width = 1600,
   floor = 803,

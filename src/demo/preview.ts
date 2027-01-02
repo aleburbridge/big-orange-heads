@@ -61,6 +61,11 @@ function startExample(
     // the last frame on the screen even when the bots win in under seven seconds.
     offset += flightMs
     session.tick()
+    const intro = session.view().cue
+    if (intro?.kind === 'intro') {
+      offset += intro.durationMs
+      session.tick()
+    }
     if (session.view().cue?.kind === 'countdown') {
       offset += 5000
       session.tick()

@@ -41,6 +41,7 @@ function play(state = ready(), random = () => 0, screens = false) {
       ...games,
       horseRace: { ...games.horseRace, start },
       asyncChess: { ...games.asyncChess, start },
+      heartAttack: { ...games.heartAttack, start },
       geen: { ...games.geen, start },
     },
     random,
@@ -182,6 +183,41 @@ it('suspends disconnected matches, keeps the clock and private drafts and rekeys
   next.advance(3500)
   expect(next.save().players.map((p) => p.wishIds.length)).toEqual([1, 1, 1])
   expect(next.save().hearts).toBe(1)
+})
+
+it('identifies Omega runners before the full countdown, freezing both during disconnects', () => {
+  const p = play({ ...ready(), game: 'heartAttack', twist: 'classic' }, () => 0, true)
+  p.begin()
+  const { introElapsed, now } = p.round
+  const fire = () => p.session.input('a', { type: 'control', roundId: p.view().roundId, data: 'fire' })
+  expect(introElapsed!()).toBeUndefined()
+  p.advance(flightMs)
+  expect(p.phones.a.cue).toEqual({ kind: 'intro', durationMs: 1600 })
+  expect(introElapsed!()).toBe(0)
+  p.advance(800)
+  p.session.connections(new Set(['a', 'g']))
+  p.advance(14000)
+  expect(introElapsed!()).toBe(800)
+  p.session.connections(new Set(all))
+  p.go('b')
+  p.advance(799)
+  expect(introElapsed!()).toBe(1599)
+  fire()
+  p.advance(1)
+  expect(introElapsed!()).toBeUndefined()
+  expect(p.phones.g.cue).toEqual({ kind: 'countdown', count: 5 })
+  p.advance(4999)
+  expect(p.view().cue).toEqual({ kind: 'countdown', count: 1 })
+  fire()
+  expect(p.input).not.toHaveBeenCalled()
+  expect(now()).toBe(0)
+  p.advance(1)
+  expect(p.phones.a.cue).toBeUndefined()
+  fire()
+  expect(p.input).toHaveBeenCalledExactlyOnceWith('a', 'fire')
+  p.advance(50)
+  expect(now()).toBe(50)
+  expect(introElapsed!()).toBeUndefined()
 })
 
 it('holds the countdown and result, routes live inputs once, and ignores stale callbacks', () => {

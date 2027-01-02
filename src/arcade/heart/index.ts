@@ -2,7 +2,7 @@ import { wishes } from './wishes'
 import { pick } from '../../wishes'
 import type { Game, Round } from '../../types'
 import { battle } from './match'
-import { hz, validate } from './rules'
+import { hz, introMs, validate } from './rules'
 import { renderer } from './draw'
 import { controller } from './phone'
 import { effects } from './audio'
@@ -11,7 +11,12 @@ import './style.css'
 function start(round: Round) {
   const fight = battle(round)
   const s = fight.state
-  const view = renderer(round.screen, s, round.players.find((p) => p.id === round.genieId)?.mask)
+  const view = renderer(
+    round.screen,
+    s,
+    round.players.find((p) => p.id === round.genieId)?.mask,
+    round.introElapsed,
+  )
   const audio = round.silent ? undefined : effects()
   let stopped = false,
     paused = false,
@@ -75,6 +80,7 @@ function start(round: Round) {
 }
 export const heartAttack: Game = {
   title: 'Omega Genie',
+  introMs,
   twists: [
     pick('classic', 'Watchful', 'Shoot the eyes until the heart opens.'),
     pick('storm', 'Storm Giant', 'Larger weak spots, faster waves and a wider slam.'),

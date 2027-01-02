@@ -29,10 +29,24 @@
   rotate: -8deg;
   background-image: url('/art/grin.webp');
 }
-/* Leave the middle runner’s name clear of the countdown hand. */
-.match:has(> .game-screen > .heart-stage) .cue-countdown .round-count {
-  height: min(72cqw, 48cqh);
-  translate: 0 -14cqh;
+/* Count in the space above the runners, with the phone hand beside the player's role. */
+.match:has(> .game-screen > .heart-stage) .cue-countdown,
+.phone-bar > .cue-countdown {
+  background: none;
+}
+.match:has(> .game-screen > .heart-stage) .round-count {
+  height: min(25cqw, 20cqh);
+  translate: 0 6cqh;
+}
+.phone-bar > .cue-countdown {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 44px;
+}
+.phone-bar > .cue-countdown .round-count {
+  height: 100cqh;
+  filter: drop-shadow(0 1px 2px #150b28);
 }
 .heart-stage {
   position: relative;
