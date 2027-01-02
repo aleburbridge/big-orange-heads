@@ -28,6 +28,7 @@ function shared(m: Progression, cue?: Snapshot['cue']) {
     hearts,
     winner,
     genieName: leader?.name ?? '',
+    genieTotal: leader?.genieousness ?? 0,
     incomingFace: m.phase === 'handoff' ? leader?.face : undefined,
     genieMask: leader?.mask,
     until: m.until,
@@ -73,11 +74,13 @@ export function matchView(
   newHeads?: readonly Pick<PlayerState, 'id' | 'name' | 'face'>[],
   recap?: 'heart' | IqRecap,
   victoryPose = { tilt: 0, spin: 0 },
+  genieProgress?: number,
 ) {
   return {
     ...shared(m, cue),
     id,
     victoryPose,
+    genieProgress,
     reign: m.state.reign,
     newHeads,
     heartLoss: recap === 'heart',

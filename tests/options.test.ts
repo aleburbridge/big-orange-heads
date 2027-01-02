@@ -15,7 +15,7 @@ it('validates room tuning, ready cues and wish prerequisites', () => {
     requires: { minHumans: 3, wishes: [base[0].id, base[1].id] },
   }
   const game = { ...games.horseRace, wishes: () => [...base, upgrade] }
-  const player = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: [base[0].id] }
+  const player = { id: 'a', name: 'A', iq: 100, genieousness: 0, hasOrangeHead: false, wishIds: [base[0].id] }
   const offered = (n: number) => eligibleWishes(game, player, 'g', n).includes(upgrade)
   expect(offered(3)).toBe(false)
   player.wishIds.push(base[1].id)
@@ -61,8 +61,7 @@ it('validates room tuning, ready cues and wish prerequisites', () => {
     bad.minigames.geen.berryGoals = goals
     expect(() => validateOptions(bad)).toThrow('geen.berryGoals')
   }
-  for (const key of ['start', 'loss'] as const)
-    expect(() => validateOptions({ ...defaults, iq: { ...defaults.iq, [key]: 0 } })).toThrow(key)
+  expect(() => validateOptions({ ...defaults, iq: { start: 0 } })).toThrow('iq.start')
   for (const key of ['dashSeconds', 'burnSeconds', 'gooCost'] as const) {
     const bad = structuredClone(defaults)
     bad.minigames.heartAttack[key] = 0

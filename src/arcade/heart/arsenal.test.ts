@@ -14,6 +14,7 @@ function room(ids: string[], humans = 3) {
     name: String(i),
     id: String(i),
     iq: 100,
+    genieousness: 0,
     hasOrangeHead: false,
     wishIds: i ? [] : ids,
   }))

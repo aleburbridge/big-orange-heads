@@ -43,7 +43,14 @@ function host() {
   const finish = vi.fn()
   const round = {
     screen: { append() {}, ownerDocument: document } as unknown as HTMLElement,
-    players: ['G', 'A', 'B'].map((id) => ({ id, name: id, iq: 100, hasOrangeHead: false, wishIds: [] })),
+    players: ['G', 'A', 'B'].map((id) => ({
+      id,
+      name: id,
+      iq: 100,
+      genieousness: 0,
+      hasOrangeHead: false,
+      wishIds: [],
+    })),
     roundNumber: 1,
     twist: 'classic',
     genieId: 'G',

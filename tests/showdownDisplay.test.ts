@@ -261,8 +261,16 @@ async function checkSettlement() {
     expect(p.face).not.toBe('human-orange')
   }
   expect(saved.players[1].mask).toBe('oni')
-  for (const player of saved.players)
-    expect(player).toMatchObject({ iq: 100, hasOrangeHead: false, wishIds: [] })
+  for (const player of saved.players) {
+    const gain = player.id === saved.genie ? 10 : 0
+    const before = state.players.find((p) => p.id === player.id)!
+    expect(player).toMatchObject({
+      iq: 100,
+      genieousness: before.genieousness + gain,
+      hasOrangeHead: false,
+      wishIds: [],
+    })
+  }
   advance(3600)
   expect(game.checkpoint()).toMatchObject({ phase: 'game', offers: [{ playerId: saved.genie }] })
   expect(island.next).toBeUndefined()

@@ -1,14 +1,10 @@
 import { showdownIds } from './showdown/catalog'
-import type { GameState, Position } from './gameState'
+import type { GameState } from './gameState'
 import { check, checkIds, count, time } from './checkpoint'
 import type { Game } from './types'
 import { genieHearts, isReady } from './messages'
 import { canTake, catalogFor, eligibleWishes, isRarity } from './wishes'
 import { updateDraft } from './prompts'
-
-export function baseIqLoss({ options, reign, number }: Position) {
-  return options.iq.loss + 5 * (reign - 1) + 5 * (number - 1)
-}
 
 export const sideOf = (id: string, genie: string) => (id === genie ? 'genie' : 'humans')
 export function teammates(players: GameState['players'], genie: string, id: string) {
@@ -32,7 +28,7 @@ export function validateProgression(s: GameState, games: Record<string, Game>) {
       showdown &&
         s.number === 1 &&
         winner === undefined &&
-        players.every((p) => p.iq === s.options.iq.start && !p.hasOrangeHead),
+        players.every((p) => p.iq === s.options.iq.start && !p.hasOrangeHead && !p.genieousness),
       'opening showdown',
     )
   check(count(hearts) && hearts <= genieHearts && showdown === (hearts === 0), 'hearts')

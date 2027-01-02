@@ -21,6 +21,7 @@ const player = {
   id: 'pip',
   name: 'Pip',
   iq: 100,
+  genieousness: 10,
   hasOrangeHead: false,
   wishIds: [],
 }
@@ -33,6 +34,7 @@ const state = {
   number: 1,
   genie: 'pip',
   genieName: 'Pip',
+  genieTotal: 10,
   hearts: 2,
   twist: { id: 'classic', name: 'Classic', text: 'Race the full distance.' },
   now: 0,

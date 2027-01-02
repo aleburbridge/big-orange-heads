@@ -16,6 +16,7 @@ export function match(seats: number, seed: number, twist: string) {
     id: String(i),
     iq: 100,
     wishIds: [],
+    genieousness: 0,
     hasOrangeHead: false,
   }))
   return createMatch({

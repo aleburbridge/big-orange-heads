@@ -4,7 +4,7 @@ import { games, validateOptions } from '../src/catalog'
 import { eligibleWishes, offer, wish } from '../src/wishes'
 import type { Rarity } from '../src/types'
 
-const player = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: [] }
+const player = { id: 'a', name: 'A', iq: 100, genieousness: 0, hasOrangeHead: false, wishIds: [] }
 const card = (rarity: Rarity, id: string) => wish(rarity, id, ['test'], id, 'text')
 const choices = [card('legendary', 'L'), card('rare', 'R1'), card('rare', 'R2'), card('common', 'C')]
 

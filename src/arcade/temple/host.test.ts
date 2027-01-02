@@ -48,6 +48,7 @@ function host(stride: number, opening = false, attack = false) {
         name: id,
         iq: 100,
         wishIds: [],
+        genieousness: 0,
         hasOrangeHead: false,
       }),
     ),

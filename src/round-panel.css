@@ -74,6 +74,15 @@
 .round-banner strong {
   font-weight: inherit;
 }
+.round-banner:has(.genie-meter) {
+  font-size: min(6.5cqw, 8cqh);
+}
+.genie-gain {
+  display: block;
+  margin-top: 0.5em;
+  font-size: 0.66em;
+  text-transform: none;
+}
 .round-banner .winner-mask,
 .round-banner .hash-brown {
   display: block;

@@ -48,6 +48,7 @@ export function Scoreboard({ game: g }: { game: MatchView }) {
               </div>
               <div className="stats">
                 {p.id === g.genie ? <b className="royal">Genie</b> : <IqText value={p.iq} />}
+                <b className="genieousness">{p.genieousness} Genieousness</b>
               </div>
             </div>
           )

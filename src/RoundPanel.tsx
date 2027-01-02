@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
+import { GenieMeter } from './IqMeters'
+import { genieousnessPerWin } from './gameState'
 import { minigames } from './catalog'
 import { playCountdown } from './hostAudio'
 import { Scrap, showdownLabel } from './common'
@@ -72,11 +74,13 @@ export function RoundPanel({
   mask,
   phone = false,
   game,
+  genieResult,
 }: {
   cue: RoundCue
   mask?: Mask
   phone?: boolean
   game: string
+  genieResult?: { total: number; progress?: number; paused?: boolean }
 }) {
   const inGame = minigames[game]?.countdown === 'in-game'
   const count = inGame && cue.kind === 'countdown' ? cue.count : undefined
@@ -128,6 +132,16 @@ export function RoundPanel({
               'Get ready'
             )}
           </strong>
+          {cue.kind === 'result' &&
+            cue.side === 'genie' &&
+            genieResult &&
+            (phone ? (
+              <span className="genie-gain">
+                +{genieousnessPerWin} Genieousness · {genieResult.total} total
+              </span>
+            ) : (
+              genieResult.progress !== undefined && <GenieMeter {...genieResult} />
+            ))}
         </div>
       )}
     </div>

@@ -9,6 +9,7 @@ function game(count = 4, roll = 0.5, genieId = '') {
     name: 'Seat ' + i,
     iq: 100,
     wishIds: Array(i).fill('push'),
+    genieousness: 0,
     hasOrangeHead: false,
   }))
   const random = vi.fn(() => roll)

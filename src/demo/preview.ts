@@ -16,7 +16,10 @@ function startExample(
   opening: boolean,
 ) {
   const state = example(defaults, game, twist, index)
-  if (opening) Object.assign(state, { genie: '', reign: 0, number: 1, winner: undefined })
+  if (opening) {
+    Object.assign(state, { genie: '', reign: 0, number: 1, winner: undefined })
+    for (const player of state.players) player.genieousness = 0
+  }
   state.players = state.players.map((p) => (p.id === state.genie ? { ...p, mask } : p))
 
   // The host's next draw must not depend on how long everyone spends at Ready.

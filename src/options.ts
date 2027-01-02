@@ -12,7 +12,6 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
       throw Error('Invalid option ' + key)
   }
   positive('iq.start', options.iq?.start, true)
-  positive('iq.loss', options.iq?.loss, true)
   positive('choices.timeoutSeconds', options.choices?.timeoutSeconds)
   positive('testing.applicationRttTargetMs', options.testing?.applicationRttTargetMs)
   positive('testing.tapToScreenMedianMs', options.testing?.tapToScreenMedianMs)

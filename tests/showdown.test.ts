@@ -11,6 +11,7 @@ const roster = Array.from({ length: 8 }, (_, i) => ({
   name: 'Seat ' + i,
   iq: 100,
   wishIds: [],
+  genieousness: 0,
   hasOrangeHead: false,
 }))
 

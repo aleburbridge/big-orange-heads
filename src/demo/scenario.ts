@@ -1,6 +1,5 @@
 import { games, showdownIds, showdowns } from '../catalog'
-import { genieHearts } from '../messages'
-import { createGame, validSize, type GameState } from '../gameState'
+import { createGame, newReign, validSize, type GameState } from '../gameState'
 import type { Options } from '../types'
 import { demos } from './definitions'
 import type { Preset } from './presets'
@@ -15,7 +14,7 @@ export function readyState(options: Options, game: string, seats = players): Gam
   const state = createGame(seats, options, { games, random: game === 'reign' ? undefined : () => 0 })
   if (game === 'reign') return state
   // Direct presets start with an established Genie.
-  const base = { ...state, genie: seats[0].id, hearts: genieHearts, reign: 1 }
+  const base = { ...state, ...newReign(state.players, seats[0].id, options), reign: 1 }
   if (showdownIds.includes(game))
     return { ...base, phase: 'showdownReady', game, number: 3, hearts: 0, until: 0, winner: 'humans' }
   return { ...base, phase: 'ready', game, twist: games[game].twists[0].id, until: 0 }

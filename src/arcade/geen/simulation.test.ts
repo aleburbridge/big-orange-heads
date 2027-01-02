@@ -14,6 +14,7 @@ function match(count = 3, queen: string[] = [], worker: string[] = [], twist = '
     id: String(index),
     name: 'Seat ' + index,
     iq: 100,
+    genieousness: 0,
     hasOrangeHead: false,
     wishIds: index === 0 ? queen : index === 1 ? worker : [],
   }))

@@ -1,4 +1,5 @@
 import { genieHearts } from './messages'
+import { genieousnessPerWin } from './gameState'
 import { useId, type CSSProperties } from 'react'
 import { ArrowRight, Heart } from 'lucide-react'
 import { Scrap, Star } from './common'
@@ -23,11 +24,13 @@ function Meter({
   value,
   maximum,
   change,
+  unit = 'IQ',
 }: {
   name: string
   value: number
   maximum: number
   change: number
+  unit?: string
 }) {
   const grid = useId()
   const digits = change ? signed(change) : String(value)
@@ -38,11 +41,11 @@ function Meter({
       data-wrapped={value > 100 || undefined}
       data-change={change < 0 ? 'loss' : change > 0 ? 'gain' : undefined}
       role="meter"
-      aria-label={name + ' IQ'}
+      aria-label={name + ' ' + unit}
       aria-valuemin={0}
       aria-valuemax={maximum}
       aria-valuenow={value}
-      aria-valuetext={digits + ' IQ'}
+      aria-valuetext={digits + ' ' + unit}
     >
       <svg className="iq-digits" viewBox={[-width / 2, -3.5, width, 7].join(' ')} aria-hidden="true">
         <defs>
@@ -58,6 +61,35 @@ function Meter({
       <svg key={value} className="iq-bank" viewBox="0 0 20 5" preserveAspectRatio="none" aria-hidden="true">
         <IqLights value={value} />
       </svg>
+    </div>
+  )
+}
+
+const genieGain = [{ delta: genieousnessPerWin }]
+
+export function GenieMeter({
+  total,
+  progress = 1,
+  paused = false,
+}: {
+  total: number
+  progress?: number
+  paused?: boolean
+}) {
+  const hit = progress < 1
+  useIqSounds(genieGain, progress, paused)
+  const score = { current: total, delta: genieousnessPerWin }
+  const value = matchMedia('(prefers-reduced-motion: reduce)').matches ? total : shownIq(score, progress)
+  return (
+    <div className="genie-meter">
+      <CutType stock="book">{'+' + score.delta + ' Genieousness'}</CutType>
+      <Meter
+        name="Genie’s"
+        unit="Genieousness"
+        value={value}
+        maximum={total}
+        change={hit ? score.delta : 0}
+      />
     </div>
   )
 }
@@ -97,7 +129,7 @@ function Ticket({
 }
 
 export function IqMeters({ recap, game }: Props) {
-  useIqSounds(recap, game.paused)
+  useIqSounds(recap.humans, recap.progress, game.paused)
   const { humans, stage, label } = recap
   const { reign, number, genieName, hearts, cue } = game
   const progress = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : recap.progress

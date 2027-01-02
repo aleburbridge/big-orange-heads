@@ -7,6 +7,7 @@ test('four humans get all four portraits regardless of Genie seat', () => {
       id: String(i),
       name: String(i),
       iq: 100,
+      genieousness: 0,
       hasOrangeHead: false,
       wishIds: [],
     }))

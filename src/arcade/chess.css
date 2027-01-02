@@ -519,11 +519,11 @@
 .ar-finished .ar-team:has(.ar-win) b {
   color: #a5d260;
 }
-/* Keep the shared result announcement accessible without covering the board. */
-.match:has(.ar-finished) > :is(.cue-result, .cue-return) {
+/* Show the final position until the Genie starts counting points. */
+.match:has(.ar-finished) > :is(.cue-result, .cue-return):not(:has(.genie-meter)) {
   background: transparent;
 }
-.match:has(.ar-finished) > .round-panel .round-banner {
+.match:has(.ar-finished) > .round-panel .round-banner:not(:has(.genie-meter)) {
   position: absolute;
   width: 1px;
   height: 1px;

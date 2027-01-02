@@ -1,7 +1,6 @@
 {
   "iq": {
-    "start": 100,
-    "loss": 15
+    "start": 100
   },
   "choices": {
     "timeoutSeconds": 30

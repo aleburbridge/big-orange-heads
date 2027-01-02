@@ -113,6 +113,14 @@
 .stats {
   font-size: 0.84em;
   font-variant-numeric: tabular-nums;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+.stats .genieousness {
+  color: #633b80;
+  font-size: 0.72em;
+  line-height: 1.15;
 }
 .roster:has(> :nth-child(5)) {
   row-gap: 0.6cqw;

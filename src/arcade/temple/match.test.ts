@@ -17,6 +17,7 @@ function setup(count = 4, roll = 0.13) {
   const players = Array.from({ length: count + 1 }, (_, i) => ({
     id: String(i),
     name: 'Runner ' + i,
+    genieousness: 0,
     hasOrangeHead: false,
     iq: 100,
     wishIds: [],

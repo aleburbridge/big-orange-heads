@@ -4,7 +4,7 @@ import high2 from '../assets/audio/multihit-high-2.webm'
 import low1 from '../assets/audio/multihit-low-1.webm'
 import low2 from '../assets/audio/multihit-low-2.webm'
 import { loadEffect, roundAudioContext, startClip } from './audio'
-import { iqHits, rollMs, type IqRecap } from './iqRecap'
+import { iqHits, rollMs } from './iqRecap'
 
 const gains = [high1, high2]
 const losses = [low1, low2]
@@ -15,9 +15,9 @@ function prepareIqSounds() {
 }
 
 // Share simultaneous strikes across seats. A group with both sizes still gets both sounds.
-export function iqSounds(humans: readonly { delta: number }[]) {
+export function iqSounds(scores: readonly { delta: number }[]) {
   const sounds = new Map<string, Set<number>>()
-  for (const { delta } of humans) {
+  for (const { delta } of scores) {
     if (!delta) continue
     const { variant, impacts } = iqHits(delta)
     const url = (delta > 0 ? gains : losses)[variant - 1]
@@ -28,9 +28,9 @@ export function iqSounds(humans: readonly { delta: number }[]) {
   return sounds
 }
 
-export function useIqSounds({ humans, progress }: IqRecap, paused: boolean) {
+export function useIqSounds(scores: readonly { delta: number }[], progress: number, paused: boolean) {
   useLayoutEffect(prepareIqSounds, [])
-  const resume = useRef<{ humans: typeof humans; offset: number } | undefined>(undefined)
+  const resume = useRef<{ scores: typeof scores; offset: number } | undefined>(undefined)
   // Each cause shares one snapshot across its frames. Schedule once, even on a late first frame.
   const active = progress < 1
   useLayoutEffect(() => {
@@ -38,7 +38,7 @@ export function useIqSounds({ humans, progress }: IqRecap, paused: boolean) {
     const ctx = roundAudioContext()
     if (ctx?.state !== 'running') return
     const saved = resume.current
-    const offset = Math.max((progress * rollMs) / 1000, saved?.humans === humans ? saved.offset : 0)
+    const offset = Math.max((progress * rollMs) / 1000, saved?.scores === scores ? saved.offset : 0)
     const now = ctx.currentTime
     const start = now - offset
     const end = start + rollMs / 1000
@@ -51,7 +51,7 @@ export function useIqSounds({ humans, progress }: IqRecap, paused: boolean) {
     mix.connect(ctx.destination)
     const sources: AudioBufferSourceNode[] = []
     let disposed = false
-    for (const [url, strikes] of iqSounds(humans)) {
+    for (const [url, strikes] of iqSounds(scores)) {
       void loadEffect(ctx, url).then((clip) => {
         const now = ctx.currentTime
         if (disposed || !clip || now >= end) return
@@ -65,9 +65,9 @@ export function useIqSounds({ humans, progress }: IqRecap, paused: boolean) {
     }
     return () => {
       disposed = true
-      resume.current = { humans, offset: ctx.currentTime - start }
+      resume.current = { scores, offset: ctx.currentTime - start }
       for (const source of sources) source.stop()
       mix.disconnect()
     }
-  }, [humans, active, paused])
+  }, [scores, active, paused])
 }

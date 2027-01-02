@@ -1,9 +1,9 @@
 import { assignFaces, visibleFace } from './human'
 import { isReady, isShowdown } from './messages'
 import type { Decision, GameState, Intermission, Position } from './gameState'
-import { newReign, gameChoice, drawShowdown } from './gameState'
+import { newReign, gameChoice, drawShowdown, genieousnessPerWin } from './gameState'
 import type { Game, Random, Side } from './types'
-import { baseIqLoss, sideOf, teammates } from './progressionRules'
+import { sideOf, teammates } from './progressionRules'
 import { brainFood, catalogFor, menu, offer } from './wishes'
 import { fill, updateDraft } from './prompts'
 
@@ -178,13 +178,22 @@ export class Progression {
     s.winner = winner
     this.deps.stopRound()
     if (winner === 'genie') {
+      const genie = this.leader!
+      genie.genieousness += genieousnessPerWin
       const cards = game.wishes('genie', s.twist)
-      const loss = this.leader!.wishIds.reduce(
+      const loss = genie.wishIds.reduce(
         (n, id) => n + (cards.find((c) => c.id === id)?.extraIqLoss ?? 0),
-        baseIqLoss(s),
+        genie.genieousness,
       )
       for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss, teamLoss)
-    } else if (--s.hearts === 0) {
+    } else {
+      for (const player of this.players) {
+        if (player.id !== this.genie && player.genieousness)
+          this.adjustIq(player.id, player.genieousness, 'Genieousness')
+      }
+      s.hearts--
+    }
+    if (s.hearts === 0) {
       s.game = drawShowdown(this.deps.random)
       s.twist = ''
       for (const p of this.players) {

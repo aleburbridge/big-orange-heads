@@ -62,7 +62,7 @@ Open the requested [solo preset](../README.md#solo-demo) in a separate tab on th
 
 ### Playtest Playing the Ponies
 
-Open `/?demo`. Check that the Genie rides Epona on the TV and Genie phone. Go straight from the entrance to untimed picks on both screens. As a human, back a regular horse. As the Genie, predict which regular horse will be last. When everyone has picked, the field should run automatically. Check that a correct prediction costs each human 5 IQ even when the humans win. On a Genie win, a correct prediction should cost each human 40 IQ at default settings (30 team, 5 horse, 5 prediction), plus 2 per missed fence and 5 per slip, down to zero. Listen for a bonk on each miss and look for a one-second slowdown with a flashing sprite. Each Genie impact should throw wood and a fireball with a crack and explosion. Check the stationary blast and steady dimming with reduced motion.
+Open `/?demo`. Check that the Genie rides Epona on the TV and Genie phone. Go straight from the entrance to untimed picks on both screens. As a human, back a regular horse. As the Genie, predict which regular horse will be last. When everyone has picked, the field should run automatically. Check that a correct prediction costs each human 5 IQ even when the humans win. On the first Genie win, check that the winner meter shows +5 Genieousness and settles at 15. A correct prediction should cost each human 25 IQ (15 team, 5 horse, 5 prediction), plus 2 per missed fence and 5 per slip, down to zero. Listen for a bonk on each miss and look for a one-second slowdown with a flashing sprite. Each Genie impact should throw wood and a fireball with a crack and explosion. Check the stationary blast and steady dimming with reduced motion.
 
 Open `/?demo=head` to start at Grant’s forced wish. Choose any card and tap **Take this wish** to watch the transformation. Check the new portrait on Grant’s phone and Ready ticket.
 
@@ -70,7 +70,7 @@ Open `/?demo=midgame` to test the personal buttons. As Grant, spend two nitro ch
 
 ### Playtest a reign
 
-1. Open `/?demo=reign`. Play the opening showdown. Verify that every player competes and that the winner gets the first game and twist choices. Play both roles by switching seats between rounds. Check the shared Ready objective, countdown and winner, then compare the private choices with the shared reveal.
+1. Open `/?demo=reign`. Play the opening showdown. Verify that every player competes and that the winner gets the first game and twist choices. Play both roles by switching seats between rounds. Check the shared Ready objective, countdown and winner, then compare the private choices with the shared reveal. Check that the new Genie starts at 10 Genieousness and gains 5 for each minigame win. After another player takes over, compare the former Genie’s points on their phone and TV ticket. Check that a human win awards them that much IQ and a Genie win applies the full team loss.
 2. Try `/?demo=midgame` to check the two-pick offer and stacked wishes. Confirm that a timeout preserves a partial selection.
 3. Try all three showdowns. In Penguin’s Arena, play as Peaches and switch to Grant in a new demo to check the spectator view. In the other two games, play as Grant and wait eight seconds to interfere. In Temple Run choose Left, Center or Right. Check that the anvil falls in that lane on every track, even when one runner is behind. In Bumper Balls aim at the island. Repeat as Peaches to try a roll or the steering stick.
 
@@ -151,6 +151,6 @@ Define each game’s presets, bot factory, examples and tuning in [demo definiti
 
 ## Implementation notes
 
-- [Session](../src/session.ts) owns transport, the pausable clock and the one live game. [Progression](../src/progression.ts) owns selections, IQ, hearts, reveals and succession.
+- [Session](../src/session.ts) owns transport, the pausable clock and the one live game. [Progression](../src/progression.ts) owns selections, IQ, Genieousness, hearts, reveals and succession.
 - [Views](../src/views.ts) separate the TV from private phone data. [Prompts](../src/prompts.ts) validate slots and fill incomplete drafts. [Wishes](../src/wishes/index.ts) render each offer once.
 - The [catalog](../src/catalog.ts) combines regular games and showdowns for the UI, music player and controller routing. Regular games own their twists and stackable effects. See [implementation interfaces](../spec/big-orange-heads-technical.md#implementation-interfaces).

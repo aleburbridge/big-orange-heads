@@ -59,7 +59,7 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 
 ## How a reign works
 
-The opening showdown randomly selects Penguin’s Arena, Temple Run or Bumper Balls 64. Everyone competes without interference. The winner becomes the first Genie and chooses one game and twist. Each human win costs the Genie one of two hearts. A Genie win costs each human 15 IQ in the first round of the first reign. Add 5 for each previous reign and 5 for each earlier round in the current reign. The Genie’s penalty wishes add to that loss.
+The opening showdown randomly selects Penguin’s Arena, Temple Run or Bumper Balls 64. Everyone competes without interference. The winner becomes the first Genie and chooses one game and twist. Each human win costs the Genie one of two hearts. Each player keeps their **Genieousness** across reigns. Gain 10 when you become Genie and 5 for each minigame you win as Genie. When the humans win, each earns 1 IQ per point of their own Genieousness. When the Genie wins, each human loses IQ equal to the Genie’s new total, plus 5 per copy of Gambit or Heartburn.
 
 After each continuing round, pick a personal wish from three options if you won or five if you lost. Copies stack until the reign ends. At zero IQ a human’s next offer forces a head. A head locks IQ at zero and grants two picks on future offers.
 

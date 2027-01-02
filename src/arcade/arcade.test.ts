@@ -50,6 +50,7 @@ function fixture(count = 3) {
   const players: PlayerState[] = Array.from({ length: count }, (_, i) => ({
     id: String(i),
     name: 'Player ' + i,
+    genieousness: 0,
     hasOrangeHead: false,
     iq: 100,
     wishIds: [],

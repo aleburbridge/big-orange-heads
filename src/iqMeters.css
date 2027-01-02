@@ -266,6 +266,27 @@
 .iq-gauge[data-change='gain'] .iq-digits {
   color: #74ffd9;
 }
+.genie-meter {
+  display: grid;
+  justify-items: center;
+  gap: 1.5cqh;
+  font-size: min(4.3cqh, 4.8cqw);
+  margin-top: 2cqh;
+}
+.genie-meter .iq-gauge {
+  width: min(42cqw, 35cqh);
+  height: min(30cqw, 23cqh);
+  padding: 0.7cqh 0;
+  border-width: 0.5cqh;
+}
+.victory .genie-meter {
+  margin: 0;
+  padding: 2cqh 3cqh 3cqh;
+  background: var(--parchment) center / cover;
+  color: var(--ink);
+  clip-path: var(--rag);
+  rotate: 1deg;
+}
 .iq-count {
   position: absolute;
   z-index: 1;

@@ -5,7 +5,7 @@ import { ArrowRight, Check } from 'lucide-react'
 import { HandIcon } from './HandIcon'
 import { savedName } from './net'
 import { minigames } from './catalog'
-import { maxPlayers } from './gameState'
+import { genieousnessPerReign, genieousnessPerWin, maxPlayers } from './gameState'
 import { usePhone, type ControllerProps } from './usePhone'
 import { useFullscreen } from './useFullscreen'
 import { MaskPicker } from './MaskPicker'
@@ -176,6 +176,7 @@ export function Controller(props: ControllerProps) {
                   )}
                 </>
               )}
+              {!isLive(view.phase) && <b className="genieousness">{view.player.genieousness} Genieousness</b>}
             </span>
             {headerCount && <RoundPanel game={view.game} cue={headerCount} mask={view.genieMask} phone />}
             {showBag && (
@@ -213,7 +214,13 @@ export function Controller(props: ControllerProps) {
             </ReadyPrompt>
           )}
           {headerCount ? null : view.cue ? (
-            <RoundPanel game={view.game} cue={view.cue} mask={view.genieMask} phone />
+            <RoundPanel
+              game={view.game}
+              cue={view.cue}
+              mask={view.genieMask}
+              genieResult={{ total: view.genieTotal }}
+              phone
+            />
           ) : prompt ? (
             <Choices
               key={prompt.id + (view.paused ? '/paused' : '/live')}
@@ -309,6 +316,12 @@ function Idle({ view: v, spin }: { view: Snapshot; spin?: () => void }) {
           <CutType stock="sky">{title}</CutType>
         )}
       </h2>
+      {(v.phase === 'handoff' || v.phase === 'victory') && (
+        <strong>
+          +{v.phase === 'handoff' ? genieousnessPerReign : genieousnessPerWin} Genieousness · {v.genieTotal}{' '}
+          total
+        </strong>
+      )}
       {spin && (
         <button className="action spin" type="button" onClick={spin}>
           <HandIcon name="turn" />

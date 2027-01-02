@@ -44,12 +44,20 @@ export function checkRoster(roster: readonly Seat[]) {
     throw Error('Need ' + playerRange + ' different players')
 }
 
-export function newReign(roster: readonly Seat[], genie: string, options: Options) {
-  const players: PlayerState[] = roster.map(({ id, name, mask }) => ({
+export const genieousnessPerReign = 10
+export const genieousnessPerWin = 5
+
+export function newReign(
+  roster: readonly (Seat & { genieousness?: number })[],
+  genie: string,
+  options: Options,
+) {
+  const players: PlayerState[] = roster.map(({ id, name, mask, genieousness = 0 }) => ({
     id,
     name,
     mask,
     iq: options.iq.start,
+    genieousness: genie ? genieousness + (id === genie ? genieousnessPerReign : 0) : 0,
     wishIds: [],
     hasOrangeHead: false,
   }))
@@ -90,6 +98,7 @@ export function validateGameState(s: GameState, games: Record<string, Game>) {
   const ids = players.map((p) => p.id)
   check(s.reign === 0 ? s.genie === '' : ids.includes(s.genie), 'Genie')
   for (const p of players) {
+    check(count(p.genieousness), 'Genieousness')
     check(
       typeof p.id === 'string' &&
         p.id.length &&

@@ -1,5 +1,6 @@
 import { WishPaper } from './WishPaper'
-import { IqMeters } from './IqMeters'
+import { genieousnessPerReign } from './gameState'
+import { GenieMeter, IqMeters } from './IqMeters'
 import { hoverMs, slamMs } from './iqRecap'
 import { HeartLoss, prepareHeartLoss } from './HeartLoss'
 import { HeadReveal } from './HeadReveal'
@@ -177,6 +178,9 @@ function Stage({ game: g }: { game: MatchView }) {
             <h1>
               <GenieName>{person}</GenieName>
             </h1>
+            <strong>
+              +{genieousnessPerReign} Genieousness · {g.genieTotal} total
+            </strong>
           </div>
         </>
       )}
@@ -239,6 +243,7 @@ export function Arena({
                 {game.genieName} <CutType stock="sky">wins!</CutType>
               </h1>
 
+              <GenieMeter total={game.genieTotal} />
               <div className="replay">
                 <button className="action" disabled={!rematch} onClick={rematch}>
                   <HandIcon name="restart" /> <span>Rematch</span>
@@ -306,7 +311,14 @@ function Scene({ game: g }: { game: MatchView }) {
       ) : g.iqRecap ? (
         <IqMeters recap={g.iqRecap} game={g} />
       ) : (
-        g.cue && <RoundPanel game={g.game} cue={g.cue} mask={g.genieMask} />
+        g.cue && (
+          <RoundPanel
+            game={g.game}
+            cue={g.cue}
+            mask={g.genieMask}
+            genieResult={{ total: g.genieTotal, progress: g.genieProgress, paused: g.paused }}
+          />
+        )
       )}
     </>
   )

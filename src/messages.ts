@@ -38,6 +38,7 @@ export type Snapshot = {
   twist?: PickOption
   genie: string
   genieName: string
+  genieTotal: number
   incomingFace?: import('./human').Face
   genieMask?: Mask
   hearts: number

@@ -24,9 +24,16 @@ export const hoverMs = 1500
 const entrance = slamMs + hoverMs
 const suspense = 600
 export const rollMs = 800
+const frameMs = 50
 const betweenReasons = 500
 const hold = 2000
 const teamHold = 5000
+
+export function genieWinProgress(elapsed: number) {
+  if (elapsed < entrance) return
+  const time = Math.floor((elapsed - entrance) / frameMs) * frameMs
+  return Math.min(1, time / rollMs)
+}
 
 // The second recordings strike at about 0, 55, 142, 280 and 463 ms.
 // Snap to the host's 50 ms frames. Repeat the single strike once per point.
@@ -68,10 +75,10 @@ export function iqResults(
   const frames: IqRecap[] = []
   function frame(at: number, stage: IqRecap['stage'], label: string, rollMs = 0) {
     const snapshot = humans.map((p) => ({ ...p }))
-    const ticks = rollMs / 50
+    const ticks = rollMs / frameMs
     for (let i = 0; i <= ticks; i++)
       frames.push({
-        at: at + i * 50,
+        at: at + i * frameMs,
         stage,
         label,
         maximum,

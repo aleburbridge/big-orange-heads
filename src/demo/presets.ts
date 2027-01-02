@@ -1,6 +1,5 @@
-import { baseIqLoss } from '../progressionRules'
 import { games } from '../catalog'
-import type { GameState } from '../gameState'
+import { genieousnessPerReign, genieousnessPerWin, type GameState } from '../gameState'
 import { catalogFor, offer } from '../wishes'
 import { arsenal } from '../arcade/heart/arsenal'
 
@@ -11,6 +10,8 @@ export const standard: Preset = (start) => start()
 export function midgame(start: Start) {
   const state = start()
   state.genie = state.players[3].id
+  state.players[0].genieousness = 0
+  state.players[3].genieousness = genieousnessPerReign + 2 * genieousnessPerWin
   state.number = 4
   state.hearts = 1
   state.players[0].iq = 0
@@ -27,13 +28,15 @@ export function midgame(start: Start) {
 export function headWish(start: Start): GameState {
   const state = midgame(start)
   state.players[0].hasOrangeHead = false
+  const genie = state.players[3]
+  genie.genieousness += genieousnessPerWin
   return {
     ...state,
     phase: 'wish',
     winner: 'genie',
     summary: '',
     until: state.options.choices.timeoutSeconds * 1000,
-    iqChanges: state.players.map((p) => [p.id, p.id === state.genie ? 0 : -baseIqLoss(state)]),
+    iqChanges: state.players.map((p) => [p.id, p.id === state.genie ? 0 : -genie.genieousness]),
     offers: state.players.map((p) =>
       offer(
         p,

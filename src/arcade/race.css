@@ -76,11 +76,11 @@
   width: min(100cqw, calc(100cqh * 8 / 7));
   height: min(87.5cqw, 100cqh);
 }
-/* The race supplies the visible results. Keep the shared status announcement. */
-.match:has(.ar-result-board) > :is(.cue-result, .cue-return) {
+/* Show the race board until the Genie starts counting points. */
+.match:has(.ar-result-board) > :is(.cue-result, .cue-return):not(:has(.genie-meter)) {
   background: transparent;
 }
-.match:has(.ar-result-board) > .round-panel .round-banner {
+.match:has(.ar-result-board) > .round-panel .round-banner:not(:has(.genie-meter)) {
   position: absolute;
   width: 1px;
   height: 1px;

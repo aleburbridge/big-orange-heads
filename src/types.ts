@@ -10,6 +10,7 @@ export type PlayerState = {
   name: string
   readonly mask?: Mask
   iq: number
+  genieousness: number
   hasOrangeHead: boolean
   wishIds: string[]
   nakama?: PlayerId

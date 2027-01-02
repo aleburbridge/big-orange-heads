@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest'
 import { games } from '../src/catalog'
 import defaults from '../spec/big-orange-heads-options.json'
-import { createGame, validateGameState, type GameState } from '../src/gameState'
+import { createGame, newReign, validateGameState, type GameState } from '../src/gameState'
 import { Progression } from '../src/progression'
 
 function setup() {
@@ -12,7 +12,7 @@ function setup() {
     defaults,
     deps,
   )
-  const base = { ...start, genie: 'g', hearts: 2, reign: 1 }
+  const base = { ...start, ...newReign(start.players, 'g', defaults), reign: 1 }
   const state: GameState = { ...base, phase: 'ready', game: 'heartAttack', twist: 'classic', until: 0 }
   state.players[1].hasOrangeHead = true
   state.players[1].iq = 0

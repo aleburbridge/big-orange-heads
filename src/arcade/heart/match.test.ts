@@ -16,6 +16,7 @@ function setup(
   const players = Array.from({ length: count + 1 }, (_, i) => ({
     id: String(i),
     name: 'Player ' + i,
+    genieousness: 0,
     hasOrangeHead: false,
     iq,
     wishIds: cards[i] ?? [],

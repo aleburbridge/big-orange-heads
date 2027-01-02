@@ -28,6 +28,7 @@ function trial(cards: string[], routine: Routine, ally: string[] = [], iq = 100)
     id: String(i),
     name: 'Player ' + i,
     iq,
+    genieousness: 0,
     hasOrangeHead: false,
     wishIds,
     nakama: wishIds.includes('nakama') ? (i === 1 ? '2' : '1') : undefined,

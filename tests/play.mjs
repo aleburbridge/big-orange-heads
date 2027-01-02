@@ -436,7 +436,11 @@ try {
   const wishes = await playingMusic(host, 'sacred-springs')
   assert.ok(await host.evaluate(() => window.loops.at(-2).stopped))
   assert.equal(await jumbotron.locator('.heart-on').count(), 1)
-  assert.equal(await host.locator('.statblock:has(.scrap-genie) .stats').innerText(), 'Genie')
+  assert.equal(await host.locator('.statblock:has(.scrap-genie) .stats .royal').innerText(), 'Genie')
+  assert.equal(
+    await host.locator('.statblock:has(.scrap-genie) .genieousness').innerText(),
+    '10 Genieousness',
+  )
   async function toLobby() {
     await host.getByRole('button', { name: 'Lobby', exact: true }).click()
     await host.locator('dialog .action').click()

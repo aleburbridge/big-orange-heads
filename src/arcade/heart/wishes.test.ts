@@ -9,6 +9,7 @@ function fight(cards: string[] = [], ally: string[] = [], iq = 100, third?: stri
     id: String(i),
     name: ['Genie', 'Pip', 'Olive', 'Bee'][i],
     iq,
+    genieousness: 0,
     hasOrangeHead: false,
     wishIds,
   }))

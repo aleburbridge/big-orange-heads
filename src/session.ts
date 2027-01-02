@@ -1,4 +1,4 @@
-import { iqResults } from './iqRecap'
+import { genieWinProgress, iqResults } from './iqRecap'
 import type { Delivery, Game, Random, Side } from './types'
 import { validateGameState, type GameState } from './gameState'
 import { MatchClock } from './matchClock'
@@ -47,6 +47,7 @@ export class Session {
   private tiltSeq = 0
   private heartLoss = false
   private resultIq?: ReturnType<typeof iqResults>
+  private genieProgress?: number
   private recapAt?: number
   private cue?: RoundCue
   private cueStart = 0
@@ -82,10 +83,18 @@ export class Session {
 
   view() {
     const recap = this.heartLoss ? 'heart' : this.resultIq?.frames[this.resultIq.index]
-    return matchView(this.match, this.id, this.clock, this.waiting, this.cue, this.newHeads, recap, {
-      tilt: this.victoryTilt,
-      spin: this.victorySpin,
-    })
+    const pose = { tilt: this.victoryTilt, spin: this.victorySpin }
+    return matchView(
+      this.match,
+      this.id,
+      this.clock,
+      this.waiting,
+      this.cue,
+      this.newHeads,
+      recap,
+      pose,
+      this.genieProgress,
+    )
   }
   private now = () => this.clock.now()
   private get paused() {
@@ -226,6 +235,7 @@ export class Session {
     if (!this.io.roundScreens) return
     this.clock.hold()
     this.recapAt = undefined
+    this.genieProgress = undefined
     this.cue = { kind: 'result', winner, side }
     this.current?.paused?.(true)
   }
@@ -255,7 +265,16 @@ export class Session {
         break
       }
       case 'result':
-        if (elapsed < 5100) return
+        if (elapsed < 5100) {
+          if (cue.side === 'genie') {
+            const progress = genieWinProgress(elapsed)
+            if (progress !== this.genieProgress) {
+              this.genieProgress = progress
+              this.io.changed()
+            }
+          }
+          return
+        }
         if (this.recapAt === undefined) {
           this.heartLoss = cue.side === 'humans'
           this.recapAt = elapsed + (this.heartLoss ? heartLossMs : 0)
