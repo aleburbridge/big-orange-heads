@@ -131,7 +131,7 @@ it('Organ Donor', () => {
   expect(third.cards).toEqual(['air', 'dash', 'haste'])
   expect(third.dash).toBe(true)
   expect(third.haste).toBe(1.15)
-  const second = fight(['donor'], ['stone', 'dash'])
+  const second = fight(['donor'], ['brainFood', 'stone', 'dash'])
   second.hit(100, second.a)
   expect(second.r.stone).toBe(1)
   expect(second.r.dash).toBe(false)

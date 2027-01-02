@@ -59,11 +59,11 @@ If a phone drops, play pauses. Reopen its tab or rescan in the same browser to r
 
 ## How a reign works
 
-The opening showdown randomly selects Temple Run or Bumper Balls 64. Everyone competes without interference. The winner becomes the first Genie and chooses one game and twist. Each human win costs the Genie one of two hearts. Each Genie win costs every human 20 IQ in the first reign. The penalty rises by 2 IQ per reign, reaching 30 IQ in reign 6. The Genie’s penalty wishes add to that loss.
+The opening showdown randomly selects Temple Run or Bumper Balls 64. Everyone competes without interference. The winner becomes the first Genie and chooses one game and twist. Each human win costs the Genie one of two hearts. A Genie win costs each human 15 IQ in the first round of the first reign. Add 5 for each previous reign and 5 for each earlier round in the current reign. The Genie’s penalty wishes add to that loss.
 
 After each continuing round, pick a personal wish from three options if you won or five if you lost. Copies stack until the reign ends. At zero IQ a human’s next offer forces a head. A head locks IQ at zero and grants two picks on future offers.
 
-The last heart loss skips wishes and draws Temple Run or Bumper Balls 64. The outgoing Genie can interfere every eight seconds. The winning human starts a fresh reign as Genie. See the [game rules](spec/big-orange-heads-game.md).
+The last heart loss skips Results and wishes and draws Temple Run or Bumper Balls 64. The outgoing Genie can interfere every eight seconds. The winning human starts a fresh reign as Genie. See the [game rules](spec/big-orange-heads-game.md).
 
 ## Build a native server package
 

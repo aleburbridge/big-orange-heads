@@ -142,8 +142,8 @@ it('lets only the selected Genie choose, keeping one game and twist across round
   p.begin()
   p.round.adjustIq('a', 5)
   p.round.finish('genie')
-  expect(p.phones.a.player.iq).toBe(65)
-  expect(p.phones.b.player.iq).toBe(60)
+  expect(p.phones.a.player.iq).toBe(60)
+  expect(p.phones.b.player.iq).toBe(55)
   expect(p.phones.g.prompt!.items).toHaveLength(3)
   expect(p.phones.a.prompt!.items).toHaveLength(5)
   expect(p.save().hearts).toBe(1)
@@ -213,7 +213,7 @@ it('holds the countdown and result, routes live inputs once, and ignores stale c
   r.finish('genie')
   r.finish('genie')
   r.adjustIq('a', 50)
-  expect(p.phones.a.player.iq).toBe(80)
+  expect(p.phones.a.player.iq).toBe(85)
   p.advance(5099)
   expect(p.view().cue?.kind).toBe('result')
   p.advance(1)
@@ -299,20 +299,31 @@ it('reaches the same showdown with or without JSON restores at each intermission
 })
 
 it.each([
-  [1, 20],
-  [2, 22],
-  [6, 30],
-])('in reign %i, each human loses %i IQ on a Genie win', (reign, loss) => {
-  const p = play({ ...ready(), reign })
+  [1, 1, 15],
+  [1, 3, 25],
+  [2, 1, 20],
+  [6, 4, 55],
+])('in reign %i round %i, each human loses %i IQ on a Genie win', (reign, number, loss) => {
+  const p = play({ ...ready(), reign, number })
   p.begin()
   p.round.finish('genie')
   expect(all.map((id) => p.phones[id].iqChange)).toEqual([0, -loss, -loss])
 })
 
+it('adds stacked penalty wishes to the configured base and both increases', () => {
+  const state = ready()
+  state.options.iq.loss = 12
+  state.players[0].wishIds = ['gambit', 'gambit']
+  const p = play({ ...state, game: 'asyncChess', twist: 'classic', reign: 2, number: 3 })
+  p.begin()
+  p.round.finish('genie')
+  expect(all.map((id) => p.phones[id].iqChange)).toEqual([0, -37, -37])
+})
+
 it('forces head offers on the fifth unmodified human loss in the first reign', () => {
   const p = play()
   expect(p.save().hearts).toBe(2)
-  for (const iq of [80, 60, 40, 20, 0]) {
+  for (const iq of [85, 65, 40, 10, 0]) {
     p.begin()
     p.round.finish('genie')
     for (const id of ['a', 'b']) {
@@ -400,9 +411,10 @@ it.each([
       expect(phone.wishes).toEqual([])
     }
     p.advance(5100)
-    p.advance(4000)
-    expect(p.view().iqRecap).toBeDefined()
-    p.advance(4400)
+    p.advance(3999)
+    expect(p.view().heartLoss).toBe(true)
+    p.advance(1)
+    expect(p.view().heartLoss).toBe(false)
     expect(p.view().iqRecap).toBeUndefined()
     expect(p.view().cue?.kind).toBe('announce')
     p.begin()
@@ -630,19 +642,19 @@ it('announces deposits before earlier Bullseyes and losses, with the same timing
   expect(results()).toMatchObject({ stage: 'hit', label: 'Humans lost' })
   expect(scores()).toEqual([
     [0, -4],
-    [70, -20],
+    [75, -15],
   ])
   p.advance(799)
   expect(results().progress).toBeLessThan(1)
   p.advance(1)
   const final = results()
   expect(final).toMatchObject({ stage: 'hit', label: 'Humans lost', progress: 1 })
-  expect(displayed()).toEqual([0, 70])
+  expect(displayed()).toEqual([0, 75])
   p.advance(4999)
   expect(results()).toBe(final)
   expect(p.view().cue?.kind).toBe('result')
   expect(p.phones.a.player.iq).toBe(0)
-  expect(p.phones.b.player.iq).toBe(70)
+  expect(p.phones.b.player.iq).toBe(75)
   expect(p.save()).not.toHaveProperty('changes')
   p.advance(1)
   expect(p.view().cue?.kind).toBe('return')
@@ -693,9 +705,31 @@ it('skips all deduction beats on a gains-only win and carries no results into th
   p.round.finish('humans')
   p.advance(5100)
   p.advance(4000)
-  expect(p.view().iqRecap?.humans[0]).toMatchObject({ before: 102, earned: 0, after: 97 })
-  p.advance(1999)
-  expect(p.view().iqRecap).toMatchObject({ stage: 'opening', label: '' })
-  p.advance(1)
-  expect(p.view().iqRecap).toMatchObject({ stage: 'reason', label: 'Horse lost' })
+  expect(p.phones.a.player.iq).toBe(97)
+  expect(p.view().iqRecap).toBeUndefined()
+  expect(p.view().cue?.kind).toBe('announce')
+})
+
+it('grants 10 uncapped IQ once per Brain Food pick, including after a restore or timeout', () => {
+  const p = play(ready(), () => 0.75)
+  p.begin()
+  p.round.finish('humans')
+  const slot = p.phones.a.prompt!.items.findIndex((w) => w.name === 'Brain Food')
+  expect(p.phones.a.prompt!.items[slot]).toMatchObject({ rarity: 'rare' })
+  p.pick('a', [slot])
+  expect(p.phones.a.player.iq).toBe(100)
+  const resumed = play(p.save(), () => 0.75)
+  resumed.advance(30000)
+  expect(resumed.phones.a.player.iq).toBe(110)
+  expect(resumed.phones.a.wishes).toMatchObject([{ name: 'Brain Food' }])
+  const next = play(resumed.save(), () => 0.75)
+  next.advance(3500)
+  next.begin()
+  expect(next.round.players[1].iq).toBe(110)
+  next.round.finish('genie')
+  expect(next.phones.a.player.iq).toBe(90)
+  const again = next.phones.a.prompt!.items.findIndex((w) => w.name === 'Brain Food')
+  next.pick('a', [again], false)
+  next.advance(30000)
+  expect(next.phones.a.player.iq).toBe(100)
 })

@@ -1,3 +1,4 @@
+import { baseIqLoss } from '../progressionRules'
 import { games } from '../catalog'
 import type { GameState } from '../gameState'
 import { catalogFor, offer } from '../wishes'
@@ -29,7 +30,7 @@ export function headWish(options: Options): GameState {
     winner: 'genie',
     summary: '',
     until: options.choices.timeoutSeconds * 1000,
-    iqChanges: state.players.map((p) => [p.id, p.id === state.genie ? 0 : -options.iq.loss]),
+    iqChanges: state.players.map((p) => [p.id, p.id === state.genie ? 0 : -baseIqLoss(state)]),
     offers: state.players.map((p) =>
       offer(
         p,

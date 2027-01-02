@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games, validateOptions } from '../src/catalog'
-import { offer, wish } from '../src/wishes'
+import { eligibleWishes, offer, wish } from '../src/wishes'
 import type { Rarity } from '../src/types'
 
 const player = { id: 'a', name: 'A', iq: 100, hasOrangeHead: false, wishIds: [] }
@@ -157,5 +157,19 @@ it('rejects missing, blank and duplicate tags in a catalog', () => {
   for (const tags of [[], [''], ['speed', 'speed']]) {
     const invalid = game.wishes('humans').map((w, i) => (i ? w : { ...w, tags }))
     expect(() => validateOptions(defaults, { game: { ...game, wishes: () => invalid } })).toThrow(/tags/)
+  }
+})
+
+it('offers Brain Food in every twist only to humans who can gain IQ', () => {
+  for (const game of Object.values(games)) {
+    for (const { id } of game.twists) {
+      const cards = (genie: string, head = false) =>
+        eligibleWishes(game, { ...player, hasOrangeHead: head }, genie, 2, id).filter(
+          (w) => w.id === 'brainFood',
+        )
+      expect(cards('g')).toMatchObject([{ rarity: 'rare', tags: ['high-iq'] }])
+      expect(cards('a')).toEqual([])
+      expect(cards('g', true)).toEqual([])
+    }
   }
 })

@@ -35,8 +35,20 @@ export const penaltyWish = (
   ...wish(rarity, id, [...tags, 'low-iq'], name, text + ' Humans lose 5 more IQ on each of your wins.'),
   extraIqLoss: 5,
 })
+export const brainFood = wish(
+  'rare',
+  'brainFood',
+  ['high-iq'],
+  'Brain Food',
+  'Gain 10 IQ when wishes are granted.',
+)
+
 export function catalogFor(game: Game, player: PlayerState, genie: string, twist?: string, offering = false) {
-  return game.wishes(player.id === genie ? 'genie' : 'humans', twist, { owned: player.wishIds, offering })
+  const cards = game.wishes(player.id === genie ? 'genie' : 'humans', twist, {
+    owned: player.wishIds,
+    offering,
+  })
+  return player.id === genie ? cards : [...cards, brainFood]
 }
 export function displayWish({ name, text, rarity }: Wish, hasOrangeHead: boolean) {
   if (!hasOrangeHead) return { rarity, name, text, wingdings: false }
@@ -78,6 +90,13 @@ export function canTake(wish: Wish, owned: readonly string[], humans: number) {
   )
 }
 
+function available(catalog: readonly Wish[], player: PlayerState, humans: number) {
+  // Keep past IQ grants in the Wish Book and tag votes after a player gets a head.
+  return catalog.filter(
+    (w) => (!player.hasOrangeHead || w.id !== brainFood.id) && canTake(w, player.wishIds, humans),
+  )
+}
+
 export function eligibleWishes(
   game: Game,
   player: PlayerState,
@@ -85,7 +104,7 @@ export function eligibleWishes(
   humans: number,
   twist?: string,
 ) {
-  return catalogFor(game, player, genie, twist, true).filter((w) => canTake(w, player.wishIds, humans))
+  return available(catalogFor(game, player, genie, twist, true), player, humans)
 }
 
 const tiers = [
@@ -172,7 +191,7 @@ export function offer(
   head: boolean,
 ): Offer {
   const shares = tagShares(catalog, head ? [] : player.wishIds)
-  const choices = catalog.filter((w) => canTake(w, player.wishIds, humans))
+  const choices = available(catalog, player, humans)
   const pools = tiers.map(({ rarity, weight }) => ({
     weight,
     cards: choices.filter((w) => w.rarity === rarity),

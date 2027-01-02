@@ -37,7 +37,8 @@ export class Session {
   private victorySpin = 0
   private tiltSeq = 0
   private heartLoss = false
-  private resultIq?: ReturnType<typeof iqResults> & { started?: number }
+  private resultIq?: ReturnType<typeof iqResults>
+  private recapAt?: number
   private cue?: RoundCue
   private cueStart = 0
   private settling = false
@@ -209,6 +210,7 @@ export class Session {
   private showResult(winner: string, side?: Side) {
     if (!this.io.roundScreens) return
     this.clock.hold()
+    this.recapAt = undefined
     this.cue = { kind: 'result', winner, side }
     this.current?.paused?.(true)
   }
@@ -231,17 +233,17 @@ export class Session {
       }
       case 'result':
         if (elapsed < 5100) return
+        if (this.recapAt === undefined) {
+          this.heartLoss = cue.side === 'humans'
+          this.recapAt = elapsed + (this.heartLoss ? heartLossMs : 0)
+          if (this.heartLoss) this.io.changed()
+        }
+        if (elapsed < this.recapAt) return
+        this.heartLoss = false
         // Keep phones on the winner and the choice deadline frozen while the TV shows IQ.
         if (this.resultIq) {
           const results = this.resultIq
-          if (results.started === undefined) {
-            this.heartLoss = cue.side === 'humans'
-            results.started = elapsed + (this.heartLoss ? heartLossMs : 0)
-            if (this.heartLoss) this.io.changed()
-          }
-          if (elapsed < results.started) return
-          this.heartLoss = false
-          const time = elapsed - results.started
+          const time = elapsed - this.recapAt
           const previous = results.index
           while (results.frames[results.index + 1]?.at <= time) results.index++
           if (time < results.duration) {
@@ -250,7 +252,6 @@ export class Session {
           }
         }
         if (this.match.phase === 'showdownReady') {
-          this.resultIq = undefined
           this.cueStart = elapsed
           this.cue = { kind: 'announce', side: 'humans', showdown: true }
           break

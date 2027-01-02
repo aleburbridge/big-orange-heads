@@ -1,5 +1,5 @@
 import type { Game, Options } from './types'
-import { isRarity } from './wishes'
+import { brainFood, isRarity } from './wishes'
 import { validateTemple } from './arcade/temple/rules'
 
 export function validateSettings(options: Options, catalog: Record<string, Game>) {
@@ -24,7 +24,7 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
       for (const side of ['humans', 'genie'] as const) {
         const wishes = game.wishes(side, twist.id)
         if (
-          wishes.some((w) => w.id === 'head') ||
+          wishes.some((w) => w.id === 'head' || w.id === brainFood.id) ||
           !distinct(wishes) ||
           wishes.filter((w) => !w.unique && !w.requires).length < 5
         )

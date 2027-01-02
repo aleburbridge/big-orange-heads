@@ -1,4 +1,4 @@
-import { copies } from '../../wishes'
+import { brainFood, copies } from '../../wishes'
 import type { Round } from '../../types'
 import { width, floor, type Rules } from './rules'
 import { wishes } from './wishes'
@@ -250,7 +250,9 @@ export function combatants(round: Pick<Round, 'players' | 'genieId'>, c: Rules, 
   }
   function donate(r: Runner) {
     const alive = runners.filter((p) => p.hp && r !== p)
-    const originals = round.players[r.index].wishIds.filter((id) => id !== 'donor' && id !== 'nakama')
+    const originals = round.players[r.index].wishIds.filter(
+      (id) => id !== 'donor' && id !== 'nakama' && id !== brainFood.id,
+    )
     if (has(r, 'donor') && alive.length) {
       const distance = (p: Runner) => Math.hypot(p.x - r.x, p.y - r.y)
       const recipient = alive.reduce((a, b) => (distance(a) <= distance(b) ? a : b))

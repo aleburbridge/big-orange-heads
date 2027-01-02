@@ -107,19 +107,21 @@ export async function checkDemo(browser, origin, options) {
     await demo.screenshot({ path: 'test-results/big-orange-head.png', animations: 'disabled' })
     await demo.clock.fastForward(5100)
     await demo.locator('.stage-reveal').waitFor()
+    const grants = await demo.locator('.reveal .grant').filter({ hasText: 'Brain Food' }).count()
     await demo.clock.fastForward(3600)
     await ready.waitFor()
     assert.equal(await demo.locator('.statblock ' + portrait).count(), 1)
     await demo.locator('.statblock').filter({ hasText: 'Grant' }).locator(portrait).waitFor()
-    // The human scores are 0, 60 and 65. The Genie still has 100 but does not count.
+    // Only the three human scores (0, 60 and 65) and their grants count.
+    const average = Math.round((125 + 10 * grants) / 3)
     const iq = demo.locator('.score-side').last()
-    assert.equal(await iq.locator('.meter-panel text').textContent(), 'Avg IQ 42')
+    assert.equal(await iq.locator('.meter-panel text').textContent(), 'Avg IQ ' + average)
     assert.equal(
       await iq
         .locator('.dot-type path')
         .last()
         .evaluate((path) => path.getAttribute('d').split('M').length - 1),
-      42,
+      average,
     )
     await checkPenguinMusic(demo, origin, ready)
     await checkOmegaHud(demo, origin, pad, ready)
@@ -314,8 +316,7 @@ async function checkShowdown(demo, origin, pad, ready) {
   })
   await demo.clock.fastForward(5200)
   await demo.clock.fastForward(4200)
-  await demo.locator('.iq-recap footer').filter({ hasText: 'Genie showdown' }).waitFor()
-  await demo.clock.fastForward(25000)
+  assert.equal(await demo.locator('.iq-recap').count(), 0)
   for (const screen of [demo, pad]) {
     await screen.locator('.showdown-splash h1').filter({ hasText: 'Genie showdown' }).waitFor()
   }
@@ -462,24 +463,24 @@ async function checkDeductions(demo, origin, pad, ready) {
       const digits = Number(el.querySelector('.iq-digits title').textContent)
       const lamps = el.querySelector('.iq-bank path:last-child').getAttribute('d').split('M').length - 1
       window.readings.push([digits, lamps])
-      if (lamps === 75) observer.disconnect()
+      if (lamps === 80) observer.disconnect()
     })
     observer.observe(el, { attributes: true, attributeFilter: ['aria-valuenow'] })
   })
-  await tally(600, 'hit', 'Humans lost', -20)
-  await tally(800, 'hit', 'Humans lost', 75)
+  await tally(600, 'hit', 'Humans lost', -15)
+  await tally(800, 'hit', 'Humans lost', 80)
   assert.deepEqual(await demo.evaluate(() => window.strikes.map((s) => s.duration)), [
     ...Array(10).fill(587),
     685,
   ])
   const readings = await demo.evaluate(() => window.readings)
-  assert.ok(readings.some(([n, lamps]) => n === -20 && lamps < 95 && lamps > 75))
+  assert.ok(readings.some(([n, lamps]) => n === -15 && lamps < 95 && lamps > 80))
   assert.ok(
     readings.every(
-      ([n, lamps], i) => n === -20 && (95 - lamps) % 4 === 0 && (!i || lamps < readings[i - 1][1]),
+      ([n, lamps], i) => n === -15 && (95 - lamps) % 3 === 0 && (!i || lamps < readings[i - 1][1]),
     ),
   )
-  assert.deepEqual(readings.at(-1), [-20, 75])
+  assert.deepEqual(readings.at(-1), [-15, 80])
   assert.equal(await recap.locator('.iq-ticket b').count(), 0)
   for (const selector of [
     'h1',

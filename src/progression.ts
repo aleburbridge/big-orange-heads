@@ -3,8 +3,8 @@ import { isReady, isShowdown } from './messages'
 import type { Decision, GameState, Intermission, Position } from './gameState'
 import { newReign, gameChoice, drawShowdown } from './gameState'
 import type { Game, Random, Side } from './types'
-import { sideOf, teammates } from './progressionRules'
-import { catalogFor, menu, offer } from './wishes'
+import { baseIqLoss, sideOf, teammates } from './progressionRules'
+import { brainFood, catalogFor, menu, offer } from './wishes'
 import { fill, updateDraft } from './prompts'
 
 type Dependencies = {
@@ -181,7 +181,7 @@ export class Progression {
       const cards = game.wishes('genie', s.twist)
       const loss = this.leader!.wishIds.reduce(
         (n, id) => n + (cards.find((c) => c.id === id)?.extraIqLoss ?? 0),
-        this.options.iq.loss + 2 * (s.reign - 1),
+        baseIqLoss(s),
       )
       for (const p of this.players) if (p.id !== this.genie) this.adjustIq(p.id, -loss, teamLoss)
     } else if (--s.hearts === 0) {
@@ -192,7 +192,7 @@ export class Progression {
         delete p.nakama
       }
       this.enter({ phase: 'showdownReady' })
-      return changes
+      return
     }
     const offers = this.players.map((p) => {
       return offer(
@@ -301,6 +301,7 @@ export class Progression {
             const slot = wishSlots ? prompt.draft[0] : Math.floor(this.deps.random() * others.length)
             p.nakama = others[slot].id
           }
+          if (id === brainFood.id) p.iq += 10
           p.wishIds.push(id)
           const { name, rarity } = catalog.find((w) => w.id === id)!
           return { name, rarity }

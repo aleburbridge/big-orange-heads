@@ -12,7 +12,7 @@ At Ready, watch the **Demo** beside the game title on the shared screen. Compute
 
 1. Everyone competes in a Genie showdown. The winner becomes the first Genie. The Genie picks a game and a twist on their phone. Both stay the same throughout their reign. Everyone starts at 100 IQ and the Genie has two hearts.
 2. Read the game title and twist description on the TV. Ready up on every phone. Play until one side wins the round. Playing the Ponies goes straight to horse selection. Other games start with a countdown.
-3. If the humans win, the Genie loses one heart. The second loss sends the humans to a showdown after Results, skipping wishes. Each Genie win costs every human 20 IQ in reign 1, 22 in reign 2 and 2 more per reign after that. In reign 6, each loss costs 30 IQ. Each copy of a penalty wish the Genie owns adds 5 IQ to the loss.
+3. If the humans win, the Genie loses one heart. The second loss sends the humans straight to a showdown after the heart bursts, skipping Results and wishes. A Genie win costs each human 15 IQ in the first round of reign 1. Each new reign raises the starting penalty by 5 IQ. Each round in that reign raises the next round’s penalty by 5 IQ, whoever wins. For example, reign 2 starts at 20 IQ and round 3 costs 30 IQ. Each copy of a penalty wish the Genie owns adds 5 IQ to the loss.
 4. After any other round, each player chooses personal wishes. The TV reveals the results. Play the same game again with those wishes active.
 
 If a phone disconnects, the game pauses. The shared screen plays `highlight-1` once at the start of each pause and stops it when play resumes. Rejoin in the same browser and ready up again during a live round. Refreshing the shared screen ends the room.
@@ -31,7 +31,7 @@ The first wish has a small effect. At five wishes, tags guide about 28% of draws
 
 Within the chosen tier, the game divides the guided share in proportion to your votes. Each tag favors all remaining matches equally. If a tag has no match, its share goes back to the ordinary draw, where every remaining wish in that tier has the same chance.
 
-Each wish takes effect next round and lasts until the reign ends. A Genie penalty wish trades some immediate power for a bigger IQ loss on future wins. Playing the Ponies offers a last-place prediction instead of a penalty wish.
+**Brain Food** is a rare human wish in every game. Gain 10 IQ when wishes are granted, even above 100. Each pick pays once. Humans with an orange head cannot draw it. Other wishes take effect next round and last until the reign ends. A Genie penalty wish trades some immediate power for a bigger IQ loss on future wins. Playing the Ponies offers a last-place prediction instead of a penalty wish.
 
 The TV plays Sacred Springs while players choose wishes. It pauses with the game and stops when selection ends.
 
@@ -41,11 +41,11 @@ Wish choices time out after 30 seconds. The game keeps any selected slots and fi
 
 When the humans win a regular round, the TV cuts from the winner banner to the smiling Genie above the hearts they had at the start of the round. Two heartbeats sound on the TV in time with the pulses. The last heart in the row bursts with an explosion sound 1.55 seconds into the scene. At impact the sky turns red for the rest of the scene and the TV view jolts sharply, then shakes with decreasing intensity for 1.05 seconds as the Genie’s hands flinch. The Genie scowls, recoils and flashes twice as the remaining hearts move to the center. Show the new count even when it reaches zero. Reduced motion shows the red sky, final expression and count immediately without shaking or flashing.
 
-One second after a round or showdown winner appears, the TV starts the invincibility music and confetti. The winner banner shows the selected mask for a Genie win or an individual showdown win. A human team win keeps the smiling hash brown. After the banner and any heart loss, **Results** slams down with each human’s starting IQ. The whole TV picture shakes slightly on impact. The board bounces back up and hovers for 1.5 seconds before the tally begins. The TV uses the game’s cut-paper lettering throughout the winner banner and results, except inside the retro digital IQ meters. The TV announces each cause once, with gains first and the team loss last. In Killer Geen Black, “Berries Deposited” comes before “Bullseye” whenever a Worker earns IQ from a deposit. After a short pause, the screen flashes and shakes. Each affected display shows the signed change while the lights fill or drain, then switches to the updated IQ. Above 100 IQ, the lights wrap around, turning green from the left. Repeated gains and losses add up on the same ticket, with a multiplier beside the meter. Skip any cause that changed nobody’s IQ.
+One second after a round or showdown winner appears, the TV starts the invincibility music and confetti. The winner banner shows the selected mask for a Genie win or an individual showdown win. A human team win keeps the smiling hash brown. If the reign continues, **Results** slams down with each human’s starting IQ. The whole TV picture shakes slightly on impact. The board bounces back up and hovers for 1.5 seconds before the tally begins. The TV uses the game’s cut-paper lettering throughout the winner banner and results, except inside the retro digital IQ meters. The TV announces each cause once, with gains first and the team loss last. In Killer Geen Black, “Berries Deposited” comes before “Bullseye” whenever a Worker earns IQ from a deposit. After a short pause, the screen flashes and shakes. Each affected display shows the signed change while the lights fill or drain, then switches to the updated IQ. Above 100 IQ, the lights wrap around, turning green from the left. Repeated gains and losses add up on the same ticket, with a multiplier beside the meter. Skip any cause that changed nobody’s IQ.
 
 The TV plays high hits for gains and low hits for losses. Each human’s meter moves in time with the sound for their signed change. Changes of 1–5 IQ get one hit per point. Larger changes fill or drain the meter in five bursts. Simultaneous identical hits sound once across the group.
 
-After the meters finish moving, hold “Humans lost” and the updated scores for five seconds. Other endings hold for two seconds. With no changes, hold the starting scores. The Genie’s strip shows the remaining hearts and whether wishes or a showdown come next. Show this recap even on the last heart loss. The showdown itself goes from its winner to the new Genie.
+After the meters finish moving, hold “Humans lost” and the updated scores for five seconds. Other endings hold for two seconds. With no changes, hold the starting scores. The Genie’s strip shows the remaining hearts and announces wishes. Skip Results when the last heart bursts. The showdown itself goes from its winner to the new Genie.
 
 Only humans gain or lose IQ. The following changes apply during play, in addition to wishes and the team penalty for losing to the Genie. IQ cannot fall below zero. If several humans tie for the first death, draw one of them at random for the first-death penalty.
 
@@ -57,7 +57,7 @@ Only humans gain or lose IQ. The following changes apply during play, in additio
 | Killer Geen Black | Lose 5 per death and 10 more for dying first. Each copy of Brain Dowery the Queen owns adds 5 to the loss per death. Each hive deposit earns 2 for the last Worker to carry, throw or kick that berry. |
 | Penguin’s Arena | Lose 5 for falling off the ice. |
 
-In the first reign, five losses with only the base penalty take IQ from 100 to 80, 60, 40, 20 and finally zero. Individual gains, losses and wishes can change when each human reaches zero. IQ has no upper limit. A task can take you from 100 to 105 IQ. A first-reign loss with no extra penalties then leaves you with 85. There is no passive protection against that loss.
+In the first reign, five losses with only the base penalty take IQ from 100 to 85, 65, 40, 10 and finally zero. Individual gains, losses and wishes can change when each human reaches zero. IQ has no upper limit. A task can take you from 100 to 105 IQ. A loss in the opening round of reign 1 with no extra penalties then leaves you with 90. There is no passive protection against that loss.
 
 A human can recover from zero during play. The game checks IQ when dealing wishes, after the result. At zero, every slot for a human without a head becomes **BIG ORANGE HEAD!!!** Choosing it gives you the head instead of a wish. If this is the last missing head, the Genie wins immediately. The Genie never gets a forced head.
 
@@ -178,13 +178,14 @@ If both wishes apply to the same move, you get a queen and keep Fortify for your
 
 ### Omega Genie wishes
 
+Look for your name above your runner during the countdown. The name tags bob and shrink to their usual size over the first 1.6 seconds of play. Reduced motion keeps them still and switches sizes directly. Each base shot deals 1.25 damage, or 5 on an active weak spot.
+
 Fixed upgrades appear once per player. Repeatable wishes stack across rounds. The [playtest report](../docs/omega-wish-playtest.md) covers tuning, combinations and a runner demo.
 
 The [Genie arsenal](../docs/omega-arsenal.md) adds 46 unique wishes. Choose one learned variant per weapon, or switch back to Original. Specials share the Cast button. Resurrection is passive. The fight shows incoming forced movement on the stage and warns affected runners on their phones. Mirror World pairs two runners. Either can break the swap by jumping or leaving their mark during the warning.
 
 - Only primary shots build hit counters or earn additional shots. A copied IQ gain cannot be copied again. A copied jump cannot grant more copied jumps.
 - My Nakama opens a private teammate picker as soon as you confirm your wishes. It uses the original deadline. If time runs out, the game keeps a drafted teammate or picks one at random. A link works both ways and can finish another linked reload once per runner.
-- Organ Donor passes the original transferable wishes to the closest living teammate. Otherwise, when a teammate dies, a surviving donor takes the first eligible wish from that teammate. Temporary copies expire after the fight. Organ Donor, My Nakama and already-owned unique upgrades cannot be inherited.
 
 | Genie wish | Effect | Repeatable |
 | --- | --- | --- |
@@ -289,7 +290,7 @@ The shared screen labels both games **Genie showdown**. Bumper Balls plays Las V
 
 At the start of a match, the game picks either showdown with equal odds and goes straight to Ready. All players compete as humans. There is no outgoing Genie, so nobody can throw metal balls or drop anvils. The winner starts Reign 1.
 
-On the last heart loss there are no wishes. The game draws one of two showdowns at random. After the IQ recap, a three-second Genie showdown announcement on the TV and phones introduces the contest before Ready. Phones hide the Wish Book throughout the showdown. Humans compete individually. The outgoing Genie can interfere after eight seconds of play and again eight seconds after each use. Pauses stop this clock.
+On the last heart loss there are no wishes. The game draws one of two showdowns at random. After the final heart bursts, a three-second Genie showdown announcement on the TV and phones introduces the contest before Ready. Phones hide the Wish Book throughout the showdown. Humans compete individually. The outgoing Genie can interfere after eight seconds of play and again eight seconds after each use. Pauses stop this clock.
 
 - **Bumper Balls 64.** Drag to steer. The last human on the island wins. The outgoing Genie taps the arena to aim a metal ball.
 - **Temple Run.** Swipe to change lanes, jump or roll. The first human to reach the fish wins. A close finish uses the crossing time within the simulation step. Only an exact tie for first goes to a random tied runner, with equal chances. The outgoing Genie picks a human to target with an anvil. Watch the shadow and roll at impact, even on a one-lane bridge. Only the Genie drops anvils.
