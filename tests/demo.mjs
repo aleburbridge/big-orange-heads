@@ -452,16 +452,6 @@ async function checkDeductions(demo, origin, pad, ready) {
   await demo.evaluate(() => {
     window.paces = [0.95, 0.1, 0.4, 0.6, ...Array(12).fill(0.25)]
   })
-  await demo.evaluate(() => {
-    const start = AudioBufferSourceNode.prototype.start
-    window.winCues = []
-    AudioBufferSourceNode.prototype.start = function (...args) {
-      start.apply(this, args)
-      if (document.querySelector('.cue-result')) {
-        window.winCues.push({ at: args[0], duration: this.buffer.duration })
-      }
-    }
-  })
   await genie.first().click()
   await pad.locator('.ar-book').getByText('Epona').waitFor()
   await demo.clock.fastForward(7000)

@@ -17,11 +17,15 @@ export async function watchMusic(page) {
     }
     window.loops = []
     window.buttonSounds = []
+    window.winCues = []
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
       start.apply(this, args)
       const file = files.get(this.buffer)
       if (!this.loop) {
+        // A late button sound can start during the result banner too.
+        if (file?.endsWith('/music/invincibility.webm') && document.querySelector('.cue-result'))
+          window.winCues.push({ at: args[0], duration: this.buffer.duration })
         const sound = file?.match(
           /\/(tarot-\d|hover-\d|wish-click|(?:mask|ready|wish)-select-\w+?)-[^/]+\.webm$/,
         )
