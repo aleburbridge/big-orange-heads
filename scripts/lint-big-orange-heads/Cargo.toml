@@ -1,8 +1,9 @@
 [package]
-name = "lint-assets"
+name = "lint-big-orange-heads"
 version = "0.1.0"
 edition = "2024"
 publish = false
+default-run = "lint-big-orange-heads"
 
 [profile.dev]
 debug = 0

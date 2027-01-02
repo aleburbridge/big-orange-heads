@@ -1,5 +1,5 @@
 // Shared entry points for development, CI and the native bundler.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
@@ -30,4 +30,28 @@ export function buildWeb() {
   }
   if (!existsSync('node_modules/vite/package.json')) npm(['ci'])
   npm(['run', 'build'])
+}
+
+export function runLinter(name) {
+  const result = spawnSync(
+    'cargo',
+    [
+      'run',
+      '--quiet',
+      '--locked',
+      // Avoid waiting for a concurrent build of the game server.
+      '--target-dir',
+      'scripts/lint-big-orange-heads/target',
+      '--manifest-path',
+      'scripts/lint-big-orange-heads/Cargo.toml',
+      '--bin',
+      name,
+      '--',
+      ...process.argv.slice(2),
+    ],
+    { stdio: 'inherit' },
+  )
+
+  if (result.error) console.error(result.error.message)
+  process.exitCode = result.status ?? 1
 }

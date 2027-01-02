@@ -10,7 +10,7 @@ Work from the checkout containing `package.json` and `server/Cargo.toml`. The ho
 
 ## Artwork
 
-Keep only Markdown files with the lowercase `.md` extension under `docs/`. Put interactive UI studies in `studies/` and keep their media in `assets/`. Run `npm run lint-docs` and `npm run lint-assets` to check the checkout.
+Keep only Markdown files with the lowercase `.md` extension under `docs/`. Put interactive UI studies in `studies/` and keep their media in `assets/`. Run `npm run lint-big-orange-heads` to check documentation and assets together.
 
 All audio and art assets should be placed in `assets/`. Follow the [asset rules](assets/AGENTS.md) for paths and formats.
 

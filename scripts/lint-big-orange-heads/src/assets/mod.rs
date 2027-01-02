@@ -1,14 +1,13 @@
 mod formats;
 mod webm;
 
+use crate::Result;
+use crate::git::{index_entry, list_files};
 use std::collections::BTreeSet;
-use std::error::Error;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode, Stdio};
-
-type Result<T> = std::result::Result<T, Box<dyn Error>>;
+use std::process::{Command, Stdio};
 
 const ROOT_RULE: &str = "Keep only the audio/, models/, sprites/ and fonts/ directories and the AGENTS.md file directly under assets/. Move or remove this entry.";
 
@@ -92,24 +91,6 @@ fn placement_error(path: &str) -> Option<&'static str> {
     }
 }
 
-fn list_files(args: &[&str]) -> Result<String> {
-    let files = Command::new("git")
-        .args(["ls-files", "-z", "--cached"])
-        .args(args)
-        .output()?;
-    if !files.status.success() {
-        return Err("git ls-files failed".into());
-    }
-    Ok(String::from_utf8(files.stdout)?)
-}
-
-fn index_entry(entry: &str) -> Result<(&str, &str, bool)> {
-    let (info, path) = entry.split_once('\t').ok_or("Invalid Git index entry")?;
-    let (mode, rest) = info.split_once(' ').ok_or("Invalid Git index entry")?;
-    let (id, _) = rest.split_once(' ').ok_or("Invalid Git index entry")?;
-    Ok((path, id, mode == "120000"))
-}
-
 fn read_blob(input: &mut impl Write, output: &mut impl BufRead, id: &str) -> Result<Vec<u8>> {
     writeln!(input, "{id}")?;
     let mut header = String::new();
@@ -125,7 +106,7 @@ fn read_blob(input: &mut impl Write, output: &mut impl BufRead, id: &str) -> Res
     Ok(bytes)
 }
 
-fn check(staged: bool) -> Result<usize> {
+pub(super) fn check(staged: bool) -> Result<usize> {
     let root = Path::new("assets");
     let mut invalid = invalid_entries(root)?;
     if invalid.contains(root) {
@@ -160,7 +141,7 @@ fn check(staged: bool) -> Result<usize> {
     });
     let mut errors = 0;
     for entry in files.split_terminator('\0') {
-        let (path, id, symlink) = if staged {
+        let (path, id, regular) = if staged {
             index_entry(entry)?
         } else {
             let metadata = match fs::symlink_metadata(entry) {
@@ -168,7 +149,7 @@ fn check(staged: bool) -> Result<usize> {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
                 Err(error) => return Err(error.into()),
             };
-            (entry, "", metadata.is_symlink())
+            (entry, "", metadata.is_file())
         };
         // The index may contain a directory that was removed from the working tree.
         if let Some(entry) = invalid_root_path(path) {
@@ -184,9 +165,8 @@ fn check(staged: bool) -> Result<usize> {
         }
         let mut error = placement_error(path);
         if error.is_none() && path.starts_with("assets/") {
-            if symlink {
-                error =
-                    Some("Store the asset itself in the repository instead of a symbolic link.");
+            if !regular {
+                error = Some("Store the asset itself as a regular file in the repository.");
             } else if path != "assets/AGENTS.md" {
                 let bytes = match &mut blobs {
                     Some((input, output)) => read_blob(input, output, id)?,
@@ -210,28 +190,6 @@ fn check(staged: bool) -> Result<usize> {
         return Err("git cat-file failed".into());
     }
     Ok(errors + invalid.len())
-}
-
-fn main() -> ExitCode {
-    let staged = match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
-        [] => false,
-        [flag] if flag == "--staged" => true,
-        _ => {
-            eprintln!("Usage: lint-assets [--staged]");
-            return ExitCode::FAILURE;
-        }
-    };
-    match check(staged) {
-        Ok(0) => ExitCode::SUCCESS,
-        Ok(count) => {
-            eprintln!("lint-assets: {count} violations. See assets/AGENTS.md.");
-            ExitCode::FAILURE
-        }
-        Err(error) => {
-            eprintln!("lint-assets: {error}");
-            ExitCode::FAILURE
-        }
-    }
 }
 
 #[cfg(test)]

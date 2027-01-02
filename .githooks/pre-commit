@@ -1,3 +1,2 @@
 #!/bin/sh
-node scripts/lint-docs.mjs --staged || exit 1
-exec node scripts/lint-assets.mjs --staged
+exec node scripts/lint-big-orange-heads.mjs --staged

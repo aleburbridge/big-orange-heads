@@ -82,7 +82,7 @@ Choose checks for the affected paths. [Package scripts](../package.json) and [CI
 | --- | --- |
 | Documentation | Run `npm run lint-docs` to check that every file under `docs/` is a regular file with a lowercase `.md` extension. Resolve local links and anchors, compare commands with scripts and verify the described behavior. Run `git diff --check` and inspect new files separately. |
 | Formatting | Use `npx prettier --check src/demo src/gameState.ts` with the paths you changed. For Rust, use `cargo fmt --manifest-path server/Cargo.toml -- --check` with rustfmt installed. |
-| Assets | Run `npm run lint-assets` to check the [asset rules](../assets/AGENTS.md) across all files in `assets/` and tracked or unignored files elsewhere. Run `cargo test --locked --manifest-path scripts/lint-assets/Cargo.toml` for the linter tests. |
+| Assets | Run `npm run lint-assets` to check the [asset rules](../assets/AGENTS.md) across all files in `assets/` and tracked or unignored files elsewhere. See the [repository linter](#repository-linter) for combined checks and tests. |
 | Web app, rules or options | `npm run build` and `npm test`. Narrow a test run with `npm test -- tests/session.test.ts` or `npm test -- src/arcade`. Use `npm run coverage` for V8 statement, branch, function and line coverage across TypeScript and TSX under `src/`, including files the tests never load. |
 | Rust lobby or server | `cargo test --locked --manifest-path server/Cargo.toml` for unit tests. `npm run test:server` also builds the debug binary and exercises eight browser controllers. |
 | Host, phone, demo or game interaction | Build the web app and run `cargo build --locked --manifest-path server/Cargo.toml` before `npm run e2e`. Review screenshots under `test-results/`. |
@@ -105,9 +105,11 @@ For Async Chess, [compare startup and active boards](chess-performance.md). For 
 
 Browser tests simulate players. Use the [physical device checklist](../spec/big-orange-heads-technical.md#real-device-networking-checks) for real Wi-Fi latency and device recovery. Report device checks separately.
 
-## Documentation and asset pre-commit hook
+## Repository linter
 
-`npm ci` runs `npm run prepare` to point Git at the tracked [.githooks directory](../.githooks/pre-commit). This setting applies to all worktrees of the repository. The hook checks the full Git index with `node scripts/lint-docs.mjs --staged` and `node scripts/lint-assets.mjs --staged`. Either check can block a commit. The asset check also inspects the entries directly under `assets/` on disk, including empty directories and ignored files. If you already use custom hooks, the installer preserves them. Call `.githooks/pre-commit` from your pre-commit hook and propagate its exit status.
+Run `npm run lint-big-orange-heads` to check the working tree or `npm run lint-big-orange-heads -- --staged` to check the proposed commit. The [Rust linter](../scripts/lint-big-orange-heads/src/main.rs) runs both `lint-docs` and `lint-assets` and reports failures from either check. The individual npm commands in the table above run the same checks separately. Run `cargo test --locked --manifest-path scripts/lint-big-orange-heads/Cargo.toml` to test all three commands.
+
+`npm ci` runs `npm run prepare` to point Git at the tracked [.githooks directory](../.githooks/pre-commit). This setting applies to all worktrees of the repository. The hook checks the full Git index with `node scripts/lint-big-orange-heads.mjs --staged`. Either check can block a commit. The asset check also inspects the entries directly under `assets/` on disk, including empty directories and ignored files. If you already use custom hooks, the installer preserves them. Call `.githooks/pre-commit` from your pre-commit hook and propagate its exit status.
 
 Run `npm run lint-docs` to include untracked and ignored files in the working tree under `docs/`. Keep notes and credits there as Markdown. Put media in [assets](../assets/AGENTS.md), interactive examples in [studies](../studies/) and machine-readable crop metadata in the [clipping register](../spec/clippings.json).
 

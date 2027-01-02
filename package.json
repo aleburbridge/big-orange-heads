@@ -5,6 +5,7 @@
   "version": "1.0.0",
   "scripts": {
     "prepare": "node scripts/install-hooks.mjs",
+    "lint-big-orange-heads": "node scripts/lint-big-orange-heads.mjs",
     "lint-docs": "node scripts/lint-docs.mjs",
     "lint-assets": "node scripts/lint-assets.mjs",
     "dev": "vite",
