@@ -168,8 +168,8 @@ Aim for a vintage paper collage that feels playful and a little uncanny. The ani
 
 Use the same rules in studies, placeholders and shipped screens.
 
-- **3D models.** Use the [Blender CLI](#editing-the-genie-in-blender) for all model creation and updates. [Adapt a publicly available mesh first](../studies/ui-design.html#models). Check the license for modification and redistribution. Keep the source, creator, terms, attribution and changes here. Model from scratch only when a suitable mesh is unavailable.
-- **Illustration.** Use the [3D models](../studies/ui-design.html#genie) for the Genie, hands and lamp. Build the other characters, scenery, decorative marks and cut lettering from public-domain fragments. Keep the original scans and colors. Record the creator, source URL, rights basis and cuts. If no suitable fragment exists, recompose or use readable type. Avoid generated illustrations, synthetic imitations of paper, arbitrary tints and complete pictures used as backdrops.
+- **3D models.** Use the [Blender CLI](#editing-the-genie-in-blender) for all model creation and updates. Adapt a publicly available mesh first. Check the license for modification and redistribution. Keep the source, creator, terms, attribution and changes here. Model from scratch only when a suitable mesh is unavailable.
+- **Illustration.** Use the 3D models for the Genie, hands and lamp. Build the other characters, scenery, decorative marks and cut lettering from public-domain fragments. Keep the original scans and colors. Record the creator, source URL, rights basis and cuts. If no suitable fragment exists, recompose or use readable type. Avoid generated illustrations, synthetic imitations of paper, arbitrary tints and complete pictures used as backdrops.
 - **Construction.** Draw the shapes needed to hold, join, mask or operate the pieces. Authored vector paths can form a cabinet, rim, rope or indicator. Code can arrange sourced fragments, repeat a motif, clip a sheet and drive a mechanical display. Keep one accessible reading of repeated information.
 - **Finish.** Shade contact surfaces, dim a receding plane or use grayscale on a deliberately monochrome material. Keep the treatment local and reversible. Record the affected piece, purpose and method. Keep the original color outside that material. When sampling a printed color, record the source pixel and value as for the Genie's grin.
 
@@ -291,13 +291,13 @@ The lamp follows the left-facing silhouette of the Mint model. Its open-backed s
 
 ## Cloud Palace
 
-The host uses [Cloud Palace, cut 1](../studies/backgrounds.html#clouds-1) in the lobby, between minigames and on the victory screen. The [shared scene](../src/sky/CloudPalace.tsx) leaves the entire display to the minigame during play. The star field, moon and two banks of clouds each have their own depth. The film grain stays fixed to the screen. In the lobby, the sky moves behind a stationary QR code. At Ready, the moon disappears and the foreground and sky follow the same tilt, with separate projections to keep the scenery behind the game. Choices and victory keep the camera still.
+The host uses Cloud Palace in the lobby, between minigames and on the victory screen. The [shared scene](../src/sky/CloudPalace.tsx) leaves the entire display to the minigame during play. The star field, moon and two banks of clouds each have their own depth. The film grain stays fixed to the screen. In the lobby, the sky moves behind a stationary QR code. At Ready, the moon disappears and the foreground and sky follow the same tilt, with separate projections to keep the scenery behind the game. Choices and victory keep the camera still.
 
 The [Forum scoreboard](../src/Jumbotron.tsx) uses flat SVG layers on two angled faces. Both use the same live score. The narrower nameplate sits behind the cabinet. The board hangs from a [single rope](../assets/sprites/forum-rope.svg) and sways gently unless reduced motion is enabled.
 
-The four Cloud Palace prints in [src/sky](../src/sky/) come from the [paper sky study](../studies/backdrops.js). To reprint them after changing the study, run `node scripts/print-cloud-palace.mjs` with Playwright Chromium installed. The script uses the local clippings and keeps the extra paper around the edges for tilt. The regular build uses the checked-in prints.
+The four [Cloud Palace prints](../assets/sprites/sky/) include extra paper around the edges for tilt. The build uses these checked-in WebP files.
 
-Inspect the [Forum layers](../studies/host.html#forum) and [Cloud Palace planes](../studies/host.html#palace) in the [Ready composition](../studies/host.html). The study uses the game’s stylesheets with a fixed public scene. The [Forum sprite](../assets/sprites/host-forum.svg) preserves the two sets of five layers from [Jumbotron](../src/Jumbotron.tsx) at their original scale, with eight units of padding around the rim. The [perk icon](../assets/sprites/host-perk.svg) uses [Lucide Flame](https://lucide.dev/icons/flame) from `lucide-react` 1.96.0 with the study’s ivory stroke. Both exports keep the full artwork. [Refresh the study](development.md#ui-studies) when the scene changes.
+The [Forum sprite](../assets/sprites/host-forum.svg) preserves the two sets of five layers from [Jumbotron](../src/Jumbotron.tsx) at their original scale, with eight units of padding around the rim. The [perk icon](../assets/sprites/host-perk.svg) uses [Lucide Flame](https://lucide.dev/icons/flame) from `lucide-react` 1.96.0 with an ivory stroke. Both exports keep the full artwork.
 
 ### Lucide Flame license
 
@@ -319,7 +319,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ## Orrery
 
-The phone uses [Orrery, cut 4](../studies/backgrounds.html#orrery-4). Run `node scripts/print-cloud-palace.mjs --orrery` to print the meteor field, atlas and orbit rings at 1080 × 1920 with the same bleed. The [phone layout](../src/sky/orrery.css) places the original Jupiter and Saturn clippings separately so the rings stay circular when the phone turns. At Ready, a still star field and clouds frame the game cutout and ready button.
+The phone uses the Orrery background. The [meteor field, atlas and orbit rings](../assets/sprites/sky/) measure 1080 × 1920 each, including bleed. The [phone layout](../src/sky/orrery.css) places the original Jupiter and Saturn clippings separately so the rings stay circular when the phone turns. At Ready, a still star field and clouds frame the game cutout and ready button.
 
 The sky and foreground share the phone’s tilt. Grain stays on the glass behind the artwork and controls. During play and private choices, the camera holds still and only the meteor field and faint orbits remain.
 
@@ -353,7 +353,7 @@ These U.S. theatrical lithographs from 1898 and 1899 are in the public domain in
 
 ## Lobby background and hands
 
-The original star chart crop remains in `hercules.webp`. The earlier hand engravings guided the poses of the 3D hands. The cuff jewels stay on the hands. The offline studies use a still frame of the smoke in `smoke.webp`.
+The original star chart crop remains in `hercules.webp`. The earlier hand engravings guided the poses of the 3D hands. The cuff jewels stay on the hands. The file `smoke.webp` contains a still frame of the smoke.
 
 - `stars.jpg` · [Star Cluster in Hercules, plate XIV, Étienne Léopold Trouvelot, 1882](https://commons.wikimedia.org/wiki/File:Trouvelot_-_Star_Cluster_in_Hercules.jpg). Public domain. [Scan](https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Trouvelot_-_Star_Cluster_in_Hercules.jpg/1280px-Trouvelot_-_Star_Cluster_in_Hercules.jpg)
 - `index.svg` · [Index 435, John Polhemus Printing Co., 1895](https://commons.wikimedia.org/wiki/File:Polhemus_Index_435.svg). Public domain. [Printer’s pointing hand](https://upload.wikimedia.org/wikipedia/commons/4/42/Polhemus_Index_435.svg)

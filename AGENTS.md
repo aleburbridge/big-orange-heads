@@ -10,7 +10,7 @@ Work from the checkout containing `package.json` and `server/Cargo.toml`. The ho
 
 ## Artwork
 
-Keep only Markdown files with the lowercase `.md` extension under `docs/`. Put interactive UI studies in `studies/` and keep their media in `assets/`. Run `npm run lint-big-orange-heads` to check documentation and assets together.
+Keep only Markdown files with the lowercase `.md` extension under `docs/`. Run `npm run lint-big-orange-heads` to check documentation and assets together.
 
 All audio and art assets should be placed in `assets/`. Follow the [asset rules](assets/AGENTS.md) for paths and formats.
 
@@ -29,7 +29,7 @@ Apply masks only to the active Genie’s character. Check each lane and phone af
 | Run or troubleshoot | [Local startup](docs/development.md#local-startup), [real phones](docs/network.md), [Pages](docs/development.md#github-pages-deployment), [native packages](docs/packaging.md) |
 | Rules or tuning | [Gameplay](spec/big-orange-heads-game.md), [options](spec/big-orange-heads-options.json), [technical contracts](spec/big-orange-heads-technical.md#implementation-interfaces) |
 | Add or adapt a game | [Minigame guide](docs/minigames.md), [catalog](src/catalog.ts), [demo bots](src/demo/bots.ts) |
-| TV, phone or mockup | [UI guidebook](studies/ui-design.html), [host](src/Host.tsx), [stage](src/Arena.tsx), [controller](src/Controller.tsx). Refresh the [studies](docs/development.md#ui-studies) when Ready markup changes. |
+| TV, phone or mockup | [UI checks](docs/development.md#ui-checks), [host](src/Host.tsx), [stage](src/Arena.tsx), [controller](src/Controller.tsx). |
 | Art or 3D | [Art and credits](docs/art.md), [Genie masks](docs/art.md#genie-masks). Use the [Blender CLI](docs/art.md#editing-the-genie-in-blender) for all model work and keep editable sources outside the repository. |
 | Match, wishes, rewards or transport | [Module responsibilities](docs/development.md#implementation-notes), [match checkpoints](docs/development.md#starting-and-resuming-a-match) |
 

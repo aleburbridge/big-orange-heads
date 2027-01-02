@@ -111,25 +111,13 @@ Run `npm run lint-big-orange-heads` to check the working tree or `npm run lint-b
 
 `npm ci` runs `npm run prepare` to point Git at the tracked [.githooks directory](../.githooks/pre-commit). This setting applies to all worktrees of the repository. The hook checks the full Git index with `node scripts/lint-big-orange-heads.mjs --staged`. Either check can block a commit. The asset check also inspects the entries directly under `assets/` on disk, including empty directories and ignored files. If you already use custom hooks, the installer preserves them. Call `.githooks/pre-commit` from your pre-commit hook and propagate its exit status.
 
-Run `npm run lint-docs` to include untracked and ignored files in the working tree under `docs/`. Keep notes and credits there as Markdown. Put media in [assets](../assets/AGENTS.md), interactive examples in [studies](../studies/) and machine-readable crop metadata in the [clipping register](../spec/clippings.json).
+Run `npm run lint-docs` to include untracked and ignored files in the working tree under `docs/`. Keep notes and credits there as Markdown. Put media in [assets](../assets/AGENTS.md) and machine-readable crop metadata in the [clipping register](../spec/clippings.json).
 
-## UI studies
+## UI checks
 
 Sketch the main action and background at the intended viewing distance. Keep the host field clear and each control recognizable as a physical object. Use irregular paper edges with stable touch targets. Show the next action and only the context needed to act, see the outcome or stay oriented. Check focus, accessibility and reduced motion.
 
-Open the [guidebook](../studies/ui-design.html#studies) directly from a checkout. Use the studies for construction and movement, giving new screens their own composition. The three studies work offline with no game server. The [Wish Book](../studies/wish-book.html) is a phone experiment. [Ready](../studies/host.html) captures a four-player example from the public host display. Its [Forum](../studies/host.html#forum) and [Cloud Palace](../studies/host.html#palace) views use the same markup, artwork and styles. See [motion curves](../studies/motion.html) for timing. The studies use local display fonts. Compare the exact type, real score changes and eight-player layout in the running game.
-
-After changing the Ready markup or example data, refresh the checked-in scene from a fresh Pages build. Use the development dependencies and Playwright Chromium from the verification steps.
-
-```sh
-npm run build:pages
-node scripts/print-host-study.mjs
-node tests/design-guides.mjs
-```
-
-The [printer](../scripts/print-host-study.mjs) starts a temporary local preview, updates the marked scene in [host.html](../studies/host.html) and captures the race canvas as an [offline still](../assets/sprites/host-preview.webp). It also exports the [scoreboard layers](../assets/sprites/host-forum.svg) and [perk icon](../assets/sprites/host-perk.svg) as SVG. Review the diff. Keep the study controls in `studies/` and the original styles in the game. For changes to the source sky cuts, [reprint the sky](art.md#cloud-palace) first.
-
-For edits to the UI studies alone, run `node tests/design-guides.mjs`. Compare the assembled and separated views. Check that the rope stays attached, the sign sits behind the cabinet, the clouds cover the frame at full tilt and a wish can still be selected with motion off. Follow the [table checks](../studies/ui-design.html#test) for readability at a distance and real phone input.
+Check the Ready screen in the running game with eight players. Compare real score changes and check that the rope stays attached, the sign sits behind the cabinet and the clouds cover the frame at full tilt. On a phone, check that a wish can still be selected with motion off.
 
 ## Starting and resuming a match
 

@@ -1,4 +1,4 @@
-// Render the small game pieces and the offline studies from the live meshes.
+// Render game pieces and still images from the live meshes.
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { mkdir, writeFile } from 'node:fs/promises'
