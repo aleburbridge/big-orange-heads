@@ -18,12 +18,13 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
   const { world, model: modelFrom, texture: textureFrom } = worldAssets(signal, reuseFor)
   signal.addEventListener('abort', dispose, { once: true })
   const texture = (name: string) => textureFrom(asset(name))
-  const [model, ice, drifts, rock, wall, water, snow, bonuses, skins] = await Promise.all([
+  const [model, ice, drifts, rock, wall, weights, water, snow, bonuses, skins] = await Promise.all([
     modelFrom(penguinUrl),
     texture('snow1.webp'),
     texture('snow4.webp'),
     texture('rock1.webp'),
     texture('glace02.webp'),
+    textureFrom(asset('terrain.webp'), 'data'),
     texture('blue_water.webp'),
     texture('neige.webp'),
     modelFrom(bonusesUrl),
@@ -41,7 +42,7 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
   const sun = new T.DirectionalLight(0xfff3da, 2)
   sun.position.set(-4, 8, 5)
   world.add(sun, new T.AmbientLight(0xeafaff, 2.22))
-  world.add(terrain(ice, drifts, rock, wall))
+  world.add(terrain(ice, drifts, rock, wall, weights))
   const sea = new T.Mesh(
     new T.PlaneGeometry(320, 320),
     new T.MeshBasicMaterial({ map: water, color: 0x89bfe9 }),

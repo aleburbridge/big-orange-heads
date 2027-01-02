@@ -6,14 +6,14 @@ Genie.blend contains the editable armature, weighted mesh, poses, flared cuff an
 
 ## Panel budget
 
-Each view follows the [Genie model budget](../../docs/art.md#genie-masks). The 91 quads and 10 triangles give 192 triangles after triangulation, including the cuff and stones.
+Each view follows the [Genie model budget](../art.md#genie-masks). The 91 quads and 10 triangles give 192 triangles after triangulation, including the cuff and stones.
 
 | Part | Quads | Triangles | After triangulation |
 | --- | ---: | ---: | ---: |
 | Palm, thumb and fingers | 80 | 2 | 162 |
 | Cuff and settings | 11 | 8 | 30 |
 
-[panels.py](panels.py) builds a single mesh shared by all gestures. Each finger bends at rows of four vertices, with the thumb joined to the side of the palm. The cuff shares the wrist outline. Materials add the gold bands and bezels. Each hand panel gets one reflection and a fine outline, so diagonal edges stay hidden.
+[panels.py](../../scripts/genie-hands/panels.py) builds a single mesh shared by all gestures. Each finger bends at rows of four vertices, with the thumb joined to the side of the palm. The cuff shares the wrist outline. Materials add the gold bands and bezels. Each hand panel gets one reflection and a fine outline, so diagonal edges stay hidden.
 
 ## Source and adjustments
 
@@ -23,30 +23,30 @@ The studies keep the rig's joint positions and bone lengths. The palm and finger
 
 ## Update the game
 
-Set [`BOH_BLENDER`](../../docs/art.md#editing-the-genie-in-blender) and run these commands from the repository root after changing the rig or its camera views.
+Set [`BOH_BLENDER`](../art.md#editing-the-genie-in-blender) and run these commands from the repository root after changing the rig or its camera views.
 
 ```sh
-blender -b -Y "$BOH_BLENDER/genie-hands/Genie.blend" --python-exit-code 1 -P art-source/genie-hands/export.py
+blender -b -Y "$BOH_BLENDER/genie-hands/Genie.blend" --python-exit-code 1 -P scripts/genie-hands/export.py
 node scripts/print-genie.mjs
 npm test -- src/genie src/arcade/penguins
 ```
 
-[export.py](export.py) validates each action and writes [the shared topology and posed vertices](../../assets/models/genie/pieces/hands.glb). The view table lists action, turn, tilt, roll, signed zoom and cuff center. Negative zoom mirrors the hand. Each view bakes a contact shadow per panel. The renderer lights the panels with the selected mask’s lacquer.
+[export.py](../../scripts/genie-hands/export.py) validates each action and writes [the shared topology and posed vertices](../../assets/models/genie/pieces/hands.glb). The view table lists action, turn, tilt, roll, signed zoom and cuff center. Negative zoom mirrors the hand. Each view bakes a contact shadow per panel. The renderer lights the panels with the selected mask’s lacquer.
 
-The exporter finds the end of each finger by its distal bone weights and follows the neighboring panels back to the knuckle. The spell uses the tip centers. The printer and snowball animation use the finger panels to put props between digits. When adjusting camera angles, check both the grip and the wrist position against the [game artwork](../../docs/art.md#genie-hands).
+The exporter finds the end of each finger by its distal bone weights and follows the neighboring panels back to the knuckle. The spell uses the tip centers. The printer and snowball animation use the finger panels to put props between digits. When adjusting camera angles, check both the grip and the wrist position against the [game artwork](../art.md#genie-hands).
 
 ## Render from the repository root
 
 With Blender 4.5.3 LTS, run the following command to check the triangle count, number of quads, bone lengths, joint connections and intersections between nonadjacent hand faces and render both WebP sheets.
 
 ```sh
-blender -b -Y "$BOH_BLENDER/genie-hands/Genie.blend" --python-exit-code 1 -P art-source/genie-hands/render.py
+blender -b -Y "$BOH_BLENDER/genie-hands/Genie.blend" --python-exit-code 1 -P scripts/genie-hands/render.py
 ```
 
-The two lists in [render.py](render.py) follow reading order. Each entry sets the action, turn from palm view, tilt toward the camera and rotation on the page in degrees.
+The two lists in [render.py](../../scripts/genie-hands/render.py) follow reading order. Each entry sets the action, turn from palm view, tilt toward the camera and rotation on the page in degrees.
 
 To recreate the editable file from scratch, put [hand_r.blend](https://raw.githubusercontent.com/GodotVR/godot-xr-tools/6fc5361db295c12b5e51ee5b9fee09751a4458e7/addons/godot-xr-tools/hands/blend/hand_r.blend) and [animations_hand_r.blend](https://raw.githubusercontent.com/GodotVR/godot-xr-tools/6fc5361db295c12b5e51ee5b9fee09751a4458e7/addons/godot-xr-tools/hands/blend/animations/animations_hand_r.blend) together in a source directory. This command replaces Genie.blend, including any hand edits. Substitute the path to your local source directory.
 
 ```sh
-blender -b -Y /path/to/source/hand_r.blend --python-exit-code 1 -P art-source/genie-hands/build.py
+blender -b -Y /path/to/source/hand_r.blend --python-exit-code 1 -P scripts/genie-hands/build.py
 ```

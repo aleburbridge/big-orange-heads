@@ -36,14 +36,20 @@ export function worldAssets(signal: AbortSignal, reuseFor?: HTMLElement) {
     return gltf
   }
 
-  async function texture(url: string) {
+  async function texture(url: string, kind: 'color' | 'data' = 'color') {
     const file = await read(url)
-    const bitmap = await createImageBitmap(file)
+    // Data maps store independent values in all channels, even at zero alpha.
+    const bitmap = await createImageBitmap(
+      file,
+      kind === 'data' ? { premultiplyAlpha: 'none', colorSpaceConversion: 'none' } : undefined,
+    )
     if (signal.aborted) bitmap.close()
     signal.throwIfAborted()
     const map = new T.Texture(bitmap)
-    map.colorSpace = T.SRGBColorSpace
-    map.wrapS = map.wrapT = T.RepeatWrapping
+    if (kind === 'color') {
+      map.colorSpace = T.SRGBColorSpace
+      map.wrapS = map.wrapT = T.RepeatWrapping
+    }
     map.needsUpdate = true
     textures.push(map)
     files?.set(url, file)

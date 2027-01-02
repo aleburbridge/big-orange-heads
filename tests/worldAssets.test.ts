@@ -32,6 +32,27 @@ it('retries failed downloads and decodes, then reuses only the bytes for the sam
   second.abort()
 })
 
+it('preserves independent terrain channels and keeps ordinary textures in sRGB', async () => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(empty))
+  const close = vi.fn()
+  const decode = vi.fn(async () => ({ close }))
+  vi.stubGlobal('createImageBitmap', decode)
+  const controller = new AbortController()
+  const { texture } = worldAssets(controller.signal)
+  const weights = await texture('terrain.webp', 'data')
+  expect(decode).toHaveBeenCalledWith(expect.any(Blob), {
+    premultiplyAlpha: 'none',
+    colorSpaceConversion: 'none',
+  })
+  expect(weights.colorSpace).toBe(T.NoColorSpace)
+  expect(weights.wrapS).toBe(T.ClampToEdgeWrapping)
+  const snow = await texture('snow1.webp')
+  expect(snow.colorSpace).toBe(T.SRGBColorSpace)
+  expect(snow.wrapS).toBe(T.RepeatWrapping)
+  controller.abort()
+  expect(close).toHaveBeenCalledTimes(2)
+})
+
 it('disposes cloned meshes and shared bitmap textures once, including models decoded after stop', async () => {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(empty))
   const controller = new AbortController()

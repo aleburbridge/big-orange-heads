@@ -32,7 +32,7 @@ Run `blender -b "$BOH_BLENDER/heart.blend" -P scripts/print-heart.py` with Blend
 
 Run `blender -b "$BOH_BLENDER/genie.blend" -P scripts/pose-heart-loss.py` to refresh the [reaction poses](../assets/models/genie/pieces/reactions.glb). The [pose script](../scripts/pose-heart-loss.py) shapes the smile and scowl in memory. Drama uses its existing comedy and tragedy poses. The two masks without mouth openings use fitted lips. The gallery’s resting expressions stay unchanged.
 
-The flinch uses the Rounded pose from the Genie hand rig (`genie-hands/Genie.blend`). Rebuild the hand poses with `blender -b "$BOH_BLENDER/genie-hands/Genie.blend" -P art-source/genie-hands/export.py`.
+The flinch uses the Rounded pose from the Genie hand rig (`genie-hands/Genie.blend`). Rebuild the hand poses with `blender -b "$BOH_BLENDER/genie-hands/Genie.blend" -P scripts/genie-hands/export.py`.
 
 ## Async Chess
 
@@ -42,7 +42,7 @@ The [clock face](../assets/sprites/arcade/chessClock.svg) uses the saved HTML’
 
 The editable set (`chess/chess-pieces.blend`) comes from `source/chess set.glb` in the supplied `chess-set.zip`. The archive included no creator or license information. The scene isolates one of each piece per side, joins the black king, repairs overlapping geometry, normalizes the heights and adds polished ivory and dark finishes. The mobile set uses 19,400 triangles across twelve pieces.
 
-Run `blender -b "$BOH_BLENDER/chess/chess-pieces.blend" --python-exit-code 1 -P art-source/chess/export.py` with Blender 4.5. The [exporter](../art-source/chess/export.py) bakes the finishes into vertex colors in [chess_models.glb](../assets/models/chess/chess_models.glb). Then run `blender -b --factory-startup --python-exit-code 1 -P art-source/chess/print.py`. The [printer](../art-source/chess/print.py) renders 48 angles in one orthographic strip with shadows and prints the first frame separately for ordinary Black pieces. Each angle uses the center 64 × 80 pixels of an 80 × 80 square. The [game](../src/arcade/chessModels.ts) loads the required WebPs on demand. White and Identity Theft copies turn once every 4.8 seconds. Ordinary Black pieces and reduced motion use the first angle. Shogi uses the bishop for 金 and the knight for 銀. The Chess V3 symbols provide a fallback while a piece loads or if its image fails.
+Run `blender -b "$BOH_BLENDER/chess/chess-pieces.blend" --python-exit-code 1 -P scripts/chess/export.py` with Blender 4.5. The [exporter](../scripts/chess/export.py) bakes the finishes into vertex colors in [chess_models.glb](../assets/models/chess/chess_models.glb). Then run `blender -b --factory-startup --python-exit-code 1 -P scripts/chess/print.py`. The [printer](../scripts/chess/print.py) renders 48 angles in one orthographic strip with shadows and prints the first frame separately for ordinary Black pieces. Each angle uses the center 64 × 80 pixels of an 80 × 80 square. The [game](../src/arcade/chessModels.ts) loads the required WebPs on demand. White and Identity Theft copies turn once every 4.8 seconds. Ordinary Black pieces and reduced motion use the first angle. Shogi uses the bishop for 金 and the knight for 銀. The Chess V3 symbols provide a fallback while a piece loads or if its image fails.
 
 The [earlier board photograph](../assets/sprites/chess/white-pieces.webp) and [cutout printer](../scripts/print-chess.mjs) are archived with the previous set. Distribution rights for the photograph are unverified.
 
@@ -152,13 +152,13 @@ The showdown arena uses graphics from the user-supplied *Mario Party (USA)* N64 
 
 The [running music](../assets/audio/temple-run/running.webm) comes from the supplied `atmaweaponFF6 - Temple Run (iOS) Music- Running Music.webm`. The host loops the audio from 0.1 to 61.1 seconds, encoded as stereo Opus at 48 kHz.
 
-The cat, movement sounds and two cutaways come from the supplied vertical cat video. The live race uses the supplied Minecraft 26.2 anvil and oak fence models, block and item textures, projectiles, XP orbs and HUD. The supplied Minecraft assets folder provides the bow, impact, anvil, lava and XP effects. See the [source notes](../art-source/temple/README.md), [cat frame list](../art-source/temple/cat.md) and [scenery notes](../art-source/temple/world.md). Check rights to the supplied material before redistributing it.
+The cat, movement sounds and two cutaways come from the supplied vertical cat video. The live race uses the supplied Minecraft 26.2 anvil and oak fence models, block and item textures, projectiles, XP orbs and HUD. The supplied Minecraft assets folder provides the bow, impact, anvil, lava and XP effects. See the [source notes](temple/README.md), [cat frame list](temple/cat.md) and [scenery notes](temple/world.md). Check rights to the supplied material before redistributing it.
 
 ## Penguin’s Arena
 
-The Ready sticker uses [Little Blue Penguin / Kororā](https://sketchfab.com/3d-models/little-blue-penguin-korora-8a58020139cf43bc821bfdfa01e13208) by Auckland Museum, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We simplified and rigged the supplied scan, animated it with stepped poses and rendered the [Ready cutout](../assets/sprites/penguins/korora.webp) from its victory dance. See the [conversion notes](../art-source/penguins/korora/README.md).
+The Ready sticker uses [Little Blue Penguin / Kororā](https://sketchfab.com/3d-models/little-blue-penguin-korora-8a58020139cf43bc821bfdfa01e13208) by Auckland Museum, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We simplified and rigged the supplied scan, animated it with stepped poses and rendered the [Ready cutout](../assets/sprites/penguins/korora.webp) from its victory dance. See the [conversion notes](penguins/korora/README.md).
 
-The supplied Penguins Arena installation provides the remaining assets. Its rights are separate from the museum scan and public-domain collage. Check permission before distributing them. [penguin.glb](../assets/models/penguins/penguin.glb) packages the original Torque player mesh, skin weights, idle, run, fire, hit, fall and dance clips, the snowball and four glaciers. The [forehead jewel](../assets/models/penguins/jewel.glb) uses the Genie mask’s faceted stone and gold setting. It follows the kororā’s head through every pose. Human skins and expressions come from `data/shapes/player2` through `player4`. The HUD portraits and crosshair come from `client/ui`. The host uses the supplied `fire_bdn`, `impact_bdn` and `GuiPenguinDeath` effects. See [the asset notes](../art-source/penguins/README.md) for the Flow of Ice terrain, glacier shelf and spawn points, and [power-up sources](../art-source/penguins/README.md#power-ups) for the original models, textures, icons and sounds.
+The supplied Penguins Arena installation provides the remaining assets. Its rights are separate from the museum scan and public-domain collage. Check permission before distributing them. [penguin.glb](../assets/models/penguins/penguin.glb) packages the original Torque player mesh, skin weights, idle, run, fire, hit, fall and dance clips, the snowball and four glaciers. The [forehead jewel](../assets/models/penguins/jewel.glb) uses the Genie mask’s faceted stone and gold setting. It follows the kororā’s head through every pose. Human skins and expressions come from `data/shapes/player2` through `player4`. The HUD portraits and crosshair come from `client/ui`. The host uses the supplied `fire_bdn`, `impact_bdn` and `GuiPenguinDeath` effects. The [terrain map](../assets/sprites/penguins/terrain.webp) stores a 12 × 10 crop of the material weights and heights from `data/missions_terrains/08_flow.ter`. See [the asset notes](penguins/README.md) for the crop coordinates, glacier shelf and spawn points, and [power-up sources](penguins/README.md#power-ups) for the original models, textures, icons and sounds.
 
 ## Collage and animation principles
 
@@ -220,7 +220,7 @@ Use the Blender CLI for model creation and updates throughout the project. The e
 
 ```sh
 blender --background --factory-startup "$BOH_BLENDER/genie.blend" --python-exit-code 1 --python scripts/export-genie.py
-blender -b -Y "$BOH_BLENDER/genie-hands/Genie.blend" --python-exit-code 1 -P art-source/genie-hands/export.py
+blender -b -Y "$BOH_BLENDER/genie-hands/Genie.blend" --python-exit-code 1 -P scripts/genie-hands/export.py
 npm test -- src/genie src/arcade/penguins
 node scripts/print-genie.mjs
 ```
@@ -265,9 +265,9 @@ The alternate masks use the supplied references below.
 
 ### Genie hands
 
-All gestures come from the same Blender rig (`genie-hands/Genie.blend`), adapted from Miodrag Sejic’s CC0 Godot XR Tools hand. See the [source, license and rebuild instructions](../art-source/genie-hands/README.md) and the [Opal](../assets/sprites/genie-hands/Opal.webp) and [Amber](../assets/sprites/genie-hands/Amber.webp) pose sheets. Each view uses 91 quads and 10 triangles, including the gold-trimmed cuff and stones, for 192 triangles after triangulation.
+All gestures come from the same Blender rig (`genie-hands/Genie.blend`), adapted from Miodrag Sejic’s CC0 Godot XR Tools hand. See the [source, license and rebuild instructions](genie-hands/README.md) and the [Opal](../assets/sprites/genie-hands/Opal.webp) and [Amber](../assets/sprites/genie-hands/Amber.webp) pose sheets. Each view uses 91 quads and 10 triangles, including the gold-trimmed cuff and stones, for 192 triangles after triangulation.
 
-The [hand exporter](../art-source/genie-hands/export.py) checks bone lengths, joint connections, intersections and panel counts. It stores [one topology](../assets/models/genie/pieces/hands.glb) for both the animated hands and the [printed game pieces](#small-portraits-and-minigames).
+The [hand exporter](../scripts/genie-hands/export.py) checks bone lengths, joint connections, intersections and panel counts. It stores [one topology](../assets/models/genie/pieces/hands.glb) for both the animated hands and the [printed game pieces](#small-portraits-and-minigames).
 
 - Point with Sign 1 and offer the open Default pose in the lobby and choices. Mirror the open palm on Make a Wish. Check that the [smoke trails](../src/genie/GenieTrails.tsx) meet the cuffs.
 - Use Sign 5 through Sign 1 for the countdown. Snap through Grip at the start of each wrist turn. With reduced motion, display the next sign immediately.

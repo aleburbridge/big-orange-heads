@@ -17,7 +17,10 @@ it('renders playable ice up to its shoreline and skips downloads without WebGL',
   }
 
   const image = new T.Texture()
-  const ice = terrain(image, image, image, image)
+  const weights = new T.Texture()
+  const ice = terrain(image, image, image, image, weights)
+  expect(weights.minFilter).toBe(T.LinearFilter)
+  expect(weights.generateMipmaps).toBe(false)
   ice.updateMatrixWorld(true)
   const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0))
   let a = coast[coast.length - 1]

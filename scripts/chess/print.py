@@ -1,4 +1,4 @@
-"""blender -b --factory-startup --python-exit-code 1 -P art-source/chess/print.py"""
+"""blender -b --factory-startup --python-exit-code 1 -P scripts/chess/print.py"""
 
 from pathlib import Path
 from math import radians

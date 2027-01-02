@@ -1,5 +1,3 @@
-import still from './data/lava_still.mcmeta?raw'
-import flow from './data/lava_flow.mcmeta?raw'
 import { texture } from './art'
 
 export const texels = 16
@@ -23,8 +21,11 @@ export type Bitmap = ReturnType<typeof bitmap>
 
 // Tile only when the source animation changes. All panels sample the same
 // frame at a given match time, including after a pause.
-function animatedLava(name: string, metadata: string) {
-  const { frametime, frames } = JSON.parse(metadata).animation as { frametime: number; frames?: number[] }
+function animatedLava(name: 'lava_still' | 'lava_flow') {
+  // The supplied 26.2 animation timings use 20 ticks per second. The river
+  // plays frames 0–19 and back to 1, while the stream loops in order.
+  const river = name === 'lava_still'
+  const frametime = river ? 2 : 3
   const sheet = texture(name)
   const size = sheet.width
   return {
@@ -32,14 +33,15 @@ function animatedLava(name: string, metadata: string) {
     size,
     frameAt(time: number) {
       const index = Math.floor((time * 20) / frametime)
+      const frame = river ? 19 - Math.abs(19 - (index % 38)) : index
       // The missing-texture fallback may have fewer rows than the real sheet.
-      return (frames ? frames[index % frames.length] : index) % (sheet.height / size)
+      return frame % (sheet.height / size)
     },
   }
 }
 
 function streamTexture(across = false) {
-  const { sheet, size, frameAt } = animatedLava('lava_flow', flow)
+  const { sheet, size, frameAt } = animatedLava('lava_flow')
   const tile = surface(size, size)
   // Turn the flow once around the lip, keeping the same phase on both sides.
   if (across) {
@@ -68,7 +70,7 @@ function streamTexture(across = false) {
 // Only repeat across the river. The renderer wraps the vertical coordinate
 // once per scanline, keeping just one tile's worth of rows in memory.
 function riverPixels() {
-  const { sheet, size, frameAt } = animatedLava('lava_still', still)
+  const { sheet, size, frameAt } = animatedLava('lava_still')
   const source = surface(size, sheet.height)
   source.drawImage(sheet, 0, 0)
   const { data } = bitmap(source.canvas)

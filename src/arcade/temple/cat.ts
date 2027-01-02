@@ -1,6 +1,6 @@
 import { preloadImage } from '../../imageAssets'
 
-// First cell and frame count, in row order. See art-source/temple/cat.md.
+// First cell and frame count, in row order. See docs/temple/cat.md.
 const poses = {
   run: [0, 9],
   left: [9, 9],

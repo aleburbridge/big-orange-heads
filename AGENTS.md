@@ -12,7 +12,7 @@ Work from the checkout containing `package.json` and `server/Cargo.toml`. The ho
 
 All audio and art assets should be placed in `assets/`. Follow the [asset rules](assets/AGENTS.md) for paths and formats.
 
-**Use the [Blender CLI](docs/art.md#editing-the-genie-in-blender) for all 3D asset work**, including imports, mesh and material edits, rigging, animation and rendering sprite sheets. Run Blender in background mode with a script. Keep editable Blender projects outside the repository and scripts in `scripts/` or `art-source/`.
+**Use the [Blender CLI](docs/art.md#editing-the-genie-in-blender) for all 3D asset work**, including imports, mesh and material edits, rigging, animation and rendering sprite sheets. Run Blender in background mode with a script. Keep editable Blender projects outside the repository and scripts in `scripts/`. Keep source notes and credits in `docs/`.
 
 **Use only the supplied [Steeplechase Face](assets/sprites/portraits/steeplechase.webp) for human player portraits.** Keep the same face on human riders, badges and fallback art. Use the selected mask for the Genie. Do not generate or propose alternate human faces.
 

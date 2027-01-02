@@ -12,7 +12,7 @@ folder = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(folder))
 from render import check_budget, checked_mesh, pose
-sys.path.insert(0, str(folder.parents[1] / "scripts"))
+sys.path.insert(0, str(folder.parent))
 from genie_glb import write_glb
 
 arm = bpy.data.objects["Armature"]

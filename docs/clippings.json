@@ -108,6 +108,7 @@
     "race/hurdles": [238],
     "race/hurdle-blast.webp": [],
     "race/course-frames.webp": [239,240,241,242,243,244],
+    "penguins/terrain.webp": [341],
     "geen/workers.webp": [248],
     "geen/wings.webp": [305],
     "geen/queens.webp": [249],
@@ -514,6 +515,7 @@
     ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/go-372eb70_Y28q.mp3",[0,0,100,100],null],
     ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/opp-correct-2859790_Y28q.mp3",[0,0,100,100],null],
     ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/incorrect-0443f30_Y28q.mp3",[0,0,100,100],null],
-    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/tenseconds-4c5781a_Y28q.mp3",[0,0,100,100],null]
+    ["Chess Puzzles - Improve Your Chess by Solving Tactics - Chess.com_files/tenseconds-4c5781a_Y28q.mp3",[0,0,100,100],null],
+    ["starter.fps/data/missions_terrains/08_flow.ter",[61.71875,53.125,4.6875,3.90625],null]
   ]
 }

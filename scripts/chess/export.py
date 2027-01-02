@@ -1,4 +1,4 @@
-"""blender -b "$BOH_BLENDER/chess/chess-pieces.blend" --python-exit-code 1 -P art-source/chess/export.py"""
+"""blender -b "$BOH_BLENDER/chess/chess-pieces.blend" --python-exit-code 1 -P scripts/chess/export.py"""
 
 from pathlib import Path
 

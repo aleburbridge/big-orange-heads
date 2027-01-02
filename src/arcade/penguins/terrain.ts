@@ -1,18 +1,21 @@
 import * as T from 'three'
-import flow from './flow.json'
 import { coast, fromMission, mapScale } from './ice'
 
 // Retain the mission's painted snow and dark ice. Its height field determines
 // the blend into glacier E, the shelf under the southern end of the floe.
 // Level the playable surface so all players share a horizontal line of fire.
-export function terrain(snow: T.Texture, drifts: T.Texture, rock: T.Texture, wall: T.Texture) {
+export function terrain(
+  snow: T.Texture,
+  drifts: T.Texture,
+  rock: T.Texture,
+  wall: T.Texture,
+  weights: T.Texture,
+) {
   const depth = 2.3
   const outline = new T.Shape(coast.map((p) => new T.Vector2(p.x, -p.y)))
   const shape = new T.ExtrudeGeometry(outline, { depth, bevelEnabled: false })
-  const { paint } = flow
-  const weights = new T.DataTexture(new Uint8Array(paint.flat(2)), paint[0].length, paint.length)
+  weights.generateMipmaps = false
   weights.magFilter = weights.minFilter = T.LinearFilter
-  weights.needsUpdate = true
   const first = fromMission(240, 136)
   const lid = new T.ShaderMaterial({
     uniforms: {
@@ -47,7 +50,6 @@ export function terrain(snow: T.Texture, drifts: T.Texture, rock: T.Texture, wal
         #include <colorspace_fragment>
       }`,
   })
-  lid.addEventListener('dispose', () => weights.dispose())
   const rim = wall.clone()
   rim.repeat.set(0.075, 1 / depth)
   const sides = new T.MeshBasicMaterial({ map: rim, color: 0x8ad7ff })

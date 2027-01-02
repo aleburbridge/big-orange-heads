@@ -1,4 +1,4 @@
-"""Run blender -b --factory-startup --python-exit-code 1 -P art-source/temple/export.py."""
+"""Run blender -b --factory-startup --python-exit-code 1 -P scripts/temple/export.py."""
 
 import json
 from os import environ
