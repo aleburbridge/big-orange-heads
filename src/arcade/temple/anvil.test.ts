@@ -96,3 +96,28 @@ it('grows the warning, textures all four anvil parts and replaces the model with
   for (const [name, , , w, h] of impact.drawImage.mock.calls) expect([name, w, h]).toEqual(['anvil', 4, 4])
   expect(sample(0).drawImage).not.toHaveBeenCalled()
 })
+
+it('places the selected lane ahead of each camera using that runner’s speed', () => {
+  const c = {
+    canvas: { width: 480, height: 854 },
+    save() {},
+    restore() {},
+    scale() {},
+    translate: vi.fn(),
+    drawImage() {},
+  }
+  for (const [distance, speed] of [
+    [17, 6],
+    [103, 11],
+  ]) {
+    const f = { distance, speed, tick: 500, anvil: { lane: -1, impact: 560 } } as Frame
+    const project = vi.fn((lane: number, ahead: number) => ({
+      x: 240 + 100 * lane,
+      y: distance + ahead,
+      scale: 1,
+    }))
+    drawAnvils(c as unknown as CanvasRenderingContext2D, project, f, false, false)
+    expect(project).toHaveBeenNthCalledWith(1, -1, speed)
+    expect(c.translate).toHaveBeenLastCalledWith(140, distance + speed)
+  }
+})

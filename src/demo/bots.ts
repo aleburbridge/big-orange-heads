@@ -193,7 +193,7 @@ export class DemoBot {
               ? {
                   seq,
                   epoch: data.epoch,
-                  target: data.runners[Math.floor(this.random() * data.runners.length)].id,
+                  lane: data.runners[Math.floor(this.random() * data.runners.length)].lane,
                 }
               : undefined
             : templeMove(data, this.index, seq)

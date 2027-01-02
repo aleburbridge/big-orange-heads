@@ -72,7 +72,7 @@ Open `/?demo=midgame` to test the personal buttons. As Grant, spend two nitro ch
 
 1. Open `/?demo=reign`. Play the opening showdown. Verify that every player competes and that the winner gets the first game and twist choices. Play both roles by switching seats between rounds. Check the shared Ready objective, countdown and winner, then compare the private choices with the shared reveal.
 2. Try `/?demo=midgame` to check the two-pick offer and stacked wishes. Confirm that a timeout preserves a partial selection.
-3. Try all three showdowns. In Penguin’s Arena, play as Peaches and switch to Grant in a new demo to check the spectator view. In the other two games, play as Grant and wait eight seconds to interfere. In Temple Run choose a runner. In Bumper Balls aim at the island. Repeat as Peaches to try a roll or the steering stick.
+3. Try all three showdowns. In Penguin’s Arena, play as Peaches and switch to Grant in a new demo to check the spectator view. In the other two games, play as Grant and wait eight seconds to interfere. In Temple Run choose Left, Center or Right. Check that the anvil falls in that lane on every track, even when one runner is behind. In Bumper Balls aim at the island. Repeat as Peaches to try a roll or the steering stick.
 
 ## Verification
 

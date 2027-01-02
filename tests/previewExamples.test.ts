@@ -133,8 +133,12 @@ it('steers on the island and shows the outgoing Genie dropping a metal ball', ()
   expect(metal.some((f) => f.arena.metal.length)).toBe(true)
 })
 
-it('rolls on the course and shows the outgoing Genie targeting a runner', () => {
+it('rolls on the course and shows the outgoing Genie striking both tracks', () => {
   const [run, anvil] = watch<TempleFrame | TargetFrame>('templeRun')
   expect(run.some((f) => 'roll' in f && f.roll)).toBe(true)
-  expect(anvil.some((f) => 'anvil' in f && f.anvil)).toBe(true)
+  const warned = anvil.filter((f): f is TempleFrame => 'anvil' in f && !!f.anvil)
+  expect(warned.length).toBeGreaterThan(1)
+  expect(warned[0].anvil?.lane).toBeOneOf([-1, 0, 1])
+  expect(warned[1].anvil).toEqual(warned[0].anvil)
+  expect(warned[1].tick).toEqual(warned[0].tick)
 })

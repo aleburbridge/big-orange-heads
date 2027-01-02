@@ -1,6 +1,6 @@
 import { blocks, drawBlock } from './blocks'
 import { anvilShadow, texture } from './art'
-import { hz, shatterTicks, type Frame } from './match'
+import { hz, shatterTicks, warningTicks, type Frame } from './match'
 import type { drawWorld } from './world'
 
 type Context = CanvasRenderingContext2D
@@ -9,9 +9,10 @@ type Project = ReturnType<typeof drawWorld>
 export function drawAnvils(c: Context, project: Project, f: Frame, reduced: boolean, front: boolean) {
   const drop = f.anvil
   if (drop) {
-    const seconds = (drop.impact - f.tick) / hz
+    const remaining = drop.impact - f.tick
+    const seconds = remaining / hz
     const ahead = seconds * f.speed
-    if (seconds > 1.5 || seconds < -0.55) return
+    if (remaining > warningTicks || remaining < -shatterTicks) return
     const p = project(drop.lane, ahead)
     if (ahead <= 0) {
       if (!front || !f.shatter) return
@@ -37,7 +38,7 @@ export function drawAnvils(c: Context, project: Project, f: Frame, reduced: bool
       c.restore()
       return
     }
-    const approach = 1 - seconds / 1.5
+    const approach = 1 - remaining / warningTicks
     if (!front) {
       const radius = p.scale * (0.5 + approach * 0.53)
       c.save()

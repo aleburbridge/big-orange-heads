@@ -10,6 +10,7 @@ import {
   hz,
   introTicks,
   jumpTicks,
+  laneNames,
   recoveryTicks,
   rollTicks,
   trailBehind,
@@ -311,14 +312,19 @@ export function describe(f: Frame) {
             ? 'Rolling'
             : 'Running'
   return (
-    ['Left', 'Center', 'Right'][f.lane + 1] +
+    laneNames[f.lane + 1] +
     ' · ' +
     f.xp +
     ' XP · Level ' +
     experience(f.xp).level +
     ' · ' +
     state +
-    (f.anvil && f.anvil.impact > f.tick ? ' · Roll to dodge!' : '') +
+    (f.anvil && f.anvil.impact > f.tick && !f.winner
+      ? ' · Anvil in ' +
+        laneNames[f.anvil.lane + 1].toLowerCase() +
+        ' lane' +
+        (Math.round(f.x) === f.anvil.lane ? ' · Roll to dodge!' : '')
+      : '') +
     (f.fall && !f.winner ? (f.recovering <= 18 ? ' · Landing soon' : ' · Respawning') : '')
   )
 }

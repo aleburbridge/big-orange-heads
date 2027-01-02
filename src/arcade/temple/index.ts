@@ -3,7 +3,7 @@ import { targetController } from './target'
 import { element } from '../shared'
 import { finish } from './course'
 import { artReady, describe, draw, drawXp, preload } from './draw'
-import { createRace, endTicks, hz, type Frame } from './match'
+import { createRace, endTicks, hz, warningTicks, type Frame } from './match'
 import { cutaways } from './media'
 import { controller } from './phone'
 import './style.css'
@@ -73,7 +73,12 @@ export function startTemple(round: Showdown) {
     if (publish || paint) {
       const frames = race.seats.map(race.frame)
       if (publish) {
-        const delivery = Math.floor(race.tick / hz) === Math.floor(lastSent / hz) ? 'fast' : 'reliable'
+        // Send the first warning reliably even when the attack falls between
+        // one-second keyframes. Later packets still carry the same deadline.
+        const drop = frames[0].anvil
+        const warning = drop && drop.impact - warningTicks >= lastSent
+        const delivery =
+          warning || Math.floor(race.tick / hz) !== Math.floor(lastSent / hz) ? 'reliable' : 'fast'
         race.seats.forEach((seat, i) => round.send(seat.id, frames[i], delivery))
         sendGenie(delivery)
         lastSent = race.tick
@@ -117,7 +122,10 @@ export function startTemple(round: Showdown) {
     reconnect(id: string) {
       const seat = race.seats.find((p) => p.id === id)
       if (seat && !stopped) sync(seat)
-      if (id === round.genieId) sendGenie()
+      if (!stopped && id === round.genieId) {
+        race.resetGenie()
+        sendGenie()
+      }
     },
     paused(value: boolean) {
       if (stopped || paused === value) return

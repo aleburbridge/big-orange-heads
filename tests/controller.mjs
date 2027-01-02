@@ -5,6 +5,7 @@ import { readFile, mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { checkPenguinSticks } from './penguins.mjs'
+import { checkTempleLanes } from './temple.mjs'
 import { checkDemo } from './demo.mjs'
 import { checkGeen } from './geen-controller.mjs'
 import { checkDrift } from './sky.mjs'
@@ -1061,6 +1062,7 @@ async function checkController(browser, origin) {
   await checkCollection(page, phone)
   await checkWishSlips(page, phone)
   await checkChoiceChanges(page, phone)
+  await checkTempleLanes(page, phone, state, sizes)
   await checkShowdown(page, phone)
   await checkChess(page, phone)
   await checkHandoff(page, phone)

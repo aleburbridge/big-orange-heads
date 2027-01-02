@@ -1,18 +1,32 @@
 import type { Phone } from '../../types'
 import { element, setText } from '../shared'
 import { finish } from './course'
-import type { createRace } from './match'
+import { laneNames, type createRace } from './match'
+
 export type TargetFrame = ReturnType<ReturnType<typeof createRace>['genieFrame']>
 
 export function targetController(phone: Phone) {
   const root = element(phone.root, 'section', 'temple-targets paper')
   root.hidden = true
   const status = element(root, 'h2', '')
-  element(root, 'p', '', 'Pick a runner to drop an anvil on their lane.')
+  status.setAttribute('aria-live', 'polite')
+  element(root, 'p', '', 'Pick a lane to drop an anvil on every track.')
+  const field = element(root, 'div', 'temple-field')
+  const controls = element(root, 'div', 'temple-lanes')
   let last: TargetFrame | undefined,
     seq = 0,
     paused = false
-  const targets = new Map<string, { button: HTMLButtonElement; progress: HTMLProgressElement }>()
+  const buttons = laneNames.map((name, i) => {
+    const button = element(controls, 'button', 'action')
+    button.type = 'button'
+    element(button, 'span', '', name)
+    button.onclick = () => {
+      if (last && !paused && !last.cooldown && !last.finished)
+        phone.send({ epoch: last.epoch, seq: ++seq, lane: i - 1 })
+    }
+    return button
+  })
+  const runners = new Map<string, { lane: HTMLElement; progress: HTMLProgressElement }>()
   function paint() {
     if (!last) return
     root.hidden = false
@@ -25,23 +39,24 @@ export function targetController(phone: Phone) {
           : 'Drop an anvil!',
     )
     const disabled = paused || !!last.cooldown || last.finished
+    for (const [i, button] of buttons.entries()) {
+      if (button.disabled !== disabled) button.disabled = disabled
+      button.classList.toggle('dropping', last.dropping === i - 1)
+    }
     for (const runner of last.runners) {
-      let target = targets.get(runner.id)
-      if (!target) {
-        const button = element(root, 'button', 'action')
-        element(button, 'span', '', runner.name)
-        const progress = element(button, 'progress', '')
+      let row = runners.get(runner.id)
+      if (!row) {
+        const line = element(field, 'div', '')
+        element(line, 'strong', '', runner.name)
+        const progress = element(line, 'progress', '')
         progress.max = finish
         progress.value = runner.distance
-        button.onclick = () => {
-          if (last && !paused && !last.cooldown && !last.finished)
-            phone.send({ epoch: last.epoch, seq: ++seq, target: runner.id })
-        }
-        target = { button, progress }
-        targets.set(runner.id, target)
+        progress.setAttribute('aria-label', runner.name)
+        row = { progress, lane: element(line, 'span', '') }
+        runners.set(runner.id, row)
       }
-      if (target.progress.value !== runner.distance) target.progress.value = runner.distance
-      if (target.button.disabled !== disabled) target.button.disabled = disabled
+      if (row.progress.value !== runner.distance) row.progress.value = runner.distance
+      setText(row.lane, laneNames[runner.lane + 1])
     }
   }
   return {
@@ -56,6 +71,7 @@ export function targetController(phone: Phone) {
       paint()
     },
     stop() {
+      last = undefined
       root.remove()
     },
   }

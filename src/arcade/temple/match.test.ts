@@ -1,7 +1,16 @@
 import { expect, it, vi } from 'vitest'
 import defaults from '../../../spec/big-orange-heads-options.json'
 import { markerPose, respawn } from './respawn'
-import { createRace, hz, introTicks, jumpTicks, respawnTicks, rollTicks } from './match'
+import {
+  createRace,
+  hz,
+  introTicks,
+  jumpTicks,
+  respawnTicks,
+  rollTicks,
+  shatterTicks,
+  warningTicks,
+} from './match'
 
 function setup(count = 4, roll = 0.13) {
   const players = Array.from({ length: count + 1 }, (_, i) => ({
@@ -93,42 +102,79 @@ it('keeps a small marker over the landing lane until the cat enters each screen'
   expect(hostOnly).toBe(true)
 })
 
-it('targets one runner on a narrow bridge with a timed attack that can be dodged by rolling', () => {
-  for (const rolling of [false, true]) {
-    const race = createRace(setup())
-    expect(race.seats.map((s) => s.id)).toEqual(['0', '1', '2', '3'])
-    const [seat, other] = race.seats
-    const target = (seq: number, epoch = 0) => race.input('4', { target: '0', seq, epoch })
-    advance(race, 8 * hz - 1)
-    target(1)
-    expect(race.frame(seat).anvil).toBeUndefined()
-    race.step()
-    race.resetGenie()
-    target(2)
-    expect(race.frame(seat).anvil).toBeUndefined()
-    const bridge = race.course.orbs.find(({ z }) => !race.course.jumpAt(z) && !race.course.floorAt(z, 0))!
+it('accepts only a fresh Genie lane selection and keeps the active drop through reconnects', () => {
+  const race = createRace(setup())
+  const [seat] = race.seats
+  const drop = { lane: 0, epoch: 0, seq: 1 }
+  const warning = () => race.frame(seat).anvil
+  advance(race, 8 * hz - 1)
+  race.input('4', drop)
+  race.step()
+  race.input('4', drop)
+  race.input('0', { ...drop, seq: 2 })
+  race.input('4', { target: '0', epoch: 0, seq: 2 })
+  for (const lane of [null, undefined, NaN, Infinity, '0', true, -2, 0.5, 2])
+    race.input('4', { ...drop, lane, seq: 2 })
+  expect(warning()).toBeUndefined()
+  race.resetGenie()
+  race.input('4', { ...drop, seq: 3 })
+  expect(warning()).toBeUndefined()
+  race.input('4', { ...drop, epoch: 1 })
+  const attack = { lane: 0, impact: race.tick + 90 }
+  expect(warning()).toEqual(attack)
+  expect(race.genieFrame()).toMatchObject({ cooldown: 8, dropping: 0 })
+  race.reset(seat)
+  race.resetGenie()
+  race.input('4', { lane: -1, epoch: 2, seq: 1 })
+  expect(warning()).toEqual(attack)
+  advance(race, warningTicks)
+  expect(race.genieFrame().dropping).toBeUndefined()
+  expect(race.genieFrame().cooldown).toBe(6.5)
+  advance(race, shatterTicks + 1)
+  expect(warning()).toBeUndefined()
+  advance(race, 8 * hz - warningTicks - shatterTicks - 1)
+  expect(race.genieFrame().cooldown).toBe(0)
+  race.input('4', { lane: -1, epoch: 2, seq: 1 })
+  expect(warning()).toBeUndefined()
+  race.input('4', { lane: -1, epoch: 2, seq: 2 })
+  expect(warning()?.lane).toBe(-1)
+})
+
+it('strikes the chosen lane on every track at once and resolves each dodge independently', () => {
+  const race = createRace(setup(6))
+  advance(race, 8 * hz)
+  const bridge = race.course.orbs.find(({ z }) => !race.course.jumpAt(z) && !race.course.floorAt(z, 0))!
+  const lane = bridge.lane
+  expect(Math.abs(lane)).toBe(1)
+  race.input('6', { lane, seq: 1, epoch: 0 })
+  const impact = race.tick + warningTicks
+  advance(race, warningTicks - 10)
+  // Two runners on the narrow bridge, four on open road in different states.
+  for (const [i, seat] of race.seats.entries()) {
+    const x = i === 3 ? 0 : lane
     Object.assign(seat.runner, {
-      speed: 0.01,
-      distance: bridge.z,
-      x: bridge.lane,
-      lane: bridge.lane,
-      recovering: 0,
+      distance: i < 2 ? bridge.z : 2 * i,
+      speed: i < 2 ? 1 : i + 3,
+      lane: x,
+      x,
+      jump: 0,
+      roll: 0,
+      fall: undefined,
+      recovering: i === 5 ? 15 : 0,
       hit: null,
     })
     seat.nextVolley = race.course.volleys.length
     seat.nextOrb = race.course.orbs.length
-    target(1, 1)
-    expect(race.frame(seat).anvil).toEqual({ lane: bridge.lane, impact: race.tick + hz * 1.5 })
-    expect(race.genieFrame().cooldown).toBe(8)
-    race.input('4', { target: '1', seq: 2, epoch: 1 })
-    expect(race.frame(other).anvil).toBeUndefined()
-    advance(race, hz * 1.5 - 10)
-    if (rolling) race.input('0', { swipe: 'down', seq: 1, epoch: 0 })
-    advance(race, 10)
-    expect(seat.runner.hit).toBe(rolling ? null : 'anvil')
-    expect(seat.runner.shatter).toBeGreaterThan(0)
-    expect(race.genieFrame().cooldown).toBe(6.5)
-    advance(race, 6.5 * hz)
-    expect(race.genieFrame().cooldown).toBe(0)
+    expect(race.frame(seat).anvil).toEqual({ lane, impact })
   }
+  race.input('1', { swipe: 'down', seq: 1, epoch: 0 })
+  race.input('4', { swipe: lane === 1 ? 'left' : 'right', seq: 1, epoch: 0 })
+  advance(race, 9)
+  expect(race.seats.every((s) => s.runner.hit === null)).toBe(true)
+  race.step()
+  expect(race.seats.map((s) => s.runner.hit)).toEqual(['anvil', null, 'anvil', null, null, null])
+  expect(race.seats.every((s) => s.runner.shatter === shatterTicks)).toBe(true)
+  expect(race.seats[5].runner.recovering).toBe(5)
+  race.step()
+  expect(race.seats.every((s) => s.runner.shatter === shatterTicks - 1)).toBe(true)
 })

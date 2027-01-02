@@ -11,6 +11,8 @@ export const rollTicks = 39
 export const recoveryTicks = 42
 export const respawnTicks = 2 * hz
 export const shatterTicks = 28
+export const warningTicks = 1.5 * hz
+export const laneNames = ['Left', 'Center', 'Right'] as const
 const laneTicks = 9
 
 // Above the original course speed limit, finish each action over the same
@@ -119,13 +121,21 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
   let next = attackSeconds * hz,
     genieEpoch = 0,
     sequence = -1
-  let drop: { target: string; lane: number; impact: number } | undefined
+  // All runners share the lane and deadline. Each camera projects the drop
+  // relative to that runner, regardless of how far apart the runners are.
+  let drop: Frame['anvil']
   function genieFrame() {
     return {
       epoch: genieEpoch,
       tick,
       cooldown: Math.max(0, (next - tick) / hz),
-      runners: seats.map((p) => ({ id: p.id, name: p.name, distance: p.runner.distance })),
+      dropping: drop && tick < drop.impact && !first ? drop.lane : undefined,
+      runners: seats.map(({ id, name, runner }) => ({
+        id,
+        name,
+        distance: runner.distance,
+        lane: Math.round(runner.x),
+      })),
       finished: !!first,
     }
   }
@@ -137,7 +147,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     return {
       ...seat.runner,
       reach: seat.reach,
-      anvil: drop?.target === seat.id ? { lane: drop.lane, impact: drop.impact } : undefined,
+      anvil: drop && { ...drop },
       fall: seat.runner.fall && { ...seat.runner.fall },
       collected: seat.collected.slice(),
       seed,
@@ -160,7 +170,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     const p = seat.runner
     const before = p.distance
     move(p)
-    if (drop?.target === seat.id && drop.impact === tick) {
+    if (drop?.impact === tick) {
       p.shatter = shatterTicks
       if (!p.recovering && !p.roll && Math.round(p.x) === drop.lane) hit(seat, 'anvil')
     }
@@ -223,9 +233,9 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
   function input(id: string, message: unknown) {
     if (first || tick < introTicks || !record(message)) return
     if (round.genieId && id === round.genieId) {
-      const target = seats.find((p) => p.id === message.target)
+      const { lane } = message
       if (
-        !target ||
+        (lane !== -1 && lane !== 0 && lane !== 1) ||
         message.epoch !== genieEpoch ||
         typeof message.seq !== 'number' ||
         !Number.isSafeInteger(message.seq) ||
@@ -235,7 +245,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
       sequence = message.seq
       if (tick < next) return
       next = tick + attackSeconds * hz
-      drop = { target: target.id, lane: target.runner.lane, impact: tick + hz * 1.5 }
+      drop = { lane, impact: tick + warningTicks }
       return
     }
     const seat = seats.find((p) => p.id === id)

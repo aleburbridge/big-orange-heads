@@ -15,7 +15,7 @@ vi.mock('./draw', () => ({
 vi.mock('./media', () => ({ cutaways: () => ({ image: vi.fn(), pause: vi.fn(), stop: vi.fn() }) }))
 afterEach(() => vi.unstubAllGlobals())
 
-function host(stride: number, opening = false) {
+function host(stride: number, opening = false, attack = false) {
   const node = () => ({
     append() {},
     remove() {},
@@ -38,6 +38,7 @@ function host(stride: number, opening = false) {
     frame = () => {}
   })
   const messages = new Map<string, Frame>()
+  const delivered = new Map<string, string | undefined>()
   const finish = vi.fn()
   const round: Showdown = {
     options: structuredClone(defaults),
@@ -55,7 +56,8 @@ function host(stride: number, opening = false) {
     random: () => (opening ? 0.99 : 0.3),
     now: () => (now * 1000) / hz + 1e-6,
     finish,
-    send(id, data) {
+    send(id, data, delivery) {
+      delivered.set(id, delivery)
       messages.set(id, data as Frame)
     },
   }
@@ -82,6 +84,27 @@ function host(stride: number, opening = false) {
   handle.input!('H1', { epoch: paused.epoch, seq: 2, swipe: 'right' })
   expect(last().lane).toBe(0)
   expect(last().epoch).toBeGreaterThan(paused.epoch)
+  if (attack) {
+    advance(8 * hz + 8 - now)
+    const epoch = messages.get('Genie')!.epoch
+    handle.reconnect('Genie')
+    handle.input('Genie', { lane: -1, seq: 1, epoch })
+    handle.input('Genie', { lane: 1, seq: 1, epoch: epoch + 1 })
+    const drop = { lane: 1, impact: now + 90 }
+    advance(4)
+    for (const id of ['H1', 'H2', 'H3']) {
+      expect(messages.get(id)?.anvil).toEqual(drop)
+      expect(delivered.get(id)).toBe('reliable')
+    }
+    advance(10)
+    handle.reconnect('H1')
+    expect(last().anvil).toEqual(drop)
+    handle.paused(true)
+    handle.paused(false)
+    expect(last().anvil).toEqual(drop)
+    handle.stop()
+    return now
+  }
   for (let i = 0; i < 180 * hz && !last().winner; i += stride) advance(stride)
   const final = last()
   const winner = opening ? 'H8' : 'H1'
@@ -107,4 +130,8 @@ it('locks the same finish at different drawing rates, resumes the last ending ti
 
 it('lets all eight seats race for the first Genie without sending anvil controls', () => {
   host(17, true)
+})
+
+it('delivers a reliable lane warning to every runner and preserves its deadline on reconnect and pause', () => {
+  host(1, false, true)
 })
