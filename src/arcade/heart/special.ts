@@ -22,6 +22,7 @@ export type Spell = {
   spent: number
   hit: Set<Runner>
 }
+const windup: Record<string, number> = { stop: 0, mirror: 1.2, rewind: 1.2, claw: 0.45 }
 const duration: Record<string, number> = {
   claw: 2.6,
   inhale: 1.45,
@@ -89,7 +90,7 @@ export function cast(s: State, id: string, x: number, cost: number): string {
   if (id === 'mirror' && !other) return 'Need two runners'
   const old = id === 'rewind' ? s.history[0] : undefined
   if (id === 'rewind' && s.history.length < 3 * hz) return 'Wait 3 seconds'
-  const at = s.tick + ticks(id === 'stop' ? 0 : id === 'mirror' || id === 'rewind' ? 1.2 : 0.9)
+  const at = s.tick + ticks(windup[id] ?? 0.9)
   const marks: Path[] = []
   if (id === 'mirror' && target && other) {
     marks.push(

@@ -56,7 +56,7 @@ Most specials have a 0.9-second wind-up. Watch the hands, gusts and reflections 
 
 | Special | Tier | Energy | Effect |
 | --- | --- | ---: | --- |
-| The Claw | Common | 35 | Carry the caught runner, then release to throw for 20 damage. The sequence lasts at most 2.6 seconds. |
+| The Claw | Common | 35 | Catch after a 0.45-second warning. Carry the runner, then release to throw for 20 damage. The carry and throw last at most 2.6 seconds. |
 | Inhale | Rare | 45 | Pull grounded runners into the mouth, then spit them outward over 1.45 seconds. |
 | Divine Intervention | Common | 30 | A finger blocks runners and bullets for 5 seconds. |
 | Human Cannonball | Rare | 45 | Launch the captured runner toward a teammate. A collision deals 28 to each. A miss deals 12 to the captive. |

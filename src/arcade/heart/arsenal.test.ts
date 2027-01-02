@@ -155,7 +155,9 @@ it.each(['claw', 'gravity', 'possess', 'cannonball', 'inhale', 'sneeze', 'rewind
 it('honors aiming and release for a claw drag and a throw', () => {
   const { s, step, cast, press } = room(['claw'])
   cast('claw')
-  step(60)
+  expect(s.spell?.at).toBe(27)
+  expect(s.spell?.end).toBe(27 + ticks(2.6))
+  step(27)
   press('special', 'claw', 0.9)
   step(23)
   const r = s.runners[1]

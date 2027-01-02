@@ -110,7 +110,7 @@ export const arsenal = [
     'special',
     'claw',
     'The Claw',
-    'Catch a runner. Hold and drag again to carry them, release to throw.',
+    'Catch a runner after 0.45s. Drag again to carry them and release to throw.',
     35,
     ['control', 'throw'],
   ),
