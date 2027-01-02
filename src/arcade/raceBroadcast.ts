@@ -20,20 +20,9 @@ import {
   trackPoint,
 } from './raceTrack'
 
-// The prototype recorded a 32 × 28 tile map every five video frames.
-// Only scenery comes from the recording. Positions always come from this race.
-const base = import.meta.env.BASE_URL + 'race/'
-async function course() {
-  const response = await fetch(base + 'course.bin')
-  if (!response.ok || !response.body) throw Error('Course unavailable')
-  const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
-  return new Uint16Array(await new Response(stream).arrayBuffer())
-}
-
 function load(mask?: Mask) {
   return Promise.all([
-    course(),
-    raceImage('course.webp'),
+    raceImage('course-frames.webp'),
     trackRunners(),
     raceImage('turns.webp'),
     numberDiscs(),
@@ -48,9 +37,9 @@ function load(mask?: Mask) {
 }
 
 function prepare(assets: Awaited<ReturnType<typeof load>>) {
-  const [tiles, sheet, runners, horse, discs, results, wood, fire, trail, peel, wave, rider] = assets
+  const [course, runners, horse, discs, results, wood, fire, trail, peel, wave, rider] = assets
   return {
-    map: scenery(tiles, sheet),
+    map: scenery(course),
     cutouts: transparentRunners(runners),
     runners,
     horse,

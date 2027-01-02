@@ -64,7 +64,7 @@ try {
   await watchMusic(host)
   let trackRequests = 0
   host.on('request', (r) => {
-    if (r.url().endsWith('/race/course.bin')) trackRequests++
+    if (r.url().endsWith('/assets/sprites/race/course-frames.webp')) trackRequests++
   })
   await ctx.clock.install()
   await host.addInitScript(() => {
