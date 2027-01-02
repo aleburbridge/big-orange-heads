@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
-import { roundAudioContext } from './hostAudio'
+import { loadEffect, roundAudioContext, startClip } from './audio'
 import { CutType } from './Lettering'
 import { heartExpressions } from './genie/reactions'
 import { paint, paintProp } from './genie/render'
@@ -9,17 +9,9 @@ import './heartLoss.css'
 
 // Decode during the winner banner. The clip contains two pulses and the
 // explosion at 1.55s, matching --hit even when the host drops a frame.
-let sound: Promise<AudioBuffer | undefined> | undefined
 export function prepareHeartLoss() {
   const ctx = roundAudioContext()
-  if (!ctx) return
-  return (sound ??= fetch(import.meta.env.BASE_URL + 'art/heart-loss.webm')
-    .then((response) => response.arrayBuffer())
-    .then((bytes) => ctx.decodeAudioData(bytes))
-    .catch(() => {
-      sound = undefined
-      return undefined
-    }))
+  if (ctx) return loadEffect(ctx, import.meta.env.BASE_URL + 'art/heart-loss.webm')
 }
 
 function useHeartSound(paused: boolean) {
@@ -34,10 +26,7 @@ function useHeartSound(paused: boolean) {
     void prepareHeartLoss()?.then((clip) => {
       const offset = ctx.currentTime - start
       if (disposed || !clip || offset >= clip.duration) return
-      source = ctx.createBufferSource()
-      source.buffer = clip
-      source.connect(ctx.destination)
-      source.start(0, offset)
+      source = startClip(ctx, clip, { offset })
     })
     return () => {
       disposed = true

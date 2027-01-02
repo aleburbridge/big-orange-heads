@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { HandIcon } from '../HandIcon'
 import { Arena } from '../Arena'
 import { LobbyMusic } from '../LobbyMusic'
-import { installButtonSounds, prepareCountdown } from '../hostAudio'
+import { installButtonSounds } from '../hostAudio'
 import { Controller } from '../Controller'
 import { useFullscreen } from '../useFullscreen'
 import { games, readOptions } from '../catalog'
@@ -65,7 +65,6 @@ export default function Demo() {
   }
 
   useEffect(() => {
-    prepareCountdown()
     document.title = 'Demo · Big Orange Heads'
     void readOptions()
       .then((settings) => {
@@ -77,7 +76,7 @@ export default function Demo() {
 
   return (
     <main {...playSurface} className="host live demo" style={maskStyle(game?.genieMask, moodOf(game))}>
-      {body && <LobbyMusic game={game} demoPhone={body.ownerDocument} />}
+      {body && <LobbyMusic game={game} demo />}
       <header className="topline">
         <div className="room-mark">
           <HandIcon name="gamepad" /> Demo

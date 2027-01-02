@@ -1,3 +1,4 @@
+import { loadEffect, lobbyMuted, roundAudioContext, startClip, unlockRoundAudio } from './audio'
 import { selectionSound } from './selectionSounds'
 import highlight from '../assets/sound/highlight-1.webm'
 import tarot1 from '../assets/sound/tarot-1.webm'
@@ -13,119 +14,82 @@ import trumpet2 from '../assets/sound/instruments/trumpet-2.webm'
 import trumpet3 from '../assets/sound/instruments/trumpet-3.webm'
 import trumpet4 from '../assets/sound/instruments/trumpet-4.webm'
 
-const key = 'big-orange-heads:lobby-muted'
-export const muteOnLaunch =
-  typeof location !== 'undefined' && new URLSearchParams(location.search).has('muted')
-let sessionMuted = muteOnLaunch
-
-export function lobbyMuted() {
-  if (muteOnLaunch) return sessionMuted
-  try {
-    return localStorage.getItem(key) === 'true'
-  } catch {
-    return false
+// Cancel a late decode as well as a playing voice when its owner goes away.
+function oneShot(url: string, gesture = false) {
+  const ctx = roundAudioContext()
+  if (!ctx || (!gesture && ctx.state !== 'running')) return
+  let stopped = false
+  let source: AudioBufferSourceNode | undefined
+  void loadEffect(ctx, url).then((clip) => {
+    if (!stopped && clip && ctx === roundAudioContext()) source = startClip(ctx, clip)
+  })
+  return () => {
+    stopped = true
+    source?.stop()
   }
-}
-
-export function setLobbyMuted(value: boolean) {
-  if (muteOnLaunch) {
-    sessionMuted = value
-    return
-  }
-  try {
-    localStorage.setItem(key, String(value))
-  } catch {
-    // Keep the control usable when browser storage is disabled.
-  }
-}
-
-export function hostAudioContext(options?: AudioContextOptions) {
-  if (sessionMuted || !window.AudioContext) return
-  return new AudioContext(options)
 }
 
 export function playPauseSound() {
-  if (sessionMuted) return
-  const clip = new Audio(highlight)
-  void clip.play().catch(() => {})
-  return () => clip.pause()
+  return oneShot(highlight)
 }
 
 const buttonClips = [tarot1, tarot2, tarot3]
 
 export function installButtonSounds(doc = document) {
   const win = doc.defaultView!
-  const selection = new Audio()
+  let stopSelection: (() => void) | undefined
   let nextButton = 0
 
+  // Installed once per document, including the embedded demo phone. Resume
+  // synchronously inside the gesture, before waiting for any media to load.
+  for (const event of ['pointerdown', 'touchend', 'keydown', 'click'])
+    doc.addEventListener(event, unlockRoundAudio, true)
   doc.addEventListener(
     'click',
     (event) => {
       // WebKit can keep the parent window's prototypes on nodes portaled into the demo phone.
       const target = event.target
-      if (sessionMuted || !(target instanceof Element || target instanceof win.Element)) return
+      if (!(target instanceof Element || target instanceof win.Element)) return
       const button = target.closest<HTMLButtonElement>('button:enabled')
-      if (!button) return
+      if (!button || !roundAudioContext()) return
       let url = selectionSound(button.dataset.selectionSound)
       if (!url) {
         url = buttonClips[nextButton]
         nextButton = (nextButton + 1) % buttonClips.length
       }
-      // Reuse one player so rapidly browsing masks or wishes doesn't stack their tails.
-      if (selection.getAttribute('src') !== url) selection.src = url
-      selection.currentTime = 0
-      void selection.play().catch(() => {})
+      stopSelection?.()
+      stopSelection = oneShot(url, true)
     },
     true,
   )
 }
 
+const trumpets = [trumpet1, trumpet2, trumpet3, trumpet4]
 export function lobbyJoinSound() {
-  const clips = [trumpet1, trumpet2, trumpet3, trumpet4].map((url) => new Audio(url))
+  const playing: Array<(() => void) | undefined> = []
   let next = 0
   return {
     play() {
       if (lobbyMuted() || document.hidden) return
-      const clip = clips[next]
-      next = (next + 1) % clips.length
-      clip.currentTime = 0
-      void clip.play().catch(() => {})
+      playing[next]?.()
+      playing[next] = oneShot(trumpets[next])
+      next = (next + 1) % trumpets.length
     },
     stop() {
-      for (const clip of clips) clip.pause()
+      for (const stop of playing) stop?.()
     },
   }
 }
 
-// Use one context unlocked by a host gesture. A remote start alone cannot
-// override the browser's autoplay setting.
-let roundAudio: AudioContext | undefined
-export function roundAudioContext() {
-  if (sessionMuted) return
-  return (roundAudio ??= hostAudioContext())
-}
-export function unlockRoundAudio() {
-  const ctx = roundAudioContext()
-  if (ctx?.state === 'suspended') void ctx.resume().catch(() => {})
-}
-export async function loadMusic(ctx: AudioContext, url: string) {
-  const response = await fetch(url)
-  return ctx.decodeAudioData(await response.arrayBuffer())
-}
-
-let victoryClips: Promise<AudioBuffer[]> | undefined
 export function prepareVictory() {
   const ctx = roundAudioContext()
   if (!ctx) return
-  // Decode during the match so the first cue can start as the winner appears.
-  return (victoryClips ??= Promise.all(
+  // Each cue can retry independently if it failed to load during the match.
+  return Promise.all(
     ['success.webm', 'invincibility.webm'].map((file) =>
-      loadMusic(ctx, import.meta.env.BASE_URL + 'music/' + file),
+      loadEffect(ctx, import.meta.env.BASE_URL + 'music/' + file),
     ),
-  ).catch(() => {
-    victoryClips = undefined
-    return []
-  }))
+  )
 }
 
 export function playVictory(elapsed: { current: number }, finalWin: boolean, onMusic: () => void) {
@@ -136,22 +100,18 @@ export function playVictory(elapsed: { current: number }, finalWin: boolean, onM
   let frame = 0
   const sources: AudioBufferSourceNode[] = []
   void prepareVictory()?.then(([success, music]) => {
-    if (disposed || !success || !music) return
+    if (disposed) return
     const now = ctx.currentTime
     start = now
     // Resume at the same point in the effect, silence or music after a pause.
     const play = (clip: AudioBuffer, at: number) => {
       const offset = elapsed.current - at
       if (offset >= clip.duration) return
-      const source = ctx.createBufferSource()
-      source.buffer = clip
-      source.connect(ctx.destination)
-      source.start(now + Math.max(0, -offset), Math.max(0, offset))
-      sources.push(source)
+      sources.push(startClip(ctx, clip, { at: now + Math.max(0, -offset), offset: Math.max(0, offset) }))
     }
-    if (finalWin) play(success, 0)
-    const musicAt = finalWin ? success.duration + 1 : 1
-    play(music, musicAt)
+    if (finalWin && success) play(success, 0)
+    const musicAt = finalWin && success ? success.duration + 1 : 1
+    if (music) play(music, musicAt)
     // Follow the audio clock so a suspended context cannot launch the burst early.
     const launch = () => {
       if (ctx.currentTime >= now + musicAt - elapsed.current) onMusic()
@@ -168,26 +128,14 @@ export function playVictory(elapsed: { current: number }, finalWin: boolean, onM
 }
 
 const foils = [foil1, foil2, foil3, foil4, foil5]
-const countdownClips = new Map<number, AudioBuffer>()
 
-export function prepareCountdown() {
+export function prepareHostSounds() {
   const ctx = roundAudioContext()
   if (!ctx) return
-  foils.forEach((url, index) => {
-    void fetch(url)
-      .then((response) => response.arrayBuffer())
-      .then((data) => ctx.decodeAudioData(data))
-      .then((buffer) => countdownClips.set(index + 1, buffer))
-      .catch(() => {})
-  })
+  for (const url of [...foils, ...trumpets, highlight]) void loadEffect(ctx, url)
 }
 
 export function playCountdown(count: number) {
-  const ctx = roundAudioContext()
-  const clip = countdownClips.get(count)
-  if (!clip || ctx?.state !== 'running') return
-  const source = ctx.createBufferSource()
-  source.buffer = clip
-  source.connect(ctx.destination)
-  source.start()
+  const url = foils[count - 1]
+  if (url) return oneShot(url)
 }

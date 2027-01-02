@@ -1,8 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { soundBank } from '../src/arcade/geen/audio'
-import { hostAudioContext } from '../src/hostAudio'
 
-vi.mock('../src/hostAudio', () => ({ hostAudioContext: vi.fn() }))
 afterEach(() => {
   vi.resetAllMocks()
   vi.unstubAllGlobals()
@@ -17,7 +15,14 @@ it('plays the event clips once, varies pitch within the source range and respect
     state: 'running',
     decodeAudioData: async (url: string) => url,
     createBufferSource() {
-      const voice = { buffer: '', playbackRate: { value: 1 }, start, stop, connect: () => ({ connect() {} }) }
+      const voice = {
+        addEventListener() {},
+        buffer: '',
+        playbackRate: { value: 1 },
+        start,
+        stop,
+        connect: () => ({ connect() {} }),
+      }
       voices.push(voice)
       return voice
     },
@@ -27,11 +32,15 @@ it('plays the event clips once, varies pitch within the source range and respect
   }
   vi.stubGlobal('window', new EventTarget())
 
-  const fetch = vi.fn(async (url: string) => ({ arrayBuffer: async () => url }))
+  const fetch = vi.fn(async (url: string) => ({ ok: true, arrayBuffer: async () => url }))
   vi.stubGlobal('fetch', fetch)
   expect(soundBank()).toBeUndefined()
   expect(fetch).not.toHaveBeenCalled()
-  vi.mocked(hostAudioContext).mockReturnValue(ctx as unknown as AudioContext)
+  vi.stubGlobal('window', {
+    AudioContext: function () {
+      return ctx
+    },
+  })
   const bank = soundBank()!
   await new Promise((resolve) => setTimeout(resolve, 0))
   expect(fetch).toHaveBeenCalledTimes(16)
@@ -46,13 +55,15 @@ it('plays the event clips once, varies pitch within the source range and respect
   bank.pause(true)
   bank.cue('pickup')
   expect(start).toHaveBeenCalledTimes(3)
+  expect(stop).toHaveBeenCalledTimes(3)
+  expect(ctx.suspend).not.toHaveBeenCalled()
   bank.pause(false)
   bank.cue('respawn')
   ctx.currentTime = 0.4
   bank.cue('respawn')
-  expect(stop).toHaveBeenCalledOnce()
+  expect(stop).toHaveBeenCalledTimes(4)
   bank.stop()
   bank.cue('dash')
   expect(start).toHaveBeenCalledTimes(5)
-  expect(ctx.close).toHaveBeenCalledOnce()
+  expect(ctx.close).not.toHaveBeenCalled()
 })

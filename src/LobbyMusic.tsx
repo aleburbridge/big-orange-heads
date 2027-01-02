@@ -1,15 +1,16 @@
 import { Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { lobbyMuted, muteOnLaunch, roundAudioContext, setLobbyMuted, unlockRoundAudio } from './hostAudio'
+import { lobbyMuted, muteOnLaunch, roundAudioContext, setLobbyMuted, unlockRoundAudio } from './audio'
+import { prepareHostSounds } from './hostAudio'
 import { useGameMusic } from './gameMusic'
 import type { MatchView } from './views'
 
-export function LobbyMusic({ game, demoPhone }: { game?: MatchView; demoPhone?: Document }) {
-  const [muted, setMuted] = useState(() => (!demoPhone || muteOnLaunch) && lobbyMuted())
+export function LobbyMusic({ game, demo = false }: { game?: MatchView; demo?: boolean }) {
+  const [muted, setMuted] = useState(() => (!demo || muteOnLaunch) && lobbyMuted())
   const [hidden, setHidden] = useState(document.hidden)
   const [blocked, setBlocked] = useState(false)
-  const lobby = !game && !demoPhone
-  useGameMusic(game, !!demoPhone, muted || hidden)
+  const lobby = !game && !demo
+  useGameMusic(game, demo, muted || hidden)
 
   useEffect(() => {
     const visibility = () => setHidden(document.hidden)
@@ -18,21 +19,15 @@ export function LobbyMusic({ game, demoPhone }: { game?: MatchView; demoPhone?: 
   }, [])
 
   useEffect(() => {
+    prepareHostSounds()
     if (muted) return
     const ctx = roundAudioContext()
     if (!ctx) return
     const sync = () => setBlocked(ctx.state === 'suspended')
     sync()
     ctx.addEventListener('statechange', sync)
-    // A phone can start a match before the TV has received its first gesture.
-    document.addEventListener('click', unlockRoundAudio, true)
-    demoPhone?.addEventListener('click', unlockRoundAudio, true)
-    return () => {
-      ctx.removeEventListener('statechange', sync)
-      document.removeEventListener('click', unlockRoundAudio, true)
-      demoPhone?.removeEventListener('click', unlockRoundAudio, true)
-    }
-  }, [muted, demoPhone])
+    return () => ctx.removeEventListener('statechange', sync)
+  }, [muted])
 
   function toggle() {
     if (!muted && blocked) return

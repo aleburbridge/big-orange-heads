@@ -1,4 +1,4 @@
-import { roundAudioContext } from '../hostAudio'
+import { gameAudio } from './gameAudio'
 
 // The saved puzzle effects include lead-ins. Use the landing portion for piece clicks.
 const clips = {
@@ -17,58 +17,20 @@ const clips = {
 type Cue = keyof typeof clips
 
 export function chessAudio() {
-  if (typeof window === 'undefined') return
-  const ctx = roundAudioContext()
-  if (!ctx) return
-  const abort = new AbortController()
-  const { signal } = abort
-  const buffers = new Map<Cue, AudioBuffer>()
-  const playing = new Set<AudioBufferSourceNode>()
+  const audio = gameAudio('chess', Object.keys(clips))
+  if (!audio) return
   const next = new Map<Cue, number>()
-  for (const cue of Object.keys(clips) as Cue[]) {
-    void fetch(import.meta.env.BASE_URL + 'chess/' + cue + '.webm', { signal })
-      .then((response) => response.arrayBuffer())
-      .then((data) => ctx.decodeAudioData(data))
-      .then((buffer) => {
-        if (!signal.aborted) buffers.set(cue, buffer)
-      })
-      .catch(() => {}) // A missing clip must not silence the others.
-  }
-
-  const resume = () => {
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
-  }
-  window.addEventListener('pointerdown', resume, { signal })
-  window.addEventListener('keydown', resume, { signal })
-
-  function silence() {
-    for (const source of playing) source.stop()
-    playing.clear()
-    next.clear()
-  }
-
   return {
     play(cue: Cue, delay = 0) {
-      const buffer = buffers.get(cue)
-      if (!buffer || ctx.state !== 'running' || signal.aborted) return
-      const when = ctx.currentTime + delay
+      const at = audio.ctx.currentTime + delay
       // Simultaneous phone inputs can otherwise stack the same waveform.
-      if (when < (next.get(cue) ?? 0)) return
-      next.set(cue, when + (cue === 'illegal' ? 0.35 : 0.03))
-      const source = ctx.createBufferSource()
-      const gain = ctx.createGain()
-      gain.gain.value = clips[cue].volume
-      source.buffer = buffer
-      source.connect(gain).connect(ctx.destination)
-      playing.add(source)
-      source.onended = () => playing.delete(source)
-      source.start(when, clips[cue].offset)
+      if (at < (next.get(cue) ?? 0)) return
+      if (audio.play(cue, { ...clips[cue], at })) next.set(cue, at + (cue === 'illegal' ? 0.35 : 0.03))
     },
-    silence,
-    stop() {
-      abort.abort()
-      silence()
-      buffers.clear()
+    silence() {
+      audio.silence()
+      next.clear()
     },
+    stop: audio.stop,
   }
 }

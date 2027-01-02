@@ -16,11 +16,19 @@ export async function watchMusic(page) {
       return buffer
     }
     window.loops = []
+    window.buttonSounds = []
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
       start.apply(this, args)
-      if (!this.loop) return
-      const loop = { file: files.get(this.buffer), offset: args[1], stopped: false }
+      const file = files.get(this.buffer)
+      if (!this.loop) {
+        const sound = file?.match(
+          /\/(tarot-\d|hover-\d|wish-click|(?:mask|ready|wish)-select-\w+?)-[^/]+\.webm$/,
+        )
+        if (sound) window.buttonSounds.push(sound[1])
+        return
+      }
+      const loop = { file, offset: args[1], stopped: false }
       window.loops.push(loop)
       this.addEventListener('ended', () => (loop.stopped = true))
     }

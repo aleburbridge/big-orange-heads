@@ -18,6 +18,7 @@ it('plays the level chime once instead of the orb sound, including skipped frame
         buffer: { url: '' },
         playbackRate: { value: 1 },
         connect: (gain: unknown) => gain,
+        stop() {},
         start() {
           played.push(this.buffer.url.split('/').pop()!)
         },
@@ -30,8 +31,8 @@ it('plays the level chime once instead of the orb sound, including skipped frame
   }
   vi.stubGlobal('AudioContext', Audio)
   vi.stubGlobal('window', { AudioContext: Audio })
-  vi.stubGlobal('fetch', async (url: string) => ({ arrayBuffer: async () => url }))
-  const mixer = sound(new EventTarget() as Window)!
+  vi.stubGlobal('fetch', async (url: string) => ({ ok: true, arrayBuffer: async () => url }))
+  const mixer = sound()!
   await new Promise((resolve) => setTimeout(resolve, 0))
   const course = createCourse(42)
   const frame = (xp: number, epoch = 0) => ({ tick: introTicks + 50, xp, epoch, distance: 1 }) as Frame

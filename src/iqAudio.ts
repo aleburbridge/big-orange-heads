@@ -3,25 +3,15 @@ import high1 from '../assets/sounds/multihit-high-1.webm'
 import high2 from '../assets/sounds/multihit-high-2.webm'
 import low1 from '../assets/sounds/multihit-low-1.webm'
 import low2 from '../assets/sounds/multihit-low-2.webm'
-import { roundAudioContext } from './hostAudio'
+import { loadEffect, roundAudioContext, startClip } from './audio'
 import { iqHits, rollMs, type IqRecap } from './iqRecap'
 
 const gains = [high1, high2]
 const losses = [low1, low2]
-const buffers = new Map<string, AudioBuffer>()
 
 function prepareIqSounds() {
   const ctx = roundAudioContext()
-  if (!ctx) return
-  if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
-  for (const url of [...gains, ...losses]) {
-    if (buffers.has(url)) continue
-    void fetch(url)
-      .then((response) => response.arrayBuffer())
-      .then((bytes) => ctx.decodeAudioData(bytes))
-      .then((buffer) => buffers.set(url, buffer))
-      .catch(() => {})
-  }
+  if (ctx) for (const url of [...gains, ...losses]) void loadEffect(ctx, url)
 }
 
 // Share simultaneous strikes across seats. A group with both sizes still gets both sounds.
@@ -60,21 +50,21 @@ export function useIqSounds({ humans, progress }: IqRecap, paused: boolean) {
     mix.gain.linearRampToValueAtTime(0, end)
     mix.connect(ctx.destination)
     const sources: AudioBufferSourceNode[] = []
+    let disposed = false
     for (const [url, strikes] of iqSounds(humans)) {
-      const clip = buffers.get(url)
-      if (!clip) continue
-      for (const ms of strikes) {
-        const at = start + ms / 1000
-        const skip = Math.max(0, now - at)
-        if (skip >= clip.duration) continue
-        const source = ctx.createBufferSource()
-        source.buffer = clip
-        source.connect(mix)
-        source.start(Math.max(at, now), skip)
-        sources.push(source)
-      }
+      void loadEffect(ctx, url).then((clip) => {
+        const now = ctx.currentTime
+        if (disposed || !clip || now >= end) return
+        for (const ms of strikes) {
+          const at = start + ms / 1000
+          const offset = Math.max(0, now - at)
+          if (offset < clip.duration)
+            sources.push(startClip(ctx, clip, { at: Math.max(at, now), offset, output: mix }))
+        }
+      })
     }
     return () => {
+      disposed = true
       resume.current = { humans, offset: ctx.currentTime - start }
       for (const source of sources) source.stop()
       mix.disconnect()

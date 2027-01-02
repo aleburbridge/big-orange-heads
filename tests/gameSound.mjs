@@ -1,6 +1,31 @@
 import { strict as assert } from 'node:assert'
-import { chromium } from 'playwright'
+import { globSync } from 'node:fs'
+import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
+
+// Cover phone and host effects outside the round music player. Decode in
+// small batches so the test doesn't hold the entire library in memory.
+async function checkClips(page) {
+  const urls = globSync('{assets,public,src}/**/*.webm')
+    .map((file) => '/' + file.replaceAll('\\', '/').replace(/^public\//, ''))
+    .filter((url) => !url.startsWith('/music/') && !url.endsWith('/temple-run/running.webm'))
+  urls.push('/music/success.webm', '/music/invincibility.webm', '/music/sacred-springs.webm')
+  await page.evaluate(async (urls) => {
+    const { decodeClip } = await import('/src/audio.ts')
+    const ctx = new OfflineAudioContext(2, 1, 48000)
+    async function check(url) {
+      const clip = await decodeClip(ctx, url).catch((error) => {
+        throw Error(url + ' failed to decode: ' + error)
+      })
+      for (let i = 0; i < clip.numberOfChannels; i++) {
+        if (clip.getChannelData(i).some((sample) => Math.abs(sample) > 0.001)) return
+      }
+      throw Error(url + ' is silent')
+    }
+    for (let i = 0; i < urls.length; i += 6) await Promise.all(urls.slice(i, i + 6).map(check))
+  }, urls)
+  console.log('Decoded ' + urls.length + ' additional audio clips')
+}
 
 // Load only the soundtrack player and the lists of game IDs. No game, demo,
 // room or controller runs. Offline rendering never reaches a physical speaker.
@@ -9,10 +34,13 @@ async function DO_NOT_DELETE_HUMAN_REQUESTED_GAME_SOUND() {
   let browser
   try {
     await server.listen()
-    browser = await chromium.launch({ args: ['--mute-audio'] })
+    browser = process.argv.includes('--webkit')
+      ? await webkit.launch()
+      : await chromium.launch({ args: ['--mute-audio'] })
     const page = await browser.newPage()
     await page.route('**/sound-test', (route) => route.fulfill({ contentType: 'text/html', body: '' }))
     await page.goto(new URL('sound-test', server.resolvedUrls.local[0]).href)
+    await checkClips(page)
     const { games, showdownIds } = await page.evaluate(async () => ({
       games: Object.keys((await import('/src/catalog.ts')).games),
       showdownIds: (await import('/src/showdown/titles.ts')).showdownIds,

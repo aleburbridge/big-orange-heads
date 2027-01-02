@@ -3,10 +3,10 @@ import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
 import { scenario } from '../src/demo/scenario'
-import { hostAudioContext, roundAudioContext } from '../src/hostAudio'
+import { gameAudio } from '../src/arcade/gameAudio'
 import { Session } from '../src/session'
 
-vi.mock('../src/hostAudio', () => ({ hostAudioContext: vi.fn(), roundAudioContext: vi.fn() }))
+vi.mock('../src/arcade/gameAudio', () => ({ gameAudio: vi.fn() }))
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.clearAllMocks()
@@ -100,9 +100,8 @@ it('releases silent previews before opening each game with normal audio', () => 
       expect(frames.size, id).toBe(1)
       session.dispose()
       expect(frames.size, id).toBe(0)
-      const audible = ['heartAttack', 'geen', 'penguins', 'horseRace'].includes(id)
-      expect(hostAudioContext, id).toHaveBeenCalledTimes(!silent && audible ? 1 : 0)
-      expect(roundAudioContext, id).toHaveBeenCalledTimes(!silent && id === 'asyncChess' ? 1 : 0)
+      const audible = ['heartAttack', 'geen', 'penguins', 'horseRace', 'asyncChess'].includes(id)
+      expect(gameAudio, id).toHaveBeenCalledTimes(!silent && audible ? 1 : 0)
       expect(videoSource, id).toHaveBeenCalledTimes(!silent && id === 'templeRun' ? 1 : 0)
     }
   }

@@ -23,7 +23,7 @@ export function controller(phone: Phone) {
   result.setAttribute('role', 'status')
   preload()
   const film = cutaways(reduced)
-  const audio = sound(win)
+  const audio = sound()
   let course: Course
   let last: Frame | undefined
   let pointer: { id: number; x: number; y: number } | undefined

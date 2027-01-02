@@ -35,7 +35,11 @@ No shared combat, stat-effect or event system is needed. The host handles totals
 
 My Nakama needs a second private selection. Preserve the locked wish slots in `Offer.wishSlots` and replace the prompt with a new partner prompt ID while keeping its deadline. Persist the chosen seat in `PlayerState.nakama` until showdown. Validate both drafts and the eligible teammate list on restore. The combat simulation finishes linked reloads only after clearing the current reload timer.
 
-## Button audio
+## Audio playback
+
+Use Opus in WebM for recorded audio. Each page shares [one Web Audio context](../src/audio.ts) across music, buttons, and [game effects](../src/arcade/gameAudio.ts). A gesture on the host or its embedded demo phone can unlock playback. A separate phone unlocks its own audio. Pausing or stopping one round must silence its effects without suspending the shared context. Cache successful cues and allow a failed cue to retry independently. Keep only the latest decoded round soundtrack.
+
+### Button audio
 
 Play [button sounds](../docs/art.md#button-sounds) on the device that received the input, including the embedded demo controller. Each screen cycles through `tarot-1`, `tarot-2` and `tarot-3` on enabled buttons without a dedicated sound, including teammate selection. Hovering is silent. Dedicated sounds leave the cycle in place. On activation, a mask plays its assigned recording and Ready plays one of five random pitches. Selecting or deselecting a wish plays a soft click. Locking in wishes plays a single chime for the highest selected rarity. Common and forced orange head cards use one of five random brightness variants. Rare and legendary cards use their dedicated clips. Restoring a draft or updating another seat never triggers a selection sound.
 

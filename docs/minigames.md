@@ -10,7 +10,7 @@ Use the [game rules](../spec/big-orange-heads-game.md) and [implementation inter
 4. Implement bot input in [demo bots](../src/demo/bots.ts) using ordinary phone frames and packets. Stage three seven-second [Ready examples](../src/demo/examples.ts) that show different actions for the chosen game. Skip host audio when `round.silent` is set. Keep demo state in [src/demo](../src/demo/). See [Ready scenarios](development.md#building-a-ready-scenario).
 5. A succession showdown uses the [showdown contract](../src/showdown/types.ts) and returns a human seat ID. The outgoing Genie has no competing seat. Keep its cooldown on the same simulation clock as human play.
 
-For a soundtrack, register the game ID and audio URL in [game music](../src/gameMusic.ts). The host owns one loop per round, including the Ready previews. Use the game's audio module for effects.
+Register the game ID and soundtrack URL in [game music](../src/gameMusic.ts). The host owns one loop per round, including the Ready previews. Put recorded effects in `public/<game>/<cue>.webm` as Opus audio. Create a [gameAudio](../src/arcade/gameAudio.ts) bank with the folder and cue names, then call `play`, `pause` and `stop` from the game. Keep pitch, gain, offsets and event timing local. Register synthesized voices with `track` so teardown stops them too. The [shared audio module](../src/audio.ts) owns the context and gesture unlock.
 
 ## Time the countdown and victory screen
 

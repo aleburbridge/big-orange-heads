@@ -61,7 +61,7 @@ it('loads each game once, changes the mix in place and fades the loop on results
       .mockImplementation(gain),
     createBufferSource: vi.fn(() => ({ ...node(), start, stop, loop: false })),
   }
-  const fetch = vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(0) }))
+  const fetch = vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(0) }))
   vi.stubGlobal('AudioContext', function () {
     return ctx
   })
@@ -129,4 +129,17 @@ it('loads each game once, changes the mix in place and fades the loop on results
   }
   expect(ctx.createWaveShaper).toHaveBeenCalledTimes(2)
   expect(ctx.createConvolver).toHaveBeenCalledOnce()
+
+  fetch.mockClear().mockRejectedValueOnce(new Error('offline'))
+  start.mockClear()
+  const retry = createGameMusic('horseRace')!
+  retry.setMode('waiting')
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  expect(fetch).toHaveBeenCalledOnce()
+  expect(start).not.toHaveBeenCalled()
+  retry.setMode('countdown')
+  retry.setMode('playing')
+  await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
+  expect(fetch).toHaveBeenCalledTimes(2)
+  retry.dispose()
 })

@@ -10,7 +10,7 @@ import { genieFrame } from './genie/timing'
 import type { RoundCue } from './messages'
 import './round-panel.css'
 
-type CountdownProps = { count: number; mask?: Mask; onShow?: (count: number) => void }
+type CountdownProps = { count: number; mask?: Mask; onShow?: typeof playCountdown }
 function CountingHand({ count, mask = defaultMask, onShow }: CountdownProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const previous = useRef(count)
@@ -18,16 +18,17 @@ function CountingHand({ count, mask = defaultMask, onShow }: CountdownProps) {
     const hand = canvas.current!
     const ctx = hand.getContext('2d')!
     const finish = genieFinish()
+    let stopSound: ReturnType<typeof playCountdown>
     const show = (pose: number) => {
       paintProp(ctx, finish, 0, 'count', mask, countingHand(mask, pose))
-      if (pose) onShow?.(pose)
+      if (pose) stopSound = onShow?.(pose)
     }
     const consecutive = previous.current === count + 1
     previous.current = count
     // The first beat, reconnects and reduced motion go straight to the requested pose.
     if (!consecutive || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       show(count)
-      return
+      return stopSound
     }
 
     // Snap shut on the beat. Change to the new count at the peak of the wrist turn.
@@ -47,6 +48,7 @@ function CountingHand({ count, mask = defaultMask, onShow }: CountdownProps) {
     frame = requestAnimationFrame(turn)
     return () => {
       cancelAnimationFrame(frame)
+      stopSound?.()
       hand.style.rotate = ''
     }
   }, [count, mask, onShow])
@@ -77,7 +79,7 @@ export function RoundPanel({
 }) {
   const count = game === 'bumperBalls' && cue.kind === 'countdown' ? cue.count : undefined
   useLayoutEffect(() => {
-    if (!phone && count) playCountdown(count)
+    if (!phone && count) return playCountdown(count)
   }, [count, phone])
   // The island clock draws these digits on both screens.
   if (count)

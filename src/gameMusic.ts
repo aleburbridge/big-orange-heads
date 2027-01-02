@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import running from '../assets/sound/temple-run/running.webm'
-import { loadMusic, roundAudioContext } from './hostAudio'
+import { decodeClip, roundAudioContext } from './audio'
 import { isLive, isReady } from './messages'
 import type { MatchView } from './views'
 
@@ -113,7 +113,10 @@ export function createGameMusic(game: string) {
       }
       return
     }
-    if (!clip) return
+    if (!clip) {
+      if (!pending) load()
+      return
+    }
     if (!source) {
       source = ctx.createBufferSource()
       source.buffer = clip
@@ -134,17 +137,25 @@ export function createGameMusic(game: string) {
   }
 
   // WebKit can advance a WebM media element while its Web Audio output is silent.
-  const loading = cached?.url === url ? cached.loading : loadMusic(ctx, url)
-  cached = { url, loading }
-  void loading.then(
-    (buffer) => {
-      clip = buffer
-      sync()
-    },
-    () => {
-      if (cached?.loading === loading) cached = undefined
-    },
-  )
+  // Retry a failed Ready load on the next active mix change, without a timer.
+  let pending = false
+  const load = () => {
+    pending = true
+    const loading = cached?.url === url ? cached.loading : decodeClip(ctx, url)
+    cached = { url, loading }
+    void loading.then(
+      (buffer) => {
+        pending = false
+        clip = buffer
+        sync()
+      },
+      () => {
+        pending = false
+        if (cached?.loading === loading) cached = undefined
+      },
+    )
+  }
+  load()
   return {
     setMode(next: Mode) {
       mode = next

@@ -6,6 +6,7 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { checkPenguinSticks } from './penguins.mjs'
 import { checkTempleLanes } from './temple.mjs'
+import { watchMusic } from './music.mjs'
 import { checkDemo } from './demo.mjs'
 import { checkGeen } from './geen-controller.mjs'
 import { checkDrift } from './sky.mjs'
@@ -42,23 +43,16 @@ const state = {
   player,
   wishes: [],
 }
-function takeClicks(page) {
+async function takeClicks(page, count = 0) {
+  if (count) await page.waitForFunction((n) => window.buttonSounds.length >= n, count)
   return page.evaluate(() => window.buttonSounds.splice(0).join())
 }
 
 async function connect(page, origin, join) {
   let socket
   const inputs = []
+  await watchMusic(page)
   await page.addInitScript(() => {
-    const play = HTMLMediaElement.prototype.play
-    window.buttonSounds = []
-    HTMLMediaElement.prototype.play = function () {
-      const sound = this.src.match(
-        /\/(tarot-\d|hover-\d|wish-click|(?:mask|ready|wish)-select-\w+?)-[^/]+\.webm$/,
-      )
-      if (sound) window.buttonSounds.push(sound[1])
-      return play.call(this)
-    }
     window.RTCPeerConnection = undefined
     if (window.DeviceOrientationEvent) window.DeviceOrientationEvent.requestPermission = async () => 'granted'
   })
@@ -128,11 +122,14 @@ async function checkLobby(page) {
   await join.locator('svg').hover()
   assert.equal(await takeClicks(page), '')
   await join.tap()
-  assert.equal(await takeClicks(page), 'tarot-1')
+  assert.equal(await takeClicks(page, 1), 'tarot-1')
   const masks = page.locator('.mask-picker button')
   await masks.first().waitFor()
-  for (const button of await masks.all()) await button.tap()
-  assert.equal(await takeClicks(page), Array.from({ length: 8 }, (_, i) => 'mask-select-' + (i + 1)).join())
+  assert.equal(await masks.count(), 8)
+  for (const [i, button] of (await masks.all()).entries()) {
+    await button.tap()
+    assert.equal(await takeClicks(page, 1), 'mask-select-' + (i + 1))
+  }
   const wave = page.locator('.buzz')
   await wave.tap()
   const exit = page.getByRole('button', { name: 'Exit fullscreen' })
@@ -141,7 +138,7 @@ async function checkLobby(page) {
   await exit.tap()
   await page.getByRole('button', { name: 'Fullscreen', exact: true }).waitFor()
   await wave.tap()
-  assert.equal(await takeClicks(page), 'tarot-2,tarot-3,tarot-1')
+  assert.equal(await takeClicks(page, 3), 'tarot-2,tarot-3,tarot-1')
   // Orientation still tilts the lobby independently of the game inputs.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   // Media query listeners can run a frame after the preference changes.
@@ -409,7 +406,7 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   assert.ok(hint.y > rect.y + rect.height && hint.y + hint.height < 568)
   await takeClicks(page)
   await button.tap()
-  assert.match(await takeClicks(page), /^ready-select-[1-5]$/)
+  assert.match(await takeClicks(page, 1), /^ready-select-[1-5]$/)
   const data = {
     tick: 60,
     limit: 5400,
@@ -598,7 +595,7 @@ async function checkWishSlips(page, { send, inputs }) {
     assert.equal(await pick.locator('.slot i').innerText(), String(index + 1))
     assert.ok(await pick.locator('.slot svg').isVisible())
   }
-  assert.equal(await takeClicks(page), 'wish-click,wish-click')
+  assert.equal(await takeClicks(page, 2), 'wish-click,wish-click')
   assert.equal(await choices.locator('[aria-pressed=true]').count(), 2)
   assert.equal(await choices.locator('.selection-note').count(), 0)
   assert.match(await choices.locator('.time').innerText(), /^\d+s$/)
@@ -606,7 +603,7 @@ async function checkWishSlips(page, { send, inputs }) {
   await page.screenshot({ path: 'test-results/selected-wishes.png' })
   await checkChoiceLayout(page, send, take)
   await take.tap()
-  assert.equal(await takeClicks(page), 'wish-select-legendary')
+  assert.equal(await takeClicks(page, 1), 'wish-select-legendary')
   await page.evaluate(() => new Promise(requestAnimationFrame))
   assert.deepEqual(
     inputs.filter((m) => m.type === 'choice' && m.confirm),
@@ -632,16 +629,16 @@ async function checkChoiceChanges(page, { send, inputs }) {
   // Restoring the rare draft is silent. Editing it uses ordinary clicks.
   await page.locator('.pick.rare').tap()
   await page.locator('.pick.rare').tap()
-  assert.equal(await takeClicks(page), 'wish-click,wish-click,wish-click')
+  assert.equal(await takeClicks(page, 3), 'wish-click,wish-click,wish-click')
   await page.getByRole('button', { name: 'Take both wishes' }).tap()
-  assert.equal(await takeClicks(page), 'wish-select-rare')
+  assert.equal(await takeClicks(page, 1), 'wish-select-rare')
   // A new prompt starts from its own draft even if the previous offer still had local taps.
   const prompt = { ...wish.prompt, id: 'single', picks: 1, draft: [1] }
   send({ ...wish, prompt, player })
   await page.getByRole('button', { name: 'Take this wish' }).waitFor()
   assert.deepEqual(await selected(), [items[1].name])
   await page.getByRole('button', { name: 'Take this wish' }).tap()
-  assert.match(await takeClicks(page), /^wish-select-[1-5]$/)
+  assert.match(await takeClicks(page, 1), /^wish-select-[1-5]$/)
   const partner = {
     ...prompt,
     id: 'single/partner',
@@ -660,7 +657,7 @@ async function checkChoiceChanges(page, { send, inputs }) {
   await takeClicks(page)
   await page.locator('.pick').last().tap()
   await link.tap()
-  assert.match(await takeClicks(page), /^tarot-[1-3],tarot-[1-3]$/)
+  assert.match(await takeClicks(page, 2), /^tarot-[1-3],tarot-[1-3]$/)
   await page.evaluate(() => new Promise(requestAnimationFrame))
   assert.deepEqual(inputs.filter((m) => m.type === 'choice').at(-1), {
     type: 'choice',

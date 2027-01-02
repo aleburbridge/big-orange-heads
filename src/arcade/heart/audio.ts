@@ -1,4 +1,4 @@
-import { hostAudioContext } from '../../hostAudio'
+import { gameAudio } from '../gameAudio'
 
 // Short, independent effects. One voice per sound per frame even for a volley.
 const cues = {
@@ -13,17 +13,19 @@ const cues = {
   out: [330, 55, 0.32, 0.09],
 }
 export function effects() {
-  const ctx = hostAudioContext()
-  if (!ctx) return
+  const audio = gameAudio()
+  if (!audio) return
+  const { ctx, track } = audio
   const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
   const samples = noise.getChannelData(0)
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
   return {
     play(id: keyof typeof cues) {
+      if (!audio.active()) return
       const [start, end, duration, gain] = cues[id],
         t = ctx.currentTime
       const volume = ctx.createGain(),
-        tone = ctx.createOscillator()
+        tone = track(ctx.createOscillator())
       volume.gain.setValueAtTime(gain, t)
       volume.gain.exponentialRampToValueAtTime(0.0001, t + duration)
       volume.connect(ctx.destination)
@@ -34,7 +36,7 @@ export function effects() {
       tone.start(t)
       tone.stop(t + duration)
       if (['shot', 'gun', 'slam', 'tear', 'hit'].includes(id)) {
-        const burst = ctx.createBufferSource()
+        const burst = track(ctx.createBufferSource())
         burst.buffer = noise
         burst.playbackRate.value = id === 'slam' ? 0.22 : 1
         burst.connect(volume)
@@ -42,11 +44,7 @@ export function effects() {
         burst.stop(t + duration)
       }
     },
-    pause(value: boolean) {
-      void (value ? ctx.suspend() : ctx.resume())
-    },
-    stop() {
-      void ctx.close()
-    },
+    pause: audio.pause,
+    stop: audio.stop,
   }
 }
