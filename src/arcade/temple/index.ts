@@ -1,4 +1,5 @@
 import type { Showdown } from '../../showdown/types'
+import { fixedSteps, periodicDelivery, reconnectSeat, runRound } from '../../roundLoop'
 import { targetController } from './target'
 import { element } from '../shared'
 import { finish } from './course'
@@ -35,10 +36,8 @@ export function startTemple(round: Showdown) {
   })
   const result = element(board, 'strong', 'temple-result')
   result.hidden = true
-  let paused = false,
-    stopped = false,
-    raf = 0,
-    lastSent = 0,
+  const step = fixedSteps(round, hz, race, race.step, endTicks)
+  let lastSent = 0,
     lastDraw = -Infinity
   type Seat = (typeof race.seats)[number]
   function send(seat: Seat) {
@@ -48,9 +47,8 @@ export function startTemple(round: Showdown) {
     if (round.genieId) round.send(round.genieId, race.genieFrame(), delivery)
   }
   function advance() {
-    const until = Math.floor((round.now() * hz) / 1000)
     const wasPlaying = !race.winner
-    while (race.tick + race.ending < until && race.ending < endTicks) race.step()
+    step()
     if (wasPlaying && race.first) {
       result.textContent = race.first.name + ' becomes Genie!'
       sendGenie()
@@ -58,17 +56,12 @@ export function startTemple(round: Showdown) {
       for (const seat of race.seats) send(seat)
     }
   }
-  function loop() {
-    if (stopped || paused) return
+  function frame() {
     advance()
-    if (race.first && race.ending >= endTicks) {
-      stopped = true
-      round.finish({ winner: race.first.id })
-      return
-    }
+    if (race.first && race.ending >= endTicks) return race.first.id
     // The wall and the phones run at different rates. Share a runner's
     // snapshot when both need the same simulation tick.
-    const publish = !race.winner && race.tick - lastSent >= 4
+    const publish = !race.winner && periodicDelivery(race.tick, lastSent, hz, 4)
     const paint = race.tick + race.ending - lastDraw >= 2 && artReady()
     if (publish || paint) {
       const frames = race.seats.map(race.frame)
@@ -76,15 +69,13 @@ export function startTemple(round: Showdown) {
         // Preserve the impact even if a runner misses a movement packet.
         const impact = frames[0].anvil?.impact
         const struck = impact !== undefined && lastSent < impact && race.tick >= impact
-        const delivery =
-          struck || Math.floor(race.tick / hz) !== Math.floor(lastSent / hz) ? 'reliable' : 'fast'
+        const delivery = struck ? 'reliable' : publish
         race.seats.forEach((seat, i) => round.send(seat.id, frames[i], delivery))
         sendGenie(delivery)
         lastSent = race.tick
       }
       if (paint) drawBoard(frames)
     }
-    raf = requestAnimationFrame(loop)
   }
   function drawBoard(frames: Frame[]) {
     const alreadyFinished = race.winner && lastDraw >= race.tick
@@ -105,16 +96,13 @@ export function startTemple(round: Showdown) {
       bar.style.transform = 'scaleX(' + f.distance / finish + ')'
     }
   }
-  function sync(seat: Seat) {
-    race.reset(seat)
-    send(seat)
-  }
+  const reconnect = reconnectSeat(race.seats, race.reset, send)
   for (const seat of race.seats) send(seat)
   sendGenie()
-  raf = requestAnimationFrame(loop)
-  return {
-    input(id: string, data: unknown) {
-      if (stopped || paused) return
+  return runRound({
+    frame,
+    finish: (winner) => round.finish({ winner }),
+    input(id, data) {
       advance()
       // An accepted lane choice starts the warning now, even if the host
       // won't draw or publish movement again for several ticks.
@@ -124,31 +112,27 @@ export function startTemple(round: Showdown) {
         sendGenie()
       }
     },
-    reconnect(id: string) {
-      const seat = race.seats.find((p) => p.id === id)
-      if (seat && !stopped) sync(seat)
-      if (!stopped && id === round.genieId) {
+    reconnect(id) {
+      reconnect(id)
+      if (id === round.genieId) {
         race.resetGenie()
         sendGenie()
       }
     },
-    paused(value: boolean) {
-      if (stopped || paused === value) return
-      paused = value
-      cancelAnimationFrame(raf)
-      for (const seat of race.seats) sync(seat)
+    paused(value) {
+      for (const seat of race.seats) {
+        race.reset(seat)
+        send(seat)
+      }
       race.resetGenie()
       sendGenie()
-      if (paused) film.pause()
-      else raf = requestAnimationFrame(loop)
+      if (value) film.pause()
     },
     stop() {
-      stopped = true
-      cancelAnimationFrame(raf)
       film.stop()
       board.remove()
     },
-  }
+  })
 }
 
 export const templeController = (genie: boolean) => (genie ? targetController : controller)

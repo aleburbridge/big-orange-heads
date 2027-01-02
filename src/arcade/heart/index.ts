@@ -1,6 +1,7 @@
 import { wishes } from './wishes'
 import { pick } from '../../wishes'
-import type { Game, Round } from '../../types'
+import type { Delivery, Game, Round } from '../../types'
+import { fixedSteps, periodicDelivery, reconnectSeat, runRound } from '../../roundLoop'
 import { battle } from './match'
 import { hz, introMs, validate } from './rules'
 import { renderer } from './draw'
@@ -18,65 +19,44 @@ function start(round: Round) {
     round.introElapsed,
   )
   const audio = round.silent ? undefined : effects()
-  let stopped = false,
-    paused = false,
-    raf = 0,
-    last = -1,
-    done = false
-  function send(fast = false) {
-    for (const p of fight.actors) round.send(p.id, fight.frame(p), fast ? 'fast' : 'reliable')
+  const advance = fixedSteps(round, hz, s, fight.step)
+  let last = -1
+  function send(delivery: Delivery = 'reliable') {
+    for (const p of fight.actors) round.send(p.id, fight.frame(p), delivery)
     last = s.tick
   }
-  function advance() {
-    const until = Math.floor((round.now() * hz) / 1000)
-    while (!s.winner && s.tick < until) fight.step()
-  }
-  function loop() {
-    if (stopped || paused || done) return
-    advance()
-    view.draw()
-    for (const id of s.sounds) audio?.play(id)
-    s.sounds.clear()
-    if (s.winner) {
-      done = true
-      send()
-      round.result?.(s.winner === 'humans' ? 'The heart gave out' : 'No survivors')
-      round.finish(s.winner)
-      return
-    }
-    if (s.tick - last >= 4) send(Math.floor(last / hz) === Math.floor(s.tick / hz))
-    raf = requestAnimationFrame(loop)
-  }
   send()
-  raf = requestAnimationFrame(loop)
-  return {
-    input(id: string, data: unknown) {
-      if (stopped || paused || done) return
+  return runRound({
+    syncAfterFinish: true,
+    frame() {
+      advance()
+      view.draw()
+      for (const id of s.sounds) audio?.play(id)
+      s.sounds.clear()
+      if (s.winner) return s.winner
+      const delivery = periodicDelivery(s.tick, last, hz, 4)
+      if (delivery) send(delivery)
+    },
+    finish(winner) {
+      send()
+      round.result?.(winner === 'humans' ? 'The heart gave out' : 'No survivors')
+      round.finish(winner)
+    },
+    input(id, data) {
       advance()
       fight.input(id, data)
     },
-    reconnect(id: string) {
-      const p = fight.actors.find((p) => p.id === id)
-      if (!p || stopped) return
-      fight.clear(p)
-      round.send(id, fight.frame(p))
-    },
-    paused(value: boolean) {
-      if (stopped || paused === value) return
-      paused = value
-      cancelAnimationFrame(raf)
+    reconnect: reconnectSeat(fight.actors, fight.clear, (p) => round.send(p.id, fight.frame(p))),
+    paused(value) {
       audio?.pause(value)
       for (const p of fight.actors) fight.clear(p)
       send()
-      if (!value && !done) raf = requestAnimationFrame(loop)
     },
     stop() {
-      stopped = true
-      cancelAnimationFrame(raf)
       audio?.stop()
       view.stop()
     },
-  }
+  })
 }
 export const heartAttack: Game = {
   title: 'Omega Genie',

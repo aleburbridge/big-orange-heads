@@ -1,4 +1,5 @@
 import { axis, countdownSeconds, freshInput } from '../messages'
+import { runRound } from '../roundLoop'
 import type { Game } from '../types'
 import { arenaFrame, createArena, hz, type ArenaView } from './arena'
 import { arenaDisplay } from './view'
@@ -18,10 +19,7 @@ export function startShowdown(s: Showdown, intro = () => 0): ReturnType<Game['st
   s.screen.append(canvas)
   const display = arenaDisplay(canvas.getContext('2d')!)
   const genieSeat = 1 + s.players.findIndex((p) => p.id === s.genieId)
-  let paused = false,
-    stopped = false,
-    tick = 0,
-    frame = 0,
+  let tick = 0,
     lastSent = -Infinity,
     epoch = 0
   // Sequence numbers order fast steering against reliable releases. A pause invalidates old packets.
@@ -32,8 +30,7 @@ export function startShowdown(s: Showdown, intro = () => 0): ReturnType<Game['st
     if (s.genieId && id === s.genieId) data.cooldown = Math.max(0, (next - tick) / hz)
     s.send(id, data, reliable ? 'reliable' : 'fast')
   }
-  function update() {
-    if (stopped || paused || arena.view.winner) return
+  function frame() {
     const until = Math.floor((s.now() * hz) / 1000)
     while (tick < until && !arena.view.winner) {
       tick++
@@ -50,13 +47,15 @@ export function startShowdown(s: Showdown, intro = () => 0): ReturnType<Game['st
       for (const p of s.players) send(p.id, reliable, snapshot, time)
       lastSent = frameTick
     }
-    if (winner) s.finish({ winner })
-    else frame = requestAnimationFrame(update)
+    return winner
   }
-  update()
-  return {
+  return runRound({
+    immediate: true,
+    syncAfterFinish: true,
+    frame,
+    finish: (winner) => s.finish({ winner }),
     input(id, data) {
-      if (stopped || paused || arena.view.winner || !freshInput(data, epoch, received.get(id) ?? 0)) return
+      if (arena.view.winner || !freshInput(data, epoch, received.get(id) ?? 0)) return
       const { kind, x, y, seq } = data
       const genie = s.genieId && id === s.genieId
       if (kind !== (genie ? 'target' : 'steer') || !axis(x) || !axis(y)) return
@@ -66,26 +65,20 @@ export function startShowdown(s: Showdown, intro = () => 0): ReturnType<Game['st
       } else arena.steer(id, { x, y })
     },
     paused(value) {
-      if (paused === value || stopped) return
-      paused = value
       if (value) {
-        cancelAnimationFrame(frame)
         epoch++
         received.clear()
         arena.clear()
       } else {
         lastSent = -Infinity
-        update()
       }
     },
     reconnect(id) {
       send(id, true)
     },
     stop() {
-      stopped = true
-      cancelAnimationFrame(frame)
       display.stop()
       canvas.remove()
     },
-  }
+  })
 }
