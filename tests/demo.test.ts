@@ -1,16 +1,100 @@
-import { showdownIds } from '../src/catalog'
-import { expect, it } from 'vitest'
+import { games, minigames, showdownIds } from '../src/catalog'
+import { expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { DemoTable } from '../src/demo/table'
 import { DemoBot } from '../src/demo/bots'
 import { setup } from '../src/arcade/chess'
-import { scenario, omegaWishes, omegaRunners } from '../src/demo/scenario'
-import { midgame } from '../src/demo/midgame'
+import { scenario, initialDemo, demoMenu } from '../src/demo/scenario'
+import { demos } from '../src/demo/definitions'
+import { validateGameState } from '../src/gameState'
 import { type Snapshot } from '../src/messages'
 import { createRace, hz, introTicks } from '../src/arcade/temple/match'
 import { templeMove } from '../src/demo/templeBot'
 import { createMatch } from '../src/arcade/penguins/match'
 import { penguinMove } from '../src/demo/penguinBot'
+
+const preset = (name: string) => initialDemo(defaults, new URLSearchParams({ demo: name }))
+
+it('covers every game in the demo menu and preserves URL presets and initial seats', () => {
+  expect(Object.keys(demos).sort()).toEqual(Object.keys(minigames).sort())
+  expect(demoMenu.map(({ id }) => id)).toEqual([...showdownIds, 'reign', ...Object.keys(games)])
+  for (const { id, title } of demoMenu) {
+    expect(title).toBe(id === 'reign' ? 'Full reign' : minigames[id].title)
+    const state = scenario(defaults, id)
+    const table = new DemoTable({} as HTMLElement, state, () => {})
+    expect(table.selected).toBe(state.players[id === 'penguins' ? 1 : 0].id)
+    expect(table.botSeats.has(table.selected)).toBe(false)
+    expect(table.botSeats.size).toBe(3)
+  }
+  for (const [id, demo] of Object.entries(demos)) {
+    for (const key of Object.keys(demo.presets)) {
+      const state = preset(key)
+      expect(state.game, key).toBe(id)
+      validateGameState(state, games)
+    }
+  }
+  expect(preset('head').phase).toBe('wish')
+  expect(preset('omega-arsenal').options.minigames.heartAttack.genieHealth).toBe(8000)
+  using draws = vi.spyOn(Math, 'random').mockReturnValue(0.5)
+  for (const [key, game] of Object.entries({
+    '': 'horseRace',
+    unknown: 'horseRace',
+    chess: 'asyncChess',
+    heart: 'heartAttack',
+    omega: 'heartAttack',
+    showdown: 'bumperBalls',
+    penguins: 'penguins',
+    temple: 'templeRun',
+    geen: 'geen',
+  }))
+    expect(preset(key)).toEqual(scenario(defaults, game))
+  expect(draws).not.toHaveBeenCalled()
+  const opening = preset('reign')
+  expect(opening.game).toBe(showdownIds[Math.floor(0.5 * showdownIds.length)])
+  expect(opening.options.minigames.asyncChess.durationSeconds).toBe(50)
+  expect(draws).toHaveBeenCalledTimes(1)
+})
+
+it('routes each private control only to its seat and ignores Ready queued before a seat switch', async () => {
+  vi.useFakeTimers()
+  const screen = { replaceChildren() {} } as unknown as HTMLElement
+  const state = preset('')
+  const table = new DemoTable(screen, state, () => {})
+  const controls: unknown[] = []
+  const link = table.connect((packet) => {
+    if (packet.type === 'control') controls.push(packet.data)
+  })
+  try {
+    const input = vi.fn()
+    using start = vi.spyOn(games.horseRace, 'start').mockImplementation((round) => {
+      input.mockImplementation((id, ticket) => round.send(id, { ...ticket, choices: [] }))
+      for (const [i, p] of round.players.entries()) {
+        const ticket = { choices: [i + 1] }
+        round.send(p.id, ticket)
+        ticket.choices[0] = 99
+      }
+      return { input }
+    })
+    const ready = { type: 'ready', roundId: table.game.roundId }
+    link.send(ready)
+    table.select(state.players[1].id)
+    await Promise.resolve()
+    expect(table.game.ready.size).toBe(0)
+    link.send(ready)
+    await Promise.resolve()
+    expect(start).toHaveBeenCalledTimes(1)
+    expect(controls).toEqual([{ choices: [2] }])
+    vi.advanceTimersByTime(3100)
+    expect(input.mock.calls).toEqual([
+      [state.players[0].id, { horse: 1 }],
+      [state.players[2].id, { horse: 3 }],
+      [state.players[3].id, { horse: 4 }],
+    ])
+  } finally {
+    link.close()
+    vi.useRealTimers()
+  }
+})
 
 it('isolates demo scenarios and preserves the selected seat when changing masks', () => {
   const opening = scenario(defaults, 'reign')
@@ -27,10 +111,10 @@ it('isolates demo scenarios and preserves the selected seat when changing masks'
   expect(state.options.minigames.asyncChess.durationSeconds).toBe(50)
   expect(state.players).toHaveLength(4)
   expect(state.options.minigames.horseRace.trackUnits).toBe(defaults.minigames.horseRace.trackUnits)
-  const runners = omegaRunners(defaults)
+  const runners = preset('omega-runners')
   expect(runners.players[1].nakama).toBe(runners.players[2].id)
   expect(runners.players[1].wishIds).toContain('chamber')
-  const omega = omegaWishes(defaults)
+  const omega = preset('omega-wishes')
   expect(omega.options.minigames.heartAttack.initialEnergy).toBe(100)
   expect(omega.players[0].wishIds).toContain('goo')
   expect(omega.players[1].wishIds).toContain('dash')
@@ -134,7 +218,7 @@ function checkChessCapture() {
 
 function checkMaskSwap() {
   const screen = { replaceChildren() {} } as unknown as HTMLElement
-  const state = midgame(defaults)
+  const state = preset('midgame')
   const table = new DemoTable(screen, state, () => {})
   const original = table.connect(() => {})
   try {

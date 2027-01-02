@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
 import { hiveSlots } from '../src/arcade/geen/hive'
-import { geenScenario } from '../src/demo/scenario'
+import { initialDemo } from '../src/demo/scenario'
 import { validateProgression } from '../src/progressionRules'
 import { Session } from '../src/session'
 import { flightMs, type Snapshot } from '../src/messages'
@@ -26,7 +26,7 @@ afterEach(() => {
 })
 
 function room(size: number, twist = 'classic') {
-  const saved = geenScenario(defaults, new URLSearchParams({ seats: String(size), twist }))
+  const saved = initialDemo(defaults, new URLSearchParams({ demo: 'geen', seats: String(size), twist }))
   saved.players[0] = { ...saved.players[0], mask: 'cat', wishIds: ['tax', 'mines'] }
   saved.players[1] = { ...saved.players[1], mask: 'oni', wishIds: ['rush', 'small'] }
   const [genie] = saved.players
@@ -170,10 +170,12 @@ function checkQueenWin() {
 }
 
 it('isolates the Queen, flight and kick demo builds from fresh games', () => {
-  const demo = geenScenario(defaults, new URLSearchParams('seats=3&twist=grounded&builds'))
+  const demo = initialDemo(defaults, new URLSearchParams('demo=geen&seats=3&twist=grounded&builds'))
   expect(() => validateProgression(demo, games)).not.toThrow()
   expect(demo.players[0].wishIds).toEqual(['size', 'orbit', 'fireball', 'charge', 'mines'])
   expect(demo.players[1].wishIds).toEqual(['flight', 'tailwind', 'plummet', 'stamina'])
   expect(demo.players[2].wishIds).toEqual(['punt', 'boot', 'rubber'])
-  expect(geenScenario(defaults, new URLSearchParams()).players.every((p) => !p.wishIds.length)).toBe(true)
+  expect(
+    initialDemo(defaults, new URLSearchParams('demo=geen')).players.every((p) => !p.wishIds.length),
+  ).toBe(true)
 })

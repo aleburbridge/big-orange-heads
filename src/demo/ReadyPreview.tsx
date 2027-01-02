@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { MatchView } from '../views'
+import { demoFor } from './definitions'
 import { exampleCount, playPreview, previewMs } from './preview'
 
 export default function ReadyPreview({ game }: { game: MatchView }) {
@@ -39,7 +40,7 @@ export default function ReadyPreview({ game }: { game: MatchView }) {
   return (
     <>
       <div className="preview-screen" ref={screen} inert />
-      {game.game !== 'horseRace' && (
+      {!demoFor(game.game).hidePreviewLabel && (
         <div
           className="preview-label"
           data-frozen={frozen || undefined}

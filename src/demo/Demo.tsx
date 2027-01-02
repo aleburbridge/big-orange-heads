@@ -7,44 +7,17 @@ import { LobbyMusic } from '../LobbyMusic'
 import { installButtonSounds } from '../hostAudio'
 import { Controller } from '../Controller'
 import { useFullscreen } from '../useFullscreen'
-import { games, readOptions, showdowns } from '../catalog'
+import { readOptions } from '../catalog'
 import { MaskPicker } from '../MaskPicker'
 import { Modal, playSurface, showdownLabel } from '../common'
 import { DemoTable } from './table'
 import { isReady, isShowdown } from '../messages'
-import {
-  geenScenario,
-  showdownScenario,
-  players,
-  scenario,
-  omegaArsenal,
-  omegaWishes,
-  omegaRunners,
-} from './scenario'
-import { headWish, midgame } from './midgame'
+import { demoMenu, initialDemo, players, scenario } from './scenario'
 import type { GameState } from '../gameState'
 import type { Options } from '../types'
 import './demo.css'
 
 const lobby = () => location.assign(import.meta.env.BASE_URL)
-
-function initialDemo(settings: Options) {
-  const params = new URLSearchParams(location.search)
-  const preset = params.get('demo')
-  if (preset === 'showdown') return showdownScenario(settings)
-  if (preset === 'head') return headWish(settings)
-  if (preset === 'midgame') return midgame(settings)
-  if (preset === 'penguins') return scenario(settings, 'penguins')
-  if (preset === 'geen') return geenScenario(settings, params)
-  if (preset === 'reign') return scenario(settings, 'reign')
-  if (preset === 'chess') return scenario(settings, 'asyncChess')
-  if (preset === 'omega-runners') return omegaRunners(settings)
-  if (preset === 'omega-arsenal') return omegaArsenal(settings)
-  if (preset === 'omega-wishes') return omegaWishes(settings)
-  if (preset === 'omega' || preset === 'heart') return scenario(settings, 'heartAttack')
-  if (preset === 'temple') return scenario(settings, 'templeRun')
-  return scenario(settings, 'horseRace')
-}
 
 export default function Demo() {
   const fullscreen = useFullscreen()
@@ -68,7 +41,7 @@ export default function Demo() {
     void readOptions()
       .then((settings) => {
         setOptions(settings)
-        start(initialDemo(settings))
+        start(initialDemo(settings, new URLSearchParams(location.search)))
       })
       .catch((e) => setError(String(e)))
   }, [])
@@ -171,17 +144,9 @@ export default function Demo() {
         <Modal title="New demo" close={() => setPicker(undefined)}>
           <p>Choose a game to reset all four seats.</p>
           <div className="demo-games">
-            {Object.entries(showdowns).map(([id, { title }]) => (
+            {demoMenu.map(({ id, title }) => (
               <button className="action" key={id} onClick={() => start(scenario(options, id))}>
                 <span>{title}</span>
-              </button>
-            ))}
-            <button className="action" onClick={() => start(scenario(options, 'reign'))}>
-              <span>Full reign</span>
-            </button>
-            {Object.keys(games).map((id) => (
-              <button className="action" key={id} onClick={() => start(scenario(options, id))}>
-                <span>{games[id].title}</span>
               </button>
             ))}
           </div>

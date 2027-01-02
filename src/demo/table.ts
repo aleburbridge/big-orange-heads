@@ -1,21 +1,15 @@
-import { games } from '../catalog'
-import { DemoBot } from './bots'
-import type { HostPacket, Snapshot } from '../messages'
-import { isReady, record } from '../messages'
+import { showdowns } from '../catalog'
+import { isReady, record, type HostPacket } from '../messages'
 import type { GameState } from '../gameState'
 import { defaultMask, type Mask } from '../genie/selection'
-import { Session } from '../session'
+import { seatSession } from './seats'
 
 // Switching the local controller is independent of the multiplayer reconnect protocol.
 export class DemoTable {
-  private readonly session: Session
-  private readonly options: GameState['options']
-  private readonly now: () => number
+  private readonly seats
   get game() {
-    return this.session.view()
+    return this.seats.session.view()
   }
-  private seats: Map<string, DemoBot>
-  private views = new Map<string, Snapshot>()
   private receive?: (packet: HostPacket) => void
   private current: string
 
@@ -24,27 +18,16 @@ export class DemoTable {
     state: GameState,
     private changed: () => void,
   ) {
-    this.seats = new Map(state.players.map(({ id }, i) => [id, new DemoBot(i)]))
+    const preferHuman = showdowns[state.game]?.ready.spectator
     const available =
       isReady(state.phase) &&
-      state.players.find(
-        (p) => !state.ready.includes(p.id) && (state.game !== 'penguins' || p.id !== state.genie),
-      )
+      state.players.find((p) => !state.ready.includes(p.id) && (!preferHuman || p.id !== state.genie))
     this.current = (available || state.players[0]).id
-    this.options = structuredClone(state.options)
-    this.session = new Session(state, {
-      roundScreens: true,
-      games,
-      screen,
+    this.seats = seatSession(screen, state, {
       changed,
-      send: (id, packet) => {
-        const copy = packet.type === 'control' ? structuredClone(packet) : packet
-        if (copy.type === 'state') this.views.set(id, copy)
-        if (id === this.current) this.receive?.(copy)
-        else if (copy.type === 'control') this.seats.get(id)?.receive(copy.roundId, copy.data)
-      },
+      selected: () => this.current,
+      receive: (packet) => this.receive?.(packet),
     })
-    this.now = this.game.now
   }
 
   // Restore at Ready so the host, phones and minigame all see the same roster.
@@ -52,7 +35,7 @@ export class DemoTable {
     const game = this.game
     if (!game.genie || !isReady(game.phase) || game.cue || (game.genieMask ?? defaultMask) === mask)
       return this
-    const state = this.session.checkpoint()
+    const state = this.seats.session.checkpoint()
     state.players = state.players.map((p) => (p.id === state.genie ? { ...p, mask } : p))
     const next = new DemoTable(this.screen, state, this.changed)
     next.current = this.current
@@ -63,22 +46,19 @@ export class DemoTable {
     return this.current
   }
   get botSeats() {
-    const bots = new Set(this.seats.keys())
+    const bots = new Set(this.seats.ids)
     bots.delete(this.current)
     return bots
   }
 
   connect = (receive: (packet: HostPacket) => void) => {
     this.receive = receive
-    this.session.start()
-    this.session.connections(new Set(this.seats.keys()))
+    const { session, ids, views, play } = this.seats
+    session.start()
+    session.connections(ids)
     const timer = setInterval(() => {
-      this.session.tick()
-      for (const [id, bot] of this.seats) {
-        const view = this.views.get(id)
-        if (!view || id === this.current) continue
-        bot.tick(view, this.options, this.now(), (input) => this.session.input(id, input))
-      }
+      session.tick()
+      play()
     }, 50)
     return {
       send: (packet: unknown) => {
@@ -89,28 +69,29 @@ export class DemoTable {
           if (
             record(packet) &&
             packet.type === 'ready' &&
-            packet.roundId === this.views.get(id)?.roundId &&
-            isReady(this.views.get(id)?.phase)
+            packet.roundId === views.get(id)?.roundId &&
+            isReady(views.get(id)?.phase)
           ) {
-            for (const bot of this.botSeats) this.session.input(bot, packet)
+            for (const bot of this.botSeats) session.input(bot, packet)
           }
-          this.session.input(id, packet)
+          session.input(id, packet)
         })
       },
       close: () => {
         clearInterval(timer)
         this.receive = undefined
-        this.session.dispose()
+        session.dispose()
       },
     }
   }
 
   select(id: string) {
-    const view = this.views.get(id)
+    const { views, options, now } = this.seats
+    const view = views.get(id)
     if (!this.receive || !view || !isReady(view.phase) || view.ready || id === this.current) return
     this.current = id
-    this.receive({ type: 'init', session: view.session, options: structuredClone(this.options) })
-    this.receive({ ...view, now: this.now() })
+    this.receive({ type: 'init', session: view.session, options: structuredClone(options) })
+    this.receive({ ...view, now: now() })
     this.changed()
   }
 }

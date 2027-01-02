@@ -1,9 +1,7 @@
 import defaults from '../../spec/big-orange-heads-options.json'
-import { games } from '../catalog'
 import type { Mask } from '../genie/selection'
-import { countdownSeconds, flightMs, isLive, type Snapshot } from '../messages'
-import { Session } from '../session'
-import { DemoBot } from './bots'
+import { countdownSeconds, flightMs } from '../messages'
+import { seatSession } from './seats'
 import { example, exampleCount, exampleOffset } from './examples'
 
 export { exampleCount }
@@ -27,32 +25,15 @@ function startExample(
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return seed / 2 ** 32
   }
-  const seats = new Map(state.players.map(({ id }, i) => [id, new DemoBot(i, index, random)]))
-  const views = new Map<string, Snapshot>()
   let offset = 0
-  const session = new Session(state, {
-    games,
-    screen,
+  const { session, ids, play } = seatSession(screen, state, {
+    example: index,
     random,
     clock: () => Math.floor(performance.now()) + offset,
-    silent: true,
-    roundScreens: true,
-    changed() {},
-    send(id, packet) {
-      if (packet.type === 'state') views.set(id, packet)
-      if (packet.type === 'control') seats.get(id)?.receive(packet.roundId, packet.data)
-    },
   })
-  const { now, roundId } = session.view()
+  const { roundId } = session.view()
   function ready() {
-    for (const id of seats.keys()) session.input(id, { type: 'ready', roundId })
-  }
-  function play() {
-    const time = now()
-    for (const [id, bot] of seats) {
-      const view = views.get(id)
-      if (view && isLive(view.phase)) bot.tick(view, state.options, time, (input) => session.input(id, input))
-    }
+    for (const id of ids) session.input(id, { type: 'ready', roundId })
   }
   try {
     session.start()
@@ -80,7 +61,7 @@ function startExample(
   return {
     play,
     paused(value: boolean) {
-      session.connections(value ? new Set() : new Set(seats.keys()))
+      session.connections(value ? new Set() : ids)
       if (!value) ready()
     },
     stop: () => session.dispose(),

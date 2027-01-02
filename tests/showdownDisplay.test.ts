@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { games } from '../src/catalog'
-import { showdownScenario } from '../src/demo/scenario'
+import { initialDemo } from '../src/demo/scenario'
 import { flightMs } from '../src/messages'
 import { spawnHeight, spawnMs } from '../src/showdown/intro'
 import { Session } from '../src/session'
@@ -152,7 +152,7 @@ function startIsland(roundScreens = false) {
   vi.stubGlobal('cancelAnimationFrame', () => {
     next = undefined
   })
-  const state = showdownScenario(defaults)
+  const state = initialDemo(defaults, new URLSearchParams('demo=showdown'))
   Object.assign(state.players[1], { iq: 0, hasOrangeHead: true, mask: 'oni' })
   const frames: Frame[] = []
   const game = new Session(state, {
