@@ -1,5 +1,6 @@
 import { element } from '../shared'
 import { watchField } from '../fieldCanvas'
+import { preloadImage } from '../../imageAssets'
 import { portrait, type Mask } from '../../genie/selection'
 import { colors } from '../../colors'
 import { slamProgress, swipeX, rays, type Ray } from './weapons'
@@ -106,8 +107,7 @@ export function renderer(
     ...prints,
   ]
   for (const k of names) {
-    const img = new Image()
-    img.src =
+    const url =
       k === 'genie'
         ? portrait(mask)
         : k === 'slam' || k === 'hand'
@@ -117,7 +117,7 @@ export function renderer(
             (prints.includes(k) ? 'omega/' : '') +
             k +
             (k === 'heart-model' ? '.png' : '.webp')
-    images.set(k, img)
+    images.set(k, preloadImage(url))
   }
   // A second impression of the clipping makes a hard, offset paper shadow.
   const shadows = new Map<string, HTMLCanvasElement>()

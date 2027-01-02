@@ -1,3 +1,5 @@
+import { spriteBatch } from '../../imageAssets'
+
 // Bundle only the supplied textures used by the race. Inlining avoids dozens
 // of tiny requests when all phones enter play at once.
 const files = import.meta.glob<string>('../../../assets/temple/26.2/textures/**/*.png', {
@@ -5,30 +7,22 @@ const files = import.meta.glob<string>('../../../assets/temple/26.2/textures/**/
   query: '?inline',
   import: 'default',
 })
-const images = new Map<string, HTMLImageElement>()
-let pending = 0
+const sprites = spriteBatch({ dropFailed: true })
 
 export function loadArt() {
-  if (images.size) return
+  if (sprites.size) return
   for (const [path, url] of Object.entries(files)) {
     const key = path.slice(path.lastIndexOf('/') + 1, path.lastIndexOf('.'))
-    const image = new Image()
-    pending++
-    image.onload = () => pending--
-    image.onerror = () => {
-      images.delete(key)
-      pending--
-    }
-    images.set(key, image)
-    image.src = url
+    sprites.load(url, key)
   }
 }
 
-export const ready = () => pending === 0
+export const ready = sprites.ready
 
 let missing: HTMLCanvasElement | undefined
 export function texture(key: string) {
-  if (images.has(key)) return images.get(key)!
+  const image = sprites.get(key)
+  if (image) return image
   // Preserve the silhouette of an obstacle even if its image fails to decode.
   if (!missing) {
     missing = document.createElement('canvas')

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { countdownSeconds } from '../messages'
+import { preloadImage } from '../imageAssets'
 import { spawnHeight } from './intro'
 import { worldRenderer } from '../worldRenderer'
 import { worldAssets } from '../worldAssets'
@@ -13,8 +14,7 @@ const nameLabelSeconds = 10
 
 export async function loadModels(signal: AbortSignal) {
   const { world, model } = worldAssets(signal)
-  const clockImage = new Image()
-  clockImage.src = digits
+  const clockImage = preloadImage(digits)
   return { scene: world, gltf: await model(source), clockImage }
 }
 

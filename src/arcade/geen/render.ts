@@ -1,4 +1,5 @@
 import { watchField } from '../fieldCanvas'
+import { spriteBatch } from '../../imageAssets'
 import { portrait } from '../../genie/selection'
 import { hiveSlots } from './hive'
 import { blastRadius, blastTicks, bombFuse, hz, queenHeight } from './physics'
@@ -33,21 +34,10 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
   const rules = twistRules(twist)
   const throwCooldown = hz * rules.cooldown
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const images = new Map<string, HTMLImageElement>()
   let latest: Scene | undefined
-  let pending = 0
-  function loaded() {
-    if (--pending === 0 && latest) draw(latest)
-  }
+  const sprites = spriteBatch({ onReady: () => latest && draw(latest) })
   function image(name: string, url = import.meta.env.BASE_URL + 'geen/' + name + '.png') {
-    let img = images.get(url)
-    if (!img) {
-      img = new Image()
-      pending++
-      img.onload = img.onerror = loaded
-      img.src = url
-      images.set(url, img)
-    }
+    const img = sprites.load(url)
     return img.naturalWidth ? img : undefined
   }
   // A knockout or blast can be over before its first request completes.
@@ -356,7 +346,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
     stop() {
       unwatch?.()
       latest = undefined
-      images.clear()
+      sprites.clear()
     },
   }
 }

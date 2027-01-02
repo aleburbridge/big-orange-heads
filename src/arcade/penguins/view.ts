@@ -1,3 +1,4 @@
+import { preloadImage } from '../../imageAssets'
 import { blastRadius, blastTicks, hz, knockback, type Frame } from './match'
 import { pickups, halfDepth, halfWidth, projectileRadius } from './ice'
 import type { scene } from './scene'
@@ -63,11 +64,7 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
     'bonusdemo3.png',
     'poisson1.png',
     'poisson2.png',
-  ].map((name) => {
-    const image = new Image()
-    image.src = asset(name)
-    return image
-  })
+  ].map((name) => preloadImage(asset(name)))
   const [fallen, sight, arrow, dynamite, bomb, burst, fishA, fishB] = icons
   const badges = { dynamite, bomb, burst }
   let render: Awaited<ReturnType<typeof scene>> | undefined

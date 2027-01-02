@@ -1,3 +1,5 @@
+import { preloadImage } from '../../imageAssets'
+
 // First cell and frame count, in row order. See assets/temple/cat.md.
 const poses = {
   run: [0, 9],
@@ -43,8 +45,7 @@ let sheet: HTMLImageElement | undefined
 
 export function loadCat() {
   if (sheet || typeof Image === 'undefined') return
-  sheet = new Image()
-  sheet.src = import.meta.env.BASE_URL + 'temple/cat-poses.webp'
+  sheet = preloadImage(import.meta.env.BASE_URL + 'temple/cat-poses.webp')
 }
 
 /** Anchor at the paws. The caller owns motion, including looping or holding a pose at phase 1. */

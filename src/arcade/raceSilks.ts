@@ -1,13 +1,6 @@
-const base = import.meta.env.BASE_URL + 'race/'
+import { decodeImage } from '../imageAssets'
 
-export async function imageAt(url: string) {
-  const image = new Image()
-  image.src = url
-  await image.decode()
-  return image
-}
-
-export const raceImage = (file: string) => imageAt(base + file)
+export const raceImage = (file: string) => decodeImage(import.meta.env.BASE_URL + 'race/' + file)
 
 // The original sheets use the same eight silk rows for each view. Keep
 // the outline, horse and turf colors, and tint the light and dark clothing.

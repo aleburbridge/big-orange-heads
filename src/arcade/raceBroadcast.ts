@@ -1,4 +1,5 @@
 import type { Round } from '../types'
+import { decodeImage } from '../imageAssets'
 import { portrait, type Mask } from '../genie/selection'
 import { hurdleSound } from './raceAudio'
 import { drawResults } from './raceResults'
@@ -6,7 +7,7 @@ import { element } from './shared'
 import { railAction, slowdownAt, standings, type Runner, type finishOrder } from './raceField'
 import { blast, hurdle, rail } from './raceHurdles'
 import { scenery } from './raceScenery'
-import { applySilks, imageAt, numberDiscs, raceImage, trackRunners } from './raceSilks'
+import { applySilks, numberDiscs, raceImage, trackRunners } from './raceSilks'
 import {
   gapLabel,
   leader,
@@ -42,7 +43,7 @@ function load(mask?: Mask) {
     raceImage('nitro.webp').catch(() => undefined),
     raceImage('banana.webp').catch(() => undefined),
     raceImage('shock.webp').catch(() => undefined),
-    imageAt(portrait(mask, 'genieHorse')).catch(() => undefined),
+    decodeImage(portrait(mask, 'genieHorse')).catch(() => undefined),
   ])
 }
 
