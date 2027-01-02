@@ -1,3 +1,4 @@
+import { phoneControls } from '../../phoneControls'
 import { arsenal, gunCost, modesFor } from './arsenal'
 import type { Phone } from '../../types'
 import { element, setText } from '../shared'
@@ -49,8 +50,7 @@ function instruction(f: Frame, selected: (key: string) => string | undefined) {
 }
 
 export function controller(phone: Phone) {
-  const win = phone.root.ownerDocument.defaultView!
-  const life = new AbortController()
+  const controls = phoneControls(phone.root, interrupt, key)
   const panel = element(phone.root, 'div', 'heart-pad')
   panel.hidden = true
   const c = phone.options.minigames.heartAttack
@@ -113,19 +113,24 @@ export function controller(phone: Phone) {
       fast ? 'fast' : 'reliable',
     )
   }
-  const captures = new Map<number, string>()
+  function interrupt() {
+    if (!held.size) return
+    reset()
+    send('cancel')
+  }
   function reset() {
     for (const key of held) buttons.get(key)?.classList.remove('held')
     held.clear()
-    captures.clear()
+    controls.reset()
+  }
+  function canPress(key: string) {
+    return !!f && !paused && !f.winner && !!f.hp && !held.has(key) && (!f.genie || !held.size)
   }
   function press(key: string) {
-    if (!f || paused || f.winner || !f.hp || held.has(key) || (f.genie && held.size)) return false
     held.add(key)
     buttons.get(key)?.classList.add('held')
-    if (f.genie) aim = 0.5
+    if (f?.genie) aim = 0.5
     send(key)
-    return true
   }
   function lift(key: string, cancel = false) {
     if (!held.delete(key)) return
@@ -151,27 +156,23 @@ export function controller(phone: Phone) {
         1,
       )
     }
-    b.onpointerdown = (e) => {
-      if (e.button !== 0 || !press(key)) return
-      e.preventDefault()
-      vertical = selected(key) === 'guillotine'
-      origin = vertical ? e.clientY : e.clientX
-      captures.set(e.pointerId, key)
-      b.setPointerCapture(e.pointerId)
-    }
-    b.onpointermove = (e) => {
-      if (!canAim(key) || captures.get(e.pointerId) !== key) return
-      drag(e)
-      send('aim', true)
-    }
-    b.onlostpointercapture =
-      b.onpointercancel =
-      b.onpointerup =
-        (e) => {
-          if (!captures.delete(e.pointerId)) return
-          if (canAim(key)) drag(e)
-          lift(key, e.type !== 'pointerup')
-        }
+    controls.bind(b, {
+      enabled: () => canPress(key),
+      down(e) {
+        press(key)
+        vertical = selected(key) === 'guillotine'
+        origin = vertical ? e.clientY : e.clientX
+      },
+      move(e) {
+        if (!canAim(key)) return
+        drag(e)
+        send('aim', true)
+      },
+      release(e) {
+        if (canAim(key)) drag(e)
+        lift(key, e.type !== 'pointerup')
+      },
+    })
     b.oncontextmenu = (e) => e.preventDefault()
   }
   function setup(frame: Frame) {
@@ -209,18 +210,8 @@ export function controller(phone: Phone) {
     if (!name) return
     e.preventDefault()
     if (e.type === 'keyup') lift(name)
-    else if (!e.repeat) press(name)
+    else if (!e.repeat && canPress(name)) press(name)
   }
-  win.addEventListener('keydown', key, { signal: life.signal })
-  win.addEventListener('keyup', key, { signal: life.signal })
-  win.addEventListener(
-    'blur',
-    () => {
-      reset()
-      send('cancel')
-    },
-    { signal: life.signal },
-  )
   return {
     receive(data: unknown) {
       const next = data as Frame
@@ -283,7 +274,7 @@ export function controller(phone: Phone) {
       reset()
     },
     stop() {
-      life.abort()
+      controls.stop()
       panel.remove()
     },
   }

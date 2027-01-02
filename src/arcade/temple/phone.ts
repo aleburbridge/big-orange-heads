@@ -1,3 +1,4 @@
+import { phoneControls } from '../../phoneControls'
 import type { Phone } from '../../types'
 import { element } from '../shared'
 import { createCourse, type Course } from './course'
@@ -26,7 +27,8 @@ export function controller(phone: Phone) {
   const audio = sound()
   let course: Course
   let last: Frame | undefined
-  let pointer: { id: number; x: number; y: number } | undefined
+  const controls = phoneControls(phone.root, () => controls.reset(), key)
+  const origin = { x: 0, y: 0 }
   let seq = 0,
     raf = 0,
     paused = false,
@@ -37,33 +39,27 @@ export function controller(phone: Phone) {
     if (!last || last.winner || last.tick < introTicks || paused || stopped) return
     phone.send({ epoch: last.epoch, seq: ++seq, swipe })
   }
-  function clear() {
-    pointer = undefined
-  }
   function drag(e: PointerEvent) {
-    if (!pointer || e.pointerId !== pointer.id) return
-    const dx = e.clientX - pointer.x,
-      dy = e.clientY - pointer.y
+    const dx = e.clientX - origin.x,
+      dy = e.clientY - origin.y
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return
-    clear()
+    controls.reset()
     send(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down')
   }
-  pad.onpointerdown = (e) => {
-    if (paused || pointer || e.button !== 0 || last?.winner) return
-    pad.setPointerCapture(e.pointerId)
-    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY }
-  }
-  pad.onpointermove = drag
-  pad.onpointerup =
-    pad.onpointercancel =
-    pad.onlostpointercapture =
-      (e) => {
-        if (e.pointerId !== pointer?.id) return
-        if (e.type === 'pointerup') drag(e)
-        clear()
-      }
+  controls.bind(pad, {
+    enabled: () => !paused && !last?.winner,
+    down(e) {
+      origin.x = e.clientX
+      origin.y = e.clientY
+    },
+    move: drag,
+    release(e) {
+      if (e.type === 'pointerup') drag(e)
+    },
+  })
   function key(e: KeyboardEvent) {
     if (
+      e.type !== 'keydown' ||
       e.defaultPrevented ||
       e.repeat ||
       pad.hidden ||
@@ -82,8 +78,6 @@ export function controller(phone: Phone) {
       send(swipe)
     }
   }
-  win.addEventListener('keydown', key)
-  win.addEventListener('blur', clear)
 
   function paint() {
     if (!last || stopped) return
@@ -125,7 +119,7 @@ export function controller(phone: Phone) {
       )
         return
       if (!last || last.seed !== f.seed) course = createCourse(f.seed)
-      if (f.epoch !== last?.epoch || f.winner) clear()
+      if (f.epoch !== last?.epoch || f.winner) controls.reset()
       audio?.update(course, f, last)
       const first = !last
       last = f
@@ -143,7 +137,7 @@ export function controller(phone: Phone) {
     paused(value: boolean) {
       if (paused === value || stopped) return
       paused = value
-      clear()
+      controls.reset()
       cancelAnimationFrame(raf)
       audio?.pause(paused)
       if (paused) film.pause()
@@ -153,8 +147,7 @@ export function controller(phone: Phone) {
     stop() {
       stopped = true
       cancelAnimationFrame(raf)
-      win.removeEventListener('keydown', key)
-      win.removeEventListener('blur', clear)
+      controls.stop()
       audio?.stop()
       film.stop()
       pad.remove()

@@ -1,3 +1,4 @@
+import { phoneControls } from '../../phoneControls'
 import type { Phone } from '../../types'
 import { element, setText } from '../shared'
 import { hz, type Frame } from './match'
@@ -62,8 +63,7 @@ function controller(phone: Phone) {
     if (e.detail === 0) usePower()
   }
   const win = phone.root.ownerDocument.defaultView!
-  const events = new AbortController()
-  const portrait = win.matchMedia('(orientation: portrait)')
+  const input = phoneControls(phone.root, release, key)
   const keys = new Set<string>()
   let frame: Frame | undefined,
     paused = false,
@@ -71,7 +71,7 @@ function controller(phone: Phone) {
     yaw = 0,
     raf = 0,
     previous = 0
-  const active = () => frame && !paused && !frame.winner && !frame.players[frame.self!].out
+  const active = () => !!frame && !paused && !frame.winner && !frame.players[frame.self!].out
   function transmit(fast = false) {
     if (!frame || !active()) return
     const axis = (plus: string, minus: string) => Number(keys.has(plus)) - Number(keys.has(minus))
@@ -80,7 +80,7 @@ function controller(phone: Phone) {
         epoch: frame.epoch,
         seq: ++seq,
         yaw,
-        fire: aim.id !== -1 || keys.has(' '),
+        fire: input.held(aim.pad) || keys.has(' '),
         strafe: axis('d', 'a') || move.x,
         forward: axis('w', 's') || -move.y,
       },
@@ -93,19 +93,17 @@ function controller(phone: Phone) {
     pad.setAttribute('aria-label', turn ? 'Aim & throw' : 'Move')
     element(pad, 'span', 'penguin-ice')
     const cap = element(pad, 'span', 'penguin-grip')
-    const s = { x: 0, y: 0, id: -1, reset }
+    const s = { x: 0, y: 0, pad, reset }
     function reset() {
-      s.id = -1
       s.x = s.y = 0
       cap.style.transform = ''
     }
     function drag(e: PointerEvent) {
-      if (e.pointerId !== s.id) return
       const b = pad.getBoundingClientRect()
       // Undo the clockwise quarter-turn used by portrait-only browsers.
       const x = e.clientX - b.left - b.width / 2
       const y = e.clientY - b.top - b.height / 2
-      const [dx, dy] = portrait.matches ? [y, -x] : [x, y]
+      const [dx, dy] = input.portrait.matches ? [y, -x] : [x, y]
       const d = Math.hypot(dx, dy),
         r = b.width * 0.32
       s.x = Math.abs(dx) < r * 0.12 ? 0 : dx / Math.max(d, r)
@@ -113,27 +111,21 @@ function controller(phone: Phone) {
       cap.style.transform = 'translate(' + s.x * r + 'px,' + s.y * r + 'px)'
       transmit(e.type === 'pointermove')
     }
-    pad.onpointerdown = (e) => {
-      if (!active() || s.id !== -1 || e.button !== 0) return
-      e.preventDefault()
-      pad.setPointerCapture(e.pointerId)
-      s.id = e.pointerId
-      drag(e)
-    }
-    pad.onpointermove = drag
-    pad.onlostpointercapture =
-      pad.onpointercancel =
-      pad.onpointerup =
-        (e) => {
-          if (e.pointerId !== s.id) return
-          reset()
-          transmit()
-        }
+    input.bind(pad, {
+      enabled: active,
+      down: drag,
+      move: drag,
+      release() {
+        reset()
+        transmit()
+      },
+    })
     return s
   }
   const move = stick(false),
     aim = stick(true)
   function clear() {
+    input.reset()
     keys.clear()
     move.reset()
     aim.reset()
@@ -147,14 +139,10 @@ function controller(phone: Phone) {
     else keys.delete(k)
     transmit()
   }
-  win.addEventListener('keydown', key, { signal: events.signal })
-  win.addEventListener('keyup', key, { signal: events.signal })
   function release() {
     clear()
     transmit()
   }
-  win.addEventListener('blur', release, { signal: events.signal })
-  portrait.addEventListener('change', release, { signal: events.signal })
   function loop(t: number) {
     raf = win.requestAnimationFrame(loop)
     const dt = Math.min(80, t - previous) / 1000
@@ -211,7 +199,7 @@ function controller(phone: Phone) {
     },
     stop() {
       win.cancelAnimationFrame(raf)
-      events.abort()
+      input.stop()
       view.stop()
       panel.remove()
     },

@@ -1,3 +1,4 @@
+import { phoneControls } from '../../phoneControls'
 import type { Phone } from '../../types'
 import { element, setText } from '../shared'
 import { hz } from './physics'
@@ -5,9 +6,7 @@ import { monitor } from './monitor'
 import type { Action, Control, Frame } from './types'
 
 export function controller(phone: Phone) {
-  const win = phone.root.ownerDocument.defaultView!
-  const events = new AbortController()
-  const { signal } = events
+  const controls = phoneControls(phone.root, neutral, onKey)
   const panel = element(phone.root, 'div', 'geen-pad')
   panel.hidden = true
   const canvas = element(panel, 'canvas', 'geen-monitor')
@@ -29,21 +28,20 @@ export function controller(phone: Phone) {
   const buttons = element(panel, 'div', 'geen-actions')
   const help = element(panel, 'div', 'geen-keys')
   const keys = new Set<string>()
-  const fingers = new Map<Action, number>()
   const actions = new Map<Action, HTMLButtonElement>()
   const axis = { x: 0, y: 0 }
-  let pointer: { id: number; x: number; y: number; reach: number } | undefined,
-    latest: Frame | undefined,
+  const origin = { x: 0, y: 0, reach: 0 }
+  let latest: Frame | undefined,
     paused = false,
     seq = 0,
     genie = false,
     canFly = false
 
   function live() {
-    return latest && !paused && !latest.winner && !latest.players[latest.self].out
+    return !!latest && !paused && !latest.winner && !latest.players[latest.self].out
   }
   function held(action: Action) {
-    return fingers.has(action) || keys.has(action)
+    return controls.held(actions.get(action)!) || keys.has(action)
   }
   function send(action?: Action, fast = false) {
     if (!latest || !live()) return
@@ -61,9 +59,11 @@ export function controller(phone: Phone) {
   }
   function clear() {
     keys.clear()
-    fingers.clear()
+    controls.reset()
     for (const button of actions.values()) button.classList.remove('held')
-    pointer = undefined
+    resetStick()
+  }
+  function resetStick() {
     axis.x = axis.y = 0
     grip.style.translate = ''
     stick.classList.remove('held')
@@ -74,18 +74,17 @@ export function controller(phone: Phone) {
   }
 
   function drag(e: PointerEvent) {
-    if (!pointer || e.pointerId !== pointer.id) return
-    const { reach } = pointer
-    const dx = (e.clientX - pointer.x) / reach
-    const dy = canFly ? (e.clientY - pointer.y) / reach : 0
+    const { reach } = origin
+    const dx = (e.clientX - origin.x) / reach
+    const dy = canFly ? (e.clientY - origin.y) / reach : 0
     // Follow long drags so reversing direction only takes a short thumb movement.
     const distance = Math.hypot(dx, dy)
     if (distance > 1) {
-      pointer.x = e.clientX - (dx / distance) * reach
-      if (canFly) pointer.y = e.clientY - (dy / distance) * reach
+      origin.x = e.clientX - (dx / distance) * reach
+      if (canFly) origin.y = e.clientY - (dy / distance) * reach
     }
-    ring.style.left = pointer.x + 'px'
-    ring.style.top = pointer.y + 'px'
+    ring.style.left = origin.x + 'px'
+    ring.style.top = origin.y + 'px'
     const gain = distance <= 0.14 ? 0 : Math.min(1, (distance - 0.14) / 0.86) / distance
     const x = dx * gain,
       y = dy * gain
@@ -95,26 +94,21 @@ export function controller(phone: Phone) {
     grip.style.translate = x * reach + 'px ' + y * reach + 'px'
     send(undefined, e.type === 'pointermove' && !!(axis.x || axis.y))
   }
-  stick.onpointerdown = (e) => {
-    if (e.button !== 0 || pointer !== undefined || !live()) return
-    e.preventDefault()
-    stick.setPointerCapture(e.pointerId)
-    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, reach: ring.offsetWidth * 0.28 }
-    stick.classList.add('held')
-    drag(e)
-  }
-  stick.onpointermove = drag
-  stick.onpointercancel =
-    stick.onlostpointercapture =
-    stick.onpointerup =
-      (e) => {
-        if (pointer?.id !== e.pointerId) return
-        pointer = undefined
-        axis.x = axis.y = 0
-        grip.style.translate = ''
-        stick.classList.remove('held')
-        send()
-      }
+  controls.bind(stick, {
+    enabled: live,
+    down(e) {
+      origin.x = e.clientX
+      origin.y = e.clientY
+      origin.reach = ring.offsetWidth * 0.28
+      stick.classList.add('held')
+      drag(e)
+    },
+    move: drag,
+    release() {
+      resetStick()
+      send()
+    },
+  })
   function button(action: Action, label: string, zone: boolean) {
     const b = element(buttons, 'button', 'geen-' + action)
     b.type = 'button'
@@ -122,28 +116,22 @@ export function controller(phone: Phone) {
     b.classList.add(zone ? 'geen-zone' : 'geen-corner')
     element(b, 'span', action === 'jump' ? 'geen-hint' : 'geen-disc', label)
     actions.set(action, b)
-    b.onpointerdown = (e) => {
-      if (e.button !== 0 || !live() || held(action)) return
-      e.preventDefault()
-      b.setPointerCapture(e.pointerId)
-      if (action === 'jump') {
-        const box = b.getBoundingClientRect()
-        b.style.setProperty('--press-x', e.clientX - box.left + 'px')
-        b.style.setProperty('--press-y', e.clientY - box.top + 'px')
-      }
-      fingers.set(action, e.pointerId)
-      b.classList.add('held')
-      send(action)
-    }
-    b.onpointercancel =
-      b.onlostpointercapture =
-      b.onpointerup =
-        (e) => {
-          if (fingers.get(action) !== e.pointerId) return
-          fingers.delete(action)
-          b.classList.toggle('held', held(action))
-          if (action === 'jump') send()
+    controls.bind(b, {
+      enabled: () => live() && !keys.has(action),
+      down(e) {
+        if (action === 'jump') {
+          const box = b.getBoundingClientRect()
+          b.style.setProperty('--press-x', e.clientX - box.left + 'px')
+          b.style.setProperty('--press-y', e.clientY - box.top + 'px')
         }
+        b.classList.add('held')
+        send(action)
+      },
+      release() {
+        b.classList.toggle('held', held(action))
+        if (action === 'jump') send()
+      },
+    })
     b.onclick = (e) => {
       if (e.detail === 0) send(action)
     }
@@ -176,11 +164,6 @@ export function controller(phone: Phone) {
     if (action) actions.get(action)?.classList.toggle('held', held(action))
     send(down ? action : undefined)
   }
-  win.addEventListener('keydown', onKey, { signal })
-  win.addEventListener('keyup', onKey, { signal })
-  win.addEventListener('blur', neutral, { signal })
-  win.matchMedia('(orientation: portrait)').addEventListener('change', neutral, { signal })
-  phone.root.ownerDocument.addEventListener('visibilitychange', neutral, { signal })
 
   return {
     receive(data: unknown) {
@@ -211,7 +194,7 @@ export function controller(phone: Phone) {
       if (latest?.epoch !== f.epoch || me.out || f.winner) clear()
       latest = f
       // A fast pointermove can get lost just as the thumb stops moving.
-      if (pointer !== undefined && (axis.x || axis.y)) send(undefined, true)
+      if (axis.x || axis.y) send(undefined, true)
       panel.hidden = false
       if (me.winged && flight.value !== me.flight) flight.value = me.flight
       panel.classList.toggle('out', !!me.out)
@@ -242,7 +225,7 @@ export function controller(phone: Phone) {
     },
     stop() {
       screen?.stop()
-      events.abort()
+      controls.stop()
       panel.remove()
     },
   }

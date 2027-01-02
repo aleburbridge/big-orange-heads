@@ -27,6 +27,8 @@ The shared [session](../src/session.ts) runs both screens for the host and phone
 
 The host owns outcomes. Use the sender ID supplied to `input`, check the role and current state, and reject malformed, stale or out-of-range values. Send each seat only what its controller needs.
 
+Use [phoneControls](../src/phoneControls.ts) for sticks, held buttons and swipes. Bind each hit target once. Keep gesture geometry and packet contents in the controller. On interruption, clear held keys and call `reset()` before sending the neutral state. Reset silently when a new epoch arrives or the game pauses. Call `stop()` on teardown.
+
 For continuous input, call [`freshInput(data, epoch, previous)`](../src/messages.ts) before reading a sample. Validate the action and its fields, including each normalized stick `axis`, before advancing the seat’s sequence number. Keep a separate counter or pickup ID when a reliable action can arrive after newer movement.
 
 | Interaction | Delivery and recovery |

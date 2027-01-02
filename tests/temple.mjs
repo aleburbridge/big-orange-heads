@@ -93,10 +93,10 @@ export async function checkTempleLanes(page, { send, inputs }, state, sizes) {
   update({ tick: 1021, epoch: 5, finished: true })
   await page.getByText('Race over', { exact: true }).waitFor()
   assert.equal(await page.locator('.temple-lanes button:disabled').count(), 3)
-  await checkTempleGhosts(page, send, match)
+  await checkTempleGhosts(page, send, match, inputs)
 }
 
-async function checkTempleGhosts(page, send, match) {
+async function checkTempleGhosts(page, send, match, inputs) {
   const roundId = 'temple-ghosts'
   await page.setViewportSize({ width: 320, height: 568 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -139,4 +139,24 @@ async function checkTempleGhosts(page, send, match) {
   render(4, [ghost], { lane: 1, impact: 594 })
   render(4, [ghost])
   await page.locator('.temple-pad[aria-label*="Anvil in right lane"]').waitFor()
+
+  // A lost drag cannot turn into a swipe. Crossing the threshold and lifting
+  // the same finger must still send just one action.
+  const { x, y, width, height } = await pad.boundingBox()
+  const cx = x + width / 2
+  const cy = y + height / 2
+  await page.mouse.move(cx, cy)
+  await page.mouse.down()
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await page.mouse.move(cx - 50, cy)
+  await page.mouse.up()
+  await page.mouse.down()
+  await page.mouse.move(cx, cy, { steps: 3 })
+  await page.mouse.up()
+  await page.keyboard.press('ArrowDown')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  assert.deepEqual(
+    inputs.filter((i) => i.roundId === roundId && i.type === 'control').map((i) => i.data.swipe),
+    ['right', 'down'],
+  )
 }
