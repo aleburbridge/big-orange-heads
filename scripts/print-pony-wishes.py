@@ -1,10 +1,11 @@
 """Blender CLI printer for the race's blue trail, banana skin and shock ring.
 
 blender -b --factory-startup --python-exit-code 1 -P scripts/print-pony-wishes.py
-To render edits, open assets/race/pony-wishes.blend instead of --factory-startup.
+To render edits, open "$BOH_BLENDER/race/pony-wishes.blend" instead of --factory-startup.
 """
 
 from math import cos, pi, sin
+from os import environ
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -13,7 +14,7 @@ import numpy as np
 from mathutils import Vector
 
 root = Path(__file__).resolve().parents[1]
-out = root / "public/race"
+out = root / "assets/sprites/race"
 
 
 def paint(name, color, shine=0, glow=0):
@@ -140,7 +141,9 @@ def build():
     scene.camera = bpy.data.objects["nitro"]
     scene.render.resolution_x, scene.render.resolution_y = 128, 64
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(root / "assets/race/pony-wishes.blend"), compress=True)
+    source = Path(environ["BOH_BLENDER"]) / "race/pony-wishes.blend"
+    source.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(source), compress=True)
 
 
 if not bpy.data.filepath:

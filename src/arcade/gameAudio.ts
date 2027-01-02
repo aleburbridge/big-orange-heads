@@ -10,9 +10,11 @@ export function gameAudio(folder = '', files: Iterable<string> = []) {
   const voices = new Set<AudioScheduledSourceNode>()
   const clips = new Map<string, AudioBuffer>()
   for (const file of new Set(files)) {
-    void loadEffect(ctx, import.meta.env.BASE_URL + folder + '/' + file + '.webm').then((buffer) => {
-      if (buffer && !stopped) clips.set(file, buffer)
-    })
+    void loadEffect(ctx, import.meta.env.BASE_URL + 'assets/audio/' + folder + '/' + file + '.webm').then(
+      (buffer) => {
+        if (buffer && !stopped) clips.set(file, buffer)
+      },
+    )
   }
 
   function track<T extends AudioScheduledSourceNode>(voice: T) {

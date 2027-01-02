@@ -113,10 +113,10 @@ export function renderer(
         : k === 'slam' || k === 'hand'
           ? portrait(mask, k)
           : import.meta.env.BASE_URL +
-            'art/' +
+            'assets/sprites/art/' +
             (prints.includes(k) ? 'omega/' : '') +
             k +
-            (k === 'heart-model' ? '.png' : '.webp')
+            '.webp'
     images.set(k, preloadImage(url))
   }
   // A second impression of the clipping makes a hard, offset paper shadow.

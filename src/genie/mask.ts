@@ -1,4 +1,4 @@
-import face from './pieces/bejeweled.json'
+import { face, type Mesh } from './geometry'
 
 export type Point = [number, number, number]
 type Surface =
@@ -20,7 +20,6 @@ export type Facet = { points: Point[]; surface: Surface; trim?: 'band' | 'stone'
 
 // Blender exports vertices in canvas coordinates, with Z towards the viewer.
 // Each shape key contains only the displacements from the resting pose.
-type Mesh = { vertices: number[][]; faces: (number | string)[][] }
 type Shape = [offsets: number[][], weight: number]
 
 export function facets(mesh: Mesh, ...shapes: Shape[]): Facet[] {

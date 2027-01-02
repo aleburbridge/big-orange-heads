@@ -13,7 +13,7 @@ async function korora() {
     return texture
   })
   try {
-    const bytes = await readFile('public/penguins/korora.glb')
+    const bytes = await readFile('assets/models/penguins/korora.glb')
     const { scene } = await new GLTFLoader().parseAsync(new Uint8Array(bytes).buffer, '')
     const mesh = scene.getObjectByName('Korora') as T.SkinnedMesh
     const pose = animateKorora(scene)

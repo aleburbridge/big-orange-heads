@@ -381,7 +381,7 @@ async function checkPenguinRecovery(page, { send, inputs }) {
   })
   // A failed terrain fetch should recover without rejoining the round.
   let failed = false
-  await page.route('**/penguins/snow1.jpg', (route) => {
+  await page.route('**/assets/sprites/penguins/snow1.webp', (route) => {
     if (failed || route.request().resourceType() !== 'fetch') return route.continue()
     failed = true
     return route.fulfill({ status: 503 })

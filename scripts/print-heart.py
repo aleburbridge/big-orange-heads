@@ -1,4 +1,4 @@
-"""blender -b assets/heart.blend -P scripts/print-heart.py (Blender 4.5 and ffmpeg)."""
+"""blender -b "$BOH_BLENDER/heart.blend" -P scripts/print-heart.py (Blender 4.5 and ffmpeg)."""
 
 import random
 import subprocess
@@ -9,7 +9,7 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-art = Path(__file__).resolve().parents[1] / "public" / "art"
+art = Path(__file__).resolve().parents[1] / "assets/sprites/art"
 scene = bpy.context.scene
 heart = list(scene.objects)
 center = Vector((0.48, 0.16, 1.98))

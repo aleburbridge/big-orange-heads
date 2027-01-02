@@ -1,6 +1,6 @@
 import { facets } from './mask'
-import face from './pieces/drama.json'
+import { dramaFace } from './geometry'
 
 export function drama(sorrow: number) {
-  return facets(face, [face.sorrow, sorrow])
+  return facets(dramaFace, [dramaFace.sorrow, sorrow])
 }

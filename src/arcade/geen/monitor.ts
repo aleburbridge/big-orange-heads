@@ -50,7 +50,8 @@ export function monitor(canvas: HTMLCanvasElement, first: Frame) {
   const win = canvas.ownerDocument.defaultView!
   const view = display(canvas, first.twist, first.self)
   const arena = arenaFor(first.players.length)
-  const background = import.meta.env.BASE_URL + 'geen/' + scenes[first.players.length - 3] + '.png'
+  const background =
+    import.meta.env.BASE_URL + 'assets/sprites/geen/' + scenes[first.players.length - 3] + '.webp'
   canvas.style.setProperty('--scenery', 'url("' + background + '")')
   let latest = first
   let previous: Frame | undefined

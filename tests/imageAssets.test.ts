@@ -71,6 +71,6 @@ it('keeps progressive sprites independent of decode and preserves chess and race
   expect(chessModel('q', false)).toBe(still)
   await expect(still).resolves.toContain('black-q-still.webp')
   await expect(chessModel('q', true)).resolves.toBeUndefined()
-  await expect(raceImage('field.png')).rejects.toThrow('decode failed')
+  await expect(raceImage('field.webp')).rejects.toThrow('decode failed')
   expect(decode).toHaveBeenCalledTimes(3)
 })

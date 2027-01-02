@@ -13,12 +13,15 @@ if len(sys.argv) != 2:
     sys.exit("Usage: python scripts/extract-geen.py /path/to/Contents")
 
 source = Path(sys.argv[1]) / "Resources/Data/StreamingAssets"
-output = Path(__file__).resolve().parents[1] / "public/geen"
-output.mkdir(exist_ok=True)
+root = Path(__file__).resolve().parents[1]
+sprite_dir = root / "assets/sprites/geen"
+audio_dir = root / "assets/audio/geen"
+for directory in (sprite_dir, audio_dir):
+    directory.mkdir(exist_ok=True, parents=True)
 
 
 def save(name, image):
-    image.save(output / f"{name}.png", optimize=True)
+    image.save(sprite_dir / f"{name}.webp", lossless=True, exact=True)
 
 
 def assets(bundle, kind):
@@ -195,7 +198,7 @@ def effects():
                     [
                         "ffmpeg", "-loglevel", "error", "-y", "-i", "pipe:0",
                         "-map_metadata", "-1", "-c:a", "libopus", "-b:a", "80k",
-                        output / f"{file}.webm",
+                        audio_dir / f"{file}.webm",
                     ],
                     input=sample,
                     check=True,
@@ -209,8 +212,8 @@ def effects():
             "pitch": [round(obj["pitch"][k], 6) for k in ("minValue", "maxValue")],
             "monophonic": bool(obj["monophonic"]),
         }
-    path = output.parents[1] / "src/arcade/geen/effects.json"
-    prettier = output.parents[1] / "node_modules/.bin/prettier"
+    path = root / "src/arcade/geen/effects.json"
+    prettier = root / "node_modules/.bin/prettier"
     formatted = subprocess.run(
         [prettier, "--parser", "json"], input=json.dumps(settings).encode(), stdout=subprocess.PIPE, check=True
     )

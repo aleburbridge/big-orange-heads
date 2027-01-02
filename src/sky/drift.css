@@ -1,9 +1,9 @@
 .sky-print {
-  --print: url('./stars.webp');
+  --print: url('../../assets/sprites/sky/stars.webp');
   --ratio: 2816 / 1585;
 }
 .meteors {
-  --print: url('./meteors.webp');
+  --print: url('../../assets/sprites/sky/meteors.webp');
   --ratio: 1188 / 2112;
 }
 :is(.sky-print, .meteors) {

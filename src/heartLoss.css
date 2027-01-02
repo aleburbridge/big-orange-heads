@@ -8,8 +8,8 @@
   display: grid;
   place-items: center;
   isolation: isolate;
-  --clouds: url('./sky/near.webp') center bottom / 100% 95% no-repeat;
-  --sky: url('./sky/stars.webp') center / cover;
+  --clouds: url('../assets/sprites/sky/near.webp') center bottom / 100% 95% no-repeat;
+  --sky: url('../assets/sprites/sky/stars.webp') center / cover;
   background: var(--clouds), var(--sky), var(--ocean);
 }
 /* Tint the sky and clouds behind the cast, preserving the printed stars. */
@@ -70,7 +70,7 @@
   inset: 0;
 }
 .loss-heart {
-  background: url('/art/genie-heart.webp') center / contain no-repeat;
+  background: url('../assets/sprites/art/genie-heart.webp') center / contain no-repeat;
   filter: drop-shadow(0.2cqh 0.8cqh 0.65cqh #24081799) drop-shadow(0 0 0.8cqh #ffdab680);
 }
 .loss-face.grin,
@@ -130,7 +130,7 @@
   }
   .lost .heart-shards {
     inset: -250%;
-    background: url('/art/heart-burst.webp') 0 0 / 400% 400%;
+    background: url('../assets/sprites/art/heart-burst.webp') 0 0 / 400% 400%;
     animation:
       shard-x 0.2s steps(4) var(--hit) 4,
       shard-y 0.8s steps(4) var(--hit),
@@ -152,7 +152,7 @@
     inset: 50% auto auto 50%;
     width: calc(12% + mod(var(--i), 4) * 3%);
     aspect-ratio: 1;
-    background: url('/art/star.webp') center / contain no-repeat;
+    background: url('../assets/sprites/art/star.webp') center / contain no-repeat;
     --angle: calc(var(--i) * 137.5deg);
     --reach: calc(0.95em + mod(var(--i) * 7, 9) * 0.14em);
     animation: heart-spark 0.8s var(--hit) cubic-bezier(0.1, 0.55, 0.39, 1) both;

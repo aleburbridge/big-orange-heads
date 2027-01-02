@@ -3,7 +3,7 @@ export const muffled = { volume: 0.32, cutoff: 360, reverb: 0 }
 
 export function roundTrack(file: string, preview = waitingMix, volume = 0.55) {
   return {
-    url: import.meta.env.BASE_URL + 'music/' + file + '.webm',
+    url: import.meta.env.BASE_URL + 'assets/audio/music/' + file + '.webm',
     digital: false,
     waiting: preview,
     countdown: preview,

@@ -7,11 +7,11 @@ try {
   for (const [name, [index]] of Object.entries(register.assets)) {
     if (!name.startsWith('human-')) continue
     const [file, , clip] = register.clippings[index]
-    const data = await readFile('assets/portraits/' + file, 'base64')
+    const data = await readFile('assets/sprites/portraits/' + file.replace(/\.[^.]+$/, '.webp'), 'base64')
     const result = await page.evaluate(
       async ({ data, clip }) => {
         const img = new Image()
-        img.src = 'data:image/png;base64,' + data
+        img.src = 'data:image/webp;base64,' + data
         await img.decode()
         const canvas = document.createElement('canvas')
         canvas.width = canvas.height = 384
@@ -31,7 +31,7 @@ try {
       },
       { data, clip },
     )
-    await writeFile('public/art/' + name, Buffer.from(result.split(',')[1], 'base64'))
+    await writeFile('assets/sprites/art/' + name, Buffer.from(result.split(',')[1], 'base64'))
   }
 } finally {
   await browser.close()

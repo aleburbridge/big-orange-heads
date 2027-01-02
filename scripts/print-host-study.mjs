@@ -32,18 +32,21 @@ try {
       { polling: 50 },
     )
     const still = await race.evaluate((canvas) => canvas.toDataURL('image/webp', 0.92))
-    await writeFile('docs/host-preview.webp', Buffer.from(still.split(',')[1], 'base64'))
+    await writeFile('assets/sprites/host-preview.webp', Buffer.from(still.split(',')[1], 'base64'))
     const print = await page.locator('.match .depth-scene').evaluate((scene) => {
       const copy = scene.cloneNode(true)
       copy.removeAttribute('style')
       const poster = document.createElement('img')
-      poster.setAttribute('src', 'host-preview.webp')
+      poster.setAttribute('src', '../assets/sprites/host-preview.webp')
       poster.alt = ''
       copy.querySelector('.preview-screen').replaceChildren(poster)
       for (const icon of copy.querySelectorAll('.scrap-human')) {
         const url = icon.style.getPropertyValue('--human-icon')
         if (url)
-          icon.style.setProperty('--human-icon', url.replace('/big-orange-heads/art/', '../public/art/'))
+          icon.style.setProperty(
+            '--human-icon',
+            url.replace('/big-orange-heads/assets/sprites/art/', '../assets/sprites/art/'),
+          )
       }
       return copy.outerHTML
     })

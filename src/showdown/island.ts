@@ -6,8 +6,8 @@ import { worldRenderer } from '../worldRenderer'
 import { worldAssets } from '../worldAssets'
 import { ocean, oceanBackground } from './water'
 import { makeRider } from './rider'
-import digits from './countdown.png'
-import source from './bumper.glb?url'
+import digits from '../../assets/sprites/showdown/countdown.webp'
+import source from '../../assets/models/showdown/bumper.glb?url'
 import { flightSeconds, shrinkSeconds, type ArenaView } from './arena'
 
 const nameLabelSeconds = 10

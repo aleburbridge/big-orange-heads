@@ -87,11 +87,11 @@ def print_movie(directory):
         with (directory / f"{frame:02}.ppm").open("wb") as out:
             out.write(f"P6\n{size} {size}\n255\n".encode())
             out.write(pixels.tobytes())
-    movie = Path(__file__).resolve().parents[1] / "public/art/head-smoke.mp4"
+    movie = Path(__file__).resolve().parents[1] / "assets/sprites/art/head-smoke.webm"
     subprocess.run([
         "ffmpeg", "-y", "-loglevel", "error", "-framerate", "20",
-        "-i", str(directory / "%02d.ppm"), "-an", "-c:v", "libx264", "-crf", "15",
-        "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(movie),
+        "-i", str(directory / "%02d.ppm"), "-an", "-c:v", "libvpx-vp9", "-crf", "15",
+        "-pix_fmt", "yuv420p", "-b:v", "0", "-row-mt", "1", "-cpu-used", "2", str(movie),
     ], check=True)
 
 

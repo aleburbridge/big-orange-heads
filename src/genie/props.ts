@@ -1,7 +1,6 @@
 import type { Mask } from './selection'
 import { facets, type Facet } from './mask'
-import lamp from './pieces/lamp.json'
-import hands from './pieces/hands.json'
+import { hands, lamp } from './geometry'
 
 type Pose = keyof typeof hands.poses
 type Digit = keyof typeof hands.digits

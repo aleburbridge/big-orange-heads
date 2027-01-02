@@ -32,8 +32,8 @@
 /* Keep the small coin cut at print size, mounted on the chart. */
 .choices header > .scrap-coin {
   background:
-    url('/art/coin.webp') center/54% auto no-repeat,
-    url('/art/chart.webp') center/contain no-repeat;
+    url('../assets/sprites/art/coin.webp') center/54% auto no-repeat,
+    url('../assets/sprites/art/chart.webp') center/contain no-repeat;
 }
 .choices h2 {
   font-size: clamp(18px, 5.4vw, 30px);
@@ -249,7 +249,7 @@
   height: 100%;
   padding: 15%;
   stroke-width: 3.2;
-  background: url('/art/plum.webp') center/cover;
+  background: url('../assets/sprites/art/plum.webp') center/cover;
   clip-path: var(--rag);
   color: var(--ivory);
   rotate: 5deg;

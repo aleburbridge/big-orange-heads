@@ -1,29 +1,29 @@
 .still .sky-print {
   --drift: paused;
 }
-/* Vite serves /art at the root. The guide can also open from a checkout offline. */
+/* Keep artwork paths relative so the guide opens offline. */
 :root {
-  --parchment: url(../public/art/cream.webp);
-  --brass: url(../public/art/gold.webp);
-  --dark: url(../public/art/black.webp);
+  --parchment: url(../assets/sprites/art/cream.webp);
+  --brass: url(../assets/sprites/art/gold.webp);
+  --dark: url(../assets/sprites/art/black.webp);
   --ivory: #faefd9;
   --display: Impact, 'Arial Narrow', sans-serif;
   background: #0c2028;
   color: var(--ivory);
 }
 .cut-letter {
-  background-image: url(../public/art/glyphs.webp);
+  background-image: url(../assets/sprites/art/glyphs.webp);
 }
 .poster-letter {
-  background-image: url(../public/art/caps.webp);
+  background-image: url(../assets/sprites/art/caps.webp);
 }
 .night-sky i,
 .cut-star {
-  background-image: url(../public/art/star.webp);
+  background-image: url(../assets/sprites/art/star.webp);
 }
 .butterfly::before,
 .butterfly::after {
-  background-image: url(../public/art/butterfly.webp);
+  background-image: url(../assets/sprites/art/butterfly.webp);
 }
 .preview::before {
   background-image: var(--parchment);
@@ -37,10 +37,10 @@
   image-rendering: pixelated;
 }
 .scrap-human {
-  background-image: var(--human-icon, url(../public/art/human.webp));
+  background-image: var(--human-icon, url(../assets/sprites/art/human.webp));
 }
 .scrap-genie {
-  background-image: url(../public/art/genie.webp);
+  background-image: url(../assets/sprites/art/genie.webp);
 }
 .frame {
   position: relative;

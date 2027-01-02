@@ -2,7 +2,7 @@ import { spriteBatch } from '../../imageAssets'
 
 // Bundle only the supplied textures used by the race. Inlining avoids dozens
 // of tiny requests when all phones enter play at once.
-const files = import.meta.glob<string>('../../../assets/temple/26.2/textures/**/*.png', {
+const files = import.meta.glob<string>('../../../assets/sprites/temple/26.2/textures/**/*.webp', {
   eager: true,
   query: '?inline',
   import: 'default',

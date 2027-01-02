@@ -24,7 +24,7 @@ export function isMask(value: unknown): value is Mask {
 
 export function portrait(mask: Mask = defaultMask, pose = 'genie') {
   const folder = mask === defaultMask ? '' : 'masks/' + mask + '/'
-  return import.meta.env.BASE_URL + 'art/' + folder + pose + '.webp'
+  return import.meta.env.BASE_URL + 'assets/sprites/art/' + folder + pose + '.webp'
 }
 
 export type Mood = 'comedy' | 'tragedy' | 'preview'

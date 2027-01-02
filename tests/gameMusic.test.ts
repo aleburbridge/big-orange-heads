@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import running from '../assets/sound/temple-run/running.webm'
+import running from '../assets/audio/temple-run/running.webm'
 import { createGameMusic, gameMusic, musicMode } from '../src/gameMusic'
 import type { Phase, RoundCue } from '../src/messages'
 
@@ -109,7 +109,7 @@ it('loads each game once, changes the mix in place and fades the loop on results
   next.setMode('waiting')
   await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(3))
   expect(fetch).toHaveBeenCalledTimes(2)
-  expect(fetch).toHaveBeenLastCalledWith(import.meta.env.BASE_URL + 'music/lasvegas.webm')
+  expect(fetch).toHaveBeenLastCalledWith(import.meta.env.BASE_URL + 'assets/audio/music/lasvegas.webm')
   expect(ctx.createWaveShaper).toHaveBeenCalledTimes(2)
   expect(ctx.createConvolver).toHaveBeenCalledOnce()
   next.dispose()
@@ -124,7 +124,7 @@ it('loads each game once, changes the mix in place and fades the loop on results
   ]) {
     const round = createGameMusic(game)!
     round.setMode('waiting')
-    expect(fetch).toHaveBeenLastCalledWith(import.meta.env.BASE_URL + 'music/' + file + '.webm')
+    expect(fetch).toHaveBeenLastCalledWith(import.meta.env.BASE_URL + 'assets/audio/music/' + file + '.webm')
     round.dispose()
   }
   expect(ctx.createWaveShaper).toHaveBeenCalledTimes(2)

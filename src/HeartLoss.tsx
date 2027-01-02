@@ -11,7 +11,7 @@ import './heartLoss.css'
 // explosion at 1.55s, matching --hit even when the host drops a frame.
 export function prepareHeartLoss() {
   const ctx = roundAudioContext()
-  if (ctx) return loadEffect(ctx, import.meta.env.BASE_URL + 'art/heart-loss.webm')
+  if (ctx) return loadEffect(ctx, import.meta.env.BASE_URL + 'assets/audio/art/heart-loss.webm')
 }
 
 function useHeartSound(paused: boolean) {

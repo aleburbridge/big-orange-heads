@@ -137,7 +137,7 @@ try {
   await host.getByRole('heading', { name: 'Big Orange Heads', exact: true }).waitFor()
   await host.getByRole('heading', { name: 'Scan to join', exact: true }).waitFor()
   assert.equal(await host.locator('.masthead .cut-letter').count(), 14)
-  assert.equal(await host.locator('img[src^="/art/"]').count(), 0)
+  assert.equal(await host.locator('img[src^="/assets/sprites/art/"]').count(), 0)
   assert.equal(await host.getByRole('button', { name: 'How to play' }).count(), 0)
   await host.getByLabel('Connections').click()
   const link = await host.locator('.join-link').innerText()

@@ -1,6 +1,6 @@
 import * as T from 'three'
-import splash from './splash.png'
-import wake from './wake.png'
+import splash from '../../assets/sprites/showdown/splash.webp'
+import wake from '../../assets/sprites/showdown/wake.webp'
 import { cell, segments, seaLevel, originZ, waveHeights, surfaceHeight } from './waves'
 
 export const oceanBackground = 0x002080

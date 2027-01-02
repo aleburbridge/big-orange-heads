@@ -33,11 +33,11 @@
 }
 .orrery .atlas {
   --depth: 21;
-  background-image: url('./atlas.webp');
+  background-image: url('../../assets/sprites/sky/atlas.webp');
 }
 .orrery .orbits {
   --depth: 14;
-  background-image: url('./orbits.webp');
+  background-image: url('../../assets/sprites/sky/orbits.webp');
 }
 .orrery .planets {
   --depth: 7;
@@ -55,7 +55,7 @@
   top: calc(var(--axis) + 125.47vw);
   width: 9vw;
   aspect-ratio: 1;
-  background-image: url('/art/planet.webp');
+  background-image: url('../../assets/sprites/art/planet.webp');
   rotate: -14deg;
 }
 .orrery .planets::after {
@@ -63,14 +63,14 @@
   top: calc(var(--axis) - 9vw);
   width: 26vw;
   aspect-ratio: 421/160;
-  background-image: url('/art/saturn.webp');
+  background-image: url('../../assets/sprites/art/saturn.webp');
   rotate: -32deg;
 }
 .orrery::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: url('./film.svg');
+  background: url('../../assets/sprites/sky/film.svg');
   mix-blend-mode: overlay;
   opacity: 0.4;
 }
@@ -84,7 +84,7 @@
     top: calc(5vw + var(--axis));
     width: 110vw;
     aspect-ratio: 110/248;
-    mask: url('./outer-orbits.svg') center/contain no-repeat;
+    mask: url('../../assets/sprites/sky/outer-orbits.svg') center/contain no-repeat;
     background: var(--gilt) center/cover;
     opacity: 0.64;
   }

@@ -1,7 +1,7 @@
 .host {
-  --parchment: url('/art/cream.webp');
-  --brass: url('/art/gold.webp');
-  --velvet: url('/art/plum.webp');
+  --parchment: url('../assets/sprites/art/cream.webp');
+  --brass: url('../assets/sprites/art/gold.webp');
+  --velvet: url('../assets/sprites/art/plum.webp');
   --ivory: #faefd9;
   --ochre: #f1b93d;
   --seal: #a1372e;

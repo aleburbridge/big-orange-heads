@@ -1,6 +1,6 @@
 .round-panel.iq-recap {
-  --curtain: url('/art/vaudeville/trim.webp');
-  --stock-print: url('/art/vaudeville/stock.webp');
+  --curtain: url('../assets/sprites/art/vaudeville/trim.webp');
+  --stock-print: url('../assets/sprites/art/vaudeville/stock.webp');
   overflow: clip;
   background: #090716b8;
   isolation: isolate;
@@ -41,7 +41,7 @@
   top: 10%;
   width: min(20%, 26cqh);
   aspect-ratio: 1.52;
-  background: url('/art/iris.webp') center / contain no-repeat;
+  background: url('../assets/sprites/art/iris.webp') center / contain no-repeat;
   left: 4%;
   rotate: -12deg;
   filter: drop-shadow(0 0.7cqh 0.6cqh #060519a1);
@@ -58,7 +58,7 @@
 }
 .iq-mouth::before {
   background:
-    url('/art/vaudeville/eyes.webp') center 4.2% / auto 9.8% repeat,
+    url('../assets/sprites/art/vaudeville/eyes.webp') center 4.2% / auto 9.8% repeat,
     var(--stock-print) center / auto 27%,
     var(--red) center / cover #ffcced;
   background-blend-mode: overlay, multiply, multiply;
@@ -201,7 +201,7 @@
     position: absolute;
     inset: 0.4% 0 69%;
     z-index: -1;
-    background: url('/art/butterfly.webp') center / 61cqh 29cqh no-repeat;
+    background: url('../assets/sprites/art/butterfly.webp') center / 61cqh 29cqh no-repeat;
   }
 }
 .iq-ticket strong {

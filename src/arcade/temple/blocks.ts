@@ -1,63 +1,25 @@
-import anvil from '../../../assets/temple/26.2/models/block/anvil.json'
-import iron from '../../../assets/temple/26.2/models/block/template_anvil.json'
-import post from '../../../assets/temple/26.2/models/block/fence_post.json'
-import side from '../../../assets/temple/26.2/models/block/fence_side.json'
-import oakPost from '../../../assets/temple/26.2/models/block/oak_fence_post.json'
-import oakSide from '../../../assets/temple/26.2/models/block/oak_fence_side.json'
+import anvil from '../../../assets/models/temple/anvil.glb?geometry'
+import post from '../../../assets/models/temple/post.glb?geometry'
+import connected from '../../../assets/models/temple/connected.glb?geometry'
 import { texture } from './art'
 import { surface } from './worldTextures'
 
-// The supplied block models use sixteenths, +Y up, +Z south (toward the camera).
-// Each bit selects the high end of an element's X, Y or Z interval. Corners
-// start at the upper left when looking at the face from outside the block.
-const corners = {
-  south: [6, 7, 5, 4],
-  north: [3, 2, 0, 1],
-  west: [2, 6, 4, 0],
-  east: [7, 3, 1, 5],
-  up: [2, 3, 7, 6],
-  down: [4, 5, 1, 0],
+type Direction = 'south' | 'north' | 'west' | 'east' | 'up' | 'down'
+type Quad = {
+  dir: Direction
+  indices: [number, number, number, number]
+  name: string
+  u: number
+  v: number
+  r: number
+  b: number
 }
-type Direction = keyof typeof corners
-type Face = { texture: string; uv: number[]; rotation?: number }
-type Element = { from: number[]; to: number[]; faces: Partial<Record<Direction, Face>> }
+type Block = { vertices: { x: number; y: number; z: number }[]; faces: Quad[] }
 
-function model(elements: Element[], materials: Record<string, string>) {
-  const vertices: { x: number; y: number; z: number }[] = []
-  const faces = []
-  for (const { from, to, faces: sides } of elements) {
-    const base = vertices.length
-    for (let i = 0; i < 8; i++) {
-      vertices.push({
-        x: ((i & 1 ? to : from)[0] - 8) / 16,
-        y: (i & 2 ? to : from)[1] / 16,
-        z: ((i & 4 ? to : from)[2] - 8) / 16,
-      })
-    }
-    for (const dir of Object.keys(sides) as Direction[]) {
-      const face = sides[dir]!
-      const [u, v, r, b] = face.uv
-      const turns = (face.rotation ?? 0) / 90
-      // Rotate the vertex order so mirrored UVs and quarter turns both survive.
-      const indices = corners[dir].map((_, i, order) => base + order[(i + turns) % 4])
-      const name = materials[face.texture.slice(1)].split('/').pop()!
-      faces.push({ dir, indices, name, u, v, r, b })
-    }
-  }
-  return { vertices, faces }
-}
-
-export const blocks = {
-  anvil: model(iron.elements, { ...iron.textures, ...anvil.textures }),
-  post: model(post.elements, oakPost.textures),
-  // Two neighboring oak posts each supply their own half of the rails.
-  connected: model([...post.elements, ...side.elements], { ...oakPost.textures, ...oakSide.textures }),
-}
+export const blocks = { anvil, post, connected } as Record<'anvil' | 'post' | 'connected', Block>
 
 type Point = { x: number; y: number; scale: number }
 type Project = (x: number, y: number, z: number) => Point
-type Block = ReturnType<typeof model>
-type Quad = Block['faces'][number]
 
 const tiles = new Map<string, Uint8ClampedArray>()
 function tile(name: string) {

@@ -3,7 +3,8 @@ import { worldRenderer } from '../../worldRenderer'
 import { worldAssets } from '../../worldAssets'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { hz, type Frame } from './match'
-import bonusesUrl from '../../../assets/penguins/powerups/bonuses.glb?url'
+import penguinUrl from '../../../assets/models/penguins/penguin.glb?url'
+import bonusesUrl from '../../../assets/models/penguins/powerups/bonuses.glb?url'
 import { pickups, fromMission, playerScale, mapScale, reach, projectileRadius } from './ice'
 import { terrain } from './terrain'
 import { asset, type Camera } from './view'
@@ -18,17 +19,17 @@ export async function scene(signal: AbortSignal, canvas: HTMLCanvasElement, reus
   signal.addEventListener('abort', dispose, { once: true })
   const texture = (name: string) => textureFrom(asset(name))
   const [model, ice, drifts, rock, wall, water, snow, bonuses, skins] = await Promise.all([
-    modelFrom(asset('penguin.glb')),
-    texture('snow1.jpg'),
-    texture('snow4.jpg'),
-    texture('rock1.jpg'),
-    texture('glace02.jpg'),
-    texture('blue_water.png'),
-    texture('neige.jpg'),
+    modelFrom(penguinUrl),
+    texture('snow1.webp'),
+    texture('snow4.webp'),
+    texture('rock1.webp'),
+    texture('glace02.webp'),
+    texture('blue_water.webp'),
+    texture('neige.webp'),
     modelFrom(bonusesUrl),
     Promise.all(
       ['player2', 'player3', 'player4'].map((name) =>
-        Promise.all([texture(name + '.png'), texture(name + '-hit.png')]),
+        Promise.all([texture(name + '.webp'), texture(name + '-hit.webp')]),
       ),
     ),
   ])

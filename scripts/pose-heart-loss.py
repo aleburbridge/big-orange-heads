@@ -1,10 +1,14 @@
-"""Print the two reaction poses from assets/genie.blend without changing the gallery."""
+"""Print the two reaction poses from genie.blend without changing the gallery."""
 
-import json
+import sys
 from pathlib import Path
 
 import bpy
 from mathutils import Vector
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from genie_glb import export, write_glb
 
 # Coordinates are measured in the mask printer's canvas. Sculpt the right
 # cheek and mirror across the nose, preserving the original panel joins.
@@ -299,5 +303,11 @@ pose(
 )
 lips("plague", 725, 660, 0.83)
 lips("majora", 671, 260, 0.88)
-path = Path(__file__).resolve().parents[1] / "src/genie/pieces/reactions.json"
-path.write_text(json.dumps(poses, separators=(",", ":")) + "\n")
+meshes = {}
+for name, shapes in poses.items():
+    shell = export(bpy.data.objects[name])
+    meshes[name] = dict(vertices=shell["vertices"], faces=shell["faces"],
+                        grin=shapes["grin"], scowl=shapes["scowl"])
+    if "lips" in shapes:
+        meshes[name + "-lips"] = shapes["lips"]
+write_glb("pieces/reactions.glb", meshes)

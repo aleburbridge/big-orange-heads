@@ -1,18 +1,18 @@
 import { loadEffect, lobbyMuted, roundAudioContext, startClip, unlockRoundAudio } from './audio'
 import { selectionSound } from './selectionSounds'
-import highlight from '../assets/sound/highlight-1.webm'
-import tarot1 from '../assets/sound/tarot-1.webm'
-import tarot2 from '../assets/sound/tarot-2.webm'
-import tarot3 from '../assets/sound/tarot-3.webm'
-import foil1 from '../assets/sound/instruments/foil-1.webm'
-import foil2 from '../assets/sound/instruments/foil-2.webm'
-import foil3 from '../assets/sound/instruments/foil-3.webm'
-import foil4 from '../assets/sound/instruments/foil-4.webm'
-import foil5 from '../assets/sound/instruments/foil-5.webm'
-import trumpet1 from '../assets/sound/instruments/trumpet-1.webm'
-import trumpet2 from '../assets/sound/instruments/trumpet-2.webm'
-import trumpet3 from '../assets/sound/instruments/trumpet-3.webm'
-import trumpet4 from '../assets/sound/instruments/trumpet-4.webm'
+import highlight from '../assets/audio/highlight-1.webm'
+import tarot1 from '../assets/audio/tarot-1.webm'
+import tarot2 from '../assets/audio/tarot-2.webm'
+import tarot3 from '../assets/audio/tarot-3.webm'
+import foil1 from '../assets/audio/instruments/foil-1.webm'
+import foil2 from '../assets/audio/instruments/foil-2.webm'
+import foil3 from '../assets/audio/instruments/foil-3.webm'
+import foil4 from '../assets/audio/instruments/foil-4.webm'
+import foil5 from '../assets/audio/instruments/foil-5.webm'
+import trumpet1 from '../assets/audio/instruments/trumpet-1.webm'
+import trumpet2 from '../assets/audio/instruments/trumpet-2.webm'
+import trumpet3 from '../assets/audio/instruments/trumpet-3.webm'
+import trumpet4 from '../assets/audio/instruments/trumpet-4.webm'
 
 // Cancel a late decode as well as a playing voice when its owner goes away.
 function oneShot(url: string, gesture = false) {
@@ -87,7 +87,7 @@ export function prepareVictory() {
   // Each cue can retry independently if it failed to load during the match.
   return Promise.all(
     ['success.webm', 'invincibility.webm'].map((file) =>
-      loadEffect(ctx, import.meta.env.BASE_URL + 'music/' + file),
+      loadEffect(ctx, import.meta.env.BASE_URL + 'assets/audio/music/' + file),
     ),
   )
 }

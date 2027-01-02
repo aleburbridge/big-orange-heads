@@ -114,8 +114,8 @@ function Spell({ mask = defaultMask, paused }: Pick<Props, 'mask' | 'paused'>) {
       >
         <source
           media="(prefers-reduced-motion: no-preference)"
-          src={import.meta.env.BASE_URL + 'art/head-smoke.mp4'}
-          type="video/mp4"
+          src={import.meta.env.BASE_URL + 'assets/sprites/art/head-smoke.webm'}
+          type="video/webm"
         />
       </video>
     </>

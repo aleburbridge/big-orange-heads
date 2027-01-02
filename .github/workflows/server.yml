@@ -42,6 +42,10 @@ jobs:
       - name: Select stable Rust
         run: rustup default stable
       - run: npm ci
+      - name: Check asset formats and placement
+        run: |
+          cargo test --locked --manifest-path scripts/asset-lint/Cargo.toml
+          npm run asset-lint
       - run: npm test
       - run: cargo test --locked --manifest-path server/Cargo.toml
       - name: Build and smoke-test the native app

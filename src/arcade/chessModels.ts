@@ -9,7 +9,7 @@ export function chessModel(code: string, rotating: boolean) {
   const key = color + '-' + code.toLowerCase() + (rotating ? '' : '-still')
   const cached = models.get(key)
   if (cached) return cached
-  const loaded = decodeImage(import.meta.env.BASE_URL + 'art/chess/' + key + '.webp').then(
+  const loaded = decodeImage(import.meta.env.BASE_URL + 'assets/sprites/art/chess/' + key + '.webp').then(
     (image) => 'url("' + image.src + '")',
     () => undefined,
   )

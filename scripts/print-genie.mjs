@@ -48,10 +48,10 @@ try {
       return img
     }
     const [print, gallop, surround, saturn] = await Promise.all([
-      clipping('/assets/portraits/steeplechase.png'),
-      clipping('/race/genie.webp'),
-      clipping('/assets/portraits/surround.webp'),
-      clipping('/art/saturn.webp'),
+      clipping('/assets/sprites/portraits/steeplechase.webp'),
+      clipping('/assets/sprites/race/genie.webp'),
+      clipping('/assets/sprites/portraits/surround.webp'),
+      clipping('/assets/sprites/art/saturn.webp'),
     ])
     // Clip the supplied print at its original resolution, leaving the lettering outside.
     const human = canvas(384, 384)
@@ -77,7 +77,7 @@ try {
     jockey.drawImage(horse, 0, 0)
     jockey.drawImage(human, 114, 9, 132, 132)
 
-    const nokia = await clipping('/assets/portraits/nokia.png')
+    const nokia = await clipping('/assets/sprites/portraits/nokia.webp')
     art.phone = canvas(252, 566)
     const handset = art.phone.getContext('2d')
     handset.translate(-118, -27)
@@ -97,9 +97,9 @@ try {
     oracle.scale(-1, 1)
     oracle.drawImage(saturn, -210, -80)
 
-    const knight = await clipping('/assets/chess/knight.png')
+    const knight = await clipping('/assets/sprites/chess/knight.webp')
 
-    const photo = await clipping('/assets/portraits/stetson.jpg')
+    const photo = await clipping('/assets/sprites/portraits/stetson.webp')
     const stetson = canvas(526, 296)
     const brim = stetson.getContext('2d')
     brim.translate(-40, -11)
@@ -160,7 +160,7 @@ try {
 
     // The No. 100 illustration hangs by its cuff in the 1910 catalogue.
     // Turn it upright with its thumb toward the Steeplechase Face.
-    const drawing = await clipping('/assets/portraits/spalding-glove.png')
+    const drawing = await clipping('/assets/sprites/portraits/spalding-glove.webp')
     art.humanGlove = canvas(400, 480)
     const ink = art.humanGlove.getContext('2d')
     ink.setTransform(-1, 0, 0, -1, 375, 492)
@@ -207,8 +207,8 @@ try {
     return Object.entries(art).map(([name, c]) => [name, c.toDataURL('image/webp', 0.96)])
   })
   for (const [name, data] of images) {
-    await mkdir('public/art/' + name.slice(0, name.lastIndexOf('/') + 1), { recursive: true })
-    await writeFile('public/art/' + name + '.webp', Buffer.from(data.split(',')[1], 'base64'))
+    await mkdir('assets/sprites/art/' + name.slice(0, name.lastIndexOf('/') + 1), { recursive: true })
+    await writeFile('assets/sprites/art/' + name + '.webp', Buffer.from(data.split(',')[1], 'base64'))
   }
 } finally {
   await browser.close()

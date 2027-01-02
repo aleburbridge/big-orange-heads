@@ -70,7 +70,7 @@ const frame = () => new Promise<number>((resolve) => requestAnimationFrame(resol
 async function warm() {
   preload()
   const cat = new Image()
-  cat.src = '/temple/cat-poses.webp'
+  cat.src = import.meta.env.BASE_URL + 'assets/sprites/temple/cat-poses.webp'
   await cat.decode()
   while (!artReady()) await frame()
   for (let i = 0; i < frames.length; i += 5) {
@@ -94,8 +94,8 @@ async function run() {
 // Only the replay bundle labels the source textures.
 const labels = new WeakMap<object, string>()
 function identify() {
-  for (const path of Object.keys(import.meta.glob('../assets/temple/26.2/textures/**/*.png'))) {
-    const key = path.split('/').pop()!.slice(0, -4)
+  for (const path of Object.keys(import.meta.glob('../assets/sprites/temple/26.2/textures/**/*.webp'))) {
+    const key = path.split('/').pop()!.slice(0, -5)
     labels.set(texture(key), key)
   }
 }

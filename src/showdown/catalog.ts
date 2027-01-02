@@ -1,4 +1,4 @@
-import running from '../../assets/sound/temple-run/running.webm'
+import running from '../../assets/audio/temple-run/running.webm'
 import { penguinController, startPenguins } from '../arcade/penguins'
 import { validatePenguins } from '../arcade/penguins/match'
 import { startTemple, templeController } from '../arcade/temple'

@@ -2,7 +2,7 @@ import { gameAudio } from '../gameAudio'
 import type { Course } from './course'
 import { experience, hz, introTicks, recoveryTicks, type Frame } from './match'
 
-const base = import.meta.env.BASE_URL + 'temple/'
+const base = import.meta.env.BASE_URL + 'assets/sprites/temple/'
 
 // Only the noninteractive arrival and winning cutaway use footage. Rendering
 // the live scene also covers reduced motion, blocked autoplay and slow loads.
@@ -11,7 +11,7 @@ export function cutaways(reduced: MediaQueryList, preload = true) {
   clip.muted = true
   clip.playsInline = true
   clip.preload = 'auto'
-  if (preload && !reduced.matches) clip.src = base + 'scenes.mp4'
+  if (preload && !reduced.matches) clip.src = base + 'scenes.webm'
   let playing = false
   function pause() {
     if (playing) clip.pause()
@@ -24,7 +24,7 @@ export function cutaways(reduced: MediaQueryList, preload = true) {
         pause()
         return
       }
-      if (!clip.src) clip.src = base + 'scenes.mp4'
+      if (!clip.src) clip.src = base + 'scenes.webm'
       const time = intro ? f.tick / hz : (introTicks + f.ending) / hz
       if (clip.readyState && Math.abs(clip.currentTime - time) > 0.15 && !clip.seeking)
         clip.currentTime = time

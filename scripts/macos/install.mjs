@@ -57,7 +57,7 @@ try {
         'png',
         '-Z',
         String(size * scale),
-        'public/art/orange.webp',
+        'assets/sprites/art/orange.webp',
         '--out',
         path.join(icons, name),
       ])

@@ -3,7 +3,7 @@ import { blastRadius, blastTicks, hz, knockback, type Frame } from './match'
 import { pickups, halfDepth, halfWidth, projectileRadius } from './ice'
 import type { scene } from './scene'
 
-export const asset = (name: string) => import.meta.env.BASE_URL + 'penguins/' + name
+export const asset = (name: string) => import.meta.env.BASE_URL + 'assets/sprites/penguins/' + name
 
 type Pen = CanvasRenderingContext2D
 export type Camera = ReturnType<typeof camera>
@@ -56,14 +56,14 @@ export function display(canvas: HTMLCanvasElement, reuseFor?: HTMLElement) {
   const c = canvas.getContext('2d')!
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const icons = [
-    'pingouinMort.png',
-    'crossHair.png',
-    'fleche.png',
-    'bonusdemo1.png',
-    'bonusdemo2.png',
-    'bonusdemo3.png',
-    'poisson1.png',
-    'poisson2.png',
+    'pingouinMort.webp',
+    'crossHair.webp',
+    'fleche.webp',
+    'bonusdemo1.webp',
+    'bonusdemo2.webp',
+    'bonusdemo3.webp',
+    'poisson1.webp',
+    'poisson2.webp',
   ].map((name) => preloadImage(asset(name)))
   const [fallen, sight, arrow, dynamite, bomb, burst, fishA, fishB] = icons
   const badges = { dynamite, bomb, burst }

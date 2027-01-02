@@ -6,55 +6,55 @@
   background: center/contain no-repeat;
 }
 .scrap-hand {
-  background-image: var(--genie-hand, url('/art/hand.webp'));
+  background-image: var(--genie-hand, url('../assets/sprites/art/hand.webp'));
 }
 .scrap-point {
-  background-image: var(--genie-point, url('/art/point.webp'));
+  background-image: var(--genie-point, url('../assets/sprites/art/point.webp'));
   scale: -1 1;
 }
 .scrap-peel {
-  background-image: url('/race/banana.webp');
+  background-image: url('../assets/sprites/race/banana.webp');
 }
 .scrap-genie {
-  background-image: var(--genie-icon, url('/art/genie.webp'));
+  background-image: var(--genie-icon, url('../assets/sprites/art/genie.webp'));
 }
 .scrap-orange {
-  background-image: url('/art/human-orange.webp');
+  background-image: url('../assets/sprites/art/human-orange.webp');
 }
 .phone[data-genie] {
   --player-icon: var(--genie-icon);
 }
 .scrap-human {
-  background-image: var(--player-icon, var(--human-icon, url('/art/human.webp')));
+  background-image: var(--player-icon, var(--human-icon, url('../assets/sprites/art/human.webp')));
 }
 .scrap-horse {
-  background-image: url('/art/horse.webp');
+  background-image: url('../assets/sprites/art/horse.webp');
 }
 .scrap-eye {
-  background-image: url('/art/eye.webp');
+  background-image: url('../assets/sprites/art/eye.webp');
 }
 .scrap-phone {
-  background-image: url('/art/phone.webp');
+  background-image: url('../assets/sprites/art/phone.webp');
 }
 .scrap-chess {
-  background-image: var(--genie-chess, url('/art/chess.webp'));
+  background-image: var(--genie-chess, url('../assets/sprites/art/chess.webp'));
 }
 .scrap-grin {
-  background-image: url('/art/grin.webp');
+  background-image: url('../assets/sprites/art/grin.webp');
 }
 .scrap-coin {
-  background-image: url('/art/coin.webp');
+  background-image: url('../assets/sprites/art/coin.webp');
 }
 .scrap-saturn {
-  background-image: url('/art/saturn.webp');
+  background-image: url('../assets/sprites/art/saturn.webp');
 }
 .scrap-lamp {
-  background-image: url('/art/lamp.webp');
+  background-image: url('../assets/sprites/art/lamp.webp');
 }
 .scrap-planet {
-  background-image: url('/art/planet.webp');
+  background-image: url('../assets/sprites/art/planet.webp');
 }
 .scrap-dragon {
-  background-image: url('/art/dragon.webp');
+  background-image: url('../assets/sprites/art/dragon.webp');
   aspect-ratio: 1.5;
 }

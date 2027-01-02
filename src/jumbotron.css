@@ -21,7 +21,7 @@
   left: 49%;
   width: 2.6%;
   height: calc(100cqh + 160px);
-  background: url('./forum-rope.svg') center bottom / 100% auto repeat-y;
+  background: url('../assets/sprites/forum-rope.svg') center bottom / 100% auto repeat-y;
   transform-origin: center bottom;
   transform: translateZ(-10cqw) rotate(4deg);
   pointer-events: none;

@@ -20,7 +20,7 @@ async function checkClipWeights() {
   })
   const actions = vi.spyOn(T.AnimationMixer.prototype, 'clipAction')
   try {
-    const bytes = await readFile('src/showdown/bumper.glb')
+    const bytes = await readFile('assets/models/showdown/bumper.glb')
     const models = await new GLTFLoader().parseAsync(new Uint8Array(bytes).buffer, '')
     for (let seat = 0; seat < 8; seat++) {
       actions.mockClear()

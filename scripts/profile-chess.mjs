@@ -50,7 +50,7 @@ for (const role of ['phone', 'host']) {
     page.on('pageerror', console.error)
     await page.route('**/*', (route) => {
       const path = new URL(route.request().url()).pathname
-      if (path.startsWith('/art/')) return route.fulfill({ path: 'public' + path })
+      if (path.startsWith('/assets/')) return route.fulfill({ path: path.slice(1) })
       if (path === '/game.js') return route.fulfill({ body: output[0].code, contentType: 'text/javascript' })
       if (path === '/game.css')
         return route.fulfill({
@@ -217,7 +217,7 @@ async function inspect(page, dev, role, measure) {
   })
   // The old loader walks the GLB scene in order, skipping the unused black king.
   if (assets.strips.length) {
-    const glb = await readFile('assets/chess/chess_models.glb')
+    const glb = await readFile('assets/models/chess/chess_models.glb')
     const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)))
     const names = json.scenes[json.scene].nodes.map((i) => json.nodes[i].name).filter((name) => name !== 'k')
     assets.strips.forEach((row, i) => (row.model = names[i]))

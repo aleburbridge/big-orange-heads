@@ -37,7 +37,7 @@ it('plays Success only on the final win and starts confetti with the music', asy
     const endRound = playVictory({ current: 0 }, false, confetti)
     await clips
     await Promise.resolve()
-    expect(fetch).toHaveBeenCalledWith(import.meta.env.BASE_URL + 'music/invincibility.webm')
+    expect(fetch).toHaveBeenCalledWith(import.meta.env.BASE_URL + 'assets/audio/music/invincibility.webm')
     expect(starts).toEqual([[music, 11]])
     expect(confetti).not.toHaveBeenCalled()
     ctx.currentTime = 11

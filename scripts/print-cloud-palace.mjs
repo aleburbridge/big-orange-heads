@@ -9,7 +9,7 @@ try {
   const page = await browser.newPage({ viewport })
   await page.route('http://study.test/**', (route) => {
     const path = new URL(route.request().url()).pathname
-    if (/^\/public\/art\/[\w-]+\.webp$/.test(path)) return route.fulfill({ path: path.slice(1) })
+    if (/^\/assets\/sprites\/art\/[\w-]+\.webp$/.test(path)) return route.fulfill({ path: path.slice(1) })
     return route.fulfill({
       contentType: 'text/html',
       body: '<body style="margin:0"><main style="height:100vh"></main></body>',
@@ -26,10 +26,10 @@ try {
   // The controller positions the two planets separately and reuses its own loose stars.
   const names = phone ? ['meteors', 'atlas', 'orbits', null, null] : ['stars', 'moon', 'far', 'near']
   if (sheets.length !== names.length) throw Error('Check the sky layer order in docs/backdrops.js')
-  await mkdir('src/sky', { recursive: true })
+  await mkdir('assets/sprites/sky', { recursive: true })
   for (const [i, name] of names.entries()) {
     if (!name) continue
-    await writeFile('src/sky/' + name + '.webp', Buffer.from(sheets[i].split(',')[1], 'base64'))
+    await writeFile('assets/sprites/sky/' + name + '.webp', Buffer.from(sheets[i].split(',')[1], 'base64'))
   }
 } finally {
   await browser.close()

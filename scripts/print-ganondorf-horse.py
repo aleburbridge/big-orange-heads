@@ -1,6 +1,6 @@
 """Print the supplied Gallop action for Ready, phones and the track views.
 
-blender -b assets/race/ganondorf-horse.blend --python-exit-code 1 -P scripts/print-ganondorf-horse.py
+blender -b "$BOH_BLENDER/race/ganondorf-horse.blend" --python-exit-code 1 -P scripts/print-ganondorf-horse.py
 """
 
 import sys
@@ -13,7 +13,7 @@ import numpy as np
 from mathutils import Vector
 
 scene = bpy.context.scene
-output = Path(__file__).resolve().parents[1] / "public/race"
+output = Path(__file__).resolve().parents[1] / "assets/sprites/race"
 scene.render.engine = "BLENDER_WORKBENCH"
 scene.display.render_aa = "16"
 shade = scene.display.shading

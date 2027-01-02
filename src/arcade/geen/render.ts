@@ -14,7 +14,7 @@ const height = 1080
 const blue = '#9beaff',
   gold = '#ffdb66',
   white = '#fff'
-// Each scene owns three 80px rows of tiles.png. Record the source size
+// Each scene owns three 80px rows of tiles.webp. Record the source size
 // and height of the walking surface below the top of the grass or trim.
 export const scenes = ['canopy', 'keep', 'ruins', 'arches', 'reef', 'orbit']
 // prettier-ignore
@@ -36,7 +36,7 @@ export function display(canvas: HTMLCanvasElement, twist = 'classic', self?: num
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   let latest: Scene | undefined
   const sprites = spriteBatch({ onReady: () => latest && draw(latest) })
-  function image(name: string, url = import.meta.env.BASE_URL + 'geen/' + name + '.png') {
+  function image(name: string, url = import.meta.env.BASE_URL + 'assets/sprites/geen/' + name + '.webp') {
     const img = sprites.load(url)
     return img.naturalWidth ? img : undefined
   }

@@ -204,7 +204,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url('/art/chart.webp') center/contain no-repeat;
+  background: url('../assets/sprites/art/chart.webp') center/contain no-repeat;
   filter: drop-shadow(0.2cqw 1cqw 1.2cqw #060d1d63);
 }
 .playbill.still .sticker {
@@ -260,7 +260,7 @@
   content: '';
   position: absolute;
   inset: -8%;
-  background: url('/art/chart.webp') center/contain no-repeat;
+  background: url('../assets/sprites/art/chart.webp') center/contain no-repeat;
   transform: translateZ(-5cqw) rotate(-19deg);
 }
 .victory .genie-scene,

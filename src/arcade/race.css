@@ -1,7 +1,7 @@
 /* Nakayama broadcast and the private race card share the same silk numbers. */
 @font-face {
   font-family: 'Race Gothic';
-  src: url('/race/DotGothic16-Regular.ttf') format('truetype');
+  src: url('../../assets/fonts/DotGothic16-Regular.ttf') format('truetype');
   font-display: swap;
 }
 .ar-race,
@@ -93,7 +93,7 @@
   flex: none;
   width: 1em;
   height: 1em;
-  background: var(--race-numbers, url('/race/numbers.png')) 0 0 / 100% 800% no-repeat;
+  background: var(--race-numbers, url('../../assets/sprites/race/numbers.webp')) 0 0 / 100% 800% no-repeat;
   image-rendering: pixelated;
 }
 .ar-steed {
@@ -101,13 +101,13 @@
   flex: none;
   height: min(100%, 21cqh, 13.5cqw);
   aspect-ratio: 3 / 2;
-  background: var(--race-runners, url('/race/runners.png')) 0 0 / 400% 800% no-repeat;
+  background: var(--race-runners, url('../../assets/sprites/race/runners.webp')) 0 0 / 400% 800% no-repeat;
   image-rendering: pixelated;
 }
 
 .ar-steed.ar-genie-horse {
   position: relative;
-  background-image: url('/race/genie.webp');
+  background-image: url('../../assets/sprites/race/genie.webp');
   background-size: 2400% 100%;
   aspect-ratio: 4 / 3;
   filter: drop-shadow(0 0.5cqh 0 #001a17a8);
@@ -118,11 +118,11 @@
   inset: -18% 0 auto;
   aspect-ratio: 384 / 300;
   scale: -1 1;
-  background: var(--genie-rider, url('/art/genieHorse.webp')) center / contain no-repeat;
+  background: var(--genie-rider, url('../../assets/sprites/art/genieHorse.webp')) center / contain no-repeat;
 }
 /* The phone keeps the notebook and the TV owns the full results table. */
 .phone[data-game='horseRace'] > :is(.cue-result, .cue-return) {
-  background: #8a4c0f url('/race/wall.png') center / 132px;
+  background: #8a4c0f url('../../assets/sprites/race/wall.webp') center / 132px;
   image-rendering: pixelated;
   font-family: 'Race Gothic', monospace;
 }
@@ -132,7 +132,7 @@
   rotate: none;
   clip-path: none;
   color: #29180e;
-  background: url('/race/paper.png') center / 100% 100%;
+  background: url('../../assets/sprites/race/paper.webp') center / 100% 100%;
   text-transform: none;
   font:
     bold min(8cqw, 9cqh)/1.25 'Race Gothic',
@@ -157,7 +157,7 @@
   color: #fff867;
   background: #522d12;
   border: 6px solid transparent;
-  border-image: url('/race/wood.png') 6 fill / 6px;
+  border-image: url('../../assets/sprites/race/wood.webp') 6 fill / 6px;
 }
 .phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner strong {
   display: contents;
@@ -170,21 +170,22 @@
   margin-bottom: 4%;
   width: 50%;
   aspect-ratio: 3 / 2;
-  background: var(--race-runners, url('/race/runners.png')) 0 var(--silk, 0%) / 400% 800% no-repeat;
+  background: var(--race-runners, url('../../assets/sprites/race/runners.webp')) 0 var(--silk, 0%) / 400% 800%
+    no-repeat;
 }
 .phone[data-game='horseRace'][data-genie] > :is(.cue-result, .cue-return) .round-banner strong::after {
   width: 60%;
   aspect-ratio: 1;
   scale: -1 1;
   background:
-    var(--genie-rider, url('/art/genieHorse.webp')) center 90% / 100% auto no-repeat,
-    url('/race/genie.webp') 0 bottom / 2400% 75% no-repeat;
+    var(--genie-rider, url('../../assets/sprites/art/genieHorse.webp')) center 90% / 100% auto no-repeat,
+    url('../../assets/sprites/race/genie.webp') 0 bottom / 2400% 75% no-repeat;
   filter: drop-shadow(0 2px 0 #001a17a8);
 }
 .phone[data-game='horseRace'] > :is(.cue-result, .cue-return) .round-banner::after {
   content: '';
   grid-area: 3 / 1;
-  background: url('/race/paddock.png') center / 100% 100%;
+  background: url('../../assets/sprites/race/paddock.webp') center / 100% 100%;
   display: block;
   aspect-ratio: 120 / 65;
   margin-top: 0.6em;
@@ -192,14 +193,14 @@
 }
 /* The player bar stays above the controls. */
 .phone:has(.ar-race-pad:not([hidden])) {
-  background: #8a4c0f url('/race/wall.png') 0 0 / 132px;
+  background: #8a4c0f url('../../assets/sprites/race/wall.webp') 0 0 / 132px;
   gap: 8px;
 }
 .phone:has(.ar-race-pad:not([hidden])) .phone-bar::before,
 .ar-hint,
 .ar .ar-pick {
   border: 10px solid transparent;
-  border-image: url('/race/wood.png') 6 fill / 10px;
+  border-image: url('../../assets/sprites/race/wood.webp') 6 fill / 10px;
   background: #542808;
   image-rendering: pixelated;
 }
@@ -227,7 +228,7 @@
   color: #241709;
 }
 .ar-book {
-  background: url('/race/paper.png') center/100% 100% no-repeat;
+  background: url('../../assets/sprites/race/paper.webp') center/100% 100% no-repeat;
   padding: min(5cqh, 8cqw) 18% min(5cqh, 8cqw) 16%;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto min(2.4cqh, 4cqw);
@@ -253,7 +254,7 @@
 .ar-mount {
   display: grid;
   place-items: center;
-  background: url('/race/paddock.png') center/100% 100% no-repeat;
+  background: url('../../assets/sprites/race/paddock.webp') center/100% 100% no-repeat;
   border: 3px double #563b22;
   overflow: hidden;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -319,7 +320,7 @@
   grid-template-rows: auto minmax(0, 1fr);
   gap: 0.32em;
   border: 8px solid transparent;
-  border-image: url('/race/wood.png') 6 fill / 8px;
+  border-image: url('../../assets/sprites/race/wood.webp') 6 fill / 8px;
   color: #fff9d8;
   background: #522d12;
   font-weight: bold;
@@ -352,7 +353,7 @@
   justify-items: center;
   gap: 2.6cqh;
   padding: 4cqh 2cqw;
-  background: #25160dcc url('/race/wall.png') center / 22cqh;
+  background: #25160dcc url('../../assets/sprites/race/wall.webp') center / 22cqh;
   color: #ffef8a;
   font-size: min(4.6cqw, 5.2cqh);
   text-align: center;
@@ -361,7 +362,7 @@
 .ar-paddock > :is(strong, span) {
   background: #321f12;
   border: 6px solid transparent;
-  border-image: url('/race/wood.png') 6 fill / 6px;
+  border-image: url('../../assets/sprites/race/wood.webp') 6 fill / 6px;
   padding: 0.12em 0.8em 0.23em;
 }
 .ar-paddock > span {
@@ -581,7 +582,7 @@
   content: '';
   width: min(8cqw, 32px);
   aspect-ratio: 1;
-  background: url('/race/banana.webp') center/contain no-repeat;
+  background: url('../../assets/sprites/race/banana.webp') center/contain no-repeat;
 }
 .ar-actions .ar-nitro::before,
 .ar-book.ar-boosted .ar-steed::after {
@@ -589,7 +590,7 @@
   display: block;
   width: min(12cqw, 62px);
   aspect-ratio: 2;
-  background: url('/race/nitro.webp') 0 0/800% 100% no-repeat;
+  background: url('../../assets/sprites/race/nitro.webp') 0 0/800% 100% no-repeat;
 }
 .ar-book.ar-boosted .ar-steed {
   position: relative;

@@ -1,6 +1,7 @@
 import { decodeImage } from '../imageAssets'
 
-export const raceImage = (file: string) => decodeImage(import.meta.env.BASE_URL + 'race/' + file)
+export const raceImage = (file: string) =>
+  decodeImage(import.meta.env.BASE_URL + 'assets/sprites/race/' + file)
 
 // The original sheets use the same eight silk rows for each view. Keep
 // the outline, horse and turf colors, and tint the light and dark clothing.
@@ -36,11 +37,11 @@ function recolor(image: HTMLImageElement, cell: number) {
 
 let discs: Promise<HTMLCanvasElement> | undefined
 export function numberDiscs() {
-  return (discs ??= raceImage('numbers.png').then((image) => recolor(image, 16)))
+  return (discs ??= raceImage('numbers.webp').then((image) => recolor(image, 16)))
 }
 
 export function trackRunners() {
-  return raceImage('field.png').then((image) => recolor(image, 48))
+  return raceImage('field.webp').then((image) => recolor(image, 48))
 }
 
 // The phone uses CSS sprite strips for the cards, results and Ready icon.
@@ -49,7 +50,7 @@ export function applySilks(root: HTMLElement | null) {
   if (!root) return
   phoneArt ??= Promise.all([
     numberDiscs().then((sheet) => sheet.toDataURL()),
-    raceImage('runners.png').then((image) => recolor(image, 32).toDataURL()),
+    raceImage('runners.webp').then((image) => recolor(image, 32).toDataURL()),
   ])
   void phoneArt
     .then(([numbers, runners]) => {

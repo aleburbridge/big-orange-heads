@@ -1,5 +1,5 @@
-import still from '../../../assets/temple/26.2/textures/block/lava_still.png.mcmeta?raw'
-import flow from '../../../assets/temple/26.2/textures/block/lava_flow.png.mcmeta?raw'
+import still from './data/lava_still.mcmeta?raw'
+import flow from './data/lava_flow.mcmeta?raw'
 import { texture } from './art'
 
 export const texels = 16

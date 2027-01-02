@@ -1,5 +1,5 @@
 .host:has(.cloud-palace) {
-  background: #173a45 url('./stars.webp') center/cover;
+  background: #173a45 url('../../assets/sprites/sky/stars.webp') center/cover;
 }
 .cloud-palace {
   position: absolute;
@@ -19,18 +19,18 @@
 }
 .cloud-palace .copper-moon {
   --depth: 20;
-  background: url('./moon.webp') center/contain no-repeat;
+  background: url('../../assets/sprites/sky/moon.webp') center/contain no-repeat;
   bottom: auto;
   aspect-ratio: 16/9;
   top: calc(13% - 18cqw);
 }
 .far-clouds {
   --depth: 13;
-  --bank: url('./far.webp');
+  --bank: url('../../assets/sprites/sky/far.webp');
 }
 .near-clouds {
   --depth: 4;
-  --bank: url('./near.webp');
+  --bank: url('../../assets/sprites/sky/near.webp');
 }
 .cloud-palace > :is(.far-clouds, .near-clouds) {
   top: auto;
@@ -54,7 +54,7 @@
   content: '';
   position: absolute;
   inset: -120px 0 0;
-  background: url('./film.svg');
+  background: url('../../assets/sprites/sky/film.svg');
   mix-blend-mode: overlay;
   opacity: 0.4;
 }

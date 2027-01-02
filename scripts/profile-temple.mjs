@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { parseArgs } from 'node:util'
 import { relative } from 'node:path'
 import { build } from 'vite'
+import { modelGeometry } from './genie-geometry.mjs'
 import { chromium } from 'playwright'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
@@ -249,6 +250,7 @@ async function bundle(instrument = false, guard = false) {
     configFile: false,
     logLevel: 'error',
     plugins: [
+      modelGeometry(),
       {
         name: 'temple-replay',
         enforce: 'pre',
@@ -294,8 +296,8 @@ for (const role of ['phone', 'host']) {
     let source = script
     await page.route('http://temple.test/**', (route) => {
       const url = new URL(route.request().url())
-      if (url.pathname === '/temple/cat-poses.webp')
-        return route.fulfill({ path: 'public/temple/cat-poses.webp' })
+      if (url.pathname === '/assets/sprites/temple/cat-poses.webp')
+        return route.fulfill({ path: 'assets/sprites/temple/cat-poses.webp' })
       if (url.pathname === '/race.js') return route.fulfill({ body: source, contentType: 'text/javascript' })
       return route.fulfill({
         body: '<body><script type="module" src="/race.js"></script>',

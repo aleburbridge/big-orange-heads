@@ -7,7 +7,7 @@
 }
 .sticker-geen .prop {
   inset: 12% 4% 0;
-  background: url('/geen/queen.png') center/contain no-repeat;
+  background: url('../../../assets/sprites/geen/queen.webp') center/contain no-repeat;
   image-rendering: pixelated;
 }
 /* Centre the selected portrait on the head of the 55 × 46 flight pose.
@@ -19,12 +19,12 @@
   aspect-ratio: 1;
   left: 32%;
   top: -8%;
-  background: var(--genie-icon, url('/art/genie.webp')) center/contain no-repeat;
+  background: var(--genie-icon, url('../../../assets/sprites/art/genie.webp')) center/contain no-repeat;
   image-rendering: auto;
   filter: drop-shadow(0 2px 1px #10071bb0);
 }
 .phone:not([data-genie]) .sticker-geen .prop {
-  background-image: url('/geen/worker.png');
+  background-image: url('../../../assets/sprites/geen/worker.webp');
 }
 .sticker-geen .gesture {
   display: none;
@@ -140,7 +140,7 @@ body:has(.geen-pad:not([hidden])) {
   content: '';
   width: 1.1em;
   aspect-ratio: 1;
-  background: url('/geen/berry.png') center / contain no-repeat;
+  background: url('../../../assets/sprites/geen/berry.webp') center / contain no-repeat;
   image-rendering: pixelated;
 }
 .geen-fuel {

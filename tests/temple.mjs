@@ -127,7 +127,7 @@ async function checkTempleGhosts(page, send, match, inputs) {
   await pad.waitFor()
   await page.evaluate(async () => {
     const cat = new Image()
-    cat.src = '/temple/cat-poses.webp'
+    cat.src = '/assets/sprites/temple/cat-poses.webp'
     await cat.decode()
   })
   const empty = await sample(1, [])

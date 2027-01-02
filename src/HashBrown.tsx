@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import photo from '../assets/portraits/hash-browns.png'
+import photo from '../assets/sprites/portraits/hash-browns.webp'
 
 // Keep the original photo and isolate the smile at the top of the pile.
 export function HashBrown() {

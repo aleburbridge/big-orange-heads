@@ -24,7 +24,7 @@ export async function watchMusic(page) {
       const file = files.get(this.buffer)
       if (!this.loop) {
         // A late button sound can start during the result banner too.
-        if (file?.endsWith('/music/invincibility.webm') && document.querySelector('.cue-result'))
+        if (file?.endsWith('/assets/audio/music/invincibility.webm') && document.querySelector('.cue-result'))
           window.winCues.push({ at: args[0], duration: this.buffer.duration })
         const sound = file?.match(
           /\/(tarot-\d|hover-\d|wish-click|(?:mask|ready|wish)-select-\w+?)-[^/]+\.webm$/,
@@ -42,7 +42,7 @@ export async function watchMusic(page) {
 export async function playingMusic(page, file) {
   await page.waitForFunction((file) => {
     const loop = window.loops.at(-1)
-    return loop?.file?.endsWith('/music/' + file + '.webm') && !loop.stopped
+    return loop?.file?.endsWith('/assets/audio/music/' + file + '.webm') && !loop.stopped
   }, file)
   return page.evaluate(() => window.loops.length)
 }

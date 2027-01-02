@@ -44,7 +44,7 @@
 .night-sky i {
   width: 1.5%;
   aspect-ratio: 1;
-  background: url('/art/star.webp') center/contain no-repeat;
+  background: url('../assets/sprites/art/star.webp') center/contain no-repeat;
   transform: translateZ(-9cqw);
   filter: drop-shadow(1px 2px 3px #0009);
 }
@@ -153,7 +153,7 @@
   position: absolute;
   inset: 0;
   width: 50%;
-  background: url('/art/butterfly.webp') left center/200% auto no-repeat;
+  background: url('../assets/sprites/art/butterfly.webp') left center/200% auto no-repeat;
   transform-origin: right center;
   --fold: 1;
   transform: rotateY(18deg);

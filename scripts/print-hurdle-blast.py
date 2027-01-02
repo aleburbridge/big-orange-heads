@@ -1,10 +1,11 @@
 """Build or reprint the hurdle fireball in Blender 4.5.
 
 blender -b --factory-startup --python-exit-code 1 -P scripts/print-hurdle-blast.py
-Pass assets/race/hurdle-blast.blend in place of --factory-startup to print edits.
+Pass "$BOH_BLENDER/race/hurdle-blast.blend" in place of --factory-startup to print edits.
 """
 
 from math import cos, exp, pi, sin
+from os import environ
 from pathlib import Path
 from random import Random
 from tempfile import TemporaryDirectory
@@ -14,7 +15,6 @@ import numpy as np
 from mathutils import Vector
 
 root = Path(__file__).resolve().parents[1]
-source = root / "assets/race/hurdle-blast.blend"
 frames, size = 18, 144
 rng = Random(31)
 
@@ -133,6 +133,8 @@ def build():
                 ember.keyframe_insert(key, frame=frame)
     scene.frame_set(5)
     bpy.context.preferences.filepaths.save_version = 0
+    source = Path(environ["BOH_BLENDER"]) / "race/hurdle-blast.blend"
+    source.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(source), compress=True)
 
 
@@ -157,4 +159,4 @@ scene.render.image_settings.file_format = "WEBP"
 scene.render.image_settings.quality = 94
 sheet = bpy.data.images.new("Blast", width=frames * size, height=size, alpha=True, float_buffer=True)
 sheet.pixels.foreach_set(atlas.ravel())
-sheet.save_render(str(root / "public/race/hurdle-blast.webp"), scene=scene)
+sheet.save_render(str(root / "assets/sprites/race/hurdle-blast.webp"), scene=scene)

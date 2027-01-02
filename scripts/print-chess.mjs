@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
 const { assets, clippings } = JSON.parse(await readFile('docs/clippings.json', 'utf8'))
-const photo = await readFile('assets/chess/white-pieces.png', 'base64')
+const photo = await readFile('assets/sprites/chess/white-pieces.webp', 'base64')
 const pieces = Object.entries(assets).filter(([, [index]]) => clippings[index]?.[0] === 'white-pieces.png')
 const browser = await chromium.launch()
 try {
@@ -10,7 +10,7 @@ try {
   const images = await page.evaluate(
     async ({ photo, pieces, clippings }) => {
       const source = new Image()
-      source.src = 'data:image/png;base64,' + photo
+      source.src = 'data:image/webp;base64,' + photo
       await source.decode()
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = 320
@@ -65,7 +65,7 @@ try {
     { photo, pieces, clippings },
   )
   for (const [name, data] of images) {
-    await writeFile('public/art/' + name, Buffer.from(data.split(',')[1], 'base64'))
+    await writeFile('assets/sprites/art/' + name, Buffer.from(data.split(',')[1], 'base64'))
   }
 } finally {
   await browser.close()

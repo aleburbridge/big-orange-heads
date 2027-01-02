@@ -81,7 +81,8 @@ Choose checks for the affected paths. [Package scripts](../package.json) and [CI
 | Change | Checks |
 | --- | --- |
 | Documentation | Resolve local links and anchors, compare commands with scripts and verify the described behavior. Run `git diff --check` and inspect new files separately. |
-| Formatting | There is no npm lint script. Use `npx prettier --check src/demo src/gameState.ts` with the paths you changed. For Rust, use `cargo fmt --manifest-path server/Cargo.toml -- --check` with rustfmt installed. |
+| Formatting | Use `npx prettier --check src/demo src/gameState.ts` with the paths you changed. For Rust, use `cargo fmt --manifest-path server/Cargo.toml -- --check` with rustfmt installed. |
+| Assets | Run `npm run asset-lint` to check the [asset rules](../assets/AGENTS.md) across all files in `assets/` and tracked or unignored files elsewhere. Run `cargo test --locked --manifest-path scripts/asset-lint/Cargo.toml` for the linter tests. |
 | Web app, rules or options | `npm run build` and `npm test`. Narrow a test run with `npm test -- tests/session.test.ts` or `npm test -- src/arcade`. Use `npm run coverage` for V8 statement, branch, function and line coverage across TypeScript and TSX under `src/`, including files the tests never load. |
 | Rust lobby or server | `cargo test --locked --manifest-path server/Cargo.toml` for unit tests. `npm run test:server` also builds the debug binary and exercises eight browser controllers. |
 | Host, phone, demo or game interaction | Build the web app and run `cargo build --locked --manifest-path server/Cargo.toml` before `npm run e2e`. Review screenshots under `test-results/`. |
@@ -104,6 +105,12 @@ For Async Chess, [compare startup and active boards](chess-performance.md). For 
 
 Browser tests simulate players. Use the [physical device checklist](../spec/big-orange-heads-technical.md#real-device-networking-checks) for real Wi-Fi latency and device recovery. Report device checks separately.
 
+## Asset hooks
+
+`npm ci` runs `npm run prepare` to point Git at the tracked [.githooks directory](../.githooks/pre-commit). This setting applies to all worktrees of the repository. The pre-commit hook runs `node scripts/asset-lint.mjs --staged` against the paths and contents in the Git index. A violation blocks the commit. If you already use custom hooks, the installer preserves them. Add the same command to your existing pre-commit hook and propagate its exit status.
+
+In a trusted Codex project, review and trust the [Stop hook](../.codex/hooks.json) using `/hooks`. It checks the working tree at the end of each turn. A failure asks Codex to fix the violations and run the check again. If the second check still fails, the hook reports the errors without starting another turn.
+
 ## UI studies
 
 Sketch the main action and background at the intended viewing distance. Keep the host field clear and each control recognizable as a physical object. Use irregular paper edges with stable touch targets. Show the next action and only the context needed to act, see the outcome or stay oriented. Check focus, accessibility and reduced motion.
@@ -118,7 +125,7 @@ node scripts/print-host-study.mjs
 node tests/design-guides.mjs
 ```
 
-The [printer](../scripts/print-host-study.mjs) starts a temporary local preview, updates the marked scene in [host.html](host.html) and captures the race canvas as an [offline still](host-preview.webp). Review the diff. Keep the study controls in the docs and the original styles in the game. For changes to the source sky cuts, [reprint the sky](art.md#cloud-palace) first.
+The [printer](../scripts/print-host-study.mjs) starts a temporary local preview, updates the marked scene in [host.html](host.html) and captures the race canvas as an [offline still](../assets/sprites/host-preview.webp). Review the diff. Keep the study controls in the docs and the original styles in the game. For changes to the source sky cuts, [reprint the sky](art.md#cloud-palace) first.
 
 For edits to the UI studies alone, run `node tests/design-guides.mjs`. Compare the assembled and separated views. Check that the rope stays attached, the sign sits behind the cabinet, the clouds cover the frame at full tilt and a wish can still be selected with motion off. Follow the [table checks](ui-design.html#test) for readability at a distance and real phone input.
 

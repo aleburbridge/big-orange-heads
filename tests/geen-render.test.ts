@@ -59,8 +59,8 @@ function stage(loaded = true, self?: number, twist = 'classic', reduced = true) 
     fillStyle: '',
     drawImage(img: HTMLImageElement, ...bounds: number[]) {
       art.push(img.src)
-      if (img.src.endsWith('/berry.png')) berries.push(bounds)
-      if (img.src.endsWith('/bombs.png')) bombs.push(bounds.at(-1)!)
+      if (img.src.endsWith('/berry.webp')) berries.push(bounds)
+      if (img.src.endsWith('/bombs.webp')) bombs.push(bounds.at(-1)!)
     },
     fillText(name: string) {
       labels.push(name)
@@ -183,11 +183,11 @@ function checkMaskChange() {
     state.players[1].mask = 'oni'
     tv.paint(state)
     const mask = portrait(state.players[next].mask)
-    expect(tv.art.filter((src) => src.includes('/art/'))).toEqual([mask])
+    expect(tv.art.filter((src) => src.includes('/assets/sprites/art/'))).toEqual([mask])
     const phone = stage(true, 2)
     const f = frame(state, state.players[2])
     phone.paint(between(state.arena, f, undefined, 1))
-    expect(phone.art.filter((src) => src.includes('/art/'))).toEqual([mask])
+    expect(phone.art.filter((src) => src.includes('/assets/sprites/art/'))).toEqual([mask])
     expect(phone.labels).not.toContain('YOU')
     expect(phone.labels).not.toContain(state.players[0].name)
   }
@@ -219,15 +219,15 @@ function checkGrounded() {
       )
     worker.out = 0
     draw()
-    expect(screen.count('/arrow-blue.png')).toBe(self === undefined ? 0 : 1)
-    expect(screen.count('/wings.png')).toBe(1)
-    expect(screen.art[screen.art.findIndex((path) => path.endsWith('/wings.png')) + 1]).toMatch(
-      /workers.png$/,
+    expect(screen.count('/arrow-blue.webp')).toBe(self === undefined ? 0 : 1)
+    expect(screen.count('/wings.webp')).toBe(1)
+    expect(screen.art[screen.art.findIndex((path) => path.endsWith('/wings.webp')) + 1]).toMatch(
+      /workers\.webp$/,
     )
     worker.out = 100
     draw()
-    expect(screen.count('/arrow-blue.png')).toBe(0)
-    expect(screen.count('/wings.png')).toBe(0)
+    expect(screen.count('/arrow-blue.webp')).toBe(0)
+    expect(screen.count('/wings.webp')).toBe(0)
   }
 }
 
@@ -238,7 +238,7 @@ it('keeps hive progress and filled slots accurate even after skipped frames', ()
   state.berries.pop()
   tv.paint(state)
   expect(tv.labels).not.toContain('FLIGHT')
-  expect(tv.count('/flight.png')).toBe(0)
+  expect(tv.count('/flight.webp')).toBe(0)
   expect(tv.labels).not.toContain('DASHING')
   state.players[0].dash = 1
   tv.paint(state)
@@ -246,9 +246,9 @@ it('keeps hive progress and filled slots accurate even after skipped frames', ()
   expect(tv.labels).toContain('HIVE')
   expect(tv.labels).not.toContain('1 / ' + state.goal)
   expect(tv.labels).not.toContain('2 / 2')
-  expect(tv.count('/workers.png')).toBe(2)
-  expect(tv.count('/berry.png')).toBe(state.berries.length + state.score)
-  expect(tv.count('/hole.png')).toBe(state.goal - state.score)
+  expect(tv.count('/workers.webp')).toBe(2)
+  expect(tv.count('/berry.webp')).toBe(state.berries.length + state.score)
+  expect(tv.count('/hole.webp')).toBe(state.goal - state.score)
   const fallback = stage(false)
   state.players[1].out = 1
   fallback.paint(state)

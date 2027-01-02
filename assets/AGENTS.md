@@ -1,0 +1,14 @@
+# Assets
+
+Place each asset in its corresponding directory. Subdirectories are allowed.
+
+| Asset     | Directory         | Allowed format                                       |
+| --------- | ----------------- | ---------------------------------------------------- |
+| 3D models | `assets/models/`  | Binary glTF (`.glb`)                                 |
+| Audio     | `assets/audio/`   | WebM with Opus audio (`.webm`)                       |
+| Sprites   | `assets/sprites/` | WebM video (`.webm`), WebP (`.webp`) or SVG (`.svg`) |
+| Fonts     | `assets/fonts/`   | `.woff2`, `.woff`, `.ttf` or `.otf`                  |
+
+`assets/AGENTS.md` is the only exception inside `assets/`. Keep all files with the extensions listed above in their assigned directories. Keep credits and licenses outside `assets/`.
+
+The repository prohibits `.blend`, `.mp3`, `.wav`, `.ogg`, `.png`, `.jpg` and `.jpeg` files. Run `npm run asset-lint` to check the checkout.

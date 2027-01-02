@@ -1,5 +1,5 @@
 .phone {
-  --plum: url('/art/plum.webp');
+  --plum: url('../assets/sprites/art/plum.webp');
   --lift: drop-shadow(1px 2px 1px #10081280) drop-shadow(3px 7px 6px #0f091748);
   --ivory: #faefd9;
   display: flex;
@@ -491,9 +491,9 @@
 }
 .phone:has(.ready-cta) {
   background:
-    url('./sky/near.webp') center bottom -6dvh / 140% 55% no-repeat,
-    url('./sky/far.webp') center bottom -6dvh / 140% 55% no-repeat,
-    #173a45 url('./sky/stars.webp') center/cover;
+    url('../assets/sprites/sky/near.webp') center bottom -6dvh / 140% 55% no-repeat,
+    url('../assets/sprites/sky/far.webp') center bottom -6dvh / 140% 55% no-repeat,
+    #173a45 url('../assets/sprites/sky/stars.webp') center/cover;
 }
 .ready-prompt {
   /* Center the pair as one unit. Reserve space for the seat above and rotation hint below. */

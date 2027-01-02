@@ -67,7 +67,7 @@ Playing the Ponies carries Baiana from game selection into the race. Penguin’s
 
 Async Chess plays `async-chess.webm`, Omega Genie plays `omega-genie.webm` and Killer Geen Black plays `killer-queen-black.webm`. All three use 22% volume and a 1,400 Hz low-pass filter at Ready and through the countdown.
 
-Bumper Balls uses the same mix with a five-bit quantizer on `lasvegas.webm`. Temple Run plays [Running Music](../assets/sound/temple-run/running.webm) with a two-second stereo reverb and an equal-power mix.
+Bumper Balls uses the same mix with a five-bit quantizer on `lasvegas.webm`. Temple Run plays [Running Music](../assets/audio/temple-run/running.webm) with a two-second stereo reverb and an equal-power mix.
 
 | Temple Run state | Volume | Low-pass cutoff | Reverb |
 | --- | --- | --- | --- |

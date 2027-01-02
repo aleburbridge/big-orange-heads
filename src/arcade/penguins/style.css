@@ -1,6 +1,6 @@
 .sticker-penguins .prop {
   inset: 0 32% 9% -14%;
-  background-image: url('/penguins/korora.webp');
+  background-image: url('../../../assets/sprites/penguins/korora.webp');
   filter: drop-shadow(0 3px 3px #05204088);
 }
 /* The hand pivots at the ball centre, (252, 106) in the 460 × 256 pose. */
@@ -30,7 +30,7 @@
   border-radius: 50%;
   background:
     radial-gradient(circle at 34% 25%, #fff, #ffffff55 42%, #16386091 82%),
-    url('/penguins/snow1.jpg') center / cover;
+    url('../../../assets/sprites/penguins/snow1.webp') center / cover;
   box-shadow: 0 2px 4px #05204088;
 }
 .penguin-field {
@@ -116,7 +116,7 @@ body:has(.penguin-pad:not([hidden])) {
   position: absolute;
   inset: 4%;
   border-radius: 50%;
-  background: #b0e6ff url('/penguins/glace02.jpg') center/cover;
+  background: #b0e6ff url('../../../assets/sprites/penguins/glace02.webp') center/cover;
   border: 3px solid #e3f9ff;
   opacity: 0.78;
   box-shadow:
@@ -126,7 +126,7 @@ body:has(.penguin-pad:not([hidden])) {
 .penguin-grip {
   opacity: 1;
   inset: 30%;
-  background: #fff url('/penguins/neige.jpg') center/cover;
+  background: #fff url('../../../assets/sprites/penguins/neige.webp') center/cover;
   box-shadow:
     inset 0 -6px 7px #417db677,
     0 4px 6px #003d7aac;
@@ -135,7 +135,7 @@ body:has(.penguin-pad:not([hidden])) {
   content: '';
   position: absolute;
   inset: 2%;
-  background: url('/penguins/crossHair.png') center/contain no-repeat;
+  background: url('../../../assets/sprites/penguins/crossHair.webp') center/contain no-repeat;
   filter: brightness(0.45);
 }
 .penguin-stick:focus-visible {

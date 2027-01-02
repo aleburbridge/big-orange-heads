@@ -5,7 +5,7 @@ const prints = Promise.all(
     .split(' ')
     .map((name) => {
       const image = (stock[name] = new Image())
-      image.src = '../public/art/' + name + '.webp'
+      image.src = '../assets/sprites/art/' + name + '.webp'
       return image.decode()
     }),
 )

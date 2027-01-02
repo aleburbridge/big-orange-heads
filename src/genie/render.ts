@@ -2,7 +2,7 @@ import { drama } from './drama'
 import { spring, sway, settle } from './spring'
 import { defaultMask, type Mask, type Mood } from './selection'
 import { props, handMesh } from './props'
-import gems from './pieces/gems.json'
+import { gems, shell } from './geometry'
 import { facets, mask, type Facet, type Point } from './mask'
 
 // Normalized direction from the center of the mask, positive right and up.
@@ -10,9 +10,8 @@ export type Look = { x: number; y: number }
 export type Finish = 'opal' | 'amber'
 
 export async function loadMask(id: Mask) {
-  if (id === defaultMask || id === 'drama') return
-  const { default: data } = await import(`./models/${id}.json`)
-  return facets(data)
+  if (id === 'bejeweled' || id === 'drama') return
+  return facets(await shell(id))
 }
 
 // Each mount uses the same cut and setting, fitted to its forehead in Blender.

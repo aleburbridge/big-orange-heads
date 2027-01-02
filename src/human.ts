@@ -25,5 +25,7 @@ export function assignFaces(players: PlayerState[], genie: string) {
 
 export function faceStyle(face?: Face) {
   if (!face || !portraits.includes(face)) return
-  return { '--human-icon': 'url("' + import.meta.env.BASE_URL + 'art/' + face + '.webp")' } as CSSProperties
+  return {
+    '--human-icon': 'url("' + import.meta.env.BASE_URL + 'assets/sprites/art/' + face + '.webp")',
+  } as CSSProperties
 }

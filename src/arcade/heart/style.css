@@ -1,6 +1,6 @@
 .sticker-heartAttack .prop {
   inset: 0;
-  background-image: var(--genie-icon), url('/art/butterfly.webp');
+  background-image: var(--genie-icon), url('../../../assets/sprites/art/butterfly.webp');
   background-size:
     contain,
     100% auto;
@@ -12,7 +12,7 @@
   top: 51%;
   width: 36%;
   aspect-ratio: 400 / 480;
-  background: url('/art/humanGlove.webp') center / contain no-repeat;
+  background: url('../../../assets/sprites/art/humanGlove.webp') center / contain no-repeat;
   filter: drop-shadow(0 3px 2px #24161666);
 }
 .sticker-heartAttack .prop::before {
@@ -27,7 +27,7 @@
 .sticker-heartAttack .gesture {
   inset: 58% 19% 2%;
   rotate: -8deg;
-  background-image: url('/art/grin.webp');
+  background-image: url('../../../assets/sprites/art/grin.webp');
 }
 /* Count in the space above the runners, with the phone hand beside the player's role. */
 .match:has(> .game-screen > .heart-stage) .cue-countdown,
@@ -85,7 +85,7 @@
   min-width: 0;
   padding: 4px;
   color: #19151c;
-  background: #eee3ce url('/art/cream.webp') center/cover;
+  background: #eee3ce url('../../../assets/sprites/art/cream.webp') center/cover;
   border: 0;
   border-radius: 0;
   clip-path: var(--rag);
@@ -125,7 +125,7 @@
   gap: 6px;
   align-self: center;
   color: #fff2ce;
-  background: #17131c url('/art/black.webp') center / cover;
+  background: #17131c url('../../../assets/sprites/art/black.webp') center / cover;
   clip-path: var(--rag);
   padding: 10px 5px;
   font:
@@ -141,7 +141,7 @@
 }
 .heart-pad .ha-shoot,
 .heart-pad .ha-blast {
-  background-image: url('/art/ruby.webp');
+  background-image: url('../../../assets/sprites/art/ruby.webp');
   color: white;
 }
 .heart-pad .ha-shoot {
@@ -149,7 +149,7 @@
 }
 .heart-pad .ha-reload {
   position: relative;
-  background-image: url('/art/black.webp');
+  background-image: url('../../../assets/sprites/art/black.webp');
   color: #ffd05b;
   font-size: clamp(14px, 4vmin, 26px);
 }
@@ -159,7 +159,7 @@
   bottom: 16%;
   width: 80%;
   height: 6%;
-  background: url('/art/gold.webp') center/cover;
+  background: url('../../../assets/sprites/art/gold.webp') center/cover;
   transform-origin: left;
   transform: scaleX(var(--loaded));
 }
@@ -169,7 +169,7 @@
   top: 6%;
   width: 26%;
   height: 26%;
-  background: url('/art/omega/magazine.webp') center/contain no-repeat;
+  background: url('../../../assets/sprites/art/omega/magazine.webp') center/contain no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
   .ha-reload::before {
@@ -201,7 +201,7 @@
 }
 .ha-genie .ha-gun {
   grid-area: 3/2;
-  background-image: url('/art/gold.webp');
+  background-image: url('../../../assets/sprites/art/gold.webp');
 }
 .ha-genie:has(.ha-goo) {
   grid-template-columns: 1fr 1fr 1fr 1fr;
@@ -217,12 +217,12 @@
 }
 .ha-genie .ha-goo {
   grid-area: 2/3;
-  background-image: url('/art/green.webp');
+  background-image: url('../../../assets/sprites/art/green.webp');
   color: white;
   text-shadow: 1px 1px 2px black;
 }
 .ha-genie .ha-hot {
-  background-image: url('/art/ruby.webp');
+  background-image: url('../../../assets/sprites/art/ruby.webp');
   color: #ffedab;
 }
 .heart-pad .ha-low {
@@ -235,7 +235,7 @@
   filter: brightness(1.18);
 }
 .heart-pad .ha-ready {
-  background-image: url('/art/gold.webp');
+  background-image: url('../../../assets/sprites/art/gold.webp');
   color: #211525;
 }
 .heart-pad.ha-out .ha-status {
@@ -255,7 +255,7 @@
   display: grid;
   grid-template-rows: 14px 1fr;
   align-items: center;
-  background: #f5eac8 url('/art/cream.webp') center/cover;
+  background: #f5eac8 url('../../../assets/sprites/art/cream.webp') center/cover;
   color: #19151c;
   padding: 1px;
   font:
@@ -313,7 +313,7 @@
 }
 .ha-genie .ha-special {
   grid-area: 2/3;
-  background-image: url('/art/teal.webp');
+  background-image: url('../../../assets/sprites/art/teal.webp');
   color: white;
   text-shadow: 1px 1px 2px black;
 }

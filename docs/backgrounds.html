@@ -11,7 +11,7 @@
       body {
         margin: 0;
         color: #f9ecd3;
-        background: #161319 url(../public/art/black.webp) center/cover;
+        background: #161319 url(../assets/sprites/art/black.webp) center/cover;
         font:
           bold 16px/1.1 system-ui,
           sans-serif;
@@ -82,7 +82,7 @@
         width: calc(41 * var(--unit));
         aspect-ratio: 780/688;
         transform: translate3d(0, -14%, calc(3 * var(--unit)));
-        background: url(../public/art/genie.webp) center top/auto 72% no-repeat;
+        background: url(../assets/sprites/art/genie.webp) center top/auto 72% no-repeat;
       }
       .title .winged {
         width: calc(7 * var(--unit));
@@ -99,7 +99,7 @@
         content: '';
         position: absolute;
         inset: 0 50% 0 0;
-        background: url(../public/art/butterfly.webp) left center/200% auto no-repeat;
+        background: url(../assets/sprites/art/butterfly.webp) left center/200% auto no-repeat;
         transform-origin: right;
         transform: rotateY(37deg);
         filter: drop-shadow(3px 5px 3px #10061277);
@@ -122,7 +122,7 @@
         transform: translate3d(0, 238%, calc(11 * var(--unit))) rotate(-2deg);
       }
       h1 span {
-        background: url(../public/art/logo.webp) no-repeat;
+        background: url(../assets/sprites/art/logo.webp) no-repeat;
         background-size: 700% 200%;
       }
       h1 span:is(:nth-child(3), :nth-child(9)) {
@@ -157,7 +157,7 @@
         flex-wrap: wrap;
         padding: 14px 8px;
         border-top: 3px double #d5a95f;
-        background: url(../public/art/black.webp) center/cover;
+        background: url(../assets/sprites/art/black.webp) center/cover;
       }
       nav,
       section {
@@ -180,7 +180,7 @@
         content: '';
         position: absolute;
         inset: 1px;
-        background: url(../public/art/cream.webp) center/cover;
+        background: url(../assets/sprites/art/cream.webp) center/cover;
         clip-path: polygon(
           0 4%,
           21% 3%,
@@ -205,7 +205,7 @@
         rotate: 1deg;
       }
       button[aria-pressed='true']:before {
-        background-image: url(../public/art/gold.webp);
+        background-image: url(../assets/sprites/art/gold.webp);
       }
       button:disabled {
         cursor: default;
@@ -298,7 +298,7 @@
           <div class="genie"></div>
           <div class="winged"></div>
           <div class="winged"></div>
-          <img class="lamp" src="../public/art/lamp.webp" alt="" />
+          <img class="lamp" src="../assets/sprites/art/lamp.webp" alt="" />
           <h1 aria-label="Big Orange Heads"></h1>
         </div>
       </div>

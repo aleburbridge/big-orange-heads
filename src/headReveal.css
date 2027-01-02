@@ -3,13 +3,13 @@
   inset: 0;
   overflow: clip;
   isolation: isolate;
-  background: #113750 url('./sky/stars.webp') center / cover;
+  background: #113750 url('../assets/sprites/sky/stars.webp') center / cover;
 }
 .head-reveal::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: url('./sky/near.webp') center bottom / 100% 95% no-repeat;
+  background: url('../assets/sprites/sky/near.webp') center bottom / 100% 95% no-repeat;
   z-index: -1;
 }
 .head-burst i {
@@ -31,7 +31,7 @@
 .head-star {
   width: calc(8% + mod(var(--i), 5) * 1.6%);
   aspect-ratio: 1;
-  background: url('/art/star.webp') center/contain no-repeat;
+  background: url('../assets/sprites/art/star.webp') center/contain no-repeat;
 }
 .head-butterfly {
   width: calc(16% + mod(var(--i), 4) * 2.4%);
@@ -119,7 +119,7 @@
   top: 77%;
   width: min(70cqw, 44cqh);
   aspect-ratio: 1;
-  background: url('/art/human-suit.webp') center / contain no-repeat;
+  background: url('../assets/sprites/art/human-suit.webp') center / contain no-repeat;
 }
 .head-player strong {
   bottom: 4%;

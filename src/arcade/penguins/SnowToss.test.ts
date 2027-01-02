@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import { fingers, fingertip, handMesh } from '../../genie/props'
-import { poses } from '../../genie/pieces/hands.json'
+import { hands } from '../../genie/geometry'
+
+const { poses } = hands
 
 test('grips the ball between fingers and releases it without stretching the hand', () => {
   expect(poses.snowCup.vertices.slice(0, 8)).toEqual(poses.snowCurl.vertices.slice(0, 8))

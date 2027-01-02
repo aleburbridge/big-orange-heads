@@ -1,11 +1,13 @@
 import { strict as assert } from 'node:assert'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
+import { modelGeometry } from '../scripts/genie-geometry.mjs'
 
 // Real controllers and hosts on one clock. A detached DOM keeps this
 // protocol check independent of GPU speed and physical screen size.
 const server = await createServer({
   configFile: false,
+  plugins: [modelGeometry()],
   cacheDir: 'node_modules/.vite-round-tests',
   server: { host: '127.0.0.1', port: 0 },
 })

@@ -1,12 +1,14 @@
 // Run manually with node tests/chess-playtest.mjs. Compare the same 100 seeds per configuration.
 // Exercise the real Classic round and demo bots without drawing or advancing through the wish menu.
 import { createServer } from 'vite'
+import { modelGeometry } from '../scripts/genie-geometry.mjs'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const options = JSON.parse(readFileSync('spec/big-orange-heads-options.json', 'utf8'))
 const vite = await createServer({
   configFile: false,
+  plugins: [modelGeometry()],
   server: { middlewareMode: true, hmr: false, watch: null },
   appType: 'custom',
   optimizeDeps: { noDiscovery: true },

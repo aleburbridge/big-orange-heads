@@ -1,19 +1,19 @@
 @font-face {
   font-family: 'Orange Hand';
-  src: url('./fonts/OrangeHand-Regular.woff2') format('woff2');
+  src: url('../assets/fonts/OrangeHand-Regular.woff2') format('woff2');
   font-weight: 100 649;
   font-display: swap;
 }
 @font-face {
   font-family: 'Orange Hand';
-  src: url('./fonts/OrangeHand-Bold.woff2') format('woff2');
+  src: url('../assets/fonts/OrangeHand-Bold.woff2') format('woff2');
   font-weight: 650 1000;
   font-display: swap;
 }
 
 :root {
   --ink: #151318;
-  --grain: url('/art/cream.webp');
+  --grain: url('../assets/sprites/art/cream.webp');
   --typewriter: 'Special Elite', monospace;
   --rag: polygon(
     0 7%,
@@ -90,11 +90,11 @@
     0 97%,
     4% 48%
   );
-  --news: url('/art/clouds.webp');
-  --gilt: url('/art/gold.webp');
-  --red: url('/art/ruby.webp');
-  --dark: url('/art/black.webp');
-  --trim: url('/art/binding.webp');
+  --news: url('../assets/sprites/art/clouds.webp');
+  --gilt: url('../assets/sprites/art/gold.webp');
+  --red: url('../assets/sprites/art/ruby.webp');
+  --dark: url('../assets/sprites/art/black.webp');
+  --trim: url('../assets/sprites/art/binding.webp');
   --ocean: #00315b;
   --sun: #f1b93d;
   --paper: #e6d4c3;

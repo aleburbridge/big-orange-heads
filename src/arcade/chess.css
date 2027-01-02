@@ -1,18 +1,18 @@
 /* Async Chess */
 @font-face {
   font-family: 'Chess V3';
-  src: url('/art/chess/chessglyph-v3.woff2') format('woff2');
+  src: url('../../assets/fonts/chessglyph-v3.woff2') format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Chess Sans';
-  src: url('/art/chess/ChessSans-Bold.woff2') format('woff2');
+  src: url('../../assets/fonts/ChessSans-Bold.woff2') format('woff2');
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
   font-family: 'Chess Sans';
-  src: url('/art/chess/ChessSans-ExtraBold.woff2') format('woff2');
+  src: url('../../assets/fonts/ChessSans-ExtraBold.woff2') format('woff2');
   font-weight: 800;
   font-display: swap;
 }
@@ -251,7 +251,7 @@
   width: 0.83em;
   aspect-ratio: 1;
   background: currentColor;
-  mask: url('./chessClock.svg') center / contain no-repeat;
+  mask: url('../../assets/sprites/arcade/chessClock.svg') center / contain no-repeat;
 }
 .ar-clock {
   font-family: 'Chess V3', sans-serif;

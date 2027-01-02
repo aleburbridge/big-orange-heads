@@ -33,12 +33,12 @@ async function course() {
 function load(mask?: Mask) {
   return Promise.all([
     course(),
-    raceImage('course.png'),
+    raceImage('course.webp'),
     trackRunners(),
     raceImage('turns.webp'),
     numberDiscs(),
-    raceImage('results.png'),
-    raceImage('wood.png'),
+    raceImage('results.webp'),
+    raceImage('wood.webp'),
     raceImage('hurdle-blast.webp').catch(() => undefined),
     raceImage('nitro.webp').catch(() => undefined),
     raceImage('banana.webp').catch(() => undefined),

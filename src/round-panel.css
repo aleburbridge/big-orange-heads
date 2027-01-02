@@ -55,14 +55,14 @@
 .match .round-banner {
   isolation: isolate;
   padding: 0.76em 1em 0.84em;
-  background: #70401e url('/art/vaudeville/scroll.webp') left top / auto 0.68em round;
+  background: #70401e url('../assets/sprites/art/vaudeville/scroll.webp') left top / auto 0.68em round;
 }
 .match .round-banner::before {
   content: '';
   position: absolute;
   inset: 0.37em 0.45em;
   z-index: -1;
-  background: url('/art/vaudeville/stock.webp') center / auto 100%;
+  background: url('../assets/sprites/art/vaudeville/stock.webp') center / auto 100%;
   clip-path: var(--rag);
 }
 .match .round-banner .cut-word {
@@ -98,9 +98,9 @@
   align-content: center;
   place-items: center;
   background:
-    url('./sky/near.webp') center bottom / 100% 85% no-repeat,
+    url('../assets/sprites/sky/near.webp') center bottom / 100% 85% no-repeat,
     radial-gradient(ellipse at 50% 28%, #e89f5544, #12031e88 70%),
-    url('./sky/stars.webp') center / cover;
+    url('../assets/sprites/sky/stars.webp') center / cover;
   background-color: var(--ocean);
   font-size: min(9cqw, 11cqh);
 }

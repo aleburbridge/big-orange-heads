@@ -2,14 +2,19 @@ import { strict as assert } from 'node:assert'
 import { globSync } from 'node:fs'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
+import { modelGeometry } from '../scripts/genie-geometry.mjs'
 
 // Cover phone and host effects outside the round music player. Decode in
 // small batches so the test doesn't hold the entire library in memory.
 async function checkClips(page) {
-  const urls = globSync('{assets,public,src}/**/*.webm')
-    .map((file) => '/' + file.replaceAll('\\', '/').replace(/^public\//, ''))
-    .filter((url) => !url.startsWith('/music/') && !url.endsWith('/temple-run/running.webm'))
-  urls.push('/music/success.webm', '/music/invincibility.webm', '/music/sacred-springs.webm')
+  const urls = globSync('assets/audio/**/*.webm')
+    .map((file) => '/' + file.replaceAll('\\', '/'))
+    .filter((url) => !url.startsWith('/assets/audio/music/') && !url.endsWith('/temple-run/running.webm'))
+  urls.push(
+    '/assets/audio/music/success.webm',
+    '/assets/audio/music/invincibility.webm',
+    '/assets/audio/music/sacred-springs.webm',
+  )
   await page.evaluate(async (urls) => {
     const { decodeClip } = await import('/src/audio.ts')
     const ctx = new OfflineAudioContext(2, 1, 48000)
@@ -30,7 +35,11 @@ async function checkClips(page) {
 // Discover music through the production catalog. No game, demo,
 // room or controller runs. Offline rendering never reaches a physical speaker.
 async function DO_NOT_DELETE_HUMAN_REQUESTED_GAME_SOUND() {
-  const server = await createServer({ configFile: false, server: { host: '127.0.0.1', port: 0 } })
+  const server = await createServer({
+    configFile: false,
+    plugins: [modelGeometry()],
+    server: { host: '127.0.0.1', port: 0 },
+  })
   let browser
   try {
     await server.listen()
