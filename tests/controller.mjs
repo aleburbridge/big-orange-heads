@@ -709,7 +709,15 @@ async function checkChoiceLayout(page, send, take) {
 async function checkShowdown(page, { send, inputs }) {
   const roundId = 'steer'
   send({ ...state, game: 'bumperBalls', phase: 'showdown', roundId, genie: 'grant' })
-  const arena = { radius: 1, metal: [], players: [{ id: 'pip', name: 'Pip', seat: 2, x: 0, y: 0, r: 0.1 }] }
+  const arena = {
+    radius: 1,
+    metal: [],
+    falls: [],
+    players: [
+      { id: 'pip', name: 'Pip', seat: 2, x: 0, y: 0, r: 0.1 },
+      { id: 'kit', name: 'Kit', seat: 3, x: 0.7, y: 0, r: 0.1 },
+    ],
+  }
   const update = (time) => send({ type: 'control', roundId, data: { arena, time, epoch: 1, genieSeat: 1 } })
   update(0)
   const world = page.locator('.showdown-field .game-world')
@@ -734,6 +742,15 @@ async function checkShowdown(page, { send, inputs }) {
   await page.mouse.move(x + 45, y, { steps: 4 })
   await page.mouse.up()
   assert.equal(await screen.evaluate((c) => c.draws), 0)
+  // No more steering while the last opponent is still falling.
+  arena.falls.push({ ...arena.players.pop(), vx: 1, vy: 0, start: 1, splash: 1.3 })
+  update(1.1)
+  await page.getByText('Watch the arena.', { exact: true }).waitFor()
+  const sent = inputs.length
+  await page.mouse.down()
+  await page.mouse.move(x - 45, y)
+  await page.mouse.up()
+  assert.equal(inputs.length, sent)
   // A failed scene is released without replacing the steering surface.
   await world.evaluate((c) => c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
   update(2)

@@ -1,10 +1,9 @@
 import { record } from '../messages'
 import type { Game } from '../types'
-import { arenaFrame, createArena, type ArenaView } from './arena'
+import { arenaFrame, createArena, hz, type ArenaView } from './arena'
 import { arenaDisplay } from './view'
 import { showdownTitle } from './phone'
 import { attackSeconds, type Showdown } from './types'
-const hz = 240
 
 export { showdownTitle, showdownController, showdownReady } from './phone'
 export { prepareShowdown } from './view'
@@ -42,7 +41,6 @@ export function startShowdown(s: Showdown): ReturnType<Game['start']> {
       arena.step(1 / hz)
     }
     display.draw(arena.view, tick / hz, genieSeat)
-    // The last snapshot starts the eliminated rider's fall on both displays.
     const { winner } = arena.view
     if (winner || tick - lastSent >= hz / 24) {
       const snapshot = arenaFrame(arena.view)

@@ -129,22 +129,27 @@ export function createIsland(gltf: GLTF, hud: HTMLCanvasElement, self?: string) 
     sea.update(reduced.matches ? 0 : time)
     used = 0
     let falling = false
-    for (const [seat, rider] of riders) {
-      if (!a.players.some((p) => p.seat === seat)) {
-        if (reduced.matches) rider.group.visible = false
-        else rider.fall(time, a.radius, sea.height)
+    // Skip the Genie in seat order, even after a reconnect or elimination.
+    function riderFor(seat: number) {
+      let rider = riders.get(seat)
+      if (!rider) {
+        rider = makeRider(gltf, seat - 1 - Number(genieSeat > 0 && seat > genieSeat))
+        riders.set(seat, rider)
+        scene.add(rider.group)
+      }
+      return rider
+    }
+    for (const rider of riders.values()) rider.group.visible = false
+    if (!reduced.matches) {
+      for (const path of a.falls) {
+        const rider = riderFor(path.seat)
+        rider.group.visible = true
+        rider.fall(time, path, sea.height)
         falling ||= rider.group.visible
       }
     }
-    // Skip the Genie in seat order, even after a reconnect or elimination.
     for (const p of a.players) {
-      let rider = riders.get(p.seat)
-      if (!rider) {
-        rider = makeRider(gltf, p.seat - 1 - Number(genieSeat > 0 && p.seat > genieSeat))
-        riders.set(p.seat, rider)
-        scene.add(rider.group)
-      }
-      rider.move(p.x, p.y, p.r, time)
+      riderFor(p.seat).move(p.x, p.y, p.r, time)
       disc(shadow, p.x, p.y, p.r * 0.92)
     }
     for (const b of a.metal) {

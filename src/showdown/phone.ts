@@ -44,27 +44,34 @@ export const showdownController: Game['controller'] = (phone) => {
     joystick.style.top = stick ? stick.y + 'px' : ''
     knob.style.transform = stick ? 'translate(' + stick.dx * 35 + 'px,' + stick.dy * 35 + 'px)' : ''
   }
+  // Controls close at the rim, before the winner is announced at the splash.
+  const active = (frame: Frame) => frame.arena.players.length > 1
   function paint(frame: Frame) {
     const { arena, cooldown } = frame
     display.draw(arena, frame.time, frame.genieSeat)
     if (cooldown !== undefined) {
+      if (!active(frame)) {
+        setText(status, showdownTitle)
+        setText(hint, 'Watch the arena.')
+        return
+      }
       setText(status, cooldown ? 'Metal ball · ' + Math.ceil(cooldown) + 's' : 'Metal ball ready')
     } else {
       const me = arena.players.find((p) => p.id === phone.playerId)
       setText(status, me ? me.name + ' · You’re ball ' + me.seat : 'You rolled out!')
-      setText(hint, me ? 'Drag to steer.' : 'Watch the arena.')
-      joystick.hidden = !me || !!arena.winner
+      joystick.hidden = !me || !active(frame)
+      setText(hint, joystick.hidden ? 'Watch the arena.' : 'Drag to steer.')
     }
   }
   function send(kind: string, x: number, y = 0) {
-    if (last && !paused && !last.arena.winner)
+    if (last && !paused && active(last))
       phone.send(
         { kind, x, y, seq: ++seq, epoch: last.epoch },
         kind === 'steer' && (x || y) ? 'fast' : 'reliable',
       )
   }
   panel.onpointerdown = (e) => {
-    if (!last || paused || last.arena.winner || e.button !== 0) return
+    if (!last || paused || !active(last) || e.button !== 0) return
     const rect = canvas.getBoundingClientRect(),
       x = e.clientX - rect.left,
       y = e.clientY - rect.top
@@ -110,7 +117,7 @@ export const showdownController: Game['controller'] = (phone) => {
     receive(data) {
       const f = data as Frame
       if (last && (last.epoch > f.epoch || (last.epoch === f.epoch && last.time > f.time))) return
-      if (last?.epoch !== f.epoch || f.arena.winner) {
+      if (last?.epoch !== f.epoch || !active(f)) {
         stick = undefined
         positionStick()
       }

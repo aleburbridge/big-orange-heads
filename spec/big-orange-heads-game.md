@@ -295,7 +295,7 @@ At the start of a match, the game picks either showdown with equal odds and goes
 
 On the last heart loss there are no wishes. The game draws one of two showdowns at random. After the final heart bursts, a three-second Genie showdown announcement on the TV and phones introduces the contest before Ready. Phones hide the Wish Book throughout the showdown. Humans compete individually. The outgoing Genie can interfere after eight seconds of play and again eight seconds after each use. Pauses stop this clock.
 
-- **Bumper Balls 64.** Drag to steer. The last human on the island wins. The outgoing Genie taps the arena to aim a metal ball.
+- **Bumper Balls 64.** Drag to steer. The last human on the island wins. Controls stop when the last opponent goes over the edge. The winner appears when the last falling rider hits the water. The outgoing Genie taps the arena to aim a metal ball.
 - **Temple Run.** Swipe to change lanes, jump or roll. The first human to reach the fish wins. A close finish uses the crossing time within the simulation step. Only an exact tie for first goes to a random tied runner, with equal chances. The outgoing Genie picks a human to target with an anvil. Watch the shadow and roll at impact, even on a one-lane bridge. Only the Genie drops anvils.
 
 Across all games, roster tickets show large full-color portraits beside names without seat numbers. Humans get distinct Steeplechase faces until all four are used. Larger groups cycle through the four faces. At handoff the outgoing Genie takes the winner’s original Steeplechase portrait, so other humans keep theirs.

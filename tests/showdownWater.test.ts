@@ -30,12 +30,16 @@ it('blends the shipped clips as the rider accelerates, falls and floats', async 
       expect(weight('Walk')).toBe(1)
       rider.move(0.9, 0, 0.08, 0.5)
       expect(weight('Run')).toBe(1)
-      rider.fall(0.7, 0.9, () => -0.24)
+      const path = { seat: seat + 1, x: 0.9, y: 0, r: 0.08, vx: 1.6, vy: 0, start: 0.5, splash: 0.8 }
+      rider.fall(0.7, path, () => -0.24)
       expect(weight('Fall')).toBeGreaterThan(0)
       expect(weight('Run')).toBeGreaterThan(0)
-      rider.fall(1.1, 0.9, () => -0.24)
+      const pickup = rider.group.getObjectByName('Blooper')!
+      expect(pickup.visible).toBe(false)
+      rider.fall(path.splash, path, () => -0.24)
+      expect(pickup.visible).toBe(true)
+      rider.fall(1.1, path, () => -0.24)
       expect(weight('Float')).toBe(1)
-      expect(rider.group.getObjectByName('Blooper')!.visible).toBe(true)
     }
   } finally {
     actions.mockRestore()

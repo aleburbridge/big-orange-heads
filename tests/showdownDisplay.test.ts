@@ -34,7 +34,7 @@ function context() {
 it('draws the latest countdown frame on load and stops aiming after a failed frame', async () => {
   const pen = context()
   const display = arenaDisplay(pen, 'pip')
-  const arena = { players: [], metal: [], radius: 1, winner: undefined }
+  const arena = { players: [], metal: [], falls: [], radius: 1, winner: undefined }
   draw.mockReturnValueOnce(true)
   display.draw(arena, 0, 1)
   display.draw(arena, 0.5, 1)
@@ -58,7 +58,7 @@ it('plays out the last rescue on a frozen arena, then stops requesting frames', 
   const pen = context()
   const display = arenaDisplay(pen)
   await vi.dynamicImportSettled()
-  const arena = { players: [], metal: [], radius: 0.4, winner: 'pip' }
+  const arena = { players: [], metal: [], falls: [], radius: 0.4, winner: 'pip' }
   let now = 0
   vi.spyOn(performance, 'now').mockImplementation(() => now)
   const request = vi.fn((_frame: () => void) => 1)

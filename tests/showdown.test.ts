@@ -1,10 +1,11 @@
 import { it, expect, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
-import { createArena } from '../src/showdown/arena'
+import { createArena, drop, hz } from '../src/showdown/arena'
+import { surfaceHeight, waveHeights } from '../src/showdown/waves'
 import { startShowdown, type Frame } from '../src/showdown'
 import type { Showdown } from '../src/showdown/types'
 
-const STEP = 1 / 240
+const STEP = 1 / hz
 const roster = Array.from({ length: 8 }, (_, i) => ({
   id: String(i),
   name: 'Seat ' + i,
@@ -28,6 +29,40 @@ it('uses the shrinking island rim for both rider centers and metal targets', () 
   expect(a.target({ x: p.x, y: 0 })).toBe(false)
 })
 
+it('locks the survivor at the rim and reports the winner on water contact', () => {
+  const a = createArena(roster.slice(0, 3), '0', () => 0)
+  const [out, survivor] = a.view.players
+  out.x = 1
+  out.vx = 1
+  a.step(STEP)
+  expect(a.view.players).toEqual([survivor])
+  expect(a.view.winner).toBeUndefined()
+  const [fall] = a.view.falls
+  expect(fall.seat).toBe(out.seat)
+  expect(fall.splash).toBeGreaterThan(0.25)
+  expect(fall.splash).toBeLessThan(0.4)
+  function clearance(time: number) {
+    const t = time - fall.start
+    const water = surfaceHeight(
+      fall.x + t * fall.vx,
+      fall.y + t * fall.vy,
+      waveHeights(Math.floor(time * 60)),
+    )
+    return 2 * fall.r - drop(t) - water
+  }
+  expect(clearance(fall.splash - STEP)).toBeGreaterThan(0)
+  expect(clearance(fall.splash)).toBeLessThanOrEqual(0)
+  a.steer(survivor.id, { x: 1, y: 1 })
+  expect(survivor.steer).toEqual({ x: 0, y: 0 })
+  expect(a.target({ x: 0, y: 0 })).toBe(false)
+  const radius = a.view.radius
+  a.step(fall.splash - 2 * STEP)
+  expect(a.view.winner).toBeUndefined()
+  a.step(STEP)
+  expect(a.view.winner).toBe(survivor.id)
+  expect(a.view.radius).toBe(radius)
+})
+
 it('only draws from simultaneous finalists', () => {
   for (const roll of [0, 0.49, 0.5, 0.999]) {
     const a = createArena(roster.slice(0, 4), '0', () => roll)
@@ -37,6 +72,11 @@ it('only draws from simultaneous finalists', () => {
     expect(a.view.winner).toBeUndefined()
     b.x = -2
     c.x = 2
+    a.step(STEP)
+    expect(a.view.winner).toBeUndefined()
+    const lastSplash = Math.max(...a.view.falls.map((fall) => fall.splash))
+    a.step(lastSplash - 3 * STEP)
+    expect(a.view.winner).toBeUndefined()
     a.step(STEP)
     expect(a.view.winner).toBe(roll < 0.5 ? b.id : c.id)
   }
@@ -111,7 +151,21 @@ it('protects the arena from other seats, replays, stale controls and duplicate f
     now = 8100
     frame()
     expect(frames.get('0')?.arena.metal).toHaveLength(0)
-    now = 50000
+    now = 19350
+    frame()
+    const falling = frames.get('1')!
+    expect(falling.arena.players).toHaveLength(0)
+    expect(falling.arena.falls).toHaveLength(7)
+    expect(finish).not.toHaveBeenCalled()
+    live.paused!(true)
+    live.reconnect!('1')
+    expect(frames.get('1')?.arena.falls).toEqual(falling.arena.falls)
+    live.paused!(false)
+    const splash = Math.max(...falling.arena.falls.map((fall) => fall.splash))
+    now = splash * 1000 - 1
+    frame()
+    expect(finish).not.toHaveBeenCalled()
+    now = splash * 1000 + 1
     frame()
     expect(finish).toHaveBeenCalledOnce()
     for (const { arena } of frames.values()) {

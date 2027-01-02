@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
+import { drop, rescueSeconds, type Fall } from './arena'
 import { waterImpact } from './water'
 
 const cast = ['Mario', 'Luigi', 'Peach', 'Yoshi', 'Wario', 'DK', 'Toad']
@@ -75,68 +76,49 @@ export function makeRider(gltf: GLTF, index: number) {
   const axis = new T.Vector3()
   let previous: { x: number; y: number } | undefined
   let lastSeen = 0
-  let ballRadius = 0
-  let lastFall = 0
-  const dropSpeed = 0.55,
-    acceleration = 5.6
-  let entry = 0.32
-  function fall(time: number, radius: number, height: (x: number, z: number) => number) {
-    if (!previous || time === lastFall) return
-    const t = time - lastSeen
-    const dt = time - (lastFall || lastSeen)
-    if (t > 3.6) {
+  let lastFall: number | undefined
+  function fall(time: number, path: Fall, height: (x: number, z: number) => number) {
+    if (time === lastFall) return
+    const { x, y, r, vx, vy, start, splash } = path
+    const t = time - start
+    if (t > rescueSeconds) {
       group.visible = false
       return
     }
-    if (!lastFall) {
-      // Carry the last visible velocity over the lip. Give a coasting
-      // rider enough outward speed to clear the edge as it shrinks.
-      const direction = new T.Vector2(previous.x, previous.y).normalize()
-      velocity.addScaledVector(direction, Math.max(0, 0.75 - velocity.dot(direction)))
-      direction.multiplyScalar(Math.max(radius, Math.hypot(previous.x, previous.y)))
-      // The rider's feet meet the changing surface, not a flat sea level.
-      const surface = height(direction.x + velocity.x * entry, direction.y + velocity.y * entry)
-      entry =
-        (Math.sqrt(dropSpeed ** 2 + 2 * acceleration * (2 * ballRadius - surface)) - dropSpeed) / acceleration
-      direction.addScaledVector(velocity, entry)
-      group.position.set(direction.x, 0, direction.y)
-    }
+    // A reconnect can receive its first snapshot in midair.
+    if (!previous) move(x, y, r, start)
+    const dt = time - (lastFall ?? lastSeen)
     lastFall = time
-    const { x, z } = group.position
-    const age = t - entry
-    impact.show(age, height(x, z))
+    const age = time - splash
+    const landingX = x + vx * (splash - start)
+    const z = y + vy * (splash - start)
+    group.position.set(landingX, 0, z)
+    impact.show(age, height(landingX, z))
     ball.visible = age < 0.12
     if (ball.visible) {
-      ball.position.set(
-        velocity.x * age,
-        ballRadius - dropSpeed * t - 0.5 * acceleration * t * t,
-        velocity.y * age,
-      )
-      ball.rotateOnWorldAxis(
-        axis.set(velocity.y, 0, -velocity.x).normalize(),
-        (velocity.length() * dt) / ballRadius,
-      )
+      ball.position.set(vx * age, r - drop(t), vy * age)
+      ball.rotateOnWorldAxis(axis.set(vy, 0, -vx).normalize(), (Math.hypot(vx, vy) * dt) / r)
     }
     if (age < 0) {
       body.position.copy(ball.position)
-      body.position.y += ballRadius
+      body.position.y += r
       pose('Fall', dt)
       return
     }
     pose('Float', dt)
     // Swim in from the nearer side, reach out, then paddle off with the rider.
-    const side = x >= 0 ? 1 : -1
+    const side = landingX >= 0 ? 1 : -1
     const approach = Math.max(0, 1 - age / 1.15)
     const reach = T.MathUtils.smoothstep(age, 1.1, 1.4)
     const away = Math.max(0, age - 1.5) * 1.4
     const swim = (1 - Math.cos(age * 5 * Math.PI)) / 2
     const shift = side * away
-    const bob = height(x + shift, z)
+    const bob = height(landingX + shift, z)
     body.position.set(shift, bob - 0.036 + 0.07 * reach + 0.01 * swim, 0)
     body.rotation.y = Math.atan2(Math.sin(body.rotation.y), Math.cos(body.rotation.y)) * Math.exp(-dt * 9)
     pickup.visible = true
     const offset = side * (0.14 + 1.55 * approach + away)
-    pickup.position.set(offset, height(x + offset, z) - 0.055 + 0.02 * swim, 0)
+    pickup.position.set(offset, height(landingX + offset, z) - 0.055 + 0.02 * swim, 0)
     const shapes = pickup.morphTargetInfluences!
     shapes[0] = swim * (1 - reach)
     const arm = side < 0 ? 1 : 3
@@ -149,7 +131,6 @@ export function makeRider(gltf: GLTF, index: number) {
     const dt = previous ? time - lastSeen : 0
     lastSeen = time
     group.position.set(x, 0, y)
-    ballRadius = r
     ball.position.y = r
     ball.scale.setScalar(r / 65.5)
     body.position.y = 2 * r

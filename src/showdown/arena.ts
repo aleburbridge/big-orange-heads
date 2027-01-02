@@ -1,14 +1,22 @@
 import type { Random, RoundPlayer } from '../types'
+import { surfaceHeight, waveHeights } from './waves'
 
 export type Point = { x: number; y: number }
 type Body = Point & { vx: number; vy: number; r: number; mass: number }
 type Contender = Body & { face?: RoundPlayer['face']; id: string; name: string; seat: number; steer: Point }
 type Meteor = Body & { age: number }
-type Simulation = { radius: number; players: Contender[]; metal: Meteor[]; winner: string | undefined }
+type Simulation = {
+  radius: number
+  players: Contender[]
+  metal: Meteor[]
+  falls: Fall[]
+  winner: string | undefined
+}
 // Controller snapshots contain only the visible arena, never steering inputs or the physics model.
-export function arenaFrame({ radius, players, metal, winner }: Simulation) {
+export function arenaFrame({ radius, players, metal, falls, winner }: Simulation) {
   return {
     radius,
+    falls,
     winner,
     players: players.map(({ id, name, seat, face, x, y, r }) => ({
       id,
@@ -24,9 +32,30 @@ export function arenaFrame({ radius, players, metal, winner }: Simulation) {
 }
 export type ArenaView = ReturnType<typeof arenaFrame>
 
+export const hz = 240
 export const shrinkSeconds = 42
 export const flightSeconds = 0.68
+export const rescueSeconds = 3.6
 const distance = ({ x, y }: Point) => Math.hypot(x, y)
+
+export type Fall = ReturnType<typeof startFall>
+export const drop = (t: number) => 0.55 * t + 0.5 * 5.6 * t * t
+
+function startFall({ seat, x, y, r, vx, vy }: Contender, start: number) {
+  // Carry momentum over the rim, with enough outward speed to clear the island.
+  const d = Math.hypot(x, y) || 1
+  const push = Math.max(0, 0.75 - (vx * x + vy * y) / d)
+  vx += (push * x) / d
+  vy += (push * y) / d
+  // Find the first simulation tick where the rider's feet reach the moving water.
+  for (let tick = Math.round(start * hz); ; tick++) {
+    const splash = tick / hz
+    const t = splash - start
+    const heights = waveHeights(Math.floor(splash * 60))
+    if (2 * r - drop(t) <= surfaceHeight(x + vx * t, y + vy * t, heights))
+      return { seat, x, y, r, vx, vy, start, splash }
+  }
+}
 
 // Separate overlaps in inverse proportion to mass, then exchange normal momentum.
 function collide(a: Body, b: Body) {
@@ -84,11 +113,12 @@ export function createArena(roster: readonly RoundPlayer[], genie: string, rando
       mass: 1,
     }
   })
-  const view: Simulation = { radius: 1, players, metal: [], winner: undefined }
+  const view: Simulation = { radius: 1, players, metal: [], falls: [], winner: undefined }
   let elapsed = 0
+  let survivor: string | undefined
   function steer(id: string, vector: Point) {
     const p = view.players.find((p) => p.id === id)
-    if (!p || view.winner) return
+    if (!p || survivor) return
     const n = Math.max(1, distance(vector))
     p.steer = { x: vector.x / n, y: vector.y / n }
   }
@@ -96,7 +126,7 @@ export function createArena(roster: readonly RoundPlayer[], genie: string, rando
     for (const p of view.players) p.steer = { x: 0, y: 0 }
   }
   function target(position: Point) {
-    if (view.winner || !(distance(position) <= view.radius)) return false
+    if (survivor || !(distance(position) <= view.radius)) return false
     const angle = random() * 2 * Math.PI
     view.metal.push({
       ...position,
@@ -111,6 +141,11 @@ export function createArena(roster: readonly RoundPlayer[], genie: string, rando
   function step(dt: number) {
     if (view.winner) return
     elapsed += dt
+    if (survivor) {
+      const time = Math.round(elapsed * hz) / hz
+      if (view.falls.every((f) => f.splash <= time)) view.winner = survivor
+      return
+    }
     view.radius = Math.max(0, 1 - elapsed / shrinkSeconds)
     const bodies: Body[] = [...view.players]
     for (const p of view.players) {
@@ -131,9 +166,15 @@ export function createArena(roster: readonly RoundPlayer[], genie: string, rando
       for (let j = i + 1; j < bodies.length; j++) collide(bodies[i], bodies[j])
     view.metal = view.metal.filter((b) => b.age < flightSeconds || distance(b) < view.radius)
     const finalists = view.players
-    view.players = finalists.filter((p) => distance(p) < view.radius)
+    view.falls = view.falls.filter((f) => elapsed - f.start <= rescueSeconds)
+    view.players = finalists.filter((p) => {
+      if (distance(p) < view.radius) return true
+      view.falls.push(startFall(p, elapsed))
+      return false
+    })
+    // Lock the result at the rim, then run only the falls until the last splash.
     if (view.players.length <= 1)
-      view.winner = (view.players[0] ?? finalists[Math.floor(random() * finalists.length)]).id
+      survivor = (view.players[0] ?? finalists[Math.floor(random() * finalists.length)]).id
   }
   return { view, step, steer, clear, target }
 }
