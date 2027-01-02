@@ -6,16 +6,26 @@ import type { drawWorld } from './world'
 type Context = CanvasRenderingContext2D
 type Project = ReturnType<typeof drawWorld>
 
-export function drawAnvils(c: Context, project: Project, f: Frame, reduced: boolean, front: boolean) {
+export function drawAnvils(
+  c: Context,
+  project: Project,
+  f: Frame,
+  reduced: boolean,
+  front: boolean,
+  camera = f.distance,
+) {
   const drop = f.anvil
   if (drop) {
     const remaining = drop.impact - f.tick
     const seconds = remaining / hz
-    const ahead = seconds * f.speed
     if (remaining > warningTicks || remaining < -shatterTicks) return
-    const p = project(drop.lane, ahead)
-    if (ahead <= 0) {
+    // The camera can still be gliding toward a respawn. Aim from the
+    // runner's landing point and count only ticks they can actually run.
+    const ticks = Math.max(0, remaining - (f.recovering ?? 0))
+    const ahead = (f.shatterAt ?? f.distance + (ticks * f.speed) / hz) - camera
+    if (remaining <= 0) {
       if (!front || !f.shatter) return
+      const p = project(drop.lane, ahead)
       // The host starts this timer on impact. It keeps running even when
       // the cat has stopped, and a reconnect sees only the remaining shards.
       const t = 1 - f.shatter / shatterTicks
@@ -40,6 +50,7 @@ export function drawAnvils(c: Context, project: Project, f: Frame, reduced: bool
     }
     const approach = 1 - remaining / warningTicks
     if (!front) {
+      const p = project(drop.lane, ahead)
       const radius = p.scale * (0.5 + approach * 0.53)
       c.save()
       c.translate(p.x, p.y)

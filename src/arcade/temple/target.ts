@@ -62,7 +62,13 @@ export function targetController(phone: Phone) {
   return {
     receive(data: unknown) {
       const frame = data as TargetFrame
-      if (last && (frame.epoch < last.epoch || frame.tick < last.tick)) return
+      if (
+        last &&
+        (frame.epoch < last.epoch ||
+          frame.tick < last.tick ||
+          (frame.tick === last.tick && frame.cooldown < last.cooldown))
+      )
+        return
       last = frame
       paint()
     },

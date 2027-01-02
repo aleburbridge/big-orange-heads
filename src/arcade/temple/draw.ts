@@ -366,11 +366,11 @@ export function draw(
     treasure(c, project, view.distance, time, ending)
     orbs(c, project, course, view, time, reduced)
     arrows(c, project, course, view, time, false)
-    drawAnvils(c, project, view, reduced, false)
+    drawAnvils(c, project, f, reduced, false, view.distance)
     c.imageSmoothingEnabled = true
     runner(c, project, f, time, ending, reduced, drop)
     c.imageSmoothingEnabled = false
-    drawAnvils(c, project, view, reduced, true)
+    drawAnvils(c, project, f, reduced, true, view.distance)
     arrows(c, project, course, view, time, true)
     if (drop && !f.winner) drawMarker(c, drop, project(f.x, f.distance - view.distance), small)
     if (!small) hud(c, f, ending)

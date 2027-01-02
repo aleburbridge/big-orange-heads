@@ -41,6 +41,7 @@ export type Stride = {
 type Runner = Stride & {
   xp: number
   shatter: number
+  shatterAt?: number
   recovering: number
   fall?: { tick: number; x: number; distance: number }
   hit: 'arrow' | 'lava' | 'stream' | 'anvil' | null
@@ -64,7 +65,7 @@ export type Frame = Runner & {
 // A phone may interpolate a few display ticks between snapshots. Only the host
 // tests collisions, awards pickups and decides when the race has finished.
 export function move(p: Runner) {
-  if (p.shatter) p.shatter--
+  if (p.shatter && --p.shatter === 0) p.shatterAt = undefined
   if (p.recovering) {
     if (--p.recovering === 0) p.fall = undefined
     return
@@ -172,6 +173,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     move(p)
     if (drop?.impact === tick) {
       p.shatter = shatterTicks
+      p.shatterAt = p.distance
       if (!p.recovering && !p.roll && Math.round(p.x) === drop.lane) hit(seat, 'anvil')
     }
     if (p.distance === before) return
@@ -246,7 +248,7 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
       if (tick < next) return
       next = tick + attackSeconds * hz
       drop = { lane, impact: tick + warningTicks }
-      return
+      return drop
     }
     const seat = seats.find((p) => p.id === id)
     if (!seat) return

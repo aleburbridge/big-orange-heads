@@ -119,6 +119,19 @@ it('places the selected lane ahead of each camera using that runner’s speed', 
     drawAnvils(c as unknown as CanvasRenderingContext2D, project, f, false, false)
     expect(project).toHaveBeenNthCalledWith(1, -1, speed)
     expect(c.translate).toHaveBeenLastCalledWith(140, distance + speed)
+    // A gliding camera trails the respawn by two blocks. The shadow
+    // remains visible even if the runner won't move before impact.
+    for (const recovering of [30, 90]) {
+      drawAnvils(
+        c as unknown as CanvasRenderingContext2D,
+        project,
+        { ...f, recovering },
+        false,
+        false,
+        distance - 2,
+      )
+      expect(c.translate).toHaveBeenLastCalledWith(140, distance + 2 + (recovering === 30 ? speed / 2 : 0))
+    }
   }
 })
 

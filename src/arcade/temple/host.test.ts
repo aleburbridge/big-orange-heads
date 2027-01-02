@@ -89,19 +89,27 @@ function host(stride: number, opening = false, attack = false) {
     const epoch = messages.get('Genie')!.epoch
     handle.reconnect('Genie')
     handle.input('Genie', { lane: -1, seq: 1, epoch })
+    expect(last().anvil).toBeUndefined()
     handle.input('Genie', { lane: 1, seq: 1, epoch: epoch + 1 })
     const drop = { lane: 1, impact: now + 90 }
-    advance(4)
+    expect(messages.get('Genie')).toMatchObject({ tick: now, cooldown: 8, dropping: 1 })
     for (const id of ['H1', 'H2', 'H3']) {
-      expect(messages.get(id)?.anvil).toEqual(drop)
+      expect(messages.get(id)).toMatchObject({ tick: now, anvil: drop })
       expect(delivered.get(id)).toBe('reliable')
     }
+    advance(4)
+    expect(delivered.get('H1')).toBe('fast')
     advance(10)
     handle.reconnect('H1')
     expect(last().anvil).toEqual(drop)
     handle.paused(true)
     handle.paused(false)
     expect(last().anvil).toEqual(drop)
+    advance(drop.impact + 2 - now)
+    for (const id of ['H1', 'H2', 'H3']) {
+      expect(messages.get(id)?.shatter).toBeGreaterThan(0)
+      expect(delivered.get(id)).toBe('reliable')
+    }
     handle.stop()
     return now
   }

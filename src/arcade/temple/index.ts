@@ -3,7 +3,7 @@ import { targetController } from './target'
 import { element } from '../shared'
 import { finish } from './course'
 import { artReady, describe, draw, drawXp, preload } from './draw'
-import { createRace, endTicks, hz, warningTicks, type Frame } from './match'
+import { createRace, endTicks, hz, type Frame } from './match'
 import { cutaways } from './media'
 import { controller } from './phone'
 import './style.css'
@@ -73,12 +73,11 @@ export function startTemple(round: Showdown) {
     if (publish || paint) {
       const frames = race.seats.map(race.frame)
       if (publish) {
-        // Send the first warning reliably even when the attack falls between
-        // one-second keyframes. Later packets still carry the same deadline.
-        const drop = frames[0].anvil
-        const warning = drop && drop.impact - warningTicks >= lastSent
+        // Preserve the impact even if a runner misses a movement packet.
+        const impact = frames[0].anvil?.impact
+        const struck = impact !== undefined && lastSent < impact && race.tick >= impact
         const delivery =
-          warning || Math.floor(race.tick / hz) !== Math.floor(lastSent / hz) ? 'reliable' : 'fast'
+          struck || Math.floor(race.tick / hz) !== Math.floor(lastSent / hz) ? 'reliable' : 'fast'
         race.seats.forEach((seat, i) => round.send(seat.id, frames[i], delivery))
         sendGenie(delivery)
         lastSent = race.tick
@@ -117,7 +116,13 @@ export function startTemple(round: Showdown) {
     input(id: string, data: unknown) {
       if (stopped || paused) return
       advance()
-      race.input(id, data)
+      // An accepted lane choice starts the warning now, even if the host
+      // won't draw or publish movement again for several ticks.
+      if (race.input(id, data)) {
+        lastSent = race.tick
+        for (const seat of race.seats) send(seat)
+        sendGenie()
+      }
     },
     reconnect(id: string) {
       const seat = race.seats.find((p) => p.id === id)

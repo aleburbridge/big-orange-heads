@@ -116,6 +116,8 @@ export function controller(phone: Phone) {
         (last &&
           (last.epoch > f.epoch ||
             last.tick > f.tick ||
+            // A fast snapshot from earlier in this tick can arrive after the reliable drop.
+            (last.tick === f.tick && last.anvil && !f.anvil) ||
             (last.winner && (!f.winner || last.ending > f.ending))))
       )
         return

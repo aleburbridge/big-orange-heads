@@ -76,6 +76,7 @@ export async function checkTempleLanes(page, { send, inputs }, state, sizes) {
   }
   await buttons.nth(1).tap()
   update({ tick: 544, cooldown: 8, dropping: 0 })
+  update({ tick: 544 })
   update({ tick: 543 })
   await page.locator('.temple-lanes button.dropping:disabled').waitFor()
   assert.equal(await page.locator('.temple-lanes button.dropping').textContent(), 'Center')
