@@ -107,7 +107,7 @@ Browser tests simulate players. Use the [physical device checklist](../spec/big-
 
 ## Asset hooks
 
-`npm ci` runs `npm run prepare` to point Git at the tracked [.githooks directory](../.githooks/pre-commit). This setting applies to all worktrees of the repository. The pre-commit hook runs `node scripts/asset-lint.mjs --staged` against the paths and contents in the Git index. A violation blocks the commit. If you already use custom hooks, the installer preserves them. Add the same command to your existing pre-commit hook and propagate its exit status.
+`npm ci` runs `npm run prepare` to point Git at the tracked [.githooks directory](../.githooks/pre-commit). This setting applies to all worktrees of the repository. The pre-commit hook runs `node scripts/asset-lint.mjs --staged` against paths and contents in the Git index. Both lint modes inspect the entries directly under `assets/` on disk, including empty directories and ignored files. A violation blocks the commit. If you already use custom hooks, the installer preserves them. Add the same command to your existing pre-commit hook and propagate its exit status.
 
 In a trusted Codex project, review and trust the [Stop hook](../.codex/hooks.json) using `/hooks`. It checks the working tree at the end of each turn. A failure asks Codex to fix the violations and run the check again. If the second check still fails, the hook reports the errors without starting another turn.
 

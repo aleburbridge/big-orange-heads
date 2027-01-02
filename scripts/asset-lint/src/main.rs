@@ -1,13 +1,56 @@
 mod formats;
 mod webm;
 
+use std::collections::BTreeSet;
 use std::error::Error;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+const ROOT_RULE: &str = "Keep only the audio/, models/, sprites/ and fonts/ directories and the AGENTS.md file directly under assets/. Move or remove this entry.";
+
+fn allowed_directory(name: &str) -> bool {
+    matches!(name, "audio" | "models" | "sprites" | "fonts")
+}
+
+fn invalid_entries(root: &Path) -> Result<BTreeSet<PathBuf>> {
+    let mut invalid = BTreeSet::new();
+    if !root
+        .symlink_metadata()
+        .is_ok_and(|metadata| metadata.is_dir())
+    {
+        invalid.insert(root.to_owned());
+        return Ok(invalid);
+    }
+    // Git does not record empty directories. Inspect the root without following symlinks.
+    for entry in root.read_dir()? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        let name = entry.file_name();
+        if !(kind.is_dir() && allowed_directory(&name.to_string_lossy())
+            || kind.is_file() && name == "AGENTS.md")
+        {
+            invalid.insert(entry.path());
+        }
+    }
+    Ok(invalid)
+}
+
+fn invalid_root_path(path: &str) -> Option<&str> {
+    if path == "assets" {
+        return Some(path);
+    }
+    let relative = path.strip_prefix("assets/")?;
+    match relative.split_once('/') {
+        Some((name, _)) if allowed_directory(name) => None,
+        Some((name, _)) => Some(&path[..("assets/".len() + name.len())]),
+        None if relative == "AGENTS.md" => None,
+        None => Some(path),
+    }
+}
 
 fn placement_error(path: &str) -> Option<&'static str> {
     if path == "assets/AGENTS.md" {
@@ -83,6 +126,14 @@ fn read_blob(input: &mut impl Write, output: &mut impl BufRead, id: &str) -> Res
 }
 
 fn check(staged: bool) -> Result<usize> {
+    let root = Path::new("assets");
+    let mut invalid = invalid_entries(root)?;
+    if invalid.contains(root) {
+        eprintln!(
+            "ERROR: assets/ must be a directory. Restore the assets/ directory in this checkout."
+        );
+        return Ok(1);
+    }
     let files = if staged {
         list_files(&["--stage"])?
     } else {
@@ -119,6 +170,18 @@ fn check(staged: bool) -> Result<usize> {
             };
             (entry, "", metadata.is_symlink())
         };
+        // The index may contain a directory that was removed from the working tree.
+        if let Some(entry) = invalid_root_path(path) {
+            invalid.insert(entry.into());
+            continue;
+        }
+        if !invalid.is_empty()
+            && invalid
+                .iter()
+                .any(|entry| Path::new(path).starts_with(entry))
+        {
+            continue;
+        }
         let mut error = placement_error(path);
         if error.is_none() && path.starts_with("assets/") {
             if symlink {
@@ -137,13 +200,16 @@ fn check(staged: bool) -> Result<usize> {
             errors += 1;
         }
     }
+    for entry in &invalid {
+        eprintln!("ERROR: {entry:?} — {ROOT_RULE}");
+    }
     drop(blobs);
     if let Some(mut git) = git
         && !git.wait()?.success()
     {
         return Err("git cat-file failed".into());
     }
-    Ok(errors)
+    Ok(errors + invalid.len())
 }
 
 fn main() -> ExitCode {
@@ -170,7 +236,8 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use super::placement_error;
+    use super::{invalid_entries, invalid_root_path, placement_error};
+    use std::fs;
 
     #[test]
     fn accepts_only_the_assigned_paths() {
@@ -214,5 +281,38 @@ mod tests {
         ] {
             assert!(placement_error(path).is_some(), "{path}");
         }
+    }
+
+    #[test]
+    fn rejects_unexpected_top_level_paths_in_the_index() {
+        for path in [
+            "assets/audio",
+            "assets/face.webp",
+            "assets/other/face.webp",
+            "assets/AGENTS.md/child",
+        ] {
+            assert!(invalid_root_path(path).is_some(), "{path}");
+        }
+        assert_eq!(
+            invalid_root_path("assets/other/nested/face.webp"),
+            Some("assets/other")
+        );
+        assert_eq!(invalid_root_path("assets/AGENTS.md"), None);
+        assert_eq!(invalid_root_path("assets/audio/music/song.webm"), None);
+    }
+
+    #[test]
+    fn inspects_empty_directories_and_file_types_in_the_working_tree() {
+        let root = std::env::temp_dir().join(format!("asset-lint-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        fs::create_dir(root.join("audio")).unwrap();
+        fs::write(root.join("AGENTS.md"), "").unwrap();
+        assert!(invalid_entries(&root).unwrap().is_empty());
+        fs::create_dir(root.join("unexpected")).unwrap();
+        fs::write(root.join("models"), "").unwrap();
+        fs::write(root.join("ignored.log"), "").unwrap();
+        assert_eq!(invalid_entries(&root).unwrap().len(), 3);
+        fs::remove_dir_all(&root).unwrap();
+        assert!(invalid_entries(&root).unwrap().contains(&root));
     }
 }

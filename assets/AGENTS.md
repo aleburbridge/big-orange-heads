@@ -1,6 +1,6 @@
 # Assets
 
-Place each asset in its corresponding directory. Subdirectories are allowed.
+Keep only the four directories below and `AGENTS.md` directly under `assets/`. Subdirectories are allowed inside each listed directory.
 
 | Asset     | Directory         | Allowed format                                       |
 | --------- | ----------------- | ---------------------------------------------------- |
