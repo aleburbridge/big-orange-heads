@@ -150,16 +150,16 @@ it('charges Sugar Rush and Brain Dowery per death, with the normal team loss on 
   tick(100)
   expect(session.view()).toMatchObject({ winner: 'genie', cue: { kind: 'result' } })
   expect(frames[runner].winner).toBe('genie')
-  expect(workers.map((p) => p.out)).toEqual([300, 300])
+  expect(workers.map((p) => p.out)).toEqual([420, 420])
   tick(5100)
   expect(session.view().iqRecap?.humans).toMatchObject([
-    { id: runner, before: 100, after: 55 },
-    { id: worker, before: 100, after: 70 },
+    { id: runner, before: 100, after: 60 },
+    { id: worker, before: 100, after: 75 },
   ])
   tick(12200) // Death, first death, then the team deduction and hold.
   tick(flightMs)
-  expect(views[runner].player.iq).toBe(55)
-  expect(views[worker].player.iq).toBe(70)
+  expect(views[runner].player.iq).toBe(60)
+  expect(views[worker].player.iq).toBe(75)
   expect(views[genie].player.iq).toBe(100)
   session.dispose()
 })

@@ -2,7 +2,16 @@ import { expect, it } from 'vitest'
 import { games } from '../src/catalog'
 import { frame } from '../src/arcade/geen/frame'
 import { accept, land, motion, run, travel } from '../src/arcade/geen/motion'
-import { across, berryRadius, clearBall, halfHeight, hz, supported } from '../src/arcade/geen/physics'
+import {
+  across,
+  berryRadius,
+  clear,
+  clearBall,
+  halfHeight,
+  halfWidth,
+  hz,
+  supported,
+} from '../src/arcade/geen/physics'
 import { build, respawnSeconds, twistRules } from '../src/arcade/geen/wishes'
 import { geenBot } from '../src/demo/geen'
 import { match, play } from './geen-play'
@@ -17,7 +26,7 @@ it('scales arena goals and respawn cues with seat count and keeps every ledge re
   for (const [i, state] of maps.entries()) {
     const { arena } = state
     const seats = sizes[i]
-    const seconds = [5, 8, 11, 14, 17, 20][i]
+    const seconds = [7, 11.6, 16.2, 20.8, 25.4, 30][i]
     expect(respawnSeconds(seats)).toBe(seconds)
     expect(games.geen.readyCue!(defaults, seats)).toBe(
       goals[i] + ' berries · Workers respawn in ' + seconds + 's',
@@ -25,6 +34,17 @@ it('scales arena goals and respawn cues with seat count and keeps every ledge re
     expect(arena.width).toBeGreaterThan(maps[i - 1]?.arena.width ?? 0)
     expect(arena.height).toBeGreaterThan(maps[i - 1]?.arena.height ?? 0)
     expect(arena.workers).toHaveLength(sizes[i] - 1)
+    expect(arena.height).toBeCloseTo((arena.width * 9) / 16)
+    for (const { x, y, w, h } of arena.platforms) {
+      expect(x).toBeGreaterThanOrEqual(0)
+      expect(y).toBeGreaterThanOrEqual(0)
+      expect(x + w).toBeLessThanOrEqual(arena.width)
+      expect(y + h).toBeLessThanOrEqual(arena.height)
+    }
+    for (const p of state.players) {
+      expect(clear(arena, p, halfWidth(p), halfHeight(p))).toBe(true)
+      if (!p.genie) expect(supported(arena, p, halfWidth(p), halfHeight(p))).toBe(true)
+    }
     expect(state.goal).toBe(goals[i])
     expect(arena.berries.length).toBeGreaterThan(goals[i])
     for (const b of arena.berries) {

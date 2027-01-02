@@ -179,10 +179,10 @@ it('only a dash kills, releases carried berries, charges death IQ once and clear
   expect([w.out, w.carrying]).toEqual([0, true])
   send(q, { x: 1, action: 'dash' })
   step()
-  expect([w.epoch, w.out, w.carrying]).toEqual([2, 5 * hz, false])
+  expect([w.epoch, w.out, w.carrying]).toEqual([2, 7 * hz, false])
   expect(state.berries[0].carrier).toBeUndefined()
   send(w, { x: 1 })
-  advance(5 * hz)
+  advance(7 * hz)
   expect([w.epoch, w.out, w.protection, w.vx]).toEqual([3, 0, 132, 0])
   send(w, { x: 1, epoch: 2 })
   Object.assign(q, { x: w.x, y: w.y })
@@ -197,10 +197,10 @@ it('only a dash kills, releases carried berries, charges death IQ once and clear
   Object.assign(q, { x: w.x, y: w.y })
   send(q, { x: 1, action: 'dash' })
   step()
-  expect(w.out).toBe(5 * hz)
+  expect(w.out).toBe(7 * hz)
   expect(adjustIq).toHaveBeenCalledTimes(3)
   expect(adjustIq).toHaveBeenLastCalledWith(w.id, -15, 'Worker down')
-  expect(respawnTicks(8, hz)).toBe(20 * hz)
+  expect(respawnTicks(8, hz)).toBe(30 * hz)
 })
 
 it('resolves the first decisive substep, scoring a simultaneous delivery first, and freezes', () => {
@@ -382,8 +382,8 @@ it('charges Brain Dowery on every knockout and keeps the first-death penalty sep
     Object.assign(q, { x: w.x, y: w.y })
     send(q, { action: 'dash', x: 1 })
     step()
-    expect(w.out).toBe(300)
-    advance(440)
+    expect(w.out).toBe(420)
+    advance(w.out + 140)
   }
   expect(adjustIq.mock.calls).toEqual([
     [w.id, -20, 'Worker down'],

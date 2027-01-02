@@ -22,7 +22,7 @@ node scripts/geen-balance.mjs 40 all --wishes
 
 ## Historical results
 
-These trials predate unlimited Queen flight, facing-based ground dashes and the Worker kick and flight wishes. They used the previous respawn times shown below. The current delay starts at 5 seconds for two Workers and adds 3 seconds per extra Worker, up to 20 seconds for seven. See the [current rules](../spec/big-orange-heads-game.md#killer-geen-black).
+These trials predate unlimited Queen flight, facing-based ground dashes and the Worker kick and flight wishes. They used the previous respawn times shown below. The current delay starts at 7 seconds for two Workers and adds 4.6 seconds per extra Worker, up to 30 seconds for seven. See the [current rules](../spec/big-orange-heads-game.md#killer-geen-black).
 
 The Queen won 1,673 of 1,800 Classic rounds (92.9%) without wishes. All rounds finished. Each arena had 300 trials. Durations measure active play and exclude the countdown and victory screen.
 
