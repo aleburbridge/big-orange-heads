@@ -1,6 +1,6 @@
 import { shownIq } from '../src/iqRecap'
 import { expect, it, vi } from 'vitest'
-import { games } from '../src/catalog'
+import { games, showdowns } from '../src/catalog'
 import defaults from '../spec/big-orange-heads-options.json'
 import { createGame, newReign, gameChoice, type GameState } from '../src/gameState'
 import { headRevealMs, Session } from '../src/session'
@@ -110,6 +110,26 @@ it('preserves the opening draw and lets only the winning Genie choose the reign'
   }
 
   checkGenieSelection()
+})
+
+it('releases a showdown that settles during setup and accepts only its first valid winner', () => {
+  for (const [id, game] of Object.entries(showdowns)) {
+    const stop = vi.fn()
+    using start = vi.spyOn(game, 'start').mockImplementation((round) => {
+      round.finish({ winner: 'missing' })
+      round.finish({ winner: 'a' })
+      round.finish({ winner: 'b' })
+      return { stop }
+    })
+    const state = createGame(roster, defaults, { games })
+    const p = play({ ...state, game: id })
+    p.begin()
+    expect(start).toHaveBeenCalledOnce()
+    expect(p.view()).toMatchObject({ phase: 'handoff', genie: 'a', reign: 1 })
+    expect(stop).toHaveBeenCalledOnce()
+    p.session.dispose()
+    expect(stop).toHaveBeenCalledOnce()
+  }
 })
 
 function checkGenieSelection() {

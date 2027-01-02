@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowRight, Check } from 'lucide-react'
 import { HandIcon } from './HandIcon'
 import { savedName } from './net'
-import { games } from './catalog'
+import { minigames } from './catalog'
 import { maxPlayers } from './gameState'
 import { usePhone, type ControllerProps } from './usePhone'
 import { useFullscreen } from './useFullscreen'
@@ -13,8 +13,6 @@ import { GenieName } from './GenieName'
 import { DepthScene, useDepthTilt } from './DepthScene'
 import { Orrery } from './sky/Orrery'
 import { RoundPanel } from './RoundPanel'
-import { showdownReady } from './showdown'
-import { showdownTitles } from './showdown/titles'
 import { isLive, isReady, isShowdown, type Snapshot } from './messages'
 import { IqText, Mascot, playSurface, Scrap, Sticker } from './common'
 import { Masthead, CutType } from './Lettering'
@@ -43,7 +41,9 @@ export function Controller(props: ControllerProps) {
     root.current?.ownerDocument.defaultView?.scrollTo(0, 0)
   }, [view?.session, view?.player.id, view?.phase])
   const isGenie = view && view.genie === view.player.id
-  const headerCount = view?.game === 'heartAttack' && view.cue?.kind === 'countdown' ? view.cue : undefined
+  const game = view && minigames[view.game]
+  const headerCount =
+    game?.countdown === 'phone-header' && view?.cue?.kind === 'countdown' ? view.cue : undefined
   const controlled = view && (isLive(view.phase) || isReady(view.phase))
   const phone = useDepthTilt<HTMLElement>(!bag && !view)
   return (
@@ -152,7 +152,7 @@ export function Controller(props: ControllerProps) {
               {isGenie ? (
                 <>
                   <HandIcon name="gem" />{' '}
-                  {view.game === 'penguins' ? 'Spectating' : 'Genie · ' + view.hearts + ' ♥'}
+                  {game?.ready.spectator ? 'Spectating' : 'Genie · ' + view.hearts + ' ♥'}
                 </>
               ) : !view.genie && isReady(view.phase) ? (
                 'Win to become Genie'
@@ -253,23 +253,20 @@ export function Controller(props: ControllerProps) {
 }
 
 function RoundTitle({ view }: { view: Snapshot }) {
-  const title = isShowdown(view.phase) ? showdownTitles[view.game] : games[view.game].title
+  const title = minigames[view.game].title
   return <h2 className="read-title">{title}</h2>
 }
 
 function ReadyPrompt({ view, children }: { view: Snapshot; children: ReactNode }) {
-  const landscape = isShowdown(view.phase)
-    ? view.game === 'penguins'
-      ? view.genie !== view.player.id
-      : view.game === 'bumperBalls' && showdownReady(view.genie === view.player.id).landscape
-    : games[view.game].phoneReady?.landscape
+  const { landscape } = minigames[view.game].ready
+  const rotate = landscape === 'all' || (landscape === 'humans' && view.genie !== view.player.id)
   return (
     <div className="ready-prompt">
       <div className="ready-moon" aria-hidden="true">
         <Sticker game={view.game} mask={view.genieMask} />
       </div>
       {children}
-      {landscape && !view.ready && (
+      {rotate && !view.ready && (
         <div className="rotate-phone">
           <span aria-hidden>
             <HandIcon name="turn" />

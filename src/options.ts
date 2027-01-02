@@ -1,7 +1,9 @@
-import { validatePenguins } from './arcade/penguins/match'
+import { showdowns } from './showdown/catalog'
 import type { Game, Options } from './types'
 import { brainFood, isRarity } from './wishes'
-import { validateTemple } from './arcade/temple/rules'
+
+// Preserve the first error reported by existing rooms when several settings are invalid.
+const showdownValidationOrder = Object.values(showdowns).reverse()
 
 export function validateSettings(options: Options, catalog: Record<string, Game>) {
   if (!options || typeof options !== 'object') throw Error('Expected a settings object')
@@ -16,8 +18,7 @@ export function validateSettings(options: Options, catalog: Record<string, Game>
   positive('testing.tapToScreenMedianMs', options.testing?.tapToScreenMedianMs)
   positive('testing.tapToScreenP95Ms', options.testing?.tapToScreenP95Ms)
   if (!options.minigames || !Object.keys(catalog).length) throw Error('Missing minigames')
-  validateTemple(options)
-  validatePenguins(options)
+  for (const game of showdownValidationOrder) game.validate?.(options)
   for (const game of Object.values(catalog)) {
     const distinct = (items: readonly { id: string }[]) =>
       new Set(items.map((i) => i.id)).size === items.length && items.every((i) => i.id)

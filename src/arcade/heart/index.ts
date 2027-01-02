@@ -1,3 +1,4 @@
+import { roundTrack } from '../../roundTrack'
 import { wishes } from './wishes'
 import { pick } from '../../wishes'
 import type { Delivery, Game, Round } from '../../types'
@@ -60,6 +61,8 @@ function start(round: Round) {
 }
 export const heartAttack: Game = {
   title: 'Omega Genie',
+  music: roundTrack('omega-genie'),
+  countdown: 'phone-header',
   introMs,
   twists: [
     pick('classic', 'Watchful', 'Shoot the eyes until the heart opens.'),
@@ -68,8 +71,9 @@ export const heartAttack: Game = {
   ],
   wishes,
   instructions: 'Shoot the eyes, then the exposed heart. Jump the waves. Genie, take out every runner.',
-  phoneReady: {
-    landscape: true,
+  ready: {
+    sticker: 'gesture',
+    landscape: 'all',
     genie: 'Hold and drag to aim. Release the laser to fire. Slam either side.',
     humans: 'Hold Shoot under an eye. Move to the heart when the eyes close. Jump the waves.',
   },

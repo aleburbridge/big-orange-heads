@@ -1,9 +1,6 @@
-import { games } from './catalog'
-import { isLive, isReady, isShowdown, type HostPacket, type Snapshot } from './messages'
+import { minigames } from './catalog'
+import { isLive, isReady, type HostPacket, type Snapshot } from './messages'
 import type { PhoneLink } from './net'
-import { penguinController } from './arcade/penguins'
-import { templeController } from './arcade/temple'
-import { showdownController } from './showdown'
 import type { Game, Options } from './types'
 
 type Active = {
@@ -50,27 +47,23 @@ export function phoneSession(
     show({ lobby })
   }
   function mount(packet: Snapshot, options: Options) {
-    const { roundId, phase, player } = packet
+    const { roundId, player } = packet
     const genie = player.id === packet.genie
-    const controller =
-      packet.game === 'penguins'
-        ? penguinController(genie)
-        : packet.game === 'templeRun'
-          ? templeController(genie)
-          : isShowdown(phase)
-            ? showdownController
-            : games[packet.game].controller
     const round: Active = { roundId, paused: false, setup: 'waiting', handle: {} }
-    round.handle = controller({
-      root,
-      options,
-      playerId: player.id,
-      now: () => (active === round && view && isLive(view.phase) ? Math.max(0, now() - view.roundStart) : 0),
-      send(data, delivery) {
-        if (active !== round || round.setup !== 'ready' || round.paused || !isLive(view?.phase)) return
-        send({ type: 'control', roundId, data }, delivery)
+    round.handle = minigames[packet.game].controller(
+      {
+        root,
+        options,
+        playerId: player.id,
+        now: () =>
+          active === round && view && isLive(view.phase) ? Math.max(0, now() - view.roundStart) : 0,
+        send(data, delivery) {
+          if (active !== round || round.setup !== 'ready' || round.paused || !isLive(view?.phase)) return
+          send({ type: 'control', roundId, data }, delivery)
+        },
       },
-    })
+      genie,
+    )
     active = round
     void Promise.resolve(round.handle.ready).then(
       () => {

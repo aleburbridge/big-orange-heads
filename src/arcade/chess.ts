@@ -1,3 +1,4 @@
+import { roundTrack } from '../roundTrack'
 import './chess.css'
 import { chessAudio } from './chessAudio'
 import { chessModel } from './chessModels'
@@ -820,6 +821,8 @@ function controller(phone: Phone) {
 
 export const asyncChess: Game = {
   title: 'Async Chess',
+  music: roundTrack('async-chess'),
+  ready: { sticker: 'still' },
   twists: [
     pick('classic', 'Classic', 'Defend the king against two knights and an army of pawns.'),
     pick(

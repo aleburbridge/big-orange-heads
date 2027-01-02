@@ -1,3 +1,4 @@
+import { games } from './catalog'
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { Countdown, Mascot, Modal, Scrap, Sticker } from './common'
@@ -16,10 +17,8 @@ function choiceLabels(view: Snapshot, picks: number) {
 
 function SlipMark({ index, item, view }: { index: number; item: Choice; view: Snapshot }) {
   if (item.rarity === 'head') return <Scrap kind="orange" />
-  if (view.phase === 'wish' && view.game === 'horseRace') {
-    if (item.name === 'Banana Peel') return <Scrap kind="peel" />
-    if (item.name === 'Top Speed') return <Scrap kind="point" />
-  }
+  const mark = view.phase === 'wish' && games[view.game].wishMarks?.[item.name]
+  if (mark) return <Scrap kind={mark} />
   const stamps =
     view.phase === 'wish'
       ? (['genie', 'hand', 'eye', 'coin', 'dragon'] as const)

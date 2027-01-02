@@ -1,3 +1,4 @@
+import { roundTrack } from '../../roundTrack'
 import type { Game } from '../../types'
 import { requireValue } from '../shared'
 import { berriesDeposited } from './berries'
@@ -9,10 +10,12 @@ import './style.css'
 
 export const geen: Game = {
   title: 'Killer Geen Black',
+  music: roundTrack('killer-queen-black'),
   gainOrder: [berriesDeposited],
   instructions:
     'Workers fill the hive with berries. The Queen dashes through Workers to knock them all out at once.',
-  phoneReady: {
+  ready: {
+    sticker: 'gesture',
     genie:
       'Drag on the left to fly. Tap the right half to dash forward on the ground or aim in the air. In Grounded, tap to jump and use Dash in the corner.',
     humans:

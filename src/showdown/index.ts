@@ -3,10 +3,9 @@ import { runRound } from '../roundLoop'
 import type { Game } from '../types'
 import { arenaFrame, createArena, hz, type ArenaView } from './arena'
 import { arenaDisplay } from './view'
-import { showdownTitles } from './titles'
-import { attackSeconds, type Showdown } from './types'
+import { attackSeconds, bumperTitle, type Showdown } from './types'
 
-export { showdownController, showdownReady } from './phone'
+export { showdownController } from './phone'
 export { prepareShowdown } from './view'
 export type Frame = { arena: ArenaView; cooldown?: number; time: number; epoch: number; genieSeat: number }
 export function startShowdown(s: Showdown, intro = () => 0): ReturnType<Game['start']> {
@@ -15,7 +14,7 @@ export function startShowdown(s: Showdown, intro = () => 0): ReturnType<Game['st
   const canvas = s.screen.ownerDocument.createElement('canvas')
   canvas.className = 'showdown-arena'
   canvas.width = canvas.height = 1100
-  canvas.setAttribute('aria-label', showdownTitles.bumperBalls + ' · last ball standing')
+  canvas.setAttribute('aria-label', bumperTitle + ' · last ball standing')
   s.screen.append(canvas)
   const display = arenaDisplay(canvas.getContext('2d')!)
   const genieSeat = 1 + s.players.findIndex((p) => p.id === s.genieId)

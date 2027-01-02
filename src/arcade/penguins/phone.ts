@@ -5,7 +5,9 @@ import { hz, type Frame } from './match'
 import { weaponNames } from './ice'
 import { display } from './view'
 
-export const penguinController = (genie: boolean) => (genie ? spectator : controller)
+export function penguinController(phone: Phone, genie: boolean) {
+  return genie ? spectator(phone) : controller(phone)
+}
 
 function spectator(phone: Phone) {
   const panel = element(phone.root, 'div', 'penguin-spectator')

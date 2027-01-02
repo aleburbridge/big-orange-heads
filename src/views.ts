@@ -1,3 +1,4 @@
+import { showdowns } from './showdown/catalog'
 import type { IqRecap } from './iqRecap'
 import { visibleFace } from './human'
 import type { Progression } from './progression'
@@ -46,7 +47,7 @@ export function controllerView(
     type: 'state',
     session,
     ball:
-      isShowdown(m.phase) && m.state.game === 'bumperBalls' && player.id !== m.genie
+      isShowdown(m.phase) && showdowns[m.state.game].numberedBalls && player.id !== m.genie
         ? m.players.indexOf(player) + 1
         : undefined,
     iqChange: m.iqChange(player.id),

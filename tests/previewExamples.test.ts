@@ -1,7 +1,6 @@
-import { showdownIds } from '../src/showdown/titles'
 import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
-import { games } from '../src/catalog'
+import { games, minigames, type MinigameId } from '../src/catalog'
 import { validateGameState } from '../src/gameState'
 import { DemoBot } from '../src/demo/bots'
 import { example, exampleCount } from '../src/demo/examples'
@@ -17,7 +16,7 @@ import type { Ticket } from '../src/arcade/racePhone'
 
 it('creates three independent Ready examples for every game and twist', () => {
   expect(exampleCount).toBe(3)
-  for (const id of [...Object.keys(games), ...showdownIds]) {
+  for (const id of Object.keys(minigames)) {
     const expected = structuredClone(defaults)
     if (id === 'horseRace') expected.minigames.horseRace.hurdles = false
     for (const twist of games[id]?.twists ?? [undefined]) {
@@ -40,7 +39,10 @@ it('creates three independent Ready examples for every game and twist', () => {
 vi.mock('../src/arcade/heart/draw', () => ({ renderer: () => ({ draw() {}, stop() {} }) }))
 vi.mock('../src/arcade/penguins/view', () => ({ display: () => ({ draw() {}, stop() {} }) }))
 vi.mock('../src/arcade/geen/render', () => ({ display: () => ({ draw() {}, stop() {} }) }))
-vi.mock('../src/showdown/view', () => ({ arenaDisplay: () => ({ draw() {}, stop() {} }) }))
+vi.mock('../src/showdown/view', () => ({
+  prepareShowdown() {},
+  arenaDisplay: () => ({ draw() {}, stop() {} }),
+}))
 vi.mock('../src/arcade/temple/draw', () => ({ preload() {}, artReady: () => false }))
 afterEach(() => {
   vi.restoreAllMocks()
@@ -91,7 +93,14 @@ it('demonstrates the signature moves in every Ready rotation', () => {
   vi.stubGlobal('requestAnimationFrame', (draw: () => void) => setTimeout(draw, 25))
   vi.stubGlobal('cancelAnimationFrame', clearTimeout)
   const screen = { ownerDocument: document, append() {}, replaceChildren() {} } as unknown as HTMLElement
-  const watch = <T>(game: string) => watchPreview<T>(screen, game)
+  const clipsByGame = new Map<string, unknown[][]>()
+  for (const game of Object.keys(minigames)) {
+    const clips = watchPreview(screen, game)
+    for (const packets of clips) expect(packets.length, game).toBeGreaterThan(0)
+    expect(vi.getTimerCount(), game).toBe(0)
+    clipsByGame.set(game, clips)
+  }
+  const watch = <T>(game: MinigameId) => clipsByGame.get(game) as T[][]
 
   const [slam, laser, goo] = watch<HeartFrame>('heartAttack')
   expect(slam.some((f) => f.waves?.length)).toBe(true)

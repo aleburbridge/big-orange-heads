@@ -6,8 +6,6 @@ import { HeadReveal } from './HeadReveal'
 import { playPauseSound, playVictory, prepareVictory } from './hostAudio'
 import { HashBrown } from './HashBrown'
 import { moodOf } from './genie/selection'
-import { prepareShowdown } from './showdown'
-import { showdownTitles } from './showdown/titles'
 import {
   Component,
   createContext,
@@ -31,7 +29,7 @@ import { CutType } from './Lettering'
 import { Sticker, Mascot, Countdown, sideName } from './common'
 import type { MatchView } from './views'
 import { flightMs, isLive, isShowdown, isReady } from './messages'
-import { games } from './catalog'
+import { minigames } from './catalog'
 import './arena.css'
 import './flight.css'
 import './host.css'
@@ -63,19 +61,21 @@ class Playbill extends Component<{ game: MatchView }> {
             <Illustration game={g} />
           </Suspense>
         )}
-        {(!Illustration || g.game !== 'horseRace') && <Sticker mask={g.genieMask} game={g.game} />}
+        {(!Illustration || !minigames[g.game].ready.hidePreviewSticker) && (
+          <Sticker mask={g.genieMask} game={g.game} />
+        )}
       </div>
     )
   }
 }
 
 function titleOf(g: MatchView) {
-  return isShowdown(g.phase) ? showdownTitles[g.game] : (games[g.game]?.title ?? 'Choose a game')
+  return minigames[g.game]?.title ?? 'Choose a game'
 }
 
 function Stage({ game: g }: { game: MatchView }) {
   useEffect(() => {
-    if (g.phase === 'showdownReady' && g.game === 'bumperBalls') return prepareShowdown()
+    if (isReady(g.phase)) return minigames[g.game].ready.prepare?.()
   }, [g.phase, g.game])
   const title = titleOf(g)
   const result = sideName(g.winner) + ' won the round'
@@ -87,7 +87,7 @@ function Stage({ game: g }: { game: MatchView }) {
         <div className="playbill-layout">
           <Playbill key={g.roundId} game={g} />
           <div className="announcement">
-            {g.game === 'horseRace' && (
+            {minigames[g.game].ready.butterflies && (
               <>
                 <span className="butterfly" aria-hidden="true" />
                 <span className="butterfly" aria-hidden="true" />

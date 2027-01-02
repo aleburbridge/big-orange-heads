@@ -4,10 +4,7 @@ import { validateGameState, type GameState } from './gameState'
 import { MatchClock } from './matchClock'
 import { controllerView, matchView, roundRoster, type MatchView } from './views'
 import { Progression } from './progression'
-import { startPenguins } from './arcade/penguins'
-import { startTemple } from './arcade/temple'
-import { startShowdown } from './showdown'
-import { introTime, spawnMs } from './showdown/intro'
+import { showdowns } from './showdown/catalog'
 import type { Showdown } from './showdown/types'
 import {
   countdownSeconds,
@@ -178,6 +175,14 @@ export class Session {
       this.showResult(label, side)
       return true
     }
+    const mount = (running: ReturnType<Game['start']>) => {
+      // A game may finish or the host may leave during its first synchronous frame.
+      if (open()) this.current = running
+      else {
+        running.stop?.()
+        this.io.screen.replaceChildren()
+      }
+    }
     if (phase === 'showdown') {
       const showdown: Showdown = {
         ...round,
@@ -188,12 +193,8 @@ export class Session {
           if (this.settle(() => m.finishShowdown(result.winner))) this.publish()
         },
       }
-      this.current =
-        m.state.game === 'penguins'
-          ? startPenguins(showdown)
-          : m.state.game === 'templeRun'
-            ? startTemple(showdown)
-            : startShowdown(showdown, () => introTime(this.cue, this.clock.heldFor - this.cueStart))
+      const game = showdowns[m.state.game]
+      mount(game.start(showdown, () => game.introTime?.(this.cue, this.clock.heldFor - this.cueStart) ?? 0))
       return
     }
     let summary = ''
@@ -219,11 +220,7 @@ export class Session {
         this.publish()
       },
     })
-    if (open()) this.current = running
-    else {
-      running.stop?.()
-      this.io.screen.replaceChildren()
-    }
+    mount(running)
   }
   private showResult(winner: string, side?: Side) {
     if (!this.io.roundScreens) return
@@ -238,9 +235,10 @@ export class Session {
       case 'enter': {
         if (elapsed < flightMs) return
         this.cueStart = elapsed
-        const game = this.match.phase === 'playing' ? this.match.currentGame : undefined
-        const introMs = this.match.state.game === 'bumperBalls' ? spawnMs : game?.introMs
-        if (game?.skipCountdown) this.cue = undefined
+        const game =
+          this.match.phase === 'playing' ? this.match.currentGame : showdowns[this.match.state.game]
+        const { introMs } = game
+        if (game.countdown === 'skip') this.cue = undefined
         else if (introMs) this.cue = { kind: 'intro', durationMs: introMs }
         else this.cue = { kind: 'countdown', count: countdownSeconds }
         break

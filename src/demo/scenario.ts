@@ -1,6 +1,5 @@
-import { showdownIds } from '../showdown/titles'
 import { arsenal } from '../arcade/heart/arsenal'
-import { games } from '../catalog'
+import { games, showdownIds } from '../catalog'
 import { genieHearts } from '../messages'
 import { createGame, validSize, type GameState } from '../gameState'
 import type { Options } from '../types'

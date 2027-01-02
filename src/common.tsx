@@ -2,6 +2,7 @@ import { faceStyle, type Face } from './human'
 import type { Mask, Mood } from './genie/selection'
 import { stepGenieMotion } from './genie/timing'
 import { GenieTrails } from './genie/GenieTrails'
+import { minigames } from './catalog'
 import { SnowToss } from './arcade/penguins/SnowToss'
 import { applySilks } from './arcade/raceSilks'
 import { GenieArt } from './GenieArt'
@@ -173,21 +174,22 @@ export function Countdown({ now, until, paused }: { now: () => number; until: nu
 export const sideName = (winner?: string) => (winner === 'genie' ? 'Genie' : 'Humans')
 
 export function Sticker({ game: id, mask }: { game: string; mask?: Mask }) {
-  const game = id === 'bumperBalls' ? 'showdown' : id
+  const { sticker } = minigames[id].ready
+  const game = sticker === 'ball' ? 'showdown' : id
   return (
     <div
-      ref={game === 'horseRace' ? applySilks : undefined}
+      ref={sticker === 'silks' ? applySilks : undefined}
       aria-hidden="true"
       className={'sticker sticker-' + game}
       onAnimationStart={stepGenieMotion}
     >
-      <span className="prop">{game === 'horseRace' && <span className="hat" />}</span>
-      {game === 'penguins' ? (
+      <span className="prop">{sticker === 'silks' && <span className="hat" />}</span>
+      {sticker === 'snow' ? (
         <SnowToss mask={mask} />
-      ) : game !== 'asyncChess' && game !== 'templeRun' && game !== 'horseRace' ? (
+      ) : sticker === 'gesture' || sticker === 'ball' ? (
         <span className="gesture" />
       ) : null}
-      {game === 'showdown' && <span className="ball" />}
+      {sticker === 'ball' && <span className="ball" />}
     </div>
   )
 }

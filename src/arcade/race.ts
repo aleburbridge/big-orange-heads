@@ -1,3 +1,4 @@
+import { muffled, roundTrack } from '../roundTrack'
 import './race.css'
 import type { Game, Round, Options } from '../types'
 import { element, requireValue, record } from './shared'
@@ -171,7 +172,10 @@ function clearTheRail(owned: number, offering: boolean) {
 
 export const horseRace: Game = {
   title: 'Playing the Ponies',
-  skipCountdown: true,
+  music: roundTrack('baiana', muffled, 1),
+  ready: { sticker: 'silks', hidePreviewSticker: true, butterflies: true },
+  wishMarks: { 'Banana Peel': 'peel', 'Top Speed': 'point' },
+  countdown: 'skip',
   instructions: 'Humans pick a winner. The Genie rides #2 and predicts last place. First backed horse wins.',
   twists: [
     pick('classic', 'Classic', 'Race the full distance.'),

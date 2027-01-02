@@ -1,38 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
-import running from '../assets/sound/temple-run/running.webm'
+import { minigames, type GameId } from './catalog'
+import { muffled, roundTrack } from './roundTrack'
 import { decodeClip, roundAudioContext } from './audio'
 import { isLive, isReady } from './messages'
 import type { MatchView } from './views'
 
-const waitingMix = { volume: 0.22, cutoff: 1400, reverb: 0 }
-const muffled = { volume: 0.32, cutoff: 360, reverb: 0 }
+const lobbyMusic: GameId = 'horseRace'
+const wishes = roundTrack('sacred-springs', muffled, 1)
 
-function roundTrack(file: string, preview = waitingMix, volume = 0.55) {
-  return {
-    url: import.meta.env.BASE_URL + 'music/' + file + '.webm',
-    digital: false,
-    waiting: preview,
-    countdown: preview,
-    volume,
-  }
-}
-
-const tracks = {
-  horseRace: roundTrack('baiana', muffled, 1),
-  penguins: roundTrack('metallic-madness', muffled, 1),
-  wishes: roundTrack('sacred-springs', muffled, 1),
-  asyncChess: roundTrack('async-chess'),
-  heartAttack: roundTrack('omega-genie'),
-  geen: roundTrack('killer-queen-black'),
-  bumperBalls: { ...roundTrack('lasvegas'), digital: true },
-  templeRun: {
-    url: running,
-    volume: 0.55,
-    digital: false,
-    waiting: { volume: 0.22, cutoff: 1400, reverb: 0.5 },
-    countdown: { volume: 0.38, cutoff: 3200, reverb: 0.2 },
-  },
-}
 // Keep only the most recent decode. A single stereo song can occupy over 100 MB.
 let cached: { url: string; loading: Promise<AudioBuffer> } | undefined
 
@@ -60,7 +35,7 @@ function roomReverb(ctx: AudioContext) {
 }
 
 export function createGameMusic(game: string) {
-  const track = Object.hasOwn(tracks, game) && tracks[game as keyof typeof tracks]
+  const track = game === 'wishes' ? wishes : minigames[game]?.music
   if (!track) return
   const { url } = track
   const ctx = roundAudioContext()
@@ -178,8 +153,8 @@ export function gameMusic(
   demo: boolean,
 ): { name: string; mode: Mode } | undefined {
   if (!game && demo) return
-  if (!game || game.phase === 'game' || (game.phase === 'twist' && game.game === 'horseRace'))
-    return { name: 'horseRace', mode: 'waiting' }
+  if (!game || game.phase === 'game' || (game.phase === 'twist' && game.game === lobbyMusic))
+    return { name: lobbyMusic, mode: 'waiting' }
   if (game.cue?.kind === 'result') return { name: game.game, mode: 'result' }
   if (game.cue?.kind === 'return' || game.cue?.kind === 'announce') return
   if (game.phase === 'wish') return { name: 'wishes', mode: 'playing' }

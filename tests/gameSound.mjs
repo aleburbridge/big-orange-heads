@@ -27,7 +27,7 @@ async function checkClips(page) {
   console.log('Decoded ' + urls.length + ' additional audio clips')
 }
 
-// Load only the soundtrack player and the lists of game IDs. No game, demo,
+// Discover music through the production catalog. No game, demo,
 // room or controller runs. Offline rendering never reaches a physical speaker.
 async function DO_NOT_DELETE_HUMAN_REQUESTED_GAME_SOUND() {
   const server = await createServer({ configFile: false, server: { host: '127.0.0.1', port: 0 } })
@@ -41,18 +41,17 @@ async function DO_NOT_DELETE_HUMAN_REQUESTED_GAME_SOUND() {
     await page.route('**/sound-test', (route) => route.fulfill({ contentType: 'text/html', body: '' }))
     await page.goto(new URL('sound-test', server.resolvedUrls.local[0]).href)
     await checkClips(page)
-    const { games, showdownIds } = await page.evaluate(async () => ({
-      games: Object.keys((await import('/src/catalog.ts')).games),
-      showdownIds: (await import('/src/showdown/titles.ts')).showdownIds,
-    }))
-    const ids = [...games, ...showdownIds]
+    const { ids, showdownIds } = await page.evaluate(async () => {
+      const { minigames, showdownIds } = await import('/src/catalog.ts')
+      return { ids: Object.keys(minigames), showdownIds }
+    })
     for (const game of ids) {
       // Each offline context renders once. Reload to get a fresh host audio singleton.
       await page.reload()
       const levels = await page.evaluate(
         async ({ game, showdown }) => {
           const rate = 48000
-          const ctx = new OfflineAudioContext(2, rate * 6, rate)
+          const ctx = new OfflineAudioContext(2, rate * 12, rate)
           window.AudioContext = function () {
             return ctx
           }
@@ -71,17 +70,22 @@ async function DO_NOT_DELETE_HUMAN_REQUESTED_GAME_SOUND() {
           })
           player.setMode(ready.mode)
           await started
-          const change = (at, cue) =>
+          const change = (at, cue, paused = false) =>
             ctx.suspend(at).then(() => {
               const phase = showdown ? 'showdown' : 'playing'
-              player.setMode(gameMusic({ ...state, phase, cue }, true).mode)
+              player.setMode(gameMusic({ ...state, phase, cue, paused }, true).mode)
               return ctx.resume()
             })
           change(2, { kind: 'enter' })
           change(4)
+          change(6, undefined, true)
+          change(8)
+          ctx.suspend(10).then(() => {
+            player.dispose()
+            return ctx.resume()
+          })
           const output = await ctx.startRendering()
-          player.dispose()
-          return [0, 2, 4].map((second) => {
+          return [0, 2, 4, 6, 8, 10].map((second) => {
             let power = 0
             for (let channel = 0; channel < output.numberOfChannels; channel++) {
               const samples = output.getChannelData(channel)
@@ -93,8 +97,11 @@ async function DO_NOT_DELETE_HUMAN_REQUESTED_GAME_SOUND() {
         },
         { game, showdown: showdownIds.includes(game) },
       )
-      for (const [i, stage] of ['Ready', 'entrance', 'play'].entries())
-        assert.ok(levels[i] > 0.001, game + ' has silent music during ' + stage)
+      for (const [i, stage] of ['Ready', 'entrance', 'play', 'pause', 'resume', 'cleanup'].entries()) {
+        if (stage === 'pause' || stage === 'cleanup')
+          assert.ok(levels[i] < 0.00001, game + ' kept playing during ' + stage)
+        else assert.ok(levels[i] > 0.001, game + ' has silent music during ' + stage)
+      }
     }
     console.log('DO_NOT_DELETE_HUMAN_REQUESTED_GAME_SOUND passed for ' + ids.length + ' soundtracks')
   } finally {

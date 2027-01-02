@@ -1,17 +1,9 @@
 import { phoneControls } from '../phoneControls'
 import type { Game } from '../types'
 import type { Frame } from './index'
-import { showdownTitles } from './titles'
+import { bumperTitle } from './types'
 import { arenaDisplay } from './view'
 import { setText } from '../arcade/shared'
-export function showdownReady(isGenie: boolean) {
-  return {
-    landscape: !isGenie,
-    instructions: isGenie
-      ? 'Tap the arena to launch a metal ball every 8 seconds.'
-      : 'Drag to steer. Knock the others off the platform.',
-  }
-}
 
 export const showdownController: Game['controller'] = (phone) => {
   const { root } = phone
@@ -58,7 +50,7 @@ export const showdownController: Game['controller'] = (phone) => {
     display.draw(arena, frame.time, frame.genieSeat)
     if (cooldown !== undefined) {
       if (!active(frame)) {
-        setText(status, showdownTitles.bumperBalls)
+        setText(status, bumperTitle)
         setText(hint, 'Watch the arena.')
         return
       }

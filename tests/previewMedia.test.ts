@@ -1,7 +1,6 @@
-import { showdownIds } from '../src/showdown/titles'
 import { afterEach, expect, it, vi } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
-import { games } from '../src/catalog'
+import { games, minigames } from '../src/catalog'
 import { scenario } from '../src/demo/scenario'
 import { gameAudio } from '../src/arcade/gameAudio'
 import { Session } from '../src/session'
@@ -77,7 +76,7 @@ it('releases silent previews before opening each game with normal audio', () => 
     }
   }
 
-  for (const id of [...Object.keys(games), ...showdownIds]) {
+  for (const id of Object.keys(minigames)) {
     vi.clearAllMocks()
     for (const silent of [true, true, undefined]) {
       let now = 0

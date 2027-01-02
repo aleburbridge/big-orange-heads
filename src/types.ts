@@ -50,19 +50,34 @@ export type Phone = {
   options: Options
   now: () => number
 }
-export type Game = {
+// Shared by regular rounds and showdowns. Each keeps its own result contract.
+export type GameInfo = {
+  title: string
+  music: import('./roundTrack').RoundTrack
+  introMs?: number
+  countdown?: 'skip' | 'in-game' | 'phone-header'
+  ready: {
+    sticker: 'still' | 'gesture' | 'silks' | 'snow' | 'ball'
+    landscape?: 'all' | 'humans'
+    genie?: string
+    humans?: string
+    spectator?: boolean
+    hidePreviewSticker?: boolean
+    butterflies?: boolean
+    prepare?: () => () => void
+  }
+}
+
+export type Game = GameInfo & {
   twists: readonly PickOption[]
   wishes: (
     side: Side,
     twist?: string,
     context?: { owned: readonly string[]; offering: boolean },
   ) => readonly Wish[]
-  title: string
   instructions: string
   gainOrder?: readonly string[]
-  introMs?: number
-  skipCountdown?: boolean
-  phoneReady?: { landscape?: boolean; genie?: string; humans?: string }
+  wishMarks?: Readonly<Record<string, 'peel' | 'point'>>
   readyCue?: (options: Options, seats: number) => string | undefined
   validate: (o: Options) => void
   start(round: Round): {

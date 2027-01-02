@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { minigames } from './catalog'
 import { playCountdown } from './hostAudio'
 import { Scrap, showdownLabel } from './common'
 import { CutType } from './Lettering'
@@ -77,7 +78,8 @@ export function RoundPanel({
   phone?: boolean
   game: string
 }) {
-  const count = game === 'bumperBalls' && cue.kind === 'countdown' ? cue.count : undefined
+  const inGame = minigames[game]?.countdown === 'in-game'
+  const count = inGame && cue.kind === 'countdown' ? cue.count : undefined
   useLayoutEffect(() => {
     if (!phone && count) return playCountdown(count)
   }, [count, phone])
@@ -88,7 +90,7 @@ export function RoundPanel({
         {count}
       </span>
     )
-  if (cue.kind === 'intro' || (cue.kind === 'enter' && (!phone || game === 'bumperBalls'))) return null
+  if (cue.kind === 'intro' || (cue.kind === 'enter' && (!phone || inGame))) return null
   if ('showdown' in cue)
     return (
       <div className={'round-panel showdown-splash cue-' + cue.kind} role="status">

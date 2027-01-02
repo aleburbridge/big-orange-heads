@@ -1,3 +1,4 @@
+import type { Phone } from '../../types'
 import type { Showdown } from '../../showdown/types'
 import { fixedSteps, periodicDelivery, reconnectSeat, runRound } from '../../roundLoop'
 import { targetController } from './target'
@@ -135,4 +136,6 @@ export function startTemple(round: Showdown) {
   })
 }
 
-export const templeController = (genie: boolean) => (genie ? targetController : controller)
+export function templeController(phone: Phone, genie: boolean) {
+  return genie ? targetController(phone) : controller(phone)
+}

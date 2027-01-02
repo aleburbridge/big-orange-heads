@@ -1,4 +1,4 @@
-import { showdownIds } from '../src/showdown/titles'
+import { showdownIds } from '../src/catalog'
 import { expect, it } from 'vitest'
 import defaults from '../spec/big-orange-heads-options.json'
 import { DemoTable } from '../src/demo/table'

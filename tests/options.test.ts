@@ -37,6 +37,10 @@ it('validates room tuning, ready cues and wish prerequisites', () => {
 
   validateOptions(defaults)
   expect(games.penguins).toBeUndefined()
+  const invalid = structuredClone(defaults)
+  invalid.minigames.templeRun.blocksPerSecond = 0
+  invalid.minigames.penguins.durationSeconds = 0
+  expect(() => validateOptions(invalid)).toThrow('templeRun.blocksPerSecond')
   for (const key of ['durationSeconds', 'reloadSeconds'] as const) {
     const bad = structuredClone(defaults)
     bad.minigames.penguins[key] = 0

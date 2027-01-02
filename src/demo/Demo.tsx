@@ -1,5 +1,4 @@
 import { maskStyle, moodOf, portrait } from '../genie/selection'
-import { showdownTitles } from '../showdown/titles'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { HandIcon } from '../HandIcon'
@@ -8,7 +7,7 @@ import { LobbyMusic } from '../LobbyMusic'
 import { installButtonSounds } from '../hostAudio'
 import { Controller } from '../Controller'
 import { useFullscreen } from '../useFullscreen'
-import { games, readOptions } from '../catalog'
+import { games, readOptions, showdowns } from '../catalog'
 import { MaskPicker } from '../MaskPicker'
 import { Modal, playSurface, showdownLabel } from '../common'
 import { DemoTable } from './table'
@@ -172,7 +171,7 @@ export default function Demo() {
         <Modal title="New demo" close={() => setPicker(undefined)}>
           <p>Choose a game to reset all four seats.</p>
           <div className="demo-games">
-            {Object.entries(showdownTitles).map(([id, title]) => (
+            {Object.entries(showdowns).map(([id, { title }]) => (
               <button className="action" key={id} onClick={() => start(scenario(options, id))}>
                 <span>{title}</span>
               </button>

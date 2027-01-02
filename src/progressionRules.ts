@@ -1,4 +1,4 @@
-import { showdownIds } from './showdown/titles'
+import { showdownIds } from './showdown/catalog'
 import type { GameState, Position } from './gameState'
 import { check, checkIds, count, time } from './checkpoint'
 import type { Game } from './types'

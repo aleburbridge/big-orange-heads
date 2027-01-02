@@ -1,4 +1,4 @@
-import { showdownIds } from './showdown/titles'
+import { showdownIds } from './showdown/catalog'
 import { genieHearts } from './messages'
 import type { Game, Options, PlayerState, Random, Rarity, Side } from './types'
 import { menu, type Offer } from './wishes'
