@@ -43,9 +43,9 @@ function setup() {
   return { ...session, send, show, mount, clearRoot: clear, screen: () => show.mock.lastCall![0] }
 }
 
-it('mounts once, freezes the clock and blocks input while waiting, counting down or paused', async () => {
+it('routes input only from the current active controller', async () => {
   const timer = vi.spyOn(performance, 'now').mockReturnValue(10)
-  const { receive, send, mount, screen } = setup()
+  const { receive, send, mount, screen, clear, clearRoot } = setup()
   receive(view)
   const [phone] = mount.mock.calls[0]
   const handle = mount.mock.results[0].value
@@ -71,20 +71,16 @@ it('mounts once, freezes the clock and blocks input while waiting, counting down
   receive({ type: 'control', roundId: 'old', data: 'late' })
   receive({ type: 'control', roundId: 'round', data: 'frame' })
   expect(handle.receive).toHaveBeenCalledExactlyOnceWith('frame')
-})
 
-it('retires the old input callbacks even when the new seat uses the same session and round', async () => {
-  const { receive, mount, send, clear, clearRoot } = setup()
-  receive(view)
-  await Promise.resolve()
-  const [old] = mount.mock.calls[0]
+  // Replace the seat without changing the session or round.
+  send.mockClear()
   receive(init)
   receive({ ...live, player: { ...view.player, id: 'b', name: 'Ben' } })
   await Promise.resolve()
   const [current] = mount.mock.calls[1]
   expect(current.playerId).toBe('b')
   expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'ready', roundId: live.roundId })
-  old.send('stale')
+  phone.send('stale')
   current.send('new')
   clear()
   clear()
@@ -94,9 +90,8 @@ it('retires the old input callbacks even when the new seat uses the same session
   expect(clearRoot).toHaveBeenCalledTimes(2)
 })
 
-it.each(['resolve', 'reject'])(
-  'ignores a late setup %s and requires a new init after lobby',
-  async (outcome) => {
+it('ignores late setup outcomes and requires a new init after lobby', async () => {
+  for (const outcome of ['resolve', 'reject'] as const) {
     const { receive, send, mount, screen, show } = setup()
     let complete!: () => void
     const ready = new Promise<void>((resolve, reject) => {
@@ -120,5 +115,6 @@ it.each(['resolve', 'reject'])(
     await Promise.resolve()
     expect(send).not.toHaveBeenCalled()
     expect(show).not.toHaveBeenCalled()
-  },
-)
+    mount.mockRestore()
+  }
+})

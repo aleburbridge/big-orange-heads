@@ -12,7 +12,7 @@ import { templeMove } from '../src/demo/templeBot'
 import { createMatch } from '../src/arcade/penguins/match'
 import { penguinMove } from '../src/demo/penguinBot'
 
-it('starts a full demo with everyone competing and keeps an outgoing Genie in direct showdown demos', () => {
+it('isolates demo scenarios and preserves the selected seat when changing masks', () => {
   const opening = scenario(defaults, 'reign')
   expect(opening).toMatchObject({ phase: 'showdownReady', genie: '', reign: 0 })
   expect(showdownIds).toContain(opening.game)
@@ -20,9 +20,33 @@ it('starts a full demo with everyone competing and keeps an outgoing Genie in di
     const demo = scenario(defaults, game)
     expect(demo).toMatchObject({ game, phase: 'showdownReady', genie: demo.players[0].id, reign: 1 })
   }
+
+  const original = structuredClone(defaults)
+  const state = scenario(defaults, 'asyncChess')
+  expect(state.game).toBe('asyncChess')
+  expect(state.options.minigames.asyncChess.durationSeconds).toBe(50)
+  expect(state.players).toHaveLength(4)
+  expect(state.options.minigames.horseRace.trackUnits).toBe(defaults.minigames.horseRace.trackUnits)
+  const runners = omegaRunners(defaults)
+  expect(runners.players[1].nakama).toBe(runners.players[2].id)
+  expect(runners.players[1].wishIds).toContain('chamber')
+  const omega = omegaWishes(defaults)
+  expect(omega.options.minigames.heartAttack.initialEnergy).toBe(100)
+  expect(omega.players[0].wishIds).toContain('goo')
+  expect(omega.players[1].wishIds).toContain('dash')
+  expect(scenario(defaults, 'heartAttack').players.every((p) => !p.wishIds.length)).toBe(true)
+  expect(defaults).toEqual(original)
+
+  checkMaskSwap()
 })
 
-it('plays a snowball fight using only phone controls', () => {
+it('plays team and showdown bots through ordinary phone snapshots and controls', () => {
+  checkSnowballFight()
+  checkTempleRace()
+  checkChessCapture()
+})
+
+function checkSnowballFight() {
   for (const count of [4, 8]) {
     const roster = Array.from({ length: count }, (_, i) => ({ name: 'Seat ' + i, id: '' + i }))
     const state = scenario(defaults, 'penguins', roster)
@@ -49,9 +73,9 @@ it('plays a snowball fight using only phone controls', () => {
     expect(game.state.winner).toBeDefined()
     expect(penguinMove(game.frame(seats[0]), 1000)).toBeUndefined()
   }
-})
+}
 
-it('steers Temple Run bots to the fish using only phone snapshots', () => {
+function checkTempleRace() {
   for (const [index, roll] of [
     [0, 0.14],
     [1, 0.89],
@@ -91,9 +115,9 @@ it('steers Temple Run bots to the fish using only phone snapshots', () => {
     expect(race.frame(runner).xp).toBeGreaterThan(race.course.orbs.length / 2)
     expect(templeMove(race.frame(runner), index, race.tick + 1)).toBeUndefined()
   }
-})
+}
 
-it('uses a shared black rook or queen to take the king before promoting a pawn', () => {
+function checkChessCapture() {
   for (const piece of ['r', 'q']) {
     const board = setup(2).fill(null)
     board[48] = { piece: 'p' }
@@ -106,27 +130,9 @@ it('uses a shared black rook or queen to take the king before promoting a pawn',
     for (const now of [0, 1000]) bot.tick(view, defaults, now, (input) => moves.push(input))
     expect(moves).toEqual([{ type: 'control', roundId: 'chess', data: { from: 36, to: 60 } }])
   }
-})
+}
 
-it('keeps scenario tuning local to a fresh match', () => {
-  const original = structuredClone(defaults)
-  const state = scenario(defaults, 'asyncChess')
-  expect(state.game).toBe('asyncChess')
-  expect(state.options.minigames.asyncChess.durationSeconds).toBe(50)
-  expect(state.players).toHaveLength(4)
-  expect(state.options.minigames.horseRace.trackUnits).toBe(defaults.minigames.horseRace.trackUnits)
-  const runners = omegaRunners(defaults)
-  expect(runners.players[1].nakama).toBe(runners.players[2].id)
-  expect(runners.players[1].wishIds).toContain('chamber')
-  const omega = omegaWishes(defaults)
-  expect(omega.options.minigames.heartAttack.initialEnergy).toBe(100)
-  expect(omega.players[0].wishIds).toContain('goo')
-  expect(omega.players[1].wishIds).toContain('dash')
-  expect(scenario(defaults, 'heartAttack').players.every((p) => !p.wishIds.length)).toBe(true)
-  expect(defaults).toEqual(original)
-})
-
-it('changes only the current Genie’s mask while keeping the demo seat and round', () => {
+function checkMaskSwap() {
   const screen = { replaceChildren() {} } as unknown as HTMLElement
   const state = midgame(defaults)
   const table = new DemoTable(screen, state, () => {})
@@ -160,4 +166,4 @@ it('changes only the current Genie’s mask while keeping the demo seat and roun
   } finally {
     original.close()
   }
-})
+}

@@ -5,7 +5,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeRider } from '../src/showdown/rider'
 import { ocean } from '../src/showdown/water'
 
-it('blends the shipped clips as the rider accelerates, falls and floats', async () => {
+it('keeps the animated rider afloat on both halves of a moving wave', async () => {
+  await checkClipWeights()
+  checkWaveContact()
+})
+
+async function checkClipWeights() {
   // Exercise the real skeletons and mixer without decoding images in Node.
   vi.stubGlobal('self', globalThis)
   const loader = vi.spyOn(T.TextureLoader.prototype, 'load').mockImplementation((_, ready) => {
@@ -46,9 +51,9 @@ it('blends the shipped clips as the rider accelerates, falls and floats', async 
     loader.mockRestore()
     vi.unstubAllGlobals()
   }
-})
+}
 
-it('keeps a floating rider on the moving mesh, including both halves of a wave cell', () => {
+function checkWaveContact() {
   const models = new T.Group()
   for (const name of ['Sea', 'Foam']) {
     const mesh = new T.Mesh(new T.PlaneGeometry(), new T.MeshBasicMaterial({ map: new T.Texture() }))
@@ -82,4 +87,4 @@ it('keeps a floating rider on the moving mesh, including both halves of a wave c
   expect(color.material.map!.offset.toArray()).toEqual([0.25, 0.25])
   expect(color.material.opacity).toBeCloseTo(160 / 255)
   expect(color.material.depthWrite).toBe(false)
-})
+}

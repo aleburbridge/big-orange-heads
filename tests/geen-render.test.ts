@@ -8,7 +8,13 @@ import { match } from './geen-play'
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('shares detached arena arrays across eight phones and keeps the input epoch per seat', () => {
+it('shares arena frames and interpolates fresh updates without duplicating draws', () => {
+  checkPrivateEpochs()
+  checkDrawScheduling()
+  checkInterpolation()
+})
+
+function checkPrivateEpochs() {
   const { state, reset } = match(8, 0, 'classic')
   reset(state.players[2])
   const forSeat = phoneFrames(state)
@@ -25,7 +31,7 @@ it('shares detached arena arrays across eight phones and keeps the input epoch p
   state.players[0].x += 5
   expect(first.players[0].x).toBe(x)
   expect(frame(state, state.players[0]).players[0].x).not.toBe(x)
-})
+}
 
 function stage(loaded = true, self?: number, twist = 'classic', reduced = true) {
   vi.stubGlobal(
@@ -88,7 +94,13 @@ function stage(loaded = true, self?: number, twist = 'classic', reduced = true) 
   }
 }
 
-it('shows large Bomb Run bombs, charge counts and a fire trail on the TV and phone', () => {
+it('draws role-specific attacks and masks for the active Queen and Workers', () => {
+  checkBombRun()
+  checkMaskChange()
+  checkGrounded()
+})
+
+function checkBombRun() {
   const { state } = match(3, 0, 'classic')
   const [queen, worker] = state.players
   Object.assign(queen, { capacity: 2, charges: 1, size: 1.25 })
@@ -118,9 +130,9 @@ it('shows large Bomb Run bombs, charge counts and a fire trail on the TV and pho
   draw()
   expect(tv.flames).toHaveLength(0)
   expect(phone.flames).toHaveLength(0)
-})
+}
 
-it('sleeps between Geen updates and wakes for the next snapshot without stacking draws', () => {
+function checkDrawScheduling() {
   const { state } = match(3, 0, 'classic')
   stage()
   let pending: FrameRequestCallback | undefined
@@ -161,9 +173,9 @@ it('sleeps between Geen updates and wakes for the next snapshot without stacking
   expect(pending).toBeDefined()
   phone.stop()
   expect(pending).toBeUndefined()
-})
+}
 
-it('shows only the active Genie mask when a different seat takes the crown', () => {
+function checkMaskChange() {
   const tv = stage()
   for (const next of [0, 1]) {
     const { state } = match(8, next, 'classic')
@@ -179,9 +191,9 @@ it('shows only the active Genie mask when a different seat takes the crown', () 
     expect(phone.labels).not.toContain('YOU')
     expect(phone.labels).not.toContain(state.players[0].name)
   }
-})
+}
 
-it('shows Grounded Queen dash states and hides Warrior wings on knockout', () => {
+function checkGrounded() {
   const { state } = match(3, 0, 'grounded')
   const queen = state.players[0]
   const tv = stage(true, undefined, 'grounded')
@@ -217,9 +229,9 @@ it('shows Grounded Queen dash states and hides Warrior wings on knockout', () =>
     expect(screen.count('/arrow-blue.png')).toBe(0)
     expect(screen.count('/wings.png')).toBe(0)
   }
-})
+}
 
-it('shows hive progress on TV and readable timers without sprites', () => {
+it('keeps hive progress and filled slots accurate even after skipped frames', () => {
   const { state } = match(3, 0, 'classic')
   const tv = stage()
   state.filled.push(4)
@@ -243,27 +255,23 @@ it('shows hive progress on TV and readable timers without sprites', () => {
   expect(fallback.art).toHaveLength(0)
   expect(fallback.labels).toContain(state.players[1].name + '  1s')
   expect(fallback.labels).toContain(state.players[2].name)
-})
 
-it('shows the exact filled hole on TV and phone, even after a skipped frame', () => {
-  const { state } = match(3, 0, 'classic')
   const { arena } = state
-  state.filled.push(4)
   const f = frame(state, state.players[1])
-  const tv = stage(true, undefined, 'classic', false)
-  tv.paint(state)
+  const animated = stage(true, undefined, 'classic', false)
+  animated.paint(state)
   state.filled.push(2)
   expect(f.filled).toEqual([4])
   const phone = stage(true, 1)
   phone.paint(between(arena, f, undefined, 1))
-  const [x, y, w, h] = tv.berries[0]
+  const [x, y, w, h] = animated.berries[0]
   const slot = hiveSlots(arena.hive, f.goal)[4]
   expect(x + w / 2).toBeCloseTo((slot.x * 1920) / arena.width)
   expect(y + h / 2).toBeCloseTo((slot.y * 1920) / arena.width)
-  expect(phone.berries[0]).toEqual(tv.berries[0])
+  expect(phone.berries[0]).toEqual(animated.berries[0])
 })
 
-it('interpolates through the horizontal seam without animating a respawn or mutating received frames', () => {
+function checkInterpolation() {
   const { state } = match(4, 0, 'bombs')
   const { arena, players } = state
   players[1].x = arena.width - 0.25
@@ -286,4 +294,4 @@ it('interpolates through the horizontal seam without animating a respawn or muta
     expect(between(arena, { ...next, ...jump }, f, 0.5).players[1].x).toBe(0.75)
   f.players[1].out = 1
   expect(between(arena, next, f, 0.5).players[1].x).toBe(0.75)
-})
+}

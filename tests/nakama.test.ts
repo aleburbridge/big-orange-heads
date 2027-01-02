@@ -32,7 +32,7 @@ function setup() {
     },
   }
 }
-it('restores a two-wish pick while choosing a teammate and rejects stale submissions', () => {
+it('preserves the teammate draft and grants one wish on confirmation or timeout', () => {
   const { p, o, deps } = setup()
   const key = o.prompt.id
   expect(p.choose('a', key, [0, 1], true)).toBe(true)
@@ -47,8 +47,7 @@ it('restores a two-wish pick while choosing a teammate and rejects stale submiss
   validateGameState(next.checkpoint([]), games)
   next.players[1].nakama = 'g'
   expect(() => validateGameState(next.checkpoint([]), games)).toThrow(/nakama/)
-})
-it('times out either prompt without changing the deadline or duplicating the wish', () => {
+
   for (const confirm of [true, false]) {
     const { p, o, expire } = setup()
     const end = p.until

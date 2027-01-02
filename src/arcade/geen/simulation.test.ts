@@ -49,7 +49,34 @@ function playground(queen: string[] = [], worker: string[] = [], twist = 'classi
   return { ...game, floor, berry }
 }
 
-it('rejects malformed controls and keeps reliable jumps across newer steering and duplicate edges', () => {
+it('enforces role-specific jump, flight and dash limits across twists', () => {
+  checkReliableInputs()
+  checkGroundedJump()
+  checkFlightLimit()
+  checkQueenFlight()
+
+  for (const twist of ['classic', 'grounded'] as const) {
+    for (const facing of [-1, 1]) {
+      const { q, w, other, floor, send, step, advance } = playground([], [], twist)
+      Object.assign(q, { y: floor - halfHeight(q), facing, grounded: true })
+      w.x = q.x + facing * 3
+      other.x = 4
+      const start = q.x
+      send(q, { action: 'dash', y: 1 })
+      step()
+      expect([q.dashX, q.dashY]).toEqual([facing, 0])
+      advance(17)
+      expect(q.x).toBeCloseTo(start + facing * 4.8)
+      expect(q.grounded).toBe(true)
+      expect(q.cooldown).toBe(18)
+      expect(w.out).toBeGreaterThan(0)
+    }
+  }
+
+  checkDashBuffer()
+})
+
+function checkReliableInputs() {
   const { w, q, input, send, step, advance, reset } = playground()
   for (const m of [
     null,
@@ -78,9 +105,28 @@ it('rejects malformed controls and keeps reliable jumps across newer steering an
   send(w, { epoch: 1, seq: 6, x: 1, action: 'jump' })
   step()
   expect([w.epoch, w.vx, w.vy]).toEqual([2, 0, 0])
+}
+
+it('scores carried and kicked berries only when they reach an open hole', () => {
+  checkRelay()
+  checkThrowAtHive()
+
+  const { state, berry, step } = playground()
+  const [hole] = hiveSlots(state.arena.hive, state.goal)
+  berry(hole.x - 0.17, hole.y, -20)
+  step()
+  expect(state.filled).toEqual([0])
+  expect(state.berries).toHaveLength(0)
+
+  const slots = [{ x: 0, y: 0 }]
+  expect(findSlot(slots, [], { x: Math.sqrt(0.03), y: 0 }, 10)).toBe(0)
+  expect(findSlot(slots, [], { x: 9.9, y: 0.14 }, 10)).toBe(0)
+  expect(findSlot(slots, [], { x: 9.9, y: 0.15 }, 10)).toBe(-1)
+
+  checkKickCredit()
 })
 
-it('picks up automatically, passes to a teammate and scores only the carried berry', () => {
+function checkRelay() {
   const { send, state, step, advance, berry, floor, w, other, adjustIq } = playground()
   const b = berry(w.x, floor - berryRadius)
   step()
@@ -99,9 +145,9 @@ it('picks up automatically, passes to a teammate and scores only the carried ber
   expect([other.carrying, state.score, state.berries.length]).toEqual([false, 1, 0])
   advance(5)
   expect(adjustIq).toHaveBeenCalledExactlyOnceWith(other.id, 2, 'Berries Deposited')
-})
+}
 
-it('snaps a throw into the open hole it reaches and lets misses and repeat shots pass through', () => {
+function checkThrowAtHive() {
   for (const offset of [0.17, 0.18]) {
     const cues: Cue[] = []
     const { state, w, floor, berry, send, step, advance, adjustIq } = playground([], [], 'classic', (cue) =>
@@ -132,25 +178,9 @@ it('snaps a throw into the open hole it reaches and lets misses and repeat shots
     }
     expect(cues.filter((cue) => cue === 'score')).toHaveLength(hit ? 1 : 0)
   }
-})
+}
 
-it('captures a loose berry already inside the snap radius before it moves away', () => {
-  const { state, berry, step } = playground()
-  const [hole] = hiveSlots(state.arena.hive, state.goal)
-  berry(hole.x - 0.17, hole.y, -20)
-  step()
-  expect(state.filled).toEqual([0])
-  expect(state.berries).toHaveLength(0)
-})
-
-it('uses an inclusive squared centre distance across the horizontal seam', () => {
-  const slots = [{ x: 0, y: 0 }]
-  expect(findSlot(slots, [], { x: Math.sqrt(0.03), y: 0 }, 10)).toBe(0)
-  expect(findSlot(slots, [], { x: 9.9, y: 0.14 }, 10)).toBe(0)
-  expect(findSlot(slots, [], { x: 9.9, y: 0.15 }, 10)).toBe(-1)
-})
-
-it('keeps hive credit on a kicked berry after it slows down, without paying for untouched fruit', () => {
+function checkKickCredit() {
   const cues: Cue[] = []
   const { w, floor, berry, step, send, advance, state, adjustIq } = playground([], [], 'classic', (cue) =>
     cues.push(cue),
@@ -169,9 +199,15 @@ it('keeps hive credit on a kicked berry after it slows down, without paying for 
   advance(3)
   expect(state.score).toBe(2)
   expect(adjustIq).toHaveBeenCalledExactlyOnceWith(w.id, 2, 'Berries Deposited')
+}
+
+it('charges each knockout once and freezes on the decisive substep', () => {
+  checkDashKill()
+  checkFinalStep()
+  checkDeathPenalty()
 })
 
-it('only a dash kills, releases carried berries, charges death IQ once and clears old inputs', () => {
+function checkDashKill() {
   const { state, send, w, q, step, advance, berry, floor, adjustIq } = playground([], ['rush', 'rush'])
   berry(w.x, floor - berryRadius)
   Object.assign(q, { x: w.x, y: floor - halfHeight(q) })
@@ -201,9 +237,9 @@ it('only a dash kills, releases carried berries, charges death IQ once and clear
   expect(adjustIq).toHaveBeenCalledTimes(3)
   expect(adjustIq).toHaveBeenLastCalledWith(w.id, -15, 'Worker down')
   expect(respawnTicks(8, hz)).toBe(30 * hz)
-})
+}
 
-it('resolves the first decisive substep, scoring a simultaneous delivery first, and freezes', () => {
+function checkFinalStep() {
   for (const simultaneous of [true, false]) {
     const { q, w, other, state, send, step, berry, advance } = playground()
     Object.assign(w, { x: q.x + 0.5, y: q.y })
@@ -219,9 +255,16 @@ it('resolves the first decisive substep, scoring a simultaneous delivery first, 
     advance(100)
     expect(state).toEqual(last)
   }
+}
+
+it('applies stacked upgrades without trapping players or losing fruit', () => {
+  checkStackedCollisions()
+  checkWorkerScaling()
+  checkJumpAndThrow()
+  checkQueenSize()
 })
 
-it('keeps berries and players clear of solids and conserves fruit through stacked wishes', () => {
+function checkStackedCollisions() {
   for (const twist of ['classic', 'heavy', 'pinball', 'overdrive', 'bombs']) {
     const { state, send, step, q } = match(
       8,
@@ -246,9 +289,9 @@ it('keeps berries and players clear of solids and conserves fruit through stacke
       expect(state.players.every((p) => clear(state.arena, p, halfWidth(p), halfHeight(p)))).toBe(true)
     }
   }
-})
+}
 
-it('keeps the Queen airborne and responsive beyond the Worker flight limit', () => {
+function checkQueenFlight() {
   const { q, send, advance } = playground()
   const height = q.y
   advance(10 * hz)
@@ -260,27 +303,9 @@ it('keeps the Queen airborne and responsive beyond the Worker flight limit', () 
   send(q, { y: -1, action: 'dash' })
   advance(1)
   expect([q.dashX, q.dashY]).toEqual([0, -1])
-})
+}
 
-it.each(['classic', 'grounded'])('dashes along the ground in the facing direction in %s', (twist) => {
-  for (const facing of [-1, 1]) {
-    const { q, w, other, floor, send, step, advance } = playground([], [], twist)
-    Object.assign(q, { y: floor - halfHeight(q), facing, grounded: true })
-    w.x = q.x + facing * 3
-    other.x = 4
-    const start = q.x
-    send(q, { action: 'dash', y: 1 })
-    step()
-    expect([q.dashX, q.dashY]).toEqual([facing, 0])
-    advance(17)
-    expect(q.x).toBeCloseTo(start + facing * 4.8)
-    expect(q.grounded).toBe(true)
-    expect(q.cooldown).toBe(18)
-    expect(w.out).toBeGreaterThan(0)
-  }
-})
-
-it('uses Worker jump hold and gravity without flight, air jumps or vertical steering in Grounded', () => {
+function checkGroundedJump() {
   const rise = (held: boolean) => {
     const heard: Cue[] = []
     const { q, w, other, floor, send, step, advance } = playground([], [], 'grounded', (cue) =>
@@ -304,9 +329,9 @@ it('uses Worker jump hold and gravity without flight, air jumps or vertical stee
     return highest
   }
   expect(rise(true)).toBeGreaterThan(rise(false))
-})
+}
 
-it('exhausts flight after exactly three seconds plus 500 ms per Endurance copy', () => {
+function checkFlightLimit() {
   for (const copies of [0, 1, 2, 3]) {
     const { w, send, step, advance } = playground([], ['flight', ...Array(copies).fill('stamina')])
     const duration = 180 + 30 * copies
@@ -320,9 +345,9 @@ it('exhausts flight after exactly three seconds plus 500 ms per Endurance copy',
     for (let i = 0; i < 120 && !w.grounded; i++) step()
     expect([w.grounded, w.flight]).toEqual([true, 1])
   }
-})
+}
 
-it('scales the Worker upgrades from their base values and offers Fun Size only once', () => {
+function checkWorkerScaling() {
   const worker = build(false, [
     'flight',
     'tailwind',
@@ -355,9 +380,9 @@ it('scales the Worker upgrades from their base values and offers Fun Size only o
     resistance: 0.25,
     cooldown: 0.7 ** 2,
   })
-})
+}
 
-it('raises the actual jump apex and lets stacked Fastballs exceed the ordinary speed limit', () => {
+function checkJumpAndThrow() {
   function peak(copies: number) {
     const { w, send, step } = playground([], Array(copies).fill('spring'))
     const start = w.y
@@ -374,9 +399,9 @@ it('raises the actual jump apex and lets stacked Fastballs exceed the ordinary s
   send(w, { action: 'throw', x: 1 })
   step()
   expect(b.vx).toBeCloseTo((11 * 2.5 * Math.cos((13 * Math.PI) / 180) + 0.75 * w.vx) * (1 - 0.8 / hz))
-})
+}
 
-it('charges Brain Dowery on every knockout and keeps the first-death penalty separate', () => {
+function checkDeathPenalty() {
   const { w, q, step, advance, send, adjustIq } = playground(['tax', 'tax'], ['rush'])
   for (let i = 0; i < 2; i++) {
     Object.assign(q, { x: w.x, y: w.y })
@@ -390,9 +415,17 @@ it('charges Brain Dowery on every knockout and keeps the first-death penalty sep
     [w.id, -10, 'First to die'],
     [w.id, -20, 'Worker down'],
   ])
+}
+
+it('applies berry wishes to the right impacts, targets and rebounds', () => {
+  checkRebound()
+  checkImpact()
+  checkPull()
+  checkFireballHit()
+  checkFireballRebound()
 })
 
-it('boosts thrown berry rebounds with Bouncy Balls and keeps Rubber Soles specific to kicks', () => {
+function checkRebound() {
   function rebound(wishes: string[], twist = 'classic') {
     const { w, floor, state, berry, step, send } = playground([], wishes, twist)
     state.arena.platforms.push({ x: w.x + 1.25, y: floor - 4, w: 1, h: 4 })
@@ -410,9 +443,9 @@ it('boosts thrown berry rebounds with Bouncy Balls and keeps Rubber Soles specif
   expect(rebound(['bouncy', 'bouncy'])).toBeCloseTo(3 * base)
   expect(rebound(['bouncy'], 'pinball')).toBeCloseTo(4 * base)
   expect(rebound(['bouncy', 'bouncy'], 'pinball')).toBeGreaterThan(20)
-})
+}
 
-it('applies Heavy Pulp and Royal Jelly to the actual impact on the Queen', () => {
+function checkImpact() {
   function knockback(queen: string[], worker: string[]) {
     const { q, w, floor, berry, send, step } = playground(queen, worker)
     berry(w.x, floor - berryRadius)
@@ -426,9 +459,9 @@ it('applies Heavy Pulp and Royal Jelly to the actual impact on the Queen', () =>
   expect(base).toBeGreaterThan(0)
   expect(knockback([], ['impact'])).toBeCloseTo(1.5 * base)
   expect(knockback(['armor', 'armor'], ['impact'])).toBeCloseTo(0.375 * base)
-})
+}
 
-it('scales the Queen collider and keeps the larger Queen clear of the hive ledge', () => {
+function checkQueenSize() {
   for (const twist of ['classic', 'grounded']) {
     const base = match(3, [], [], twist).q
     for (let seats = 3; seats <= 8; seats++) {
@@ -441,9 +474,9 @@ it('scales the Queen collider and keeps the larger Queen clear of the hive ledge
         expect(q.y + halfHeight(q)).toBeCloseTo(state.arena.hive.y + state.arena.hive.h)
     }
   }
-})
+}
 
-it('buffers a second dash, recharges one at a time and keeps the cooldown above zero', () => {
+function checkDashBuffer() {
   const { q, send, step, advance, state } = playground(['charge', 'charge', 'mines'], [], 'bombs')
   const dash = () => send(q, { action: 'dash', x: 1 })
   dash()
@@ -468,9 +501,9 @@ it('buffers a second dash, recharges one at a time and keeps the cooldown above 
   expect([fast.q.charges, fast.q.cooldown]).toEqual([0, 1])
   fast.step()
   expect(fast.q.charges).toBe(1)
-})
+}
 
-it('pulls Workers and loose berries across the seam with a weaker pull farther away', () => {
+function checkPull() {
   function speed(copies: number) {
     const { state, q, w, berry, step } = playground(Array(copies).fill('orbit'))
     q.x = 1
@@ -487,9 +520,9 @@ it('pulls Workers and loose berries across the seam with a weaker pull farther a
   const [, extendedNear, extendedFar] = speed(2)
   expect(extendedFar).toBeGreaterThan(0)
   expect(extendedFar).toBeLessThan(extendedNear)
-})
+}
 
-it('launches a burning berry along a dash, passes shields and knocks out only the first exposed Worker', () => {
+function checkFireballHit() {
   const { state, q, w, other, send, step, advance, berry, adjustIq } = playground(['fireball', 'tax'])
   const b = berry(q.x + 0.4, q.y)
   Object.assign(w, { x: q.x + 2, y: q.y, protection: 60 })
@@ -506,9 +539,9 @@ it('launches a burning berry along a dash, passes shields and knocks out only th
     [other.id, -10, 'Worker down'],
     [other.id, -10, 'First to die'],
   ])
-})
+}
 
-it('extinguishes a Fireball after a slow rebound and preserves ordinary kicks without the wish', () => {
+function checkFireballRebound() {
   for (const fireball of [true, false]) {
     const { state, q, send, step, advance, berry } = playground(fireball ? ['fireball'] : [])
     state.arena.platforms.push({ x: q.x + 3, y: 2, w: 1, h: 6 })
@@ -519,4 +552,4 @@ it('extinguishes a Fireball after a slow rebound and preserves ordinary kicks wi
     advance(6)
     expect(state.berries[0].burning).toBeUndefined()
   }
-})
+}

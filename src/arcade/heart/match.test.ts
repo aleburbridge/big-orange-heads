@@ -45,7 +45,15 @@ function setup(
   return { changes, s, game, press, run, step, r: s.runners[0] }
 }
 
-it('cancels a short press, arms exactly on time and locks the final release direction', () => {
+it('accepts only fresh movement and valid charged attacks across pauses', () => {
+  checkLaserRelease()
+  checkGooRelease()
+  checkLaserHeat()
+  checkInputValidation()
+  checkDashTaps()
+})
+
+function checkLaserRelease() {
   const { step, press, s, game } = setup()
   step(480)
   press('blast')
@@ -66,9 +74,15 @@ it('cancels a short press, arms exactly on time and locks the final release dire
   step(1)
   expect(s.runners[1].hp).toBe(25)
   expect(s.energy).toBeCloseTo(8)
+}
+
+it('scores lethal shots once and credits the killing weak spot', () => {
+  checkSimultaneousKills()
+  checkWeakSpotCredit()
+  checkShotDamage()
 })
 
-it('awards the humans simultaneous lethal shots in either order', () => {
+function checkSimultaneousKills() {
   for (const reverse of [true, false]) {
     const { s, r, step } = setup(3)
     s.boss.hp = 4
@@ -84,8 +98,8 @@ it('awards the humans simultaneous lethal shots in either order', () => {
     expect(r.hp).toBe(0)
     expect(s.tick).toBe(1)
   }
-})
-it('clears held controls on pause and rejects stale, illegal and malformed inputs', () => {
+}
+function checkInputValidation() {
   const { game, run, press, r, s, step } = setup()
   step(hz * 8)
   press('blast')
@@ -105,9 +119,9 @@ it('clears held controls on pause and rejects stale, illegal and malformed input
   game.clear(s.boss)
   step(36)
   expect(s.waves[0].x).toBeLessThan(width / 2)
-})
+}
 
-it('charges Goo Blob only on a valid release and prevents jumping only inside the live puddle', () => {
+function checkGooRelease() {
   const base = setup(2, { initialEnergy: 100 })
   base.press('goo')
   expect(base.s.action).toBeNull()
@@ -137,8 +151,8 @@ it('charges Goo Blob only on a valid release and prevents jumping only inside th
   step(1)
   expect(game.frame(s.runners[1]).stuck).toBe(false)
   expect(s.runners[1].hp).toBe(95)
-})
-it('halves laser cost and damage, preserves IQ hits and stacks heat across twists', () => {
+}
+function checkLaserHeat() {
   for (const twist of ['classic', 'storm', 'laser']) {
     const { s, step, press, changes, game } = setup(
       3,
@@ -171,9 +185,9 @@ it('halves laser cost and damage, preserves IQ hits and stacks heat across twist
     step(1)
     expect(s.shots[0].hot).toBe(false)
   }
-})
+}
 
-it('requires a pair of fresh taps in the same direction to dash', () => {
+function checkDashTaps() {
   for (const dir of [-1, 1]) {
     const { r, run, s, step, game } = setup(2, {}, [[], ['dash']])
     const tap = () => {
@@ -191,44 +205,49 @@ it('requires a pair of fresh taps in the same direction to dash', () => {
     step(ticks(s.c.dashSeconds) + 1)
     expect(r.x).toBeCloseTo(start + dir * s.c.dashDistance)
   }
+}
+
+it('times hand warnings, wave damage and slam costs on both sides', () => {
+  for (const [key, edge, twist, reduced] of [
+    ['left', 0, 'classic', false],
+    ['right', width, 'storm', true],
+  ] as const) {
+    const { s, step, press, r } = setup(3, { initialEnergy: 100 }, [], 100, twist)
+    const hand = (x: number = edge) => fistPose(s, x, 0, reduced)
+    const idle = hand()
+    const other = hand(width - edge)
+    r.x = edge === 0 ? s.c.slamWidth / 2 : width - s.c.slamWidth / 2
+    const warning = ticks(s.c.slamWarningSeconds)
+    press(key)
+    step(Math.floor(warning / 2))
+    expect(hand().x).toBe(r.x)
+    expect(hand().y).toBeLessThan(idle.y)
+    expect(hand(width - edge)).toEqual(other)
+    step(Math.ceil(warning / 2) - 1)
+    expect(r.hp).toBe(s.c.runnerHealth)
+    expect(s.waves).toHaveLength(0)
+    const falling = hand()
+    step(1)
+    expect(hand().y).toBeGreaterThan(falling.y)
+    expect(hand().impact).toBe(1)
+    expect(s.waves).toHaveLength(1)
+    expect(r.hp).toBe(s.c.runnerHealth - s.c.slamDamage)
+    const landed = hand()
+    press(key)
+    expect(hand()).toEqual(landed)
+    step(Math.floor(warning / 2))
+    expect(hand().y).toBeLessThan(idle.y)
+    step(warning)
+    expect(hand().y).toBeLessThan(landed.y)
+    step(24)
+    expect(hand()).toEqual(idle)
+  }
+
+  checkSlamCost()
+  checkSlamDamage()
 })
 
-it.each([
-  ['left', 0, 'classic', false],
-  ['right', width, 'storm', true],
-] as const)('raises only the %s hand and lands as the wave starts', (key, edge, twist, reduced) => {
-  const { s, step, press, r } = setup(3, { initialEnergy: 100 }, [], 100, twist)
-  const hand = (x: number = edge) => fistPose(s, x, 0, reduced)
-  const idle = hand()
-  const other = hand(width - edge)
-  r.x = edge === 0 ? s.c.slamWidth / 2 : width - s.c.slamWidth / 2
-  const warning = ticks(s.c.slamWarningSeconds)
-  press(key)
-  step(Math.floor(warning / 2))
-  expect(hand().x).toBe(r.x)
-  expect(hand().y).toBeLessThan(idle.y)
-  expect(hand(width - edge)).toEqual(other)
-  step(Math.ceil(warning / 2) - 1)
-  expect(r.hp).toBe(s.c.runnerHealth)
-  expect(s.waves).toHaveLength(0)
-  const falling = hand()
-  step(1)
-  expect(hand().y).toBeGreaterThan(falling.y)
-  expect(hand().impact).toBe(1)
-  expect(s.waves).toHaveLength(1)
-  expect(r.hp).toBe(s.c.runnerHealth - s.c.slamDamage)
-  const landed = hand()
-  press(key)
-  expect(hand()).toEqual(landed)
-  step(Math.floor(warning / 2))
-  expect(hand().y).toBeLessThan(idle.y)
-  step(warning)
-  expect(hand().y).toBeLessThan(landed.y)
-  step(24)
-  expect(hand()).toEqual(idle)
-})
-
-it('charges the displayed slam cost and resets Slam Rhythm after three seconds', () => {
+function checkSlamCost() {
   const { game, s, press, step } = setup(3, { initialEnergy: 100 }, [['rhythm']])
   for (const [side, cost] of [
     ['left', 20],
@@ -243,9 +262,9 @@ it('charges the displayed slam cost and resets Slam Rhythm after three seconds',
   }
   step(3 * hz - ticks(s.c.slamWarningSeconds))
   expect(game.frame(s.boss).slamCost).toBe(20)
-})
+}
 
-it('charges a direct fist hit and the first death, sparing wave hits and subsequent deaths', () => {
+function checkSlamDamage() {
   const { s, r, press, step, changes } = setup(3, { initialEnergy: 100, runnerHealth: 20 })
   r.x = 100
   press('left')
@@ -256,9 +275,9 @@ it('charges a direct fist hit and the first death, sparing wave hits and subsequ
     ['1', -10],
   ])
   expect(r.iq).toBe(70)
-})
+}
 
-it('only pays the owner of a killing weak-spot shot, excluding hits after lethal damage', () => {
+function checkWeakSpotCredit() {
   for (const x of [375, 800, 1225]) {
     const { s, r, step, changes } = setup()
     const shot = { human: true, x, y: targetY, vx: 0, vy: 0, damage: 1, owner: r }
@@ -279,9 +298,9 @@ it('only pays the owner of a killing weak-spot shot, excluding hits after lethal
   step(1)
   expect(s.winner).toBe('humans')
   expect(changes).toEqual([])
-})
+}
 
-it('fires for 1.25 base damage and deals 5 damage on an eye', () => {
+function checkShotDamage() {
   const { r, s, run, step } = setup()
   r.x = 375
   run(true)
@@ -290,4 +309,4 @@ it('fires for 1.25 base damage and deals 5 damage on an eye', () => {
   run(false)
   step(20)
   expect(s.boss.hp).toBe(s.maxHp - 5)
-})
+}

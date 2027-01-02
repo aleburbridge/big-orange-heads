@@ -2,13 +2,11 @@ import { expect, it, vi } from 'vitest'
 import { masks } from '../src/genie/selection'
 import { selectionSound } from '../src/selectionSounds'
 
-it('keeps a distinct recording for every mask', () => {
+it('assigns distinct mask and special wish sounds while varying ordinary selections', () => {
   const clips = Object.keys(masks).map(selectionSound)
   expect(new Set(clips).size).toBe(clips.length)
   for (const url of clips) expect(url).toMatch(/mask-select-\d+\.webm$/)
-})
 
-it('draws from five Ready and ordinary wish variants and reserves the special recordings', () => {
   using random = vi.spyOn(Math, 'random')
   for (let i = 1; i <= 5; i++) {
     random.mockReturnValue((i - 0.5) / 5)

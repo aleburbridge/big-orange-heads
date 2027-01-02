@@ -3,7 +3,7 @@ import { games, validateOptions } from '../src/catalog'
 import defaults from '../spec/big-orange-heads-options.json'
 import { displayWish, symbols, eligibleWishes } from '../src/wishes'
 
-it('requires the room size and every prerequisite before offering an upgrade', () => {
+it('validates room tuning, ready cues and wish prerequisites', () => {
   const base = games.horseRace.wishes('humans')
   const upgrade = {
     id: 'extra',
@@ -28,17 +28,13 @@ it('requires the room size and every prerequisite before offering an upgrade', (
   expect(() => validateOptions(defaults, { game })).toThrow(/prerequisite/)
   game.wishes = () => [...base.slice(1), { ...upgrade, unique: false }]
   expect(() => validateOptions(defaults, { game })).toThrow(/five/)
-})
-it('rejects empty, unknown or self-referencing wish alternatives', () => {
-  const base = games.horseRace.wishes('humans')
+
   for (const anyWish of [[], ['extra'], [base[0].id, 'missing']]) {
     const extra = { ...base[0], id: 'extra', requires: { anyWish } }
     const game = { ...games.horseRace, wishes: () => [...base, extra] }
     expect(() => validateOptions(defaults, { game })).toThrow(/prerequisite/)
   }
-})
 
-it('validates host tuning and game-specific ready cues', () => {
   validateOptions(defaults)
   expect(games.penguins).toBeUndefined()
   for (const key of ['durationSeconds', 'reloadSeconds'] as const) {

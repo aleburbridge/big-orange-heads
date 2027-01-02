@@ -30,7 +30,12 @@ function advance(race: Race, ticks: number) {
   for (let i = 0; i < ticks; i++) race.step()
 }
 
-it('shares only rival motion and lets a phone advance ghosts without moving any live runner', () => {
+it('shares only rival motion and accepts fresh legal swipes', () => {
+  checkGhostMotion()
+  checkInputValidation()
+})
+
+function checkGhostMotion() {
   const race = createRace(setup(7))
   expect(race.frame(race.seats[0]).ghosts).toEqual([])
   advance(race, introTicks)
@@ -54,9 +59,9 @@ it('shares only rival motion and lets a phone advance ghosts without moving any 
   expect(race.seats[3].runner.jump).toBe(jumpTicks)
   race.step()
   expect(race.frame(race.seats[1]).ghosts).toEqual(frame.ghosts)
-})
+}
 
-it('rejects forged results, duplicate swipes, stale connections and premature or overlapping input', () => {
+function checkInputValidation() {
   const race = createRace(setup())
   const seat = race.seats[1]
   const move = { epoch: 0, seq: 1, swipe: 'left' }
@@ -86,9 +91,15 @@ it('rejects forged results, duplicate swipes, stale connections and premature or
   expect(seat.runner.jump).toBe(jumpTicks - 9)
   race.input('1', { epoch: 1, seq: 3, swipe: 'down' })
   expect(seat.runner).toMatchObject({ jump: 0, roll: rollTicks })
+}
+
+it('marks the chosen lane through reconnects and resolves simultaneous strikes per track', () => {
+  checkMarker()
+  checkTarget()
+  checkImpact()
 })
 
-it('keeps a small marker over the landing lane until the cat enters each screen', () => {
+function checkMarker() {
   const race = createRace(setup())
   const seat = race.seats[1]
   advance(race, introTicks)
@@ -127,9 +138,9 @@ it('keeps a small marker over the landing lane until the cat enters each screen'
   expect(marked).toBeLessThan(respawnTicks - hz / 4)
   expect(size).toBeGreaterThan(28)
   expect(hostOnly).toBe(true)
-})
+}
 
-it('accepts only a fresh Genie lane selection and keeps the active drop through reconnects', () => {
+function checkTarget() {
   const race = createRace(setup())
   const [seat] = race.seats
   const drop = { lane: 0, epoch: 0, seq: 1 }
@@ -165,9 +176,9 @@ it('accepts only a fresh Genie lane selection and keeps the active drop through 
   expect(warning()).toBeUndefined()
   race.input('4', { lane: -1, epoch: 2, seq: 2 })
   expect(warning()?.lane).toBe(-1)
-})
+}
 
-it('strikes the chosen lane on every track at once and resolves each dodge independently', () => {
+function checkImpact() {
   const race = createRace(setup(6))
   advance(race, 8 * hz)
   const bridge = race.course.orbs.find(({ z }) => !race.course.jumpAt(z) && !race.course.floorAt(z, 0))!
@@ -208,4 +219,4 @@ it('strikes the chosen lane on every track at once and resolves each dodge indep
   expect(race.seats.map((s) => race.frame(s).shatterAt)).toEqual(impacts)
   advance(race, shatterTicks - 1)
   expect(race.seats.every((s) => s.runner.shatterAt === undefined)).toBe(true)
-})
+}

@@ -7,7 +7,7 @@ function sounds(...deltas: number[]) {
   return Object.fromEntries([...cues].map(([url, starts]) => [url.split('/').pop(), [...starts]]))
 }
 
-it('plays one strike per point through five and one burst above five, sharing coincident sounds', () => {
+it('synchronizes lamp changes with individual strikes and shared bursts', () => {
   expect(sounds(0)).toEqual({})
   expect(sounds(1)).toEqual({ 'multihit-high-1.webm': [0] })
   expect(sounds(0, 2, 5, 6, 30)).toEqual({
@@ -18,9 +18,7 @@ it('plays one strike per point through five and one burst above five, sharing co
     'multihit-low-1.webm': [0, 150, 300, 450, 600],
     'multihit-low-2.webm': [0],
   })
-})
 
-it('advances the lamps only on the matching strikes, finishing within the signed readout', () => {
   for (const sign of [-1, 1]) {
     for (const points of [1, 2, 3, 4, 5, 6, 8, 30, 105]) {
       const delta = sign * points

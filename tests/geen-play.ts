@@ -1,5 +1,5 @@
 import defaults from '../spec/big-orange-heads-options.json'
-import { frame } from '../src/arcade/geen/frame'
+import { frame, phoneFrames } from '../src/arcade/geen/frame'
 import { createMatch, hz } from '../src/arcade/geen/simulation'
 import { canTake } from '../src/wishes'
 import { wishes } from '../src/arcade/geen/wishes'
@@ -46,11 +46,12 @@ export function play(seats: number, seed: number, twist = 'classic', withWishes 
   const random = seeded(seed)
   const game = match(seats, seed, twist, withWishes)
   const { state } = game
+  const initial = phoneFrames(state, twist)
   const bots = state.players.map((p) => ({
     turn: geenBot(seeded(Math.floor(random() * 2 ** 32))),
     next: 12 + Math.floor(random() * 24),
     step: 0,
-    view: frame(state, p, twist),
+    view: initial(p),
   }))
   let jumps = 0,
     throws = 0,
@@ -58,11 +59,11 @@ export function play(seats: number, seed: number, twist = 'classic', withWishes 
     kills = 0
   const down = new Set<string>()
   while (!state.winner && state.tick < 120 * hz) {
+    const broadcast = state.tick % (hz / 20) === 0 ? phoneFrames(state, twist) : undefined
     for (const p of state.players) {
       const bot = bots[p.index]
-      if (state.tick % (hz / 20) === 0 || bot.view.epoch !== p.epoch) {
-        bot.view = frame(state, p, twist)
-      }
+      if (broadcast) bot.view = broadcast(p)
+      else if (bot.view.epoch !== p.epoch) bot.view = frame(state, p, twist)
       if (state.tick < bot.next) continue
       bot.next = state.tick + 6 + Math.floor(random() * 5)
       const move = bot.turn(bot.view, bot.step++)

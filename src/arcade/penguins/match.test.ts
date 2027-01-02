@@ -27,7 +27,13 @@ function game(count = 4, roll = 0.5, genieId = '') {
 }
 const shot = { seq: 1, epoch: 1, fire: true, strafe: 0, forward: 0, yaw: 0 }
 
-it('shares one detached view while keeping pickups and input epochs private', () => {
+it('starts safely with private pickups and rejects stale seat controls', () => {
+  checkSeatViews()
+  checkStaleInputs()
+  checkOpening()
+})
+
+function checkSeatViews() {
   const { frame, snapshot, seats, input, reset } = game(8)
   const [shooter, player] = seats
   input(shooter.id, shot)
@@ -46,9 +52,9 @@ it('shares one detached view while keeping pickups and input epochs private', ()
   shooter.x += 1
   expect(a.players[0].x).toBe(x)
   expect(frame(player).players[0].x).toBe(shooter.x)
-})
+}
 
-it('rejects invalid samples, releases held input and invalidates stale reconnect packets', () => {
+function checkStaleInputs() {
   const {
     input,
     reset,
@@ -84,8 +90,14 @@ it('rejects invalid samples, releases held input and invalidates stale reconnect
   expect(p.shot).toBe(72)
   input(p.id, { ...shot, epoch: 2 })
   expect(p.shot).toBe(144)
+}
+it('settles once among the last survivors or simultaneous falls', () => {
+  checkElimination()
+  checkFinalTick()
+  checkDraw()
 })
-it('eliminates humans permanently, only settling after the last fall', () => {
+
+function checkElimination() {
   const {
     seats: [g, a, b, c],
     input,
@@ -111,18 +123,18 @@ it('eliminates humans permanently, only settling after the last fall', () => {
   advance(endingTicks + 1)
   expect(state.tick).toBe(frozen)
   expect(state.ending).toBe(endingTicks)
-})
+}
 
-it('awards the sole survivor a win without a draw on the final tick', () => {
+function checkFinalTick() {
   const { state, seats, step, random } = game(3, 0.25, '1')
   state.tick = 90 * hz - 1
   seats[0].x = halfWidth + 1
   step()
   expect(state.winner).toBe(seats[1].id)
   expect(random).not.toHaveBeenCalled()
-})
+}
 
-it('draws once among survivors or just the last penguins to fall together', () => {
+function checkDraw() {
   for (const roll of [0, 0.49, 0.5, 0.999]) {
     for (const timeout of [true, false]) {
       const { state, seats, advance, random } = game(8, roll, '3')
@@ -136,9 +148,9 @@ it('draws once among survivors or just the last penguins to fall together', () =
       expect(random).toHaveBeenCalledTimes(1)
     }
   }
-})
+}
 
-it('starts everyone on distinct safe ice with equal throws and excludes the outgoing Genie', () => {
+function checkOpening() {
   for (let count = 3; count <= 8; count++) {
     for (const genie of ['', '1']) {
       const { seats, input, state, frame, snapshot } = game(count, 0.5, genie)
@@ -156,9 +168,14 @@ it('starts everyone on distinct safe ice with equal throws and excludes the outg
       expect(frame(undefined, snapshot())).toMatchObject({ self: undefined, weapon: undefined, epoch: 0 })
     }
   }
+}
+
+it('uses each weapon once and restores reload after the last shot', () => {
+  checkExplosiveShot()
+  checkBurst()
 })
 
-it('uses an explosive pickup on just the next legal shot and respects the impact clock', () => {
+function checkExplosiveShot() {
   for (const weapon of ['bomb', 'dynamite'] as const) {
     const {
       state,
@@ -193,9 +210,9 @@ it('uses an explosive pickup on just the next legal shot and respects the impact
     expect(state.balls.some((b) => b.weapon)).toBe(false)
     expect(frame().blasts).toEqual([])
   }
-})
+}
 
-it('auto-fires ten quarter-strength fish, tracks steering and resumes normal reload from the last fish', () => {
+function checkBurst() {
   const {
     state,
     step,
@@ -228,4 +245,4 @@ it('auto-fires ten quarter-strength fish, tracks steering and resumes normal rel
   step()
   expect(human.shot).toBe(last + human.reload)
   expect(state.balls.at(-1)?.weapon).toBeUndefined()
-})
+}

@@ -33,7 +33,13 @@ function context() {
   } as unknown as CanvasRenderingContext2D
 }
 
-it('draws the latest countdown frame on load and stops aiming after a failed frame', async () => {
+it('stops aiming and releases unavailable, failed or late islands', async () => {
+  await checkNoWebGL()
+  await checkLateIsland()
+  await checkDrawFailure()
+})
+
+async function checkDrawFailure() {
   const pen = context()
   const display = arenaDisplay(pen, 'pip')
   const arena = { players: [], metal: [], falls: [], radius: 1, winner: undefined }
@@ -54,15 +60,22 @@ it('draws the latest countdown frame on load and stops aiming after a failed fra
   display.stop()
   expect(draw).toHaveBeenCalledTimes(2)
   expect(dispose).toHaveBeenCalledOnce()
+}
+
+it('keeps countdown and final rescue timing independent of rendering success', async () => {
+  await checkCountdown()
+  vi.clearAllMocks()
+  await checkSettlement()
+  await checkRescue()
 })
 
-it('plays out the last rescue on a frozen arena, then stops requesting frames', async () => {
+async function checkRescue() {
   const pen = context()
   const display = arenaDisplay(pen)
   await vi.dynamicImportSettled()
   const arena = { players: [], metal: [], falls: [], radius: 0.4, winner: 'pip' }
   let now = 0
-  vi.spyOn(performance, 'now').mockImplementation(() => now)
+  using clock = vi.spyOn(performance, 'now').mockImplementation(() => now)
   const request = vi.fn((_frame: () => void) => 1)
   vi.stubGlobal('requestAnimationFrame', request)
   draw.mockReturnValueOnce(true).mockReturnValueOnce(true).mockReturnValueOnce(false)
@@ -75,9 +88,9 @@ it('plays out the last rescue on a frozen arena, then stops requesting frames', 
   expect(draw).toHaveBeenLastCalledWith(pen, arena, 14, 1)
   expect(request).toHaveBeenCalledTimes(2)
   display.stop()
-})
+}
 
-it('reports missing WebGL without loading an island or accepting blind throws', async () => {
+async function checkNoWebGL() {
   const pen = context()
   vi.stubGlobal('WebGL2RenderingContext', undefined)
   const display = arenaDisplay(pen, 'pip')
@@ -87,14 +100,14 @@ it('reports missing WebGL without loading an island or accepting blind throws', 
   expect(pen.fillText).toHaveBeenLastCalledWith('3D arena unavailable', 500, 500, 900)
   expect(display.target(0.5, 0.5)).toBeUndefined()
   display.stop()
-})
+}
 
-it('does not mount a late island after leaving the round', async () => {
+async function checkLateIsland() {
   const display = arenaDisplay(context())
   display.stop()
   await vi.dynamicImportSettled()
   expect(createIsland).not.toHaveBeenCalled()
-})
+}
 
 function startIsland(roundScreens = false) {
   const pen = context()
@@ -157,7 +170,7 @@ function startIsland(roundScreens = false) {
   }
 }
 
-it('lands the riders before five reliable beats without spending play time, even across a pause', async () => {
+async function checkCountdown() {
   const { game, state, frames, roundId, advance } = startIsland(true)
   await vi.dynamicImportSettled()
   const first = frames[0]
@@ -191,9 +204,9 @@ it('lands the riders before five reliable beats without spending play time, even
   advance(100)
   expect(frames.at(-1)!.arena.radius).toBeLessThan(1)
   game.dispose()
-})
+}
 
-it('keeps sending frames and settles a real showdown after a draw failure', async () => {
+async function checkSettlement() {
   const island = startIsland()
   const { game, state, frames, roundId, advance, portraits, visible } = island
   await vi.dynamicImportSettled()
@@ -229,4 +242,4 @@ it('keeps sending frames and settles a real showdown after a draw failure', asyn
   expect(draw).toHaveBeenCalledOnce()
   expect(dispose).toHaveBeenCalledOnce()
   game.dispose()
-})
+}

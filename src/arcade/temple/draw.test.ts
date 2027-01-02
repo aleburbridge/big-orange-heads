@@ -16,7 +16,13 @@ vi.mock('./world', () => ({
 vi.mock('./anvil', () => ({ drawAnvils: () => {} }))
 afterEach(() => vi.unstubAllGlobals())
 
-it('uses different cat cells through the tumble and resumes the same tint and pose at a given phase', () => {
+it('keeps runner pose, level and rival layers aligned across cameras', () => {
+  checkTumble()
+  checkLevelLabel()
+  checkRivals()
+})
+
+function checkTumble() {
   vi.stubGlobal(
     'Image',
     class {
@@ -46,9 +52,9 @@ it('uses different cat cells through the tumble and resumes the same tint and po
   expect(end.tint).toBe(0)
   expect(sample(0.5)).toEqual(middle)
   expect(createElement).toHaveBeenCalledTimes(1)
-})
+}
 
-it('centers the earned level over the XP bar on host and phone', () => {
+function checkLevelLabel() {
   for (const host of [true, false]) {
     const c = { clearRect() {}, drawImage: vi.fn(), fillRect: vi.fn() }
     const ctx = c as unknown as CanvasRenderingContext2D
@@ -67,7 +73,7 @@ it('centers the earned level over the XP bar on host and phone', () => {
       expect(top + h).toBeLessThanOrEqual(y)
     }
   }
-})
+}
 
 function raceCanvas() {
   vi.stubGlobal(
@@ -105,7 +111,7 @@ function raceCanvas() {
   return { ctx: ctx as unknown as CanvasRenderingContext2D, sprites, stride, course }
 }
 
-it('blends nearby rivals once at 30% behind the local cat and clears the layer for each camera', () => {
+function checkRivals() {
   const { ctx, course, sprites, stride } = raceCanvas()
   const layer = { ...ctx, drawImage: vi.fn(), clearRect: vi.fn() }
   const canvas = { src: 'ghosts', getContext: () => layer }
@@ -131,9 +137,9 @@ it('blends nearby rivals once at 30% behind the local cat and clears the layer f
   sprites.length = 0
   draw(ctx, course, { ...frame, distance: 100 }, false, true)
   expect(sprites.map(([src]) => src)).toEqual(['cat-poses.webp'])
-})
+}
 
-it('paints a same-lane orb behind the shadow and cat throughout its final approach', () => {
+it('keeps approaching orbs behind the cat and attracts only nearby same-lane orbs', () => {
   const { ctx, course, stride, sprites } = raceCanvas()
   course.jumpAt = () => false
   course.orbs = [{ z: 1, lane: 0 }]
@@ -148,11 +154,7 @@ it('paints a same-lane orb behind the shadow and cat throughout its final approa
     )
     expect(sprites.map(([src]) => src)).toEqual(['orb', 'runner-shadow', 'cat-poses.webp'])
   }
-})
 
-it('accelerates nearby orbs toward the runner without pulling across lanes or in reduced motion', () => {
-  const { ctx, course, stride } = raceCanvas()
-  course.jumpAt = () => false
   course.orbs = [
     { z: 1, lane: 0 },
     { z: 2, lane: 0 },

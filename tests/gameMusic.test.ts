@@ -5,7 +5,7 @@ import type { Phase, RoundCue } from '../src/messages'
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('shares the lobby loop with Ponies and keeps the showdown announcement silent', () => {
+it('selects the lobby, countdown, play and results mixes across phase transitions', () => {
   const state = { game: 'horseRace', phase: 'game', cue: undefined, paused: false } as const
   const lobby = gameMusic(undefined, false)
   expect(lobby).toEqual({ name: 'horseRace', mode: 'waiting' })
@@ -17,9 +17,7 @@ it('shares the lobby loop with Ponies and keeps the showdown announcement silent
   const showdown = { ...state, game: 'penguins', phase: 'showdownReady' } as const
   for (const kind of ['announce', 'return'] as const)
     expect(gameMusic({ ...showdown, cue: { kind, side: 'humans', showdown: true } }, false)).toBeUndefined()
-})
 
-it('switches to the countdown mix on entrance and stays silent after results until Ready', () => {
   const mode = (phase: Phase, cue?: RoundCue) => musicMode({ phase, cue, paused: false })
   expect(mode('ready')).toBe('waiting')
   expect(mode('showdownReady')).toBe('waiting')

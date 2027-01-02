@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { games } from '../src/catalog'
-import { frame } from '../src/arcade/geen/frame'
+import { frame, phoneFrames } from '../src/arcade/geen/frame'
 import { accept, land, motion, run, travel } from '../src/arcade/geen/motion'
 import {
   across,
@@ -94,8 +94,10 @@ it('scales arena goals and respawn cues with seat count and keeps every ledge re
   }
 })
 
-it('settles a round using only phone frames and input packets', () => {
+it('settles each map through phone packets and keeps both roles playable', () => {
   for (const seats of sizes) {
+    checkWorkerRoutes(seats)
+    checkQueenRoutes(seats)
     for (const twist of ['classic', 'grounded']) {
       const result = play(seats, 1, twist)
       expect(result.winner, twist + ' with ' + seats + ' seats').toBeDefined()
@@ -111,7 +113,7 @@ it('settles a round using only phone frames and input packets', () => {
   }
 })
 
-it.each(sizes)('lets Workers finish against an idle Queen between frame updates with %i seats', (seats) => {
+function checkWorkerRoutes(seats: number) {
   // Rotate the input delay across maps instead of replaying each game three times.
   const phase = [0, 2, 5][seats % 3]
   for (const dash of [false, true]) {
@@ -119,12 +121,15 @@ it.each(sizes)('lets Workers finish against an idle Queen between frame updates 
     const game = match(seats, 0, twist)
     const { state } = game
     const [queen, ...workers] = state.players
-    const bots = workers.map((p) => ({ p, view: frame(state, p, twist), turn: geenBot(), step: 0 }))
+    const initial = phoneFrames(state, twist)
+    const bots = workers.map((p) => ({ p, view: initial(p), turn: geenBot(), step: 0 }))
     if (dash) game.input(queen.id, { epoch: queen.epoch, seq: 1, x: 1, y: 0, action: 'dash' })
     for (let tick = 0; tick < 30 * hz && !state.winner; tick++) {
       if (dash && tick === 8) game.input(queen.id, { epoch: queen.epoch, seq: 2, x: 0, y: 0 })
+      const broadcast = tick % (hz / 20) === 0 ? phoneFrames(state, twist) : undefined
       for (const b of bots) {
-        if (tick % (hz / 20) === 0 || b.view.epoch !== b.p.epoch) b.view = frame(state, b.p, twist)
+        if (broadcast) b.view = broadcast(b.p)
+        else if (b.view.epoch !== b.p.epoch) b.view = frame(state, b.p, twist)
         const start = 12 + phase + 3 * b.p.index
         if (tick < start || (tick - start) % 6 !== 0) continue
         const input = b.turn(b.view, b.step++)
@@ -135,22 +140,20 @@ it.each(sizes)('lets Workers finish against an idle Queen between frame updates 
     expect(state.winner, seats + ' seats, ' + twist).toBe('humans')
     expect(state.score).toBeGreaterThanOrEqual(state.goal)
   }
-})
+}
 
-it('reaches each Worker spawn with a Grounded Queen', () => {
-  for (const seats of sizes) {
-    for (let index = 1; index < seats; index++) {
-      const game = match(seats, 0, 'grounded')
-      const { state } = game
-      const [queen, ...workers] = state.players
-      const target = state.players[index]
-      for (const worker of workers) if (worker !== target) worker.protection = 20 * hz
-      const bot = geenBot()
-      for (let tick = 0; tick < 15 * hz && !target.out; tick++) {
-        if (tick % 6 === 0) game.input(queen.id, bot(frame(state, queen, 'grounded'), tick / 6))
-        game.step()
-      }
-      expect(target.out).toBeGreaterThan(0)
+function checkQueenRoutes(seats: number) {
+  for (let index = 1; index < seats; index++) {
+    const game = match(seats, 0, 'grounded')
+    const { state } = game
+    const [queen, ...workers] = state.players
+    const target = state.players[index]
+    for (const worker of workers) if (worker !== target) worker.protection = 20 * hz
+    const bot = geenBot()
+    for (let tick = 0; tick < 15 * hz && !target.out; tick++) {
+      if (tick % 6 === 0) game.input(queen.id, bot(frame(state, queen, 'grounded'), tick / 6))
+      game.step()
     }
+    expect(target.out, seats + ' seats, spawn ' + index).toBeGreaterThan(0)
   }
-})
+}

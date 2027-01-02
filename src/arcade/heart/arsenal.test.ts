@@ -34,7 +34,7 @@ function room(ids: string[], humans = 3) {
   return { game, s, step, press, cast, run, genie: players[0] }
 }
 
-it('includes every arsenal card in the Genie catalog with a valid offer tier', () => {
+it('offers valid arsenal cards and rejects unavailable attacks', () => {
   const catalog = wishes('genie')
   expect(catalog).toEqual(expect.arrayContaining(arsenal))
   const { genie } = room([])
@@ -44,9 +44,12 @@ it('includes every arsenal card in the Genie catalog with a valid offer tier', (
   expect(tier('prism')).toBe('common')
   expect(tier('sweep')).toBe('rare')
   expect(tier('negative')).toBe('legendary')
+
+  checkDuelLimits()
+  checkUnlearnedVariants()
 })
 
-it('keeps wishes that need a second runner out of duels', () => {
+function checkDuelLimits() {
   expect(
     arsenal
       .filter((w) => !canTake(w, [], 1))
@@ -59,9 +62,9 @@ it('keeps wishes that need a second runner out of duels', () => {
   cast('mirror')
   expect(s.spell).toBeNull()
   expect(s.energy).toBe(100)
-})
+}
 
-it('accepts only learned variants for the requested button', () => {
+function checkUnlearnedVariants() {
   const { press, cast, s, game } = room(['clap'])
   press('gun', 'clap')
   cast('mirror')
@@ -71,43 +74,52 @@ it('accepts only learned variants for the requested button', () => {
   expect(s.spell).toBeNull()
   expect(game.frame(s.runners[0]).modes).toBeUndefined()
   expect(new Set(arsenal.map((c) => c.id)).size).toBe(46)
-})
+}
 
-it.each(arsenal)('plays $name through the live input and combat loop', ({ slot, id, cost }) => {
-  const { s, game, step, press, cast } = room([id])
-  if (slot === 'special') {
-    if (id === 'rewind') step(hz * 3)
-    if (id === 'madBoss') s.energy = 0
-    cast(id)
-    if (id === 'madBoss') {
-      expect(s.energy).toBe(100)
-      expect(s.boss.hp).toBeLessThan(s.maxHp)
+it('executes every arsenal card through its live input slot and combat loop', () => {
+  for (const { slot, id, cost } of arsenal) {
+    const { s, game, step, press, cast } = room([id])
+    if (slot === 'special') {
+      if (id === 'rewind') step(hz * 3)
+      if (id === 'madBoss') s.energy = 0
+      cast(id)
+      if (id === 'madBoss') {
+        expect(s.energy, id).toBe(100)
+        expect(s.boss.hp, id).toBeLessThan(s.maxHp)
+      } else {
+        expect(s.spell?.id, id).toBe(id)
+        expect(s.energy, id).toBe(100 - cost)
+        step(s.spell!.end - s.tick)
+        expect(s.spell, id).toBeNull()
+      }
+    } else if (slot === 'passive') {
+      s.runners[0].hp = 0
+      s.runners[0].hit = 0
+      step(hz)
+      expect(
+        s.shots.some((b) => b.source === s.runners[0]),
+        id,
+      ).toBe(true)
     } else {
-      expect(s.spell?.id).toBe(id)
-      expect(s.energy).toBe(100 - cost)
-      step(s.spell!.end - s.tick)
-      expect(s.spell).toBeNull()
+      press(slot === 'slam' ? 'left' : slot, id)
+      expect(s.action?.mode, id).toBe(id)
+      step(slot === 'gun' ? 12 : 20)
+      if (slot === 'gun')
+        expect(
+          s.shots.some((b) => b.mode === id),
+          id,
+        ).toBe(true)
+      press('release')
+      step(hz * 5)
+      expect(s.action, id).toBeNull()
+      if (slot === 'blast') expect(s.beam, id).toBeGreaterThan(0)
+      if (slot === 'slam') expect(s.slam >= 0 || s.runners.some((r) => r.hp < 100), id).toBe(true)
     }
-  } else if (slot === 'passive') {
-    s.runners[0].hp = 0
-    s.runners[0].hit = 0
-    step(hz)
-    expect(s.shots.some((b) => b.source === s.runners[0])).toBe(true)
-  } else {
-    press(slot === 'slam' ? 'left' : slot, id)
-    expect(s.action?.mode).toBe(id)
-    step(slot === 'gun' ? 12 : 20)
-    if (slot === 'gun') expect(s.shots.some((b) => b.mode === id)).toBe(true)
-    press('release')
-    step(hz * 5)
-    expect(s.action).toBeNull()
-    if (slot === 'blast') expect(s.beam).toBeGreaterThan(0)
-    if (slot === 'slam') expect(s.slam >= 0 || s.runners.some((r) => r.hp < 100)).toBe(true)
+    for (const actor of game.actors) expect(Number.isFinite(game.frame(actor).hp), id).toBe(true)
   }
-  for (const actor of game.actors) expect(Number.isFinite(game.frame(actor).hp)).toBe(true)
 })
 
-it('shows the mirrored destinations before moving either runner, then slides both across', () => {
+it('telegraphs control spells and lets runners evade or escape them', () => {
   const { s, step, cast, game } = room(['mirror'])
   const [a, b, c] = s.runners
   cast('mirror', 0.25)
@@ -120,39 +132,44 @@ it('shows the mirrored destinations before moving either runner, then slides bot
   expect(a.x).toBeLessThan(1200)
   step(28)
   expect([a.x, b.x, c.x]).toEqual([1200, 800, 400])
-})
-it.each(['jump', 'run'])('one runner can break the whole mirror by choosing to %s', (how) => {
-  const { s, step, cast, run } = room(['mirror'])
-  cast('mirror', 0.25)
-  step(45)
-  run(2, how === 'run' ? -1 : 0, how === 'jump')
-  step(30)
-  expect(s.spell).toBeNull()
-  expect(s.runners[0].x).toBe(400)
-})
 
-it.each(['claw', 'gravity', 'possess', 'cannonball', 'inhale', 'sneeze', 'rewind'])(
-  'jumping through the wind-up avoids %s',
-  (id) => {
+  for (const how of ['jump', 'run'] as const) {
+    const { s, step, cast, run } = room(['mirror'])
+    cast('mirror', 0.25)
+    step(45)
+    run(2, how === 'run' ? -1 : 0, how === 'jump')
+    step(30)
+    expect(s.spell, how).toBeNull()
+    expect(s.runners[0].x, how).toBe(400)
+  }
+
+  for (const id of ['claw', 'gravity', 'possess', 'cannonball', 'inhale', 'sneeze', 'rewind'] as const) {
     const { s, step, cast, run } = room([id])
     step(180)
     cast(id)
     const r = s.runners[1],
       delay = s.spell!.at - s.tick
     step(delay - 18)
-    expect(r.x).toBe(800)
-    expect(r.y).toBe(floor)
+    expect(r.x, id).toBe(800)
+    expect(r.y, id).toBe(floor)
     run(1, 0, true)
     step(30)
-    expect(s.spell?.hit.has(r)).toBeFalsy()
-    expect(s.spell?.target).not.toBe(r)
-    expect(s.spell?.marks.some((m) => m.r === r)).toBeFalsy()
-    expect(r.x).toBe(800)
-    expect(r.y).toBeLessThan(floor)
-  },
-)
+    expect(s.spell?.hit.has(r), id).toBeFalsy()
+    expect(s.spell?.target, id).not.toBe(r)
+    expect(
+      s.spell?.marks.some((m) => m.r === r),
+      id,
+    ).toBeFalsy()
+    expect(r.x, id).toBe(800)
+    expect(r.y, id).toBeLessThan(floor)
+  }
 
-it('honors aiming and release for a claw drag and a throw', () => {
+  checkClaw()
+  checkGravity()
+  checkHostage()
+})
+
+function checkClaw() {
   const { s, step, cast, press } = room(['claw'])
   cast('claw')
   expect(s.spell?.at).toBe(27)
@@ -168,8 +185,8 @@ it('honors aiming and release for a claw drag and a throw', () => {
   expect(r.x).toBeGreaterThan(1200)
   expect(r.hp).toBe(80)
   expect(r.y).toBe(floor)
-})
-it('applies reverse gravity to grounded runners and lets them jump down', () => {
+}
+function checkGravity() {
   const { s, cast, step, run } = room(['gravity'])
   cast('gravity')
   step(90)
@@ -181,8 +198,16 @@ it('applies reverse gravity to grounded runners and lets them jump down', () => 
   expect(r.y).toBeGreaterThan(y + 130)
   step(140)
   expect(r.y).toBe(floor)
+}
+it('resolves suspended fire, beam gaps and rebounds without repeat hits', () => {
+  checkFreeze()
+  checkDisconnect()
+  checkSweep()
+  checkNegativeSpace()
+  checkFeint()
 })
-it('freezes both sides of the firefight and forces time to resume between casts', () => {
+
+function checkFreeze() {
   const { s, cast, step, run, press } = room(['stop'])
   cast('stop')
   run(1, 0, false, true)
@@ -199,8 +224,8 @@ it('freezes both sides of the firefight and forces time to resume between casts'
   expect(s.spell).toBeNull()
   step(30)
   expect(s.boss.hp).toBeLessThan(s.maxHp)
-})
-it('steers a sweeping laser without charging a runner twice', () => {
+}
+function checkSweep() {
   const { s, press, step } = room(['sweep'])
   press('blast', 'sweep')
   step(45)
@@ -211,8 +236,8 @@ it('steers a sweeping laser without charging a runner twice', () => {
   press('aim', undefined, 0.82)
   step(70)
   expect(s.runners[2].hp).toBeLessThan(100)
-})
-it('keeps a reachable opening in Negative Space even on a far edge', () => {
+}
+function checkNegativeSpace() {
   const { s } = room(['negative'])
   for (const x of [0, width]) {
     const beams = rays(s, { kind: 'locked', start: 0, x, mode: 'negative' })
@@ -222,8 +247,8 @@ it('keeps a reachable opening in Negative Space even on a far edge', () => {
     r.x = x === 0 ? 520 : 1080
     expect(inBeam(r, beams)).toBe(false)
   }
-})
-it('holds the feint and rebounds a wave only once', () => {
+}
+function checkFeint() {
   const { s, step, press } = room(['feint', 'newton'])
   press('left', 'feint')
   step(90)
@@ -236,8 +261,8 @@ it('holds the feint and rebounds a wave only once', () => {
   expect(s.waves[0]?.direction).toBe(1)
   step(160)
   expect(s.waves).toHaveLength(0)
-})
-it('releases suspended bullets on a disconnect and never leaves a held action', () => {
+}
+function checkDisconnect() {
   const { game, s, press, step } = room(['delayed'])
   press('gun', 'delayed')
   step(24)
@@ -247,8 +272,8 @@ it('releases suspended bullets on a disconnect and never leaves a held action', 
   step(50)
   expect(s.shots.length).toBe(0)
   expect(s.runners[1].hp).toBeLessThan(100)
-})
-it('lets the hostage jump free and stops redirecting shots', () => {
+}
+function checkHostage() {
   const { s, cast, step, run } = room(['hostage'])
   cast('hostage', 0.25)
   step(60)
@@ -262,4 +287,4 @@ it('lets the hostage jump free and stops redirecting shots', () => {
   run(0, 0, true)
   step(2)
   expect(s.spell).toBeNull()
-})
+}

@@ -4,7 +4,7 @@ import { coast, onIce } from './ice'
 import { terrain } from './terrain'
 import { scene } from './scene'
 
-it('skips the model downloads when the browser refuses a WebGL context', async () => {
+it('renders playable ice up to its shoreline and skips downloads without WebGL', async () => {
   const getContext = vi.fn(() => null)
   const canvas = { ownerDocument: { createElement: () => ({ getContext }) } } as unknown as HTMLCanvasElement
   const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(Error('Unexpected download'))
@@ -15,9 +15,7 @@ it('skips the model downloads when the browser refuses a WebGL context', async (
   } finally {
     fetch.mockRestore()
   }
-})
 
-it('places the visible top exactly on the playable side of each shoreline segment', () => {
   const image = new T.Texture()
   const ice = terrain(image, image, image, image)
   ice.updateMatrixWorld(true)

@@ -36,7 +36,7 @@ function fight(cards: string[] = [], ally: string[] = [], iq = 100, third?: stri
   return { s, r, a, run, step, hit }
 }
 
-it('Ignorance Is Bliss', () => {
+it('applies IQ, ally and dash conditions to movement wishes', () => {
   for (const iq of [49, 50]) {
     const { s, r, step, run } = fight(['ignorance'], [], iq)
     s.blobs.push({ x: r.x, lands: 0 })
@@ -48,9 +48,13 @@ it('Ignorance Is Bliss', () => {
     run(false, true)
     expect(r.jumping).toBe(iq < 50 ? 15 : 0)
   }
+
+  checkCopyJump()
+  checkHover()
+  checkAfterimages()
 })
 
-it('Monkey See, Monkey Do', () => {
+function checkCopyJump() {
   const { s, r, a, run, step } = fight(['monkey'])
   a.iq = 110
   run(false, true)
@@ -60,9 +64,9 @@ it('Monkey See, Monkey Do', () => {
   expect(r.jumping).toBe(10)
   expect(s.shots).toHaveLength(5)
   expect(r.primed).toBe(false)
-})
+}
 
-it('Mind Over Matter', () => {
+function checkHover() {
   const { r, run, step } = fight(['mind'])
   run(false, true)
   step(6)
@@ -74,9 +78,9 @@ it('Mind Over Matter', () => {
   expect(r.iq).toBe(95)
   step(90)
   expect(r.y).toBe(floor)
-})
+}
 
-it('Afterimage', () => {
+function checkAfterimages() {
   const { run, s, step } = fight(['afterimage', 'dash'])
   run(false, false, 1)
   step()
@@ -94,9 +98,15 @@ it('Afterimage', () => {
   expect(s.copies).toHaveLength(2)
   step(121)
   expect(s.copies).toHaveLength(0)
+}
+
+it('applies proximity effects to the right teammate during damage and death', () => {
+  checkShield()
+  checkSpacing()
+  checkDonation()
 })
 
-it('Unionize', () => {
+function checkShield() {
   const { s, r, a, step, hit } = fight(['union'])
   a.x = r.x
   step(179)
@@ -109,9 +119,9 @@ it('Unionize', () => {
   hit()
   expect(r.hp).toBe(95)
   expect(s.tick).toBe(182)
-})
+}
 
-it('Personal Space', () => {
+function checkSpacing() {
   const { s, r, a, run, step } = fight(['space'])
   a.x = r.x + 65
   run(false, false, 1)
@@ -120,9 +130,9 @@ it('Personal Space', () => {
   run(false, false, -1)
   step(16)
   expect(s.maxHp - s.boss.hp).toBe(15)
-})
+}
 
-it('Organ Donor', () => {
+function checkDonation() {
   const { s, r, a, hit } = fight(['donor', 'dash', 'haste'], [], 100, ['air'])
   const third = s.runners[2]
   r.x = third.x
@@ -135,4 +145,4 @@ it('Organ Donor', () => {
   second.hit(100, second.a)
   expect(second.r.stone).toBe(1)
   expect(second.r.dash).toBe(false)
-})
+}

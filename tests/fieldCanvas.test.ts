@@ -12,7 +12,7 @@ function layer(density = 1) {
   return { canvas, setTransform }
 }
 
-it('fits the visible 16:9 image in either orientation and caps it at the native resolution', () => {
+it('fits both orientations and redraws visible layers only on resolution changes', () => {
   const { canvas, setTransform } = layer(2)
   fitField(canvas, 1920, { width: 384, height: 844 })
   expect([canvas.width, canvas.height]).toEqual([768, 432])
@@ -22,9 +22,7 @@ it('fits the visible 16:9 image in either orientation and caps it at the native 
   fitField(canvas, 1920, { width: 3840, height: 2160 })
   expect([canvas.width, canvas.height]).toEqual([1920, 1080])
   expect(setTransform).toHaveBeenLastCalledWith(1, 0, 0, 1, 0, 0)
-})
 
-it('redraws all layers once on resize and preserves the paused picture while hidden', () => {
   let resize: (entries: { contentRect: { width: number; height: number } }[]) => void
   const disconnect = vi.fn()
   vi.stubGlobal(

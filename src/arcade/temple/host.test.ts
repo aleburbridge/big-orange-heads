@@ -134,14 +134,10 @@ function host(stride: number, opening = false, attack = false) {
   return final.tick
 }
 
-it('locks the same finish at different drawing rates, resumes the last ending tick and settles once', () => {
+it('settles both room types once and preserves lane warnings through reconnects', () => {
   expect(host(1)).toBe(host(17))
-})
 
-it('lets all eight seats race for the first Genie without sending anvil controls', () => {
   host(17, true)
-})
 
-it('delivers a reliable lane warning to every runner and preserves its deadline on reconnect and pause', () => {
   host(1, false, true)
 })

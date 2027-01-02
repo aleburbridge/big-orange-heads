@@ -79,7 +79,12 @@ function room(size: number, twist = 'classic') {
   return { session, tick, ready, ids, frames, views, input }
 }
 
-it('keeps private controls, paused movement and once-only scoring across twists', () => {
+it('settles each side once with private controls and the right death and team penalties', () => {
+  checkWorkerWin()
+  checkQueenWin()
+})
+
+function checkWorkerWin() {
   for (const { id } of twists) {
     stop.mockClear()
     const { session, frames, ids, input, ready, tick, views } = room(8, id)
@@ -139,9 +144,9 @@ it('keeps private controls, paused movement and once-only scoring across twists'
     session.dispose()
     expect(stop).toHaveBeenCalledOnce()
   }
-})
+}
 
-it('charges Sugar Rush and Brain Dowery per death, with the normal team loss on a wipe', () => {
+function checkQueenWin() {
   const { session, frames, ids, input, tick, views } = room(3)
   const [genie, runner, worker] = ids
   const [queen, ...workers] = live.players
@@ -162,7 +167,7 @@ it('charges Sugar Rush and Brain Dowery per death, with the normal team loss on 
   expect(views[worker].player.iq).toBe(75)
   expect(views[genie].player.iq).toBe(100)
   session.dispose()
-})
+}
 
 it('isolates the Queen, flight and kick demo builds from fresh games', () => {
   const demo = geenScenario(defaults, new URLSearchParams('seats=3&twist=grounded&builds'))

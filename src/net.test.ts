@@ -81,7 +81,7 @@ function room() {
   return { host, reliable, fast, state, stall, signals, seats }
 }
 
-it('keeps the seat through a temporary WebRTC disconnect, delayed pong and live player input', () => {
+it('tolerates delayed heartbeats and expires a silent seat exactly once', () => {
   const { host, reliable, fast, state, stall, seats, signals } = room()
   reliable.receive('ready')
   state('disconnected')
@@ -100,12 +100,7 @@ it('keeps the seat through a temporary WebRTC disconnect, delayed pong and live 
     expect(seats.at(-1)).toMatchObject({ connected: true, rtt: 1000 })
   }
   expect(signals).toEqual([])
-  host.close()
-})
 
-it('expires a silent phone once and ignores late replies', () => {
-  const { host, reliable, seats, signals } = room()
-  reliable.receive('ready')
   vi.advanceTimersByTime(15000)
   expect(seats.at(-1)?.connected).toBe(true)
   vi.advanceTimersByTime(1500)

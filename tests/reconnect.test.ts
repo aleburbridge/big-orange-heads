@@ -61,7 +61,7 @@ function connectedTab() {
   return { phone, socket: socket!, losePeer: () => reliable.onclose(), joins, error, disconnected, token }
 }
 
-it('stops a replaced tab in either callback order', () => {
+it('rejoins after peer loss but retires replaced tabs in either callback order', () => {
   for (const first of ['peer', 'notice']) {
     const { socket, losePeer, joins, error, disconnected } = connectedTab()
     if (first === 'peer') losePeer()
@@ -75,9 +75,7 @@ it('stops a replaced tab in either callback order', () => {
     expect(savedName('room', true), first).toBe('Pip')
     restoreTab()
   }
-})
 
-it('rejoins after ordinary peer loss with the same identity and ignores stale lobby traffic', () => {
   const { phone, socket, losePeer, joins, error, token } = connectedTab()
   losePeer()
   socket.receive({ op: 'seat', id: 'other', name: 'Other', token: 'b'.repeat(32) })

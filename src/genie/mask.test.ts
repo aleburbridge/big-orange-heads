@@ -4,11 +4,9 @@ import { mask, type Facet } from './mask'
 import { heartExpressions } from './reactions'
 import { masks, type Mask } from './selection'
 
-test('Drama uses its existing comedy and tragedy poses for heart loss', async () => {
+test('gives every mask a distinct heart-loss reaction and preserves open mouths', async () => {
   expect(await heartExpressions('drama')).toEqual([drama(0), drama(1)])
-})
 
-test('Stephane lowers the mouth corners and angles the eyes inward on impact', async () => {
   const [smile, scowl] = await heartExpressions('bejeweled')
   function lipCornerDrop(mesh: Facet[]) {
     const lips = mesh.filter((f) => f.surface === 'lip').flatMap((f) => f.points)
@@ -21,17 +19,17 @@ test('Stephane lowers the mouth corners and angles the eyes inward on impact', a
   const inner = eyes.reduce((a, b) => (Math.abs(a[0]) < Math.abs(b[0]) ? a : b))
   const outer = eyes.reduce((a, b) => (Math.abs(a[0]) > Math.abs(b[0]) ? a : b))
   expect(inner[1]).toBeGreaterThan(outer[1])
-})
 
-test.each(Object.keys(masks) as Mask[])('%s has distinct heart-loss expressions', async (id) => {
-  const [smile, scowl] = await heartExpressions(id)
-  expect(scowl).not.toEqual(smile)
-  expect(scowl.every((f) => f.points.every((p) => p.every(Number.isFinite)))).toBe(true)
-})
+  for (const id of Object.keys(masks) as Mask[]) {
+    const [smile, scowl] = await heartExpressions(id)
+    expect(scowl).not.toEqual(smile)
+    expect(scowl.every((f) => f.points.every((p) => p.every(Number.isFinite)))).toBe(true)
+  }
 
-test.each([0, 0.5, 1])('Stephane and Drama keep their mouths open through each expression (%s)', (amount) => {
-  expect(countRims(mask(amount * 0.99, amount))).toBe(2)
-  expect(countRims(drama(amount))).toBe(4)
+  for (const amount of [0, 0.5, 1] as const) {
+    expect(countRims(mask(amount * 0.99, amount))).toBe(2)
+    expect(countRims(drama(amount))).toBe(4)
+  }
 })
 
 function countRims(mesh: Facet[]) {

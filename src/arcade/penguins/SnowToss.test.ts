@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { fingers, fingertip, handMesh } from '../../genie/props'
 import { poses } from '../../genie/pieces/hands.json'
 
-test('snowball sits between the far thumb and two near fingers as they close', () => {
+test('grips the ball between fingers and releases it without stretching the hand', () => {
   expect(poses.snowCup.vertices.slice(0, 8)).toEqual(poses.snowCurl.vertices.slice(0, 8))
   let previous = Infinity
   for (const pose of ['snowRelease', 'snowCurl', 'snowCup'] as const) {
@@ -16,9 +16,7 @@ test('snowball sits between the far thumb and two near fingers as they close', (
   }
   expect(previous).toBeLessThan(94)
   expect(fingertip('snowCup', 'thumb').x).toBeLessThan(252)
-})
 
-test('release turns the whole open hand without stretching it', () => {
   const rest = poses.palm.vertices
   const release = poses.snowRelease.vertices
   const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]))

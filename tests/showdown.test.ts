@@ -14,7 +14,14 @@ const roster = Array.from({ length: 8 }, (_, i) => ({
   hasOrangeHead: false,
 }))
 
-it('uses the shrinking island rim for both rider centers and metal targets', () => {
+it('uses the live rim for collisions, metal throws and final water contact', () => {
+  checkRim()
+  checkWaterContact()
+  checkFinalists()
+  checkMomentum()
+})
+
+function checkRim() {
   const a = createArena(roster.slice(0, 4), '0', () => 0)
   a.step(1)
   const [p] = a.view.players
@@ -27,9 +34,9 @@ it('uses the shrinking island rim for both rider centers and metal targets', () 
   a.step(STEP)
   expect(a.view.players).not.toContain(p)
   expect(a.target({ x: p.x, y: 0 })).toBe(false)
-})
+}
 
-it('locks the survivor at the rim and reports the winner on water contact', () => {
+function checkWaterContact() {
   const a = createArena(roster.slice(0, 3), '0', () => 0)
   const [out, survivor] = a.view.players
   out.x = 1
@@ -61,9 +68,9 @@ it('locks the survivor at the rim and reports the winner on water contact', () =
   a.step(STEP)
   expect(a.view.winner).toBe(survivor.id)
   expect(a.view.radius).toBe(radius)
-})
+}
 
-it('only draws from simultaneous finalists', () => {
+function checkFinalists() {
   for (const roll of [0, 0.49, 0.5, 0.999]) {
     const a = createArena(roster.slice(0, 4), '0', () => roll)
     const [out, b, c] = a.view.players
@@ -80,8 +87,8 @@ it('only draws from simultaneous finalists', () => {
     a.step(STEP)
     expect(a.view.winner).toBe(roll < 0.5 ? b.id : c.id)
   }
-})
-it('gives heavier balls more momentum with diminishing returns and clears steering on pause', () => {
+}
+function checkMomentum() {
   const a = createArena(roster.slice(0, 4), '0', () => 0)
   const [b, c] = a.view.players
   Object.assign(b, { x: -0.09, y: 0, mass: 2, vx: 1 })
@@ -92,7 +99,7 @@ it('gives heavier balls more momentum with diminishing returns and clears steeri
   expect(Math.hypot(b.steer.x, b.steer.y)).toBeCloseTo(1)
   a.clear()
   expect(b.steer).toEqual({ x: 0, y: 0 })
-})
+}
 
 it('protects the arena from other seats, replays, stale controls and duplicate finishes', () => {
   let now = 0,

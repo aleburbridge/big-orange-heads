@@ -48,7 +48,60 @@ function channelCount(pixels: Uint8ClampedArray, channel: number) {
   return count
 }
 
-it('grows the warning, textures all four anvil parts and replaces the model with debris on impact', () => {
+it('projects each falling anvil at the runner impact position through shattering', () => {
+  checkFallAndShatter()
+
+  for (const lane of [-1, 0, 1] as const) {
+    const c = {
+      canvas: { width: 480, height: 854 },
+      save() {},
+      restore() {},
+      scale() {},
+      translate: vi.fn(),
+      drawImage: vi.fn(),
+      fillRect() {},
+    }
+    const ctx = c as unknown as CanvasRenderingContext2D
+    for (const [distance, camera, speed, recovering, landing] of [
+      [17, 17, 6, 0, 23],
+      [103, 103, 11, 0, 114],
+      [17, 15, 6, 30, 20],
+      [103, 101, 11, 90, 103],
+      [25, 25, 8, 30, 29], // Only half a second of running left.
+      [69, 66, 9, 100, 69], // Camera still gliding, cat returning to block 69.
+      [69, 69, 9, 100, 69], // Reduced motion, with the camera already there.
+    ]) {
+      const f = { distance, speed, recovering, tick: 500, anvil: { lane, impact: 560 } } as Frame
+      const project = vi.fn((lane: number, ahead: number) => ({
+        x: 240 + 100 * lane,
+        y: camera + ahead,
+        scale: 1,
+      }))
+      c.drawImage.mockClear()
+      drawAnvils(ctx, project, f, camera === distance, false, camera)
+      expect(project).toHaveBeenNthCalledWith(1, lane, landing - camera)
+      expect(c.translate).toHaveBeenLastCalledWith(240 + 100 * lane, landing)
+      expect(c.drawImage.mock.calls[0][0]).toBe('shadow')
+    }
+    // Impact is determined by the deadline even if the camera is behind.
+    const f = {
+      distance: 69,
+      speed: 9,
+      recovering: 40,
+      tick: 560,
+      anvil: { lane, impact: 560 },
+      shatter: shatterTicks,
+      shatterAt: 68,
+    } as Frame
+    const project = vi.fn(() => ({ x: 240, y: 635, scale: 1 }))
+    c.drawImage.mockClear()
+    drawAnvils(ctx, project, f, false, true, 67)
+    expect(project).toHaveBeenCalledWith(lane, 1)
+    expect(c.drawImage.mock.calls[0][0]).toBe('anvil')
+  }
+})
+
+function checkFallAndShatter() {
   const drop = { lane: 0, z: 35 }
   const project = (_lane: number, ahead: number, y = 0, x = 0) => {
     const scale = 566 / (5.9 + ahead)
@@ -95,56 +148,7 @@ it('grows the warning, textures all four anvil parts and replaces the model with
   expect(impact.drawImage).toHaveBeenCalled()
   for (const [name, , , w, h] of impact.drawImage.mock.calls) expect([name, w, h]).toEqual(['anvil', 4, 4])
   expect(sample(0).drawImage).not.toHaveBeenCalled()
-})
-
-it.each([-1, 0, 1])('projects lane %i at each runner’s own impact position', (lane) => {
-  const c = {
-    canvas: { width: 480, height: 854 },
-    save() {},
-    restore() {},
-    scale() {},
-    translate: vi.fn(),
-    drawImage: vi.fn(),
-    fillRect() {},
-  }
-  const ctx = c as unknown as CanvasRenderingContext2D
-  for (const [distance, camera, speed, recovering, landing] of [
-    [17, 17, 6, 0, 23],
-    [103, 103, 11, 0, 114],
-    [17, 15, 6, 30, 20],
-    [103, 101, 11, 90, 103],
-    [25, 25, 8, 30, 29], // Only half a second of running left.
-    [69, 66, 9, 100, 69], // Camera still gliding, cat returning to block 69.
-    [69, 69, 9, 100, 69], // Reduced motion, with the camera already there.
-  ]) {
-    const f = { distance, speed, recovering, tick: 500, anvil: { lane, impact: 560 } } as Frame
-    const project = vi.fn((lane: number, ahead: number) => ({
-      x: 240 + 100 * lane,
-      y: camera + ahead,
-      scale: 1,
-    }))
-    c.drawImage.mockClear()
-    drawAnvils(ctx, project, f, camera === distance, false, camera)
-    expect(project).toHaveBeenNthCalledWith(1, lane, landing - camera)
-    expect(c.translate).toHaveBeenLastCalledWith(240 + 100 * lane, landing)
-    expect(c.drawImage.mock.calls[0][0]).toBe('shadow')
-  }
-  // Impact is determined by the deadline even if the camera is behind.
-  const f = {
-    distance: 69,
-    speed: 9,
-    recovering: 40,
-    tick: 560,
-    anvil: { lane, impact: 560 },
-    shatter: shatterTicks,
-    shatterAt: 68,
-  } as Frame
-  const project = vi.fn(() => ({ x: 240, y: 635, scale: 1 }))
-  c.drawImage.mockClear()
-  drawAnvils(ctx, project, f, false, true, 67)
-  expect(project).toHaveBeenCalledWith(lane, 1)
-  expect(c.drawImage.mock.calls[0][0]).toBe('anvil')
-})
+}
 
 it('matches textured triangles for the post, both rail directions and clipped edges', () => {
   for (const width of [160, 240]) {
