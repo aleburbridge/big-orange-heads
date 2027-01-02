@@ -102,6 +102,9 @@ try {
   await copy.click()
   await host.getByRole('button', { name: 'Copied', exact: true }).waitFor()
   const copiedLink = await host.evaluate(() => navigator.clipboard.readText())
+  // The temporary Copied label changes the button width. Let it reset before measuring parallax.
+  await ctx.clock.fastForward(1900)
+  await host.getByRole('button', { name: 'Copy invite link', exact: true }).waitFor()
   const wings = host.locator('.butterfly, .orbit-butterfly')
   assert.equal(await wings.count(), 5)
   assert.ok(

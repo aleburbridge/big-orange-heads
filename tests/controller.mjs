@@ -46,7 +46,7 @@ function takeClicks(page) {
   return page.evaluate(() => window.buttonSounds.splice(0).join())
 }
 
-async function connect(page, origin) {
+async function connect(page, origin, join) {
   let socket
   const inputs = []
   await page.addInitScript(() => {
@@ -82,6 +82,19 @@ async function connect(page, origin) {
   }
   await page.goto(new URL('/join/TEST', origin).href)
   await page.locator('#name').waitFor()
+  await join(page)
+  await page.locator('.buzz').waitFor()
+  send({ type: 'init', session: state.session, options })
+  return { send, inputs }
+}
+
+async function joinPhone(page) {
+  await page.evaluate(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }))
+  await page.locator('#name').fill(player.name)
+  await page.locator('form button:not(.secondary)').tap()
+}
+
+async function checkLobby(page) {
   const scripts = await page.evaluate(() =>
     performance.getEntriesByType('resource').map((r) => new URL(r.name).pathname),
   )
@@ -139,8 +152,6 @@ async function connect(page, origin) {
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await checkOrrery(page)
-  send({ type: 'init', session: state.session, options })
-  return { send, inputs }
 }
 
 async function checkOrrery(page) {
@@ -610,9 +621,11 @@ async function checkChoiceChanges(page, { send, inputs }) {
   send(paused)
   await page.locator('.choices[inert]').waitFor()
   assert.deepEqual(await selected(), [items[2].name])
-  await page.waitForTimeout(350)
+  await page.clock.fastForward(350)
   assert.equal(await page.locator('.choices .time').innerText(), '6s')
   send({ ...paused, paused: false })
+  await page.locator('.choices:not([inert])').waitFor()
+  await page.clock.fastForward(350)
   await page.locator('.choices:not([inert]) .time.urgent').filter({ hasText: /^5s$/ }).waitFor()
   await page.locator('.pick').first().tap()
   assert.deepEqual(await selected(), [items[0].name, items[2].name])
@@ -830,6 +843,7 @@ async function checkChess(page, { send, inputs }) {
     'rgb(129, 182, 76)',
   )
   assert.deepEqual(await square(3).boundingBox(), before)
+  await page.clock.fastForward(3100)
   await bar.waitFor({ state: 'hidden' })
   assert.equal(await page.locator('.ar-cooling').count(), 0)
   assert.deepEqual(await square(3).boundingBox(), before)
@@ -1065,12 +1079,24 @@ async function checkVictoryTilt(page, { send, inputs }) {
   )
 }
 
-async function checkController(browser, origin) {
-  const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true })
+// Each group has its own session, clock and input history.
+async function controller(browser, origin, check, join = joinPhone) {
+  const page = await browser.newPage({
+    reducedMotion: 'reduce',
+    hasTouch: true,
+    viewport: { width: 320, height: 568 },
+  })
   page.setDefaultTimeout(6000)
   const errors = []
   page.on('pageerror', (error) => errors.push(error))
-  const phone = await connect(page, origin)
+  await page.clock.install()
+  const phone = await connect(page, origin, join)
+  await check(page, phone)
+  await page.close()
+  assert.deepEqual(errors, [])
+}
+
+async function checkRoundControls(page, phone) {
   phone.send({ ...state, phase: 'ready', ready: false })
   await page.locator('.ready-cta').waitFor()
   const name = page.locator('.phone-bar strong')
@@ -1083,15 +1109,21 @@ async function checkController(browser, origin) {
     false,
   )
   await checkReady(page)
-  await checkHeart(page, phone)
   await checkGeen(page, phone, state, sizes)
+}
+
+async function checkGames(page, phone) {
+  await checkHeart(page, phone)
   await checkPenguinRecovery(page, phone)
-  await checkCollection(page, phone)
-  await checkWishSlips(page, phone)
-  await checkChoiceChanges(page, phone)
   await checkTempleLanes(page, phone, state, sizes)
   await checkShowdown(page, phone)
   await checkChess(page, phone)
+}
+
+async function checkIntermission(page, phone) {
+  await checkCollection(page, phone)
+  await checkWishSlips(page, phone)
+  await checkChoiceChanges(page, phone)
   await checkHandoff(page, phone)
   await checkVictoryTilt(page, phone)
   // A saved seat skips the Join gesture. Even a denied retry must leave the lobby usable.
@@ -1104,10 +1136,13 @@ async function checkController(browser, origin) {
   await page.getByRole('button', { name: 'Go fullscreen' }).tap()
   await page.getByRole('button', { name: 'Continue' }).tap()
   await page.getByRole('button', { name: 'Tap to wave' }).tap()
-  await page.close()
+}
+
+async function checkHost(browser, origin) {
   const host = await browser.newPage({ reducedMotion: 'reduce' })
   await checkHostToss(host, origin)
-  assert.deepEqual(errors, [])
+  await host.close()
+  await checkMobileFullscreen(browser, origin)
 }
 
 const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
@@ -1116,8 +1151,13 @@ try {
   await mkdir('test-results', { recursive: true })
   browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] })
   const origin = server.resolvedUrls.local[0]
-  await Promise.all([checkController(browser, origin), checkDemo(browser, origin, options)])
-  await checkMobileFullscreen(browser, origin)
+  await Promise.all([
+    controller(browser, origin, checkRoundControls, checkLobby),
+    controller(browser, origin, checkGames),
+    controller(browser, origin, checkIntermission),
+    checkHost(browser, origin),
+    checkDemo(browser, origin, options),
+  ])
   console.log('Passed · demo, phone rotation, controller input, personal wish selection and Genie handoff')
 } finally {
   await browser?.close()
