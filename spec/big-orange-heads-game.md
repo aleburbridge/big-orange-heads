@@ -83,6 +83,8 @@ In Penguin’s Arena, the TV plays a muffled version of Metallic Madness during 
 
 The Genie is the Queen. All other players are Workers. **Workers win as soon as they fill one shared hive. The Queen wins when every Worker is down at the same time.** There is no time limit. The sides of each map connect.
 
+Canopy keeps its original size. The other five maps have new ledge layouts and 6%, 12%, 18%, 24% and 30% less area respectively.
+
 The hive fills as berries arrive. Only phones show the berry and surviving Worker counts. Your phone shows the full arena in both orientations. A small triangle points to your character, blue for a Worker and gold for the Queen. Drag anywhere on the left half to steer. The stick appears under your thumb and follows long drags. The action labels fade when you move under them.
 
 - **Queen.** In every twist except Grounded, fly in any direction for as long as you like. Tap anywhere on the right half to dash. On the ground, you dash horizontally in the direction you face. In the air, aim with the stick or centre it to dash forward. A dash lasts 0.3 seconds and takes 0.3 seconds to recharge. A solid wall stops it. A dash or a Fireball can knock out a Worker. Ordinary contact bumps players apart.

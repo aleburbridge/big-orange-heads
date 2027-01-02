@@ -31,6 +31,8 @@ it('scales arena goals and respawn cues with seat count and keeps every ledge re
     expect(games.geen.readyCue!(defaults, seats)).toBe(
       goals[i] + ' berries · Workers respawn in ' + seconds + 's',
     )
+    const oldArea = ((1920 / 44 - 2 * (8 - seats)) ** 2 * 9) / 16
+    expect((arena.width * arena.height) / oldArea).toBeCloseTo([1, 0.94, 0.88, 0.82, 0.76, 0.7][i], 8)
     expect(arena.width).toBeGreaterThan(maps[i - 1]?.arena.width ?? 0)
     expect(arena.height).toBeGreaterThan(maps[i - 1]?.arena.height ?? 0)
     expect(arena.workers).toHaveLength(sizes[i] - 1)
