@@ -90,7 +90,9 @@ Choose checks for the affected paths. [Package scripts](../package.json) and [CI
 
 For browser checks, install Chromium once with `npx playwright install chromium`. Run the tests against disposable rooms. The network suite defaults to port 18544 (`TEST_PORT`) and game checks to 19545 (`GAME_TEST_PORT`). For fallback coverage, set `BOH_LOCAL_ONLY=1` for `node server/test-network.mjs` after the debug build. This uses loopback HTTP with WebRTC disabled.
 
-The [audio asset test](../tests/audioAssets.test.ts) checks WebM and Opus headers during `npm test`. Run `node tests/gameSound.mjs` to decode the effects and check every game soundtrack without starting a match. For WebKit, install it with `npx playwright install webkit` and run `node tests/gameSound.mjs --webkit`. [DO_NOT_DELETE_HUMAN_REQUESTED_GAME_SOUND](../tests/gameSound.mjs) renders the host mix offline and measures its output at Ready, during the entrance and in play. Both `npm run e2e` and `npm run check` run the Chromium version.
+The [audio asset test](../tests/audioAssets.test.ts) checks WebM and Opus headers during `npm test`. Run `node tests/gameSound.mjs` to decode the effects and check every game soundtrack without starting a match. For WebKit, install it with `npx playwright install webkit` and run `node tests/gameSound.mjs --webkit`. [DO_NOT_DELETE_HUMAN_REQUESTED_GAME_SOUND](../tests/gameSound.mjs) renders the host mix offline and measures its output at Ready, during the entrance, in play, on pause, after resume and after disposal. Both `npm run e2e` and `npm run check` run the Chromium version.
+
+Run `node tests/roundContracts.mjs` for a focused Chromium check of every registered game. This test runs the production session and phone controllers with a simulated clock. It checks countdown timing, private snapshots, reconnects, completion and teardown. Both `npm run e2e` and `npm run check` include it.
 
 Time the whole suite with `time npm run check` in a POSIX shell after installing dependencies and Chromium. A fresh Rust build takes longer. This command omits Rust debug symbols by default and keeps debug assertions. The coverage report measures Vitest separately from the Rust and Chromium runs.
 
@@ -148,10 +150,10 @@ Persist outcomes, deadlines, private hands and drafts as plain data. The [sessio
 
 ## Building a Ready scenario
 
-Keep scenario construction in [src/demo/scenario.ts](../src/demo/scenario.ts). Begin with the same roster and settings as a fresh game. Replace the choice phase and offers with a Ready checkpoint, supplying a valid game and twist. For a showdown, set zero hearts, a human round win and the chosen showdown ID. Pass the checkpoint to [DemoTable](../src/demo/table.ts). Bots use ordinary phone packets. Only [main.tsx](../src/main.tsx) routes to the demo.
+Define each game’s presets, bot factory, examples and tuning in [demo definitions](../src/demo/definitions.ts). [Scenario construction](../src/demo/scenario.ts) builds the menu from the game catalogs. The [seat session](../src/demo/seats.ts) routes packets for both the interactive table and the silent previews. Each preview owns its clock and random source. Begin with the same roster and settings as a fresh game. Replace the choice phase and offers with a Ready checkpoint, supplying a valid game and twist. For a showdown, set zero hearts, a human round win and the chosen showdown ID. Pass the checkpoint to [DemoTable](../src/demo/table.ts). Bots use ordinary phone packets. Only [main.tsx](../src/main.tsx) routes to the demo.
 
 ## Implementation notes
 
 - [Session](../src/session.ts) owns transport, the pausable clock and the one live game. [Progression](../src/progression.ts) owns selections, IQ, hearts, reveals and succession.
 - [Views](../src/views.ts) separate the TV from private phone data. [Prompts](../src/prompts.ts) validate slots and fill incomplete drafts. [Wishes](../src/wishes/index.ts) render each offer once.
-- Each [game](../src/catalog.ts) defines its own twists, stackable effects and controllers. See [implementation interfaces](../spec/big-orange-heads-technical.md#implementation-interfaces).
+- The [catalog](../src/catalog.ts) combines regular games and showdowns for the UI, music player and controller routing. Regular games own their twists and stackable effects. See [implementation interfaces](../spec/big-orange-heads-technical.md#implementation-interfaces).
