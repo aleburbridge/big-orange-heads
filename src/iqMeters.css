@@ -398,10 +398,13 @@
   .iq-seat[data-hit] .scrap {
     animation: iq-kick 290ms ease-out;
   }
-  .iq-seat[data-hit] .iq-gauge {
+  .cue-result .genie-meter {
+    animation: iq-hover var(--genie-hover) ease-in-out;
+  }
+  :is(.iq-seat, .genie-meter)[data-hit] .iq-gauge {
     animation: iq-pulse 800ms ease-out;
   }
-  .iq-seat[data-hit] .iq-bank {
+  :is(.iq-seat, .genie-meter)[data-hit] .iq-bank {
     animation: iq-strike 130ms ease-out;
   }
   @keyframes iq-strike {

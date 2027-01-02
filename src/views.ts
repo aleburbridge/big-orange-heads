@@ -1,5 +1,5 @@
 import { showdowns } from './showdown/catalog'
-import type { IqRecap } from './iqRecap'
+import type { GenieProgress, IqRecap } from './iqRecap'
 import { visibleFace } from './human'
 import type { Progression } from './progression'
 import type { MatchClock } from './matchClock'
@@ -74,7 +74,7 @@ export function matchView(
   newHeads?: readonly Pick<PlayerState, 'id' | 'name' | 'face'>[],
   recap?: 'heart' | IqRecap,
   victoryPose = { tilt: 0, spin: 0 },
-  genieProgress?: number,
+  genieProgress?: GenieProgress,
 ) {
   return {
     ...shared(m, cue),

@@ -29,9 +29,13 @@ const betweenReasons = 500
 const hold = 2000
 const teamHold = 5000
 
-export function genieWinProgress(elapsed: number) {
-  if (elapsed < entrance) return
-  const time = Math.floor((elapsed - entrance) / frameMs) * frameMs
+export type GenieProgress = 'hover' | number
+export const genieHoverMs = 1000
+export const genieResultMs = genieHoverMs + rollMs + 1000
+
+export function genieWinProgress(elapsed: number): GenieProgress {
+  if (elapsed < genieHoverMs) return 'hover'
+  const time = Math.floor((elapsed - genieHoverMs) / frameMs) * frameMs
   return Math.min(1, time / rollMs)
 }
 

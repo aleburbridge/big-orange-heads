@@ -6,7 +6,7 @@ import { Scrap, Star } from './common'
 import { CutType } from './Lettering'
 import { DotType, IqLights, lampWidth, pitch } from './DotType'
 import { useIqSounds } from './iqAudio'
-import { shownIq, type IqRecap } from './iqRecap'
+import { genieHoverMs, shownIq, type GenieProgress, type IqRecap } from './iqRecap'
 import type { MatchView } from './views'
 import './iqMeters.css'
 
@@ -73,22 +73,27 @@ export function GenieMeter({
   paused = false,
 }: {
   total: number
-  progress?: number
+  progress?: GenieProgress
   paused?: boolean
 }) {
-  const hit = progress < 1
-  useIqSounds(genieGain, progress, paused)
+  const tally = progress === 'hover' ? 1 : progress
+  useIqSounds(genieGain, tally, paused)
   const score = { current: total, delta: genieousnessPerWin }
-  const value = matchMedia('(prefers-reduced-motion: reduce)').matches ? total : shownIq(score, progress)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const value = progress === 'hover' ? total - score.delta : shownIq(score, reduced ? 1 : tally)
   return (
-    <div className="genie-meter">
+    <div
+      className="genie-meter"
+      data-hit={tally < 1 || undefined}
+      style={{ '--genie-hover': genieHoverMs + 'ms' } as CSSProperties}
+    >
       <CutType stock="book">{'+' + score.delta + ' Genieousness'}</CutType>
       <Meter
         name="Genie’s"
         unit="Genieousness"
         value={value}
         maximum={total}
-        change={hit ? score.delta : 0}
+        change={tally < 1 ? score.delta : 0}
       />
     </div>
   )

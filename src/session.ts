@@ -1,4 +1,4 @@
-import { genieWinProgress, iqResults } from './iqRecap'
+import { genieResultMs, genieWinProgress, iqResults, type GenieProgress } from './iqRecap'
 import type { Delivery, Game, Random, Side } from './types'
 import { validateGameState, type GameState } from './gameState'
 import { MatchClock } from './matchClock'
@@ -19,6 +19,7 @@ import {
 
 export const headRevealMs = 5000
 const heartLossMs = 4000
+const winnerMs = 5100
 const showdownSplashMs = 3000
 
 export type Runtime = {
@@ -47,7 +48,7 @@ export class Session {
   private tiltSeq = 0
   private heartLoss = false
   private resultIq?: ReturnType<typeof iqResults>
-  private genieProgress?: number
+  private genieProgress?: GenieProgress
   private recapAt?: number
   private cue?: RoundCue
   private cueStart = 0
@@ -265,13 +266,12 @@ export class Session {
         break
       }
       case 'result':
-        if (elapsed < 5100) {
-          if (cue.side === 'genie') {
-            const progress = genieWinProgress(elapsed)
-            if (progress !== this.genieProgress) {
-              this.genieProgress = progress
-              this.io.changed()
-            }
+        if (elapsed < winnerMs) return
+        if (cue.side === 'genie' && elapsed < winnerMs + genieResultMs) {
+          const progress = genieWinProgress(elapsed - winnerMs)
+          if (progress !== this.genieProgress) {
+            this.genieProgress = progress
+            this.io.changed()
           }
           return
         }

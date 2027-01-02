@@ -156,7 +156,7 @@ function checkQueenWin() {
   expect(session.view()).toMatchObject({ winner: 'genie', cue: { kind: 'result' } })
   expect(frames[runner].winner).toBe('genie')
   expect(workers.map((p) => p.out)).toEqual([420, 420])
-  tick(5100)
+  tick(7900)
   expect(session.view().iqRecap?.humans).toMatchObject([
     { id: runner, before: 100, after: 60 },
     { id: worker, before: 100, after: 75 },

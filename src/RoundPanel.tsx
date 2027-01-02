@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { GenieMeter } from './IqMeters'
+import type { GenieProgress } from './iqRecap'
 import { genieousnessPerWin } from './gameState'
 import { minigames } from './catalog'
 import { playCountdown } from './hostAudio'
@@ -80,7 +81,7 @@ export function RoundPanel({
   mask?: Mask
   phone?: boolean
   game: string
-  genieResult?: { total: number; progress?: number; paused?: boolean }
+  genieResult?: { total: number; progress?: GenieProgress; paused?: boolean }
 }) {
   const inGame = minigames[game]?.countdown === 'in-game'
   const count = inGame && cue.kind === 'countdown' ? cue.count : undefined
