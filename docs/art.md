@@ -319,7 +319,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ## Orrery
 
-The phone uses the Orrery background. The [meteor field, atlas and orbit rings](../assets/sprites/sky/) measure 1080 × 1920 each, including bleed. The [phone layout](../src/sky/orrery.css) places the original Jupiter and Saturn clippings separately so the rings stay circular when the phone turns. At Ready, a still star field and clouds frame the game cutout and ready button.
+The phone uses the Orrery background. The [meteor field, atlas and orbit rings](../assets/sprites/sky/) measure 1188 × 2112 pixels each, allowing 5% bleed on each side of a 1080 × 1920 frame. The [phone layout](../src/sky/orrery.css) places the original Jupiter and Saturn clippings separately so the rings stay circular when the phone turns. At Ready, a still star field and clouds frame the game cutout and ready button.
 
 The sky and foreground share the phone’s tilt. Grain stays on the glass behind the artwork and controls. During play and private choices, the camera holds still and only the meteor field and faint orbits remain.
 
