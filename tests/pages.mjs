@@ -13,7 +13,10 @@ const server = await preview({
 let browser
 try {
   // A horizontal scrollbar can take enough height to cause a second, vertical one.
-  browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
+  browser = await chromium.launch({
+    ignoreDefaultArgs: ['--hide-scrollbars'],
+    args: process.platform === 'darwin' ? ['--use-angle=metal'] : [],
+  })
   const page = await browser.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
