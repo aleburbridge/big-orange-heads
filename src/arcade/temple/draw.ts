@@ -1,4 +1,4 @@
-import { loadArt, orbSheet, ready, texture } from './art'
+import { loadArt, orbSheet, ready, runnerShadow, texture } from './art'
 import { drawAnvils } from './anvil'
 import { drawCat, loadCat, type CatPose } from './cat'
 import { finish, type Course } from './course'
@@ -269,12 +269,7 @@ function runner(
     c.globalAlpha = shadow
     c.translate(x, p.y - 72)
     c.scale(0.84, 1.14)
-    const shade = c.createRadialGradient(0, 0, 18, 0, 0, 108)
-    shade.addColorStop(0, '#180f19aa')
-    shade.addColorStop(0.6, '#20152166')
-    shade.addColorStop(1, '#21142000')
-    c.fillStyle = shade
-    c.fillRect(-108, -108, 216, 216)
+    c.drawImage(runnerShadow(), -108, -108)
     c.restore()
   }
   if (drop) {

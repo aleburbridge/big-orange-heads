@@ -3,24 +3,83 @@ import { parseArgs } from 'node:util'
 import { relative } from 'node:path'
 import { build } from 'vite'
 import { chromium } from 'playwright'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     assets: { type: 'boolean' },
     isolate: { type: 'boolean' },
+    passes: { type: 'boolean' },
     shots: { type: 'boolean' },
+    compare: { type: 'string' },
     ref: { type: 'string' },
   },
 })
 const run = positionals[0] ?? 'run'
-if (!/^[a-z0-9_-]+$/i.test(run)) throw Error('Use a simple run name')
+for (const name of [run, values.compare]) {
+  if (name !== undefined && !/^[a-z0-9_-]+$/i.test(name)) throw Error('Use a simple run name')
+}
+if (values.compare?.toLowerCase() === run.toLowerCase())
+  throw Error('Choose a different run name for the comparison')
 const details = values.assets || values.isolate
 const dest = 'test-results/temple/' + run
 const rate = Number(process.env.THROTTLE ?? 1)
 if (!Number.isFinite(rate) || rate < 1) throw Error('Invalid CPU throttle')
 await mkdir(dest, { recursive: true })
+
+// Compare the actual output of the uninstrumented builds, including the
+// entrance, respawn, ending and reduced-motion poses outside the timed race.
+async function capture(page, role) {
+  const shots = await page.evaluate(() => window.replay.shots)
+  const errors = []
+  for (let i = 0; i < shots; i++) {
+    const file = '/' + role + '-' + i + '.png'
+    const png = await page.evaluate((i) => window.replay.shot(i), i)
+    if (values.compare) {
+      const original = await readFile('test-results/temple/' + values.compare + file, 'base64')
+      const error = await page.evaluate(
+        async ([a, b]) => {
+          async function pixels(url) {
+            const image = new Image()
+            image.src = url
+            await image.decode()
+            const { width, height } = image
+            const c = new OffscreenCanvas(width, height).getContext('2d')
+            c.drawImage(image, 0, 0)
+            return c.getImageData(0, 0, width, height)
+          }
+          const before = await pixels(a)
+          const after = await pixels(b)
+          if (before.width !== after.width || before.height !== after.height)
+            throw Error('Frame size changed')
+          let sum = 0,
+            max = 0
+          for (let j = 0; j < before.data.length; j++) {
+            if (j % 4 === 3) continue
+            const delta = Math.abs(before.data[j] - after.data[j])
+            sum += delta
+            max = Math.max(delta, max)
+          }
+          return { mean: sum / (before.width * before.height * 3), max }
+        },
+        ['data:image/png;base64,' + original, png],
+      )
+      errors.push(error)
+    }
+    await writeFile(dest + file, Buffer.from(png.split(',')[1], 'base64'))
+  }
+  if (errors.length) {
+    const max = Math.max(...errors.map((e) => e.max))
+    const mean = errors.reduce((a, b) => a + b.mean, 0) / errors.length
+    console.log(role, 'absolute RGB error', { mean, max, frame: errors.findIndex((e) => e.max === max) })
+    await writeFile(
+      dest + '/' + role + '-comparison.json',
+      JSON.stringify({ before: values.compare, mean, max, errors }, null, 2),
+    )
+  }
+}
+
 // Profile separately. Canvas interception and CPU sampling affect timings.
 async function inspect(page, dev, role) {
   await dev.send('Profiler.enable')
@@ -29,20 +88,28 @@ async function inspect(page, dev, role) {
   await page.evaluate(() => window.replay.run())
   const { profile } = await dev.send('Profiler.stop')
   const names = {}
-  for (const { callFrame, hitCount } of profile.nodes) {
+  const callers = {}
+  const byId = new Map(profile.nodes.map((node) => [node.id, node]))
+  for (const { callFrame, hitCount, children } of profile.nodes) {
     const key = callFrame.functionName || '(anonymous)'
     names[key] = (names[key] ?? 0) + hitCount
+    for (const id of children ?? []) {
+      const child = byId.get(id)
+      if (child.callFrame.functionName === 'drawImage') callers[key] = (callers[key] ?? 0) + child.hitCount
+    }
   }
   console.table(
     Object.entries(names)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 15),
   )
+  console.log('CPU samples in drawImage by caller')
+  console.table(callers)
   await writeFile(dest + '/' + role + '.cpuprofile', JSON.stringify(profile))
   const assets = await page.evaluate(async () => {
     const seen = new WeakMap()
     const rows = {}
-    function source(image) {
+    function source(image, upload = false) {
       const known = seen.get(image)
       if (known) return known
       const { width, height } = image
@@ -55,8 +122,11 @@ async function inspect(page, dev, role) {
               '192×16': 'orb strip',
               '272×272': 'hurt cells',
               '192×192': 'block scratch',
-              '160×285': 'host scenery',
-              '240×427': 'phone scenery',
+              '216×216': 'runner shadow',
+              '123×123': 'host fog',
+              '184×184': 'phone fog',
+              '160×285': upload ? 'host scenery' : 'host tint',
+              '240×427': upload ? 'phone scenery' : 'phone tint',
             }[size] ?? 'canvas ' + size))
       const row = (rows[name] ??= { name, KiB: 0, draws: 0, drawMs: 0, writes: 0, writeMs: 0 })
       row.KiB += (width * height) / 256
@@ -74,7 +144,7 @@ async function inspect(page, dev, role) {
       row.draws++
     }
     proto.putImageData = function (...args) {
-      const row = source(this.canvas)
+      const row = source(this.canvas, true)
       const start = performance.now()
       putImageData.apply(this, args)
       row.writeMs += performance.now() - start
@@ -88,6 +158,9 @@ async function inspect(page, dev, role) {
     }
     return Object.values(rows).sort((a, b) => b.drawMs + b.writeMs - a.drawMs - a.writeMs)
   })
+  console.log('Largest sources by estimated decoded size')
+  console.table(assets.toSorted((a, b) => b.KiB - a.KiB).slice(0, 5))
+  console.log('Most expensive draws and uploads')
   console.table(assets.slice(0, 14))
   await writeFile(dest + '/' + role + '-assets.json', JSON.stringify(assets, null, 2))
 }
@@ -129,12 +202,44 @@ function traceTerrain(factory) {
   }
 }
 
+// Guard whole passes in their own minified build, without instrumenting
+// individual canvas calls. The block-only trial keeps post lights and shadows.
+const passes = {
+  blocks: ['world', 'drawBlock('],
+  posts: ['world', 'post(sign *'],
+  cavern: ['world', 'const dx = sign * wall - eye', 'return'],
+  road: ['world', 'if (y0 >= height) return', 'return'],
+  streams: ['world', 'drawStream(view,'],
+  atmosphere: ['world', 'atmosphere(view)'],
+  'actors/HUD': ['draw', 'treasure(c, project,', 'return'],
+}
+function guardPasses(code, id) {
+  for (const [name, [file, anchor, action]] of Object.entries(passes)) {
+    if (!id.endsWith('/temple/' + file + '.ts')) continue
+    if (!code.includes(anchor) || code.indexOf(anchor) !== code.lastIndexOf(anchor))
+      throw Error('Expected one Temple pass hook for ' + name)
+    // Keep the initial cavern clear so reused buffers never contain old scenery.
+    const check = action
+      ? `if (window.replay.omit === '${name}') return; `
+      : `if (window.replay.omit !== '${name}') `
+    code = code.replace(anchor, check + anchor)
+  }
+  return code
+}
+
+function cpuMs(before, after) {
+  return (
+    after.reduce((n, p) => n + p.cpuTime - (before.find((b) => p.id === b.id)?.cpuTime ?? p.cpuTime), 0) *
+    1000
+  )
+}
+
 const ref =
   values.ref &&
   execFileSync('git', ['rev-parse', '--verify', '--end-of-options', values.ref + '^{commit}'], {
     encoding: 'utf8',
   }).trim()
-async function bundle(instrument = false) {
+async function bundle(instrument = false, guard = false) {
   const result = await build({
     configFile: false,
     logLevel: 'error',
@@ -142,6 +247,7 @@ async function bundle(instrument = false) {
       {
         name: 'temple-replay',
         enforce: 'pre',
+        transform: guard ? guardPasses : undefined,
         load(id) {
           const path = relative(process.cwd(), id)
           if (ref && /^src\/arcade\/temple\/\w+\.ts$/.test(path))
@@ -174,6 +280,7 @@ async function bundle(instrument = false) {
 }
 const script = await bundle()
 const diagnostic = details && (await bundle(true))
+const passScript = values.passes && (await bundle(false, true))
 for (const role of ['phone', 'host']) {
   const browser = await chromium.launch({ args: ['--disable-gpu', '--disable-accelerated-2d-canvas'] })
   try {
@@ -214,9 +321,7 @@ for (const role of ['phone', 'host']) {
       .finally(() => clearInterval(interval))
     const after = await processes()
     const wall = performance.now() - start
-    const cpu =
-      after.reduce((n, p) => n + p.cpuTime - (before.find((b) => p.id === b.id)?.cpuTime ?? p.cpuTime), 0) *
-      1000
+    const cpu = cpuMs(before, after)
     const { usedSize } = await dev.send('Runtime.getHeapUsage')
     times.sort((a, b) => a - b)
     const stats = {
@@ -233,9 +338,11 @@ for (const role of ['phone', 'host']) {
       heapMiB: usedSize / 2 ** 20,
       meanMs: times.reduce((a, b) => a + b) / times.length,
       p95Ms: times[Math.floor(times.length * 0.95)],
+      overBudget: times.filter((t) => t > 1000 / (role === 'phone' ? 60 : 30)).length,
     }
     console.log(stats)
     await writeFile(dest + '/' + role + '.json', JSON.stringify({ stats, times, samples }, null, 2))
+    if (values.shots || values.compare) await capture(page, role)
     if (details) {
       source = diagnostic
       await page.reload()
@@ -283,12 +390,26 @@ for (const role of ['phone', 'host']) {
       console.table(results)
       await writeFile(dest + '/' + role + '-isolate.json', JSON.stringify(results, null, 2))
     }
-    if (values.shots) {
-      const shots = await page.evaluate(() => window.replay.shots)
-      for (let i = 0; i < shots; i++) {
-        const png = await page.evaluate((i) => window.replay.shot(i), i)
-        await writeFile(dest + '/' + role + '-' + i + '.png', Buffer.from(png.split(',')[1], 'base64'))
+    if (values.passes) {
+      source = passScript
+      await page.reload()
+      await page.evaluate(() => window.replay.warm())
+      const results = {}
+      // Repeat the exact same replay at normal cadence. Bracket the trials
+      // with full-scene controls to expose warm-up and system load changes.
+      for (const omit of ['none', ...Object.keys(passes), 'none (repeat)']) {
+        const before = await processes()
+        const { times } = await page.evaluate((omit) => {
+          window.replay.omit = omit
+          return window.replay.run()
+        }, omit)
+        results[omit] = {
+          cpuMsPerFrame: cpuMs(before, await processes()) / times.length,
+          meanMs: times.reduce((a, b) => a + b) / times.length,
+        }
       }
+      console.table(results)
+      await writeFile(dest + '/' + role + '-passes.json', JSON.stringify(results, null, 2))
     }
   } finally {
     await browser.close()

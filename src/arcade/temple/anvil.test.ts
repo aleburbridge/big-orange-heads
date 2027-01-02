@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { drawAnvils } from './anvil'
-import { blocks } from './blocks'
+import { blocks, drawBlock } from './blocks'
 import { shatterTicks, type Frame } from './match'
 
 vi.mock('./art', () => ({ texture: (key: string) => key, anvilShadow: () => 'shadow' }))
@@ -18,7 +18,7 @@ vi.mock('./worldTextures', () => ({
       },
       getImageData() {
         const data = new Uint8ClampedArray(16 * 16 * 4)
-        for (let i = 0; i < 256; i++) data[i * 4 + channel] = 100 + (i % 16)
+        for (let i = 0; i < 256; i++) data[i * 4 + channel] = 1 + i
         return { data }
       },
       createImageData(w: number, h: number) {
@@ -119,5 +119,31 @@ it('places the selected lane ahead of each camera using that runner’s speed', 
     drawAnvils(c as unknown as CanvasRenderingContext2D, project, f, false, false)
     expect(project).toHaveBeenNthCalledWith(1, -1, speed)
     expect(c.translate).toHaveBeenLastCalledWith(140, distance + speed)
+  }
+})
+
+it('matches textured triangles for the post, both rail directions and clipped edges', () => {
+  for (const width of [160, 240]) {
+    const height = Math.ceil((854 * width) / 480)
+    const c = { canvas: { width, height } } as CanvasRenderingContext2D
+    for (const [block, yaw] of [
+      [blocks.post, 0],
+      [blocks.connected, 0],
+      [blocks.connected, Math.PI],
+    ] as const) {
+      for (const offset of [-2.5, -1.9, 1.9, 2.5]) {
+        const project = (x: number, y: number, z: number) => {
+          const scale = 566 / (5.89 - z)
+          return { x: 240 + (offset + x) * scale, y: 104 + (5.53 - y) * scale, scale }
+        }
+        const actual = new Uint32Array(width * height).fill(42)
+        const expected = actual.slice()
+        drawBlock(c, block, project, yaw, actual)
+        // An unrecognized copy uses the generic triangle renderer.
+        drawBlock(c, { ...block }, project, yaw, expected)
+        expect(actual.some((pixel) => pixel !== 42)).toBe(true)
+        expect(actual.every((pixel, i) => pixel === expected[i])).toBe(true)
+      }
+    }
   }
 })

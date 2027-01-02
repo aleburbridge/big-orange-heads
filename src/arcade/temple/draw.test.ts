@@ -8,6 +8,7 @@ vi.mock('./art', () => ({
   ready: () => true,
   texture: (name: string) => name,
   orbSheet: () => ({ src: 'orb' }),
+  runnerShadow: () => ({ src: 'runner-shadow' }),
 }))
 vi.mock('./world', () => ({
   drawWorld: () => (lane: number, ahead: number) => ({ x: 240 + lane * 100, y: 635 - ahead * 80, scale: 96 }),
@@ -90,7 +91,6 @@ function raceCanvas() {
     rotate() {},
     scale() {},
     fillRect() {},
-    createRadialGradient: () => ({ addColorStop() {} }),
     createLinearGradient: () => ({ addColorStop() {} }),
     save() {
       stack.push(this.globalAlpha)
@@ -105,7 +105,7 @@ function raceCanvas() {
   return { ctx: ctx as unknown as CanvasRenderingContext2D, sprites, stride, course }
 }
 
-it('paints a same-lane orb behind the cat throughout its final approach', () => {
+it('paints a same-lane orb behind the shadow and cat throughout its final approach', () => {
   const { ctx, course, stride, sprites } = raceCanvas()
   course.jumpAt = () => false
   course.orbs = [{ z: 1, lane: 0 }]
@@ -118,7 +118,7 @@ it('paints a same-lane orb behind the cat throughout its final approach', () => 
       false,
       true,
     )
-    expect(sprites.map(([src]) => src)).toEqual(['orb', 'cat-poses.webp'])
+    expect(sprites.map(([src]) => src)).toEqual(['orb', 'runner-shadow', 'cat-poses.webp'])
   }
 })
 

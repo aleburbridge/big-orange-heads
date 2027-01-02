@@ -5,9 +5,10 @@
 Use the [web development setup](development.md#verification) on macOS or Linux with Playwright Chromium and `ps`. Run from the repository root.
 
 ```sh
-node scripts/profile-temple.mjs before --ref 3a96a27 --assets --isolate --shots
-node scripts/profile-temple.mjs after --assets --isolate --shots
-THROTTLE=4 node scripts/profile-temple.mjs slow-before --ref 3a96a27
+node scripts/profile-temple.mjs before --ref cea75a0 --shots
+node scripts/profile-temple.mjs diagnosis --ref cea75a0 --assets --isolate --passes
+node scripts/profile-temple.mjs after --compare before
+THROTTLE=4 node scripts/profile-temple.mjs slow-before --ref cea75a0
 THROTTLE=4 node scripts/profile-temple.mjs slow-after
 ```
 
@@ -15,12 +16,42 @@ The [profiler](../scripts/profile-temple.mjs) builds the [seeded replay](../test
 
 Each run writes under `test-results/temple/<name>/`.
 
-- The two role reports include Chromium process CPU time per frame, CPU usage as a percentage of one core, renderer resident memory sampled every 250 ms, JS heap usage and synchronous draw times. The timing pass has no profiling hooks. It excludes audio, cutaways, network traffic, layout of the game UI and bot decisions.
-- `--assets` adds DevTools CPU profiles and per-source draw and upload counters. The KiB column estimates uncompressed RGBA for distinct surfaces used during this pass. Browser caches, GPU storage and typed-array scratch space can change total memory. A draw can include rasterization of earlier commands. Read the times as attribution clues.
+- The two role reports include Chromium process CPU time per frame, CPU usage as a percentage of one core, renderer resident memory sampled every 250 ms, JS heap usage and synchronous draw times. `overBudget` counts draws longer than 16.67 ms on the phone or 33.33 ms on the host. The timing pass has no profiling hooks. It excludes audio, cutaways, network traffic, layout of the game UI and bot decisions.
+- `--assets` adds DevTools CPU profiles, groups `drawImage` samples by caller and ranks assets by both time and size. The KiB column estimates uncompressed RGBA for distinct surfaces used during this pass. Browser caches, GPU storage and typed-array scratch space can change total memory. A draw can include rasterization of earlier commands. Read the times as attribution clues.
 - `--isolate` omits one material at a time during a shorter diagnostic pass and records mean draw milliseconds. Compare to both control passes. This deliberately changes the image.
-- `--shots` captures twelve gameplay frames per role plus entrance, recovery, finish and collapse with both motion settings. Compare matching PNGs between runs.
+- `--passes` repeats the timed race with one rendering pass omitted per trial. The two full-scene controls help distinguish savings from changes in system load. Costs overlap. For example, omitting posts also removes the fence geometry. The guards live only in a separate Vite build. Update their source anchors in the profiler if the guarded calls move.
+- `--shots` captures twelve gameplay frames per role plus entrance, recovery, finish and collapse with both motion settings. `--compare before` captures the same frames in the new run and reports mean and maximum absolute RGB differences against the saved PNGs from `before`.
 
-## Selection
+## Choosing the renderer for slower devices
+
+At `cea75a0`, the final scenery copy accounted for 789 of 888 phone CPU samples in `drawImage` and 1,219 of 1,428 on the host. To separate the work queued before that copy, we measured whole passes. Omitting the posts, including their lights, saved 1.53 ms of host draw time. Omitting atmospheric effects saved 1.24 ms. Together these pointed to the following trials.
+
+| Chromium 161 at 4× CPU slowdown                 | Phone mean ms | Host mean ms | Host p95 ms | Host draws over budget |
+| ----------------------------------------------- | ------------: | -----------: | ----------: | ---------------------: |
+| Baseline at cea75a0                             |          8.09 |        27.89 |        40.6 |                 34/120 |
+| Cache fog, tint and runner shadow               |          6.33 |        21.28 |        29.9 |                  0/120 |
+| Draw oak fences directly into terrain           |          7.05 |        22.87 |        32.1 |                  0/120 |
+| Batch spark blending and simplify glow sampling |          7.01 |        23.48 |        33.1 |                  3/120 |
+| All three together                              |          5.99 |        18.28 |        27.2 |                  0/120 |
+
+These are single trials on the same Apple silicon Mac using software Canvas 2D. Caching gradients was the strongest individual change. Combining all three yielded the lowest host draw time. The [fence renderer](../src/arcade/temple/blocks.ts) samples the same projected oak faces in horizontal rows and vertical columns. It keeps a depth buffer for overlapping rails. Turning anvils still use the triangle renderer. The [lighting pass](../src/arcade/temple/world.ts) keeps torch sprites filtered, samples the soft glows and shadows directly, and preserves the original spark positions.
+
+### Repeat measurements
+
+The following figures are medians of three runs per build and role. CPU time covers all Chromium processes. RSS covers the renderers. The cached gradients add about 0.70 MiB of pixel storage on a phone or 0.41 MiB on the host. Total phone RSS increased by 2.3 MiB. The largest decoded sprite remains the 18.1 MiB cat sheet.
+
+| Normal speed | CPU ms/frame | Draw ms/frame | Renderer RSS MiB |
+| ------------ | -----------: | ------------: | ---------------: |
+| Phone before |         6.72 |          2.64 |            163.6 |
+| Phone after  |         6.53 |          1.96 |            165.9 |
+| Host before  |        13.98 |          7.12 |            186.8 |
+| Host after   |        12.91 |          5.64 |            186.8 |
+
+With 4× CPU throttling, the median of the mean draw times fell from 8.09 to 5.16 ms on the phone and 27.89 to 17.69 ms on the host. Host p95 dropped from 40.6 to 26.1 ms. Across the three runs, 91 of 360 host draws exceeded 33.3 ms before the change and zero did afterward. Both phone builds stayed within the draw budget. A separate macOS WebKit replay measured 1.37 to 1.28 ms on the phone and 3.28 to 2.62 ms on the host. These are browser measurements. Physical device performance and frame delivery still depend on the rest of the game and the operating system.
+
+The race, camera, canvas dimensions and update cadence are unchanged. The 40 comparison frames had mean absolute RGB differences of 0.25 on the phone and 0.27 on the host. The largest difference in any channel was 7 out of 255.
+
+## Earlier terrain work
 
 Measurements on an Apple silicon Mac with Chromium 161 and software Canvas 2D. Figures are per rendered frame of the entire role. Timing and memory vary with system load. Use local comparisons for decisions.
 

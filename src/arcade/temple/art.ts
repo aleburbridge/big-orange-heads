@@ -84,3 +84,18 @@ export function anvilShadow() {
   c.fillRect(0, 0, 96, 96)
   return shadow
 }
+
+let contact: HTMLCanvasElement | undefined
+export function runnerShadow() {
+  if (contact) return contact
+  contact = document.createElement('canvas')
+  contact.width = contact.height = 216
+  const c = contact.getContext('2d')!
+  const shade = c.createRadialGradient(108, 108, 18, 108, 108, 108)
+  shade.addColorStop(0, '#180f19aa')
+  shade.addColorStop(0.6, '#20152166')
+  shade.addColorStop(1, '#21142000')
+  c.fillStyle = shade
+  c.fillRect(0, 0, 216, 216)
+  return contact
+}

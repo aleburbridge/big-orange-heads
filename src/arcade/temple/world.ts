@@ -277,7 +277,11 @@ function bridge(view: View) {
       c.putImageData(raster.image, 0, 0)
       ports(view)
     }
+    // The glow and shadow textures already have a soft falloff. Keep
+    // filtering for the smaller torch and lantern sprites.
+    c.imageSmoothingEnabled = false
     for (const light of lights) light()
+    c.imageSmoothingEnabled = true
     lights.length = 0
     if (more) raster.clear(true)
     foreground = true
@@ -310,9 +314,11 @@ function bridge(view: View) {
       )
       if (!fire) return
       const h = s * vertical * 0.65
+      c.imageSmoothingEnabled = true
       if (lantern)
         c.drawImage(texture('lantern'), 0, 0, 16, 16, p.x - s * 0.52, p.y - h * 0.3, s * 1.04, h * 1.3)
       else c.drawImage(texture('torch'), 6, 5, 4, 11, p.x - s * 0.15, p.y, s * 0.3, h)
+      c.imageSmoothingEnabled = false
       const a = p.y + h * (lantern ? 0.36 : 0)
       flame(p.x, a + h * 0.16, s * (1.18 + 0.05 * Math.sin(time * 13 + z)), 0.91)
     })
@@ -400,31 +406,55 @@ function bridge(view: View) {
   flush(false)
 }
 
-function atmosphere({ c, scene, lens, time, flame, back }: View) {
-  const { distance } = scene
-  const { point, centre } = lens
-  const far = point(0, depthLimit).y
-  const veil = c.createRadialGradient(centre, far, 38, centre, far, 184)
+// One pair of gradients per scenery resolution. Only the fog's position and
+// opacity change as the camera follows the runner toward the far wall.
+const layers: ReturnType<typeof atmosphereLayers>[] = []
+function atmosphereLayers(step: number) {
+  const size = Math.ceil(368 / step)
+  const mist = surface(size, size)
+  mist.scale(size / 368, size / 368)
+  const veil = mist.createRadialGradient(184, 184, 38, 184, 184, 184)
   veil.addColorStop(0, fog)
   veil.addColorStop(1, '#81482e00')
-  c.globalAlpha = clamp((back - 9) / 16)
-  c.fillStyle = veil
-  c.fillRect(centre - 184, far - 184, 368, 368)
-  c.globalAlpha = 1
-  const tint = c.createRadialGradient(240, 490, 50, 240, 490, 425)
+  mist.fillStyle = veil
+  mist.fillRect(0, 0, 368, 368)
+
+  const vignette = surface(width / step, Math.ceil(height / step))
+  vignette.scale(1 / step, 1 / step)
+  const tint = vignette.createRadialGradient(240, 490, 50, 240, 490, 425)
   tint.addColorStop(0, '#dda9700d')
   tint.addColorStop(0.6, '#45180921')
   tint.addColorStop(1, '#2509074a')
-  c.fillStyle = tint
-  c.fillRect(0, 0, width, height)
+  vignette.fillStyle = tint
+  vignette.fillRect(0, 0, width, height)
+  return { mist: mist.canvas, vignette: vignette.canvas }
+}
+
+function atmosphere({ c, scene, lens, step, time, tex, back }: View) {
+  const { distance } = scene
+  const { point, centre } = lens
+  const { mist, vignette } = (layers[step] ??= atmosphereLayers(step))
+  if (back > 9) {
+    c.globalAlpha = clamp((back - 9) / 16)
+    c.drawImage(mist, centre - 184, point(0, depthLimit).y - 184, 368, 368)
+    c.globalAlpha = 1
+  }
+  c.drawImage(vignette, 0, 0, width, vignette.height * step)
   if (!scene.reduced) {
+    // All sparks share one additive blend.
+    c.globalCompositeOperation = 'lighter'
+    c.globalAlpha = 0.6
     for (let i = 0; i < 34; i++) {
       const p = point(
         4.8 * Math.sin(i * 244),
         ((((i * 7.41 - distance) % 24) + 24) % 24) - 2,
         ((i * 7.1 + time * 0.7) % 10) - 4,
       )
-      if (p.x >= 0 && p.x < width && p.y >= 0 && p.y < height) flame(p.x, p.y, p.scale * 0.085, 0.6)
+      if (p.x < 0 || p.x >= width || p.y < 0 || p.y >= height) continue
+      const size = p.scale * 0.085
+      c.drawImage(tex.bloom, p.x - size, p.y - size, size * 2, size * 2)
     }
+    c.globalAlpha = 1
+    c.globalCompositeOperation = 'source-over'
   }
 }

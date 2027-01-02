@@ -109,10 +109,6 @@ export function drawBlock(
   const w = Math.min(ctx.canvas.width, Math.ceil(right)) - left
   const h = Math.min(ctx.canvas.height, Math.ceil(bottom)) - top
   if (w <= 0 || h <= 0) return
-  if (!scratch || Math.max(w, h) > scratch.size) scratch = buffer(Math.max(192, w, h))
-  const { c, image, depth, size } = scratch
-  depth.fill(0, 0, h * size)
-  image.data.fill(0, 0, h * size * 4)
   for (const p of points) {
     p.x -= left + 0.5
     p.y -= top + 0.5
@@ -126,6 +122,16 @@ export function drawBlock(
     west: 0.83 + cos * 0.18,
     east: 0.83 - cos * 0.18,
   }
+  // The two fence orientations on the bridge have axis-aligned faces.
+  if (terrain && (block === blocks.post || block === blocks.connected) && (yaw === 0 || yaw === Math.PI)) {
+    const stride = ctx.canvas.width
+    drawFence(terrain, stride, top * stride + left, w, h, block, points, light)
+    return
+  }
+  if (!scratch || Math.max(w, h) > scratch.size) scratch = buffer(Math.max(192, w, h))
+  const { c, image, depth, size } = scratch
+  depth.fill(0, 0, h * size)
+  image.data.fill(0, 0, h * size * 4)
   for (const face of block.faces) {
     const [a, b, d, e] = face.indices
     const shade = light[face.dir]
@@ -146,6 +152,85 @@ export function drawBlock(
   }
   c.putImageData(image, 0, 0, 0, 0, w, h)
   ctx.drawImage(c.canvas, 0, 0, w, h, left / ratio, top / ratio, w / ratio, h / ratio)
+}
+
+// An upright fence has constant depth down each side column and along
+// each cap row. Only the other axis needs perspective-correct sampling.
+// Keep depth local because the two rails intersect their center post.
+const edgeTolerance = 1e-6
+let depths = new Float32Array(0)
+const oak = new Map<number, Uint32Array>()
+function drawFence(
+  terrain: Uint32Array,
+  stride: number,
+  base: number,
+  w: number,
+  h: number,
+  block: Block,
+  points: Point[],
+  light: Record<Direction, number>,
+) {
+  if (depths.length < w * h) depths = new Float32Array(Math.max(1024, w * h))
+  depths.fill(0, 0, w * h)
+  for (const face of block.faces) {
+    const [ia, ib, id, ie] = face.indices
+    const a = points[ia],
+      b = points[ib],
+      d = points[id],
+      e = points[ie]
+    if ((b.x - a.x) * (e.y - a.y) <= 0) continue
+    const left = Math.max(0, Math.ceil(Math.min(a.x, b.x, d.x, e.x)))
+    const right = Math.min(w - 1, Math.floor(Math.max(a.x, b.x, d.x, e.x)))
+    const top = Math.max(0, Math.ceil(Math.min(a.y, b.y, d.y, e.y)))
+    const bottom = Math.min(h - 1, Math.floor(Math.max(a.y, b.y, d.y, e.y)))
+    if (left > right || top > bottom) continue
+    const shade = light[face.dir]
+    let source = oak.get(shade)
+    if (!source) {
+      const rgba = tile(face.name).map((value, i) => (i % 4 === 3 ? 255 : value * shade))
+      source = new Uint32Array(rgba.buffer)
+      oak.set(shade, source)
+    }
+    // Match the triangles' edge tolerance on sloped boundaries.
+    if (face.dir === 'up' || face.dir === 'down') {
+      for (let y = top; y <= bottom; y++) {
+        const t = (y - a.y) / (e.y - a.y)
+        const scale = a.scale + t * (e.scale - a.scale)
+        const start = a.x + t * (e.x - a.x)
+        const end = b.x + t * (d.x - b.x)
+        const row = ((face.v + ((face.b - face.v) * t * e.scale) / scale) | 0) * 16
+        // A half turn reverses both axes of the cap.
+        const edgeA = start - (d.x - e.x) * edgeTolerance
+        const edgeB = end + (b.x - a.x) * edgeTolerance
+        const first = Math.max(left, Math.ceil(Math.min(edgeA, edgeB)))
+        const last = Math.min(right, Math.floor(Math.max(edgeA, edgeB)))
+        const du = (face.r - face.u) / (end - start)
+        for (let x = first; x <= last; x++) {
+          const i = y * w + x
+          if (scale <= depths[i]) continue
+          depths[i] = scale
+          terrain[base + y * stride + x] = source[row + ((face.u + (x - start) * du) | 0)]
+        }
+      }
+    } else {
+      for (let x = left; x <= right; x++) {
+        const t = (x - a.x) / (b.x - a.x)
+        const scale = a.scale + t * (b.scale - a.scale)
+        const start = a.y + t * (b.y - a.y)
+        const end = e.y + t * (d.y - e.y)
+        const col = (face.u + ((face.r - face.u) * t * b.scale) / scale) | 0
+        const first = Math.max(top, Math.ceil(start - (d.y - b.y) * edgeTolerance))
+        const last = Math.min(bottom, Math.floor(end + (e.y - a.y) * edgeTolerance))
+        const dv = (face.b - face.v) / (end - start)
+        for (let y = first; y <= last; y++) {
+          const i = y * w + x
+          if (scale <= depths[i]) continue
+          depths[i] = scale
+          terrain[base + y * stride + x] = source[col + Math.min(15, (face.v + (y - start) * dv) | 0) * 16]
+        }
+      }
+    }
+  }
 }
 
 // Screen-space barycentric weights become perspective correct after weighting
@@ -177,7 +262,7 @@ function triangle(
       const wb = ((x - a.x) * cy - (y - a.y) * cx) / area
       const wc = ((y - a.y) * bx - (x - a.x) * by) / area
       const wa = 1 - wb - wc
-      if (Math.min(wa, wb, wc) < -1e-6) continue
+      if (Math.min(wa, wb, wc) < -edgeTolerance) continue
       const i = y * size + x
       const s = wb * b.scale,
         t = wc * c.scale
