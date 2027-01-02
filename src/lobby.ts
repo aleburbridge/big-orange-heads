@@ -1,5 +1,5 @@
 import { minPlayers, validSize } from './gameState'
-import type { Mask } from './genie/selection'
+import { masks, type Mask } from './genie/selection'
 import type { Seat } from './net'
 
 export const hosted = import.meta.env.MODE === 'pages'
@@ -29,6 +29,15 @@ export function applyRoster(previous: LobbySeat[], incoming: Seat[]) {
       ...(firstJoin && !seat.connected && { pendingJoin: true }),
     }
   })
+  if (joined) {
+    // Reserve existing choices first, including seats waiting to reconnect.
+    const available = (Object.keys(masks) as Mask[]).filter(
+      (mask) => !seats.some((seat) => seat.mask === mask),
+    )
+    for (const seat of seats) {
+      if (seat.connected && !seat.mask) seat.mask = available.shift()
+    }
+  }
   return { seats, changed, joined }
 }
 
@@ -41,6 +50,4 @@ export function lobbyStatus(seats: readonly LobbySeat[]) {
   const needed = minPlayers - seats.length
   if (needed > 0) return `${needed} more ${needed === 1 ? 'player' : 'players'} needed`
   if (seats.some((seat) => !seat.connected)) return 'Waiting for disconnected phones'
-  const picking = seats.filter((seat) => !seat.mask).length
-  if (picking) return `Waiting for ${picking} ${picking === 1 ? 'player' : 'players'} to choose a Genie mask`
 }

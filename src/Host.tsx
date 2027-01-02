@@ -285,7 +285,7 @@ export function Host({ lobbyActions }: { lobbyActions?: ReactNode }) {
                       )}
                       <span className="seat-no">{i + 1}</span>
                       <b>{seat.name}</b>
-                      {!seat.connected ? <small>Away</small> : !seat.mask && <small>Pick mask</small>}
+                      {!seat.connected && <small>Away</small>}
                       <button
                         aria-label={'Remove ' + seat.name}
                         title="Remove player"

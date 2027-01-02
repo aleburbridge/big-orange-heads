@@ -60,9 +60,9 @@ try {
     return phone
   }
   const phones = [await join('Peaches'), await join('Grant', false), await join('Olive'), await join('Pip')]
-  for (const [index, p] of phones.entries()) {
+  for (const p of phones) {
     await p.locator('.buzz').click()
-    await p.locator('.mask-picker button').nth(index).click()
+    await p.locator('.mask-picker [aria-pressed="true"]').waitFor()
   }
   await host.locator('.start:enabled').waitFor()
   await palm.evaluate((el) =>

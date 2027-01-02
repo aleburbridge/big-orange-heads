@@ -4,7 +4,7 @@ One shared screen, 3–8 players and a phone per person. One player is the Genie
 
 ## Joining and playing
 
-Open the game on the shared screen. Each player scans the code, picks a name and a Genie mask, and waves to check their seat. Each phone previews its own selection. The shared lobby Genie keeps Stephane. During play, the Genie always wears their chosen mask, including on Wishes Granted. Once everyone has picked a unique mask, the host or the first player can start.
+Open the game on the shared screen. Each player scans the code, picks a name and waves to check their seat. Each phone previews the unique Genie mask assigned on joining. Players can switch to any unused mask before the game starts. The shared lobby Genie keeps Stephane. During play, the Genie always wears their chosen mask, including on Wishes Granted. Once all 3–8 players are connected, the host or the first player can start.
 
 At Ready, watch the **Demo** beside the game title on the shared screen. Computer players show three examples of the upcoming game, switching every seven seconds. This includes all three showdowns. The examples are silent and have no effect on the match. On your phone, the game icon moves against the moon. Tap **I’m ready** below it whenever you’re ready. The round starts as soon as everyone is ready.
 
