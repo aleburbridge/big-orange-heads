@@ -5,7 +5,8 @@ import { createRace, endTicks, type Frame } from '../src/arcade/temple/match'
 import { templeMove } from '../src/demo/templeBot'
 
 const host = location.pathname === '/host'
-const players = Array.from({ length: host ? 7 : 1 }, (_, i) => ({
+// Both roles follow the same seven runners. A phone paints just seat zero.
+const players = Array.from({ length: 7 }, (_, i) => ({
   name: String(i),
   id: String(i),
   iq: 100,
@@ -13,7 +14,7 @@ const players = Array.from({ length: host ? 7 : 1 }, (_, i) => ({
   wishIds: [],
 }))
 const race = createRace({ players, options, genieId: 'genie', random: () => 0.14 })
-const panels = players.map(() => {
+const panels = players.slice(0, host ? 7 : 1).map(() => {
   const canvas = document.createElement('canvas')
   canvas.width = host ? 240 : 480
   canvas.height = host ? 427 : 854
@@ -40,7 +41,7 @@ while (race.tick < 6000 && !race.winner) {
   }
   // Replay four one-second windows of live running at the real paint cadence.
   if (race.tick % stride === 0 && [360, 900, 1500, 2220].some((t) => race.tick >= t && race.tick < t + 60))
-    frames.push(race.seats.map(race.frame))
+    frames.push(race.seats.slice(0, panels.length).map(race.frame))
 }
 if (!race.first || frames.length !== 240 / stride) throw Error('Incomplete replay')
 examples.push(race.frame(race.first))

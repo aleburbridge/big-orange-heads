@@ -38,12 +38,14 @@ export type Stride = {
   jump: number
   roll: number
 }
-type Runner = Stride & {
+export type Ghost = Stride & {
+  recovering: number
+  fall?: { tick: number; x: number; distance: number }
+}
+type Runner = Ghost & {
   xp: number
   shatter: number
   shatterAt?: number
-  recovering: number
-  fall?: { tick: number; x: number; distance: number }
   hit: 'arrow' | 'lava' | 'stream' | 'anvil' | null
   epoch: number
 }
@@ -51,6 +53,7 @@ type Runner = Stride & {
 // rows can still be in view behind the cat.
 export const trailBehind = 3
 export type Frame = Runner & {
+  ghosts: Ghost[]
   reach: number
   collected: number[]
   seed: number
@@ -64,8 +67,8 @@ export type Frame = Runner & {
 
 // A phone may interpolate a few display ticks between snapshots. Only the host
 // tests collisions, awards pickups and decides when the race has finished.
-export function move(p: Runner) {
-  if (p.shatter && --p.shatter === 0) p.shatterAt = undefined
+export function move(p: Runner | Ghost) {
+  if ('shatter' in p && p.shatter && --p.shatter === 0) p.shatterAt = undefined
   if (p.recovering) {
     if (--p.recovering === 0) p.fall = undefined
     return
@@ -145,8 +148,18 @@ export function createRace(round: Pick<Round, 'options' | 'players' | 'genieId' 
     sequence = -1
   }
   function frame(seat: Seat): Frame {
+    // Share only motion. Never attach another seat's controls or private frame.
+    const ghosts: Ghost[] = []
+    if (tick >= introTicks && !first) {
+      for (const rival of seats) {
+        if (rival === seat) continue
+        const { distance, x, lane, speed, jump, roll, recovering, fall } = rival.runner
+        ghosts.push({ distance, x, lane, speed, jump, roll, recovering, fall: fall && { ...fall } })
+      }
+    }
     return {
       ...seat.runner,
+      ghosts,
       reach: seat.reach,
       anvil: drop && { ...drop },
       fall: seat.runner.fall && { ...seat.runner.fall },

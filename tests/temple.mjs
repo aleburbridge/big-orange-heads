@@ -93,4 +93,50 @@ export async function checkTempleLanes(page, { send, inputs }, state, sizes) {
   update({ tick: 1021, epoch: 5, finished: true })
   await page.getByText('Race over', { exact: true }).waitFor()
   assert.equal(await page.locator('.temple-lanes button:disabled').count(), 3)
+  await checkTempleGhosts(page, send, match)
+}
+
+async function checkTempleGhosts(page, send, match) {
+  const roundId = 'temple-ghosts'
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  send({ ...match, roundId, genie: 'grant' })
+  const pose = { distance: 21, x: -1, lane: -1, speed: 0, jump: 0, roll: 0, recovering: 0 }
+  const ghost = { ...pose, distance: 23, x: 1, lane: 1 }
+  const render = (xp, ghosts, anvil) =>
+    send({
+      type: 'control',
+      roundId,
+      data: { ...pose, epoch: 0, tick: 500 + xp, seed: 2, collected: [], reach: 0.3, xp, ghosts, anvil },
+    })
+  // Hold the camera fixed. The XP label confirms delivery, outside the sampled crop.
+  const pad = page.locator('.temple-pad')
+  async function sample(xp, ghosts) {
+    render(xp, ghosts)
+    await page.locator(`.temple-pad[aria-label*="${xp} XP"]`).waitFor()
+    return pad.evaluate(async (canvas) => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const crop = document.createElement('canvas')
+      crop.width = 220
+      crop.height = 440
+      crop.getContext('2d').drawImage(canvas, -260, -220)
+      return crop.toDataURL()
+    })
+  }
+  render(0, [])
+  await pad.waitFor()
+  await page.evaluate(async () => {
+    const cat = new Image()
+    cat.src = '/temple/cat-poses.webp'
+    await cat.decode()
+  })
+  const empty = await sample(1, [])
+  const single = await sample(2, [ghost])
+  const stacked = await sample(3, [ghost, ghost])
+  assert.ok(empty !== single, 'The other lane should contain a ghost')
+  assert.ok(single === stacked, 'Stacked ghosts should have identical pixels to one ghost')
+  await page.screenshot({ path: 'test-results/temple-ghosts.png' })
+  render(4, [ghost], { lane: 1, impact: 594 })
+  render(4, [ghost])
+  await page.locator('.temple-pad[aria-label*="Anvil in right lane"]').waitFor()
 }

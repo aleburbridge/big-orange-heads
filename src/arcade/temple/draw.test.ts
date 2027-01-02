@@ -105,6 +105,34 @@ function raceCanvas() {
   return { ctx: ctx as unknown as CanvasRenderingContext2D, sprites, stride, course }
 }
 
+it('blends nearby rivals once at 30% behind the local cat and clears the layer for each camera', () => {
+  const { ctx, course, sprites, stride } = raceCanvas()
+  const layer = { ...ctx, drawImage: vi.fn(), clearRect: vi.fn() }
+  const canvas = { src: 'ghosts', getContext: () => layer }
+  Object.assign(layer, { canvas })
+  vi.stubGlobal('document', { createElement: () => canvas })
+  const ghost = { ...stride, speed: 6, x: -1, lane: -1, distance: 7, jump: 0, recovering: 0 }
+  const frame = {
+    ...stride,
+    tick: 210,
+    xp: 0,
+    ghosts: [ghost, { ...ghost }, { ...ghost, distance: 8 }],
+  } as Frame
+  draw(ctx, course, frame, false, true)
+  expect(layer.drawImage).toHaveBeenCalledTimes(2)
+  expect(sprites.map(([src, alpha]) => [src, alpha])).toEqual([
+    ['ghosts', 0.3],
+    ['cat-poses.webp', 1],
+  ])
+  sprites.length = 0
+  draw(ctx, course, { ...frame, ghosts: [ghost] }, false, true)
+  expect(layer.clearRect).toHaveBeenCalledTimes(2)
+  expect(sprites[0].slice(0, 2)).toEqual(['ghosts', 0.3])
+  sprites.length = 0
+  draw(ctx, course, { ...frame, distance: 100 }, false, true)
+  expect(sprites.map(([src]) => src)).toEqual(['cat-poses.webp'])
+})
+
 it('paints a same-lane orb behind the shadow and cat throughout its final approach', () => {
   const { ctx, course, stride, sprites } = raceCanvas()
   course.jumpAt = () => false

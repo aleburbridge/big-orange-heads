@@ -7,12 +7,13 @@ Use the [web development setup](development.md#verification) on macOS or Linux w
 ```sh
 node scripts/profile-temple.mjs before --ref cea75a0 --shots
 node scripts/profile-temple.mjs diagnosis --ref cea75a0 --assets --isolate --passes
-node scripts/profile-temple.mjs after --compare before
+node scripts/profile-temple.mjs optimized --ref fadccb1 --compare before
+node scripts/profile-temple.mjs current --assets --passes
 THROTTLE=4 node scripts/profile-temple.mjs slow-before --ref cea75a0
 THROTTLE=4 node scripts/profile-temple.mjs slow-after
 ```
 
-The [profiler](../scripts/profile-temple.mjs) builds the [seeded replay](../tests/templeReplay.ts) in memory. The optional Git reference supplies the Temple Run modules from that revision without changing the checkout. Keep the same dependencies, art, options and bot inputs for both runs. The phone paints one 480 × 854 view. The host paints seven 240 × 427 views at half the cadence. Each run warms up first and samples four one-second stretches through the race. Nothing is loaded into a live room.
+The [profiler](../scripts/profile-temple.mjs) builds the [seeded replay](../tests/templeReplay.ts) in memory. The optional Git reference supplies the Temple Run modules from that revision without changing the checkout. Keep the same dependencies, art, options and bot inputs for both runs. Both roles simulate seven runners. The phone paints one 480 × 854 view. The host paints seven 240 × 427 views at half the cadence. Each run warms up first and samples four one-second stretches through the race. Nothing is loaded into a live room.
 
 Each run writes under `test-results/temple/<name>/`.
 
@@ -38,7 +39,7 @@ These are single trials on the same Apple silicon Mac using software Canvas 2D. 
 
 ### Repeat measurements
 
-The following figures are medians of three runs per build and role. CPU time covers all Chromium processes. RSS covers the renderers. The cached gradients add about 0.70 MiB of pixel storage on a phone or 0.41 MiB on the host. Total phone RSS increased by 2.3 MiB. The largest decoded sprite remains the 18.1 MiB cat sheet.
+These measurements compare the original renderer with the three optimizations at `fadccb1`, before the ghost layer. The phone replay at the time simulated a solo runner. The following figures are medians of three runs per build and role. CPU time covers all Chromium processes. RSS covers the renderers. The cached gradients add about 0.70 MiB of pixel storage on a phone or 0.41 MiB on the host. Total phone RSS increased by 2.3 MiB. The largest decoded sprite remains the 18.1 MiB cat sheet.
 
 | Normal speed | CPU ms/frame | Draw ms/frame | Renderer RSS MiB |
 | ------------ | -----------: | ------------: | ---------------: |
@@ -50,6 +51,21 @@ The following figures are medians of three runs per build and role. CPU time cov
 With 4× CPU throttling, the median of the mean draw times fell from 8.09 to 5.16 ms on the phone and 27.89 to 17.69 ms on the host. Host p95 dropped from 40.6 to 26.1 ms. Across the three runs, 91 of 360 host draws exceeded 33.3 ms before the change and zero did afterward. Both phone builds stayed within the draw budget. A separate macOS WebKit replay measured 1.37 to 1.28 ms on the phone and 3.28 to 2.62 ms on the host. These are browser measurements. Physical device performance and frame delivery still depend on the rest of the game and the operating system.
 
 The race, camera, canvas dimensions and update cadence are unchanged. The 40 comparison frames had mean absolute RGB differences of 0.25 on the phone and 0.27 on the host. The largest difference in any channel was 7 out of 255.
+
+### Seven runners with ghosts
+
+The final comparison replays the same seven runners in both builds. Each camera can now show six rivals. The [renderer](../src/arcade/temple/draw.ts) reuses a single transparent surface across cameras, draws matching poses at the same position once and copies only the occupied rectangle at 30% opacity. The [controller test](../tests/temple.mjs) compares the same lane empty, with one ghost and with two stacked ghosts. The two occupied images match pixel for pixel.
+
+These are separate medians of three runs against `cea75a0` in Chromium 161 on the same Mac. CPU and memory columns use normal speed. Draw times and counts over budget use 4× CPU slowdown.
+
+| View              | CPU ms/frame | Renderer RSS MiB | Mean draw ms | p95 draw ms | Draws over budget |
+| ----------------- | -----------: | ---------------: | -----------: | ----------: | ----------------: |
+| Phone before      |         6.27 |            163.7 |         7.27 |         8.7 |             0/720 |
+| Phone with ghosts |         6.13 |            170.3 |         5.90 |         7.5 |             0/720 |
+| Host before       |        13.61 |            186.7 |        22.86 |        32.2 |            22/360 |
+| Host with ghosts  |        13.36 |            193.4 |        19.44 |        26.3 |             0/360 |
+
+The largest gain was shorter drawing time under CPU pressure. Total process CPU changed little. Renderer RSS increased by about 7 MiB per role. The extra ghost surface accounts for 400 KiB on the phone or 178 KiB on the host. RSS includes browser allocations and all four seconds of saved replay snapshots. Live controllers keep only the most recent snapshot for interpolation.
 
 ## Earlier terrain work
 

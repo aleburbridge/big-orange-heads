@@ -5,6 +5,7 @@ import { finish, type Course } from './course'
 import { drawMarker } from './marker'
 import { respawn } from './respawn'
 import { drawWorld } from './world'
+import { surface } from './worldTextures'
 import {
   experience,
   hz,
@@ -15,6 +16,7 @@ import {
   rollTicks,
   trailBehind,
   type Frame,
+  type Ghost,
   type Stride,
 } from './match'
 
@@ -213,22 +215,26 @@ function stride(p: Stride, tick: number, reduced: boolean) {
 function runner(
   c: Context,
   project: Project,
-  f: Frame,
+  f: Ghost & { tick: number; won?: boolean },
   time: number,
   ending: number,
   reduced: boolean,
   drop: ReturnType<typeof respawn>,
+  ghostCamera?: number,
 ) {
   const tick = f.tick
   const entry = clamp(tick / introTicks)
   const lane = (drop?.x ?? f.x) * (1 - clamp(ending * 2))
-  const ahead = drop ? drop.distance - drop.camera.distance : 0
+  const ghost = ghostCamera !== undefined
+  const camera = ghostCamera ?? drop?.camera.distance ?? f.distance
+  const ahead = (drop?.distance ?? f.distance) - camera
   const p = project(lane, ahead)
+  const scale = ghost || drop ? p.scale / project(0, 0).scale : 1
   let pose: CatPose = 'run',
     phase = (time * 2.6) % 1
   const x = p.x
   let y = p.y,
-    size = runnerHeight
+    size = runnerHeight * scale
   if (entry < 1) {
     pose = entry < 0.75 ? 'fish' : 'roll'
     phase = clamp((entry - 0.75) * 4)
@@ -245,7 +251,6 @@ function runner(
     }
   } else if (drop) {
     y = project(lane, ahead, drop.height).y
-    size *= p.scale / project(0, 0).scale
     if (drop.hurt) pose = 'hurt'
     else if (drop.height > 0) phase = 0.6 - drop.height * 0.06
   } else if (f.recovering) {
@@ -254,17 +259,17 @@ function runner(
     const step = stride(f, f.tick, reduced)
     pose = step.pose
     phase = step.phase
-    y -= step.lift
+    y -= step.lift * scale
   }
   if (pose === 'hurt') {
     const elapsed = f.fall ? f.tick - f.fall.tick : recoveryTicks - f.recovering
     phase = reduced ? 0 : elapsed / recoveryTicks
     // A brief kick off the deck leads into the tumble. The pit supplies
     // its own downward motion when the runner misses a jump.
-    if (!drop) y -= 34 * Math.sin(Math.PI * clamp(phase / 0.45))
+    if (!drop) y -= 34 * scale * Math.sin(Math.PI * clamp(phase / 0.45))
   } else if (reduced) phase = 0.4
   const shadow = drop?.shadow ?? (Math.abs(y - p.y) < 50 ? 1 : 0)
-  if (ending < 3.25 && shadow > 0) {
+  if (!ghost && ending < 3.25 && shadow > 0) {
     c.save()
     c.globalAlpha = shadow
     c.translate(x, p.y - 72)
@@ -280,7 +285,7 @@ function runner(
     c.translate(-x, -y)
   }
   const drawn = size <= 0 || drawCat(c, x, y, size, pose, phase)
-  if (!drawn) {
+  if (!drawn && !ghost) {
     c.fillStyle = '#fff5cf'
     c.strokeStyle = '#6b301c'
     c.lineWidth = 8
@@ -290,6 +295,77 @@ function runner(
     c.stroke()
   }
   if (drop) c.restore()
+  if (ghost && drawn) return { x, y, size }
+}
+
+// Exact doubles are common on straight stretches. Paint even the
+// antialiased fur once when several cats share a position and pose.
+function samePose(a: Ghost, b: Ghost) {
+  return (
+    a.distance === b.distance &&
+    a.x === b.x &&
+    a.lane === b.lane &&
+    a.jump === b.jump &&
+    a.roll === b.roll &&
+    a.recovering === b.recovering &&
+    a.fall?.tick === b.fall?.tick &&
+    a.fall?.distance === b.fall?.distance &&
+    a.fall?.x === b.fall?.x
+  )
+}
+
+// One transparent surface per course, reused across all the host's cameras.
+// Composite the whole group once so even overlapping cats stay at 30%.
+const ghostLayers = new WeakMap<Course, Context>()
+function ghosts(c: Context, course: Course, project: Project, view: Frame, reduced: boolean, small: boolean) {
+  if (!view.ghosts?.length) return
+  const visible: Ghost[] = []
+  for (const g of view.ghosts) {
+    const ahead = g.distance - view.distance
+    if (ahead < -trailBehind || ahead > 31) continue
+    if (!visible.some((other) => samePose(other, g))) visible.push(g)
+  }
+  if (!visible.length) return
+  const step = small ? 3 : 2
+  let layer = ghostLayers.get(course)
+  if (!layer || layer.canvas.width !== 480 / step) {
+    layer = surface(480 / step, Math.ceil(854 / step))
+    layer.scale(1 / step, 1 / step)
+    ghostLayers.set(course, layer)
+  }
+  layer.clearRect(0, 0, 480, layer.canvas.height * step)
+  // Skip scaling large stretches of transparent sky and road.
+  let left = layer.canvas.width,
+    top = layer.canvas.height,
+    right = 0,
+    bottom = 0
+  for (const g of visible.sort((a, b) => b.distance - a.distance)) {
+    const rival = { ...g, tick: view.tick }
+    const cat = runner(
+      layer,
+      project,
+      rival,
+      view.tick / hz,
+      0,
+      reduced,
+      respawn(rival, reduced),
+      view.distance,
+    )
+    if (!cat) continue
+    // Allow room for the sprite cell's padding and the landing squash.
+    left = Math.min(left, Math.floor((cat.x - cat.size * 0.6) / step) - 1)
+    right = Math.max(right, Math.ceil((cat.x + cat.size * 0.6) / step) + 1)
+    top = Math.min(top, Math.floor((cat.y - cat.size * 1.05) / step) - 1)
+    bottom = Math.max(bottom, Math.ceil((cat.y + cat.size * 0.06) / step) + 1)
+  }
+  left = Math.max(0, left)
+  top = Math.max(0, top)
+  const w = Math.min(layer.canvas.width, right) - left
+  const h = Math.min(layer.canvas.height, bottom) - top
+  if (w <= 0 || h <= 0) return
+  c.globalAlpha = 0.3
+  c.drawImage(layer.canvas, left, top, w, h, left * step, top * step, w * step, h * step)
+  c.globalAlpha = 1
 }
 
 export function describe(f: Frame) {
@@ -362,6 +438,7 @@ export function draw(
       intro: 1 - clamp(f.tick / introTicks),
       collapse: clamp((ending - 3.25) / 1.4),
     })
+    ghosts(c, course, project, view, reduced, small)
     c.imageSmoothingEnabled = false
     treasure(c, project, view.distance, time, ending)
     orbs(c, project, course, view, time, reduced)

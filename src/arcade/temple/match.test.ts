@@ -6,6 +6,7 @@ import {
   hz,
   introTicks,
   jumpTicks,
+  move,
   respawnTicks,
   rollTicks,
   shatterTicks,
@@ -28,6 +29,32 @@ type Race = ReturnType<typeof createRace>
 function advance(race: Race, ticks: number) {
   for (let i = 0; i < ticks; i++) race.step()
 }
+
+it('shares only rival motion and lets a phone advance ghosts without moving any live runner', () => {
+  const race = createRace(setup(7))
+  expect(race.frame(race.seats[0]).ghosts).toEqual([])
+  advance(race, introTicks)
+  race.seats.forEach(({ runner }, i) => {
+    runner.distance = i / 10
+    runner.xp = i + 12
+  })
+  race.input('2', { epoch: 0, seq: 1, swipe: 'right' })
+  race.input('3', { epoch: 0, seq: 1, swipe: 'up' })
+  const frame = race.frame(race.seats[1])
+  expect(frame.ghosts.map((g) => g.distance)).toEqual([0, 0.2, 0.3, 0.4, 0.5, 0.6])
+  for (const g of frame.ghosts) {
+    expect(g).not.toHaveProperty('epoch')
+    expect(g).not.toHaveProperty('xp')
+    expect(g).not.toHaveProperty('collected')
+    move(g)
+  }
+  expect(frame.ghosts[1].x).toBeGreaterThan(0)
+  expect(frame.ghosts[2].jump).toBe(jumpTicks - 1)
+  expect(race.seats[2].runner.x).toBe(0)
+  expect(race.seats[3].runner.jump).toBe(jumpTicks)
+  race.step()
+  expect(race.frame(race.seats[1]).ghosts).toEqual(frame.ghosts)
+})
 
 it('rejects forged results, duplicate swipes, stale connections and premature or overlapping input', () => {
   const race = createRace(setup())

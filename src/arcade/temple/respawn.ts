@@ -1,4 +1,4 @@
-import { hz, respawnTicks, type Frame } from './match'
+import { hz, respawnTicks, type Ghost } from './match'
 
 // Start high enough for a long approach and a short, accelerating drop into view.
 const ceiling = 13.5
@@ -11,7 +11,7 @@ function smooth(t: number) {
 // The host already selected the landing block. Keep the camera and the two
 // ends of the fall in course coordinates until the final projection. Derive
 // every phase from the match clock so neither reconnect nor pause restarts it.
-export function respawn(f: Frame, reduced: boolean) {
+export function respawn(f: Ghost & { tick: number }, reduced: boolean) {
   const from = f.fall
   if (!from || !f.recovering || reduced) return
   const elapsed = f.tick - from.tick

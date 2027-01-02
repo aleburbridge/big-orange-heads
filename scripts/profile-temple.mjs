@@ -109,7 +109,7 @@ async function inspect(page, dev, role) {
   const assets = await page.evaluate(async () => {
     const seen = new WeakMap()
     const rows = {}
-    function source(image, upload = false) {
+    function source(image, layer = 'tint') {
       const known = seen.get(image)
       if (known) return known
       const { width, height } = image
@@ -125,8 +125,8 @@ async function inspect(page, dev, role) {
               '216×216': 'runner shadow',
               '123×123': 'host fog',
               '184×184': 'phone fog',
-              '160×285': upload ? 'host scenery' : 'host tint',
-              '240×427': upload ? 'phone scenery' : 'phone tint',
+              '160×285': 'host ' + layer,
+              '240×427': 'phone ' + layer,
             }[size] ?? 'canvas ' + size))
       const row = (rows[name] ??= { name, KiB: 0, draws: 0, drawMs: 0, writes: 0, writeMs: 0 })
       row.KiB += (width * height) / 256
@@ -137,14 +137,16 @@ async function inspect(page, dev, role) {
     const proto = CanvasRenderingContext2D.prototype
     const { drawImage, putImageData } = proto
     proto.drawImage = function (image, ...args) {
-      const row = source(image)
+      // The ghost and tint surfaces have the same dimensions. Only
+      // ghosts are composited with a reduced context alpha.
+      const row = source(image, this.globalAlpha === 1 ? 'tint' : 'ghosts')
       const start = performance.now()
       drawImage.call(this, image, ...args)
       row.drawMs += performance.now() - start
       row.draws++
     }
     proto.putImageData = function (...args) {
-      const row = source(this.canvas, true)
+      const row = source(this.canvas, 'scenery')
       const start = performance.now()
       putImageData.apply(this, args)
       row.writeMs += performance.now() - start
@@ -214,6 +216,9 @@ const passes = {
   'actors/HUD': ['draw', 'treasure(c, project,', 'return'],
 }
 function guardPasses(code, id) {
+  // Older --ref revisions have no rivals on the track.
+  if (id.endsWith('/temple/draw.ts') && code.includes('ghostLayers'))
+    passes.ghosts = ['draw', 'ghosts(c, course, project, view, reduced, small)']
   for (const [name, [file, anchor, action]] of Object.entries(passes)) {
     if (!id.endsWith('/temple/' + file + '.ts')) continue
     if (!code.includes(anchor) || code.indexOf(anchor) !== code.lastIndexOf(anchor))

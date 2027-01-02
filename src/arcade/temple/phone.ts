@@ -99,12 +99,15 @@ export function controller(phone: Phone) {
     const elapsed = last.winner ? ticks : Math.min(6, ticks)
     if (elapsed === lastPaint || !artReady()) return
     lastPaint = elapsed
-    const f = { ...last }
+    // Interpolation always starts at the last host snapshot. Keep it intact
+    // when multiple display frames share the same packet.
+    const f = { ...last, ghosts: last.ghosts?.map((g) => ({ ...g })) ?? [] }
     if (f.winner) f.ending += elapsed
     else
       for (let i = 0; i < elapsed; i++) {
         if (++f.tick <= introTicks) continue
         move(f)
+        for (const ghost of f.ghosts) move(ghost)
       }
     draw(ctx, course, f, reduced.matches, false, film.image(f))
   }

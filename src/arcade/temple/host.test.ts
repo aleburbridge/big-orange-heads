@@ -76,6 +76,7 @@ function host(stride: number, opening = false, attack = false) {
   expect(vi.mocked(draw).mock.calls.length).toBeGreaterThan(3)
   expect(drawXp).toHaveBeenCalledTimes(opening ? 8 : 3)
   advance(4)
+  expect(last().ghosts).toHaveLength(opening ? 7 : 2)
   handle.paused!(true)
   const paused = last()
   handle.input!('H1', { epoch: paused.epoch, seq: 1, swipe: 'right' })
@@ -115,6 +116,7 @@ function host(stride: number, opening = false, attack = false) {
   }
   for (let i = 0; i < 180 * hz && !last().winner; i += stride) advance(stride)
   const final = last()
+  expect(final.ghosts).toEqual([])
   const winner = opening ? 'H8' : 'H1'
   expect(final.winner).toBe(winner)
   expect(finish).not.toHaveBeenCalled()
