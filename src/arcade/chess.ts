@@ -65,7 +65,10 @@ function shuffledRank(random: () => number) {
   return rank.join('')
 }
 export function setup(humans = 1, twist = 'classic', random = Math.random, army = false): Board {
-  const black = 'pppnnppp' + 'p'.repeat(8 * (humans - 1))
+  // Two humans start with two full ranks. A half rank occupies files c through f.
+  const pawns = 'p'.repeat(8 * Math.floor(humans / 2))
+  const front = humans > 1 && humans % 2 ? '..pppp..' : ''
+  const black = 'pppnnppp' + pawns + front
   const ranks = (humans === 1 ? '........' : '') + black + '.'.repeat(4 * 8)
   const rank = twist === '960' ? shuffledRank(random) : twist === 'shogi' ? 'RSGQKGSR' : 'RNBQKBNR'
   const white = 'P'.repeat(army ? 16 : 8) + rank

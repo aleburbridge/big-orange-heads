@@ -147,7 +147,7 @@ The Genie can make one move for every two moves humans can make together. Start 
 
 Each black piece has a shared cooldown of half the adjusted human base wait after it moves. Personal wishes only change the player's wait. Trading moves both pieces, so both must be ready and both start a cooldown. White can capture a cooling piece.
 
-In every twist, Black starts with one rank per human. Knights occupy the queen and king squares (d and e) on Black’s back rank. All other black pieces start as pawns. Four empty ranks separate the armies. On either side, a pawn reaching the far rank becomes a queen and play continues.
+In every twist, two humans start with two full black ranks. Each additional human adds four pawns. A half rank goes in front on files c through f. The next four pawns complete that rank. Knights occupy the queen and king squares (d and e) on Black’s back rank. All other black pieces start as pawns. Four empty ranks separate the armies. On either side, a pawn reaching the far rank becomes a queen and play continues.
 
 Humans can each take these wishes once per reign. Each triggers once per round on that player’s own moves. Any teammate can move the new piece.
 
