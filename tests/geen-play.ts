@@ -1,8 +1,6 @@
 import defaults from '../spec/big-orange-heads-options.json'
 import { frame, phoneFrames } from '../src/arcade/geen/frame'
 import { createMatch, hz } from '../src/arcade/geen/simulation'
-import { canTake } from '../src/wishes'
-import { wishes } from '../src/arcade/geen/wishes'
 import { geenBot } from '../src/demo/geen'
 
 function seeded(seed: number) {
@@ -12,22 +10,12 @@ function seeded(seed: number) {
   }
 }
 
-export function match(seats: number, seed: number, twist: string, withWishes = false) {
-  const picks = seeded(seed + 2)
-  function pair(queen: boolean) {
-    const pool = wishes(queen ? 'genie' : 'humans')
-    const ids: string[] = []
-    while (ids.length < 2) {
-      const choices = pool.filter((wish) => canTake(wish, ids, seats - 1))
-      ids.push(choices[Math.floor(picks() * choices.length)].id)
-    }
-    return ids
-  }
+export function match(seats: number, seed: number, twist: string) {
   const players = Array.from({ length: seats }, (_, i) => ({
     name: 'Seat ' + i,
     id: String(i),
     iq: 100,
-    wishIds: withWishes ? pair(i === seed % seats) : [],
+    wishIds: [],
     hasOrangeHead: false,
   }))
   return createMatch({
@@ -42,9 +30,9 @@ export function match(seats: number, seed: number, twist: string, withWishes = f
 
 // Run the live rules through the same 20 Hz snapshots and phone inputs as the
 // demo. Each seat reacts on its own clock, independent of gameplay randomness.
-export function play(seats: number, seed: number, twist = 'classic', withWishes = false) {
+export function play(seats: number, seed: number, twist: string) {
   const random = seeded(seed)
-  const game = match(seats, seed, twist, withWishes)
+  const game = match(seats, seed, twist)
   const { state } = game
   const initial = phoneFrames(state, twist)
   const bots = state.players.map((p) => ({
@@ -83,7 +71,6 @@ export function play(seats: number, seed: number, twist = 'classic', withWishes 
   }
   return {
     winner: state.winner,
-    seconds: state.tick / hz,
     score: state.score,
     goal: state.goal,
     jumps,

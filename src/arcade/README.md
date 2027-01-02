@@ -28,7 +28,7 @@ The [field](raceField.ts) handles automatic strides, rail and peel contacts, sho
 
 ## Killer Geen Black
 
-[The simulation](geen/simulation.ts) runs the Queen and Workers at 60 Hz. Each [map](geen/maps.ts) depends on total seats. [Movement](geen/motion.ts) and [berry physics](geen/berries.ts) share [terrain contacts](geen/physics.ts). [Personal builds and twists](geen/wishes.ts) affect the round locally. See [movement measurements](../../docs/geen-physics.md), [balance tests](../../docs/geen-balance.md) and [source assets](../../docs/art.md#killer-geen-black).
+[The simulation](geen/simulation.ts) runs the Queen and Workers at 60 Hz. Each [map](geen/maps.ts) depends on total seats. [Movement](geen/motion.ts) and [berry physics](geen/berries.ts) share [terrain contacts](geen/physics.ts). [Personal builds and twists](geen/wishes.ts) affect the round locally. See [map tests](../../tests/geen-maps.test.ts) and [source assets](../../docs/art.md#killer-geen-black).
 
 ## Other games
 

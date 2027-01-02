@@ -13,7 +13,7 @@ Each view follows the [Genie model budget](../art.md#genie-masks). The 91 quads 
 | Palm, thumb and fingers | 80 | 2 | 162 |
 | Cuff and settings | 11 | 8 | 30 |
 
-[panels.py](../../scripts/genie-hands/panels.py) builds a single mesh shared by all gestures. Each finger bends at rows of four vertices, with the thumb joined to the side of the palm. The cuff shares the wrist outline. Materials add the gold bands and bezels. Each hand panel gets one reflection and a fine outline, so diagonal edges stay hidden.
+All gestures share a single mesh. Each finger bends at rows of four vertices, with the thumb joined to the side of the palm. The cuff shares the wrist outline. Materials add the gold bands and bezels. Each hand panel gets one reflection and a fine outline, so diagonal edges stay hidden.
 
 ## Source and adjustments
 
@@ -44,9 +44,3 @@ blender -b -Y "$BOH_BLENDER/genie-hands/Genie.blend" --python-exit-code 1 -P scr
 ```
 
 The two lists in [render.py](../../scripts/genie-hands/render.py) follow reading order. Each entry sets the action, turn from palm view, tilt toward the camera and rotation on the page in degrees.
-
-To recreate the editable file from scratch, put [hand_r.blend](https://raw.githubusercontent.com/GodotVR/godot-xr-tools/6fc5361db295c12b5e51ee5b9fee09751a4458e7/addons/godot-xr-tools/hands/blend/hand_r.blend) and [animations_hand_r.blend](https://raw.githubusercontent.com/GodotVR/godot-xr-tools/6fc5361db295c12b5e51ee5b9fee09751a4458e7/addons/godot-xr-tools/hands/blend/animations/animations_hand_r.blend) together in a source directory. This command replaces Genie.blend, including any hand edits. Substitute the path to your local source directory.
-
-```sh
-blender -b -Y /path/to/source/hand_r.blend --python-exit-code 1 -P scripts/genie-hands/build.py
-```

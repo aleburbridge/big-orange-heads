@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { assets, clippings } from '../spec/clippings.json'
 
-it('keeps the portrait and archived chess printers pointed at their source crops', () => {
+it('links portraits and archived chess pieces to their source crops', () => {
   for (const [name, indices] of Object.entries(assets)) {
     for (const i of indices) expect(clippings[i], name).toBeDefined()
     if (name.startsWith('human-')) {

@@ -1,7 +1,7 @@
 import type { Emit } from './events'
 import type { Arena, Body, Character, Point, Rect } from './types'
 
-// World units and seconds. See docs/geen-physics.md for the reference values.
+// World units and seconds.
 export const hz = 60
 export const workerWidth = 0.5509539
 export const workerHeight = 1.180204
